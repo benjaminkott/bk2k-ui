@@ -17,8 +17,8 @@ let uid = 0;
 
 /**
  * A Ctrl/⌘+K command palette: a `<bk-command-menu>` in a bare, modal `<bk-dialog>`. The palette is
- * only the behaviour (opening, the shortcut, closing after a choice); the search and the list are
- * the command menu, which can also be used inline.
+ * only the behaviour: it opens, it has the shortcut, and it closes after a choice. The command menu
+ * has the search and the list. You can also use the command menu inline.
  *
  * ```html
  * <bk-command-palette recent-key="app"></bk-command-palette>
@@ -27,17 +27,18 @@ let uid = 0;
  * palette.addEventListener("select", (e) => run(e.detail.item));
  * ```
  *
- * - **Content**: `items`, `search`, `query`, `recent-key`, `debounce`, `placeholder` and
- *   `empty-text` go to the command menu; see `<bk-command-menu>` for filtering, keyboard
+ * - **Content**: the palette passes `items`, `search`, `query`, `recent-key`, `debounce`, `placeholder` and
+ *   `empty-text` to the command menu. See `<bk-command-menu>` for filtering, keyboard
  *   and recents.
- * - **Running** an item fires the menu's cancelable `select` (`detail.item`, it bubbles out of the
- *   palette); unless cancelled, an item with `href` is followed and the palette closes.
- * - **Opening**: the `open` attribute, `show()` / `toggle()`, or the `shortcut` (default `Mod+K`,
- *   registered in the shortcut registry so it is listed in `<bk-kbd-shortcuts>`; `shortcut=""` turns
- *   it off). Esc and a click on the backdrop close it; focus returns to where it was.
+ * - **Running** an item fires the cancelable `select` event of the menu (`detail.item`). The event bubbles out of the
+ *   palette. Unless the app cancels it, the palette follows the `href` of the item and closes.
+ * - **Opening**: the `open` attribute, `show()` / `toggle()`, or the `shortcut` (default `Mod+K`).
+ *   The palette registers the shortcut in the shortcut registry, so `<bk-kbd-shortcuts>` lists it.
+ *   `shortcut=""` turns it off. Esc and a click on the backdrop close the palette. The focus returns to
+ *   the element that had it before.
  *
  * i18n keys: `commandPalette` (dialog name), `openCommandPalette` (shortcut label),
- * `commandClose` (hint), plus the keys of `<bk-command-menu>`. `label` overrides the name.
+ * `commandClose` (hint), and the keys of `<bk-command-menu>`. `label` overrides the name.
  *
  * @slot empty - Custom content when nothing matches.
  * @slot footer - Replaces the keyboard hint row.
@@ -48,7 +49,7 @@ let uid = 0;
  * @csspart listbox - The result list.
  * @csspart group - Each group heading.
  * @csspart option - Each result.
- * @csspart empty - The empty / loading message.
+ * @csspart empty - The empty or loading message.
  * @csspart footer - The hint row.
  * @cssprop --bk-command-palette-width - Width (default 640px).
  * @cssprop --bk-command-palette-top - Distance from the top of the viewport (default 12vh).
@@ -58,15 +59,15 @@ let uid = 0;
  * @cssprop --bk-command-palette-radius - Corner radius (default --bk-radius-xl).
  * @cssprop --bk-command-palette-shadow - Shadow (default --bk-layer-modal-shadow).
  * @cssprop --bk-command-palette-backdrop - Backdrop colour (default --bk-scrim).
- * @cssprop --bk-command-menu-* - The command menu tokens apply to the menu inside (list height, search field, options, matches, hint row), see `<bk-command-menu>`.
- * @fires {CustomEvent<CommandSelectDetail>} select - An item was chosen (from the inner menu); `detail.item`. Bubbles; cancelable: `preventDefault()` keeps the palette open and skips `href`.
- * @fires {Event} open - After the palette opened. Does not bubble.
- * @fires {Event} close - After the palette closed. Does not bubble.
+ * @cssprop --bk-command-menu-* - The command menu tokens apply to the menu inside (list height, search field, options, matches, hint row). See `<bk-command-menu>`.
+ * @fires {CustomEvent<CommandSelectDetail>} select - The user chose an item in the inner menu (`detail.item`). The event bubbles and is cancelable. `preventDefault()` keeps the palette open and skips `href`.
+ * @fires {Event} open - Fires after the palette opens. Does not bubble.
+ * @fires {Event} close - Fires after the palette closes. Does not bubble.
  *
  * @tag bk-command-palette
- * @keyboard Mod + K - Open or close the palette (`shortcut` changes the keys; Mod is ⌘ on a Mac and Ctrl elsewhere).
- * @keyboard Escape - Close the palette; the focus returns to where it was.
- * @a11y A modal `<bk-dialog>` with a name that holds a `<bk-command-menu>` with the keyboard of that element. The shortcut is in the shortcut registry, so `<bk-kbd-shortcuts>` lists it.
+ * @keyboard Mod + K - Open or close the palette (`shortcut` changes the keys; Mod is ⌘ on a Mac and Ctrl on other systems).
+ * @keyboard Escape - Close the palette. The focus returns to the element that had it before.
+ * @a11y A modal `<bk-dialog>` with a name. It contains a `<bk-command-menu>` and uses the keyboard model of that element. The shortcut is in the shortcut registry, so `<bk-kbd-shortcuts>` lists it.
  */
 export class BkCommandPalette extends LitElement {
   static properties = {
@@ -82,17 +83,17 @@ export class BkCommandPalette extends LitElement {
     emptyText: { attribute: "empty-text" },
   };
 
-  /** Whether the palette is open. Opens and closes the dialog. */
+  /** Whether the palette is open. It opens and closes the dialog. */
   declare open: boolean;
-  /** Commands and links, filtered by the query. */
+  /** Commands and links. The query filters them. */
   declare items: CommandItem[];
-  /** Async provider of more results for a non-empty query. */
+  /** Asynchronous provider of more results for a query that is not empty. */
   declare search: CommandSearch | undefined;
-  /** The initial search text when opening. */
+  /** The first search text when the palette opens. */
   declare query: string;
   /** Keys that toggle the palette (default `Mod+K`); empty turns the shortcut off. */
   declare shortcut: string;
-  /** Keeps recently chosen items in the app state (entry `command-menu:<key>`, see `<bk-app-state>`). */
+  /** Saves the recently chosen items in the app state (entry `command-menu:<key>`, see `<bk-app-state>`). */
   declare recentKey: string | undefined;
   /** Delay in ms before the async `search` runs (default 150). */
   declare debounce: number;
@@ -186,7 +187,7 @@ export class BkCommandPalette extends LitElement {
     return this.renderRoot?.querySelector("bk-dialog") ?? null;
   }
 
-  /** The items in the order they are shown (recent first while the query is empty). */
+  /** The items in the order the palette shows them (recent items first while the query is empty). */
   get visibleItems(): CommandItem[] {
     return this.menu?.visibleItems ?? [];
   }

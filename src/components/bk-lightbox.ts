@@ -21,10 +21,10 @@ export type LightboxChangeDetail = ImageViewerChangeDetail;
 /**
  * A gallery that opens a full-screen `<bk-image-viewer>` (zoom, pan, swipe, counter, captions,
  * optional filmstrip) in a bare, modal `<bk-dialog>` (top layer, inert background, focus trap, Esc
- * closes). The lightbox is the behaviour; the viewer is the content and can be used inline.
+ * closes). The lightbox is the behaviour. The viewer is the content, and you can use it inline.
  *
- * Composable: the children are the gallery. Clicking one opens the viewer at that image; focus
- * returns to it on close. A child is an `<img>`, or any element containing one (`<a href>`,
+ * Composable: the children are the gallery. A click on a child opens the viewer at that image. When the viewer closes, the focus
+ * returns to the child. A child is an `<img>`, or any element that contains one (`<a href>`,
  * `<button>`, `<figure>`):
  *
  * ```html
@@ -35,36 +35,36 @@ export type LightboxChangeDetail = ImageViewerChangeDetail;
  * </bk-lightbox>
  * ```
  *
- * The full image comes from `data-full` (on the child or the img), else the link's `href`, else the
- * img's own source. The caption comes from `data-caption`, else a `<figcaption>`. `data-width` and
- * `data-height` give the size of the full image, if known: the placeholder then has its shape at once. Bare `<img>`
+ * The full image comes from `data-full` (on the child or the img), else the `href` of the link, else the
+ * own source of the img. The caption comes from `data-caption`, else a `<figcaption>`. `data-width` and
+ * `data-height` give the size of the full image, if known. The placeholder then has its shape at once. Bare `<img>`
  * children (and the image of a `<figure>` child) get `tabindex="0"`, `role="button"` and
- * `aria-haspopup="dialog"` so they are reachable by keyboard; links get `aria-haspopup="dialog"` and keep
- * working without JavaScript. The default gallery is a grid of square thumbnails; style it with
+ * `aria-haspopup="dialog"`, so the keyboard can reach them. Links get `aria-haspopup="dialog"` and still
+ * work without JavaScript. The default gallery is a grid of square thumbnails. Style it with
  * the `--bk-lightbox-thumb-*` tokens or the `gallery` part.
  *
- * `variant="strip"` puts the thumbnails in a wrapping row at one height
- * (`--bk-lightbox-thumb-height`), as wide as their aspect (`--bk-lightbox-thumb-aspect`, default the
- * image's own): images in a chat message, the screenshots of a step.
+ * `variant="strip"` shows the thumbnails in a wrapping row at one height
+ * (`--bk-lightbox-thumb-height`). The width of a thumbnail follows its aspect (`--bk-lightbox-thumb-aspect`, default the
+ * aspect of the image). Use it for images in a chat message or the screenshots of a step.
  *
  * Without children, set `items` or call `openLightbox(items, index)` from this module. With
- * `items` and children, the children are thumbnails of the first images, and a child with
- * `data-index` opens the viewer at that image: a "+5" button after the first three thumbnails.
- * It looks like a thumbnail; give it a name that starts with its text ("+5: view all 8 images").
+ * `items` and children, the children are thumbnails of the first images. A child with
+ * `data-index` opens the viewer at that image, for example a "+5" button after the first three thumbnails.
+ * It looks like a thumbnail. Give it a name that starts with its text ("+5: view all 8 images").
  *
- * In an installed app whose window controls sit over the page (a PWA with the window controls
- * overlay, Electron's `titleBarOverlay`) the top of the viewer is the window's title bar: the
- * toolbar keeps clear of the controls (`env(titlebar-area-*)`), a band in `--bk-lightbox-titlebar-bg`
- * lies under the title bar area, and the image starts below it. Give the band the colour of the
- * window controls (the app's header), so they sit on a bar and not over the image. In a browser tab
- * the title bar area has no height: no band.
+ * An installed app can have window controls over the page (a PWA with the window controls
+ * overlay, `titleBarOverlay` of Electron). Then the top of the viewer is the title bar of the window. The
+ * toolbar stays clear of the controls (`env(titlebar-area-*)`), a band in `--bk-lightbox-titlebar-bg`
+ * is under the title bar area, and the image starts below it. Give the band the colour of the
+ * window controls (the header of the app), so the controls are on a bar and not over the image. In a browser tab
+ * the title bar area has no height, so there is no band.
  *
- * Viewer keys and gestures: see `<bk-image-viewer>`; Esc or a tap beside the image closes. The
- * `--bk-image-viewer-*` tokens style the viewer (they inherit into it); the close button looks
- * like the viewer's controls.
+ * For the keys and gestures of the viewer, see `<bk-image-viewer>`. Esc or a tap beside the image closes the viewer. The
+ * `--bk-image-viewer-*` tokens style the viewer (they inherit into it). The close button looks
+ * like the controls of the viewer.
  *
- * Further buttons for the viewer's toolbar go in the `actions` slot, before the close button. Use
- * `current` to act on the image shown (open the original, download it):
+ * Put further buttons for the toolbar of the viewer in the `actions` slot, before the close button. Use
+ * `current` to act on the image that shows (open the original, download it):
  *
  * ```js
  * const box = openLightbox(items, 2);
@@ -78,8 +78,8 @@ export type LightboxChangeDetail = ImageViewerChangeDetail;
  *
  * `openLightbox(items, index, { actions: [open] })` does the same appending in one step.
  *
- * @slot - The gallery: images, or links/buttons/figures containing one.
- * @slot actions - Extra buttons in the viewer's toolbar, before the close button. They get the look of the viewer's controls.
+ * @slot - The gallery: images, or links, buttons or figures that contain an image.
+ * @slot actions - Extra buttons in the toolbar of the viewer, before the close button. They get the look of the controls of the viewer.
  * @csspart gallery - The grid around the slotted thumbnails.
  * @csspart dialog - The native `<dialog>` of the viewer.
  * @csspart viewer - The `<bk-image-viewer>`.
@@ -87,28 +87,28 @@ export type LightboxChangeDetail = ImageViewerChangeDetail;
  * @csspart counter - The "3 / 12" counter.
  * @csspart zoom-level - The zoom level in percent.
  * @csspart close - The close button.
- * @csspart stage - The area that holds the image and takes the gestures.
+ * @csspart stage - The area that contains the image and receives the gestures.
  * @csspart image - The full-size `<img>`.
  * @csspart nav - The previous and next buttons.
  * @csspart caption - The caption under the image.
  * @csspart filmstrip - The row of thumbnails (with `filmstrip`).
  * @csspart thumb - One filmstrip button.
- * @cssprop --bk-lightbox-titlebar-bg - Band under the title bar area of an installed app, the colour of its window controls (default --bk-media-backdrop).
- * @cssprop --bk-lightbox-thumb-size - Minimum gallery column width (default 160px).
+ * @cssprop --bk-lightbox-titlebar-bg - Band under the title bar area of an installed app, in the colour of its window controls (default --bk-media-backdrop).
+ * @cssprop --bk-lightbox-thumb-size - Minimum width of a gallery column (default 160px).
  * @cssprop --bk-lightbox-thumb-height - Height of the thumbnails of `variant="strip"` (default 72px).
  * @cssprop --bk-lightbox-thumb-aspect - Aspect ratio of gallery thumbnails (default 1; `strip`: the image's own).
  * @cssprop --bk-lightbox-thumb-radius - Corner radius of gallery thumbnails (default --bk-radius-md).
  * @cssprop --bk-lightbox-thumb-bg - Background behind loading thumbnails (default --bk-surface-2).
  * @cssprop --bk-lightbox-gap - Gap between gallery thumbnails (default --bk-space-2).
- * @cssprop --bk-lightbox-blur - Backdrop filter of the page behind the viewer (default --bk-glass).
- * @cssprop --bk-image-viewer-* - The viewer tokens apply to the full-screen viewer (colours, padding, controls, caption, filmstrip), see `<bk-image-viewer>`.
- * @fires {Event} open - After the viewer opened. Does not bubble.
- * @fires {Event} close - After the viewer closed (Esc, close button, tap beside the image, `close()`). Does not bubble.
- * @fires {CustomEvent<LightboxChangeDetail>} change - The user moved to another image; `event.detail.index` is the new index. Bubbles (from the viewer).
+ * @cssprop --bk-lightbox-blur - Backdrop filter for the page behind the viewer (default --bk-glass).
+ * @cssprop --bk-image-viewer-* - The viewer tokens apply to the full-screen viewer (colours, padding, controls, caption, filmstrip). See `<bk-image-viewer>`.
+ * @fires {Event} open - Fires after the viewer opens. Does not bubble.
+ * @fires {Event} close - Fires after the viewer closes (Esc, close button, tap beside the image, `close()`). Does not bubble.
+ * @fires {CustomEvent<LightboxChangeDetail>} change - The user moves to another image. `event.detail.index` is the new index. The event bubbles (from the viewer).
  *
  * @tag bk-lightbox
- * @keyboard Enter, Space - On an image of the gallery: open it in the lightbox.
- * @a11y The viewer is a modal `<bk-dialog>` with a focus trap. An image of the gallery is a `button` in the tab order with `aria-haspopup="dialog"`; a link keeps its role. After the viewer closes the focus returns to the image that opened it.
+ * @keyboard Enter, Space - On an image of the gallery: open the image in the lightbox.
+ * @a11y The viewer is a modal `<bk-dialog>` with a focus trap. An image of the gallery is a `button` in the tab order with `aria-haspopup="dialog"`; a link keeps its role. When the viewer closes, the focus returns to the image that opened it.
  */
 export class BkLightbox extends LitElement {
   static properties = {
@@ -129,13 +129,13 @@ export class BkLightbox extends LitElement {
     view: { state: true },
   };
 
-  /** Whether the viewer is open. Prefer `show()` and `close()`. */
+  /** Whether the viewer is open. Use `show()` and `close()` instead of setting it. */
   declare open: boolean;
-  /** Index of the shown image. */
+  /** Index of the image that shows. */
   declare index: number;
   /** Images to show instead of the slotted gallery, for example from data. */
   declare items: LightboxItem[];
-  /** Show a row of thumbnails under the image. */
+  /** Shows a row of thumbnails under the image. */
   declare filmstrip: boolean;
   /** `grid`: square thumbnails that fill the width. `strip`: a wrapping row of thumbnails at one height. */
   declare variant: "grid" | "strip";
@@ -155,7 +155,7 @@ export class BkLightbox extends LitElement {
   declare fitLabel: string;
   /** Accessible name of the actual-size button (default from i18n). */
   declare actualSizeLabel: string;
-  /** Shown when an image fails to load (default from i18n). */
+  /** Text that shows when an image fails to load (default from i18n). */
   declare errorLabel: string;
   declare private view: LightboxItem[];
 
@@ -262,7 +262,7 @@ export class BkLightbox extends LitElement {
 
   private get dialogEl(): BkDialog | null { return this.renderRoot?.querySelector("bk-dialog") ?? null; }
 
-  /** The image shown now. */
+  /** The image that shows now. */
   get current(): LightboxItem | undefined {
     return (this.view.length ? this.view : this.items)[this.index];
   }
@@ -276,7 +276,7 @@ export class BkLightbox extends LitElement {
     this.open = true;
   }
 
-  /** Closes the viewer; focus returns to where it was before opening. */
+  /** Closes the viewer. The focus returns to the element that had it before. */
   close() {
     this.open = false;
   }
@@ -334,7 +334,7 @@ export class BkLightbox extends LitElement {
     }
   }
 
-  /** The image a gallery child opens: its `data-index`, else its place. */
+  /** The image that a gallery child opens: its `data-index`, else its position. */
   private indexOf(child: number) {
     const at = Number(this.galleryElements()[child]?.dataset.index);
     return Number.isInteger(at) && at >= 0 ? at : child;
@@ -425,9 +425,9 @@ declare global {
 }
 
 /**
- * Opens a viewer for `items` at `startIndex` without any markup. The temporary `<bk-lightbox>` is
- * appended to `<body>` and removed after it closes. Returns it, for example to listen for `change`.
- * `actions` are elements for the viewer's toolbar (they go in the `actions` slot).
+ * Opens a viewer for `items` at `startIndex` without any markup. The function adds a temporary `<bk-lightbox>` to
+ * `<body>` and removes it after it closes. It returns the element, for example to listen for `change`.
+ * `actions` are elements for the toolbar of the viewer (they go in the `actions` slot).
  */
 export function openLightbox(items: LightboxItem[], startIndex = 0, options: { filmstrip?: boolean; actions?: HTMLElement[] } = {}): BkLightbox {
   const el = document.createElement("bk-lightbox");

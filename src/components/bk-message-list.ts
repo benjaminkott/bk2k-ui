@@ -10,11 +10,11 @@ import "../icons/set/arrow-down.js";
 import "../icons/set/person.js";
 // end of icons
 
-/** How far (in px) the reader may be above the end and still count as "at the end". */
+/** The distance (in px) that the reader may be above the end and still count as "at the end". */
 const END_TOLERANCE = 48;
 
 /**
- * The scrolling log of a chat: `bk-message` elements, and anything else a conversation shows
+ * The scrolling log of a chat: `bk-message` elements, and anything else that a conversation shows
  * between them (tool calls, notes, a "thinking" line).
  *
  * ```html
@@ -24,27 +24,27 @@ const END_TOLERANCE = 48;
  * </bk-message-list>
  * ```
  *
- * - It is a live region (`role="log"`, `aria-live="polite"`): screen readers announce new
+ * - It is a live region (`role="log"`, `aria-live="polite"`). Screen readers announce new
  *   messages. A message that is still streaming has `status="streaming"` (`aria-busy`), so screen readers read it
- *   once it is complete.
- * - It scrolls inside: give it a height. In a `<bk-pane>` or a `<bk-panel>` it takes the rest by itself.
- *   Elsewhere make it a flex child with `flex: 1; min-height: 0`, or give it a fixed block size. It opens at the newest message. While the reader is at the end, new messages and
- *   a growing reply keep the end in view; after the reader scrolls up, nothing moves until they
- *   scroll back to the end. Scrolling up by wheel, keys or touch lets go of the end at once, by any
- *   amount, so a reply that streams in can't pull a slow trackpad scroll back down. The reader is
- *   back at the end exactly at the end, or when they scroll from farther up into the last 48px. An IntersectionObserver on a sentinel tells where the reader is, a
- *   ResizeObserver on the content tells when it grows: no layout reads while scrolling.
- * - The scroller is focusable, so keyboard users can scroll it; it shows the focus ring inset.
- * - `scrollToEnd()` jumps to the newest message (after the user sends one), `atEnd` tells if the
+ *   when it is complete.
+ * - It scrolls inside: give it a height. In a `<bk-pane>` or a `<bk-panel>`, it uses the remaining space by itself.
+ *   Elsewhere, make it a flex child with `flex: 1; min-height: 0`, or give it a fixed block size. It opens at the newest message. While the reader is at the end, new messages and
+ *   a growing reply keep the end in view. After the reader scrolls up, nothing moves until the reader
+ *   scrolls back to the end. Scrolling up by wheel, keys or touch releases the end at once, by any
+ *   amount, so a reply that streams in cannot pull a slow trackpad scroll back down. The reader is
+ *   back at the end exactly at the end, or when the reader scrolls from farther up into the last 48px. An IntersectionObserver on a sentinel detects where the reader is. A
+ *   ResizeObserver on the content detects when the content grows. There are no layout reads while the reader scrolls.
+ * - The scroller is focusable, so keyboard users can scroll it. It shows the focus ring inset.
+ * - `scrollToEnd()` jumps to the newest message (after the user sends a message). `atEnd` says whether the
  *   reader is at the end.
- * - While the reader is above the end, a floating "Go to latest" button shows at the bottom; it
- *   counts the messages that came since the reader left the end (`jump-label` overrides the text).
- * - `pin-prompt`: the latest message `from="user"` that lies above the visible part (the one it
- *   answers) shows as a one-line bar across the top while it is out of view; a click scrolls back
- *   to it. Both use IntersectionObservers, no layout reads.
+ * - While the reader is above the end, a floating "Go to latest" button shows at the bottom. It
+ *   counts the messages that arrived after the reader left the end (`jump-label` overrides the text).
+ * - `pin-prompt`: while the latest message `from="user"` (the message that the visible part answers) is above the visible part,
+ *   it shows as a one-line bar across the top. A click scrolls back
+ *   to the message. Both features use IntersectionObservers and no layout reads.
  *
- * Content, not a container: it draws no surface. The padding token gives the scrolling content
- * room from the edges of its container.
+ * Content, not a container: it draws no surface. The padding token adds space between the scrolling content
+ * and the edges of its container.
  *
  * @slot - The messages, in reading order (oldest first).
  * @csspart scroller - The scrolling element (`role="log"`).
@@ -54,13 +54,13 @@ const END_TOLERANCE = 48;
  * @cssprop --bk-message-list-gap - Space between the messages (default --bk-space-flow).
  * @cssprop --bk-message-list-turn-gap - More space above a message with a header (`bk-message:state(headed)`), which starts a turn (default --bk-space-3).
  * @cssprop --bk-message-list-padding - Space between the edges and the messages, inside the scroller (default 0).
- * @cssprop --bk-message-list-max-width - Widest the column of messages gets; it is centred (default none).
+ * @cssprop --bk-message-list-max-width - Maximum width of the column of messages. The column is centred (default none).
  * @cssprop --bk-message-list-pinned-bg - Background of the pinned bar (default --bk-layer-sticky-bg).
  * @cssprop --bk-message-list-pinned-border - Line under the pinned bar (default --bk-line).
- * @cssprop --bk-message-list-pinned-padding-inline - Space before and after the pinned bar's text (default --bk-space-4).
+ * @cssprop --bk-message-list-pinned-padding-inline - Space before and after the text of the pinned bar (default --bk-space-4).
  *
  * @tag bk-message-list
- * @keyboard ↑, PageUp, Home, Shift + Space - Scroll up: the list stops following new messages.
+ * @keyboard ↑, PageUp, Home, Shift + Space - Scroll up. The list stops following new messages.
  * @a11y The scroll area is a focusable `log` with `aria-live="polite"` and a name (`label`, i18n `conversation`), so a screen reader reads new messages. The pinned prompt is a button that scrolls to the prompt. The jump button scrolls to the latest message.
  */
 export class BkMessageList extends LitElement {
@@ -75,28 +75,28 @@ export class BkMessageList extends LitElement {
 
   /** Accessible name of the log (default: i18n `conversation`). */
   declare label: string | undefined;
-  /** Pins the user's message the visible part answers while it is scrolled out of view. */
+  /** Pins the user message that the visible part answers while that message is out of view. */
   declare pinPrompt: boolean;
   /** Text of the "Go to latest" button (default: i18n `jumpToLatest` / `newMessages`). */
   declare jumpLabel: string | undefined;
   private declare end: boolean;
-  /** Messages that came since the reader left the end. */
+  /** Messages that arrived after the reader left the end. */
   private declare fresh: number;
   private declare pinned: HTMLElement | null;
 
   private i18n = new LocalizeController(this);
   private io?: IntersectionObserver;
   private ro?: ResizeObserver;
-  /** Watches the user's messages: which lie entirely above the visible part. */
+  /** Watches the user messages and detects which are entirely above the visible part. */
   private pinIo?: IntersectionObserver;
   private above = new Set<Element>();
-  /** Messages there were when the reader left the end. */
+  /** The number of messages when the reader left the end. */
   private countAtLeave = 0;
-  /** Sees only the exact end (no tolerance): after the reader scrolled up on purpose, reaching it takes hold again. */
+  /** Detects only the exact end (no tolerance). After the reader scrolled up on purpose, reaching the end starts the following again. */
   private strictIo?: IntersectionObserver;
-  /** The reader scrolled up on purpose (wheel, keys, touch); the end stays let go until they are back exactly at the end. */
+  /** The reader scrolled up on purpose (wheel, keys, touch). The list does not follow the end until the reader is back exactly at the end. */
   private left = false;
-  /** The scroller moved since the reader asked to scroll up. */
+  /** The scroller moved after the reader asked to scroll up. */
   private moved = false;
   private leaveTimer?: ReturnType<typeof setTimeout>;
   private touchY = 0;
@@ -157,9 +157,9 @@ export class BkMessageList extends LitElement {
   }
 
   /**
-   * The reader asks to scroll up: let go of the end before the first scroll event, so content that grows in between
-   * can't pull the view back down. If the scroller does not move (the wheel scrolled a code block in a message), the
-   * end takes hold again.
+   * The reader asks to scroll up. The list releases the end before the first scroll event, so content that grows in between
+   * cannot pull the view back down. If the scroller does not move (the wheel scrolled a code block in a message), the
+   * list follows the end again.
    */
   private leave() {
     const scroller = this.scroller;

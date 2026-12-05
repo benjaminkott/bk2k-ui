@@ -23,9 +23,9 @@ export interface ApprovalDecideDetail {
 }
 
 /**
- * A request of an agent in the thread: it wants to run something and waits for the user to allow
- * or deny it. The request stays in the conversation, so the user can read what came before, and
- * the decision stays there too ("You approved").
+ * A request of an agent in the thread. The agent wants to run something and waits for the user to allow
+ * or deny it. The request stays in the conversation, so the user can read what came before. The
+ * decision also stays there ("You approved").
  *
  * ```html
  * <bk-message author="Assistant">
@@ -36,21 +36,21 @@ export interface ApprovalDecideDetail {
  * ```
  *
  * - The built-in buttons "Allow" and "Deny" (i18n `approvalAllow`, `approvalDeny`; `allow-label`,
- *   `deny-label`) call `decide()`. The `actions` slot replaces them: a slotted button with
- *   `data-decision="allow"` or `data-decision="deny"` decides on click, other buttons do what the
- *   app wants (call `decide()` yourself).
- * - `decide(approved)` fires a cancelable `decide` with `{ approved }`. Not cancelled, `outcome`
- *   becomes `approved` or `denied`: the actions go, and a line "You approved" or "You denied"
+ *   `deny-label`) call `decide()`. The `actions` slot replaces them. A slotted button with
+ *   `data-decision="allow"` or `data-decision="deny"` decides on click. Other buttons do what the
+ *   app defines (call `decide()` yourself).
+ * - `decide(approved)` fires a cancelable `decide` with `{ approved }`. If the app does not cancel the event, `outcome`
+ *   becomes `approved` or `denied`. The actions disappear, and a line "You approved" or "You denied"
  *   stays (i18n `approvalApproved`, `approvalDenied`; `outcome-text` replaces it). Set
- *   `outcome` to show a decision that was made earlier or elsewhere.
+ *   `outcome` to show a decision that the user made earlier or elsewhere.
  * - `tone`: `attention` (default: something waits for the user), `warning` or `danger` for a
  *   risky action, `info`, `neutral`. The whole border and the tint show the tone.
- * - It is a `group` named by the heading. It does not take focus: the message list announces it as
- *   a new message, and the user goes to it with Tab. There is no timeout.
+ * - It is a `group` that the heading names. It does not receive the focus. The message list announces it as
+ *   a new message, and the user moves to it with Tab. There is no timeout.
  *
  * A small container: a tinted box with a border in a message.
  *
- * @slot - The detail of the request: what runs, with which input.
+ * @slot - The detail of the request: what runs, and with which input.
  * @slot actions - Buttons instead of the built-in Allow and Deny.
  * @csspart base - The box.
  * @csspart heading - The heading.
@@ -62,10 +62,10 @@ export interface ApprovalDecideDetail {
  * @cssprop --bk-message-approval-padding - Padding (default --bk-space-3).
  * @cssprop --bk-message-approval-gap - Space between heading, detail and actions (default --bk-space-2).
  * @cssprop --bk-message-approval-outcome-fg - Colour of the line of the decision (default --bk-text-muted).
- * @fires {CustomEvent<ApprovalDecideDetail>} decide - The user allowed or denied; `detail.approved`. Cancelable: cancelled, nothing is decided. Bubbles.
+ * @fires {CustomEvent<ApprovalDecideDetail>} decide - The user allows or denies the request (`detail.approved`). The event is cancelable: if the app cancels it, nothing is decided. The event bubbles.
  *
  * @tag bk-message-approval
- * @a11y The approval is a `group` that its `heading` names. With `level` the heading is a `heading` of that level, else a paragraph.
+ * @a11y The approval is a `group` that its `heading` names. With `level`, the heading is a `heading` of that level. Otherwise it is a paragraph.
  */
 export class BkMessageApproval extends LitElement {
   static properties = {
@@ -78,13 +78,13 @@ export class BkMessageApproval extends LitElement {
     denyLabel: { attribute: "deny-label" },
   };
 
-  /** What the agent wants to do ("Run a command"). Names the group. */
+  /** What the agent wants to do ("Run a command"). It names the group. */
   declare heading: string;
   /** Makes the heading a real heading of this level (1–6). */
   declare level: number | undefined;
   /** `attention` (default), `warning`, `danger`, `info` or `neutral`. */
   declare tone: ApprovalTone;
-  /** The decision: `approved` or `denied`. Unset (default): the request waits. */
+  /** The decision: `approved` or `denied`. Unset (default): the request waits for a decision. */
   declare outcome: ApprovalOutcome | undefined;
   /** Text of the line of the decision instead of the built-in one. */
   declare outcomeText: string | undefined;
@@ -104,7 +104,7 @@ export class BkMessageApproval extends LitElement {
     this.internals.role = "group";
   }
 
-  /** Allows (`true`) or denies (`false`) as the user would: fires `decide`, then sets `outcome`. Returns false if cancelled. */
+  /** Allows (`true`) or denies (`false`) like the user. It fires `decide`, then sets `outcome`. Returns false if the app cancelled the event. */
   decide(approved: boolean) {
     if (this.outcome) return false;
     if (!emitDetail<ApprovalDecideDetail>(this, "decide", { approved }, true)) return false;

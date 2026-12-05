@@ -16,8 +16,8 @@ import "../icons/set/group.js";
 // end of icons
 
 /**
- * A run of steps of an agent as one group: a quiet line saying what the run did, which opens to
- * its steps, each a task of its own.
+ * A run of steps of an agent as one group. A quiet line says what the run did. The line opens to show
+ * the steps. Each step is a task of its own.
  *
  * ```html
  * <bk-message-tool-group label="Ran 3 commands">
@@ -28,16 +28,16 @@ import "../icons/set/group.js";
  * ```
  *
  * - Its children are the steps: `bk-message-tool` and `bk-message-reasoning`, each with its own
- *   state, line and content. Open, they are the rows of one surface.
- * - The line is a disclosure (WAI-ARIA APG) as wide as its text, the triangle after it: `label`, or
- *   rich text in the `summary` slot.
- * - It takes its state from its steps: while one of them runs, a pulse follows the text (labelled
- *   "Running", i18n `toolRunning`); when some failed, their count in the danger tone (i18n
- *   `toolGroupFailed`). The `end` slot adds a detail after it, for example the running step and its time
+ *   state, line and content. When the group is open, the steps are the rows of one surface.
+ * - The line is a disclosure (WAI-ARIA APG) as wide as its text, with the triangle after it. It shows `label`, or
+ *   rich text from the `summary` slot.
+ * - It gets its state from its steps. While one of the steps runs, a pulse follows the text (labelled
+ *   "Running", i18n `toolRunning`). When some steps failed, their count shows in the danger tone (i18n
+ *   `toolGroupFailed`). The `end` slot adds a detail after the state, for example the running step and its time
  *   while the group is closed.
- * - The open steps are a `group` named by the line.
+ * - The open steps are a `group` that the line names.
  *
- * Content: the line has no surface; the open steps sit on a raised `bk-surface`.
+ * Content: the line has no surface. The open steps are on a raised `bk-surface`.
  *
  * @slot - The steps (`bk-message-tool`, `bk-message-reasoning`).
  * @slot summary - Rich text of the line instead of `label`.
@@ -45,7 +45,7 @@ import "../icons/set/group.js";
  * @csspart disclosure - The `bk-disclosure`.
  * @csspart steps - The surface of the open steps.
  * @csspart failed - The count of failed steps.
- * @fires {ToggleEvent} toggle - A `ToggleEvent` when the user opens or closes it. Does not bubble.
+ * @fires {ToggleEvent} toggle - A `ToggleEvent` that fires when the user opens or closes the group. Does not bubble.
  *
  * @tag bk-message-tool-group
  * @a11y A `<bk-disclosure>`: the summary is a button with `aria-expanded`. The steps are a `group` that `label` names. The spinner of a running step and the number of failed steps have names for screen readers.
@@ -60,13 +60,13 @@ export class BkMessageToolGroup extends LitElement {
     failed: { state: true },
   };
 
-  /** What the run did ("Ran 3 commands"), the text of the line. */
+  /** What the run did ("Ran 3 commands"). It is the text of the line. */
   declare label: string;
   /** Shows the steps. */
   declare open: boolean;
   /** One of the steps runs. */
   declare running: boolean;
-  /** How many steps failed. */
+  /** The number of steps that failed. */
   declare failed: number;
 
   private i18n = new LocalizeController(this);

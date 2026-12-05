@@ -14,7 +14,7 @@ import "../icons/set/neurology.js";
 // end of icons
 
 /**
- * The thoughts of a model before it answers: a quiet line that opens to the thought text.
+ * The thoughts of a model before it answers: a quiet line that opens to show the thought text.
  *
  * ```html
  * <bk-message author="Assistant" status="streaming">
@@ -25,19 +25,19 @@ import "../icons/set/neurology.js";
  * ```
  *
  * - `busy`: the model thinks. The line reads "Thinking…" with a shimmer (the `shimmer` of `bk-text`;
- *   i18n `reasoningBusy`; it stands still with reduced motion), and it opens, so the thoughts show as they come.
+ *   i18n `reasoningBusy`; it does not move with reduced motion). The element opens, so the thoughts show as they arrive.
  * - When `busy` ends, the line reads "Thought for 12 s" (`duration` in seconds, formatted with
  *   `Intl` in the page locale; i18n `reasoningDone`) or "Thoughts" without a duration (i18n
- *   `reasoningDoneNoTime`), and it closes by itself. If the user opened or closed it, their
- *   choice wins. `label` replaces the text.
+ *   `reasoningDoneNoTime`), and the element closes by itself. If the user opened or closed it, the
+ *   choice of the user has priority. `label` replaces the text.
  * - It is a disclosure (WAI-ARIA APG) of `variant="thread"`: a line over the full width with a
- *   chevron at its end, as `bk-message-tool` has, so thoughts and steps line up; open, the thoughts
- *   hang on a guide line.
+ *   chevron at its end, as `bk-message-tool` has, so thoughts and steps align. When the element is open, the thoughts
+ *   are on a guide line.
  * - Plain text keeps its line breaks. Elements (a `bk-prose` with the thought as markdown) lay out
- *   their own text: the white space around them adds no empty lines.
- * - The thought text is not live: screen readers do not read each chunk. The change of the line
- *   ("Thinking…", "Thought for 12 s") the component announces it politely.
- * - The `actions` slot takes buttons under the line ("Answer now" skips the rest of the thought).
+ *   their own text. The white space around them adds no empty lines.
+ * - The thought text is not live: screen readers do not read each chunk. The component announces the change of the line
+ *   ("Thinking…", "Thought for 12 s") politely.
+ * - The `actions` slot accepts buttons under the line ("Answer now" skips the rest of the thought).
  *
  * Content, no surface.
  *
@@ -49,7 +49,7 @@ import "../icons/set/neurology.js";
  * @cssprop --bk-message-reasoning-fg - Colour of the line (default --bk-text-faint; the text of the thoughts: --bk-text-muted).
  * @cssprop --bk-message-reasoning-text-fg - Colour of the thought text (default --bk-text-muted).
  * @cssprop --bk-message-reasoning-font-size - Size of the thought text (default --bk-type-small).
- * @fires {ToggleEvent} toggle - A `ToggleEvent` when the user opens or closes it. Does not bubble.
+ * @fires {ToggleEvent} toggle - A `ToggleEvent` that fires when the user opens or closes the element. Does not bubble.
  *
  * @tag bk-message-reasoning
  * @a11y A `<bk-disclosure>`: the summary is a button with `aria-expanded`. When `busy` starts or ends, a screen reader announces the label ("Thinking…", "Thought for 5 s").
@@ -68,12 +68,12 @@ export class BkMessageReasoning extends LitElement {
   declare busy: boolean;
   /** How long the model thought, in seconds ("Thought for 12 s"). */
   declare duration: number | undefined;
-  /** Shows the thoughts. Follows `busy` until the user opens or closes it. */
+  /** Shows the thoughts. It follows `busy` until the user opens or closes the element. */
   declare open: boolean;
   /** Text of the line instead of the built-in one. */
   declare label: string | undefined;
 
-  /** The user's choice wins over `busy`. */
+  /** The choice of the user has priority over `busy`. */
   private chosen: boolean | null = null;
   /** The thought is elements (markdown), not plain text. */
   private rich = false;

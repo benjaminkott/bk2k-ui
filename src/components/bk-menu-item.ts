@@ -19,16 +19,16 @@ import "../icons/set/menu.js";
 
 export type { NavigateDetail } from "../internal/link.js";
 
-/** Items whose submenu is open: a menu asks them whether the pointer is on its way to the submenu. */
+/** Items with an open submenu. A menu asks them whether the pointer moves towards the submenu. */
 const openSubmenus = new Set<BkMenuItem>();
-/** Wait before a hovered item opens its submenu, and before a pointer that left it closes it. */
+/** Delay before a hovered item opens its submenu, and before the submenu closes after the pointer leaves the item. */
 const HOVER_DELAY = 150;
-/** How long a pointer may rest inside the hover-intent triangle before the submenu closes. */
+/** Time that a pointer may rest inside the hover-intent triangle before the submenu closes. */
 const INTENT_DELAY = 300;
 
 type Point = { x: number; y: number };
 const side = (p: Point, a: Point, b: Point) => (p.x - b.x) * (a.y - b.y) - (a.x - b.x) * (p.y - b.y);
-/** Whether `p` lies inside the triangle `a`, `b`, `c`. */
+/** Whether `p` is inside the triangle `a`, `b`, `c`. */
 function inTriangle(p: Point, a: Point, b: Point, c: Point) {
   const d1 = side(p, a, b);
   const d2 = side(p, b, c);
@@ -37,51 +37,51 @@ function inTriangle(p: Point, a: Point, b: Point, c: Point) {
 }
 
 /**
- * One entry of a `<bk-menu-list>` (and so of a `<bk-menu>`, which shows one in a popover).
+ * One entry of a `<bk-menu-list>` (and so of a `<bk-menu>`, which shows the list in a popover).
  *
- * A plain item is a `menuitem`; `type="checkbox"` and `type="radio"` make it a
- * `menuitemcheckbox` / `menuitemradio` that shows a check while `checked` (radio items with the
- * same `name` in one menu exclude each other). With `href` it is a real link, so middle-click and
- * "open in new tab" work. The keyboard skips disabled items, and the user can't choose them.
+ * A plain item is a `menuitem`. `type="checkbox"` and `type="radio"` make it a
+ * `menuitemcheckbox` or `menuitemradio` that shows a check while `checked` (radio items with the
+ * same `name` in one menu exclude each other). With `href`, it is a real link, so middle-click and
+ * "open in new tab" work. The keyboard skips disabled items, and the user cannot choose them.
  *
- * `current` marks the entry that stands for what is open or entered now (the page you are on, the
- * folder typed in a field above the list): it gets the selected background and `aria-current`.
- * Unlike `checked`, it is not a choice the item toggles.
+ * `current` marks the entry for what is open or entered now (the page you are on, the
+ * folder typed in a field above the list). The item gets the selected background and `aria-current`.
+ * Unlike `checked`, it is not a choice that the item toggles.
  *
- * Clicking it (or Enter/Space while focused) fires a native `click` on the item and a `select`
- * event on the list (which bubbles on through a hosting menu).
+ * A click on the item (or Enter/Space while it has the focus) fires a native `click` on the item and a `select`
+ * event on the list. The event continues to bubble through a menu that contains the list.
  *
  * `description` (or the `description` slot, for richer content such as a status dot and text) is a
- * second, quieter line under the label that wraps when the menu is narrower; a filtering `<bk-menu>` searches it too. In a list with
- * `variant="tiles"` the item is a tile: its `preview` (a small picture of the choice) above the label
- * as its caption.
+ * second, quieter line under the label. It wraps when the menu is narrower. A filtering `<bk-menu>` also searches it. In a list with
+ * `variant="tiles"`, the item is a tile: its `preview` (a small picture of the choice) is above the label,
+ * and the label is the caption.
  *
  * **Submenu**: a `<bk-menu-list>` in the `submenu` slot makes the item a submenu parent. It shows a chevron at
  * its end and `aria-haspopup="menu"` + `aria-expanded`. →, Enter and Space open the submenu and focus its first item
- * (← in RTL); ← or Esc inside it close it and return to the parent item. Hovering the item opens it after a short
- * delay, and a pointer that moves diagonally towards the submenu does not close it (hover intent). Choosing an item of
- * the submenu fires `select` like any item; choosing the parent only opens it. Works in `<bk-menu>` and in an inline
- * `<bk-menu-list>`; the submenu is an overlay panel beside the item.
+ * (← in RTL). ← or Esc inside the submenu close it and return to the parent item. When the user hovers the item, the submenu opens after a short
+ * delay. A pointer that moves diagonally towards the submenu does not close it (hover intent). Choosing an item of
+ * the submenu fires `select` like any item. Choosing the parent only opens the submenu. It works in `<bk-menu>` and in an inline
+ * `<bk-menu-list>`. The submenu is an overlay panel beside the item.
  *
  * @slot - Label.
  * @slot submenu - A `<bk-menu-list>` that opens beside the item.
  * @slot description - Second line under the label instead of `description`.
- * @slot preview - Picture of the choice, shown in a `variant="tiles"` list.
- * @slot start - Leading content instead of `icon`, centred in the icon column: a status dot lines up with the icons of
+ * @slot preview - Picture of the choice. It shows in a `variant="tiles"` list.
+ * @slot start - Leading content instead of `icon`, centred in the icon column. A status dot aligns with the icons of
  *   other items and with the picture of a `<bk-menu-label>`.
  * @slot end - Trailing content instead of `shortcut`, for example a `<bk-chip>`.
  * @csspart submenu - The overlay panel of the submenu.
  * @csspart chevron - The chevron of an item with a submenu.
- * @csspart item - The focusable row (a `<div>`, or an `<a>` with href).
- * @csspart check - The check mark of checkbox/radio items.
+ * @csspart item - The focusable row (a `<div>`, or an `<a>` with `href`).
+ * @csspart check - The check mark of checkbox and radio items.
  * @csspart shortcut - The shortcut hint (a `<bk-kbd>` for keys).
  * @csspart description - The second line.
  * @csspart preview - The box around the preview of a tile.
  * @cssprop --bk-menu-item-height - Minimum height (default --bk-row-height).
- * @cssprop --bk-menu-item-start-size - Smallest width of the `start` column (default --bk-icon-sm, the icon size).
- * @cssprop --bk-menu-item-padding - Padding (default the menu's row padding, --bk-row-pad-inline inline).
+ * @cssprop --bk-menu-item-start-size - Minimum width of the `start` column (default --bk-icon-sm, the icon size).
+ * @cssprop --bk-menu-item-padding - Padding (default the row padding of the menu, --bk-row-pad-inline inline).
  * @cssprop --bk-menu-item-padding-end - Inline end padding (default --bk-row-pad-inline; for a checkbox or radio item
- *   that plus the check column, so its end mirrors the start).
+ *   that value plus the check column, so the end mirrors the start).
  * @cssprop --bk-menu-item-gap - Gap between icon, label and shortcut (default --bk-row-gap).
  * @cssprop --bk-menu-item-radius - Corner radius (default --bk-row-radius).
  * @cssprop --bk-menu-item-font-size - Text size (default --bk-text-md).
@@ -101,17 +101,17 @@ function inTriangle(p: Point, a: Point, b: Point, c: Point) {
  * @cssprop --bk-menu-submenu-radius - Corner radius of the submenu panel (default --bk-menu-radius).
  * @cssprop --bk-menu-submenu-shadow - Shadow of the submenu panel (default --bk-menu-shadow).
  * @cssprop --bk-menu-submenu-padding - Padding of the submenu panel (default --bk-menu-padding, else --bk-space-1).
- * @cssprop --bk-menu-submenu-offset - Gap between the item and its submenu, read on open (default --bk-space-1).
+ * @cssprop --bk-menu-submenu-offset - Gap between the item and its submenu, read when the submenu opens (default --bk-space-1).
  * @cssprop --bk-menu-submenu-min-width - Minimum width of the submenu panel (default --bk-popup-min-width).
  * @cssprop --bk-menu-submenu-max-height - Maximum height before the submenu scrolls (default --bk-popup-height-md).
  * @cssprop --bk-menu-item-chevron-color - Colour of the submenu chevron (default --bk-text-muted).
  * @cssprop --bk-menu-item-danger-hover-bg - Hovered or focused background of `tone="danger"` (default --bk-danger-soft).
- * @fires {MouseEvent} click - Native click; not fired while disabled.
+ * @fires {MouseEvent} click - Native click. Does not fire while the item is disabled.
  *
- * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
+ * @fires {CustomEvent<NavigateDetail>} navigate - The user makes a plain click on the link (primary button, no modifier key, no other `target`, no `download`). `detail.href` is the resolved address. The event bubbles, is composed and is cancelable. `preventDefault()` stops the browser, and the router of the app takes over.
  * @tag bk-menu-item
- * @keyboard → - Open the submenu and move to its first item; the arrow follows the writing direction.
- * @keyboard ←, Escape - In the submenu: close it and return to its item.
+ * @keyboard → - Open the submenu and move to its first item. The arrow follows the writing direction.
+ * @keyboard ←, Escape - In the submenu: close the submenu and return to its item.
  */
 export class BkMenuItem extends LitElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
@@ -136,7 +136,7 @@ export class BkMenuItem extends LitElement {
     expanded: { state: true },
   };
 
-  /** Passed in the menu's `select` event. Defaults to the label text. */
+  /** The menu passes it in the `select` event. It defaults to the label text. */
   declare value: string;
   /** Leading icon name. */
   declare icon: string | undefined;
@@ -146,7 +146,7 @@ export class BkMenuItem extends LitElement {
   declare type: "item" | "checkbox" | "radio";
   /** Check state of checkbox and radio items. */
   declare checked: boolean;
-  /** Stands for what is open or entered now: selected background and `aria-current`. */
+  /** Marks the entry for what is open or entered now. It sets the selected background and `aria-current`. */
   declare current: boolean;
   /** Disables the item: no focus, no activation. */
   declare disabled: boolean;
@@ -154,23 +154,23 @@ export class BkMenuItem extends LitElement {
   declare name: string;
   /** Turns the item into a link. */
   declare href: string | undefined;
-  /** Link target, passed to the inner `<a>` when `href` is set. */
+  /** Link target. The item passes it to the inner `<a>` when `href` is set. */
   declare target: string | undefined;
-  /** Link `rel`, passed to the inner `<a>` when `href` is set. */
+  /** Link `rel`. The item passes it to the inner `<a>` when `href` is set. */
   declare rel: string | undefined;
-  /** File name for a download, passed to the inner `<a>` when `href` is set. */
+  /** File name for a download. The item passes it to the inner `<a>` when `href` is set. */
   declare download: string | undefined;
   /**
-   * Keyboard shortcut hint shown on the right. A key combination such as `Mod+E`, or one named key such as
-   * `Delete` or `F2`, renders as platform-aware keycaps (⌘E on a Mac, Ctrl E elsewhere) and sets
-   * `aria-keyshortcuts`; any other text (`⌘E`) shows as is. Display only: bind the keys with `onShortcut`.
+   * Keyboard shortcut hint at the end of the row. A key combination such as `Mod+E`, or one named key such as
+   * `Delete` or `F2`, renders as platform-aware keycaps (⌘E on a Mac, Ctrl E on other systems) and sets
+   * `aria-keyshortcuts`. Any other text (`⌘E`) shows as it is. The hint is for display only. Bind the keys with `onShortcut`.
    */
   declare shortcut: string | undefined;
   /** Second line under the label. */
   declare description: string | undefined;
-  /** Tile look. Set by a `variant="tiles"` list; don't set it yourself. */
+  /** Tile look. A `variant="tiles"` list sets it. Do not set it yourself. */
   declare tile: boolean;
-  /** Set by the hosting list: this item is the list's Tab stop (roving tabindex). */
+  /** The list that contains the item sets it: this item is the Tab stop of the list (roving tabindex). */
   declare tabStop: boolean;
 
   /** The submenu is open. */
@@ -181,7 +181,7 @@ export class BkMenuItem extends LitElement {
   private stopAnchor: (() => void) | undefined;
   private openTimer = 0;
   private closeTimer = 0;
-  /** Where the pointer last was over the row, and the near edge of the submenu: the hover-intent triangle. */
+  /** The last pointer position over the row, and the near edge of the submenu. They form the hover-intent triangle. */
   private lastPoint: Point | null = null;
   private edge: [Point, Point] | null = null;
   private owner: Element | null = null;
@@ -217,7 +217,7 @@ export class BkMenuItem extends LitElement {
     this.closeSubmenu();
   }
 
-  /** Whether the item holds a submenu. */
+  /** Whether the item has a submenu. */
   get hasSubmenu() {
     return this.slots.has("submenu");
   }
@@ -235,7 +235,7 @@ export class BkMenuItem extends LitElement {
     return this.querySelector<HTMLElement & { focusItem(which: "first" | "last"): boolean }>(":scope > [slot=\"submenu\"]");
   }
 
-  /** Opens the submenu beside the item. `focus` moves focus into it (`first` or `last` item); `none` leaves it where it is. */
+  /** Opens the submenu beside the item. `focus` moves the focus into it (`first` or `last` item). `none` leaves the focus where it is. */
   openSubmenu(focus: "first" | "last" | "none" = "first") {
     if (!this.hasSubmenu || this.disabled) return;
     clearTimeout(this.openTimer);
@@ -256,7 +256,7 @@ export class BkMenuItem extends LitElement {
     if (focus !== "none") this.submenuList?.focusItem(focus);
   }
 
-  /** Closes the submenu. `returnFocus` puts focus back on the item. */
+  /** Closes the submenu. `returnFocus` moves the focus back to the item. */
   closeSubmenu(returnFocus = false) {
     clearTimeout(this.openTimer);
     clearTimeout(this.closeTimer);
@@ -278,7 +278,7 @@ export class BkMenuItem extends LitElement {
 
   private onOwnerClose = () => this.closeSubmenu();
 
-  /** Whether a pointer outside this item is moving towards its open submenu (inside the hover-intent triangle). */
+  /** Whether a pointer outside this item moves towards its open submenu (inside the hover-intent triangle). */
   private transit(p: Point) {
     if (!this.lastPoint || !this.expanded) return false;
     if (!this.edge) {
@@ -290,7 +290,7 @@ export class BkMenuItem extends LitElement {
     return inTriangle(p, this.lastPoint, this.edge[0], this.edge[1]);
   }
 
-  /** Asked by a menu before its highlight follows the pointer: true while the pointer is on its way to an open submenu. */
+  /** A menu asks this before its highlight follows the pointer. It is true while the pointer moves towards an open submenu. */
   static pointerInTransit(e: PointerEvent) {
     for (const item of openSubmenus) if (!e.composedPath().includes(item) && item.transit({ x: e.clientX, y: e.clientY })) return true;
     return false;
@@ -346,7 +346,7 @@ export class BkMenuItem extends LitElement {
     this.closeSubmenu();
   };
 
-  /** The label text, used for typeahead (without the content of the named slots). */
+  /** The label text for typeahead (without the content of the named slots). */
   get text() {
     return [...this.childNodes].filter((n) => !(n instanceof Element && n.slot)).map((n) => n.textContent ?? "").join("").replace(/\s+/g, " ").trim();
   }

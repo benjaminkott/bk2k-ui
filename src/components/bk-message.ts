@@ -20,7 +20,7 @@ export type MessageStatus = "sending" | "streaming" | "error";
 
 /**
  * One message of a chat: who wrote it, when, and its content. Put messages in a
- * `<bk-message-list>`; it announces new messages and keeps the newest in view.
+ * `<bk-message-list>`. The list announces new messages and keeps the newest in view.
  *
  * ```html
  * <bk-message from="user" author="You" time="2026-11-16T14:19">Can you add a story?</bk-message>
@@ -35,45 +35,45 @@ export type MessageStatus = "sending" | "streaming" | "error";
  *   side: an assistant, a bot or another person) or `system` (a note of the app, centred).
  * - `variant`: `auto` (default) draws a bubble for `user` messages at the end of the row and shows
  *   the other messages plain over the full width, as chat apps with an assistant do. `bubble` draws a
- *   bubble for every message (a messenger); `plain` draws none.
+ *   bubble for every message (a messenger). `plain` draws no bubble.
  * - `author` and `time` make the header ("Assistant · 14:19") and the accessible name of the
- *   message. `time` takes an ISO date-time and shows it in the page locale (`Intl`): only the time
- *   for today, else the date and the time. The `header` slot replaces the author text (an icon, a
- *   model chip), the `meta` slot the time (a `bk-time-relative`, "edited"). Without `author`,
- *   `time` and these slots the message has no header: use this for the next message of the same
+ *   message. `time` accepts an ISO date-time and shows it in the page locale (`Intl`): only the time
+ *   for today, otherwise the date and the time. The `header` slot replaces the author text (an icon, a
+ *   model chip). The `meta` slot replaces the time (a `bk-time-relative`, "edited"). Without `author`,
+ *   `time` and these slots, the message has no header. Use this for the next message of the same
  *   author. The accessible name then uses the default author of `from` (i18n `messageFromUser` …).
- *   A message with a header has the custom state `headed` (`bk-message:state(headed)`):
- *   `<bk-message-list>` gives it more room above, as it starts a turn.
- * - `status`: `sending` shows "Sending…" under the message, `error` shows "Not sent" and a retry
- *   button that fires `retry`, `streaming` shows a typing indicator and marks the message busy
- *   (`aria-busy`), so screen readers read the reply once it is complete. The `status` slot replaces
- *   the built-in status line; `status-text` replaces its text.
- * - The `actions` slot (copy, retry, rate) shows under the message while the message is hovered
- *   or holds focus, and always on touch screens. An action with `data-reveal="false"` always shows.
- *   The actions stay in the Tab order: when one gets focus, the row shows.
+ *   A message with a header has the custom state `headed` (`bk-message:state(headed)`).
+ *   `<bk-message-list>` adds more space above it, because it starts a turn.
+ * - `status`: `sending` shows "Sending…" under the message. `error` shows "Not sent" and a retry
+ *   button that fires `retry`. `streaming` shows a typing indicator and marks the message busy
+ *   (`aria-busy`), so screen readers read the reply when it is complete. The `status` slot replaces
+ *   the built-in status line. `status-text` replaces its text.
+ * - The `actions` slot (copy, retry, rate) shows under the message while the pointer is over the message
+ *   or the message has the focus, and always on touch screens. An action with `data-reveal="false"` always shows.
+ *   The actions stay in the Tab order. When one action gets the focus, the row shows.
  *
- * Composition: a message is content, not a container. The bubble is a small surface on purpose:
- * it is part of what the message says (who speaks), like the fill of a chip. It has no shadow,
- * no elevation and no outer padding; put the list in a container to give it a surface.
+ * Composition: a message is content, not a container. The bubble is a small surface on purpose.
+ * It is part of what the message says (who speaks), like the fill of a chip. It has no shadow,
+ * no elevation and no outer padding. Put the list in a container to give it a surface.
  *
- * Semantics: the message is an `article`, named by author and time. In a `bk-message-list`
- * (`role="log"`) screen readers announce new messages.
+ * Semantics: the message is an `article` that author and time name. In a `bk-message-list`
+ * (`role="log"`), screen readers announce new messages.
  *
  * @slot - The content: text, paragraphs, lists, `bk-code`, tables.
  * @slot start - An avatar or icon beside the message (at the end for a user bubble).
- * @slot header - Rich author content (icon, name, model chip). Replaces the `author` text.
- * @slot meta - Meta after the author (a `bk-time-relative`, "edited"). Replaces the formatted `time`.
- * @slot actions - Buttons for the message (copy, retry, rate), shown on hover or focus.
- * @slot status - A custom status line. Replaces the built-in one of `status`.
- * @csspart base - The `article` (row of `start` and the message).
- * @csspart start - Wrapper of the `start` slot.
- * @csspart main - Column of header, content, status and actions.
+ * @slot header - Rich author content (icon, name, model chip). It replaces the `author` text.
+ * @slot meta - Meta after the author (a `bk-time-relative`, "edited"). It replaces the formatted `time`.
+ * @slot actions - Buttons for the message (copy, retry, rate). They show on hover or focus.
+ * @slot status - A custom status line. It replaces the built-in line of `status`.
+ * @csspart base - The `article` (the row of `start` and the message).
+ * @csspart start - Wrapper element of the `start` slot.
+ * @csspart main - The column of header, content, status and actions.
  * @csspart header - The header row (author and meta).
  * @csspart time - The `<time>` element of `time`.
  * @csspart content - The content (the bubble with a bubble variant).
  * @csspart status - The status line.
  * @csspart retry-button - The retry button of `status="error"`.
- * @csspart actions - Wrapper of the actions.
+ * @csspart actions - Wrapper element of the actions.
  * @cssprop --bk-message-gap - Gap between header, content, status and actions (default --bk-space-1).
  * @cssprop --bk-message-start-gap - Gap between the `start` slot and the message (default --bk-space-3).
  * @cssprop --bk-message-fg - Text colour of the content (default --bk-text).
@@ -91,7 +91,7 @@ export type MessageStatus = "sending" | "streaming" | "error";
  * @cssprop --bk-message-bubble-corner-radius - Radius of the corner next to the author (default --bk-radius-xs).
  * @cssprop --bk-message-bubble-padding-block - Block padding of a bubble (default --bk-space-2).
  * @cssprop --bk-message-bubble-padding-inline - Inline padding of a bubble (default --bk-space-4).
- * @cssprop --bk-message-bubble-max-width - Widest a bubble gets (default 85 % of the row, at most --bk-measure-prose).
+ * @cssprop --bk-message-bubble-max-width - Maximum width of a bubble (default 85 % of the row, at most --bk-measure-prose).
  * @cssprop --bk-message-system-fg - Text colour of a system message (default --bk-text-muted).
  * @cssprop --bk-message-system-font-size - Size of a system message (default --bk-type-small).
  * @cssprop --bk-message-status-fg - Colour of the status line (default --bk-text-muted).
@@ -101,7 +101,7 @@ export type MessageStatus = "sending" | "streaming" | "error";
  * @cssprop --bk-message-typing-color - Colour of the typing dots (default --bk-text-muted).
  * @cssprop --bk-message-typing-size - Size of a typing dot (default --bk-space-1-5).
  * @cssprop --bk-message-actions-gap - Gap between the actions (default --bk-space-0).
- * @fires {Event} retry - The retry button of `status="error"` was pressed. Bubbles; no detail.
+ * @fires {Event} retry - The user pressed the retry button of `status="error"`. The event bubbles and has no detail.
  *
  * @tag bk-message
  */
@@ -120,11 +120,11 @@ export class BkMessage extends LitElement {
   declare from: MessageFrom;
   /** `auto` (default): a bubble for user messages, plain for the others; `bubble`: every message in a bubble; `plain`: no bubble. */
   declare variant: MessageVariant;
-  /** Name of the author, shown in the header and used in the accessible name. */
+  /** Name of the author. It shows in the header and is part of the accessible name. */
   declare author: string;
-  /** ISO date-time of the message, shown in the page locale. */
+  /** ISO date-time of the message. It shows in the page locale. */
   declare time: string;
-  /** `sending`, `streaming` (the reply is being written) or `error` (not sent; offers retry). Unset (default): none. */
+  /** `sending`, `streaming` (the app writes the reply) or `error` (not sent; offers retry). Unset (default): none. */
   declare status: MessageStatus | undefined;
   /** Text of the status line instead of the built-in one ("Sending…", "Not sent"). */
   declare statusText: string | undefined;
@@ -245,7 +245,7 @@ export class BkMessage extends LitElement {
     return this.i18n.t(this.from === "user" ? "messageFromUser" : this.from === "system" ? "messageFromSystem" : "messageFromAssistant");
   }
 
-  /** `time` for the header: only the time today, else date and time. */
+  /** `time` for the header: only the time for today, otherwise date and time. */
   private shortTime(d: Date) {
     const locale = this.i18n.locale;
     const today = new Date();

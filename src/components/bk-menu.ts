@@ -19,7 +19,7 @@ import "../icons/set/search.js";
 
 export type { MenuSelectDetail } from "./bk-menu-list.js";
 
-/** Elements that own the menu items inside them (a menu and a context menu, which extends it). */
+/** Elements that contain the menu items (a menu and a context menu, which extends it). */
 const MENU_HOSTS = "bk-menu, bk-menu-context";
 
 /**
@@ -34,52 +34,52 @@ const MENU_HOSTS = "bk-menu, bk-menu-context";
  * </bk-menu>
  * ```
  *
- * The menu is behaviour: a popover (the overlay surface) around a `<bk-menu-list>`, which holds the
- * items (the menu slots the children into it) and brings the list keyboard, typeahead, checkbox and
+ * The menu is behaviour: a popover (the overlay surface) around a `<bk-menu-list>`. The list contains the
+ * items (the menu slots the children into it) and provides the list keyboard model, typeahead, checkbox and
  * radio items and the `select` event. The same list works inline, for example as an actions list in a
  * sidebar.
  *
- * Keyboard: on the trigger Enter, Space and ↓ open the menu and focus the first item (the checked
- * radio item, if there is one: the current choice), ↑ focuses the last. In the menu ↑/↓ move (wrapping), Home/End jump, typing jumps to the next item
- * starting with the typed text, Enter/Space choose, Esc closes and returns focus to the trigger,
- * Tab closes and moves on. The menu skips disabled items. The highlight follows the pointer.
+ * Keyboard: on the trigger, Enter, Space and ↓ open the menu and focus the first item (the checked
+ * radio item, if there is one: the current choice). ↑ focuses the last item. In the menu, ↑/↓ move (wrapping) and Home/End jump. Typing jumps to the next item
+ * that starts with the typed text. Enter/Space choose. Esc closes the menu and returns the focus to the trigger.
+ * Tab closes the menu and moves on. The menu skips disabled items. The highlight follows the pointer.
  *
  * Choosing an item fires a native `click` on the item and a cancelable `select` (it bubbles out
- * of the menu), then closes the menu; call `preventDefault()` on `select` to keep it open (for example
+ * of the menu), then closes the menu. Call `preventDefault()` on `select` to keep the menu open (for example
  * for checkbox items). Checkbox items toggle and radio items check themselves before `select`.
  *
- * Opens in the top layer (never clipped by cards or dialogs), on the side of the trigger with more room, and is as
- * tall as that room: its items scroll only when the window is too short for them.
- * Anchoring (`open`, `placement`, `for`, `show()`/`hide()`/`toggle()`, `open`/`close`/`toggle`
- * events, which don't bubble) works as on `<bk-popover>`. A menu has no `hover` and no `selection-for`.
+ * The menu opens in the top layer (cards and dialogs never clip it), on the side of the trigger with more space. It is as
+ * tall as that space. Its items scroll only when the window is too short for them.
+ * Anchoring (`open`, `placement`, `for`, `show()`/`hide()`/`toggle()`, and the `open`/`close`/`toggle`
+ * events, which do not bubble) works as on `<bk-popover>`. A menu has no `hover` and no `selection-for`.
  *
- * An item can hold a **submenu**: a nested `<bk-menu-list slot="submenu">` that opens beside it (→ / ← keys,
- * hover with hover intent), see `<bk-menu-item>`. Closing the menu closes its submenus.
+ * An item can have a **submenu**: a nested `<bk-menu-list slot="submenu">` that opens beside the item (→ / ← keys,
+ * hover with hover intent). See `<bk-menu-item>`. When the menu closes, its submenus close.
  *
- * On a narrow screen (below `--bk-sheet-below`, default 40rem) the menu opens as a bottom sheet with a handle and a scrim, with the same items, keyboard and ARIA; `sheet="never"` keeps it anchored (see `<bk-popover>`). Invoker commands work as on the popover: `<button commandfor="m1" command="--toggle">`.
+ * On a narrow screen (below `--bk-sheet-below`, default 40rem), the menu opens as a bottom sheet with a handle and a scrim. It has the same items, keyboard model and ARIA. `sheet="never"` keeps the menu anchored (see `<bk-popover>`). Invoker commands work as on the popover: `<button commandfor="m1" command="--toggle">`.
  *
  * `variant="tiles"` shows the items as a grid of tiles (see `<bk-menu-list>`).
  *
- * `filter` puts a search field above the items for long menus: it has focus when the menu opens,
- * typing hides the items whose label, description and section label don't contain every word typed (and
- * the labels and dividers of sections left empty), ↓ moves into the items, ↑ on the first item back to the field,
- * Enter in the field chooses the first match. Closing clears it.
+ * `filter` adds a search field above the items for long menus. The field has the focus when the menu opens.
+ * Typing hides the items whose label, description and section label do not contain every typed word (and
+ * the labels and dividers of sections that are empty). ↓ moves into the items. ↑ on the first item moves back to the field.
+ * Enter in the field chooses the first match. Closing the menu clears the field.
  *
- * The `footer` slot stays in view below the items while a long list scrolls: further options, a note.
- * Its content starts where the items start, and the label of a field in it (a `<bk-segmented label>`)
- * reads like a `<bk-menu-label>`.
+ * The `footer` slot stays in view below the items while a long list scrolls, for example for further options or a note.
+ * Its content starts where the items start. The label of a field in it (a `<bk-segmented label>`)
+ * looks like a `<bk-menu-label>`.
  *
  * i18n keys: `menu` (menu name when there is no `label` and no trigger), `menuFilter` (name and
- * placeholder of the filter field; `filter-label` overrides it), `menuNoMatches`. `label` wins.
+ * placeholder of the filter field; `filter-label` overrides it), `menuNoMatches`. `label` has priority.
  *
  * @slot trigger - The button that opens the menu.
- * @slot - `<bk-menu-item>`, `<bk-menu-divider>` and `<bk-menu-label>` elements (shown in the inner `<bk-menu-list>`).
+ * @slot - `<bk-menu-item>`, `<bk-menu-divider>` and `<bk-menu-label>` elements (they show in the inner `<bk-menu-list>`).
  * @slot footer - Content below the items that stays in view while they scroll.
- * @csspart anchor - Wrapper around the trigger slot.
+ * @csspart anchor - Wrapper element of the trigger slot.
  * @csspart menu - The floating menu panel (the overlay surface).
  * @csspart list - The `<bk-menu-list>` inside the panel.
- * @csspart filter - The box around the filter field.
- * @csspart footer - The box around the footer slot.
+ * @csspart filter - The wrapper element of the filter field.
+ * @csspart footer - The wrapper element of the footer slot.
  * @cssprop --bk-menu-bg - Background (default --bk-layer-overlay-bg).
  * @cssprop --bk-menu-fg - Text colour (default --bk-text).
  * @cssprop --bk-menu-border - Border colour (default --bk-layer-overlay-border).
@@ -87,17 +87,17 @@ const MENU_HOSTS = "bk-menu, bk-menu-context";
  * @cssprop --bk-menu-shadow - Shadow (default --bk-layer-overlay-shadow).
  * @cssprop --bk-menu-row-pad - Block padding of the items (default --bk-row-pad).
  * @cssprop --bk-menu-padding - Inner padding (default --bk-space-1).
- * @cssprop --bk-menu-offset - Gap between trigger and menu, read on open (default --bk-space-1).
+ * @cssprop --bk-menu-offset - Gap between trigger and menu, read when the menu opens (default --bk-space-1).
  * @cssprop --bk-menu-min-width - Minimum width (default --bk-popup-min-width).
  * @cssprop --bk-menu-max-width - Maximum width (default --bk-popup-width-md; --bk-popup-width-xl when an item has a `description`).
- * @cssprop --bk-menu-max-height - Max height before the items scroll (default the room in the window on the side it
- *   opens to; it opens on the side with more room).
+ * @cssprop --bk-menu-max-height - Maximum height before the items scroll (default the space in the window on the side that
+ *   the menu opens to; it opens on the side with more space).
  * @cssprop --bk-menu-footer-border - Line above the footer (default --bk-line).
- * @cssprop --bk-menu-item-* - Item tokens, see `<bk-menu-item>`.
- * @fires {CustomEvent<MenuSelectDetail>} select - When an item is chosen (from the inner list); `detail` is `{ value, item }`. Bubbles; cancelable: `preventDefault()` keeps the menu open.
- * @fires {Event} open - After the menu opened. Does not bubble.
- * @fires {Event} close - After the menu closed. Does not bubble.
- * @fires {ToggleEvent} toggle - A `ToggleEvent` after it opened or closed. Does not bubble.
+ * @cssprop --bk-menu-item-* - Item tokens. See `<bk-menu-item>`.
+ * @fires {CustomEvent<MenuSelectDetail>} select - The user chose an item in the inner list. `detail` is `{ value, item }`. The event bubbles and is cancelable. `preventDefault()` keeps the menu open.
+ * @fires {Event} open - Fires after the menu opens. Does not bubble.
+ * @fires {Event} close - Fires after the menu closes. Does not bubble.
+ * @fires {ToggleEvent} toggle - A `ToggleEvent` that fires after the menu opens or closes. Does not bubble.
  *
  * @keyboard Enter, Space, ↓ - On the trigger: open the menu and focus the first item (or the checked radio item).
  * @keyboard ↑ - On the trigger: open the menu and focus the last item.
@@ -105,9 +105,9 @@ const MENU_HOSTS = "bk-menu, bk-menu-context";
  * @keyboard Any letter - Jump to the next item that starts with the typed text.
  * @keyboard Enter, Space - Choose the item.
  * @keyboard →, ← - Open a submenu, close it.
- * @keyboard Escape - Close the menu and return focus to the trigger.
+ * @keyboard Escape - Close the menu and return the focus to the trigger.
  * @keyboard Tab - Close the menu and move on.
- * @a11y WAI-ARIA APG menu button: the trigger gets `aria-haspopup` and `aria-expanded`, the list is a `role="menu"` of `menuitem`, `menuitemcheckbox` and `menuitemradio`. Disabled items are skipped.
+ * @a11y WAI-ARIA APG menu button: the trigger gets `aria-haspopup` and `aria-expanded`. The list is a `role="menu"` of `menuitem`, `menuitemcheckbox` and `menuitemradio`. The keyboard skips disabled items.
  * @tag bk-menu
  */
 export class BkMenu extends PopoverBase {
@@ -127,7 +127,7 @@ export class BkMenu extends PopoverBase {
   declare filterLabel: string | undefined;
   private declare query: string;
   private slots = new SlotController(this);
-  /** Items the filter hid, so it shows exactly those again. */
+  /** Items that the filter hid, so it shows exactly those again. */
   private filtered = new Set<HTMLElement>();
 
   constructor() {
@@ -263,7 +263,7 @@ export class BkMenu extends PopoverBase {
     return this.items.filter((i) => !i.disabled && !i.hidden);
   }
 
-  /** Hides the items that don't match the query, and labels and dividers of sections left empty. */
+  /** Hides the items that do not match the query, and the labels and dividers of sections that are empty. */
   private applyFilter(query: string) {
     this.query = query;
     for (const el of this.filtered) el.hidden = false;
@@ -326,7 +326,7 @@ export class BkMenu extends PopoverBase {
     this.toggleAttribute("data-described", this.items.some((i) => !!i.description || !!i.querySelector(':scope > [slot="description"]')));
   }
 
-  /** Esc and Tab are the menu's; everything else is the list's (forwarded while the panel itself has focus). */
+  /** The menu handles Esc and Tab. The list handles every other key (the menu forwards them while the panel itself has the focus). */
   protected onPanelKeydown(e: KeyboardEvent) {
     const fromField = !!this.filterField && e.composedPath().includes(this.filterField);
     if (fromField && e.key !== "Escape" && e.key !== "Tab") return; // typing belongs to the field
@@ -375,7 +375,7 @@ export class BkMenu extends PopoverBase {
     panel.addEventListener("pointerleave", () => this.onPointerLeave(), { passive: true });
   }
 
-  /** The panel (role=menu) hosts a list whose own menu role steps back. */
+  /** The panel (role=menu) contains a list. The list gives up its own menu role. */
   protected renderPanel() {
     const label = this.filterLabel || this.i18n.t("menuFilter");
     const empty = this.filter && this.query.trim() && !this.visibleItems().length;

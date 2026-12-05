@@ -9,16 +9,16 @@ import "../icons/set/keyboard.js";
 
 export type { MenuSelectDetail } from "./bk-menu-list.js";
 
-/** How long a finger rests before a long press opens the menu (ms). */
+/** Time that a finger must rest on the screen before a long press opens the menu (ms). */
 const LONG_PRESS = 500;
-/** How far a finger may move before a press is a scroll, not a long press (px). */
+/** Distance that a finger may move before a press is a scroll and not a long press (px). */
 const MOVE_TOLERANCE = 10;
-/** Pointer events a nested context menu already took. */
+/** Pointer events that a nested context menu already handled. */
 const claimed = new WeakSet<Event>();
 
 /**
- * A context menu: the menu that opens on a right-click on an area, with a long press on touch
- * screens, or with Shift+F10 or the ContextMenu key on a focused element in the area.
+ * A context menu: the menu that opens on a right-click on an area, on a long press on touch
+ * screens, or on Shift+F10 or the ContextMenu key on a focused element in the area.
  *
  * ```html
  * <bk-menu-context @select=${onAction}>
@@ -30,52 +30,52 @@ const claimed = new WeakSet<Event>();
  * </bk-menu-context>
  * ```
  *
- * Behaviour around content: the element in the `target` slot is the area, the other children are
- * the items of a `<bk-menu>` (it extends it). From the pointer the menu opens at the pointer; from
- * the keyboard it opens at the focused element. A long press opens it when the finger lifts.
- * The browser's own context menu does not show while the menu is enabled; `disabled` gives it
- * back. A nested `<bk-menu-context>` wins for its own area.
+ * Behaviour around content: the element in the `target` slot is the area. The other children are
+ * the items of a `<bk-menu>` (this element extends it). From the pointer, the menu opens at the pointer. From
+ * the keyboard, it opens at the focused element. A long press opens it when the finger lifts.
+ * The browser does not show its own context menu while the menu is enabled. `disabled` restores
+ * the browser menu. A nested `<bk-menu-context>` has priority for its own area.
  *
- * Keyboard: the menu keyboard of `<bk-menu>` (WAI-ARIA APG "Menu"). From the keyboard the first
- * item has focus; from the pointer the menu has focus and ↓ moves to the first item. Esc closes
- * it and returns focus to the element that had it; Tab closes it and moves on.
+ * Keyboard: the menu keyboard model of `<bk-menu>` (WAI-ARIA APG "Menu"). From the keyboard, the first
+ * item has the focus. From the pointer, the menu has the focus and ↓ moves to the first item. Esc closes
+ * the menu and returns the focus to the element that had it. Tab closes the menu and moves on.
  *
- * `contextTarget` is the element the menu opened for (the element under the pointer, or the
- * focused element). It is set before `open` fires, so an `open` listener can enable, disable or
- * hide items for it. `select` (bubbles, cancelable) says what was chosen.
+ * `contextTarget` is the element that the menu opened for (the element under the pointer, or the
+ * focused element). The menu sets it before `open` fires, so an `open` listener can enable, disable or
+ * hide items for it. `select` (bubbles, cancelable) says what the user chose.
  *
  * A context menu is hidden: nothing shows that it exists. Offer each of its actions in another
  * place too, for example a `<bk-menu>` behind a "More" button in the row.
  *
- * i18n keys: `contextMenu` (name of the menu when there is no `label`). `label` wins.
+ * i18n keys: `contextMenu` (name of the menu when there is no `label`). `label` has priority.
  *
  * @slot target - The area that has the context menu.
  * @slot - `<bk-menu-item>`, `<bk-menu-divider>` and `<bk-menu-label>` elements.
- * @csspart target - Wrapper around the target slot.
+ * @csspart target - Wrapper element of the target slot.
  * @csspart menu - The floating menu panel (the overlay surface).
  * @csspart list - The `<bk-menu-list>` inside the panel.
- * @cssprop --bk-menu-context-offset - Gap between the pointer and the menu (default 0). From the keyboard the gap is --bk-menu-offset.
- * @cssprop --bk-menu-* - Menu tokens (surface, padding, widths, row padding), see `<bk-menu>`.
- * @cssprop --bk-menu-item-* - Item tokens, see `<bk-menu-item>`.
- * @fires {CustomEvent<MenuSelectDetail>} select - When an item is chosen; `detail` is `{ value, item }`. Bubbles; cancelable: `preventDefault()` keeps the menu open.
- * @fires {Event} open - After the menu opened. Does not bubble.
- * @fires {Event} close - After the menu closed. Does not bubble.
- * @fires {ToggleEvent} toggle - A `ToggleEvent` after it opened or closed. Does not bubble.
+ * @cssprop --bk-menu-context-offset - Gap between the pointer and the menu (default 0). From the keyboard, the gap is --bk-menu-offset.
+ * @cssprop --bk-menu-* - Menu tokens (surface, padding, widths, row padding). See `<bk-menu>`.
+ * @cssprop --bk-menu-item-* - Item tokens. See `<bk-menu-item>`.
+ * @fires {CustomEvent<MenuSelectDetail>} select - The user chose an item. `detail` is `{ value, item }`. The event bubbles and is cancelable. `preventDefault()` keeps the menu open.
+ * @fires {Event} open - Fires after the menu opens. Does not bubble.
+ * @fires {Event} close - Fires after the menu closes. Does not bubble.
+ * @fires {ToggleEvent} toggle - A `ToggleEvent` that fires after the menu opens or closes. Does not bubble.
  *
  * @tag bk-menu-context
  * @keyboard ContextMenu, Shift + F10 - Open the menu for the focused element.
- * @a11y WAI-ARIA APG menu, with the keyboard of `<bk-menu>`. From the keyboard the menu opens at the focused element and its first item has the focus. Escape returns the focus to that element; Tab closes the menu and moves on.
+ * @a11y WAI-ARIA APG menu, with the keyboard of `<bk-menu>`. From the keyboard, the menu opens at the focused element and its first item has the focus. Escape returns the focus to that element. Tab closes the menu and moves on.
  */
 export class BkMenuContext extends BkMenu {
   static properties = { ...BkMenu.properties, disabled: { type: Boolean, reflect: true } };
 
-  /** Gives the area the browser's own context menu back. */
+  /** Restores the context menu of the browser for the area. */
   declare disabled: boolean;
-  /** The element the menu opened for: under the pointer, or the focused element. */
+  /** The element that the menu opened for: the element under the pointer, or the focused element. */
   contextTarget: Element | null = null;
 
   private returnTo: HTMLElement | null = null;
-  /** `showAt()` placed the next open (else `show()` places it at the start of the area). */
+  /** `showAt()` positioned the next opening (otherwise `show()` positions it at the start of the area). */
   private placed = false;
   private keyOpenedAt = -Infinity;
   private press?: { id: number; x: number; y: number; target: Element; timer: ReturnType<typeof setTimeout>; long: boolean };
@@ -110,7 +110,7 @@ export class BkMenuContext extends BkMenu {
     .panel[data-at="pointer"] { --_bk-popup-offset: var(--bk-menu-context-offset, 0); }
   `];
 
-  /** The items of the menu (not those in the target area or in nested menus). */
+  /** The items of the menu (not the items in the target area or in nested menus). */
   get items(): BkMenuItem[] {
     return super.items.filter((i) => {
       let top: Element = i;
@@ -125,7 +125,7 @@ export class BkMenuContext extends BkMenu {
 
   /**
    * Opens the menu at a point in viewport coordinates (`clientX`/`clientY`), for `target`.
-   * Focus goes to the menu, as after a right-click.
+   * The focus moves to the menu, as after a right-click.
    */
   async showAt(x: number, y: number, target: Element | null = null) {
     const r = this.getBoundingClientRect();
@@ -187,7 +187,7 @@ export class BkMenuContext extends BkMenu {
     return false;
   }
 
-  /** The element in the light DOM an event is for (retargeted out of nested shadow roots). */
+  /** The element in the light DOM that an event is for (retargeted out of nested shadow roots). */
   private static eventTarget(e: Event) {
     return e.target instanceof Element ? e.target : null;
   }

@@ -19,7 +19,7 @@ export function sourceHost(href: string | undefined) {
 }
 
 /**
- * A source that an answer comes from: a page, a file, a search result. It is a real link.
+ * A source of an answer: a page, a file, a search result. It is a real link.
  *
  * ```html
  * <bk-message-source index="1" href="https://example.com/notes" heading="Release notes 2.4"></bk-message-source>
@@ -32,14 +32,14 @@ export function sourceHost(href: string | undefined) {
  *   under an answer. `variant="row"`: the number, the heading, the host and an excerpt (the
  *   content), for a list of sources or retrieved context.
  * - `index` is the number that the citation markers in the text (`<bk-message-citation>`) show.
- *   `host` defaults to the host of `href` ("example.com"). `heading` is the name of the source; the
- *   chip shows it as its tooltip text and in its accessible name.
- * - The `start` slot takes an icon or a site icon before the text.
- * - `target`, `rel` and `download` go to the link.
- * - In a parent with `role="list"` it is a list item. Put a list of sources under a heading
- *   ("Sources (3)"); a list of sources is not live.
+ *   `host` defaults to the host of `href` ("example.com"). `heading` is the name of the source. The
+ *   chip shows it as the tooltip text and uses it in its accessible name.
+ * - The `start` slot accepts an icon or a site icon before the text.
+ * - The element passes `target`, `rel` and `download` to the link.
+ * - In a parent with `role="list"`, it is a list item. Put a list of sources under a heading
+ *   ("Sources (3)"). A list of sources is not live.
  *
- * Content, no surface: the chip is a control box (like a chip), the row has no box of its own.
+ * Content, no surface: the chip is a control box (like a chip). The row has no box of its own.
  *
  * @slot - An excerpt of the source (`row`).
  * @slot start - An icon before the text.
@@ -60,9 +60,9 @@ export function sourceHost(href: string | undefined) {
  * @cssprop --bk-message-source-heading-fg - Colour of the heading of a row (default --bk-accent-text).
  * @cssprop --bk-message-source-excerpt-fg - Colour of the excerpt of a row (default --bk-text-muted).
  *
- * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
+ * @fires {CustomEvent<NavigateDetail>} navigate - The user makes a plain click on the link (primary button, no modifier key, no other `target`, no `download`). `detail.href` is the resolved address. The event bubbles, is composed and is cancelable. `preventDefault()` stops the browser, and the router of the app takes over.
  * @tag bk-message-source
- * @a11y The source is a link with the name "Source {index}: {name}" (i18n `sourceN`), or the name alone without `index`. Screen readers do not read the visible number and host. In a parent with `role="list"` the source is a `listitem`.
+ * @a11y The source is a link with the name "Source {index}: {name}" (i18n `sourceN`), or the name alone without `index`. Screen readers do not read the visible number and host. In a parent with `role="list"`, the source is a `listitem`.
  */
 export class BkMessageSource extends LitElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
@@ -82,7 +82,7 @@ export class BkMessageSource extends LitElement {
   declare href: string;
   /** Name of the source ("Release notes 2.4"). */
   declare heading: string;
-  /** Host shown for the source (default: the host of `href`). */
+  /** Host that shows for the source (default: the host of `href`). */
   declare host: string | undefined;
   /** Number of the source, as the citation markers show it. */
   declare index: number | undefined;

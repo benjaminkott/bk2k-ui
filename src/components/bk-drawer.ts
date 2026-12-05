@@ -6,7 +6,7 @@ import { BkDialog } from "./bk-dialog.js";
 
 export type { DialogCloseDetail } from "./bk-dialog.js";
 
-/** A press that moves less than this many px is a tap. */
+/** A press that moves less than this number of px is a tap. */
 const TAP_SLOP = 8;
 
 export type DrawerPlacement = "start" | "end" | "top" | "bottom";
@@ -26,50 +26,50 @@ export type DrawerPlacement = "start" | "end" | "top" | "bottom";
  * ```
  *
  * `placement` follows the writing direction: `end` is the right edge in left-to-right pages.
- * The drawer fills the edge it sits on; `size` sets its width (start/end) or height (top/bottom);
+ * The drawer fills the edge it is on. `size` sets its width (start/end) or height (top/bottom).
  * `full` covers the viewport (a full-screen sheet on a phone).
  * The body scrolls between the header and the footer.
  *
- * `swipe` (with `placement="bottom"`) makes it a bottom sheet for phones. A drag handle (`handle` part)
- * sits at the top. Drag the handle or the header: the sheet follows the finger, and on release it
- * snaps to the nearest detent, or closes when it ends low or is thrown down (the `cancel` event can
+ * `swipe` (with `placement="bottom"`) makes the drawer a bottom sheet for phones. A drag handle (`handle` part)
+ * is at the top. The user drags the handle or the header. The sheet follows the finger. On release, it
+ * snaps to the nearest detent. It closes when it ends low or the user throws it down (the `cancel` event can
  * stop that). The detents are the heights in `--bk-drawer-detents`, a list of lengths or percentages of
- * the viewport height (default `50% 90%`); the sheet opens at the first one. The handle is a
- * focusable `separator` (window splitter). A tap or click on the handle (no movement) steps to the next detent,
- * and from the last one back to the first, so a sheet needs no drag. ArrowUp and ArrowDown move to the next detent, Home and
- * End to the first and last one. Esc and the close button work as before. With reduced motion the
+ * the viewport height (default `50% 90%`). The sheet opens at the first detent. The handle is a
+ * focusable `separator` (window splitter). A tap or click on the handle (no movement) moves to the next detent,
+ * and from the last detent back to the first, so a sheet needs no drag. ArrowUp and ArrowDown move to the next detent. Home and
+ * End move to the first and last detent. Esc and the close button work as before. With reduced motion, the
  * sheet snaps without animation.
  *
- * Safe areas: the drawer pads itself on the edge it touches with `--bk-safe-*`, so content stays clear of a notch or the home bar.
+ * Safe areas: the drawer adds padding on the edge it touches with `--bk-safe-*`, so content stays clear of a notch or the home bar.
  *
- * Like the dialog it is behaviour around content: anything shown in a drawer also works inline.
+ * Like the dialog, it is behaviour around content: anything that shows in a drawer also works inline.
  *
  * @slot - Body content.
- * @slot header - Custom header content instead of `heading`/`description`.
- * @slot footer - Actions, at the end; block content (`div`, `p`, `bk-stack`, `bk-bar`) fills the row.
+ * @slot header - Custom header content. It replaces `heading` and `description`.
+ * @slot footer - Actions at the end. Block content (`div`, `p`, `bk-stack`, `bk-bar`) fills the row.
  * @csspart dialog - The native `<dialog>`.
  * @csspart handle - The drag handle of `swipe` (a focusable `separator`).
- * @csspart header - Header row.
+ * @csspart header - The header row.
  * @csspart heading - The heading.
  * @csspart description - The description under the heading.
  * @csspart close - The close button.
- * @csspart body - The body wrapper (scrolls).
+ * @csspart body - The body wrapper element (it scrolls).
  * @csspart footer - The footer row.
  * @cssprop --bk-drawer-size - Width (start/end) or height (top/bottom) (default from `size`: --bk-drawer-size-sm|md|lg; `full`: the viewport).
- * @cssprop --bk-drawer-detents - Heights a `swipe` sheet snaps to: a space separated list of lengths or percentages of the viewport height (default `50% 90%`).
+ * @cssprop --bk-drawer-detents - Heights a `swipe` sheet snaps to: a list separated by spaces of lengths or percentages of the viewport height (default `50% 90%`).
  * @cssprop --bk-drawer-handle-color - Colour of the drag handle bar (default --bk-line-strong).
  * @cssprop --bk-drawer-handle-width - Width of the handle bar (default --bk-space-10).
  * @cssprop --bk-drawer-handle-height - Height of the handle bar (default --bk-space-1).
  * @cssprop --bk-drawer-radius - Radius of the two inner corners (default --bk-radius-xl).
- * @cssprop --bk-dialog-bg - Background (default --bk-layer-modal-bg); the other --bk-dialog-* tokens apply too.
- * @fires {CustomEvent<DialogCloseDetail>} close - After the drawer closed; `event.detail.returnValue` says how. Does not bubble.
- * @fires {Event} cancel - Before closing by Esc, backdrop or close button; cancelable to keep it open. Does not bubble.
- * @fires {Event} open - After the drawer opened. Does not bubble.
+ * @cssprop --bk-dialog-bg - Background (default --bk-layer-modal-bg); the other --bk-dialog-* tokens also apply.
+ * @fires {CustomEvent<DialogCloseDetail>} close - Fires after the drawer closes. `event.detail.returnValue` says how. Does not bubble.
+ * @fires {Event} cancel - Fires before the drawer closes by Esc, the backdrop or the close button. Cancel it to keep the drawer open. Does not bubble.
+ * @fires {Event} open - Fires after the drawer opens. Does not bubble.
  *
  * @tag bk-drawer
- * @keyboard ↑, ↓ - On the handle of a sheet: the next larger or smaller height.
- * @keyboard Home, End - On the handle of a sheet: the smallest or the largest height.
- * @a11y A modal dialog like `<bk-dialog>`: focus trap, Escape, a name from `heading`. The handle of a sheet is a focusable `separator`; a click on it moves to the next height, so the sheet needs no drag.
+ * @keyboard ↑, ↓ - On the handle of a sheet: move to the next larger or smaller height.
+ * @keyboard Home, End - On the handle of a sheet: move to the smallest or the largest height.
+ * @a11y A modal dialog like `<bk-dialog>`: focus trap, Escape, a name from `heading`. The handle of a sheet is a focusable `separator`. A click on it moves to the next height, so the sheet needs no drag.
  */
 export class BkDrawer extends BkDialog {
   /** `floating` and its options (`resizable`, `persist-key`, the move and resize labels) are for the dialog only. */
@@ -79,16 +79,16 @@ export class BkDrawer extends BkDialog {
     swipe: { type: Boolean, reflect: true },
   };
 
-  /** Edge it slides in from: `start`, `end` (default), `top`, `bottom`. */
+  /** Edge that the drawer slides in from: `start`, `end` (default), `top`, `bottom`. */
   declare placement: DrawerPlacement;
   /** Width (start/end) or height (top/bottom): `sm` (320px), `md` (400px, default), `lg` (560px), `full` (the whole viewport). */
   declare size: "sm" | "md" | "lg" | "full";
-  /** With `placement="bottom"`: a bottom sheet with a drag handle. Swipe down to close, snap to the heights of `--bk-drawer-detents`. */
+  /** With `placement="bottom"`: a bottom sheet with a drag handle. A swipe down closes it. The sheet snaps to the heights of `--bk-drawer-detents`. */
   declare swipe: boolean;
 
   private readonly i18nDrawer = new LocalizeController(this);
   private handle?: HTMLElement;
-  /** The detent heights in px, read when a gesture starts (see `readDetents`). */
+  /** The detent heights in px. The drawer reads them when a gesture starts (see `readDetents`). */
   private detents: number[] = [];
   /** Current height of the sheet in px. */
   private sheet = 0;
@@ -267,14 +267,14 @@ export class BkDrawer extends BkDialog {
     window.addEventListener("pointercancel", end);
   }
 
-  /** A tap on the handle: the next detent, the first one after the last. */
+  /** A tap on the handle moves to the next detent, and from the last detent to the first. */
   private step() {
     const list = this.detents;
     const at = list.reduce((best, h, k) => (Math.abs(h - this.sheet) < Math.abs(list[best] - this.sheet) ? k : best), 0);
     this.setSheet(list[(at + 1) % list.length]);
   }
 
-  /** Release: closes when the sheet ends below half of the first detent (also by a throw), else snaps to the nearest detent. */
+  /** Release: the sheet closes when it ends below half of the first detent (also by a throw). Otherwise it snaps to the nearest detent. */
   private release(moves: { t: number; y: number }[]) {
     const first = moves[0];
     const last = moves[moves.length - 1];

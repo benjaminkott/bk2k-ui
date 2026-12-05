@@ -27,7 +27,7 @@ const KEYS = {
 } as const;
 
 /**
- * One tool call of an agent in a message: its name, its state, and on demand its input and result.
+ * One tool call of an agent in a message. It shows the name and the state, and on demand the input and the result.
  *
  * ```html
  * <bk-message author="Assistant">
@@ -39,40 +39,40 @@ const KEYS = {
  * </bk-message>
  * ```
  *
- * - `state`: `pending` (queued), `running` (a pulse line; it stands still with reduced motion), `waiting` (for the user, for example an approval),
+ * - `state`: `pending` (queued), `running` (a pulse line; it does not move with reduced motion), `waiting` (for the user, for example an approval),
  *   `done`, `error` or `denied` (the user said no). Each state shows an icon and a text ("Done",
  *   "Failed"), not a colour alone (i18n `toolPending` … `toolDenied`; `state-text` replaces it).
- * - The line runs over the full width: the state icon and the text, then the state and a chevron
- *   at its end (a `bk-disclosure` of `variant="row"`), so the steps of a job line up.
- * - It is a disclosure (WAI-ARIA APG): the line opens to the `input` and `output` slots, each under
+ * - The line runs over the full width. It shows the state icon and the text, then the state and a chevron
+ *   at its end (a `bk-disclosure` of `variant="row"`), so the steps of a job align.
+ * - It is a disclosure (WAI-ARIA APG). The line opens to show the `input` and `output` slots, each under
  *   a small label ("Input", "Result"; i18n `toolInput`, `toolOutput`). Click, Enter or Space
- *   toggles it. `state="error"` opens it, so the reason of the failure is in view.
- * - `name` is the text of the line; the `summary` slot replaces it with rich text ("Searched the
- *   docs for **release**"). The `end` slot adds a quiet detail after the state, in the state's text size. While `running`, a
- *   detail there (the time it has run, "12 s") takes the place of the state text: the pulse already says it runs.
- * - The component announces a change of `state` once, politely ("search_docs: Done"); `error` is assertive.
- *   It does not announce the first state: the message around it does.
+ *   toggles it. `state="error"` opens it, so the reason for the failure is visible.
+ * - `name` is the text of the line. The `summary` slot replaces it with rich text ("Searched the
+ *   docs for **release**"). The `end` slot adds a quiet detail after the state, in the text size of the state. While `running`, a
+ *   detail there (the time that the tool has run, "12 s") replaces the state text, because the pulse already says that the tool runs.
+ * - The component announces a change of `state` once, politely ("search_docs: Done"). An `error` is assertive.
+ *   It does not announce the first state, because the message around it does.
  *
  * Content, no surface: a line between the paragraphs of a message. `framed` makes it a card of its own, for a
  * long job such as a subagent: one raised surface with its line, its input and its result. The whole card is
- * the control: on hover its border gets stronger (no fill), the focus ring runs around the card, and the
- * result stands under a hairline.
+ * the control. On hover, its border gets stronger (no fill), the focus ring runs around the card, and the
+ * result is under a hairline.
  *
  * @slot input - The input of the tool (a `bk-code`).
  * @slot output - The result of the tool (a `bk-code`, a `bk-code-stack`, a list).
  * @slot summary - Rich text of the line instead of `name`.
  * @slot end - A detail after the state, for example the duration.
- * @slot icon - An icon of its own instead of the state's (a subagent's robot); it takes the state's colour. While `running` it
- *   dances in place of the pulse: it leans left and right, hops on each beat and lands with a squash (still with reduced motion).
+ * @slot icon - An icon of its own instead of the icon of the state (the robot of a subagent). It uses the colour of the state. While `running`, it
+ *   dances in place of the pulse: it leans left and right, hops on each beat and ends each hop with a squash (it does not move with reduced motion).
  *   The state text still says the state.
  * @slot - More content under the input and the result.
  * @csspart disclosure - The `bk-disclosure`.
  * @csspart status - The state text.
- * @csspart input - The wrapper of the input.
- * @csspart output - The wrapper of the result.
+ * @csspart input - The wrapper element of the input.
+ * @csspart output - The wrapper element of the result.
  * @cssprop --bk-message-tool-padding-inline - Inline padding of the line and the open content (default --bk-space-1).
  * @cssprop --bk-message-tool-padding-block - Block padding of the line (default --bk-space-1).
- * @cssprop --bk-message-tool-radius - Corner radius of the line's hover (default --bk-radius-sm).
+ * @cssprop --bk-message-tool-radius - Corner radius of the hover area of the line (default --bk-radius-sm).
  * @cssprop --bk-message-tool-fg - Text colour of the line (default --bk-disclosure-fg, else --bk-text-muted).
  * @cssprop --bk-message-tool-gap - Space between input, result and more content (default --bk-space-2).
  * @cssprop --bk-message-tool-label-fg - Colour of the labels "Input" and "Result" (default --bk-text-muted).
@@ -81,10 +81,10 @@ const KEYS = {
  * @cssprop --bk-message-tool-error-fg - Icon and state colour of `error` (default --bk-danger-text).
  * @cssprop --bk-message-tool-waiting-fg - Icon colour of `waiting` (default --bk-attention-text).
  * @cssprop --bk-message-tool-muted-fg - Icon colour of `pending` and `denied` (default --bk-text-muted).
- * @fires {ToggleEvent} toggle - A `ToggleEvent` when the user opens or closes it. Does not bubble.
+ * @fires {ToggleEvent} toggle - A `ToggleEvent` that fires when the user opens or closes the element. Does not bubble.
  *
  * @tag bk-message-tool
- * @a11y A `<bk-disclosure>` that the tool name names: the line is a button with `aria-expanded`. A screen reader announces each later change of `state`, an error at once (assertive). The first state is part of the message. An error opens the details.
+ * @a11y A `<bk-disclosure>` that the tool name names: the line is a button with `aria-expanded`. A screen reader announces each later change of `state`, and an error at once (assertive). The first state is part of the message. An error opens the details.
  */
 export class BkMessageTool extends LitElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
@@ -101,7 +101,7 @@ export class BkMessageTool extends LitElement {
     focusRing: { state: true },
   };
 
-  /** Name of the tool, the text of the line. */
+  /** Name of the tool. It is the text of the line. */
   declare name: string;
   /** `pending`, `running`, `waiting`, `done` (default), `error` or `denied`. */
   declare state: MessageToolState;
@@ -115,9 +115,9 @@ export class BkMessageTool extends LitElement {
   declare inputLabel: string | undefined;
   /** Label of the result (default: i18n `toolOutput`). */
   declare outputLabel: string | undefined;
-  /** A card of its own: a raised surface with a border; hover and focus show on the card. */
+  /** A card of its own: a raised surface with a border. Hover and focus show on the card. */
   declare framed: boolean;
-  /** The line has keyboard focus (`:focus-visible`), shown around the frame. */
+  /** The line has keyboard focus (`:focus-visible`). The focus ring shows around the frame. */
   declare private focusRing: boolean;
 
   private i18n = new LocalizeController(this);

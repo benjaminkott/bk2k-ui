@@ -10,7 +10,7 @@ import "../icons/set/chevron-right.js";
 // end of icons
 
 /**
- * The versions of an answer: after "Regenerate" the old answer stays, and the user steps between
+ * The versions of an answer. After "Regenerate", the old answer stays, and the user moves between
  * the versions ("‹ 2 / 3 ›").
  *
  * ```html
@@ -20,27 +20,27 @@ import "../icons/set/chevron-right.js";
  * </bk-message>
  * ```
  *
- * - `index` (from 1) is the version that shows, `count` how many there are. The buttons
- *   "Previous version" and "Next version" (i18n `branchPrevious`, `branchNext`) step by one and
- *   fire `change`; at the first and the last version they are off but stay focusable, and say
+ * - `index` (from 1) is the version that shows. `count` is the number of versions. The buttons
+ *   "Previous version" and "Next version" (i18n `branchPrevious`, `branchNext`) move by one version and
+ *   fire `change`. At the first and the last version, the buttons are off but stay focusable, and they say
  *   why ("This is the first version", i18n `branchFirst`, `branchLast`). The app shows the version
  *   of `index`.
- * - The position ("2 / 3", i18n `branchPosition`) is a polite status: a screen reader hears the new
+ * - The position ("2 / 3", i18n `branchPosition`) is a polite status. A screen reader announces the new
  *   position after a step. The group has the name "Versions" (i18n `branchesLabel`, `label`).
- * - With one version or none it is hidden.
+ * - With one version or none, the element is hidden.
  *
- * Content, no surface. In the `actions` slot of a `bk-message` it shows with the other actions
- * on hover or focus; it stays there while the message has more than one version.
+ * Content, no surface. In the `actions` slot of a `bk-message`, it shows with the other actions
+ * on hover or focus. It stays visible while the message has more than one version.
  *
  * @csspart previous - The previous button.
  * @csspart next - The next button.
  * @csspart position - The position text.
  * @cssprop --bk-message-branches-fg - Colour of the position (default --bk-text-muted).
  * @cssprop --bk-message-branches-font-size - Size of the position (default --bk-text-xs).
- * @fires {Event} change - The user stepped to another version; read `index`. Bubbles.
+ * @fires {Event} change - The user moves to another version. Read `index`. The event bubbles.
  *
  * @tag bk-message-branches
- * @a11y The control is a `group` (`label`, i18n `branchesLabel`). The position ("2 of 3") is a `status`, so a screen reader announces a change. At the first or the last version the button stays focusable and gives the reason (`disabled-reason`).
+ * @a11y The control is a `group` (`label`, i18n `branchesLabel`). The position ("2 of 3") is a `status`, so a screen reader announces a change. At the first or the last version, the button stays focusable and gives the reason (`disabled-reason`).
  */
 export class BkMessageBranches extends LitElement {
   static properties = {
@@ -51,7 +51,7 @@ export class BkMessageBranches extends LitElement {
 
   /** The version that shows, from 1. */
   declare index: number;
-  /** How many versions there are. */
+  /** The number of versions. */
   declare count: number;
   /** Accessible name of the group (default: i18n `branchesLabel`). */
   declare label: string | undefined;
@@ -80,7 +80,7 @@ export class BkMessageBranches extends LitElement {
     return { count, index: Math.min(Math.max(1, Math.floor(this.index || 1)), Math.max(1, count)) };
   }
 
-  /** Steps by `delta` versions as the user would: fires `change`. */
+  /** Moves by `delta` versions like the user. It fires `change`. */
   step(delta: number) {
     const { count, index } = this.clamped;
     const next = Math.min(Math.max(1, index + delta), Math.max(1, count));

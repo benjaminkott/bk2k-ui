@@ -3,8 +3,8 @@ import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 
 /**
- * A separator line between groups of `<bk-menu-item>`s. Inside a `<bk-menu>` popover it runs from
- * edge to edge of the panel; in an inline `<bk-menu-list>` it spans the list.
+ * A separator line between groups of `<bk-menu-item>`s. Inside a `<bk-menu>` popover, it runs from
+ * edge to edge of the panel. In an inline `<bk-menu-list>`, it spans the list.
  *
  * @cssprop --bk-menu-divider-color - Line colour (default --bk-line).
  * @cssprop --bk-menu-divider-margin - Vertical margin (default --bk-space-1).

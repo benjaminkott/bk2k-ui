@@ -27,16 +27,16 @@ export type MessageFeedbackValue = "up" | "down" | "";
  * ```
  *
  * - `value` is `up`, `down` or "" (not rated). A choice fires `change`. A click on the chosen
- *   button takes the rating back ("").
+ *   button removes the rating ("").
  * - It is a radio group of two buttons (one Tab stop; ← and → move and choose), named "Rate
  *   this answer" (i18n `feedbackLabel`, `label`). The buttons are "Good answer" and "Bad answer"
  *   (i18n `feedbackGood`, `feedbackBad`; `good-label`, `bad-label`) with a tooltip.
- * - The `comment` slot shows after a rating: a field or a button that asks for more.
+ * - The `comment` slot shows after a rating, for example a field or a button that asks for more.
  *
- * Content, no surface. In the `actions` of a `bk-message` it shows with the other actions on
- * hover or focus; with a rating it stays (the component sets `data-reveal="false"` while it has a value).
+ * Content, no surface. In the `actions` of a `bk-message`, it shows with the other actions on
+ * hover or focus. With a rating, it stays visible (the component sets `data-reveal="false"` while it has a value).
  *
- * @slot comment - Shown after a rating, for example a button "Tell us more".
+ * @slot comment - Shows after a rating, for example a button "Tell us more".
  * @csspart group - The radio group.
  * @csspart good - The "Good answer" button.
  * @csspart bad - The "Bad answer" button.
@@ -45,7 +45,7 @@ export type MessageFeedbackValue = "up" | "down" | "";
  * @cssprop --bk-message-feedback-radius - Corner radius of the buttons (default --bk-radius-control, else --bk-radius-sm).
  * @cssprop --bk-message-feedback-selected-bg - Background of the chosen button (default --bk-selected).
  * @cssprop --bk-message-feedback-selected-fg - Icon colour of the chosen button (default --bk-text).
- * @fires {Event} change - The user rated the answer or took the rating back; read `value`. Bubbles.
+ * @fires {Event} change - The user rates the answer or removes the rating. Read `value`. The event bubbles.
  *
  * @tag bk-message-feedback
  * @keyboard ←, →, ↑, ↓ - Move to the other rating and choose it.
@@ -68,7 +68,7 @@ export class BkMessageFeedback extends LitElement {
   declare goodLabel: string | undefined;
   /** Name of the bad button (default: i18n `feedbackBad`). */
   declare badLabel: string | undefined;
-  /** The buttons can't be used. */
+  /** The user cannot use the buttons. */
   declare disabled: boolean;
 
   private i18n = new LocalizeController(this);

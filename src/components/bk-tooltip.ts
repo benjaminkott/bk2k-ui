@@ -5,16 +5,16 @@ import { base } from "../internal/styles.js";
 import { ariaKeyShortcuts, isKeyCombo } from "../shortcuts.js";
 import "./bk-kbd.js";
 
-/** Pointer moving from the target to the tooltip (or back) within this time keeps it open. */
+/** The tooltip stays open when the pointer moves from the target to the tooltip (or back) within this time. */
 const HIDE_GRACE = 100;
-/** After a tooltip closed, the next one within this time opens without delay (scanning a toolbar). */
+/** After a tooltip closes, the next tooltip within this time opens without delay (scanning a toolbar). */
 const WARM_WINDOW = 300;
 
 let current: BkTooltip | null = null;
 let lastHidden = 0;
 
 /**
- * A short text label that appears next to an element on hover and keyboard focus.
+ * A short text label that shows next to an element on hover and keyboard focus.
  *
  * ```html
  * <bk-tooltip content="Copy link"><bk-button variant="ghost" icon="link" label="Copy link"></bk-button></bk-tooltip>
@@ -22,37 +22,37 @@ let lastHidden = 0;
  * ```
  *
  * Wrap the target, or point at it with `for` (an id in the same document or shadow root).
- * Hover shows it after `delay` ms (instantly while moving between tooltips), keyboard focus shows
- * it at once, and it never shows for touch. Following WCAG 1.4.13 it stays while the pointer is
- * over the target or the tooltip itself, and Esc dismisses it without moving focus.
+ * Hover shows the tooltip after `delay` ms (instantly while the pointer moves between tooltips). Keyboard focus shows
+ * it at once. It never shows for touch. Following WCAG 1.4.13, it stays while the pointer is
+ * over the target or the tooltip itself, and Esc dismisses it without moving the focus.
  *
- * The tooltip exposes the text as the target's accessible description (`aria-description` on the element
- * that takes focus, for example the inner `<button>` of a `<bk-button>`; ARIA id references can't reach into
- * shadow roots). The tooltip skips it when the text only repeats the target's `aria-label`. A native `title`
- * on that element goes away while the tooltip is attached, so the two don't double up.
+ * The tooltip sets the text as the accessible description of the target (`aria-description` on the element
+ * that receives the focus, for example the inner `<button>` of a `<bk-button>`; ARIA id references cannot reach into
+ * shadow roots). The tooltip does not set the description when the text only repeats the `aria-label` of the target. A native `title`
+ * on that element is removed while the tooltip is attached, so the two do not duplicate each other.
  *
  * `shortcut` shows the keys of the action after the text, as keycaps for the platform (`Mod+K`
- * reads ⌘K on a Mac, Ctrl K elsewhere; a registered shortcut id works too, see `<bk-kbd>`), and
+ * reads ⌘K on a Mac and Ctrl K on other systems; a registered shortcut id also works, see `<bk-kbd>`). It also
  * sets `aria-keyshortcuts` on the target.
  *
- * Keep tooltips to plain, non-interactive text; anything clickable belongs in a `<bk-popover>`.
+ * Use only plain, non-interactive text in a tooltip. Put anything clickable in a `<bk-popover>`.
  *
  * @slot - The target element (when not using `for`).
  * @slot content - Rich tooltip text instead of `content`.
- * @csspart anchor - Wrapper around the target.
+ * @csspart anchor - Wrapper element of the target.
  * @csspart tooltip - The tooltip bubble.
  * @cssprop --bk-tooltip-bg - Background (default --bk-text, that is inverted).
  * @cssprop --bk-tooltip-fg - Text colour (default --bk-surface).
  * @cssprop --bk-tooltip-radius - Corner radius (default --bk-radius-sm).
- * @cssprop --bk-tooltip-shadow - Shadow (default --bk-layer-overlay-shadow). Colours stay inverted (own tokens).
+ * @cssprop --bk-tooltip-shadow - Shadow (default --bk-layer-overlay-shadow). The colours stay inverted (own tokens).
  * @cssprop --bk-tooltip-padding - Padding (default --bk-space-1 --bk-space-2).
  * @cssprop --bk-tooltip-font-size - Text size (default --bk-text-xs).
  * @cssprop --bk-tooltip-font-weight - Font weight (default --bk-weight-medium).
- * @cssprop --bk-tooltip-max-width - Max width before the text wraps (default --bk-popup-width-sm).
+ * @cssprop --bk-tooltip-max-width - Maximum width before the text wraps (default --bk-popup-width-sm).
  *
  * @tag bk-tooltip
  * @keyboard Escape - Hide the tooltip. A dialog or a menu around it stays open.
- * @a11y The text is the accessible description of the target (`aria-description` on the element that takes the focus), not its name. The tooltip shows on hover and on keyboard focus, stays while the pointer is over it, and Escape hides it. It holds no interactive content.
+ * @a11y The text is the accessible description of the target (`aria-description` on the element that receives the focus), not its name. The tooltip shows on hover and on keyboard focus, stays while the pointer is over it, and Escape hides it. It contains no interactive content.
  */
 export class BkTooltip extends LitElement {
   static properties = {
@@ -71,18 +71,18 @@ export class BkTooltip extends LitElement {
   declare shortcut: string | undefined;
   /** Id of the target element, as an alternative to wrapping it. */
   declare for: string | undefined;
-  /** Preferred side: `top` (default), `bottom`, `start`, `end`, `left`, `right`, optionally with `-start` or `-end`. `start` and `end` follow the writing direction. The tooltip flips when the side has no room. */
+  /** Preferred side: `top` (default), `bottom`, `start`, `end`, `left`, `right`, optionally with `-start` or `-end`. `start` and `end` follow the writing direction. The tooltip flips when the side has no space. */
   declare placement: Placement;
-  /** Hover delay in ms before it shows (default 400). */
+  /** Hover delay in ms before the tooltip shows (default 400). */
   declare delay: number;
   /** Gap between target and tooltip in px (default 6). */
   declare offset: number;
-  /** Whether the tooltip is showing. Normally driven by hover/focus; set it to show one programmatically. */
+  /** Whether the tooltip shows. Hover and focus normally set it. Set it to show the tooltip from code. */
   declare open: boolean;
 
   private target: HTMLElement | null = null;
   private listenEl: HTMLElement | null = null;
-  /** What we changed on the target, to undo on detach. `forwarding`: the target renders ARIA itself (bk-button). */
+  /** What the tooltip changed on the target, to undo when it detaches. `forwarding`: the target renders ARIA itself (bk-button). */
   private described: { el: HTMLElement; forwarding: boolean; description: string | null; title: string | null } | null = null;
   private showTimer?: ReturnType<typeof setTimeout>;
   private hideTimer?: ReturnType<typeof setTimeout>;
@@ -242,7 +242,7 @@ export class BkTooltip extends LitElement {
     return (this.content || slotted).replace(/\s+/g, " ").trim();
   }
 
-  /** Exposes the text as the description of the element that takes focus. */
+  /** Sets the text as the description of the element that receives the focus. */
   private describe() {
     if (!this.target) return;
     const target = this.target;
@@ -278,7 +278,7 @@ export class BkTooltip extends LitElement {
 
   private onPointerDown = () => this.hide();
 
-  /** An action key can open a popup: the tooltip gives way. */
+  /** An action key can open a popup. The tooltip hides then. */
   private onTargetKeydown = (e: KeyboardEvent) => {
     if (["Enter", " ", "ArrowDown", "ArrowUp"].includes(e.key) && this.target && focusTarget(this.target).hasAttribute("aria-haspopup")) this.hide();
   };

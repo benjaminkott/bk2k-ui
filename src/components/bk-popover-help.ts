@@ -10,7 +10,7 @@ import "../icons/set/info.js";
 // end of icons
 
 /**
- * A small info button that opens a short explanation on click (a toggletip): next to a label, a
+ * A small info button that opens a short explanation on click (a toggletip). Put it next to a label, a
  * field or a term that needs a note.
  *
  * ```html
@@ -18,10 +18,10 @@ import "../icons/set/info.js";
  * ```
  *
  * It opens on click or Enter/Space, never on hover, so touch and keyboard users get the same text.
- * Esc or a click outside closes it and focus stays on the button. `label` names the button
- * (default: the i18n text `moreInformation`); `heading` names the panel, else the button names it.
+ * Esc or a click outside closes it, and the focus stays on the button. `label` names the button
+ * (default: the i18n text `moreInformation`). `heading` names the panel. Without `heading`, the button names it.
  *
- * @slot - The explanation. Keep it short; for more, link to a page.
+ * @slot - The explanation. Keep it short. For more information, link to a page.
  * @csspart button - The inner icon `<bk-button>`.
  * @csspart popover - The inner `<bk-popover>`.
  * @csspart heading - The heading in the panel.
@@ -29,14 +29,14 @@ import "../icons/set/info.js";
  * @cssprop --bk-popover-help-heading-size - Size of the heading (default --bk-type-body).
  * @cssprop --bk-popover-help-heading-weight - Weight of the heading (default --bk-weight-semibold).
  * @cssprop --bk-popover-help-gap - Space between heading and text (default --bk-space-1).
- * @cssprop --bk-popover-help-max-width - Panel width limit (default --bk-popup-width-sm).
- * @cssprop --bk-popover-* - Panel tokens, see `<bk-popover>`.
- * @fires {Event} open - After the panel opened. Does not bubble.
- * @fires {Event} close - After the panel closed. Does not bubble.
+ * @cssprop --bk-popover-help-max-width - Maximum width of the panel (default --bk-popup-width-sm).
+ * @cssprop --bk-popover-* - Panel tokens. See `<bk-popover>`.
+ * @fires {Event} open - Fires after the panel opens. Does not bubble.
+ * @fires {Event} close - Fires after the panel closes. Does not bubble.
  *
  * @tag bk-popover-help
  * @keyboard Enter, Space - On the button: open or close the help text.
- * @keyboard Escape - Close the help text; the focus stays on the button.
+ * @keyboard Escape - Close the help text. The focus stays on the button.
  * @a11y An icon button with a name (`label`) and a `<bk-popover>`. It opens on a click or a key, never on hover, so touch and keyboard users get the same text.
  */
 export class BkPopoverHelp extends LitElement {
@@ -49,7 +49,7 @@ export class BkPopoverHelp extends LitElement {
     size: { reflect: true, useDefault: true },
   };
 
-  /** Short heading in the panel; it also names the panel. */
+  /** Short heading in the panel. It also names the panel. */
   declare heading: string | undefined;
   /** Accessible name of the button (default: i18n `moreInformation`). */
   declare label: string | undefined;
