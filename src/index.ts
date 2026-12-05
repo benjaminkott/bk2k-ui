@@ -126,6 +126,7 @@ export * from "./components/bk-input-number.js";
 export * from "./components/bk-page-header.js";
 export * from "./components/bk-pagination.js";
 export * from "./components/bk-page-pager.js";
+export * from "./components/bk-period-nav.js";
 export * from "./components/bk-pane.js";
 export * from "./components/bk-panel.js";
 export * from "./components/bk-popover.js";
