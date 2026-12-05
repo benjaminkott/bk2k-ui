@@ -144,7 +144,7 @@ export type PageSectionSize = "sm" | "md" | "lg";
  * @cssprop --bk-page-section-padding-block-sm - Space above and below the content of `size="sm"` (default --bk-space-6).
  * @cssprop --bk-page-section-padding-block-md - Space above and below the content of `size="md"` (default --bk-space-section).
  * @cssprop --bk-page-section-padding-block-lg - Space above and below the content of `size="lg"` (default 1.5 × --bk-space-section).
- * @cssprop --bk-page-section-joined-space - Space above the head of a section that joins the section or the hero before it, counted from the content before it (default the space below the band before it plus the space above this section: the full space on both sides).
+ * @cssprop --bk-page-section-joined-space - Space above the head of a section that joins the section or the hero before it, counted from the content before it (default the space below the band before it plus the space above this section: the full space on both sides; with `size="sm"` 1.5 × --bk-page-section-gap, the space of a group).
  * @cssprop --bk-page-section-sticky-top - Offset from the top of `sticky` (default --bk-shell-app-sticky-top, the header height in the app shell, else 0).
  * @cssprop --bk-page-section-sticky-border - Line below `sticky`, a border value (default --bk-layer-sticky-border, hairline).
  * @cssprop --bk-page-section-gap - Space between the head and the content (default --bk-space-8).
@@ -260,8 +260,10 @@ export class BkPageSection extends LitElement {
      * it, plus what is missing.
      */
     .band.joined.head-on:not(.trail-on) {
-      padding-block-start: max(0px, calc(var(--bk-page-section-joined-space, calc(var(--_bk-page-section-prev-pb) + var(--_bk-page-section-own-pb))) - var(--_bk-page-section-prev-pb)));
+      padding-block-start: max(0px, calc(var(--bk-page-section-joined-space, var(--_bk-page-section-joined, calc(var(--_bk-page-section-prev-pb) + var(--_bk-page-section-own-pb)))) - var(--_bk-page-section-prev-pb)));
     }
+    /* A small section is a group in a dense page, not a band: its head keeps the space of a group above it. */
+    :host([size="sm"]) .band.joined.head-on { --_bk-page-section-joined: calc(1.5 * var(--bk-page-section-gap, var(--bk-space-8))); }
     .after-sm { --_bk-page-section-prev-pb: var(--bk-page-section-padding-block-sm, var(--bk-space-6)); }
     .after-md { --_bk-page-section-prev-pb: var(--bk-page-section-padding-block-md, var(--bk-space-section)); }
     .after-lg { --_bk-page-section-prev-pb: var(--bk-page-section-padding-block-lg, round(up, calc(1.5 * var(--bk-space-section)), 1px)); }

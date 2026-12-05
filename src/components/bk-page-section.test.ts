@@ -330,6 +330,13 @@ describe("bk-page-section", () => {
     expect(pad("d")).toBe("0px");
   });
 
+  it("gives a small joined section the space of a group above its head", async () => {
+    const host = await mount(`<div style="--bk-space-6: 24px; --bk-page-section-gap: 32px">
+      <bk-page-section size="sm" heading="Needs you">A</bk-page-section><bk-page-section id="b" size="sm" heading="Running">B</bk-page-section></div>`);
+    // 1.5 × 32px from the content before it: 24px below the group before, 24px above the head.
+    expect(getComputedStyle(host.querySelector("#b")!.shadowRoot!.querySelector(".band")!).paddingBlockStart).toBe("24px");
+  });
+
   it("measures the space between the content of a section and the heading of the next one on the same background", async () => {
     const markup = (style = "") => `<div style="--bk-space-section: 48px; --bk-space-8: 32px; ${style}">
       <bk-page-section layout="split" heading="Reasons"><p style="margin: 0">Content</p></bk-page-section>
