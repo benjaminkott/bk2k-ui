@@ -865,6 +865,8 @@ setting of an app. The app composes the control and applies the choice in `chang
 | Theme | `bk-segmented` with three `bk-segmented-item icon`, or a `bk-menu` of `bk-menu-item type="radio"` | `setTheme(value)` |
 | Palette | `bk-radio-group variant="card"`, each `bk-radio` with a `bk-swatch-palette` in `start` | `setPalette(value)` |
 | Text size | `bk-segmented` with the factors of the app | `setTextScale(value)` |
+| Reduce animations | `bk-menu-item type="checkbox"` in the menu of the theme, or a `bk-switch` | `--bk-motion: 0` on `<html>` (all durations become 0) |
+| Underline links | `bk-menu-item type="checkbox"` in the menu of the theme, or a `bk-switch` | `--bk-link-underline: currentColor` on `<html>` |
 
 **In the sidebar.** Put the theme in the footer row of `bk-shell-app`. A `bk-nav` in `sidebar-footer` contains a
 `bk-menu`, and its trigger is a `bk-nav-item`. The item is in line with Settings and with the collapse toggle of
@@ -878,9 +880,16 @@ the shell. In the rail it shows only its icon, with its label as a tooltip.
     <bk-menu-item type="radio" value="system" checked>System</bk-menu-item>
     <bk-menu-item type="radio" value="light">Light</bk-menu-item>
     <bk-menu-item type="radio" value="dark">Dark</bk-menu-item>
+    <bk-menu-divider></bk-menu-divider>
+    <bk-menu-item type="checkbox" value="motion">Reduce animations</bk-menu-item>
+    <bk-menu-item type="checkbox" value="underline">Underline links</bk-menu-item>
   </bk-menu>
 </bk-nav>
 ```
+
+The menu of the theme is the place for the preferences of the look: the theme, then the preferences as checkbox
+items. Apply a checkbox item in `select`: `event.detail.item.checked` is its new state. Store the choice as the app
+stores its other settings.
 
 The test `src/tokens.test.ts` checks the contrast of every derived token for a range of brand colours.
 

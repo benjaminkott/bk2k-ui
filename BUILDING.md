@@ -872,6 +872,8 @@ Rules:
   (the height of the nav row of `nav-placement="below"`). "Theming: tokens only" in USAGE.md describes what each does.
 - The looks in `looks.js` are made only of knobs of form, the palettes in `palettes.js` only of
   colours and their knobs. An app can start from one of them.
+- The preferences of the look that the user chooses (theme, reduce animations, underline links) go into one menu:
+  the menu of the theme in the sidebar footer. USAGE.md ("Theming: tokens only", the table of settings) shows it.
 - The palette sets the colours of the chart series (`--bk-chart-1` … `--bk-chart-8`). A chart with
   one series uses the accent. An app with one accent of its own sets the list of `chartSeries(accent)`
   in its bridge file, so the first series has the hue of the accent.

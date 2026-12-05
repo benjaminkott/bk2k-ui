@@ -3,6 +3,8 @@ import "./bk-page-hero.js";
 import "./bk-page-cta.js";
 import "./bk-button.js";
 import "./bk-page-section.js";
+import "./bk-stat.js";
+import "./bk-stat-group.js";
 
 async function mount(markup: string, width = 1200) {
   const host = document.createElement("div");
@@ -107,6 +109,23 @@ describe("bk-page-cta", () => {
     expect(part(cta, "heading").getAttribute("aria-level")).toBe("2");
     expect(part(cta, "actions").hidden).toBe(false);
     expect(getComputedStyle(part(cta, "base")).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+  });
+
+  it("centres every row of a stat in a group in it, the value as well as the label", async () => {
+    const host = await mount(`<bk-page-cta heading="Go" style="--bk-page-cta-width: 600px"><bk-stat-group><bk-stat label="Wages in a long label" value="4100" unit="€" note="Per month"></bk-stat><bk-stat label="Prices" value="2.3" unit="%"></bk-stat></bk-stat-group></bk-page-cta>`);
+    const stat = host.querySelector("bk-stat")!;
+    await stat.updateComplete;
+    await host.querySelector("bk-stat-group")!.updateComplete;
+    // The middle of the text of each row: a range around its content, not its box (a row can be as wide as the stat).
+    const centre = (sel: string) => {
+      const range = document.createRange();
+      range.selectNodeContents(stat.shadowRoot!.querySelector(sel)!);
+      const r = range.getBoundingClientRect();
+      return r.left + r.width / 2;
+    };
+    const middle = centre(".label");
+    expect(Math.abs(centre(".figure") - middle)).toBeLessThan(2);
+    expect(Math.abs(centre(".note") - middle)).toBeLessThan(2);
   });
 
   it("hides the heading without heading content", async () => {

@@ -78,6 +78,8 @@ export class BkPageCta extends LitElement {
     :host { display: block; max-inline-size: var(--bk-page-cta-width, var(--bk-width-narrow)); margin-inline: auto; }
     .box {
       display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--bk-page-cta-gap, var(--bk-space-3));
+      /* The content is centred as in a centred band: a stat or a stack centres all its rows, not only the text. */
+      --_bk-page-section-items: center; --_bk-page-section-justify: center;
       padding: var(--bk-page-cta-padding-block, var(--bk-space-10)) var(--bk-page-cta-padding-inline, var(--bk-space-8));
       background: var(--bk-page-cta-bg, var(--bk-layer-raised-bg)); color: var(--bk-page-cta-fg, var(--bk-text));
       border: var(--bk-border-width) solid var(--bk-page-cta-border, var(--bk-layer-raised-border));
