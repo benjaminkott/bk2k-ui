@@ -65,7 +65,7 @@ export class BkShellSites extends LitElement {
     /* The padding of the app header (bk-shell-app): the text of the first link starts where the brand starts. */
     .row {
       --_bk-shell-sites-lp: var(--bk-shell-sites-link-padding, var(--bk-space-2));
-      --_bk-shell-sites-pad: var(--bk-shell-sites-padding-inline, max(var(--bk-app-region-padding), calc((100% - var(--bk-app-header-width, 100%)) / 2)));
+      --_bk-shell-sites-pad: var(--bk-shell-sites-padding-inline, max(var(--bk-app-region-padding, var(--bk-space-4)), calc((100% - var(--bk-app-header-width, 100%)) / 2)));
       --_bk-shell-sites-edge: max(0px, calc(var(--_bk-shell-sites-pad) - var(--_bk-shell-sites-lp)));
       display: flex; justify-content: space-between; gap: var(--bk-space-components);
       padding-inline: var(--_bk-shell-sites-edge); padding-block: var(--bk-shell-sites-padding-block, var(--bk-space-1-5));

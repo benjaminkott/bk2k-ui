@@ -154,7 +154,7 @@ describe("bk-shell-app", () => {
   it("below the breakpoint the sidebar is a modal drawer: focus moves in, Esc closes and focus returns", async () => {
     const s = await mount("600px");
     expect(s.narrow).toBe(true);
-    expect(s.hasAttribute("narrow")).toBe(true);
+    expect(s.matches(":state(narrow)")).toBe(true);
     expect($(s, ".sidebar")).toBeNull();
     const nav = s.querySelector("bk-nav")!;
     expect(nav.collapsed).toBe(false);
@@ -235,7 +235,7 @@ describe("bk-shell-app modes", () => {
   it("ordinary content is a page: the document scrolls, workspace is not set", async () => {
     const s = await mountMarkup("1200px", `<bk-shell-app><span slot="header">Brand</span><div style="height:3000px">tall</div></bk-shell-app>`);
     expect(s.workspace).toBe(false);
-    expect(s.hasAttribute("workspace")).toBe(false);
+    expect(s.matches(":state(workspace)")).toBe(false);
     expect(document.documentElement.scrollHeight).toBeGreaterThan(window.innerHeight);
   });
 
@@ -243,7 +243,7 @@ describe("bk-shell-app modes", () => {
     const s = await mountMarkup("1200px", `<bk-shell-app><span slot="header">Brand</span>
       <bk-split><div><div style="height:3000px">tall</div></div><div>B</div></bk-split>
       <span slot="statusbar">Ready</span></bk-shell-app>`);
-    expect(s.hasAttribute("workspace")).toBe(true);
+    expect(s.matches(":state(workspace)")).toBe(true);
     expect(Math.round(s.getBoundingClientRect().height)).toBe(window.innerHeight);
     expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(window.innerHeight + 1);
     expect(getComputedStyle($(s, "main")).paddingTop).toBe("0px");
@@ -405,7 +405,7 @@ describe("bk-shell-app modes", () => {
     expect(getComputedStyle(main).paddingInlineEnd).toBe("0px");
     const colour = (token: string) => { const p = document.createElement("span"); p.style.color = `var(${token})`; s.append(p); const c = getComputedStyle(p).color; p.remove(); return c; };
     const panel = s.querySelector("bk-panel")!;
-    expect(getComputedStyle(panel.shadowRoot!.querySelector(".panel") ?? panel).backgroundColor).toBe(colour("--bk-app-bg"));
+    expect(getComputedStyle(panel.shadowRoot!.querySelector(".panel") ?? panel).backgroundColor).toBe(colour("--bk-layer-base-bg"));
   });
 
   it("below the breakpoint the sidebar brand goes to the header, unless the header has its own start", async () => {
@@ -1090,24 +1090,24 @@ describe("bk-shell-app header fit, centred nav and nav below the header", () => 
     const s = await mountMarkup("1400px", centred);
     await settled();
     const nav = s.querySelector("bk-nav")!;
-    expect(s.hasAttribute("data-nav-center")).toBe(true);
+    expect(s.matches(":state(nav-center)")).toBe(true);
     expect(Math.abs(middle(nav) - middle(s))).toBeLessThanOrEqual(1);
     // Room for brand, nav and end in a row, but not for a column of the brand's width on each side.
     const host = s.parentElement!;
     host.style.width = `${Math.ceil(nav.getBoundingClientRect().width + 240 + 80 + 140)}px`;
-    await vi.waitFor(() => expect(s.hasAttribute("data-nav-center")).toBe(false));
+    await vi.waitFor(() => expect(s.matches(":state(nav-center)")).toBe(false));
     expect(s.narrow).toBe(false);
     const brand = s.querySelector("#brand")!.getBoundingClientRect();
     expect(nav.getBoundingClientRect().left - brand.right).toBeLessThan(40);
     host.style.width = "1400px";
-    await vi.waitFor(() => expect(s.hasAttribute("data-nav-center")).toBe(true));
+    await vi.waitFor(() => expect(s.matches(":state(nav-center)")).toBe(true));
     expect(Math.abs(middle(nav) - middle(s))).toBeLessThanOrEqual(1);
   });
 
   it("without the knob the nav follows the brand", async () => {
     const s = await mountMarkup("1400px", centred.replace(` style="--bk-app-nav-align: center"`, ""));
     await settled();
-    expect(s.hasAttribute("data-nav-center")).toBe(false);
+    expect(s.matches(":state(nav-center)")).toBe(false);
     expect(middle(s.querySelector("bk-nav")!)).toBeLessThan(middle(s) - 100);
   });
 
@@ -1143,5 +1143,249 @@ describe("bk-shell-app header fit, centred nav and nav below the header", () => 
     s.parentElement!.style.width = "4000px";
     await vi.waitFor(() => expect(s.narrow).toBe(false));
     expect($(s, ".nav-row .nav slot[name=nav]")).not.toBeNull();
+  });
+});
+
+describe("bk-shell-app over server markup, the search at the end and the app tokens", () => {
+  /** An app as a framework sends it from the server: the tags with their light DOM, no shadow roots. */
+  const serverMarkup = (attrs = "") => `<bk-shell-app ${attrs}>
+    <bk-brand slot="header" href="/">Backoffice</bk-brand>
+    <input slot="header-end" data-header-search type="search" aria-label="Search" />
+    <bk-button slot="header-end" variant="ghost" icon="notifications" label="Notifications"></bk-button>
+    <bk-nav slot="nav" orientation="horizontal" label="Sections"><bk-nav-item href="#a" current>Orders</bk-nav-item><bk-nav-item href="#b">Customers</bk-nav-item></bk-nav>
+    <bk-brand slot="sidebar-header" href="/">Backoffice</bk-brand>
+    <bk-nav slot="sidebar"><bk-nav-item href="#home" icon="home" current>Home</bk-nav-item><bk-nav-item href="#inbox" icon="inbox">Inbox</bk-nav-item></bk-nav>
+    <bk-page-section heading="Orders"><p>Content</p></bk-page-section>
+  </bk-shell-app>`;
+
+  /** Connects the markup at a width and returns the attribute changes in the light DOM. */
+  async function connect(width: string, attrs = "") {
+    const host = document.createElement("div");
+    host.style.width = width;
+    host.innerHTML = serverMarkup(attrs);
+    // A change is a new value: an element that writes the value again (a reflected property) changes nothing for a hydration.
+    const before = new Map([...host.querySelectorAll("*")].map((el) => [el, new Map(el.getAttributeNames().map((n) => [n, el.getAttribute(n)]))]));
+    const changes: string[] = [];
+    const observer = new MutationObserver((records) => {
+      for (const r of records) {
+        const el = r.target as Element;
+        if (before.get(el)?.get(r.attributeName!) !== el.getAttribute(r.attributeName!)) changes.push(`${el.localName}[${r.attributeName}]`);
+      }
+    });
+    observer.observe(host, { attributes: true, subtree: true });
+    document.body.append(host);
+    const s = host.querySelector("bk-shell-app")!;
+    await settled(host);
+    await frames(3);
+    await settled(host);
+    observer.disconnect();
+    return { s, changes, host };
+  }
+
+  for (const width of ["390px", "1280px"]) {
+    it(`connects over server markup at ${width} without a change of an attribute`, async () => {
+      const { s, changes } = await connect(width);
+      expect(changes).toEqual([]);
+      expect(s.narrow).toBe(width === "390px");
+      expect(s.matches(":state(narrow)")).toBe(width === "390px");
+      const navs = [...s.querySelectorAll("bk-nav")];
+      expect(navs.every((n) => n.drawer === (width === "390px"))).toBe(true);
+      expect(navs.every((n) => n.matches(":state(drawer)") === (width === "390px"))).toBe(true);
+    });
+  }
+
+  it("a rail adds no attribute either: navs and brands of the sidebar show the state collapsed", async () => {
+    const { s, changes } = await connect("1280px", "sidebar-collapsed");
+    expect(changes).toEqual([]);
+    const nav = s.querySelector<BkNav>("bk-nav[slot=sidebar]")!;
+    expect([nav.collapsed, nav.matches(":state(collapsed)"), nav.hasAttribute("collapsed")]).toEqual([true, true, false]);
+    expect(s.querySelector<HTMLElement & { collapsed: boolean }>("bk-brand[slot=sidebar-header]")!.collapsed).toBe(true);
+  });
+
+  const endSearch = (width: string, breakpoint = 700) => mountMarkup(width, `<bk-shell-app breakpoint="${breakpoint}">
+    <bk-brand slot="header" href="/" id="brand">Backoffice</bk-brand>
+    <input slot="header-end" data-header-search type="search" aria-label="Search" id="field" />
+    <bk-button slot="header-end" variant="ghost" icon="notifications" label="Notifications" id="bell"></bk-button>
+    <p>Content</p>
+  </bk-shell-app>`);
+
+  it("a search in header-end stands before the end controls and takes the width of a panel", async () => {
+    const s = await endSearch("1280px");
+    const field = s.querySelector<HTMLElement>("#field")!;
+    const bell = s.querySelector<HTMLElement>("#bell")!;
+    const brand = s.querySelector<HTMLElement>("#brand")!;
+    expect(field.getBoundingClientRect().right).toBeLessThanOrEqual(bell.getBoundingClientRect().left);
+    expect(field.getBoundingClientRect().left).toBeGreaterThan(brand.getBoundingClientRect().right);
+    const probe = document.createElement("div");
+    probe.style.inlineSize = "var(--bk-width-panel)";
+    s.append(probe);
+    expect(field.getBoundingClientRect().width).toBe(probe.getBoundingClientRect().width);
+    probe.remove();
+  });
+
+  it("a search in header-end gets narrower before the brand is cut", async () => {
+    const s = await endSearch("480px", 0);
+    await frames(3);
+    const field = s.querySelector<HTMLElement>("#field")!;
+    const probe = document.createElement("div");
+    probe.style.inlineSize = "var(--bk-width-panel)";
+    s.append(probe);
+    const panel = probe.getBoundingClientRect().width;
+    probe.remove();
+    expect(s.narrow).toBe(false);
+    expect(field.getBoundingClientRect().width).toBeLessThan(panel);
+    const brand = s.querySelector<HTMLElement & { truncated: boolean }>("#brand")!;
+    expect(brand.truncated).toBe(false);
+    expect(field.getBoundingClientRect().left).toBeGreaterThan(brand.getBoundingClientRect().right);
+  });
+
+  it("below the breakpoint the icon of a search in header-end stands first in the end region; open, the field takes the row", async () => {
+    const s = await endSearch("500px");
+    expect(s.narrow).toBe(true);
+    const field = s.querySelector<HTMLInputElement>("#field")!;
+    expect(getComputedStyle(field).display).toBe("none");
+    const toggle = $(s, ".header-end .search-toggle");
+    expect(toggle).not.toBeNull();
+    expect($(s, ".header-start + .search-toggle")).toBeNull();
+    toggle.shadowRoot!.querySelector("button")!.click();
+    await s.updateComplete;
+    await frame();
+    expect(document.activeElement).toBe(field);
+    expect(getComputedStyle($(s, ".header-start")).display).toBe("none");
+    expect(getComputedStyle(s.querySelector("#bell")!).display).toBe("none");
+    expect($(s, ".header-end .search-cancel")).not.toBeNull();
+    const row = $(s, ".header-inner").getBoundingClientRect();
+    expect(field.getBoundingClientRect().width).toBeGreaterThan(row.width / 2);
+  });
+
+  it("Mod+K moves the focus into the header search; on a narrow screen it opens the search first", async () => {
+    const wide = await endSearch("1280px");
+    const field = wide.querySelector<HTMLInputElement>("#field")!;
+    await userEvent.keyboard("{Control>}k{/Control}");
+    expect(document.activeElement).toBe(field);
+    wide.parentElement!.remove();
+    const narrow = await endSearch("500px");
+    await userEvent.keyboard("{Control>}k{/Control}");
+    await narrow.updateComplete;
+    await frame();
+    expect(narrow.searchOpen).toBe(true);
+    expect(document.activeElement).toBe(narrow.querySelector("#field"));
+  });
+
+  it("the shortcut is in the registry while the header has a search; search-shortcut=none turns it off and the hint goes", async () => {
+    const { getShortcut } = await import("../shortcuts.js");
+    await import("./bk-kbd.js");
+    const s = await mountMarkup("1280px", `<bk-shell-app>
+      <bk-brand slot="header" href="/">Backoffice</bk-brand>
+      <bk-input-search slot="header-end" data-header-search label="Search"><bk-kbd slot="end" shortcut="header-search"></bk-kbd></bk-input-search>
+      <p>Content</p></bk-shell-app>`);
+    const kbd = s.querySelector<HTMLElement & { updateComplete: Promise<unknown> }>("bk-kbd")!;
+    await kbd.updateComplete;
+    expect(getShortcut("header-search")?.keys).toBe("Mod+K");
+    expect(getShortcut("header-search")?.label).toBe("Go to search");
+    expect(kbd.shadowRoot!.querySelectorAll("kbd").length).toBe(2);
+    s.searchShortcut = "none";
+    await s.updateComplete;
+    await kbd.updateComplete;
+    expect(getShortcut("header-search")).toBeUndefined();
+    expect(kbd.matches(":state(empty)")).toBe(true);
+    expect(getComputedStyle(kbd).display).toBe("none");
+    await userEvent.keyboard("{Control>}k{/Control}");
+    expect(document.activeElement).not.toBe(s.querySelector("bk-input-search"));
+    s.searchShortcut = "Mod+Shift+F";
+    await s.updateComplete;
+    expect(getShortcut("header-search")?.keys).toBe("Mod+Shift+F");
+    s.parentElement!.remove();
+    expect(getShortcut("header-search")).toBeUndefined();
+  });
+
+  it("header priority: an item gives way before the brand is cut on a phone", async () => {
+    const s = await mountMarkup("390px", `<bk-shell-app>
+      <bk-brand slot="header" href="/" id="brand">Backoffice console</bk-brand>
+      <div slot="header-end" style="display:flex;gap:8px"><div id="extra" data-header-priority style="width:120px;flex:none">extra</div><div style="width:104px;flex:none">end</div></div>
+      <bk-nav slot="sidebar"><bk-nav-item href="#home" icon="home">Home</bk-nav-item></bk-nav>
+      <p>Content</p></bk-shell-app>`);
+    const brand = s.querySelector<HTMLElement & { truncated: boolean }>("#brand")!;
+    const extra = s.querySelector<HTMLElement>("#extra")!;
+    await frames(3);
+    expect(s.narrow).toBe(true);
+    expect(extra.hidden).toBe(true);
+    expect(brand.truncated).toBe(false);
+    const name = brand.shadowRoot!.querySelector<HTMLElement>(".name")!;
+    expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
+  });
+
+  /** The distance of the underline of the current item from the bottom of the nav row (px). */
+  const underlineGap = (s: BkShellApp) => {
+    const link = s.querySelector("bk-nav-item")!.shadowRoot!.querySelector(".link")!;
+    const bar = link.getBoundingClientRect().bottom - parseFloat(getComputedStyle(link, "::before").bottom);
+    return $(s, ".nav-row").getBoundingClientRect().bottom - bar;
+  };
+  const navBelow = (style = "") => mountMarkup("1366px", `<bk-shell-app nav-placement="below" style="${style}">
+      <span slot="header">Brand</span>
+      <bk-nav slot="nav" orientation="horizontal"><bk-nav-item href="#a" current>Orders</bk-nav-item></bk-nav><p>x</p></bk-shell-app>`);
+
+  it("nav-placement=below: --bk-height-header-nav sets the height of the nav row", async () => {
+    const plain = await navBelow();
+    await settled();
+    const gap = underlineGap(plain);
+    plain.parentElement!.remove();
+    const s = await navBelow("--bk-height-header-nav: 40px");
+    await settled();
+    const inner = $(s, ".header-inner").getBoundingClientRect();
+    const row = $(s, ".nav-row").getBoundingClientRect();
+    const header = $(s, "header").getBoundingClientRect();
+    const probe = document.createElement("div");
+    probe.style.marginTop = "calc(var(--bk-control-md) + var(--bk-space-5))";
+    s.append(probe);
+    const band = parseFloat(getComputedStyle(probe).marginTop);
+    probe.style.marginTop = "var(--bk-shell-app-sticky-top)";
+    const sticky = parseFloat(getComputedStyle(probe).marginTop);
+    probe.remove();
+    expect(row.height + 1).toBeCloseTo(40, 0);
+    expect(inner.height).toBeCloseTo(band, 0);
+    expect(header.height).toBeCloseTo(band + 40, 0);
+    expect(sticky).toBeCloseTo(header.height, 0);
+    // The underline of the current item stays on the line of the header.
+    expect(underlineGap(s)).toBeCloseTo(gap, 0);
+  });
+
+  it("app tokens in :root reach the shell, also inside a scope root and on a shell with data-bk-scope", async () => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(`:root { --bk-app-header-bg: rgb(1, 2, 3); --bk-app-header-border: rgb(4, 5, 6); --bk-app-bg: rgb(7, 8, 9);
+      --bk-app-region-padding: 21px; --bk-height-header: 70px; }`);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    try {
+      for (const markup of [
+        `<bk-shell-app><span slot="header">Brand</span><p>x</p></bk-shell-app>`,
+        `<div data-theme="dark"><bk-shell-app><span slot="header">Brand</span><p>x</p></bk-shell-app></div>`,
+        `<bk-shell-app data-bk-scope><span slot="header">Brand</span><p>x</p></bk-shell-app>`,
+      ]) {
+        const s = await mountMarkup("1280px", markup);
+        const header = $(s, "header");
+        const cs = getComputedStyle(header);
+        expect([cs.backgroundColor, cs.borderBottomColor, getComputedStyle(s).backgroundColor]).toEqual(["rgb(1, 2, 3)", "rgb(4, 5, 6)", "rgb(7, 8, 9)"]);
+        expect(header.getBoundingClientRect().height).toBeCloseTo(70, 0);
+        expect(getComputedStyle($(s, ".header-inner")).paddingInlineStart).toBe("21px");
+        s.closest("div[style]")!.remove();
+      }
+    } finally {
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((x) => x !== sheet);
+    }
+  });
+
+  it("without app tokens the shell keeps its defaults", async () => {
+    const s = await mountMarkup("1280px", `<bk-shell-app><span slot="header">Brand</span><bk-nav slot="sidebar"><bk-nav-item href="#a" icon="home">A</bk-nav-item></bk-nav><p>x</p></bk-shell-app>`);
+    const probe = document.createElement("div");
+    probe.style.cssText = "margin-top: calc(var(--bk-control-md) + var(--bk-space-5)); padding-left: var(--bk-space-4); background: var(--bk-layer-base-bg); border-top: 1px solid var(--bk-line)";
+    s.append(probe);
+    const p = getComputedStyle(probe);
+    const want = { h: parseFloat(p.marginTop), pad: p.paddingLeft, bg: p.backgroundColor, line: p.borderTopColor };
+    probe.remove();
+    const header = $(s, "header");
+    expect(header.getBoundingClientRect().height).toBeCloseTo(want.h, 0);
+    expect(getComputedStyle($(s, ".header-inner")).paddingInlineStart).toBe(want.pad);
+    expect(getComputedStyle(s).backgroundColor).toBe(want.bg);
+    expect(getComputedStyle(header).borderBottomColor).toBe(want.line);
   });
 });

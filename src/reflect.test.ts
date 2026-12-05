@@ -13,14 +13,12 @@ import { settled } from "./test-utils.js";
  * computed variables go into a `:host` rule of the shadow root (`setHostVars`).
  * - `tabindex="-1"`: the host is the target of focus. The summary takes the focus from code, a tree item takes the
  *   roving focus. Only an attribute makes a host focusable.
- * - `narrow` and `aside-overlay`: the measured layout of the shell. App CSS selects them (`bk-shell-app[narrow]`).
  * - `data-bk-scope`: the token scope block of `tokens.ts` and the scope lookups select the attribute.
  * - `popover`: the toasts lie in the top layer. Only the attribute makes an element a popover.
  * An app that renders on a server writes these attributes in its markup: the element then keeps them.
  */
 const allowed: Record<string, string[]> = {
   "bk-error-summary": ["tabindex"],
-  "bk-shell-app": ["narrow", "aside-overlay"],
   "bk-shell-sites": ["data-bk-scope"],
   "bk-toast-group": ["popover"],
   "bk-tree-item": ["tabindex"],
@@ -77,7 +75,7 @@ test("an element with the attributes of an app writes no attribute of its own on
   await new Promise((r) => requestAnimationFrame(r));
   const found: string[] = [];
   for (const [el, names] of given) {
-    const own = (allowed[el.localName] ?? []).concat(el.localName === "bk-shell-app" ? ["data-nav-center"] : []);
+    const own = allowed[el.localName] ?? [];
     const extra = el.getAttributeNames().filter((a) => !names.includes(a) && !own.includes(a));
     if (extra.length) found.push(`${el.localName}: ${extra.map((a) => `${a}=${el.getAttribute(a)}`).join(" ")}`);
   }

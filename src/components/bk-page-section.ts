@@ -287,7 +287,7 @@ export class BkPageSection extends LitElement {
     :host([sticky]) {
       position: sticky; top: var(--bk-page-section-sticky-top, var(--bk-shell-app-sticky-top, 0px)); z-index: calc(var(--bk-z-sticky) - 1);
       /* Opaque in the colour of the page (or of its layer), so nothing changes colour under the header. */
-      --_bk-page-section-bg: var(--bk-app-bg);
+      --_bk-page-section-bg: var(--bk-app-bg, var(--bk-layer-base-bg));
       border-block-end: var(--bk-page-section-sticky-border, var(--bk-border-width) solid var(--bk-layer-sticky-border));
       --_bk-page-section-pb: var(--bk-space-2);
     }

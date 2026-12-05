@@ -61,7 +61,7 @@ export class BkBrand extends LitElement {
     target: {},
     rel: {},
     download: {},
-    collapsed: { type: Boolean, reflect: true },
+    collapsed: { type: Boolean },
   };
 
   /** Link target URL. Without it the brand is plain text. */
@@ -72,7 +72,7 @@ export class BkBrand extends LitElement {
   declare rel: string | undefined;
   /** Downloads the link target, optionally under this file name. */
   declare download: string | undefined;
-  /** Only the mark shows. Set by `<bk-shell-app>` in the rail; set it yourself when using the brand elsewhere. */
+  /** Only the mark shows. Set by `<bk-shell-app>` in the rail; set it yourself when using the brand elsewhere. The brand does not reflect it. */
   declare collapsed: boolean;
 
   private slots = new SlotController(this);

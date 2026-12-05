@@ -218,8 +218,13 @@ export abstract class TextField extends FormControl {
       : nothing;
   }
 
+  /** The field has a clear button: `clearable` by default; a field can give itself one (a search combobox). */
+  protected get hasClear() {
+    return this.clearable;
+  }
+
   protected renderClear() {
-    return this.clearable && this.filled && this.changeable
+    return this.hasClear && this.filled && this.changeable
       ? html`<button class="action interactive clear" part="clear-button" type="button" tabindex="-1"
           aria-label=${this.clearLabel || this.i18n.t("clear")} @pointerdown=${this.keepFocus} @click=${this.onClear}><bk-icon name="close"></bk-icon></button>`
       : nothing;

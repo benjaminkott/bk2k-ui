@@ -747,7 +747,8 @@ Rules:
   `--bk-label-transform|tracking|weight|size|color`, `--bk-group-label-transform|tracking|weight|size|color`,
   `--bk-control-weight`, `--bk-radius-row`, `--bk-padding-container`, `--bk-font-heading`,
   `--bk-weight-heading`, `--bk-focus-color`, `--bk-heading-rule` (with `-length`, `-start`, `-mid`, `-end`, `-gap`, `-dash`, `-track`),
-  `--bk-app-nav-align` (`center`: the top nav of `bk-shell-app` in the middle of the header). "Theming: tokens only" in USAGE.md says what each does.
+  `--bk-app-nav-align` (`center`: the top nav of `bk-shell-app` in the middle of the header), `--bk-height-header-nav`
+  (the height of the nav row of `nav-placement="below"`). "Theming: tokens only" in USAGE.md says what each does.
 - The looks in `looks.js` are made only of knobs of form, the palettes in `palettes.js` only of
   colours and their knobs. An app can start from one of them.
 - The palette sets the colours of the chart series (`--bk-chart-1` … `--bk-chart-8`). A chart with

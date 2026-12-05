@@ -288,6 +288,7 @@ export const de: Messages = {
   tabAdd: "Tab hinzufügen",
   splitBack: "Zurück",
   openSearch: "Suchen",
+  searchShortcut: "Zur Suche",
   alertInfo: "Information",
   alertSuccess: "Erfolg",
   alertWarning: "Warnung",

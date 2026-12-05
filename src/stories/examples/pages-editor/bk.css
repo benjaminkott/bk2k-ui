@@ -23,8 +23,8 @@
 .pages-editor .editor {
   --bk-pane-padding: 0;
   --bk-pane-gap: 0;
-  --bk-pane-header-padding: var(--bk-space-3) var(--bk-app-region-padding);
-  --bk-pane-header-divider: var(--bk-border-width) solid var(--bk-app-header-border);
+  --bk-pane-header-padding: var(--bk-space-3) var(--bk-app-region-padding, var(--bk-space-4));
+  --bk-pane-header-divider: var(--bk-border-width) solid var(--bk-app-header-border, var(--bk-line));
 }
 /* The page title in the editor header is a step smaller than a page heading. */
 .pages-editor .editor-header { --bk-page-header-heading-size: var(--bk-type-h3); }

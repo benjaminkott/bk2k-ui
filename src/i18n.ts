@@ -341,6 +341,7 @@ const en = {
   tabAdd: "Add tab",
   splitBack: "Back",
   openSearch: "Search",
+  searchShortcut: "Go to search",
   // alert
   alertInfo: "Information",
   alertSuccess: "Success",

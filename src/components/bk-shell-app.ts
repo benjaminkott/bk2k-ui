@@ -1,4 +1,4 @@
-import { LitElement, css, html, nothing, type PropertyValues, isServer } from "lit";
+import { LitElement, css, html, nothing, unsafeCSS, type PropertyValues, isServer } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { styleMap } from "../internal/style-map.js";
 import { setTriggerAria, type TriggerAria } from "../internal/anchor.js";
@@ -8,6 +8,7 @@ import { LocalizeController, type MessageKey } from "../i18n.js";
 import { emitDetail, emitLifecycle } from "../internal/events.js";
 import { handleMenu, handleMenuStyles, openHandleMenu, type HandleAction } from "../internal/handle-menu.js";
 import { StateController } from "../internal/state.js";
+import { onShortcut, registerShortcuts } from "../shortcuts.js";
 import { base, countBadge, grip, interactive } from "../internal/styles.js";
 import "./bk-drawer.js";
 import "./bk-icon.js";
@@ -78,7 +79,17 @@ const BANDS = new Set(["bk-page-section", "bk-page-hero"]);
 /** Elements in the main slot that are not page content. */
 const NOT_CONTENT = new Set(["style", "script", "template", "link", "meta"]);
 /** A search field in the header: it gets narrower while the header has no room. */
-const SEARCH = `bk-input-search, bk-input-text[type="search"], [data-header-search]`;
+const SEARCH = `bk-input-search, bk-input-text[type="search"], bk-combobox[type="search"], [data-header-search]`;
+/** The height of the header: the optional token, else its default. */
+const HEADER = "var(--bk-height-header, calc(var(--bk-control-md) + var(--bk-space-5)))";
+/** The height of the nav row of `nav-placement="below"`: the optional knob, else the height of the header. */
+const NAV_ROW = `var(--bk-height-header-nav, ${HEADER})`;
+/** The slots that can hold the header search. */
+const SEARCH_SLOTS = ["header", "header-end"];
+/** The fields that the shell focuses inside a search element. */
+const FIELDS = "bk-input-search, bk-input-text, bk-combobox, input";
+/** The id of the shortcut that focuses the header search (see `search-shortcut`). */
+const SEARCH_SHORTCUT = "header-search";
 
 /**
  * The frame of an app page: header, navigation, main content, side panel, status bar.
@@ -136,7 +147,7 @@ const SEARCH = `bk-input-search, bk-input-text[type="search"], [data-header-sear
  *   show the `nav` in the header as before.
  * - **Nav below the header.** `nav-placement="below"` puts the `nav` in a second row of the header, under the brand, the
  *   search and `header-end`, across the whole width of the header. Use it for the nav of an app with many entries. The row
- *   is as high as the header band (`--bk-height-header`), and the sticky header holds both rows:
+ *   is as high as the optional knob `--bk-height-header-nav` (unset: the header band, `--bk-height-header`), and the sticky header holds both rows:
  *   `--bk-shell-app-sticky-top` and the scroll padding include the row. Groups and their panels open from the row as in
  *   the header. When the `nav` does not fit the row, it moves into the drawer, and the header has one row again.
  * - **Centred nav.** The global knob `--bk-app-nav-align: center` (unset: `start`) puts a horizontal `nav` in the middle
@@ -187,14 +198,23 @@ const SEARCH = `bk-input-search, bk-input-text[type="search"], [data-header-sear
  * in the app state, entries `app-shell:<key>`, `app-shell:<key>.aside` and `app-shell:<key>.aside-width` (see `<bk-app-state>`; localStorage by
  * default). Changing those entries elsewhere (the app, another tab) applies right away.
  *
- * **Search in the header.** A search field in the `header` slot (`<bk-input-search>`, `<bk-input-text type="search">` or
- * an element with `data-header-search`) takes the width of a panel (`--bk-width-panel`). While the header has no room,
- * it gets narrower down to `--bk-measure-min`. Mark the search field (or the element that holds it) in the `header` slot with
- * `data-header-search`. Below `breakpoint` (the `narrow` state) the field leaves the header and the shell shows an
- * icon button in its place. A click opens the field across the whole header row, with focus in it and a "Cancel"
- * button. Cancel clears the field (it fires `input`), closes it and returns focus to the icon button; Esc does the
- * same. Elements in the `search-scopes` slot (a `<bk-chip-group>` of "All", "Mine") show in a row under the header
- * while the search is open. `search-open` is reflected and can be set from code. Nothing in the header overlaps.
+ * **Search in the header.** A search field in the `header` or `header-end` slot (`<bk-input-search>`,
+ * `<bk-input-text type="search">`, `<bk-combobox type="search">` or an element with `data-header-search`) takes the width
+ * of a panel (`--bk-width-panel`). While the header has no room, it gets narrower down to `--bk-measure-min`. The slot
+ * chooses the place: in `header` the field stands after the brand, in `header-end` before the end controls. Mark the
+ * search field (or the element that holds it) with `data-header-search`. Below `breakpoint` (the `narrow` state) the field
+ * leaves the header and the shell shows an icon button in its place: after the brand, or first in the end region. A click
+ * opens the field across the whole header row, with focus in it and a "Cancel" button. Cancel clears the field (it
+ * fires `input`), closes it and returns focus to the icon button; Esc does the same. Elements in the `search-scopes` slot
+ * (a `<bk-chip-group>` of "All", "Mine") show in a row under the header while the search is open. `search-open` is
+ * reflected and can be set from code. Nothing in the header overlaps.
+ *
+ * **Search shortcut.** While the header has a `data-header-search` element, the shell binds `search-shortcut` (default
+ * `Mod+K`: ⌘K on a Mac, Ctrl+K elsewhere). The keys move the focus into the field; on a narrow screen they open the
+ * search first. The shell registers the shortcut with the id `header-search` (label: i18n `searchShortcut`), so
+ * `<bk-kbd-shortcuts>` lists it. Show the keys in the field with `<bk-kbd slot="end" shortcut="header-search">`: the
+ * hint shows nothing while the shortcut is off. `search-shortcut="none"` turns it off, for example when a
+ * `<bk-command-palette>` keeps `Mod+K`.
  *
  * **Large title that collapses.** A `<bk-page-header snap>` in the page tells the shell when it scrolls out of view:
  * the shell then shows its heading in the header, after the brand, with a fade (no fade with reduced motion). The
@@ -233,7 +253,8 @@ const SEARCH = `bk-input-search, bk-input-text[type="search"], [data-header-sear
  *
  * i18n keys: `collapseSidebar`, `expandSidebar`, `openNavigation`, `closeNavigation`,
  * `skipToContent`, `mainNavigation` (drawer name), `sidePanel` (aside name), `closePanel`,
- * `resizePanel` (the aside edge). `skip-label`, `aside-label` and `aside-resize-label` win.
+ * `resizePanel` (the aside edge), `openSearch` and `cancel` (the search of a narrow header), `searchShortcut` (the label of
+ * the search shortcut). `skip-label`, `aside-label` and `aside-resize-label` win.
  *
  * @slot - Main content, rendered inside `<main>`.
  * @slot banner - Full-width row above the header, an element with its own look: a notice (`<bk-alert banner>`) or the links to other sites (`<bk-shell-sites>`).
@@ -278,7 +299,9 @@ const SEARCH = `bk-input-search, bk-input-text[type="search"], [data-header-sear
  * the optional knob `--bk-app-nav-align`: `start` or `center`, see "Centred nav")
  * and the layout sizes `--bk-width-sidebar`, `--bk-width-panel`, `--bk-width-page`, `--bk-height-header`.
  * Below the breakpoint the header takes the optional `--bk-height-header-narrow`. A site can then give the
- * header more height on wide screens than on a phone.
+ * header more height on wide screens than on a phone. The nav row of `nav-placement="below"` takes the optional
+ * `--bk-height-header-nav`. The shell sets no public token on its host: an app sets these tokens in `:root` of its
+ * bridge file, or on any element around the shell.
  * It has no tokens of its own: the frame exists once per app. The bottom bar reads these `--bk-app-bottom-nav-*`
  * names with a fallback to the status bar and nav tokens: `-bg`, `-border`, `-fg`, `-current-fg`, `-hover`, `-pressed`, `-height`,
  * `-icon-size`, `-font-size`, `-gap`.
@@ -292,6 +315,7 @@ const SEARCH = `bk-input-search, bk-input-text[type="search"], [data-header-sear
  * @keyboard Home, End - On the divider of the aside: the smallest or the largest width.
  * @keyboard Enter - On the divider of the aside: reset the width.
  * @keyboard ContextMenu, Shift + F10 - On the divider of the aside: open the menu of widths.
+ * @keyboard Mod + K - Move the focus into the header search; on a narrow screen open it first (`search-shortcut` changes the keys, `none` turns them off).
  * @keyboard Escape - Close the open search; during a drag of the divider: cancel it.
  * @a11y Landmarks: the header is a `banner`, the content is `main`, the aside is `complementary` (`aside-label`, i18n `sidePanel`), the footer is `contentinfo`. The skip link is the first focusable element and moves the focus to `main`. The divider of the aside is a focusable `separator` (i18n `resizePanel`).
  */
@@ -305,15 +329,16 @@ export class BkShellApp extends LitElement {
     asideResizable: { type: Boolean, reflect: true, attribute: "aside-resizable" },
     asideWidth: { type: Number, attribute: "aside-width" },
     navigationOpen: { type: Boolean, reflect: true, attribute: "navigation-open" },
-    narrow: { type: Boolean, reflect: true },
-    workspace: { type: Boolean, reflect: true },
-    asideOverlay: { type: Boolean, reflect: true, attribute: "aside-overlay" },
+    narrow: { type: Boolean, attribute: false },
+    workspace: { type: Boolean, attribute: false },
+    asideOverlay: { type: Boolean, attribute: false },
     skipLabel: { attribute: "skip-label" },
     asideLabel: { attribute: "aside-label" },
     asideResizeLabel: { attribute: "aside-resize-label" },
     navPlacement: { attribute: "nav-placement", reflect: true, useDefault: true },
     transitions: { type: Boolean, reflect: true },
     searchOpen: { type: Boolean, reflect: true, attribute: "search-open" },
+    searchShortcut: { attribute: "search-shortcut" },
     snapTitle: { state: true },
     snapCollapsed: { state: true },
     asideDrawerOpen: { state: true },
@@ -338,11 +363,11 @@ export class BkShellApp extends LitElement {
   declare asideWidth: number | undefined;
   /** The navigation drawer is open (narrow only). Use `showNavigation()` / `hideNavigation()`. */
   declare navigationOpen: boolean;
-  /** Reflected while the shell is narrower than `breakpoint` or its `nav` doesn't fit the header. Read-only. */
+  /** True while the shell is narrower than `breakpoint` or its `nav` does not fit the header. CSS selects it with `:state(narrow)`. Read-only. */
   declare narrow: boolean;
-  /** Reflected while the shell is narrower than `aside-breakpoint` (aside as overlay). Read-only. */
+  /** True while the shell is narrower than `aside-breakpoint` (the aside is an overlay). CSS selects it with `:state(aside-overlay)`. Read-only. */
   declare asideOverlay: boolean;
-  /** Reflected while the main content fills the shell (a `<bk-pane>`, `<bk-split>` or `<bk-columns>` directly in it): the shell fills the viewport. Read-only. */
+  /** True while the main content fills the shell (a `<bk-pane>`, `<bk-split>` or `<bk-columns>` directly in it): the shell fills the viewport. CSS selects it with `:state(workspace)`. Read-only. */
   declare workspace: boolean;
   /** True while the main content is only `<bk-page-section>`s and `<bk-page-hero>`s: the sections hold the page, `<main>` adds no padding. CSS selects it with `:state(sections)`. Read-only. */
   get sections(): boolean {
@@ -360,6 +385,8 @@ export class BkShellApp extends LitElement {
   declare transitions: boolean;
   /** The search of a narrow header is open across the header row (see "Search in the header"). */
   declare searchOpen: boolean;
+  /** The keys that move the focus into the header search (default `Mod+K`; `none` turns the shortcut off). See "Search in the header". */
+  declare searchShortcut: string;
   /** Heading of the `<bk-page-header snap>` of the page ("" without one). */
   private declare snapTitle: string;
   /** That page header is out of view: its heading shows in the header. */
@@ -369,7 +396,7 @@ export class BkShellApp extends LitElement {
   private declare statusbarHeight: number;
   /** Measured: the bottom navigation bar, which the sticky status bar and the sticky regions stand above. */
   private declare bottomNavHeight: number;
-  /** Custom states (flat-sidebar, sections). */
+  /** Custom states (narrow, aside-overlay, workspace, nav-center, flat-sidebar, sections): the host keeps only the attributes of the app. */
   private internals = this.attachInternals();
   /** The entries of the aside edge menu, set when it opens. */
   private declare asideMoves: HandleAction[];
@@ -430,6 +457,7 @@ export class BkShellApp extends LitElement {
     this.asideDrawerOpen = false;
     this.transitions = false;
     this.searchOpen = false;
+    this.searchShortcut = "Mod+K";
     this.snapTitle = "";
     this.snapCollapsed = false;
     this.statusbarHeight = 0;
@@ -459,6 +487,7 @@ export class BkShellApp extends LitElement {
     if (this.hasUpdated) {
       this.observeNav();
       this.syncScrollPadding();
+      this.bindSearchShortcut();
     }
   }
 
@@ -470,13 +499,14 @@ export class BkShellApp extends LitElement {
     this.bottomItems.disconnect();
     this.resizeObserver?.disconnect();
     cancelAnimationFrame(this.fitFrame);
+    this.bindSearchShortcut();
     if (this.paddingSheet) document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== this.paddingSheet);
   }
 
   /** The height of the header: below the breakpoint the optional `--bk-height-header-narrow`; a nav below the header adds a row. */
   private headerHeight() {
-    if (this.narrow) return "var(--bk-height-header-narrow, var(--bk-height-header))";
-    return this.navRow ? "calc(2 * var(--bk-height-header))" : "var(--bk-height-header)";
+    if (this.narrow) return `var(--bk-height-header-narrow, ${HEADER})`;
+    return this.navRow ? `calc(${HEADER} + ${NAV_ROW})` : HEADER;
   }
 
   /**
@@ -498,11 +528,37 @@ export class BkShellApp extends LitElement {
     :host {
       font-weight: var(--bk-weight-body, var(--bk-weight-regular)); font-feature-settings: var(--bk-features, normal);
       --_bk-shell-app-vh: var(--bk-app-viewport-height); /* the screen the shell fills: the viewport, or a frame that sets the token */
-      --_bk-shell-app-hh: var(--bk-height-header);
-      --_bk-shell-app-pad: var(--bk-app-region-padding);
-      --_bk-shell-app-main-start: var(--bk-app-page-padding-block-start);
-      --_bk-shell-app-main-end: var(--bk-app-page-padding-block-end);
-      --_bk-shell-app-main-inline: var(--bk-app-page-padding-inline);
+      /* The defaults of the optional app tokens. The shell sets no public token: a value of the app (in :root, on a scope
+         root or on the shell) reaches it through inheritance. */
+      --_bk-shell-app-header-height: ${unsafeCSS(HEADER)};
+      --_bk-shell-app-bar-font-size: var(--bk-app-bar-font-size, var(--bk-type-small));
+      --_bk-shell-app-region-padding: var(--bk-app-region-padding, var(--bk-space-4));
+      --_bk-shell-app-header-gap: var(--bk-app-header-gap, var(--bk-space-3));
+      --_bk-shell-app-header-end-gap: var(--bk-app-header-end-gap, var(--bk-space-cluster));
+      --_bk-shell-app-nav-offset: var(--bk-app-nav-offset, var(--bk-space-4));
+      --_bk-shell-app-bar-padding-block: var(--bk-app-bar-padding-block, var(--bk-space-2));
+      --_bk-shell-app-statusbar-padding-inline: var(--bk-app-statusbar-padding-inline, var(--_bk-shell-app-region-padding));
+      --_bk-shell-app-statusbar-gap: var(--bk-app-statusbar-gap, var(--bk-space-4));
+      --_bk-shell-app-footer-padding-block: var(--bk-app-footer-padding-block, var(--bk-space-4));
+      --_bk-shell-app-drawer-width: var(--bk-app-drawer-width, calc(var(--bk-width-sidebar) + var(--bk-space-8)));
+      --_bk-shell-app-drawer-gap: var(--bk-app-drawer-gap, var(--bk-space-4));
+      --_bk-shell-app-aside-padding: var(--bk-app-aside-padding, var(--bk-space-5));
+      --_bk-shell-app-aside-min: var(--bk-app-aside-min, 240px);
+      --_bk-shell-app-aside-max: var(--bk-app-aside-max, 640px);
+      --_bk-shell-app-page-padding-block-start: var(--bk-app-page-padding-block-start, var(--bk-space-8));
+      --_bk-shell-app-page-padding-block-end: var(--bk-app-page-padding-block-end, var(--bk-space-8));
+      --_bk-shell-app-page-padding-inline: var(--bk-app-page-padding-inline, var(--bk-space-8));
+      --_bk-shell-app-page-padding-narrow: var(--bk-app-page-padding-narrow, var(--bk-space-4));
+      --_bk-shell-app-page-gap: var(--bk-app-page-gap, var(--bk-space-components));
+      --_bk-shell-app-bg: var(--bk-app-bg, var(--bk-layer-base-bg));
+      --_bk-shell-app-header-border: var(--bk-app-header-border, var(--bk-line));
+      --_bk-shell-app-sidebar-border: var(--bk-app-sidebar-border, var(--bk-line));
+      --_bk-shell-app-statusbar-border: var(--bk-app-statusbar-border, var(--bk-line));
+      --_bk-shell-app-hh: var(--_bk-shell-app-header-height);
+      --_bk-shell-app-pad: var(--_bk-shell-app-region-padding);
+      --_bk-shell-app-main-start: var(--_bk-shell-app-page-padding-block-start);
+      --_bk-shell-app-main-end: var(--_bk-shell-app-page-padding-block-end);
+      --_bk-shell-app-main-inline: var(--_bk-shell-app-page-padding-inline);
       /* Beside a sidebar with a line, the page padding starts at the line, as on the other side at the window edge. */
       --_bk-shell-app-main-inline-start: var(--_bk-shell-app-main-inline);
       /* Block padding of the brand rows: a control-high first row sits centred in the header band, however many rows follow. */
@@ -514,14 +570,14 @@ export class BkShellApp extends LitElement {
       --_bk-shell-app-rail-box: calc(var(--_bk-shell-app-sw-rail) - 2 * var(--_bk-shell-app-pad));
       --_bk-shell-app-sw: calc(var(--bk-width-sidebar) + var(--bk-safe-start));
       display: block; min-height: var(--_bk-shell-app-vh);
-      background: var(--bk-app-bg); color: var(--bk-text);
+      background: var(--_bk-shell-app-bg); color: var(--bk-text);
     }
-    :host([sidebar-collapsed]:not([narrow])) { --_bk-shell-app-sw: calc(var(--_bk-shell-app-sw-rail) + var(--bk-safe-start)); }
-    :host([narrow]) {
-      --_bk-shell-app-main-start: var(--bk-app-page-padding-narrow); --_bk-shell-app-main-end: var(--bk-app-page-padding-narrow); --_bk-shell-app-main-inline: var(--bk-app-page-padding-narrow);
+    :host([sidebar-collapsed]:not(:state(narrow))) { --_bk-shell-app-sw: calc(var(--_bk-shell-app-sw-rail) + var(--bk-safe-start)); }
+    :host(:state(narrow)) {
+      --_bk-shell-app-main-start: var(--_bk-shell-app-page-padding-narrow); --_bk-shell-app-main-end: var(--_bk-shell-app-page-padding-narrow); --_bk-shell-app-main-inline: var(--_bk-shell-app-page-padding-narrow);
       --_bk-shell-app-main-inline-start: var(--_bk-shell-app-main-inline);
-      --_bk-shell-app-pad: var(--bk-app-region-padding-narrow, var(--bk-app-region-padding));
-      --_bk-shell-app-hh: var(--bk-height-header-narrow, var(--bk-height-header));
+      --_bk-shell-app-pad: var(--bk-app-region-padding-narrow, var(--_bk-shell-app-region-padding));
+      --_bk-shell-app-hh: var(--bk-height-header-narrow, var(--_bk-shell-app-header-height));
     }
     .shell { display: contents; }
 
@@ -543,13 +599,13 @@ export class BkShellApp extends LitElement {
       position: sticky; top: 0; z-index: var(--bk-z-sticky); height: calc(var(--_bk-shell-app-hh) + var(--bk-safe-top));
       /* The header draws its background under the notch and pads its content clear of it. */
       padding-block-start: var(--bk-safe-top);
-      background: var(--bk-app-header-bg, var(--bk-app-bg));
+      background: var(--bk-app-header-bg, var(--_bk-shell-app-bg));
       backdrop-filter: var(--bk-app-header-backdrop, none); -webkit-backdrop-filter: var(--bk-app-header-backdrop, none);
-      border-block-end: var(--bk-border-width) solid var(--bk-app-header-border);
+      border-block-end: var(--bk-border-width) solid var(--_bk-shell-app-header-border);
       box-shadow: var(--bk-app-header-shadow, none);
     }
     .header-inner {
-      display: flex; align-items: center; gap: var(--bk-app-header-gap); height: 100%;
+      display: flex; align-items: center; gap: var(--_bk-shell-app-header-gap); height: 100%;
       max-width: var(--bk-app-frame-width); margin-inline: auto;
       --_bk-shell-header-pad: var(--_bk-shell-app-pad);
     }
@@ -568,13 +624,15 @@ export class BkShellApp extends LitElement {
       padding-inline-start: max(var(--_bk-shell-header-pad), env(titlebar-area-x, 0px), var(--bk-safe-start));
       padding-inline-end: max(var(--_bk-shell-header-pad), calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)), var(--bk-safe-end));
     }
-    /* nav-placement="below": the nav is a second row of the header, as high as the header band, in the width of the first row.
+    /* nav-placement="below": the nav is a second row of the header (--bk-height-header-nav, unset as high as the header band), in the width of the first row.
        The line of the header is under the second row: the nav and the underline of its current item sit as in a header of one row. */
     .header.has-row .header-inner { height: calc(100% - var(--_bk-shell-app-nav-row) + var(--bk-border-width)); }
     .nav-row {
       display: flex; align-items: center; height: calc(var(--_bk-shell-app-nav-row) - var(--bk-border-width));
       max-width: var(--bk-app-frame-width); margin-inline: auto;
       --_bk-shell-header-pad: var(--_bk-shell-app-pad);
+      /* The underline of the current item stays on the line of the header, also in a row of another height (--bk-height-header-nav). */
+      --_bk-nav-indicator-offset: calc(var(--bk-space-3) + (var(--_bk-shell-app-nav-row) - var(--_bk-shell-app-header-height)) / 2);
     }
     .nav-row.page-width { --_bk-shell-header-pad: max(var(--_bk-shell-app-pad), calc((100% - var(--bk-app-header-width, 100%)) / 2)); }
     .nav-row ::slotted(*) { -webkit-app-region: no-drag; app-region: no-drag; }
@@ -586,36 +644,45 @@ export class BkShellApp extends LitElement {
     }
     .title.shown { opacity: 1; }
     /* A search field in the header takes the width of a panel and gives way down to the minimum measure. */
-    .header-start ::slotted(:is(bk-input-search, bk-input-text[type="search"], [data-header-search])) { flex: 0 1 var(--bk-width-panel); min-inline-size: var(--bk-measure-min); }
+    :is(.header-start, .header-end) ::slotted(:is(bk-input-search, bk-input-text[type="search"], bk-combobox[type="search"], [data-header-search])) { flex: 0 1 var(--bk-width-panel); min-inline-size: var(--bk-measure-min); }
+    /* A search at the end of the header: on a wide screen the end region gives way first (the field gets narrower),
+       and the start region keeps its content. */
+    :host(:not(:state(narrow))) .header-end.search { flex: 1 1 auto; min-width: 0; justify-content: flex-end; }
+    :host(:not(:state(narrow))) .header-end.search ::slotted(:not(bk-input-search, bk-input-text[type="search"], bk-combobox[type="search"], [data-header-search])) { flex-shrink: 0; }
+    :host(:not(:state(narrow))) .header.end-search .header-start { flex: 0 0 auto; }
+    /* While the shell measures the header (class fit), the content of the start region keeps its width: a brand is cut
+       only when no item can give way any more. */
+    .header-inner.fit .header-start ::slotted(:not(bk-input-search, bk-input-text[type="search"], bk-combobox[type="search"], [data-header-search])) { flex-shrink: 0; }
     /* Search in the header: a narrow header swaps the field for an icon; the open search takes the whole row. */
-    :host([narrow]) .header-start ::slotted([data-header-search]) { display: none; }
-    :host([narrow][search-open]) .header-start ::slotted([data-header-search]) { display: block; flex: 1 1 auto; min-inline-size: 0; }
-    :host([narrow][search-open]) .header-start ::slotted(:not([data-header-search])), :host([search-open]) .title,
-    :host([search-open]) .toggle, :host([search-open]) .nav, :host([search-open]) .header-end { display: none; }
+    :host(:state(narrow)) .search ::slotted([data-header-search]) { display: none; }
+    :host(:state(narrow)[search-open]) .search ::slotted([data-header-search]) { display: block; flex: 1 1 auto; min-inline-size: 0; }
+    :host(:state(narrow)[search-open]) .search ::slotted(:not([data-header-search])), :host([search-open]) .title,
+    :host([search-open]) .toggle, :host([search-open]) .nav, :host([search-open]) :is(.header-start, .header-end):not(.search) { display: none; }
+    :host([search-open]) .header-end.search { flex: 1 1 auto; min-width: 0; }
     .search-toggle, .search-cancel { flex: none; }
     .search-scopes {
       position: absolute; inset-inline: 0; inset-block-start: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-cluster);
       padding: var(--bk-space-2) max(var(--_bk-shell-app-pad), var(--bk-safe-start)) var(--bk-space-2) max(var(--_bk-shell-app-pad), var(--bk-safe-end));
-      background: var(--bk-app-header-bg, var(--bk-app-bg)); border-block-end: var(--bk-border-width) solid var(--bk-app-header-border);
+      background: var(--bk-app-header-bg, var(--_bk-shell-app-bg)); border-block-end: var(--bk-border-width) solid var(--_bk-shell-app-header-border);
     }
     .header-inner ::slotted(*), .header-inner button { -webkit-app-region: no-drag; app-region: no-drag; }
-    .header-start { display: flex; align-items: center; gap: var(--bk-app-header-gap); min-width: 0; flex: 1; }
+    .header-start { display: flex; align-items: center; gap: var(--_bk-shell-app-header-gap); min-width: 0; flex: 1; }
     /* Beside a nav the start region keeps its content, but a search field gives way down to its minimum. The nav keeps
        its width: the header measures what does not fit and moves the nav into the drawer, before a brand is cut. */
     .header.has-nav .header-start { flex: 0 1 auto; }
-    .header.has-nav .header-start ::slotted(:not(bk-input-search, bk-input-text[type="search"], [data-header-search])) { flex-shrink: 0; }
-    .nav { display: flex; align-items: center; flex: 1 0 auto; min-width: 0; margin-inline-start: var(--bk-app-nav-offset); }
+    .header.has-nav .header-start ::slotted(:not(bk-input-search, bk-input-text[type="search"], bk-combobox[type="search"], [data-header-search])) { flex-shrink: 0; }
+    .nav { display: flex; align-items: center; flex: 1 0 auto; min-width: 0; margin-inline-start: var(--_bk-shell-app-nav-offset); }
     /* The first label of the row stands on the edge of the brand: the row gives back the inner padding of the items. */
     .nav-row .nav { flex: 1 1 auto; margin-inline-start: calc(-1 * var(--bk-nav-horizontal-item-padding, var(--bk-space-3))); }
-    /* --bk-app-nav-align: center (data-nav-center): the outer regions have the same width, so the nav stands in the middle. */
-    :host([data-nav-center]) .header.has-nav .header-start, :host([data-nav-center]) .header.has-nav .header-end { flex: 1 1 0; min-width: 0; }
-    :host([data-nav-center]) .header.has-nav .header-end { justify-content: flex-end; }
-    :host([data-nav-center]) .header.has-nav .header-end ::slotted(*) { flex-shrink: 0; }
-    :host([data-nav-center]) .header.has-nav .nav { flex: none; margin-inline-start: 0; }
+    /* --bk-app-nav-align: center (the state nav-center): the outer regions have the same width, so the nav stands in the middle. */
+    :host(:state(nav-center)) .header.has-nav .header-start, :host(:state(nav-center)) .header.has-nav .header-end { flex: 1 1 0; min-width: 0; }
+    :host(:state(nav-center)) .header.has-nav .header-end { justify-content: flex-end; }
+    :host(:state(nav-center)) .header.has-nav .header-end ::slotted(*) { flex-shrink: 0; }
+    :host(:state(nav-center)) .header.has-nav .nav { flex: none; margin-inline-start: 0; }
     /* Without header-end content an empty track of the same width keeps the nav in the middle. */
-    :host([data-nav-center]) .header.has-nav .header-inner.no-end::after { content: ""; flex: 1 1 0; }
-    :host([data-nav-center]) .nav-row .nav { justify-content: safe center; }
-    .header-end { display: flex; align-items: center; gap: var(--bk-app-header-end-gap); flex: none; }
+    :host(:state(nav-center)) .header.has-nav .header-inner.no-end::after { content: ""; flex: 1 1 0; }
+    :host(:state(nav-center)) .nav-row .nav { justify-content: safe center; }
+    .header-end { display: flex; align-items: center; gap: var(--_bk-shell-app-header-end-gap); flex: none; }
     .toggle { flex: none; }
 
     .body {
@@ -639,13 +706,13 @@ export class BkShellApp extends LitElement {
     }
     .sidebar {
       display: flex; flex-direction: column; background: var(--bk-app-sidebar-bg); padding-inline-start: var(--bk-safe-start);
-      border-inline-end: var(--bk-border-width) solid var(--bk-app-sidebar-border);
+      border-inline-end: var(--bk-border-width) solid var(--_bk-shell-app-sidebar-border);
     }
     .sidebar-header { flex: none; display: flex; align-items: center; min-height: var(--_bk-shell-app-hh); padding: var(--_bk-shell-app-band-pad) var(--_bk-shell-app-pad); }
     .sidebar-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: var(--_bk-shell-app-pad); display: flex; flex-direction: column; }
     /* Expanded, the scroll bar's room is always kept and taken from the end padding: the items don't move when the list
        starts to scroll, and stand as far from the sidebar's end as from its start. (--_bk-shell-app-sbw is measured.) */
-    :host(:not([sidebar-collapsed])) .sidebar-scroll, :host([narrow]) .sidebar-scroll {
+    :host(:not([sidebar-collapsed])) .sidebar-scroll, :host(:state(narrow)) .sidebar-scroll {
       scrollbar-gutter: stable; padding-inline-end: max(0px, calc(var(--_bk-shell-app-pad) - var(--_bk-shell-app-sbw, 0px)));
     }
     /* It stands in the gutter beside the page, so it shows while the pointer or the focus is in the sidebar. */
@@ -653,21 +720,21 @@ export class BkShellApp extends LitElement {
       :host(:not([sidebar-collapsed])) .sidebar-scroll:not(:hover):not(:focus-within) { scrollbar-color: transparent transparent; }
     }
     .sidebar-header:not([hidden]) + .sidebar-scroll { padding-top: 0; }
-    .sidebar-footer { flex: none; padding: var(--bk-app-bar-padding-block) var(--_bk-shell-app-pad); border-block-start: var(--bk-border-width) solid var(--bk-app-sidebar-border); }
-    .sidebar-toggle { flex: none; display: flex; padding: var(--bk-app-bar-padding-block) var(--_bk-shell-app-pad); }
+    .sidebar-footer { flex: none; padding: var(--_bk-shell-app-bar-padding-block) var(--_bk-shell-app-pad); border-block-start: var(--bk-border-width) solid var(--_bk-shell-app-sidebar-border); }
+    .sidebar-toggle { flex: none; display: flex; padding: var(--_bk-shell-app-bar-padding-block) var(--_bk-shell-app-pad); }
     /* The own toggle is one more row of the footer: the gap of the nav items above it, no pad between them. */
     .sidebar-footer.joined { padding-block-end: 0; }
     .sidebar-footer:not([hidden]) + .sidebar-toggle { padding-block-start: var(--bk-nav-gap, var(--bk-row-spacing)); }
-    .sidebar-footer ::slotted(bk-button[data-sidebar-toggle]) { margin-block-start: var(--bk-app-bar-padding-block); }
+    .sidebar-footer ::slotted(bk-button[data-sidebar-toggle]) { margin-block-start: var(--_bk-shell-app-bar-padding-block); }
     .sidebar-toggle-button { flex: 1; min-width: 0; }
     :host([sidebar-collapsed]) .sidebar-toggle-button { flex: none; inline-size: var(--_bk-shell-app-rail-box); }
 
     .aside {
-      width: calc(var(--_bk-shell-app-aw) + var(--bk-safe-end)); overflow-y: auto; padding: var(--bk-app-aside-padding); padding-inline-end: calc(var(--bk-app-aside-padding) + var(--bk-safe-end));
-      background: var(--bk-app-aside-bg, var(--bk-app-bg));
+      width: calc(var(--_bk-shell-app-aw) + var(--bk-safe-end)); overflow-y: auto; padding: var(--_bk-shell-app-aside-padding); padding-inline-end: calc(var(--_bk-shell-app-aside-padding) + var(--bk-safe-end));
+      background: var(--bk-app-aside-bg, var(--_bk-shell-app-bg));
       border-inline-start: var(--bk-border-width) solid var(--bk-app-aside-border, var(--bk-line));
     }
-    :host([aside-resizable]) .aside { min-width: var(--bk-app-aside-min); max-width: var(--bk-app-aside-max); }
+    :host([aside-resizable]) .aside { min-width: var(--_bk-shell-app-aside-min); max-width: var(--_bk-shell-app-aside-max); }
     /* The aside and its drag edge share the last column; the edge sits on the line, over the aside. */
     .aside, .aside-resize { grid-row: 1; grid-column: -2 / -1; }
     .aside-resize {
@@ -701,7 +768,7 @@ export class BkShellApp extends LitElement {
     .content.edge { padding-block-end: var(--bk-safe-bottom); }
     :host([transitions]) main { view-transition-name: bk-content; }
     /* The page's own stack separates page parts (header, toolbar, cards) as components; stacks inside it keep the flow. */
-    :host(:not([workspace])) .main-inner ::slotted(bk-stack) { gap: var(--bk-app-page-gap); }
+    :host(:not(:state(workspace))) .main-inner ::slotted(bk-stack) { gap: var(--_bk-shell-app-page-gap); }
     /* A page of sections: each section runs edge to edge and holds its content in its width, with the
        page padding beside it (like the footer). <main> adds no padding and no page width. */
     :host(:state(sections)) main { padding: 0; }
@@ -716,22 +783,22 @@ export class BkShellApp extends LitElement {
       --bk-page-section-padding-inline: max(var(--bk-app-footer-padding-inline, var(--_bk-shell-app-main-inline)), var(--bk-safe-start), var(--bk-safe-end));
     }
     .footer-inner ::slotted(:not(bk-page-section, bk-page-footer)) {
-      padding: var(--bk-app-footer-padding-block) max(var(--bk-app-footer-padding-inline, var(--_bk-shell-app-main-inline)), var(--bk-safe-end)) var(--bk-app-footer-padding-block) max(var(--bk-app-footer-padding-inline, var(--_bk-shell-app-main-inline)), var(--bk-safe-start));
+      padding: var(--_bk-shell-app-footer-padding-block) max(var(--bk-app-footer-padding-inline, var(--_bk-shell-app-main-inline)), var(--bk-safe-end)) var(--_bk-shell-app-footer-padding-block) max(var(--bk-app-footer-padding-inline, var(--_bk-shell-app-main-inline)), var(--bk-safe-start));
       border-block-start: var(--bk-page-section-border);
     }
-    :host([workspace]) .footer { flex: none; }
+    :host(:state(workspace)) .footer { flex: none; }
     .footer.edge { padding-block-end: var(--bk-safe-bottom); }
     .footer {
       background: var(--bk-app-footer-bg, transparent);
-      font-size: var(--bk-app-bar-font-size); color: var(--bk-app-bar-fg, var(--bk-text-muted));
+      font-size: var(--_bk-shell-app-bar-font-size); color: var(--bk-app-bar-fg, var(--bk-text-muted));
     }
     .statusbar {
-      position: sticky; bottom: calc(var(--_bk-shell-app-bottom-nav, 0px) + var(--bk-keyboard-inset)); z-index: var(--bk-z-sticky); display: flex; align-items: center; gap: var(--bk-app-statusbar-gap);
-      padding: var(--bk-app-bar-padding-block) max(var(--bk-app-statusbar-padding-inline), var(--bk-safe-end)) var(--bk-app-bar-padding-block) max(var(--bk-app-statusbar-padding-inline), var(--bk-safe-start));
-      background: var(--bk-app-statusbar-bg, var(--bk-app-bg)); border-block-start: var(--bk-border-width) solid var(--bk-app-statusbar-border);
-      font-size: var(--bk-app-bar-font-size); color: var(--bk-app-bar-fg, var(--bk-text-muted));
+      position: sticky; bottom: calc(var(--_bk-shell-app-bottom-nav, 0px) + var(--bk-keyboard-inset)); z-index: var(--bk-z-sticky); display: flex; align-items: center; gap: var(--_bk-shell-app-statusbar-gap);
+      padding: var(--_bk-shell-app-bar-padding-block) max(var(--_bk-shell-app-statusbar-padding-inline), var(--bk-safe-end)) var(--_bk-shell-app-bar-padding-block) max(var(--_bk-shell-app-statusbar-padding-inline), var(--bk-safe-start));
+      background: var(--bk-app-statusbar-bg, var(--_bk-shell-app-bg)); border-block-start: var(--bk-border-width) solid var(--_bk-shell-app-statusbar-border);
+      font-size: var(--_bk-shell-app-bar-font-size); color: var(--bk-app-bar-fg, var(--bk-text-muted));
       /* A bk-bar in the status bar keeps its facts as far apart as the bar keeps its items. */
-      --bk-bar-gap: var(--bk-app-statusbar-gap);
+      --bk-bar-gap: var(--_bk-shell-app-statusbar-gap);
     }
 
     /* Bottom navigation: the items of the nav as a bar at the foot of the screen, icon over label, as wide as each other. It sits below
@@ -739,10 +806,10 @@ export class BkShellApp extends LitElement {
     .bottom-nav {
       position: sticky; bottom: var(--bk-keyboard-inset); z-index: var(--bk-z-sticky);
       padding-block-end: var(--bk-safe-bottom); padding-inline: var(--bk-safe-start) var(--bk-safe-end);
-      background: var(--bk-app-bottom-nav-bg, var(--bk-app-statusbar-bg, var(--bk-app-bg)));
-      border-block-start: var(--bk-border-width) solid var(--bk-app-bottom-nav-border, var(--bk-app-statusbar-border));
+      background: var(--bk-app-bottom-nav-bg, var(--bk-app-statusbar-bg, var(--_bk-shell-app-bg)));
+      border-block-start: var(--bk-border-width) solid var(--bk-app-bottom-nav-border, var(--_bk-shell-app-statusbar-border));
     }
-    .statusbar.edge { padding-block-end: calc(var(--bk-app-bar-padding-block) + var(--bk-safe-bottom)); }
+    .statusbar.edge { padding-block-end: calc(var(--_bk-shell-app-bar-padding-block) + var(--bk-safe-bottom)); }
     .bottom-list { display: flex; margin: 0; padding: 0; list-style: none; }
     .bottom-list li { flex: 1 1 0; min-width: 0; display: flex; }
     .bn-item {
@@ -764,29 +831,29 @@ export class BkShellApp extends LitElement {
     @media (forced-colors: active) { .bottom-nav { border-color: CanvasText; } .bn-item[aria-current="page"] { color: Highlight; } }
 
     /* Workspace: the shell is the viewport, content scrolls inside */
-    :host([workspace]) { display: flex; flex-direction: column; height: var(--_bk-shell-app-vh); min-height: 0; overflow: hidden; }
-    :host([workspace]) .banner, :host([workspace]) .header, :host([workspace]) .statusbar, :host([workspace]) .bottom-nav { flex: none; position: relative; }
-    :host([workspace]) .body { flex: 1; min-height: 0; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
-    :host([workspace]) .sidebar, :host([workspace]) .aside, :host([workspace]) .aside-resize { position: relative; top: 0; height: auto; min-height: 0; }
-    :host([workspace]) .content { min-height: 0; overflow: hidden; }
+    :host(:state(workspace)) { display: flex; flex-direction: column; height: var(--_bk-shell-app-vh); min-height: 0; overflow: hidden; }
+    :host(:state(workspace)) .banner, :host(:state(workspace)) .header, :host(:state(workspace)) .statusbar, :host(:state(workspace)) .bottom-nav { flex: none; position: relative; }
+    :host(:state(workspace)) .body { flex: 1; min-height: 0; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
+    :host(:state(workspace)) .sidebar, :host(:state(workspace)) .aside, :host(:state(workspace)) .aside-resize { position: relative; top: 0; height: auto; min-height: 0; }
+    :host(:state(workspace)) .content { min-height: 0; overflow: hidden; }
     /* Scroll containers are also containing blocks: absolute content (sr-only text) must not escape them and scroll the page. */
-    :host([workspace]) main { position: relative; padding: 0; min-height: 0; display: flex; flex-direction: column; overflow: auto; }
-    :host([workspace]) .main-inner { max-width: none; margin: 0; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    :host(:state(workspace)) main { position: relative; padding: 0; min-height: 0; display: flex; flex-direction: column; overflow: auto; }
+    :host(:state(workspace)) .main-inner { max-width: none; margin: 0; flex: 1; min-height: 0; display: flex; flex-direction: column; }
     /* A bk-pane directly in the main content is the page: it fills <main> with the page padding and gap, its content scrolls inside. */
     /* Through the pane's tokens, so a pane may still set its own (a tool view edge to edge: --bk-pane-padding: 0). */
-    :host([workspace]) .main-inner ::slotted(bk-pane) { flex: 1; min-height: 0; --bk-pane-padding: var(--_bk-shell-app-main-start) var(--_bk-shell-app-main-inline) var(--_bk-shell-app-main-end) var(--_bk-shell-app-main-inline-start); --bk-pane-gap: var(--bk-app-page-gap); --bk-pane-content-width: var(--bk-width-page); --bk-pane-stack-gap: var(--bk-app-page-gap); }
+    :host(:state(workspace)) .main-inner ::slotted(bk-pane) { flex: 1; min-height: 0; --bk-pane-padding: var(--_bk-shell-app-main-start) var(--_bk-shell-app-main-inline) var(--_bk-shell-app-main-end) var(--_bk-shell-app-main-inline-start); --bk-pane-gap: var(--_bk-shell-app-page-gap); --bk-pane-content-width: var(--bk-width-page); --bk-pane-stack-gap: var(--_bk-shell-app-page-gap); }
     /* Split and columns fill <main> edge to edge. */
-    :host([workspace]) .main-inner ::slotted(bk-split), :host([workspace]) .main-inner ::slotted(bk-columns) { flex: 1; min-height: 0; }
+    :host(:state(workspace)) .main-inner ::slotted(bk-split), :host(:state(workspace)) .main-inner ::slotted(bk-columns) { flex: 1; min-height: 0; }
     /* A workspace is one flat surface: <main> has no page padding (also without a sidebar or an aside), and the panels
        of its split lie on the content ground, divided by the lines of the split. --bk-app-content-bg raises the whole
        content region; a panel of the app can still set its own --bk-panel-bg. */
-    :host([workspace]) .body main { padding: 0; }
-    :host([workspace]) .main-inner ::slotted(bk-split), :host([workspace]) .main-inner ::slotted(bk-columns) {
-      --bk-panel-bg: var(--bk-app-content-bg, var(--bk-app-bg));
+    :host(:state(workspace)) .body main { padding: 0; }
+    :host(:state(workspace)) .main-inner ::slotted(bk-split), :host(:state(workspace)) .main-inner ::slotted(bk-columns) {
+      --bk-panel-bg: var(--bk-app-content-bg, var(--_bk-shell-app-bg));
     }
 
     /* Drawers: bk-drawer gives surface, motion and modality; here they have square corners and a line only towards the page. */
-    bk-drawer { --bk-drawer-radius: 0px; --bk-drawer-size: min(var(--bk-app-drawer-width), calc(100vw - var(--bk-space-12))); }
+    bk-drawer { --bk-drawer-radius: 0px; --bk-drawer-size: min(var(--_bk-shell-app-drawer-width), calc(100vw - var(--bk-space-12))); }
     bk-drawer.end { --bk-drawer-size: min(var(--_bk-shell-app-aw), calc(100vw - var(--bk-space-12))); }
     bk-drawer::part(dialog) { border-width: 0; }
     bk-drawer.start::part(dialog) { border-inline-end-width: var(--bk-border-width); }
@@ -794,10 +861,10 @@ export class BkShellApp extends LitElement {
     .drawer-content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
     .drawer-head { display: flex; align-items: center; gap: var(--bk-space-2); flex: none; min-height: var(--_bk-shell-app-hh); padding: var(--_bk-shell-app-band-pad) var(--_bk-shell-app-pad); }
     .drawer-head .grow { flex: 1; min-width: 0; display: flex; align-items: center; }
-    .drawer-body { position: relative; flex: 1; overflow-y: auto; padding: 0 var(--_bk-shell-app-pad) var(--_bk-shell-app-pad); display: flex; flex-direction: column; gap: var(--bk-app-drawer-gap); }
-    bk-drawer.end .drawer-head { padding-inline: var(--bk-app-aside-padding); }
-    bk-drawer.end .drawer-body { padding: 0 var(--bk-app-aside-padding) var(--bk-app-aside-padding); }
-    .drawer-footer { flex: none; padding: var(--bk-app-bar-padding-block) var(--_bk-shell-app-pad); border-block-start: var(--bk-border-width) solid var(--bk-layer-modal-border); }
+    .drawer-body { position: relative; flex: 1; overflow-y: auto; padding: 0 var(--_bk-shell-app-pad) var(--_bk-shell-app-pad); display: flex; flex-direction: column; gap: var(--_bk-shell-app-drawer-gap); }
+    bk-drawer.end .drawer-head { padding-inline: var(--_bk-shell-app-aside-padding); }
+    bk-drawer.end .drawer-body { padding: 0 var(--_bk-shell-app-aside-padding) var(--_bk-shell-app-aside-padding); }
+    .drawer-footer { flex: none; padding: var(--_bk-shell-app-bar-padding-block) var(--_bk-shell-app-pad); border-block-start: var(--bk-border-width) solid var(--bk-layer-modal-border); }
     /* The rail and drawers clip: keyboard rings of their own buttons go inside */
     .sidebar bk-button, bk-drawer bk-button { --bk-button-focus-offset: var(--bk-focus-offset-inset); }
     @media (forced-colors: active) {
@@ -868,25 +935,62 @@ export class BkShellApp extends LitElement {
     return { all, inHeader: all.some((el) => ["header", "nav", "header-end"].includes(this.slotOf(el))) };
   }
 
-  /** The element of the `header` slot (or a descendant of it) marked `data-header-search`. */
+  /** The element of the `header` or `header-end` slot (or a descendant of it) marked `data-header-search`. */
   private get searchElement() {
-    return [...(lightDom(this)?.querySelectorAll<HTMLElement>("[data-header-search]") ?? [])].find((el) => this.slotOf(el) === "header") ?? null;
+    return [...(lightDom(this)?.querySelectorAll<HTMLElement>("[data-header-search]") ?? [])].find((el) => SEARCH_SLOTS.includes(this.slotOf(el))) ?? null;
   }
 
   private get hasSearch() {
     return !!this.searchElement;
   }
 
+  /** The slot of the header search: `header` (after the brand), `header-end` (before the end controls) or "" without one. */
+  private get searchSlot() {
+    const el = this.searchElement;
+    return el ? this.slotOf(el) : "";
+  }
+
   /** The field inside the search element: the element itself or the first field in it. */
   private get searchField() {
     const el = this.searchElement;
     if (!el) return null;
-    return el.matches("bk-input-text, input") ? el : el.querySelector<HTMLElement>("bk-input-text, input");
+    return el.matches(FIELDS) ? el : el.querySelector<HTMLElement>(FIELDS);
   }
 
   private openSearch() {
     this.searchOpen = true;
     this.updateComplete.then(() => this.searchField?.focus());
+  }
+
+  /** The search shortcut: a narrow header opens its search, a wide one moves the focus into the field. */
+  private onSearchShortcut = () => {
+    const field = this.searchField;
+    if (!field || !this.isConnected) return false;
+    if (this.narrow) {
+      if (this.searchOpen) field.focus();
+      else this.openSearch();
+    } else field.focus();
+    return undefined;
+  };
+
+  /** The keys of the search shortcut that the shell binds now ("" for none). */
+  private boundSearchKeys = "";
+  private unbindSearch?: () => void;
+
+  /** Binds `search-shortcut` while the header has a search (once per change of the keys or the search). */
+  private bindSearchShortcut() {
+    const keys = this.isConnected && this.hasSearch && this.searchShortcut !== "none" ? this.searchShortcut.trim() : "";
+    if (keys === this.boundSearchKeys) return;
+    this.unbindSearch?.();
+    this.unbindSearch = undefined;
+    this.boundSearchKeys = keys;
+    if (!keys) return;
+    const unregister = registerShortcuts([{ id: SEARCH_SHORTCUT, keys, label: this.t("searchShortcut"), global: true }]);
+    const stop = onShortcut(SEARCH_SHORTCUT, this.onSearchShortcut);
+    this.unbindSearch = () => {
+      stop();
+      unregister();
+    };
   }
 
   /** Closes the search; `clear` empties the field first (the Cancel button and Esc do). Focus goes back to the icon button. */
@@ -1010,7 +1114,10 @@ export class BkShellApp extends LitElement {
     const style = getComputedStyle(inner);
     const pad = parseFloat(style.paddingInlineEnd) || 0;
     const rowOver = !last ? 0 : style.direction === "rtl" ? box.left + pad - last.left : last.right - (box.right - pad);
-    return Math.max(rowOver, Math.max(0, startOver) + Math.max(0, navOver));
+    // An end region with a search shrinks on a wide screen: its content overflows when it needs more than its box.
+    const end = inner.querySelector<HTMLElement>(".header-end.search");
+    const endOver = end && !this.narrow ? this.regionOverflow(end) : 0;
+    return Math.max(rowOver, Math.max(0, startOver) + Math.max(0, navOver) + Math.max(0, endOver));
   }
 
   /** How far the nav overflows its own row (`nav-placement="below"`), px. */
@@ -1075,12 +1182,16 @@ export class BkShellApp extends LitElement {
     const row = !!this.renderRoot.querySelector(".nav-row");
     // An item the app hid itself stays as it is.
     const items = this.optionalItems.filter((el) => !el.hidden);
+    // The shell measures with the start content at its full width: the items give way before a brand is cut.
+    const inner = this.renderRoot.querySelector(".header-inner");
+    if (items.length) inner?.classList.add("fit");
     for (const el of items) {
       const over = row && this.slotOf(el) === "nav" ? this.navRowOverflow() : this.headerOverflow();
       if (over <= 1) continue;
       el.hidden = true;
       this.gaveWay.add(el);
     }
+    inner?.classList.remove("fit");
     this.headerContent.takeRecords();
   }
 
@@ -1096,7 +1207,7 @@ export class BkShellApp extends LitElement {
     // The knob is a keyword: read it as one, only where the shell measures the header anyway.
     const align = this.has("nav") ? getComputedStyle(this).getPropertyValue("--bk-app-nav-align").trim() : "";
     let center = align === "center" && (row || this.width >= this.centerFitsFrom);
-    this.toggleAttribute("data-nav-center", center);
+    this.setState("nav-center", center);
     // A centred nav needs room in both outer columns. Without it the header goes back to the row (nav after the brand).
     if (center && nav && !row) {
       this.showGaveWay();
@@ -1106,7 +1217,7 @@ export class BkShellApp extends LitElement {
         this.centerFitsFrom = framed ? Infinity : Math.ceil(this.width + 2 * over);
         this.recordFit();
         center = false;
-        this.toggleAttribute("data-nav-center", false);
+        this.setState("nav-center", false);
       }
     }
     if (!(center && nav && !row)) this.fitHeader();
@@ -1182,9 +1293,7 @@ export class BkShellApp extends LitElement {
     }
     this.used = used;
     if (workspace !== this.workspace) this.workspace = workspace;
-    const sections = !workspace && !other && sectionCount > 0;
-    if (sections) this.internals.states.add("sections");
-    else this.internals.states.delete("sections");
+    this.setState("sections", !workspace && !other && sectionCount > 0);
     // New breakpoints apply right away, not only on the next resize.
     if (changed.has("breakpoint") || changed.has("asideBreakpoint")) this.applyWidth();
     if (!this.narrow && this.navigationOpen) this.navigationOpen = false;
@@ -1195,6 +1304,15 @@ export class BkShellApp extends LitElement {
     const collapsed = !!snap?.collapsed;
     if (collapsed !== this.snapCollapsed) this.snapCollapsed = collapsed;
     if (!this.asideOverlay && this.asideDrawerOpen) this.asideDrawerOpen = false;
+    this.setState("narrow", this.narrow);
+    this.setState("aside-overlay", this.asideOverlay);
+    this.setState("workspace", this.workspace);
+  }
+
+  /** Turns a custom state on or off. */
+  private setState(name: string, on: boolean) {
+    if (on) this.internals.states.add(name);
+    else this.internals.states.delete(name);
   }
 
   /** Whether the line at the sidebar's end is invisible (a transparent or zero-width border): then the gap counts its padding. */
@@ -1205,8 +1323,7 @@ export class BkShellApp extends LitElement {
     const width = parseFloat(st.borderInlineEndWidth) || 0;
     const color = st.borderInlineEndColor;
     const invisible = width === 0 || color === "transparent" || /\/\s*0\)$|,\s*0\)$/.test(color);
-    if (invisible) this.internals.states.add("flat-sidebar");
-    else this.internals.states.delete("flat-sidebar");
+    this.setState("flat-sidebar", invisible);
   }
 
   protected updated(changed: PropertyValues) {
@@ -1219,6 +1336,7 @@ export class BkShellApp extends LitElement {
     }
     this.fromState.clear();
     this.syncNavs();
+    this.bindSearchShortcut();
     // The nav left or came back: the room in the header changed, so every item gets a new chance.
     // Back from narrow, the shell renders the nav again, and only now can the shell tell whether it fits.
     if (changed.has("narrow") && changed.get("narrow") !== undefined) {
@@ -1472,18 +1590,23 @@ export class BkShellApp extends LitElement {
     const nav = !this.narrow && this.has("nav");
     const row = this.navRow;
     const search = this.narrow && this.hasSearch;
+    const at = this.searchSlot;
     const width = this.hasSidebar ? "" : "page-width";
     const navBox = html`<div class="nav"><slot name="nav"></slot></div>`;
-    return html`<header class="header ${nav && !row ? "has-nav" : ""} ${row ? "has-row" : ""}" part="header" role="banner" @keydown=${this.onHeaderKeydown}>
+    // Below the breakpoint the icon button stands where the field was: after the start content, or first in the end region.
+    const searchToggle = search && !this.searchOpen ? html`<bk-button variant="ghost" class="search-toggle" part="search-toggle" icon="search" label=${this.t("openSearch")}
+      aria-expanded="false" @click=${this.openSearch}></bk-button>` : nothing;
+    const searchCancel = search && this.searchOpen ? html`<bk-button variant="ghost" class="search-cancel" part="search-cancel" @click=${() => this.closeSearch(true)}>${this.t("cancel")}</bk-button>` : nothing;
+    const inStart = at !== "header-end";
+    return html`<header class="header ${nav && !row ? "has-nav" : ""} ${row ? "has-row" : ""} ${at === "header-end" ? "end-search" : ""}" part="header" role="banner" @keydown=${this.onHeaderKeydown}>
       <div class="header-inner ${width} ${this.has("header-end") ? "" : "no-end"}">
         ${toggle ? html`<bk-button variant="ghost" class="toggle" part="toggle" icon=${icon} label=${label} @click=${this.onHeaderToggle}></bk-button>` : nothing}
-        <div class="header-start">${this.brandInHeader ? html`<slot name="sidebar-header"></slot>` : html`<slot name="header"></slot>`}${this.snapTitle
+        <div class="header-start ${at === "header" ? "search" : ""}">${this.brandInHeader ? html`<slot name="sidebar-header"></slot>` : html`<slot name="header"></slot>`}${this.snapTitle
           ? html`<span class="title ${this.snapCollapsed ? "shown" : ""}" part="title" aria-hidden="true">${this.snapTitle}</span>` : nothing}</div>
-        ${search && !this.searchOpen ? html`<bk-button variant="ghost" class="search-toggle" part="search-toggle" icon="search" label=${this.t("openSearch")}
-          aria-expanded="false" @click=${this.openSearch}></bk-button>` : nothing}
-        ${search && this.searchOpen ? html`<bk-button variant="ghost" class="search-cancel" part="search-cancel" @click=${() => this.closeSearch(true)}>${this.t("cancel")}</bk-button>` : nothing}
+        ${inStart ? searchToggle : nothing}
+        ${inStart ? searchCancel : nothing}
         ${nav && !row ? navBox : nothing}
-        <div class="header-end" ?hidden=${!this.has("header-end")}><slot name="header-end"></slot></div>
+        <div class="header-end ${at === "header-end" ? "search" : ""}" ?hidden=${!this.has("header-end")}>${inStart ? nothing : searchToggle}<slot name="header-end"></slot>${inStart ? nothing : searchCancel}</div>
       </div>
       ${row ? html`<div class="nav-row ${width}">${navBox}</div>` : nothing}
       <div class="search-scopes" part="search-scopes" ?hidden=${!(search && this.searchOpen && this.has("search-scopes"))}><slot name="search-scopes"></slot></div>
@@ -1718,8 +1841,8 @@ export class BkShellApp extends LitElement {
     const header = this.showHeader;
     const asideLabel = this.asideLabel || this.t("sidePanel");
     const docked = this.has("aside") && !this.asideOverlay && this.asideOpen;
-    // A nav below the header is a second row as high as the header band.
-    const row = header && this.navRow ? "var(--_bk-shell-app-hh)" : "0px";
+    // A nav below the header is a second row: --bk-height-header-nav, unset as high as the header band.
+    const row = header && this.navRow ? NAV_ROW : "0px";
     const top = header ? "calc(var(--_bk-shell-app-hh) + var(--_bk-shell-app-nav-row) + var(--bk-safe-top))" : "var(--bk-safe-top)";
     // The region at the bottom edge of the screen keeps clear of the home bar.
     const edge = this.bottomNav ? "" : this.has("statusbar") ? "statusbar" : this.has("footer") ? "footer" : "content";

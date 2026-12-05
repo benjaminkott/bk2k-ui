@@ -161,6 +161,7 @@ describe("bk-nav", () => {
     expect(inbox.collapsed).toBe(true);
     // The look is a custom state, not an attribute: the server HTML and a hydration see only the attributes of the app.
     expect([inbox.matches(":state(collapsed)"), inbox.hasAttribute("collapsed")]).toEqual([true, false]);
+    expect([nav.matches(":state(collapsed)"), nav.hasAttribute("collapsed")]).toEqual([true, false]);
     const tooltip = inbox.shadowRoot!.querySelector("bk-tooltip")!;
     expect(tooltip).not.toBeNull();
     expect(tooltip.text).toBe("Inbox 12");
@@ -325,7 +326,10 @@ describe("bk-nav", () => {
   });
 
   it("drawer forces the vertical look", async () => {
-    const nav = await mount(`<bk-nav orientation="horizontal" drawer><bk-nav-item href="#o">O</bk-nav-item><bk-nav-group label="G"><bk-nav-item href="#a">A</bk-nav-item></bk-nav-group></bk-nav>`);
+    const nav = await mount(`<bk-nav orientation="horizontal"><bk-nav-item href="#o">O</bk-nav-item><bk-nav-group label="G"><bk-nav-item href="#a">A</bk-nav-item></bk-nav-group></bk-nav>`);
+    nav.drawer = true;
+    await nav.updateComplete;
+    await nav.querySelector<BkNavGroup>("bk-nav-group")!.updateComplete;
     expect(nav.horizontal).toBe(false);
     expect(nav.querySelector<BkNavItem>("bk-nav-item")!.horizontal).toBe(false);
     expect(nav.querySelector<BkNavGroup>("bk-nav-group")!.shadowRoot!.querySelector(".drop-button")).toBeNull();
@@ -872,5 +876,23 @@ describe("bk-nav-group dropdown in a horizontal nav: hover, click, link", () => 
     const row = g.shadowRoot!.querySelector<HTMLElement>(".drop-row")!;
     expect(row.classList.contains("current")).toBe(true);
     expect(getComputedStyle(row, "::after").display).toBe("block");
+  });
+});
+
+describe("bk-nav in a drawer", () => {
+  it("drawer is a property and a custom state, not an attribute: the nav is vertical with full labels", async () => {
+    const nav = await mount(`<bk-nav orientation="horizontal" collapsed><bk-nav-item href="#a" icon="home">A</bk-nav-item><bk-nav-item href="#b" icon="inbox">B</bk-nav-item></bk-nav>`);
+    expect(nav.horizontal).toBe(true);
+    nav.drawer = true;
+    await nav.updateComplete;
+    expect([nav.matches(":state(drawer)"), nav.hasAttribute("drawer")]).toEqual([true, false]);
+    expect([nav.horizontal, nav.rail]).toEqual([false, false]);
+    const list = nav.shadowRoot!.querySelector<HTMLElement>(".list")!;
+    expect(getComputedStyle(list).flexDirection).toBe("column");
+    expect(getComputedStyle(list).alignItems).not.toBe("center");
+    nav.drawer = false;
+    await nav.updateComplete;
+    expect(nav.matches(":state(drawer)")).toBe(false);
+    expect(getComputedStyle(list).flexDirection).toBe("row");
   });
 });

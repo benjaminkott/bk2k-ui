@@ -1,8 +1,8 @@
-import { LitElement, css, html, nothing } from "lit";
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { base, srOnly } from "../internal/styles.js";
-import { describeKeys, formatKeys, subscribeShortcuts } from "../shortcuts.js";
+import { describeKeys, formatKeys, getShortcut, subscribeShortcuts } from "../shortcuts.js";
 
 /**
  * Keycaps for a keyboard shortcut, named the way the user's platform does:
@@ -12,6 +12,9 @@ import { describeKeys, formatKeys, subscribeShortcuts } from "../shortcuts.js";
  * <bk-kbd shortcut="search"></bk-kbd>    the keys of a shortcut registered with registerShortcuts()
  * <bk-kbd>Esc</bk-kbd>                   one keycap with literal text
  * ```
+ *
+ * A `shortcut` that is not registered (or not any more) shows nothing, and the element takes no space. So a hint
+ * disappears when the app or an element turns its shortcut off.
  *
  * See `src/shortcuts.ts` for the key syntax. The component hides the symbols from screen readers, which
  * read the keys spelled out instead ("Command Shift P").
@@ -40,12 +43,14 @@ export class BkKbd extends LitElement {
 
   /** Key combination, for example `Mod+K`, `Shift+Enter`. */
   declare keys: string | undefined;
-  /** Id of a registered shortcut whose keys to show (wins over `keys`). */
+  /** Id of a registered shortcut whose keys to show (wins over `keys`). An id that is not registered shows nothing. */
   declare shortcut: string | undefined;
   /** `sm` for menus and tight rows, `md` (default), `lg` next to large controls. */
   declare size: "sm" | "md" | "lg";
 
   private i18n = new LocalizeController(this);
+  /** The state `empty`: a shortcut that is not registered. */
+  private internals = this.attachInternals();
   private unsubscribe?: () => void;
 
   constructor() {
@@ -68,6 +73,7 @@ export class BkKbd extends LitElement {
       display: inline-flex; align-items: center; vertical-align: middle; gap: var(--bk-kbd-gap, var(--bk-space-0));
       font-size: var(--bk-kbd-font-size, var(--bk-text-xs)); white-space: nowrap;
     }
+    :host(:state(empty)) { display: none; }
     :host([size="sm"]) { font-size: var(--bk-kbd-font-size, var(--bk-text-2xs)); }
     :host([size="lg"]) { font-size: var(--bk-kbd-font-size, var(--bk-text-sm)); }
     kbd {
@@ -82,8 +88,21 @@ export class BkKbd extends LitElement {
     @media (forced-colors: active) { kbd { border-color: CanvasText; } }
   `];
 
+  /** The keys to show: those of the registered shortcut, else `keys`. */
+  private get source() {
+    const id = this.shortcut?.trim();
+    return id ? (getShortcut(id)?.keys ?? "") : (this.keys ?? "").trim();
+  }
+
+  protected willUpdate(changed: PropertyValues) {
+    super.willUpdate(changed);
+    if (this.shortcut?.trim() && !this.source) this.internals.states.add("empty");
+    else this.internals.states.delete("empty");
+  }
+
   render() {
-    const source = (this.shortcut || this.keys || "").trim();
+    const source = this.source;
+    if (!source && this.shortcut?.trim()) return nothing;
     if (!source) return html`<kbd part="key" translate="no"><slot></slot></kbd>`;
     const locale = this.i18n.locale;
     const parts = formatKeys(source, { locale });

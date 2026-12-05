@@ -45,6 +45,14 @@ describe("bk-kbd", () => {
     const el = await mount<BkKbd>(`<bk-kbd shortcut="kbd-test"></bk-kbd>`);
     expect(caps(el)).toEqual(["Alt", "N"]);
     stop();
+    await el.updateComplete;
+    // A shortcut that is not registered (any more) shows nothing and takes no space.
+    expect(caps(el)).toEqual([]);
+    expect([el.matches(":state(empty)"), getComputedStyle(el).display]).toEqual([true, "none"]);
+    const again = registerShortcuts([{ id: "kbd-test", keys: "Alt+N", label: "New" }]);
+    await el.updateComplete;
+    expect([caps(el), el.matches(":state(empty)")]).toEqual([["Alt", "N"], false]);
+    again();
     const lit = await mount<BkKbd>(`<bk-kbd>Esc</bk-kbd>`);
     expect(lit.shadowRoot!.querySelector("kbd slot")).not.toBeNull();
   });

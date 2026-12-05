@@ -213,7 +213,7 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 /* The dashboard of the preview: lower charts, so the first screen shows charts, actions, fields and alerts. */
 .demo-tb-dashboard { --bk-chart-height: 14rem; }
 /* The search gives way when the shell is narrow, so nothing in the header overlaps. */
-.demo-tb-preview bk-shell-app[narrow] .demo-tb-search { display: none; }
+.demo-tb-preview bk-shell-app:state(narrow) .demo-tb-search { display: none; }
 
 /* A small picture of a pane layout: the preview of a tile in a menu. */
 .demo-layout { display: grid; gap: var(--bk-space-0); inline-size: 3rem; block-size: 2rem; }

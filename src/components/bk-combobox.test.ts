@@ -621,3 +621,34 @@ describe("bk-combobox data-value", () => {
     expect(options(el).map((o) => o.dataset.value)).toEqual(["de", "fr"]);
   });
 });
+
+describe("bk-combobox type=search", () => {
+  it("has the look of a search field: a magnifier, no chevron, a clear button while it has text; the role stays combobox", async () => {
+    const el = await mount(`<bk-combobox label="Search" type="search">${fruits}</bk-combobox>`);
+    expect($(el, "[part=chevron]")).toBeNull();
+    expect($(el, "bk-icon.lead")!.getAttribute("name")).toBe("search");
+    expect(input(el).getAttribute("role")).toBe("combobox");
+    expect(input(el).getAttribute("enterkeyhint")).toBe("search");
+    expect($(el, "[part=clear-button]")).toBeNull();
+    input(el).focus();
+    await type(el, "ap");
+    expect(labels(el)).toEqual(["Apple"]);
+    const clear = $(el, "[part=clear-button]");
+    expect(clear).not.toBeNull();
+    clear.click();
+    await el.updateComplete;
+    expect(input(el).value).toBe("");
+  });
+
+  it("an own icon wins, icon=\"\" shows none; the default type keeps the chevron and adds no attribute", async () => {
+    const own = await mount(`<bk-combobox label="Search" type="search" icon="person">${fruits}</bk-combobox>`);
+    expect($(own, "bk-icon.lead")!.getAttribute("name")).toBe("person");
+    const none = await mount(`<bk-combobox label="Search" type="search" icon="">${fruits}</bk-combobox>`);
+    expect(none.shadowRoot!.querySelector("bk-icon.lead")).toBeNull();
+    const plain = await mount(`<bk-combobox label="Fruit">${fruits}</bk-combobox>`);
+    expect(plain.type).toBe("text");
+    expect(plain.hasAttribute("type")).toBe(false);
+    expect($(plain, "[part=chevron]")).not.toBeNull();
+  });
+});
+

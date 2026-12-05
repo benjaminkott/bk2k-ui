@@ -428,7 +428,7 @@ export class BkNavGroup extends LitElement {
     .drop-button.current::after {
       display: var(--_bk-nav-mark-bar, block);
       content: ""; position: absolute; left: var(--_bk-nav-group-h-pad, var(--bk-nav-item-padding, var(--bk-row-pad-inline))); right: var(--_bk-nav-group-h-pad, var(--bk-nav-item-padding, var(--bk-row-pad-inline)));
-      bottom: calc(-1 * var(--bk-nav-horizontal-indicator-offset, var(--bk-space-3)));
+      bottom: calc(-1 * var(--bk-nav-horizontal-indicator-offset, var(--_bk-nav-indicator-offset, var(--bk-space-3))));
       height: var(--bk-nav-horizontal-indicator-width, var(--bk-indicator-width)); border-radius: var(--bk-radius-full);
       background: var(--bk-nav-horizontal-indicator, var(--bk-accent-solid));
     }
@@ -469,7 +469,7 @@ export class BkNavGroup extends LitElement {
     .drop-row.current::after {
       display: var(--_bk-nav-mark-bar, block);
       content: ""; position: absolute; inset-inline: var(--_bk-nav-group-h-pad, var(--bk-nav-item-padding, var(--bk-row-pad-inline)));
-      bottom: calc(-1 * var(--bk-nav-horizontal-indicator-offset, var(--bk-space-3)));
+      bottom: calc(-1 * var(--bk-nav-horizontal-indicator-offset, var(--_bk-nav-indicator-offset, var(--bk-space-3))));
       height: var(--bk-nav-horizontal-indicator-width, var(--bk-indicator-width)); border-radius: var(--bk-radius-full);
       background: var(--bk-nav-horizontal-indicator, var(--bk-accent-solid));
     }

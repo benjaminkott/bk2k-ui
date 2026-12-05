@@ -11,6 +11,7 @@ import "./bk-spinner.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/add.js";
 import "../icons/set/chevron-down.js";
+import "../icons/set/search.js";
 // end of icons
 
 export type { LoadMoreDetail } from "../internal/virtual.js";
@@ -75,6 +76,10 @@ type Row = ComboboxOption & { custom?: boolean };
  * - **Forms**: form-associated like a native control: `name`, `value` (with `multiple`: `values`,
  *   one entry per value), `required`, reset, disabled fieldsets, `<label for>`. Fires `input` and
  *   `change` when the value changes (not on every keystroke; the typed text is `query`).
+ * - **Search**: `type="search"` gives the field the look of a search field, for example in the header of
+ *   `<bk-shell-app>`. It shows a magnifier at the start (unless it has its own `icon`; `icon=""` shows none), no
+ *   chevron, and a clear button while it has text (as `clearable`). The phone keyboard labels Enter "search". The role
+ *   stays `combobox`, and the list works as before.
  * - **Box**: the shared text box of `<bk-input-text>`: the `icon` attribute and the `start` slot,
  *   `prefix` and `suffix` (with tags, the prefix comes before the tags), the `end` slot and
  *   `clearable`. The clear button shows while there is text or a chosen value. It is not in the
@@ -96,7 +101,7 @@ type Row = ComboboxOption & { custom?: boolean };
  * @tag bk-combobox
  * @slot - `<option>` and `<optgroup>` elements (read as data, not rendered).
  * @slot start - Leading content inside the box, for example a `<bk-icon>`.
- * @slot end - Trailing content inside the box, before the chevron.
+ * @slot end - Trailing content inside the box, before the chevron (for example a `<bk-kbd>` hint).
  * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
  * @csspart field - Wrapper of label, box and hint.
  * @csspart label - The `<label>`.
@@ -106,7 +111,7 @@ type Row = ComboboxOption & { custom?: boolean };
  * @csspart prefix - The `prefix` text.
  * @csspart suffix - The `suffix` text.
  * @csspart clear-button - The clear button of `clearable` (before: `clear`).
- * @csspart chevron - The dropdown icon.
+ * @csspart chevron - The dropdown icon (not with `type="search"`).
  * @csspart popup - The popup surface.
  * @csspart listbox - The list inside the popup.
  * @csspart option - Each option (role=option). It carries the value of the option in `data-value`.
@@ -143,6 +148,7 @@ export class BkCombobox extends ChoiceField {
   static properties = {
     ...ChoiceField.properties,
     readonly: { type: Boolean, reflect: true },
+    type: { reflect: true, useDefault: true },
     allowCustom: { type: Boolean, reflect: true, attribute: "allow-custom" },
     max: { type: Number },
     enterKeyHint: { attribute: "enterkeyhint" },
@@ -160,6 +166,8 @@ export class BkCombobox extends ChoiceField {
 
   /** Shows the value, but the user cannot change it. */
   declare readonly: boolean;
+  /** `text` (default) or `search`: the look of a search field (a magnifier, no chevron, a clear button). The role stays `combobox`. */
+  declare type: "text" | "search";
   /**
    * Whether the list shows. Set it to open or close the list, as on `<details>`. The list shows only when it has
    * something to show (options, the loading row or the empty row), so `open` can stay false after you set it.
@@ -201,6 +209,7 @@ export class BkCombobox extends ChoiceField {
   constructor() {
     super();
     this.readonly = false;
+    this.type = "text";
     this.open = false;
     this.allowCustom = false;
     this.enterKeyHint = "";
@@ -211,6 +220,16 @@ export class BkCombobox extends ChoiceField {
     this.query = "";
     this.results = [];
     this.text = "";
+  }
+
+  /** A search combobox shows a magnifier unless it has its own `icon`; `icon=""` shows none. */
+  protected get leadIcon(): string | undefined {
+    return this.icon ?? (this.type === "search" ? "search" : undefined);
+  }
+
+  /** A search combobox always has the clear button. */
+  protected get hasClear() {
+    return this.clearable || this.type === "search";
   }
 
   /** All options: the `search` results if a provider is set, else the children, else `options`. */
@@ -673,7 +692,7 @@ export class BkCombobox extends ChoiceField {
           ${this.renderPrefix()}
           <div class="values">
             ${this.renderTags()}
-            <input part="input" id="control" type="text" role="combobox" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint=${ifDefined(this.enterKeyHint || undefined)}
+            <input part="input" id="control" type="text" role="combobox" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint=${ifDefined(this.enterKeyHint || (this.type === "search" ? "search" : undefined))}
               .value=${live(this.text)} placeholder=${ifDefined(tags ? undefined : this.placeholder)}
               ?disabled=${this.isDisabled} ?readonly=${this.readonly}
               aria-autocomplete="list" aria-expanded=${expanded ? "true" : "false"} aria-controls=${listId}
@@ -685,7 +704,7 @@ export class BkCombobox extends ChoiceField {
           ${this.renderSuffix()}
           ${this.renderClear()}
           ${this.renderEnd()}
-          <bk-icon class="chevron" part="chevron" name="chevron-down"></bk-icon>
+          ${this.type === "search" ? nothing : html`<bk-icon class="chevron" part="chevron" name="chevron-down"></bk-icon>`}
         </div>`)}
       <div popover="manual" part="popup" @toggle=${this.onPopupToggle} @mousedown=${(e: Event) => e.preventDefault()}>
         ${this.loading && !more ? html`<div class="status" part="status"><bk-spinner></bk-spinner>${this.i18n.t("comboboxLoading")}</div>` : nothing}

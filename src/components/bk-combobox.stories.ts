@@ -6,6 +6,7 @@ import type { ComboboxOption } from "./bk-combobox.js";
 import "./bk-button.js";
 import "./bk-cluster.js";
 import "./bk-combobox.js";
+import "./bk-kbd.js";
 import "./bk-grid.js";
 import "./bk-stack.js";
 import "./bk-swatch.js";
@@ -95,6 +96,17 @@ export const Search: Story = {
     <option value="cle" data-icon="person" data-description="Sales">Clémence Dubois</option>
     <option value="gra" data-icon="person" data-description="Engineering">Grace Holt</option>
     <option value="zoe" data-icon="person" data-description="Marketing" disabled>Zoë Martín</option>
+  </bk-combobox>`,
+};
+
+/** `type="search"` gives the combobox the look of a search field: a magnifier at the start, no chevron, and a clear button while it has text. The role stays `combobox`. A `bk-kbd` in the `end` slot shows a shortcut. */
+export const SearchField: Story = {
+  name: "Search field",
+  render: () => html`<bk-combobox type="search" aria-label="Search" placeholder="Search people…">
+    <bk-kbd slot="end" size="sm" keys="Mod+K"></bk-kbd>
+    <option value="ada" data-icon="person" data-description="Engineering">Ada Lindholm</option>
+    <option value="ana" data-icon="person" data-description="Design">Ana Müller</option>
+    <option value="gra" data-icon="person" data-description="Engineering">Grace Holt</option>
   </bk-combobox>`,
 };
 

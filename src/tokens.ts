@@ -391,8 +391,32 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     /*
      * App frame (bk-shell-app). The frame exists once per app, so its values are global; the shell
      * only reads them. Widths: --bk-width-sidebar, --bk-width-panel (aside), --bk-width-page (page
-     * max width); header height: --bk-height-header (below the breakpoint of the shell the optional
-     * --bk-height-header-narrow, unset: --bk-height-header). Unset optional ones fall back as noted.
+     * max width). The tokens of the frame below are optional: this file does not declare them, and the
+     * shell reads each with its default. So a value of the app in :root also reaches a shell inside a
+     * scope root (data-theme, data-bk-scope), and the defaults still follow the knobs of that scope.
+     *   --bk-height-header       header height (unset: --bk-control-md + --bk-space-5, 56px at the default scale)
+     *   --bk-height-header-narrow  header height below the breakpoint of the shell (unset: --bk-height-header)
+     *   --bk-height-header-nav   the nav row of nav-placement="below" (unset: --bk-height-header)
+     *   --bk-app-bg              app background (unset: --bk-layer-base-bg)
+     *   --bk-app-header-border, --bk-app-sidebar-border, --bk-app-statusbar-border  lines between the regions (unset: --bk-line)
+     *   --bk-app-region-padding  header, sidebar, drawers (unset: --bk-space-4); below the breakpoint the optional
+     *                            --bk-app-region-padding-narrow
+     *   --bk-app-header-gap      (unset: --bk-space-3), --bk-app-header-end-gap (unset: --bk-space-cluster)
+     *   --bk-app-nav-offset      top nav from the brand (unset: --bk-space-4)
+     *   --bk-app-bar-padding-block  status bar, sidebar footer, drawer footer (unset: --bk-space-2)
+     *   --bk-app-bar-font-size   footer, status bar (unset: --bk-type-small)
+     *   --bk-app-statusbar-padding-inline  (unset: --bk-app-region-padding, in line with header and sidebar)
+     *   --bk-app-statusbar-gap   facts side by side (unset: --bk-space-4)
+     *   --bk-app-footer-padding-block  (unset: --bk-space-4)
+     *   --bk-app-drawer-width    navigation drawer (unset: --bk-width-sidebar + --bk-space-8); the aside drawer is --bk-width-panel
+     *   --bk-app-drawer-gap      (unset: --bk-space-4)
+     *   --bk-app-centered-gap    bk-shell-centered (unset: --bk-space-components)
+     *   --bk-app-aside-padding   (unset: --bk-space-5)
+     *   --bk-app-aside-min, --bk-app-aside-max  an aside-resizable aside: the narrowest and widest the user can drag it (unset: 240px, 640px)
+     *   --bk-app-page-padding-block-start, --bk-app-page-padding-block-end, --bk-app-page-padding-inline  (unset: --bk-space-8;
+     *                            the inline one is also the padding of the footer)
+     *   --bk-app-page-padding-narrow  page padding below the breakpoint (unset: --bk-space-4)
+     *   --bk-app-page-gap        between the parts of a page (unset: --bk-space-components)
      *   --bk-app-header-bg       header background (unset: --bk-app-bg); glass: --bk-surface-glass
      *   --bk-app-header-backdrop header backdrop-filter (unset: none); glass: --bk-glass
      *   --bk-app-header-shadow   shadow under the header (unset: none)
@@ -489,9 +513,7 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     --bk-control-icon-sm: var(--bk-icon-sm);
     --bk-control-icon-md: var(--bk-icon-sm);
     --bk-control-icon-lg: var(--bk-icon-md);
-    --bk-height-header: calc(var(--bk-control-md) + var(--bk-space-5)); /* 56px at the default scale */
     --bk-row-radius: var(--bk-radius-row, var(--bk-radius-sm));
-    --bk-app-bar-font-size: var(--bk-type-small); /* footer, status bar */
     /* Space and motion (they scale with --bk-space-scale and --bk-motion), and the tokens made from them */
     --bk-space-1: calc(4px * var(--bk-space-scale));
     --bk-space-5: calc(20px * var(--bk-space-scale));
@@ -520,25 +542,6 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     --bk-row-pad-inline: var(--bk-space-2);
     --bk-row-gap: var(--bk-space-inline); /* icon, label and trailing content */
     --bk-row-spacing: var(--bk-space-0); /* between rows, so adjacent highlights stay apart */
-    --bk-app-region-padding: var(--bk-space-4); /* header, sidebar, drawers; below the breakpoint the optional --bk-app-region-padding-narrow */
-    --bk-app-header-gap: var(--bk-space-3);
-    --bk-app-header-end-gap: var(--bk-space-cluster);
-    --bk-app-nav-offset: var(--bk-space-4); /* top nav from the brand */
-    --bk-app-bar-padding-block: var(--bk-space-2); /* status bar, sidebar footer, drawer footer */
-    --bk-app-statusbar-padding-inline: var(--bk-app-region-padding); /* lines up with header and sidebar */
-    --bk-app-statusbar-gap: var(--bk-space-4); /* facts side by side: clearly more than a word space */
-    --bk-app-footer-padding-block: var(--bk-space-4);
-    --bk-app-drawer-width: calc(var(--bk-width-sidebar) + var(--bk-space-8)); /* navigation drawer; the aside drawer is --bk-width-panel */
-    --bk-app-drawer-gap: var(--bk-space-4);
-    --bk-app-centered-gap: var(--bk-space-components);
-    --bk-app-aside-padding: var(--bk-space-5);
-    --bk-app-aside-min: 240px; /* an aside-resizable aside: the narrowest and widest the user can drag it */
-    --bk-app-aside-max: 640px;
-    --bk-app-page-padding-block-start: var(--bk-space-8);
-    --bk-app-page-padding-block-end: var(--bk-space-8);
-    --bk-app-page-padding-inline: var(--bk-space-8); /* also the footer's */
-    --bk-app-page-padding-narrow: var(--bk-space-4);
-    --bk-app-page-gap: var(--bk-space-components); /* between the parts of a page */
     /* Lightness of the base at this level: --bk-bg-light/-dark on the page; one level up, the colour
        of a raised surface (white in light mode, one lift lighter in dark mode). */
     --bk-base-light: calc(var(--bk-bg-light) + var(--bk-level) * (1 - var(--bk-bg-light)));
@@ -654,11 +657,6 @@ ${elevation()}
     --bk-layer-modal-border: var(--bk-layer-border);
     --bk-layer-modal-shadow: var(--bk-elev-3);
 
-    /* App frame surfaces (the rest of --bk-app-* is with the sizes above) */
-    --bk-app-bg: var(--bk-layer-base-bg);
-    --bk-app-header-border: var(--bk-line);
-    --bk-app-sidebar-border: var(--bk-line);
-    --bk-app-statusbar-border: var(--bk-line);
 
     /* Rings: shadows used as outlines (field focus halo, separation between overlapping items) */
     /* knob results: current item, field background */

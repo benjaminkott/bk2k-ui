@@ -126,19 +126,19 @@ export class BkNav extends LitElement {
     label: {},
     orientation: { reflect: true, useDefault: true },
     variant: { reflect: true, useDefault: true },
-    collapsed: { type: Boolean, reflect: true },
-    drawer: { type: Boolean, reflect: true },
+    collapsed: { type: Boolean },
+    drawer: { type: Boolean, attribute: false },
   };
 
   /** Accessible name of the navigation landmark (default: i18n `mainNavigation`). Needed when a page has several navs. */
   declare label: string;
-  /** Icon-only rail. Set by `<bk-shell-app sidebar-collapsed>`; set it yourself when using the nav elsewhere. */
+  /** Icon-only rail. Set by `<bk-shell-app sidebar-collapsed>`; set it yourself when using the nav elsewhere. The nav does not reflect it: CSS selects it with `:state(collapsed)`. */
   declare collapsed: boolean;
   /** `vertical` (default, sidebar) or `horizontal` (a tab row, for example in the header; groups become dropdowns). */
   declare orientation: "vertical" | "horizontal";
   /** Mark of the current item in a horizontal nav: `underline` (default), `pills`, `solid` or `text`. A vertical nav ignores it. */
   declare variant: NavVariant;
-  /** Set by `<bk-shell-app>` while the nav sits in its drawer: always vertical with full labels. */
+  /** Set by `<bk-shell-app>` while the nav sits in its drawer: always vertical with full labels. CSS selects it with `:state(drawer)`. */
   declare drawer: boolean;
 
   /** Effective tab-row layout: horizontal and not in a drawer. */
@@ -152,6 +152,8 @@ export class BkNav extends LitElement {
   }
 
   private i18n = new LocalizeController(this);
+  /** The states `collapsed` and `drawer`: the host keeps only the attributes of the app. */
+  private internals = this.attachInternals();
   private checkTimer: ReturnType<typeof setTimeout> | undefined;
   private iconTimer: ReturnType<typeof setTimeout> | undefined;
   /** The nav reported its items without an icon: one warning per nav. */
@@ -177,8 +179,8 @@ export class BkNav extends LitElement {
     /* A menu among the items (an appearance menu) is one row: its bk-nav-item trigger fills the row like the items. */
     ::slotted(bk-menu) { display: block; --_bk-popover-anchor-display: grid; }
     /* A fixed box (from bk-shell-app): the nav centres the items in it from the first frame, so they stay put while the rail animates. */
-    :host([collapsed]:not([orientation="horizontal"]):not([drawer])) .list { align-items: center; inline-size: var(--bk-nav-rail-size, 100%); }
-    :host([orientation="horizontal"]:not([drawer])) .list {
+    :host(:state(collapsed):not([orientation="horizontal"]):not(:state(drawer))) .list { align-items: center; inline-size: var(--bk-nav-rail-size, 100%); }
+    :host([orientation="horizontal"]:not(:state(drawer))) .list {
       flex-direction: row; align-items: center; gap: var(--bk-nav-horizontal-gap, var(--bk-space-2));
     }
     /* The variants hand the mark of the current item to the items and groups of the row (they read it only when horizontal). */
@@ -192,6 +194,14 @@ export class BkNav extends LitElement {
     }
     :host([variant="text"]) { --_bk-nav-mark-fg: var(--bk-nav-text-fg, var(--bk-accent-text)); }
   `];
+
+  protected willUpdate(changed: PropertyValues) {
+    super.willUpdate(changed);
+    for (const state of ["collapsed", "drawer"] as const) {
+      if (this[state]) this.internals.states.add(state);
+      else this.internals.states.delete(state);
+    }
+  }
 
   protected updated(changed: PropertyValues) {
     super.updated(changed);

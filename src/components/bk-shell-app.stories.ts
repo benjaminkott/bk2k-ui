@@ -7,7 +7,9 @@ import "./bk-avatar.js";
 import "./bk-bar.js";
 import "./bk-cluster.js";
 import "./bk-code.js";
+import "./bk-combobox.js";
 import "./bk-item.js";
+import "./bk-kbd.js";
 import "./bk-item-group.js";
 import "./bk-logo.js";
 import "./bk-stat.js";
@@ -301,6 +303,21 @@ export const NavBelow: Story = {
       <bk-nav-item href="#">Settings</bk-nav-item>
     </bk-nav>
     ${actions()}
+    ${content}
+  </bk-shell-app>`, a.screen),
+};
+
+/** A search at the end of the header: the field stands in `header-end`, before the actions. On a wide screen it gets narrower first when the header has no room. On a phone (the screen control) it is an icon first in the end region. Mod+K (⌘K on a Mac) moves the focus into it; `<bk-kbd slot="end" shortcut="header-search">` shows the keys. The field is a `bk-combobox type="search"`: suggestions, no chevron. */
+export const SearchAtTheEnd: Story = {
+  name: "Search at the end",
+  render: (a) => stage(html`<bk-shell-app>
+    ${brand("header")}
+    <bk-combobox slot="header-end" data-header-search type="search" size="sm" aria-label="Search" placeholder="Search projects, artifacts…">
+      <bk-kbd slot="end" size="sm" shortcut="header-search"></bk-kbd>
+      <option value="design">Design system</option><option value="q3">Q3 report</option><option value="onboarding">Onboarding</option>
+    </bk-combobox>
+    ${actions()}
+    ${mainNav}
     ${content}
   </bk-shell-app>`, a.screen),
 };
