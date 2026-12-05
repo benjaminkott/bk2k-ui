@@ -35,6 +35,9 @@ An app installs a release by its tag: `"@bk2k/ui": "git+https://github.com/benja
 - **New `bk-logo-wall`**: a row of muted logos that wraps and centres.
 - **Centred bands:** the media of a centred `bk-page-hero` takes the content width (`--bk-page-hero-media-max-width`),
   and a `bk-stat` or a `bk-testimonial` in a centred section centres as a whole. A card keeps its own alignment.
+- **Fields:** a `hint` slot for a hint with markup (part of the description of the control, like the attribute);
+  `label-position="start"` on the text fields and `bk-select` (`--bk-field-label-width`, `--bk-field-label-gap`);
+  `data-value` on each option row; `chooseOption()` of `@bk2k/ui/testing.js` also finds an option by its value.
 - **New `bk-rating`**: a rating to show (stars with the exact value, "Rated 4.8 out of 5"), for a proof row.
 - **Weight tokens** `--bk-weight-thin` (200), `--bk-weight-light` (300) and `--bk-weight-extrabold` (800).
 - **`bk-testimonial size="lg"`** is a quote for a band: the mark starts on the content edge, the quote takes the heading
