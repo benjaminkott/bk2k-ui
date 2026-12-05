@@ -1,0 +1,111 @@
+import { html, nothing } from "lit";
+import { faq, outcomes, plans, proof, steps, testimonials, upcoming } from "./data.js";
+import "../../../index.js";
+
+/*
+ * The landing page is a sequence of bands: a `bk-page-hero` and `bk-page-section` elements, direct
+ * children of the app shell. Each band is a reading scope (class "reading", data-bk-scope).
+ * The background changes where the topic changes: the product, the steps, the results (the one colour
+ * band of the site), the people, the plans, the help and the call to action.
+ */
+
+/**
+ * The media of the hero: a small screen of the app, made of library parts, not a picture. It stands on a
+ * tile in the soft accent, the colour block of the hero.
+ */
+const screen = html`<bk-surface slot="media" tone="accent" radius="xl" padding="6">
+  <bk-card variant="elevated" heading="Good morning, Sam" description="Three things need you this week." level="2">
+    <bk-avatar slot="start" name="Sam Okafor" decorative></bk-avatar>
+    <bk-stack>
+      <bk-item-group label="Coming up" divided>
+        ${upcoming.map((u) => html`<bk-item description=${u.due}>
+          <bk-icon-tile slot="start" icon=${u.icon} tone="accent"></bk-icon-tile>
+          ${u.name}
+          <bk-text slot="end" strong>${u.amount}</bk-text>
+        </bk-item>`)}
+      </bk-item-group>
+      <bk-surface layer="sunken" padding="4">
+        <bk-progress label="Tax return 2026" value="4" max="6">4 of 6 receipts</bk-progress>
+      </bk-surface>
+    </bk-stack>
+  </bk-card>
+</bk-surface>`;
+
+/** A plan: a tile with the price, one sentence, one action and what the plan includes. */
+const plan = (p: (typeof plans)[number]) => {
+  const recommended = "recommended" in p;
+  return html`<bk-card heading=${p.name} level="3" tone=${recommended ? "accent" : nothing} ?selected=${recommended}>
+    ${recommended ? html`<bk-chip slot="actions" size="sm" tone="accent" variant="solid">Most chosen</bk-chip>` : nothing}
+    <bk-stack>
+      <bk-text muted>${p.text}</bk-text>
+      <bk-lines>
+        <bk-text variant="h2">${p.price}</bk-text>
+        <bk-text variant="small" muted>${p.unit}</bk-text>
+      </bk-lines>
+      <bk-button block size="lg" variant=${recommended ? "solid" : "outline"} tone=${recommended ? "accent" : "neutral"} href="#">${p.action}</bk-button>
+      <bk-item-group label="Included in ${p.name}">
+        ${p.includes.map((line) => html`<bk-item><bk-icon slot="start" name="check" tone="success"></bk-icon>${line}</bk-item>`)}
+      </bk-item-group>
+    </bk-stack>
+  </bk-card>`;
+};
+
+export const homePage = () => html`
+  <bk-page-hero class="reading" data-bk-scope align="start">
+    <span slot="heading">Your household paperwork, sorted. <bk-text variant="inherit" muted>Bills, contracts and taxes in one place.</bk-text></span>
+    Take a photo of a letter. Example Household files it, tells you what to pay and when, and keeps the receipts ready for the tax return.
+    <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#" icon-end="arrow-forward">Start for free</bk-button>
+    <bk-button slot="actions" size="lg" href="#">See how it works</bk-button>
+    ${proof.map(([icon, text]) => html`<span slot="proof"><bk-icon name=${icon} size="sm"></bk-icon>${text}</span>`)}
+    ${screen}
+  </bk-page-hero>
+
+  <bk-page-section class="reading" data-bk-scope layer="sunken" heading="Three steps to a tidy home"
+      description="You do not need to know anything about filing. The app does the sorting for you.">
+    <bk-grid fit min="16rem">
+      ${steps.map((s, i) => html`<bk-card>
+        <bk-feature heading=${s.name}>
+          <bk-icon-tile slot="media" tone="accent" variant="solid" size="lg">${i + 1}</bk-icon-tile>
+          ${s.text}
+        </bk-feature>
+      </bk-card>`)}
+    </bk-grid>
+  </bk-page-section>
+
+  <bk-page-section class="reading results" data-bk-scope band="accent-2" heading="Less paperwork, more evenings"
+      description="The results of 2,000 households in a survey after three months with the app.">
+    <bk-grid fit min="16rem">
+      ${outcomes.map((o) => html`<bk-surface layer="raised" radius="xl" padding="6">
+        <bk-stat size="xl" order="value-first" .value=${o.value} .valueFormat=${o.format} label=${o.label}></bk-stat>
+      </bk-surface>`)}
+    </bk-grid>
+  </bk-page-section>
+
+  <bk-page-section class="reading" data-bk-scope heading="Loved by busy homes" description="People who sort their papers with Example Household.">
+    <bk-grid fit min="18rem">
+      ${testimonials.map((t) => html`<bk-card>
+        <bk-testimonial name=${t.name} byline=${t.byline}>
+          ${t.quote}<bk-avatar slot="avatar" name=${t.name} decorative></bk-avatar>
+        </bk-testimonial>
+      </bk-card>`)}
+    </bk-grid>
+  </bk-page-section>
+
+  <bk-page-section class="reading" data-bk-scope layer="sunken" heading="A plan for every home"
+      description="Start for free. Each paid plan starts with a free month, and you can cancel at any time.">
+    <bk-grid fit min="16rem">${plans.map(plan)}</bk-grid>
+  </bk-page-section>
+
+  <bk-page-section class="reading" data-bk-scope layout="split" heading="Questions" description="The questions that people ask before they start.">
+    <bk-link slot="actions" href="#">Visit the help centre</bk-link>
+    <bk-accordion>
+      ${faq.map(([question, answer], i) => html`<bk-accordion-item heading=${question} level="3" ?open=${i === 0}>${answer}</bk-accordion-item>`)}
+    </bk-accordion>
+  </bk-page-section>
+
+  <bk-page-section class="reading" data-bk-scope layer="sunken" align="center" heading="Sort your first letter today"
+      description="Install the app, take a photo of one letter and see where it goes. It is free to start.">
+    <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#" icon-end="arrow-forward">Start for free</bk-button>
+    <bk-button slot="actions" size="lg" href="#">See the plans</bk-button>
+  </bk-page-section>
+`;
