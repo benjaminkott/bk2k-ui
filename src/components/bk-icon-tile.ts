@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
+import { SlotController, defaultSlot } from "../internal/slots.js";
 import { base, hueStyles, hueSelector } from "../internal/styles.js";
 import "./bk-icon.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
@@ -59,6 +60,7 @@ export class BkIconTile extends LitElement {
   declare label: string | undefined;
 
   private readonly internals: ElementInternals;
+  private readonly slots = new SlotController(this);
 
   constructor() {
     super();
@@ -100,7 +102,7 @@ export class BkIconTile extends LitElement {
   }
 
   render() {
-    return html`<slot>${this.icon ? html`<bk-icon name=${this.icon}></bk-icon>` : nothing}</slot>`;
+    return defaultSlot(this.slots, this.icon ? html`<bk-icon name=${this.icon}></bk-icon>` : nothing);
   }
 }
 

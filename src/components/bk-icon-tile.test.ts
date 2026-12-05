@@ -47,3 +47,18 @@ describe("bk-icon-tile outline", () => {
     expect(host.querySelector("#o")!.getBoundingClientRect().width).toBe(host.querySelector("#s")!.getBoundingClientRect().width);
   });
 });
+
+describe("bk-icon-tile slot", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("whitespace in the light DOM keeps the icon", async () => {
+    const host = await mount(`<bk-icon-tile icon="folder">
+      </bk-icon-tile>`);
+    await new Promise((r) => setTimeout(r, 0));
+    const el = host.querySelector("bk-icon-tile")!;
+    await el.updateComplete;
+    // The browser does not paint the fallback of a slot that has nodes: one icon must show.
+    const widths = [...el.shadowRoot!.querySelectorAll("bk-icon")].map((i) => i.getBoundingClientRect().width);
+    expect(Math.max(0, ...widths)).toBeGreaterThan(0);
+  });
+});

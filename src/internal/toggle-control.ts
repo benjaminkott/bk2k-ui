@@ -2,6 +2,7 @@ import { css, html, isServer, nothing, type PropertyValues, type TemplateResult 
 import { emit } from "./events.js";
 import { requiredMarker } from "./field.js";
 import { FormControl } from "./form-control.js";
+import { SlotController, defaultSlot } from "./slots.js";
 import { fieldStyles } from "./styles.js";
 
 /**
@@ -50,6 +51,8 @@ export abstract class ToggleControl extends FormControl {
 
   /** State a group (`<bk-checkbox-group>`) passes down; null outside a group. */
   private group: { disabled: boolean; invalid: boolean; card?: boolean; readonly?: boolean } | null = null;
+
+  protected readonly slots = new SlotController(this);
 
   constructor() {
     super();
@@ -100,7 +103,7 @@ export abstract class ToggleControl extends FormControl {
     :host { display: inline-flex; vertical-align: top; --_bk-toggle-control-fs: var(--bk-text-md); }
     :host([size="sm"]) { --_bk-toggle-control-fs: var(--bk-type-small); }
     :host([size="lg"]) { --_bk-toggle-control-fs: var(--bk-type-lead); }
-    label { display: inline-flex; align-items: flex-start; gap: var(--bk-space-inline); cursor: pointer; color: var(--bk-text); font-size: var(--_bk-toggle-control-fs); line-height: var(--bk-line-height-tight); }
+    label { position: relative; display: inline-flex; align-items: flex-start; gap: var(--bk-space-inline); cursor: pointer; color: var(--bk-text); font-size: var(--_bk-toggle-control-fs); line-height: var(--bk-line-height-tight); }
     /* Label first: the control goes to the end of the row; the host fills the width it gets. */
     :host([label-position="start"]) label { flex: 1; flex-direction: row-reverse; justify-content: space-between; }
     :host([disabled]) label, :host(:state(disabled)) label { cursor: not-allowed; opacity: var(--bk-disabled-opacity); }
@@ -111,8 +114,12 @@ export abstract class ToggleControl extends FormControl {
     .indicator { position: relative; }
     .indicator::before { content: ""; position: absolute; inset: min(0px, calc((100% - var(--bk-target-min)) / 2)); }
     @media (forced-colors: active) { .indicator { border: var(--bk-border-width) solid CanvasText; } }
-    input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
-    input:focus-visible + .indicator { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    /*
+     * The native input lies on the indicator: the browser scrolls a focused element into view, and an input
+     * at another place moves the page between pointerdown and pointerup. The click then does not toggle.
+     */
+    input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; pointer-events: none; }
+    .indicator:has(> input:focus-visible) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
   `;
 
   protected get control() {
@@ -157,7 +164,8 @@ export abstract class ToggleControl extends FormControl {
     emit(this, "change");
   }
 
-  protected abstract renderIndicator(): TemplateResult;
+  /** The indicator (a box, a track). It puts `input`, the native input, as its first child. */
+  protected abstract renderIndicator(input: TemplateResult): TemplateResult;
   protected inputAttrs(): Record<string, string> {
     return {};
   }
@@ -165,15 +173,18 @@ export abstract class ToggleControl extends FormControl {
   render() {
     const error = this.validationText;
     const describedBy = error ? "error" : this.description ? "description" : undefined;
-    return html`<label part="base">
-      <input type="checkbox" ?checked=${this.checked} .checked=${isServer ? nothing : this.checked} ?disabled=${this.isDisabled} ?required=${this.required}
-        role=${this.inputAttrs().role ?? nothing} aria-describedby=${describedBy ?? nothing}
-        aria-invalid=${this.invalid ? "true" : nothing} aria-label=${this.label ? nothing : (this.forwardedName ?? nothing)}
+    // The label part names the input; the description and the error describe it. Both sit in the
+    // <label>, so a click on them toggles, but the name of the <label> would include them.
+    const labelled = !!this.label || this.slots.has("");
+    const input = html`<input type="checkbox" ?checked=${this.checked} .checked=${isServer ? nothing : this.checked} ?disabled=${this.isDisabled} ?required=${this.required}
+        role=${this.inputAttrs().role ?? nothing} aria-labelledby=${labelled ? "label" : nothing} aria-describedby=${describedBy ?? nothing}
+        aria-invalid=${this.invalid ? "true" : nothing} aria-label=${labelled ? nothing : (this.forwardedName ?? nothing)}
         aria-readonly=${this.group?.readonly ? "true" : nothing}
-        @click=${(e: Event) => { if (this.group?.readonly) e.preventDefault(); }} @input=${this.onInput} @change=${this.onChange} />
-      ${this.renderIndicator()}
+        @click=${(e: Event) => { if (this.group?.readonly) e.preventDefault(); }} @input=${this.onInput} @change=${this.onChange} />`;
+    return html`<label part="base">
+      ${this.renderIndicator(input)}
       <slot name="start"></slot>
-      <span class="text"><span part="label"><slot>${this.label}</slot>${this.required ? requiredMarker(this.requiredText) : nothing}</span>${error
+      <span class="text"><span part="label" id="label">${defaultSlot(this.slots, this.label)}${this.required ? requiredMarker(this.requiredText) : nothing}</span>${error
         ? html`<span class="error" part="error" id="error">${error}</span>`
         : this.description ? html`<span class="hint" part="description" id="description">${this.description}</span>` : nothing}</span>
       <slot name="end"></slot>

@@ -1141,6 +1141,9 @@ await toggle(form.querySelector("bk-checkbox")!);     // bk-switch too
 await updated(element);                               // one element finished its update
 ```
 
+To check a `bk-checkbox` or a `bk-switch`, use `toggle()` or click the host. Do not call `check()` of
+Playwright on the inner input: the input takes no pointer events, so `check()` waits until the test times out.
+
 ## Icons
 
 The core set: about 200 Material Symbols Rounded icons. Each icon is a module of its own that registers it. An icon

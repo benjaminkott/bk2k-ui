@@ -1,4 +1,4 @@
-import type { ReactiveController, ReactiveControllerHost } from "lit";
+import { html, nothing, type ReactiveController, type ReactiveControllerHost } from "lit";
 
 /** True if a slot has elements or non-whitespace text assigned. */
 export function slotHasContent(slot: HTMLSlotElement) {
@@ -17,6 +17,7 @@ export function slotHasContent(slot: HTMLSlotElement) {
 export class SlotController implements ReactiveController {
   private readonly host: ReactiveControllerHost & HTMLElement;
   private filled = new Set<string>();
+  private blanks = new Set<string>();
 
   constructor(host: ReactiveControllerHost & HTMLElement) {
     this.host = host;
@@ -27,13 +28,22 @@ export class SlotController implements ReactiveController {
     return this.filled.has(name);
   }
 
+  /**
+   * True if a slot has nodes assigned, but only text of whitespace. The browser then hides the
+   * fallback content of the slot, although the slot shows nothing: `defaultSlot()` shows it.
+   */
+  blank(name = "") {
+    return this.blanks.has(name);
+  }
+
   private onSlotChange = (e: Event) => {
     const slot = e.target as HTMLSlotElement;
     if (!(slot instanceof HTMLSlotElement)) return;
-    const had = this.filled.has(slot.name);
     const has = slotHasContent(slot);
-    if (had === has) return;
+    const blank = !has && slot.assignedNodes().length > 0;
+    if (this.filled.has(slot.name) === has && this.blanks.has(slot.name) === blank) return;
     has ? this.filled.add(slot.name) : this.filled.delete(slot.name);
+    blank ? this.blanks.add(slot.name) : this.blanks.delete(slot.name);
     this.host.requestUpdate();
   };
 
@@ -45,4 +55,15 @@ export class SlotController implements ReactiveController {
   hostDisconnected() {
     this.host.shadowRoot?.removeEventListener("slotchange", this.onSlotChange);
   }
+}
+
+/**
+ * The default slot with fallback content (for example the text of a `label` attribute). The
+ * fallback shows also when the light DOM holds only whitespace: a template of a framework often
+ * puts a line break between the tags. Only the default slot gets text nodes.
+ *
+ *   html`<span part="label">${defaultSlot(this.slots, this.label)}</span>`
+ */
+export function defaultSlot(slots: SlotController, fallback: unknown) {
+  return html`<slot>${fallback}</slot>${slots.blank() ? fallback : nothing}`;
 }

@@ -1,4 +1,4 @@
-import { css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 import { ToggleControl, checkboxSize } from "../internal/toggle-control.js";
@@ -52,7 +52,7 @@ import "../icons/set/remove.js";
  *
  * @tag bk-checkbox
  * @keyboard Space - Check or uncheck the box.
- * @a11y A native checkbox in its `<label>`. The description and the error message describe it. `indeterminate` is the mixed state. The whole card of `variant="card"` is the target.
+ * @a11y A native checkbox in its `<label>`. The label part names it. The description and the error message describe it. `indeterminate` is the mixed state. The whole card of `variant="card"` is the target.
  */
 export class BkCheckbox extends ToggleControl {
   static properties = {
@@ -120,7 +120,7 @@ export class BkCheckbox extends ToggleControl {
     }
     :host(:state(card):state(invalid)) label { border-color: var(--bk-danger-solid); }
     /* The card is the focused part: the ring goes around it, not around the box. */
-    :host(:state(card)) input:focus-visible + .indicator { outline: none; }
+    :host(:state(card)) .indicator:has(> input:focus-visible) { outline: none; }
     :host(:state(card)) label:has(input:focus-visible) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
     @media (forced-colors: active) {
       :host(:state(card)) label { border-color: CanvasText; }
@@ -144,9 +144,9 @@ export class BkCheckbox extends ToggleControl {
     super.onChange(e);
   }
 
-  protected renderIndicator() {
+  protected renderIndicator(input: TemplateResult) {
     const icon = this.indeterminate ? "remove" : this.checked ? "check" : "";
-    return html`<span class="indicator" part="box">${icon ? html`<bk-icon name=${icon}></bk-icon>` : nothing}</span>`;
+    return html`<span class="indicator" part="box">${input}${icon ? html`<bk-icon name=${icon}></bk-icon>` : nothing}</span>`;
   }
 }
 

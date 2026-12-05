@@ -1,4 +1,4 @@
-import { css, html, nothing } from "lit";
+import { css, html, nothing, type TemplateResult } from "lit";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
@@ -46,7 +46,7 @@ import { ToggleControl } from "../internal/toggle-control.js";
  *
  * @tag bk-switch
  * @keyboard Space - Switch on or off.
- * @a11y A native checkbox with `role="switch"` in its `<label>`. The description and the error message describe it. The state labels of `state-labels` are hidden from assistive technology: the role says the state.
+ * @a11y A native checkbox with `role="switch"` in its `<label>`. The label part names it. The description and the error message describe it. The state labels of `state-labels` are hidden from assistive technology: the role says the state.
  */
 export class BkSwitch extends ToggleControl {
   static properties = {
@@ -119,9 +119,9 @@ export class BkSwitch extends ToggleControl {
     return { role: "switch" };
   }
 
-  protected renderIndicator() {
+  protected renderIndicator(input: TemplateResult) {
     const state = this.stateLabels ? html`<span class="state" part="state" aria-hidden="true">${this.i18n.t(this.checked ? "switchOn" : "switchOff")}</span>` : nothing;
-    return html`<span class="indicator" part="track">${state}<span class="thumb" part="thumb"></span></span>`;
+    return html`<span class="indicator" part="track">${input}${state}<span class="thumb" part="thumb"></span></span>`;
   }
 }
 

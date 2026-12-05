@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import "./bk-switch.js";
 import "./bk-checkbox.js";
 
@@ -110,5 +110,68 @@ describe("input event", () => {
     const el = host.querySelector("bk-checkbox")!;
     expect(el.validity.valueMissing).toBe(true);
     expect(el.validationMessage).toBe("Wählen Sie diese Option, um fortzufahren.");
+  });
+});
+
+describe("the native input and the name", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+    window.scrollTo(0, 0);
+  });
+
+  it("the input lies on the indicator: a click on the label toggles and does not scroll the page", async () => {
+    const host = await mount(`<div style="height: 2000px"></div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr">
+        <bk-switch label-position="start" label="Notifications" description="Send an e-mail for each change."></bk-switch>
+        <bk-checkbox variant="card" label="Featured" description="Show this item on the home page."></bk-checkbox>
+      </div><div style="height: 2000px"></div>`);
+    const controls = [host.querySelector("bk-switch")!, host.querySelector("bk-checkbox")!];
+    controls[0].scrollIntoView({ block: "center" });
+    for (const el of controls) {
+      const input = box(el, "input");
+      const indicator = box(el, ".indicator");
+      expect(input.left).toBeGreaterThanOrEqual(indicator.left);
+      expect(input.right).toBeLessThanOrEqual(indicator.right);
+      expect(input.top).toBeGreaterThanOrEqual(indicator.top);
+      expect(input.bottom).toBeLessThanOrEqual(indicator.bottom);
+      const y = window.scrollY;
+      await userEvent.click(el.shadowRoot!.querySelector("[part=label]")!);
+      await el.updateComplete;
+      expect(el.checked).toBe(true);
+      expect(window.scrollY).toBe(y);
+    }
+  });
+
+  it("the label part names the input; the description describes it and stays clickable", async () => {
+    const host = await mount(`<bk-checkbox label="Featured" description="Show this model on the home page."></bk-checkbox>
+      <bk-switch description="Send an e-mail for each change.">Notifications</bk-switch>`);
+    await new Promise((r) => setTimeout(r, 0));
+    await expect.element(page.getByRole("checkbox", { name: "Featured", exact: true })).toBeInTheDocument();
+    await expect.element(page.getByRole("switch", { name: "Notifications", exact: true })).toBeInTheDocument();
+    const checkbox = host.querySelector("bk-checkbox")!;
+    const input = checkbox.shadowRoot!.querySelector("input")!;
+    const described = checkbox.shadowRoot!.getElementById(input.getAttribute("aria-describedby")!)!;
+    expect(described.textContent).toBe("Show this model on the home page.");
+    await userEvent.click(described);
+    expect(checkbox.checked).toBe(true);
+  });
+
+  it("keyboard focus shows the ring on the indicator", async () => {
+    const host = await mount(`<button>Before</button><bk-switch label="Notifications"></bk-switch>`);
+    host.querySelector("button")!.focus();
+    await userEvent.keyboard("{Tab}");
+    const el = host.querySelector("bk-switch")!;
+    expect(getComputedStyle(el.shadowRoot!.querySelector(".indicator")!).outlineStyle).not.toBe("none");
+  });
+
+  it("whitespace in the light DOM keeps the label attribute", async () => {
+    const host = await mount(`<bk-checkbox label="Featured">
+      </bk-checkbox>`);
+    await new Promise((r) => setTimeout(r, 0));
+    const el = host.querySelector("bk-checkbox")!;
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector("[part=label]")!.getBoundingClientRect().width).toBeGreaterThan(0);
+    expect((el.shadowRoot!.querySelector("[part=label]") as HTMLElement).innerText.trim()).toBe("Featured");
+    await expect.element(page.getByRole("checkbox", { name: "Featured", exact: true })).toBeInTheDocument();
   });
 });

@@ -2,6 +2,7 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { setHostVars } from "../internal/host-vars.js";
+import { SlotController, defaultSlot } from "../internal/slots.js";
 import { LocalizeController } from "../i18n.js";
 import { base, hueStyles, hueSelector } from "../internal/styles.js";
 import { hue as nameHue, hueColors } from "../internal/hue.js";
@@ -91,6 +92,7 @@ export class BkAvatar extends LitElement {
 
   /** The role and the name: the host keeps only the attributes of the app. */
   private internals = this.attachInternals();
+  private readonly slots = new SlotController(this);
 
   constructor() {
     super();
@@ -162,7 +164,7 @@ export class BkAvatar extends LitElement {
 
   render() {
     const text = initials(this.name);
-    return html`<slot>${text || html`<bk-icon name="person"></bk-icon>`}</slot>
+    return html`${defaultSlot(this.slots, text || html`<bk-icon name="person"></bk-icon>`)}
       ${this.src && !this.failed
         ? html`<img part="image" src=${this.src} alt="" loading="lazy" decoding="async" @error=${() => (this.failed = true)} />`
         : nothing}

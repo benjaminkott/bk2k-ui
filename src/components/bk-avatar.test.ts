@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import "./bk-avatar.js";
 import "./bk-avatar-group.js";
 import type { BkAvatar } from "./bk-avatar.js";
 import type { BkAvatarGroup } from "./bk-avatar-group.js";
@@ -18,6 +19,23 @@ async function mount<T extends HTMLElement>(markup: string): Promise<T> {
 afterEach(() => (document.body.innerHTML = ""));
 
 describe("bk-avatar", () => {
+  it("whitespace in the light DOM keeps the initials", async () => {
+    const el = await mount<BkAvatar>(`<bk-avatar name="Ada Lindholm">
+      </bk-avatar>`);
+    await settle();
+    await el.updateComplete;
+    // The browser does not paint the fallback of a slot that has nodes: the initials must show.
+    const walker = document.createTreeWalker(el.shadowRoot!, NodeFilter.SHOW_TEXT);
+    const widths: number[] = [];
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (!n.textContent!.includes("AL")) continue;
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      widths.push(range.getBoundingClientRect().width);
+    }
+    expect(Math.max(0, ...widths)).toBeGreaterThan(0);
+  });
+
   it("is an image named by name and presence, decorative on request", async () => {
     const el = await mount<BkAvatar>(`<bk-avatar name="Ada Lindholm" status="online"></bk-avatar>`);
     expect(internals(el).role).toBe("img");
