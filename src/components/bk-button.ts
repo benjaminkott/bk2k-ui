@@ -65,7 +65,8 @@ const VISUAL = new Set(["bk-icon", "svg", "img", "bk-avatar"]);
  * - `collapse` shows only the icon when the nearest size container is narrow. Set
  *   `container-type: inline-size` on a toolbar or header, and the button collapses below 640px of its width
  *   (`collapse="sm"`: 480px, `collapse="lg"`: 960px). The label stays the accessible name and
- *   becomes the tooltip. The button needs an icon, and `collapse` has no effect without a container ancestor.
+ *   becomes the tooltip. The button needs an icon, and `collapse` has no effect without a container ancestor. The
+ *   start icon stays. A button with only an end icon (`icon-end`) keeps the end icon.
  *
  * The element passes `aria-current` on the host (a page in a pager, the current step) to the inner control and
  * sets the `pressed` look on the button. It also passes `aria-expanded` and `aria-controls` on the host (a
@@ -550,18 +551,19 @@ export class BkButton extends LitElement implements AriaForwarding {
     @media (forced-colors: active) { .count, .dot { border: var(--bk-border-width) solid CanvasText; } .dot { background: Highlight; } }
     :host(:state(round)) .control { border-radius: var(--bk-radius-full); }
 
-    /* collapse: icon only when the nearest size container is narrow (thresholds can't be tokens) */
+    /* collapse: icon only when the nearest size container is narrow (thresholds can't be tokens). The start icon stays;
+       a button with only an end icon keeps the end icon. */
     @container (max-width: 480px) {
       :host([collapse="sm"]) .control { padding: 0; width: var(--_bk-button-h); }
-      :host([collapse="sm"]) :is(.label, slot[name="end"]) { display: none; }
+      :host([collapse="sm"]) :is(.label, .has-start slot[name="end"]) { display: none; }
     }
     @container (max-width: 640px) {
       :host([collapse=""]) .control, :host([collapse="md"]) .control { padding: 0; width: var(--_bk-button-h); }
-      :host([collapse=""]) :is(.label, slot[name="end"]), :host([collapse="md"]) :is(.label, slot[name="end"]) { display: none; }
+      :host([collapse=""]) :is(.label, .has-start slot[name="end"]), :host([collapse="md"]) :is(.label, .has-start slot[name="end"]) { display: none; }
     }
     @container (max-width: 960px) {
       :host([collapse="lg"]) .control { padding: 0; width: var(--_bk-button-h); }
-      :host([collapse="lg"]) :is(.label, slot[name="end"]) { display: none; }
+      :host([collapse="lg"]) :is(.label, .has-start slot[name="end"]) { display: none; }
     }
   `];
 
@@ -577,8 +579,8 @@ export class BkButton extends LitElement implements AriaForwarding {
     super.connectedCallback();
     const root = this.getRootNode();
     this.inOverlay = !!this.closest("dialog, bk-dialog, bk-drawer, [popover]") || (root instanceof ShadowRoot && !!root.host.matches("bk-dialog, bk-drawer"));
-    if (this.collapsible && !this.icon && !this.querySelector(":scope > [slot=start]")) {
-      console.warn("<bk-button collapse> needs an icon (icon attribute or start slot): it is all that stays visible.", this);
+    if (this.collapsible && !this.icon && !this.iconEnd && !this.querySelector(":scope > :is([slot=start], [slot=end])")) {
+      console.warn("<bk-button collapse> needs an icon (icon, icon-end, or the start or end slot): it is all that stays visible.", this);
     }
   }
 

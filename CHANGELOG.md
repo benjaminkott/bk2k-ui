@@ -42,6 +42,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### Fixes
 
+- `bk-dialog`: an empty `start` slot takes no space. Before, the heading started 12px further in than the body.
+- `bk-button collapse` with only `icon-end` keeps the end icon when it collapses. Before, an empty square was left.
 - `bk-select fit` in a table cell is as wide as its longest option. Before, the chevron covered the text, because the
   box took the min-content width of the cell.
 - `bk-model-viewer` with `--bk-model-viewer-height` fills its column. Before, the view took its width from the height and

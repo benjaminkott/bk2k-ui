@@ -470,3 +470,20 @@ describe("bk-button: aria-expanded and aria-controls on the host", () => {
     host.remove();
   });
 });
+
+describe("bk-button collapse with only an end icon", () => {
+  it("keeps the end icon when the container is narrow; a start icon hides the end icon", async () => {
+    const host = document.createElement("div");
+    host.style.cssText = "container-type: inline-size; width: 300px";
+    host.innerHTML = `<bk-button collapse icon-end="arrow-forward">Next</bk-button><bk-button collapse icon="add" icon-end="arrow-forward">Add</bk-button>`;
+    document.body.append(host);
+    const [endOnly, both] = [...host.querySelectorAll<BkButton>("bk-button")];
+    await endOnly.updateComplete; await both.updateComplete;
+    const icon = (b: BkButton, slot: string) => b.shadowRoot!.querySelector(`slot[name='${slot}'] bk-icon`)!.getBoundingClientRect();
+    expect(icon(endOnly, "end").width).toBeGreaterThan(0);
+    expect(endOnly.shadowRoot!.querySelector<HTMLElement>(".label")!.getBoundingClientRect().width).toBe(0);
+    expect(icon(both, "start").width).toBeGreaterThan(0);
+    expect(icon(both, "end").width).toBe(0);
+    host.remove();
+  });
+});

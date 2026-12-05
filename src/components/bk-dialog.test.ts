@@ -153,6 +153,22 @@ describe("bk-dialog scroll", () => {
   });
 });
 
+describe("bk-dialog header start", () => {
+  it("an empty start slot takes no space: the heading starts on the edge of the body", async () => {
+    for (const desc of ["", ` description="Details"`]) {
+      const el = await mount(`<bk-dialog heading="Edit"${desc}><p>Body text</p></bk-dialog>`);
+      el.show();
+      await el.updateComplete;
+      const left = (sel: string) => el.shadowRoot!.querySelector<HTMLElement>(sel)!.offsetLeft;
+      const header = el.shadowRoot!.querySelector<HTMLElement>(".header")!;
+      const pad = parseFloat(getComputedStyle(header).paddingInlineStart);
+      expect(left(".titles") - left(".header"), desc || "single").toBeCloseTo(pad, 0);
+      el.close();
+      document.body.innerHTML = "";
+    }
+  });
+});
+
 describe("bk-dialog size full", () => {
   // The test reads the layout boxes (offset and client sizes): the dialog scales in when it opens, and a transform does not change them.
   const body = (el: BkDialog) => el.shadowRoot!.querySelector<HTMLElement>(".body")!;

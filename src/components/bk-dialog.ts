@@ -310,6 +310,8 @@ export class BkDialog extends LitElement {
       --_bk-dialog-row: max(var(--_bk-dialog-start, 0px), var(--_bk-dialog-lh));
     }
     .header.single .lead, .header.single .end { display: flex; align-items: center; flex: none; block-size: var(--_bk-dialog-row); }
+    /* An empty start slot takes no space and no gap: the heading starts on the edge of the body. */
+    .header .lead[hidden] { display: none; }
     .header.single .titles { padding-block-start: calc((var(--_bk-dialog-row) - var(--_bk-dialog-lh)) / 2); }
     .header.single .close { margin-block-start: 0; }
     .heading {
@@ -704,7 +706,7 @@ export class BkDialog extends LitElement {
       <div class="header ${hasHeader ? "" : "header-empty"} ${this.description || this.slots.has("header") ? "" : "single"}" part="header" @pointerdown=${this.onHeaderDown}>
         ${this.nonModal && !this.bare ? html`<bk-button variant="ghost" class="move" part="move" icon="drag-indicator" size="sm" label=${this.moveLabel || this.i18n.t("moveWindow")}
           aria-pressed=${this.placing === "move" ? "true" : "false"} @click=${this.onMoveClick} @keydown=${this.onMoveKey}></bk-button>` : nothing}
-        <span class="lead"><slot name="start" @slotchange=${this.measureStart}></slot></span>
+        <span class="lead" ?hidden=${!this.slots.has("start")}><slot name="start" @slotchange=${this.measureStart}></slot></span>
         <div class="titles">
           <slot name="header">
             ${this.heading ? html`<div class="heading" id="heading" part="heading" role="heading" aria-level=${this.level}>${this.heading}</div>` : nothing}
