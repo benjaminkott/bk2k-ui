@@ -31,7 +31,7 @@ const tiles = (note = "2 variants") => html`<bk-grid cols="2">${elements.map((e)
 const preview = (text = false) => html`<bk-stack>
   <div class="demo-placeholder">Hero</div>
   ${text ? html`<bk-text muted>Every column scrolls on its own. The footer of a panel stays in view.</bk-text>` : nothing}
-  <bk-grid cols="3"><div class="demo-placeholder small"></div><div class="demo-placeholder small"></div><div class="demo-placeholder small"></div></bk-grid>
+  <bk-grid cols="3" min="10rem"><div class="demo-placeholder small"></div><div class="demo-placeholder small"></div><div class="demo-placeholder small"></div></bk-grid>
   ${text ? html`<div class="demo-placeholder">Text &amp; image</div>` : nothing}
 </bk-stack>`;
 
@@ -60,7 +60,7 @@ export const Playground: Story = {};
 
 /** `tone` tints the header, for a panel whose meaning is in its head: a session that waits for you, a failed job. */
 export const Tones: Story = {
-  render: () => html`<bk-grid cols="3">
+  render: () => html`<bk-grid cols="3" min="10rem">
     ${(["attention", "danger", "success"] as const).map((t) => html`<bk-surface class="demo-fill-frame short" layer="base" bordered padding="0">
       <bk-panel heading=${`Tone: ${t}`} description="The header carries the tint" tone=${t}>
         <bk-button variant="ghost" slot="actions" size="sm" icon="more-horiz" label="More"></bk-button>
@@ -188,7 +188,7 @@ export const Busy: Story = {
 
 /** The collapse button of a panel under the pointer, pressed and with keyboard focus. */
 export const States: Story = {
-  render: () => html`<bk-grid cols="3">
+  render: () => html`<bk-grid cols="3" min="10rem">
     ${(["hover", "active", "focus"] as const).map((d) => html`<bk-surface class="demo-fill-frame short" layer="base" bordered padding="0">
       <bk-panel heading=${`Collapse button: ${d}`} collapsible data-state=${d} data-state-part="button[part='control']">${rows(3)}</bk-panel>
     </bk-surface>`)}

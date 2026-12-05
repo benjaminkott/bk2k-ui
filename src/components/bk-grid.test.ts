@@ -125,3 +125,22 @@ describe("bk-grid reversed", () => {
     }
   });
 });
+
+describe("bk-grid cols is a maximum", () => {
+  const count = async (width: number, attrs: string) => {
+    document.body.innerHTML = `<div style="width:${width}px"><bk-grid ${attrs}><div>a</div><div>b</div><div>c</div><div>d</div></bk-grid></div>`;
+    await settled();
+    await frames(2);
+    return getComputedStyle(document.querySelector("bk-grid")!).gridTemplateColumns.split(" ").length;
+  };
+  it("shows cols columns when each is at least min wide", async () => {
+    expect(await count(1000, 'cols="3" min="200px"')).toBe(3);
+  });
+  it("drops columns when a column would be narrower than min", async () => {
+    expect(await count(500, 'cols="3" min="200px"')).toBe(2);
+    expect(await count(390, 'cols="3" min="200px"')).toBe(1);
+  });
+  it("keeps one column for cols=1", async () => {
+    expect(await count(1000, 'cols="1"')).toBe(1);
+  });
+});

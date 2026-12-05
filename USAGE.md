@@ -401,7 +401,7 @@ A React 19 app uses the elements directly. The package has their JSX types in `j
 | `bk-lines` | lines that belong together (a caption over its content), spaced by `--bk-space-lines` |
 | `bk-cluster` | wrapping row from the start, spaced by `--bk-space-cluster`: button groups, chip lists |
 | `bk-bar` | row with a start and an `end` slot: section headers, toolbars, split action rows; `data-bar-priority` items give way before it wraps |
-| `bk-grid` | responsive grid (`min="240px"` auto-fit or `cols="3"`); `variant="masonry"` packs items of different heights (`grid-lanes`, else CSS columns) |
+| `bk-grid` | responsive grid (`min="240px"` auto-fit; `cols="3"` is the maximum number of columns, fewer when a column would be narrower than `min`); `variant="masonry"` packs items of different heights (`grid-lanes`, else CSS columns) |
 | `bk-scroll` | a box that scrolls and shows more content with edge shadows (CSS scroll-driven, no listeners); `axis` block/inline/both; a named, focusable region while it overflows |
 | `bk-page-header` | page title with `eyebrow`, `description`, slots `breadcrumbs`/`badges`/`meta`/`actions`; `snap` sets `collapsed` and fires `toggle` when it scrolls out of view (a shell shows the heading in its header) |
 | `bk-breadcrumbs` | `<a>` children → breadcrumb nav, last item is the current page; `<button>` children for a trail inside the page (a folder browser) |

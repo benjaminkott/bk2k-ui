@@ -46,7 +46,7 @@ export const Playground: Story = {};
 export const Viewports: Story = {
   parameters: { width: "2xl" },
   argTypes: { viewport: { control: false }, interactive: { control: false }, label: { control: false } },
-  render: () => html`<bk-grid cols="3">${[1280, 820, 390].map((width) => html`<bk-lines>
+  render: () => html`<bk-grid cols="3" min="10rem">${[1280, 820, 390].map((width) => html`<bk-lines>
     <bk-preview .srcdoc=${page} viewport=${width} label="The demo page at ${width} pixels"></bk-preview>
     <bk-text variant="caption">${width}px</bk-text>
   </bk-lines>`)}</bk-grid>`,
@@ -77,7 +77,7 @@ export const Facade: Story = {
 export const States: Story = {
   parameters: { width: "lg" },
   argTypes: { viewport: { control: false }, interactive: { control: false }, label: { control: false } },
-  render: () => html`<bk-grid cols="3">
+  render: () => html`<bk-grid cols="3" min="10rem">
     <bk-preview facade poster=${shot} viewport="640" label="Rest"></bk-preview>
     <bk-preview data-state="hover" data-state-part="button.facade" facade poster=${shot} viewport="640" label="Hover"></bk-preview>
     <bk-preview data-state="focus" data-state-part="button.facade" facade poster=${shot} viewport="640" label="Focus"></bk-preview>

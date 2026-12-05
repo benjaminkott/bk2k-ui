@@ -5,7 +5,8 @@ import { resizeObserver } from "../internal/server.js";
 
 /**
  * Responsive grid. By default it fits as many columns as there is room for, each at least `min`
- * wide (no media queries needed). Set `cols` for a fixed column count instead.
+ * wide (no media queries needed). Set `cols` for a maximum number of columns: the grid shows at most `cols` columns, and
+ * fewer (down to one) when a column would be narrower than `min`. `cols="1"` is always one column.
  *
  * `ratio` gives the items of one row unequal shares: `ratio="3:2"` is a wide column beside a
  * narrower one (a chart beside its breakdown). The narrowest column is at least `min` wide; when the
@@ -54,7 +55,7 @@ export class BkGrid extends LitElement {
   declare min: string | undefined;
   /** The items fill the row: with few items, each item is wider. Without it, empty columns stay. */
   declare fit: boolean;
-  /** Fixed number of equal columns; overrides `min`. */
+  /** Maximum number of equal columns. Columns drop when each would be narrower than `min`. */
   declare cols: number | undefined;
   /** Shares of the items of a row, for example `3:2` (up to four items). The items stack when the narrowest would get less than `min`. */
   declare ratio: string | undefined;
@@ -81,7 +82,9 @@ export class BkGrid extends LitElement {
     :host([align="start"]) { align-items: start; }
     :host([align="center"]) { align-items: center; }
     :host([align="end"]) { align-items: end; }
-    :host([cols]) { grid-template-columns: repeat(var(--_bk-grid-cols), minmax(0, 1fr)); }
+    /* cols is the maximum: a column is at least min wide and at least its share of the row for cols columns. */
+    :host([cols]) { grid-template-columns: repeat(auto-fill, minmax(max(min(var(--_bk-grid-min), 100%), calc((100% - (var(--_bk-grid-cols) - 1) * var(--bk-grid-gap, var(--bk-space-components))) / var(--_bk-grid-cols))), 1fr)); }
+    :host([cols][fit]) { grid-template-columns: repeat(auto-fit, minmax(max(min(var(--_bk-grid-min), 100%), calc((100% - (var(--_bk-grid-cols) - 1) * var(--bk-grid-gap, var(--bk-space-components))) / var(--_bk-grid-cols))), 1fr)); }
     /* Spans: as many columns or rows as the item asks for, never more columns than the grid has. */
     ::slotted([data-span="2"]) { grid-column: span 2; }
     ::slotted([data-span="3"]) { grid-column: span 3; }
@@ -95,11 +98,11 @@ export class BkGrid extends LitElement {
        so the widths keep the ratio; without room for the row the items wrap and fill the width. */
     /* Masonry: grid-lanes where it exists, CSS columns elsewhere. */
     :host([variant="masonry"]) { display: block; columns: auto var(--_bk-grid-min); column-gap: var(--bk-grid-gap, var(--bk-space-components)); }
-    :host([variant="masonry"][cols]) { columns: var(--_bk-grid-cols); }
+    :host([variant="masonry"][cols]) { columns: var(--_bk-grid-cols) var(--_bk-grid-min); }
     :host([variant="masonry"]) ::slotted(*) { break-inside: avoid; margin-block-end: var(--bk-grid-gap, var(--bk-space-components)); }
     @supports (display: grid-lanes) {
       :host([variant="masonry"]) { display: grid-lanes; columns: auto; gap: var(--bk-grid-gap, var(--bk-space-components)); grid-template-columns: repeat(auto-fill, minmax(min(var(--_bk-grid-min), 100%), 1fr)); }
-      :host([variant="masonry"][cols]) { grid-template-columns: repeat(var(--_bk-grid-cols), minmax(0, 1fr)); }
+      :host([variant="masonry"][cols]) { columns: auto; grid-template-columns: repeat(auto-fill, minmax(max(min(var(--_bk-grid-min), 100%), calc((100% - (var(--_bk-grid-cols) - 1) * var(--bk-grid-gap, var(--bk-space-components))) / var(--_bk-grid-cols))), 1fr)); }
       :host([variant="masonry"]) ::slotted(*) { margin-block-end: 0; }
     }
     :host([ratio]) { display: flex; flex-wrap: wrap; }
@@ -146,7 +149,8 @@ export class BkGrid extends LitElement {
     if (!this.ratio && !this.variant && probe) {
       const gap = parseFloat(getComputedStyle(this).columnGap) || 0;
       const min = probe.getBoundingClientRect().width;
-      n = this.cols || Math.max(1, Math.floor((this.clientWidth + gap) / (Math.min(min, this.clientWidth) + gap)));
+      n = Math.max(1, Math.floor((this.clientWidth + gap) / (Math.min(min, this.clientWidth) + gap)));
+      if (this.cols) n = Math.min(n, this.cols);
     }
     for (const k of [1, 2, 3]) {
       if (n === k) this.internals.states.add(`cols-${k}`);
