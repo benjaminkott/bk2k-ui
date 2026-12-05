@@ -356,28 +356,28 @@ const tableStyles = css`
     bk-table[virtual] > table > tbody > tr:not([data-bk-spacer]) > :is(th, td) { white-space: nowrap; padding-block: 0; }
     bk-table > table > tbody > tr[data-bk-spacer] > td { padding: 0; border: 0; }
     /* Cards on a narrow screen: every row is a card of label and value pairs; the header row keeps its controls. */
-    bk-table[data-bk-cards] > table,
-    bk-table[data-bk-cards] > table > :is(thead, tbody, tfoot),
-    bk-table[data-bk-cards] > table > * > tr { display: block; }
-    bk-table[data-bk-cards] > table > caption { display: block; }
-    bk-table[data-bk-cards] > table > thead > tr {
+    bk-table:state(cards) > table,
+    bk-table:state(cards) > table > :is(thead, tbody, tfoot),
+    bk-table:state(cards) > table > * > tr { display: block; }
+    bk-table:state(cards) > table > caption { display: block; }
+    bk-table:state(cards) > table > thead > tr {
       display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-table-card-gap, var(--bk-space-2));
       padding-block-end: var(--bk-table-card-gap, var(--bk-space-2));
     }
-    bk-table[data-bk-cards] > table > thead > tr > th { display: block; position: static; padding: 0; border: 0; background: none; inline-size: auto; }
-    bk-table[data-bk-cards] > table > thead > tr > th:not(:has(> button, > bk-checkbox)) { ${srOnlyRules} }
-    bk-table[data-bk-cards] > table > thead > tr > th > .bk-table-resize { display: none; }
-    bk-table[data-bk-cards] > table > :is(tbody, tfoot) > tr {
+    bk-table:state(cards) > table > thead > tr > th { display: block; position: static; padding: 0; border: 0; background: none; inline-size: auto; }
+    bk-table:state(cards) > table > thead > tr > th:not(:has(> button, > bk-checkbox)) { ${srOnlyRules} }
+    bk-table:state(cards) > table > thead > tr > th > .bk-table-resize { display: none; }
+    bk-table:state(cards) > table > :is(tbody, tfoot) > tr {
       margin-block-end: var(--bk-table-card-gap, var(--bk-space-2)); padding: var(--bk-table-card-padding, var(--bk-space-3));
       border: var(--bk-border-width) solid var(--bk-table-card-border, var(--bk-layer-raised-border));
       border-radius: var(--bk-table-card-radius, var(--bk-radius-container, var(--bk-radius-md)));
       background: var(--bk-table-card-bg, var(--bk-layer-raised-bg));
     }
-    bk-table[data-bk-cards] > table > :is(tbody, tfoot) > tr > :is(th, td) {
+    bk-table:state(cards) > table > :is(tbody, tfoot) > tr > :is(th, td) {
       display: flex; justify-content: space-between; align-items: baseline; gap: var(--bk-table-card-label-gap, var(--bk-space-3));
       position: static; padding: var(--bk-table-card-row-pad, var(--bk-space-1)) 0; border: 0; text-align: end; inline-size: auto;
     }
-    bk-table[data-bk-cards] > table > :is(tbody, tfoot) > tr > [data-bk-label]::before {
+    bk-table:state(cards) > table > :is(tbody, tfoot) > tr > [data-bk-label]::before {
       content: attr(data-bk-label) / ""; text-align: start; color: var(--bk-table-head-fg, var(--bk-text-muted));
       font-weight: var(--bk-table-head-weight, var(--bk-weight-medium));
     }
@@ -385,20 +385,22 @@ const tableStyles = css`
      * A text value stands at the end beside its label while it fits on the line. A longer value wraps as a whole under
      * the label: it starts at the start edge and takes the full width. A number stays at the end beside its label.
      */
-    bk-table[data-bk-cards] > table > :is(tbody, tfoot) > tr > [data-bk-label]:not([data-bk-number], [data-bk-check]) {
+    bk-table:state(cards) > table > :is(tbody, tfoot) > tr > [data-bk-label]:not([data-bk-number], [data-type="number"], [data-bk-check]) {
       flex-wrap: wrap; row-gap: var(--bk-table-card-block-gap, var(--bk-space-1)); text-align: start;
     }
     /* th[data-card="block"]: the value always stands under its label. */
-    bk-table[data-bk-cards] > table > :is(tbody, tfoot) > tr > [data-bk-card="block"] { display: block; text-align: start; }
-    bk-table[data-bk-cards] > table > :is(tbody, tfoot) > tr > [data-bk-card="block"][data-bk-label]::before {
+    bk-table:state(cards) > table > :is(tbody, tfoot) > tr > [data-bk-card="block"] { display: block; text-align: start; }
+    bk-table:state(cards) > table > :is(tbody, tfoot) > tr > [data-bk-card="block"][data-bk-label]::before {
       display: block; margin-block-end: var(--bk-table-card-block-gap, var(--bk-space-1));
     }
-    bk-table[data-bk-cards] > table > :is(tbody, tfoot) > tr > [data-bk-card="title"] {
+    /* A row header in the body is the title of the card, unless its column gives it another place (data-card). */
+    bk-table:state(cards) > table > :is(tbody, tfoot) > tr > [data-bk-card="title"],
+    bk-table:state(cards) > table > tbody > tr > th:not([data-bk-card], ${unsafeCSS(GENERATED)}) {
       justify-content: start; text-align: start; font-size: var(--bk-table-card-title-size, var(--bk-type-body, 1em));
       font-weight: var(--bk-table-card-title-weight, var(--bk-weight-semibold, var(--bk-weight-medium)));
     }
-    bk-table[data-bk-cards] > table > :is(tbody, tfoot) > tr > :is([data-bk-card="hidden"], [data-bk-handle]) { display: none; }
-    bk-table[data-bk-cards] > table > :is(tbody, tfoot) > tr > [data-bk-select] { justify-content: start; }
+    bk-table:state(cards) > table > :is(tbody, tfoot) > tr > :is([data-bk-card="hidden"], [data-bk-handle]) { display: none; }
+    bk-table:state(cards) > table > :is(tbody, tfoot) > tr > [data-bk-select] { justify-content: start; }
     @media (forced-colors: active) {
       bk-table > table > * > tr > [data-bk-highlight] { --_bk-table-hl-c: Highlight; forced-color-adjust: none; background-color: Canvas; color: CanvasText; }
       bk-table > table > * > tr > [data-bk-check] > .bk-table-check { color: CanvasText; }
@@ -471,7 +473,9 @@ const tableStyles = css`
  * **Sorting.** With `sortable`, every header cell with `data-sort="<key>"` becomes a sort button
  * (the WAI-ARIA APG sortable table): the element puts the cell content into a native `<button>`
  * (or uses a `<button>` the cell already has) and adds an arrow icon. `sort-key` and `sort-dir`
- * (`asc`, `desc`) hold the state; the sorted column gets `aria-sort`. A click (or Enter, Space)
+ * (`asc`, `desc`) hold the state; only the sorted column gets `aria-sort`. An app with its own server rendering
+ * renders the button, the icon and `aria-sort` in its markup: then the element changes nothing when it connects
+ * (see USAGE.md, "Frameworks with their own server rendering"). A click (or Enter, Space)
  * fires a cancelable `sort` event with `detail` `{ key, dir }`: the same key flips the direction,
  * a new key starts with `data-sort-dir` of the cell (default `asc`). Unless cancelled, `sort-key`
  * and `sort-dir` take the new values.
@@ -582,6 +586,8 @@ const tableStyles = css`
  * number (`data-type="number"` on the header cell or the cell) and a yes/no mark always stay at the end beside their label.
  * `th[data-card="block"]` puts the value of a column under its label in every card. The header row stays as a row of its
  * controls (sort buttons, select-all, filters). The table keeps its roles (set explicitly while it shows cards).
+ * The element has the custom state `cards` while it shows cards (`bk-table:state(cards)`). It writes the labels, the
+ * marks and the roles into the cells only in that time, so a wide table keeps the markup of the server.
  *
  * **Virtual rows.** For long lists, `virtual` with the properties `rows` (the data) and `renderRow` (a function
  * that returns the `<tr>` template of one item) renders only the rows in view into the first `<tbody>` (leave it
@@ -725,23 +731,23 @@ const tableStyles = css`
 export class BkTable extends LitElement {
   static properties = {
     variant: { reflect: true, useDefault: true },
-    stickyHeader: { type: Boolean, reflect: true, attribute: "sticky-header" },
-    stickyFooter: { type: Boolean, reflect: true, attribute: "sticky-footer" },
-    hoverRows: { type: Boolean, reflect: true, attribute: "hover-rows" },
-    surface: { type: Boolean, reflect: true },
-    flush: { type: Boolean, reflect: true },
-    sortable: { type: Boolean, reflect: true },
+    stickyHeader: { type: Boolean, reflect: true, useDefault: true, attribute: "sticky-header" },
+    stickyFooter: { type: Boolean, reflect: true, useDefault: true, attribute: "sticky-footer" },
+    hoverRows: { type: Boolean, reflect: true, useDefault: true, attribute: "hover-rows" },
+    surface: { type: Boolean, reflect: true, useDefault: true },
+    flush: { type: Boolean, reflect: true, useDefault: true },
+    sortable: { type: Boolean, reflect: true, useDefault: true },
     sortKey: { reflect: true, attribute: "sort-key" },
     sortDir: { reflect: true, useDefault: true, attribute: "sort-dir" },
     selection: { reflect: true },
     navigation: { reflect: true },
-    columnMenu: { type: Boolean, reflect: true, attribute: "column-menu" },
-    reorderable: { type: Boolean, reflect: true },
+    columnMenu: { type: Boolean, reflect: true, useDefault: true, attribute: "column-menu" },
+    reorderable: { type: Boolean, reflect: true, useDefault: true },
     responsive: { reflect: true },
-    busy: { type: Boolean, reflect: true },
+    busy: { type: Boolean, reflect: true, useDefault: true },
     busyLabel: { attribute: "busy-label" },
     skeletonRows: { type: Number, attribute: "skeleton-rows" },
-    virtual: { type: Boolean, reflect: true },
+    virtual: { type: Boolean, reflect: true, useDefault: true },
     rows: { attribute: false },
     renderRow: { attribute: false },
     rowKey: { attribute: false },
@@ -817,6 +823,8 @@ export class BkTable extends LitElement {
   private menuKind: "resize" | "column" = "resize";
 
   private i18n = new LocalizeController(this);
+  /** Custom states (cards). */
+  private internals = this.attachInternals();
   private slots = new SlotController(this);
   private busyState = new BusyController(this, this.i18n);
   private keys = new Set<string>();
@@ -918,7 +926,7 @@ export class BkTable extends LitElement {
       --_bk-table-pad: var(--bk-table-cell-pad-block, var(--bk-row-pad));
     }
     .frame { position: relative; max-block-size: inherit; block-size: inherit; display: flex; flex-direction: column; }
-    :host([surface]:not([data-bk-cards])) .frame {
+    :host([surface]:not(:state(cards))) .frame {
       background: var(--bk-table-surface-bg, var(--bk-layer-raised-bg));
       border: var(--bk-border-width) solid var(--bk-table-surface-border, var(--bk-layer-raised-border));
       border-radius: var(--bk-table-surface-radius, var(--bk-radius-container, var(--bk-radius-md)));
@@ -1178,8 +1186,10 @@ export class BkTable extends LitElement {
       const sorted = th.dataset.sort === this.sortKey;
       const name = sorted ? (this.sortDir === "desc" ? "arrow-down" : "arrow-up") : "unfold-more";
       if (icon.getAttribute("name") !== name) icon.setAttribute("name", name);
-      if (sorted) th.setAttribute("aria-sort", this.sortDir === "desc" ? "descending" : "ascending");
-      else th.removeAttribute("aria-sort");
+      // Only the sorted column has aria-sort (APG). The element writes it only when the markup has another value.
+      const sort = sorted ? (this.sortDir === "desc" ? "descending" : "ascending") : null;
+      if (sort === null) th.removeAttribute("aria-sort");
+      else if (th.getAttribute("aria-sort") !== sort) th.setAttribute("aria-sort", sort);
     }
   }
 
@@ -2257,8 +2267,9 @@ export class BkTable extends LitElement {
 
   /* ---- Roles, cell navigation and the treegrid --------------------------------------------- */
 
+  /** The rows lay out as cards: the custom state `cards`, not an attribute, so the host keeps the attributes of the app. */
   private get cards() {
-    return this.hasAttribute("data-bk-cards");
+    return this.internals.states.has("cards");
   }
 
   /** Sets a role the element owns (and takes it away again); app roles stay. */
@@ -2614,22 +2625,27 @@ export class BkTable extends LitElement {
 
   /* ---- Cards ---------------------------------------------------------------------------------- */
 
-  /** With `responsive="cards"`: the labels of the values and the title and hidden marks. */
+  /**
+   * While the rows lay out as cards: the labels of the values and the marks of the columns with `data-card`. The
+   * element writes them only in card mode, so a table keeps the markup of the server. CSS selects a row header (the
+   * title of a card) and a cell with its own `data-type="number"` without a mark.
+   */
   private syncCards() {
     const head = this.headRow;
-    const on = this.responsive === "cards";
+    const on = this.cards;
     for (const row of this.querySelectorAll<HTMLTableRowElement>(":scope > table > :is(tbody, tfoot) > tr")) {
       if (row.hasAttribute("data-bk-spacer") || row.hasAttribute("data-detail")) continue;
       for (const c of this.appCells(row)) {
         const th = on && head ? head.cells[c.cellIndex] : null;
-        const card = th?.dataset.card ?? (on && c.localName === "th" && row.parentElement?.localName === "tbody" ? "title" : undefined);
-        const label = th && card !== "title" ? this.text(th) : null;
+        const card = th?.dataset.card;
+        const title = card === "title" || (!card && c.localName === "th" && row.parentElement?.localName === "tbody");
+        const label = th && !title ? this.text(th) : null;
         if (label) { if (c.getAttribute("data-bk-label") !== label) c.setAttribute("data-bk-label", label); }
         else c.removeAttribute("data-bk-label");
         if (card) { if (c.getAttribute("data-bk-card") !== card) c.setAttribute("data-bk-card", card); }
         else c.removeAttribute("data-bk-card");
-        // A number stays beside its label: the column or the cell has data-type="number".
-        const number = on && (c.dataset.type === "number" || th?.dataset.type === "number");
+        // A number stays beside its label: the column has data-type="number" (CSS reads the data-type of a cell).
+        const number = on && c.dataset.type !== "number" && th?.dataset.type === "number";
         if (c.hasAttribute("data-bk-number") !== number) c.toggleAttribute("data-bk-number", number);
       }
     }
@@ -2799,7 +2815,8 @@ export class BkTable extends LitElement {
     const probe = this.renderRoot.querySelector<HTMLElement>(".probe");
     const cards = this.responsive === "cards" && !!probe && this.clientWidth > 0 && this.clientWidth < parseFloat(getComputedStyle(probe).marginInlineStart);
     if (cards !== this.cards) {
-      this.toggleAttribute("data-bk-cards", cards);
+      if (cards) this.internals.states.add("cards");
+      else this.internals.states.delete("cards");
       this.syncAll();
     }
     const head = this.headRow;

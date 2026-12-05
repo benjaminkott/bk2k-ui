@@ -694,6 +694,9 @@ describe("bk-shell-app modes", () => {
       <style>p { margin: 0 }</style><bk-page-section id="a">A</bk-page-section><bk-page-section id="b" width="full">B</bk-page-section></bk-shell-app>`);
     await settled();
     expect(s.sections).toBe(true);
+    // a custom state, not an attribute: the host keeps the attributes of the server HTML
+    expect(s.matches(":state(sections)")).toBe(true);
+    expect(s.hasAttribute("sections")).toBe(false);
     const main = getComputedStyle($(s, "main"));
     expect([main.paddingTop, main.paddingLeft, main.paddingBottom]).toEqual(["0px", "0px", "0px"]);
     const b = s.querySelector<HTMLElement>("#b")!;
@@ -703,6 +706,7 @@ describe("bk-shell-app modes", () => {
     await vi.waitFor(() => expect(getComputedStyle(b.shadowRoot!.querySelector(".inner")!).paddingLeft).toBe("7px"));
     s.append(Object.assign(document.createElement("p"), { textContent: "loose" }));
     await vi.waitFor(() => expect(s.sections).toBe(false));
+    expect(s.matches(":state(sections)")).toBe(false);
     expect(getComputedStyle($(s, "main")).paddingLeft).toBe("7px");
   });
 

@@ -880,11 +880,16 @@ describe("bk-table cards", () => {
       <tbody><tr><th scope="row">Backoffice</th><td>Alex Rivera</td><td>7</td></tr></tbody></table></bk-table></div>`);
     await frame();
     await t.updateComplete;
-    expect(t.hasAttribute("data-bk-cards")).toBe(true);
+    expect(t.matches(":state(cards)")).toBe(true);
+    expect(t.hasAttribute("data-bk-cards")).toBe(false);
     const row = t.querySelector<HTMLTableRowElement>("tbody tr")!;
     expect(getComputedStyle(row).display).toBe("block");
     expect(row.cells[1].getAttribute("data-bk-label")).toBe("Owner");
-    expect(row.cells[0].getAttribute("data-bk-card")).toBe("title");
+    // the row header is the title of the card: CSS selects it, the element writes no mark
+    expect(row.cells[0].hasAttribute("data-bk-card")).toBe(false);
+    expect(row.cells[0].hasAttribute("data-bk-label")).toBe(false);
+    expect(getComputedStyle(row.cells[0]).justifyContent).toBe("start");
+    expect(getComputedStyle(row.cells[1]).justifyContent).toBe("space-between");
     expect(getComputedStyle(row.cells[2]).display).toBe("none");
     expect(t.querySelector("table")!.getAttribute("role")).toBe("table");
     expect(row.getAttribute("role")).toBe("row");
@@ -894,8 +899,10 @@ describe("bk-table cards", () => {
     t.parentElement!.style.width = "1200px";
     await frame();
     await t.updateComplete;
-    expect(t.hasAttribute("data-bk-cards")).toBe(false);
+    expect(t.matches(":state(cards)")).toBe(false);
     expect(t.querySelector("table")!.hasAttribute("role")).toBe(false);
+    expect(row.hasAttribute("role")).toBe(false);
+    expect(row.cells[1].hasAttribute("data-bk-label")).toBe(false);
   });
 });
 
@@ -1160,7 +1167,7 @@ describe("bk-table surface", () => {
   });
   it("has no surface in card mode", async () => {
     const t = await mount(sticky("300px"));
-    expect(t.hasAttribute("data-bk-cards")).toBe(true);
+    expect(t.matches(":state(cards)")).toBe(true);
     const cs = getComputedStyle(t.shadowRoot!.querySelector(".frame")!);
     expect(cs.borderTopStyle).toBe("none");
     expect(cs.borderTopLeftRadius).toBe("0px");
@@ -1269,5 +1276,61 @@ describe("bk-table comparison", () => {
     await frame();
     expect(s.scrollLeft).toBeGreaterThan(0);
     expect(first.getBoundingClientRect().left).toBe(x);
+  });
+});
+
+describe("bk-table server markup", () => {
+  /** Connects the markup and returns the mutations of the light DOM until the element settles. */
+  async function connect(markup: string) {
+    const host = document.createElement("div");
+    host.innerHTML = markup;
+    const before = host.innerHTML;
+    const records: MutationRecord[] = [];
+    const observer = new MutationObserver((list) => records.push(...list));
+    observer.observe(host, { attributes: true, attributeOldValue: true, childList: true, subtree: true, characterData: true });
+    document.body.append(host);
+    const t = host.querySelector("bk-table")!;
+    await settle();
+    await t.updateComplete;
+    await frame();
+    await t.updateComplete;
+    records.push(...observer.takeRecords());
+    observer.disconnect();
+    const changes = records.map((r) => `${r.type} ${(r.target as Element).localName ?? "#text"} ${r.attributeName ?? ""}`);
+    return { t, before, after: host.innerHTML, changes };
+  }
+
+  it("a plain table keeps the markup of the server: no attribute on the host, th, td or tr", async () => {
+    const { before, after, changes } = await connect(`<div style="width: 1200px">${table()}</div>`);
+    expect(changes).toEqual([]);
+    expect(after).toBe(before);
+  });
+
+  it("a wide table with responsive=\"cards\" writes no labels, marks or roles", async () => {
+    const { t, before, after, changes } = await connect(`<div style="width: 1200px">${table(`responsive="cards"`)}</div>`);
+    expect(t.matches(":state(cards)")).toBe(false);
+    expect(changes).toEqual([]);
+    expect(after).toBe(before);
+  });
+
+  it("a sorted table writes aria-sort only on the sorted th", async () => {
+    const { t, changes } = await connect(`<div style="width: 1200px"><bk-table sortable sort-key="name"><table><thead><tr>
+      <th scope="col" data-sort="name">Name</th><th scope="col" data-sort="size">Size</th></tr></thead>
+      <tbody><tr><th scope="row">A</th><td>1</td></tr></tbody></table></bk-table></div>`);
+    const [name, size] = t.querySelectorAll("thead th");
+    expect(name.getAttribute("aria-sort")).toBe("ascending");
+    expect(size.hasAttribute("aria-sort")).toBe(false);
+    expect(changes.filter((c) => c.endsWith("aria-sort"))).toEqual(["attributes th aria-sort"]);
+  });
+
+  it("a sorted table with the sort markup of the server changes nothing", async () => {
+    const head = (key: string, label: string, sort: string, icon: string) => `<th scope="col" data-sort="${key}"${sort}><button type="button" class="bk-table-sort">${label}<bk-icon class="bk-table-sort-icon" name="${icon}"></bk-icon></button></th>`;
+    const { t, before, after, changes } = await connect(`<div style="width: 1200px"><bk-table sortable sort-key="name" sort-dir="desc"><table><thead><tr>${head("name", "Name", ` aria-sort="descending"`, "arrow-down")}${head("size", "Size", "", "unfold-more")}</tr></thead>
+      <tbody><tr><th scope="row">A</th><td>1</td></tr></tbody></table></bk-table></div>`);
+    expect(changes.filter((c) => !c.startsWith("attributes button class"))).toEqual([]);
+    expect(after).toBe(before);
+    t.sortDir = "asc";
+    await t.updateComplete;
+    expect(t.querySelector("thead th")!.getAttribute("aria-sort")).toBe("ascending");
   });
 });

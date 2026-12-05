@@ -95,7 +95,7 @@ const SEARCH = `bk-input-search, bk-input-text[type="search"], [data-header-sear
  * whole (browser find, scroll restoration and anchor links keep working); header, sub-header and
  * sidebar stay in place with `position: sticky`. A `<bk-stack>` directly in the main content is the
  * page: the shell spaces its parts by `--bk-space-components`, not per page.
- * **A page of sections.** When the main content is only `<bk-page-section>`s and `<bk-page-hero>`s (`sections` is reflected),
+ * **A page of sections.** When the main content is only `<bk-page-section>`s and `<bk-page-hero>`s (the custom state `:state(sections)`),
  * the sections are the page. Each runs edge to edge and holds its content in its width, with the
  * page padding beside it (`--bk-app-page-padding-inline`, below the breakpoint
  * `--bk-app-page-padding-narrow`), like the footer. `<main>` adds no padding, no page width and no gap.
@@ -307,7 +307,6 @@ export class BkShellApp extends LitElement {
     navigationOpen: { type: Boolean, reflect: true, attribute: "navigation-open" },
     narrow: { type: Boolean, reflect: true },
     workspace: { type: Boolean, reflect: true },
-    sections: { type: Boolean, reflect: true },
     asideOverlay: { type: Boolean, reflect: true, attribute: "aside-overlay" },
     skipLabel: { attribute: "skip-label" },
     asideLabel: { attribute: "aside-label" },
@@ -345,8 +344,10 @@ export class BkShellApp extends LitElement {
   declare asideOverlay: boolean;
   /** Reflected while the main content fills the shell (a `<bk-pane>`, `<bk-split>` or `<bk-columns>` directly in it): the shell fills the viewport. Read-only. */
   declare workspace: boolean;
-  /** Reflected while the main content is only `<bk-page-section>`s and `<bk-page-hero>`s: the sections hold the page, `<main>` adds no padding. Read-only. */
-  declare sections: boolean;
+  /** True while the main content is only `<bk-page-section>`s and `<bk-page-hero>`s: the sections hold the page, `<main>` adds no padding. CSS selects it with `:state(sections)`. Read-only. */
+  get sections(): boolean {
+    return this.internals.states.has("sections");
+  }
   /** Where the `nav` goes: `top` (default: in the header, on a phone into the navigation drawer), `bottom` (on a phone a bar at the bottom of the screen, see "Bottom navigation") or `below` (a second row of the header, see "Nav below the header"). */
   declare navPlacement: "top" | "bottom" | "below";
   /** Text of the skip link (default: i18n `skipToContent`). */
@@ -368,7 +369,7 @@ export class BkShellApp extends LitElement {
   private declare statusbarHeight: number;
   /** Measured: the bottom navigation bar, which the sticky status bar and the sticky regions stand above. */
   private declare bottomNavHeight: number;
-  /** Custom states (flat-sidebar). */
+  /** Custom states (flat-sidebar, sections). */
   private internals = this.attachInternals();
   /** The entries of the aside edge menu, set when it opens. */
   private declare asideMoves: HandleAction[];
@@ -426,7 +427,6 @@ export class BkShellApp extends LitElement {
     this.narrow = false;
     this.asideOverlay = false;
     this.workspace = false;
-    this.sections = false;
     this.asideDrawerOpen = false;
     this.transitions = false;
     this.searchOpen = false;
@@ -704,10 +704,10 @@ export class BkShellApp extends LitElement {
     :host(:not([workspace])) .main-inner ::slotted(bk-stack) { gap: var(--bk-app-page-gap); }
     /* A page of sections: each section runs edge to edge and holds its content in its width, with the
        page padding beside it (like the footer). <main> adds no padding and no page width. */
-    :host([sections]) main { padding: 0; }
-    :host([sections]) .main-inner { max-width: none; }
-    :host([sections]) .main-inner ::slotted(bk-page-section) { --bk-page-section-padding-inline: max(var(--_bk-shell-app-main-inline), var(--bk-safe-start), var(--bk-safe-end)); }
-    :host([sections]) .main-inner ::slotted(bk-page-hero) { --bk-page-hero-padding-inline: max(var(--_bk-shell-app-main-inline), var(--bk-safe-start), var(--bk-safe-end)); }
+    :host(:state(sections)) main { padding: 0; }
+    :host(:state(sections)) .main-inner { max-width: none; }
+    :host(:state(sections)) .main-inner ::slotted(bk-page-section) { --bk-page-section-padding-inline: max(var(--_bk-shell-app-main-inline), var(--bk-safe-start), var(--bk-safe-end)); }
+    :host(:state(sections)) .main-inner ::slotted(bk-page-hero) { --bk-page-hero-padding-inline: max(var(--_bk-shell-app-main-inline), var(--bk-safe-start), var(--bk-safe-end)); }
     /* The footer is a bk-page-footer or sections (bk-page-section), each a band of its own with the footer's line and spacing.
        Other content gets the same as one band in the page padding. */
     .footer-inner {
@@ -1183,7 +1183,8 @@ export class BkShellApp extends LitElement {
     this.used = used;
     if (workspace !== this.workspace) this.workspace = workspace;
     const sections = !workspace && !other && sectionCount > 0;
-    if (sections !== this.sections) this.sections = sections;
+    if (sections) this.internals.states.add("sections");
+    else this.internals.states.delete("sections");
     // New breakpoints apply right away, not only on the next resize.
     if (changed.has("breakpoint") || changed.has("asideBreakpoint")) this.applyWidth();
     if (!this.narrow && this.navigationOpen) this.navigationOpen = false;
