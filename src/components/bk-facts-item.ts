@@ -44,18 +44,20 @@ export class BkFactsItem extends LitElement {
 
   static styles = [base, css`
     :host {
-      display: var(--_bk-facts-display, grid); flex-wrap: wrap; align-content: start; min-width: 0;
-      gap: var(--bk-facts-item-gap, var(--bk-space-1)) var(--_bk-facts-col-gap, 0px);
+      display: grid; align-content: start; min-width: 0;
+      row-gap: var(--bk-facts-item-gap, var(--bk-space-1)); grid-column: var(--_bk-facts-span, auto);
+      grid-template-columns: var(--_bk-facts-subgrid, none);
       padding-block: var(--_bk-facts-pad, 0px); align-items: baseline;
     }
     /* A long word (a German compound) breaks inside the label column: hyphens in the language of the page, else anywhere. */
-    .label { flex: var(--_bk-facts-label-flex, none); min-inline-size: 0; hyphens: auto; overflow-wrap: anywhere; }
-    .value { flex: var(--_bk-facts-value-flex, none); }
-    .actions { flex: none; display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-cluster); justify-self: start; }
+    .label { grid-area: var(--_bk-facts-label-area, auto); min-inline-size: 0; padding-inline-end: var(--_bk-facts-col-gap, 0px); hyphens: auto; overflow-wrap: anywhere; }
+    .actions { grid-area: var(--_bk-facts-actions-area, auto); display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-cluster); justify-self: start; }
+    .actions:not([hidden]) { margin-inline-start: var(--_bk-facts-col-gap, 0px); }
     .actions[hidden] { display: none; }
+    :host([data-type="number"]) .value { text-align: end; font-variant-numeric: tabular-nums; }
     :host([wide]) { grid-column: 1 / -1; }
     .label { font-size: var(--bk-facts-item-label-size, var(--bk-label-size, var(--bk-text-xs))); font-weight: var(--bk-label-weight, inherit); text-transform: var(--bk-label-transform, none); letter-spacing: var(--bk-label-tracking, normal); line-height: var(--bk-line-height-heading); font-family: var(--bk-font-label, inherit); color: var(--bk-facts-item-label-fg, var(--bk-label-color, var(--bk-text-muted))); }
-    .value { min-width: 0; font-size: var(--bk-facts-item-value-size, var(--bk-type-body)); line-height: var(--bk-line-height-body); color: var(--bk-facts-item-value-fg, var(--bk-text)); overflow-wrap: anywhere; }
+    .value { grid-area: var(--_bk-facts-value-area, auto); min-width: 0; font-size: var(--bk-facts-item-value-size, var(--bk-type-body)); line-height: var(--bk-line-height-body); color: var(--bk-facts-item-value-fg, var(--bk-text)); overflow-wrap: break-word; }
   `];
 
   private slots = new SlotController(this);

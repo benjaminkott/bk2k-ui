@@ -42,3 +42,13 @@ export const Rows: Story = {
     <bk-facts-item label="Plan">Team, billed yearly<bk-button slot="actions" variant="link" size="sm" label="Change plan">Change</bk-button></bk-facts-item>
   </bk-facts>`,
 };
+
+/** In `layout="rows"` all labels share one column, as wide as the widest label up to `--bk-facts-label-width`. `data-type="number"` aligns the values at the end with tabular figures. */
+export const RowsWithNumbers: Story = {
+  argTypes: { min: { control: false }, layout: { control: false } },
+  render: () => html`<bk-facts layout="rows">
+    <bk-facts-item data-type="number" label="Orders until the next tier">+2,319</bk-facts-item>
+    <bk-facts-item data-type="number" label="Returns">48</bk-facts-item>
+    <bk-facts-item data-type="number" label="Average rating over the last twelve months">4.8</bk-facts-item>
+  </bk-facts>`,
+};
