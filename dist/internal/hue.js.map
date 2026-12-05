@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../src/internal/hue.ts"],
+  "sourcesContent": ["import { css } from \"lit\";\n\n/** Stable hue 0\u2013359 from a string, so the same name always gets the same colour. */\nexport function hue(text: string) {\n  let h = 0;\n  for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) >>> 0;\n  return h % 360;\n}\n\n/**\n * The tile colours of a name: `--_bk-hue-bg` and `--_bk-hue-fg` from the hue in `--_bk-hue-h`. Set the hue with\n * `setHostVars(this, { \"--_bk-hue-h\": String(hue(name)) })` in `willUpdate`. Shared by `bk-avatar` and `bk-logo`.\n */\nexport const hueColors = css`\n  :host {\n    --_bk-hue-bg: light-dark(oklch(0.9 0.05 var(--_bk-hue-h)), oklch(0.36 0.06 var(--_bk-hue-h)));\n    --_bk-hue-fg: light-dark(oklch(0.38 0.09 var(--_bk-hue-h)), oklch(0.9 0.06 var(--_bk-hue-h)));\n  }\n`;\n"],
+  "mappings": "AAAA,SAAS,WAAW;AAGd,SAAU,IAAI,MAAY;AAC9B,MAAI,IAAI;AACR,WAAS,IAAI,GAAG,IAAI,KAAK,QAAQ;AAAK,QAAK,IAAI,KAAK,KAAK,WAAW,CAAC,MAAO;AAC5E,SAAO,IAAI;AACb;AAMO,MAAM,YAAY;;;;;;",
+  "names": []
+}

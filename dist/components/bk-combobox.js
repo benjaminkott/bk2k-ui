@@ -1,0 +1,558 @@
+import { css, html, nothing } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
+import { live } from "lit/directives/live.js";
+import { ChoiceField, choiceFieldStyles } from "../internal/choice-field.js";
+import { define } from "../internal/define.js";
+import { emitToggle } from "../internal/events.js";
+import { edgeOption, matchRanges, sameText } from "../internal/options.js";
+import "./bk-chip.js";
+import "./bk-icon.js";
+import "./bk-spinner.js";
+import "../icons/set/add.js";
+import "../icons/set/chevron-down.js";
+import "../icons/set/search.js";
+import { matchRanges as matchRanges2 } from "../internal/options.js";
+class BkCombobox extends ChoiceField {
+  static properties = {
+    ...ChoiceField.properties,
+    readonly: { type: Boolean, reflect: true },
+    type: { reflect: true, useDefault: true },
+    allowCustom: { type: Boolean, reflect: true, attribute: "allow-custom" },
+    max: { type: Number },
+    enterKeyHint: { attribute: "enterkeyhint" },
+    loading: { type: Boolean, reflect: true },
+    search: { attribute: false },
+    filter: { attribute: false },
+    debounce: { type: Number },
+    emptyText: { attribute: "empty-text" },
+    addLabel: { attribute: "add-label" },
+    open: { type: Boolean, reflect: true },
+    query: { state: true },
+    results: { state: true },
+    text: { state: true }
+  };
+  /** Options that pass the filter, in list order (indexes of `activeIndex`). */
+  visible = [];
+  /** Labels of values that the user chose earlier, also when the option list has changed since then (async results). */
+  labelCache = /* @__PURE__ */ new Map();
+  /** The options that match the query, kept while query and options stay the same. */
+  matched;
+  timer;
+  controller;
+  constructor() {
+    super();
+    this.readonly = false;
+    this.type = "text";
+    this.open = false;
+    this.allowCustom = false;
+    this.enterKeyHint = "";
+    this.loading = false;
+    this.debounce = 150;
+    this.emptyText = "";
+    this.addLabel = "";
+    this.query = "";
+    this.results = [];
+    this.text = "";
+  }
+  /** A search combobox shows a magnifier unless it has its own `icon`; `icon=""` shows none. */
+  get leadIcon() {
+    return this.icon ?? (this.type === "search" ? "search" : void 0);
+  }
+  /** A search combobox always has the clear button. */
+  get hasClear() {
+    return this.clearable || this.type === "search";
+  }
+  /** All options: the `search` results if a provider is set, else the children, else `options`. */
+  get allOptions() {
+    return this.search ? this.results : super.allOptions;
+  }
+  get rows() {
+    return this.visible;
+  }
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    clearTimeout(this.timer);
+    this.controller?.abort();
+  }
+  static styles = [...choiceFieldStyles("combobox"), css`
+    :host { --_bk-text-field-font-size: var(--bk-combobox-font-size); }
+    .box { cursor: text; }
+    .values { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-combobox-tag-gap, var(--bk-space-1)); }
+    .box.has-tags { padding-block: var(--bk-combobox-tags-padding, var(--bk-space-1)); }
+    :host([size="sm"]) .box.has-tags { padding-block: var(--bk-combobox-tags-padding, var(--bk-space-0)); }
+    .tags { display: contents; }
+    bk-chip { max-width: 100%; }
+    input { text-overflow: ellipsis; }
+    .has-tags input { min-width: var(--bk-combobox-input-min-width, 6ch); width: auto; }
+    input:disabled { cursor: not-allowed; }
+    /* Disabled with chips: the chips keep their text contrast (a dimmed box fails 4.5:1); the sunken fill and the cursor show the state. */
+    :host([disabled]) .box.has-tags { opacity: 1; }
+    :host([disabled]) .box.has-tags input { opacity: var(--bk-disabled-opacity); }
+    mark {
+      background: none; color: var(--bk-combobox-match-color, var(--bk-accent-text));
+      font-weight: var(--bk-combobox-match-weight, var(--bk-weight-semibold));
+    }
+    .status {
+      display: flex; align-items: center; gap: var(--bk-listbox-option-gap, var(--bk-row-gap));
+      min-height: var(--_bk-opt-height);
+      padding: var(--_bk-opt-pad-block) var(--bk-listbox-option-padding-inline, var(--bk-row-pad-inline));
+      font-size: var(--bk-listbox-option-font-size, var(--bk-type-body)); line-height: var(--bk-line-height-tight);
+      color: var(--bk-combobox-status-color, var(--bk-text-muted));
+    }
+    .status bk-spinner { --bk-spinner-size: var(--bk-icon-sm); }
+    @media (forced-colors: active) { mark { color: Highlight; } }
+  `];
+  get control() {
+    return this.renderRoot?.querySelector("input") ?? null;
+  }
+  resetValue() {
+    super.resetValue();
+    this.query = "";
+    this.text = this.multiple ? "" : this.labelOf(this.value);
+  }
+  get changeable() {
+    return super.changeable && !this.readonly;
+  }
+  /** There is typed text or a chosen value: the clear button of `clearable` shows. */
+  get filled() {
+    return !!this.text || this.selection.length > 0;
+  }
+  /** Empties the value, the text and the tags. Returns false when no value was chosen (the combobox removed only text). */
+  emptyValue() {
+    const had = this.selection.length > 0;
+    this.query = "";
+    this.text = "";
+    if (had)
+      this.values = [];
+    return had ? void 0 : false;
+  }
+  get requiredMessage() {
+    return this.i18n.t(this.allowCustom ? "valueRequired" : "selectRequired");
+  }
+  /** Opens the list. */
+  showPicker() {
+    this.openList(0);
+  }
+  /** Opens the list; `move` 1 highlights the chosen or first option, -1 the last, 0 the chosen one only. */
+  openList(move) {
+    if (this.isDisabled || this.readonly)
+      return;
+    if (!this.expanded) {
+      this.expanded = true;
+      if (this.search)
+        this.scheduleSearch();
+    }
+    this.visible = this.computeVisible();
+    const chosen = this.multiple ? -1 : this.visible.findIndex((o) => o.value === this.value);
+    this.activeIndex = chosen >= 0 && move >= 0 ? chosen : move === 0 ? -1 : edgeOption(this.visible, move);
+  }
+  /* ---------- data ---------- */
+  labelOf(v) {
+    return this.allOptions.find((o) => o.value === v)?.label ?? this.labelCache.get(v) ?? v;
+  }
+  remember(o) {
+    this.labelCache.set(o.value, o.label);
+  }
+  get maxed() {
+    return this.multiple && this.max !== void 0 && this.max > 0 && this.selection.length >= this.max;
+  }
+  /**
+   * Options that match the query. When `max` is reached, the options that are not chosen are disabled. With
+   * `allow-custom`, when no option label equals the typed text, the combobox adds the "Add …" row at the end.
+   */
+  computeVisible() {
+    const q = this.query.trim();
+    let list = this.allOptions;
+    if (q && !this.search) {
+      const locale = this.i18n.locale;
+      const m = this.matched;
+      if (m && m.q === q && m.opts === list && m.filter === this.filter && m.locale === locale)
+        list = m.list;
+      else {
+        const opts = list;
+        list = opts.filter((o) => this.filter ? this.filter(o, q) : matchRanges(o.label, q, locale) !== null);
+        this.matched = { q, opts, filter: this.filter, locale, list };
+      }
+    }
+    if (this.maxed)
+      list = list.map((o) => this.selection.includes(o.value) || o.disabled ? o : { ...o, disabled: true });
+    if (this.allowCustom && q && !this.maxed && !this.loading && !this.resolve(q) && !this.selection.includes(q)) {
+      const label = this.addLabel ? this.addLabel.replaceAll("{query}", q) : this.i18n.t("comboboxAdd", { query: q });
+      list = [...list, { value: q, label, icon: "add", custom: true }];
+    }
+    return list;
+  }
+  /** The option whose label equals `text` (case and accents ignored, by the rules of the locale). */
+  resolve(text) {
+    const t = text.trim();
+    const locale = this.i18n.locale;
+    return t ? this.allOptions.find((o) => !o.disabled && sameText(o.label, t, locale)) : void 0;
+  }
+  willUpdate(changed) {
+    if (changed.has("open") && this.open !== this.popupShown) {
+      if (this.open)
+        this.showPicker();
+      else
+        this.close();
+    }
+    super.willUpdate(changed);
+    const optionsChanged = changed.has("options") || changed.has("childOptions") || changed.has("results");
+    if (optionsChanged) {
+      for (const o of this.allOptions)
+        if (this.selection.includes(o.value))
+          this.remember(o);
+    }
+    if (!this.multiple && (changed.has("value") || changed.has("values") || optionsChanged && !this.query))
+      this.text = this.labelOf(this.value);
+    this.visible = this.computeVisible();
+    if (this.activeIndex >= this.visible.length)
+      this.activeIndex = -1;
+    this.frameRows(changed.has("activeIndex") || changed.has("expanded") || changed.has("query"));
+    this.open = this.popupShown;
+  }
+  popupToggled(open) {
+    emitToggle(this, open);
+  }
+  scheduleSearch() {
+    clearTimeout(this.timer);
+    this.controller?.abort();
+    if (!this.search)
+      return;
+    this.loading = true;
+    const q = this.query.trim();
+    this.timer = setTimeout(() => this.runSearch(q), Math.max(0, this.debounce));
+  }
+  async runSearch(q) {
+    const controller = this.controller = new AbortController();
+    try {
+      const found = await this.search(q, controller.signal);
+      if (controller.signal.aborted)
+        return;
+      this.results = Array.isArray(found) ? found : [];
+    } catch {
+      if (controller.signal.aborted)
+        return;
+      this.results = [];
+    }
+    this.loading = false;
+    if (this.expanded && this.query.trim() && !this.allowCustom)
+      this.activeIndex = edgeOption(this.computeVisible(), 1);
+  }
+  /* ---------- value ---------- */
+  /** Picks the visible option `i`: single sets it and closes, multiple toggles it and stays open. */
+  pickRow(i) {
+    const o = this.visible[i];
+    if (!o || o.disabled)
+      return;
+    if (o.custom) {
+      this.text = o.value;
+      if (this.multiple) {
+        this.addTyped();
+        this.visible = this.computeVisible();
+        this.activeIndex = -1;
+      } else {
+        this.commitText();
+        this.close();
+      }
+      return;
+    }
+    this.remember(o);
+    if (!this.multiple) {
+      this.query = "";
+      this.commit([o.value]);
+      this.text = o.label;
+      this.close();
+      return;
+    }
+    this.toggleValue(o.value);
+    this.query = "";
+    this.text = "";
+    this.visible = this.computeVisible();
+    this.activeIndex = this.visible.findIndex((v) => v.value === o.value);
+  }
+  /** Adds the typed text as a tag (`multiple`): a matching option, or free text with `allow-custom`. */
+  addTyped() {
+    const t = this.text.trim();
+    if (!t || this.maxed)
+      return false;
+    const v = this.tagFor(t);
+    if (v === void 0)
+      return false;
+    if (!this.selection.includes(v))
+      this.commit([...this.selection, v]);
+    this.query = "";
+    this.text = "";
+    return true;
+  }
+  /** The value that a text gives as a tag: the option with that label, else the text with `allow-custom`. */
+  tagFor(text) {
+    const o = this.resolve(text);
+    if (o)
+      this.remember(o);
+    return o?.value ?? (this.allowCustom ? text : void 0);
+  }
+  /** A pasted list becomes one tag for each part. The combobox inserts a text without a separator unchanged. */
+  onPaste(e) {
+    if (!this.multiple || this.isDisabled || this.readonly)
+      return;
+    const pasted = e.clipboardData?.getData("text") ?? "";
+    if (!/[,;\n\t]/.test(pasted))
+      return;
+    e.preventDefault();
+    const next = [...this.selection];
+    for (const part of (this.text + pasted).split(/[,;\n\t]+/)) {
+      const t = part.trim();
+      if (!t || this.max !== void 0 && this.max > 0 && next.length >= this.max)
+        continue;
+      const v = this.tagFor(t);
+      if (v !== void 0 && !next.includes(v))
+        next.push(v);
+    }
+    if (next.length !== this.selection.length)
+      this.commit(next);
+    this.query = "";
+    this.text = "";
+    this.visible = this.computeVisible();
+  }
+  /** Single: the typed text becomes the value (an option with that label, free text, or nothing). */
+  commitText() {
+    const t = this.text.trim();
+    this.query = "";
+    if (!t) {
+      if (this.selection.length)
+        this.commit([]);
+      this.text = "";
+      return;
+    }
+    const o = this.resolve(t);
+    if (o) {
+      this.remember(o);
+      this.commit([o.value]);
+      this.text = o.label;
+    } else if (this.allowCustom) {
+      this.commit([t]);
+      this.text = t;
+    } else
+      this.text = this.labelOf(this.value);
+  }
+  removeValue(v) {
+    if (this.isDisabled || this.readonly)
+      return;
+    this.commit(this.selection.filter((x) => x !== v));
+  }
+  /* ---------- events ---------- */
+  onInput(e) {
+    e.stopPropagation();
+    this.text = e.target.value;
+    this.query = this.text;
+    if (!this.expanded)
+      this.openList(0);
+    this.visible = this.computeVisible();
+    this.activeIndex = this.query.trim() && !this.allowCustom ? edgeOption(this.visible, 1) : -1;
+    if (this.search)
+      this.scheduleSearch();
+  }
+  onKeydown(e) {
+    if (this.isDisabled || this.readonly || e.isComposing)
+      return;
+    const k = e.key;
+    switch (k) {
+      case "ArrowDown":
+      case "ArrowUp":
+        if (e.altKey || !this.expanded) {
+          e.preventDefault();
+          if (!e.altKey)
+            this.openList(k === "ArrowDown" ? 1 : -1);
+          else if (k === "ArrowDown")
+            this.openList(0);
+          else
+            this.close();
+          return;
+        }
+        this.listKey(e, false);
+        return;
+      case "PageDown":
+      case "PageUp":
+        this.listKey(e, false);
+        return;
+      case "Enter": {
+        if (this.expanded && this.activeIndex >= 0) {
+          e.preventDefault();
+          this.pickRow(this.activeIndex);
+          return;
+        }
+        if (this.multiple) {
+          if (this.text.trim()) {
+            e.preventDefault();
+            this.addTyped();
+            return;
+          }
+        } else if (this.text !== this.labelOf(this.value)) {
+          e.preventDefault();
+          this.commitText();
+          this.close();
+          return;
+        }
+        if (this.expanded) {
+          e.preventDefault();
+          this.close();
+          return;
+        }
+        const form = this.internals.form;
+        if (form)
+          setTimeout(() => form.requestSubmit());
+        return;
+      }
+      case ",":
+        if (this.multiple && this.allowCustom) {
+          e.preventDefault();
+          this.addTyped();
+        }
+        return;
+      case "Backspace":
+        if (this.multiple && !this.text && this.selection.length) {
+          e.preventDefault();
+          this.removeValue(this.selection[this.selection.length - 1]);
+        }
+        return;
+      case "Escape":
+        if (this.escape(e))
+          return;
+        if ((this.text || !this.multiple && this.selection.length) && !e.defaultPrevented) {
+          e.preventDefault();
+          this.query = "";
+          this.text = "";
+          if (!this.multiple)
+            this.commit([]);
+        }
+        return;
+    }
+  }
+  onFocusOut(e) {
+    if (!this.focusLeft(e))
+      return;
+    this.close();
+    if (this.multiple) {
+      if (!this.addTyped()) {
+        this.query = "";
+        this.text = "";
+      }
+    } else if (this.text !== this.labelOf(this.value) || this.query)
+      this.commitText();
+  }
+  onBoxClick(e) {
+    if (this.isDisabled || this.readonly)
+      return;
+    const path = e.composedPath();
+    if (path.some((n) => n instanceof Element && (n.localName === "bk-chip" || n.classList.contains("clear") || n.parentElement === this && n.slot === "end")))
+      return;
+    const onChevron = path.some((n) => n instanceof Element && n.classList.contains("chevron"));
+    this.control?.focus();
+    if (onChevron && this.expanded)
+      this.close();
+    else if (!this.expanded)
+      this.openList(0);
+  }
+  onTagRemove(e, v) {
+    e.stopPropagation();
+    this.removeValue(v);
+    this.control?.focus();
+  }
+  /* ---------- popup ---------- */
+  /** Something to show: options, the loading row, or the empty row. */
+  get hasContent() {
+    return this.loading || this.visible.length > 0 || !!this.query.trim() && !this.allowCustom;
+  }
+  get popupShown() {
+    return this.expanded && this.hasContent;
+  }
+  /* ---------- render ---------- */
+  /** The label with the matched text marked, in the app's `renderOption` when it has one. The "Add" row keeps its text. */
+  rowLabel = (o) => {
+    if (o.custom)
+      return o.label;
+    return this.renderOption ? this.renderOption(o, this.markLabel(o)) : this.markLabel(o);
+  };
+  markLabel = (o) => {
+    const ranges = matchRanges(o.label, this.query, this.i18n.locale);
+    if (!ranges?.length)
+      return o.label;
+    const out = [];
+    let pos = 0;
+    for (const [a, b] of ranges) {
+      out.push(o.label.slice(pos, a), html`<mark>${o.label.slice(a, b)}</mark>`);
+      pos = b;
+    }
+    out.push(o.label.slice(pos));
+    return out;
+  };
+  renderTags() {
+    if (!this.multiple || !this.selection.length)
+      return nothing;
+    const removable = !this.isDisabled && !this.readonly;
+    return html`<span class="tags">${this.selection.map((v) => html`<bk-chip part="tag" size=${this.size} ?removable=${removable}
+        @remove=${(e) => this.onTagRemove(e, v)}>${this.labelOf(v)}</bk-chip>`)}</span>
+      <span class="sr-only" id="tags-text">${this.i18n.t("comboboxSelected", { items: this.selection.map((v) => this.labelOf(v)).join(", ") })}</span>`;
+  }
+  get announcement() {
+    if (!this.expanded)
+      return "";
+    if (this.loading)
+      return this.i18n.t("comboboxLoading");
+    if (!this.query.trim())
+      return "";
+    const count = this.visible.filter((o) => !o.custom).length;
+    const add = this.visible.find((o) => o.custom);
+    if (!count && add)
+      return add.label;
+    return count ? this.i18n.t("comboboxResults", { count }) : this.allowCustom ? "" : this.emptyText || this.i18n.t("comboboxNoResults");
+  }
+  render() {
+    const invalid = this.showInvalid;
+    const tags = this.multiple && this.selection.length > 0;
+    const desc = this.descriptionIds(tags ? "tags-text" : void 0);
+    const listId = `${this.key}-list`;
+    const name = this.label ? void 0 : this.forwardedName;
+    const expanded = this.popupShown;
+    const opts = this.visible;
+    const empty = !this.loading && !opts.length && !!this.query.trim() && !this.allowCustom;
+    const more = this.loading && opts.length > 0;
+    return html`<div @focusout=${this.onFocusOut}>
+      ${this.renderField(html`<div class="${this.boxClass}${tags ? " has-tags" : ""}${expanded ? " open" : ""}" part="box" @click=${this.onBoxClick}>
+          ${this.renderStart()}
+          ${this.renderPrefix()}
+          <div class="values">
+            ${this.renderTags()}
+            <input part="input" id="control" type="text" role="combobox" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint=${ifDefined(this.enterKeyHint || (this.type === "search" ? "search" : void 0))}
+              .value=${live(this.text)} placeholder=${ifDefined(tags ? void 0 : this.placeholder)}
+              ?disabled=${this.isDisabled} ?readonly=${this.readonly}
+              aria-autocomplete="list" aria-expanded=${expanded ? "true" : "false"} aria-controls=${listId}
+              aria-activedescendant=${ifDefined(this.activeId)} aria-label=${ifDefined(name)}
+              aria-describedby=${ifDefined(desc)} aria-required=${this.required ? "true" : "false"}
+              aria-invalid=${invalid ? "true" : "false"}
+              @input=${this.onInput} @paste=${this.onPaste} @change=${(e) => e.stopPropagation()} @keydown=${this.onKeydown} />
+          </div>
+          ${this.renderSuffix()}
+          ${this.renderClear()}
+          ${this.renderEnd()}
+          ${this.type === "search" ? nothing : html`<bk-icon class="chevron" part="chevron" name="chevron-down"></bk-icon>`}
+        </div>`)}
+      <div popover="manual" part="popup" @toggle=${this.onPopupToggle} @mousedown=${(e) => e.preventDefault()}>
+        ${this.loading && !more ? html`<div class="status" part="status"><bk-spinner></bk-spinner>${this.i18n.t("comboboxLoading")}</div>` : nothing}
+        <div role="listbox" part="listbox" id=${listId} aria-label=${this.label || name || this.i18n.t("options")}
+            aria-multiselectable=${this.multiple ? "true" : nothing} aria-busy=${this.loading ? "true" : nothing}>
+          ${this.renderRows(this.rowLabel, more)}
+        </div>
+        ${empty ? html`<div class="status" part="status">${this.emptyText || this.i18n.t("comboboxNoResults")}</div>` : nothing}
+      </div>
+      <div class="sr-only" role="status">${this.announcement}</div>
+      <slot></slot>
+    </div>`;
+  }
+}
+define("bk-combobox", BkCombobox);
+export {
+  BkCombobox,
+  matchRanges2 as matchRanges
+};
+//# sourceMappingURL=bk-combobox.js.map

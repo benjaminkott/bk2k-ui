@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../src/internal/scroll-lock.ts"],
+  "sourcesContent": ["/**\n * Locks the scroll of the page while a modal is open. Sets `data-bk-scroll-locked` on `<html>`;\n * tokens.ts turns it into `overflow: hidden` with `scrollbar-gutter: stable`, so the page does not\n * jump. Several modals share one lock: it ends with the last unlock.\n */\nconst ATTRIBUTE = \"data-bk-scroll-locked\";\nconst holders = new Set<object>();\n\n/** `holder` asks for the lock. Asking again does nothing. */\nexport function lockScroll(holder: object) {\n  holders.add(holder);\n  document.documentElement.setAttribute(ATTRIBUTE, \"\");\n}\n\n/** `holder` gives the lock back. The page scrolls again when no holder is left. */\nexport function unlockScroll(holder: object) {\n  holders.delete(holder);\n  if (!holders.size) document.documentElement.removeAttribute(ATTRIBUTE);\n}\n"],
+  "mappings": "AAKA,MAAM,YAAY;AAClB,MAAM,UAAU,oBAAI,IAAG;AAGjB,SAAU,WAAW,QAAc;AACvC,UAAQ,IAAI,MAAM;AAClB,WAAS,gBAAgB,aAAa,WAAW,EAAE;AACrD;AAGM,SAAU,aAAa,QAAc;AACzC,UAAQ,OAAO,MAAM;AACrB,MAAI,CAAC,QAAQ;AAAM,aAAS,gBAAgB,gBAAgB,SAAS;AACvE;",
+  "names": []
+}
