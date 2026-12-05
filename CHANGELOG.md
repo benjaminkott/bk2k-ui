@@ -10,6 +10,12 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   `"@bk2k/ui": "^0.6.7"`. Then remove `allow-git=root` from the `.npmrc` of the app, unless another git package needs
   it. The tags stay installable from git.
 
+### New
+
+- **`@bk2k/ui/kit.js`:** the building blocks of the library for an app's own controls: `FormControl`, `fieldTemplate`,
+  `SlotController`, `LocalizeController`, `Typeahead`, the event helpers, `anchorPopover`, `setTriggerAria` and the shared
+  styles. BUILDING.md, "Own controls", shows a form field of an app.
+
 ### Smaller
 
 - **A smaller package:** 3.1 MB instead of 4.0 MB to download, 11.4 MB instead of 17.2 MB installed. The JS modules in

@@ -163,6 +163,8 @@ a role or a rule changes. Library-only rules:
   `controlBox` (styles.ts; a button inside a field takes `--_bk-control-box-button-size` and
   `--_bk-control-box-button-radius`, so its gap is the same on every side and its corner is concentric), `SlotController` (slots.ts), `Typeahead` (typeahead.ts),
   `anchorPopover`/`setTriggerAria` (anchor.ts), `FormControl`, `LocalizeController`.
+  `src/kit.ts` (`@bk2k/ui/kit.js`) makes some of them public for the own controls of an app. A change of a kit export
+  is a change of the API: write it in CHANGELOG.md under "Changes that need a line in the app".
 
 ## Conventions
 

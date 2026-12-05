@@ -78,6 +78,10 @@
       "types": "./dist/i18n/*.d.ts",
       "default": "./dist/i18n/*.js"
     },
+    "./kit.js": {
+      "types": "./dist/kit.d.ts",
+      "default": "./dist/kit.js"
+    },
     "./clipboard.js": {
       "types": "./dist/clipboard.d.ts",
       "default": "./dist/clipboard.js"

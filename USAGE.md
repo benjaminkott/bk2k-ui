@@ -179,6 +179,21 @@ runs. Add `cloak` from `@bk2k/ui/base.js` to the styles of each component that r
 library: `static styles = [base, cloak, css\`…\`]`. It has the same timeout. `--bk-cloak-timeout: 0s`
 switches it off; `data-bk-cloak="off"` works only inside the same shadow root.
 
+An app's own control that no composition gives (a field for a special value, a picker of the domain) takes its
+building blocks from `@bk2k/ui/kit.js`. It then behaves and looks like the controls of the library. BUILDING.md,
+"Own controls", shows how.
+
+| Export | Use |
+|---|---|
+| `FormControl` | base class of a form field: value, validity, reset, a disabled `<fieldset>`, state restore, `<label for>` |
+| `fieldTemplate`, `describedBy`, `requiredMarker`, `optionalMarker` | the label, hint, error and required marker of a field |
+| `SlotController`, `slotHasContent` | a slot without content takes no space |
+| `LocalizeController` | the locale of the element and the texts of the library |
+| `Typeahead` | type the first letters to move to an item |
+| `emit`, `emitDetail`, `emitLifecycle`, `emitToggle` | fire events with the flags of the conventions |
+| `anchorPopover`, `setTriggerAria` | place a `[popover]` at its trigger; the ARIA of the trigger |
+| `base`, `cloak`, `interactive`, `focusRing`, `fieldStyles`, `controlBox`, `controlIcon`, `countBadge`, `srOnly`, `grip`, `popupSurface`, `popupMotion` | the shared styles |
+
 **Vite.** Vite puts a `<link>` to `node_modules/@bk2k/ui/dist/tokens.css` in `index.html` into its own CSS
 bundle, and the bundle has no `data-bk-tokens`. The elements then find the tokens by the marker
 `--bk-tokens-loaded` on the root and do not add a second copy. A strict Content Security Policy

@@ -107,6 +107,48 @@ role:
 - **There is one density.** No component has a `density` attribute. Rows take their padding from
   `--bk-row-pad`.
 
+## Own controls
+
+Compose first. A screen needs its own control only when no composition of elements gives it. Build that control from
+the kit of the library (`@bk2k/ui/kit.js`, list in USAGE.md). It then behaves and looks like the controls of the
+library.
+
+- A form field extends `FormControl` and implements `control`, `formValue()`, `resetValue()` and `restoreValue()`.
+  It renders its control in `fieldTemplate`, so the label, hint, error and required marker are the same as in
+  `bk-input-text`.
+- Styles start with `base` and `fieldStyles`. A clickable part has `class="interactive"` (styles `interactive`). Do
+  not write your own hover, focus or disabled rules.
+- Every visual value reads a token (`--bk-*`). Do not hard-code a colour, a radius, a space or a font size.
+- Fire events with `emit()`: `input` and `change` bubble and are composed, as on a native control.
+
+```ts
+import { css, html } from "lit";
+import { FormControl, fieldTemplate, describedBy, fieldStyles, base, emit } from "@bk2k/ui/kit.js";
+
+class AppCodeField extends FormControl {
+  static properties = { ...FormControl.properties, value: {}, label: {}, hint: {} };
+  declare value: string; declare label: string; declare hint: string;
+  static styles = [base, fieldStyles, css`:host { display: block; }`];
+
+  protected get control() { return this.renderRoot?.querySelector("input") ?? null; }
+  protected formValue() { return this.value || null; }
+  protected resetValue() { this.value = this.getAttribute("value") ?? ""; }
+  protected restoreValue(state: string) { this.value = state; }
+
+  render() {
+    const error = this.validationText;
+    return fieldTemplate({
+      label: this.label, hint: this.fieldHint(this.hint), error, required: this.required,
+      requiredText: this.requiredText, labelFor: "control",
+      control: html`<input id="control" .value=${this.value} ?required=${this.required} ?disabled=${this.isDisabled}
+        aria-describedby=${describedBy(this.fieldHint(this.hint), error) ?? ""}
+        @input=${(e: Event) => { this.value = (e.target as HTMLInputElement).value; emit(this, "input"); }}>`,
+    });
+  }
+}
+customElements.define("app-code-field", AppCodeField);
+```
+
 ## Recipes
 
 Each recipe gives the job, a skeleton, the rules and the mistakes that agents made with it.
