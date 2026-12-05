@@ -14,6 +14,9 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### New
 
+- `@bk2k/ui/reset.css`: an app with a global CSS reset (for example the preflight of Tailwind) imports it after the
+  reset. The reset removes the margin, padding and border that elements set on their host, and this file gives them back.
+
 - `bk-tabs overflow="scroll"`: the row of tabs scrolls sideways instead of moving tabs into the "More" menu. The
   selected tab scrolls into view.
 - `bk-chip variant="text"`: a status label with only the colour of its tone (no fill, no border, no padding).
