@@ -2,9 +2,15 @@ import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { toast } from "./bk-toast-group.js";
 import "./bk-image-viewer.js";
-import type { ImageViewerItem } from "./bk-image-viewer.js";
+import "./bk-button.js";
+import "./bk-chip.js";
+import "./bk-dialog.js";
+import "./bk-grid.js";
+import "./bk-stack.js";
+import type { BkImageViewer, ImageViewerItem } from "./bk-image-viewer.js";
+import type { BkDialog } from "./bk-dialog.js";
 
-type Args = { filmstrip: boolean; index: number; height: number };
+type Args = { filmstrip: boolean; loop: boolean; immersive: boolean; index: number; height: number };
 
 /** A generated landscape "photo" as an SVG data URI: no network, any size. */
 function photo(hue: number, w: number, h: number, seed: number) {
@@ -40,10 +46,10 @@ const items: ImageViewerItem[] = places.map((alt, i) => {
 const meta = {
   title: "Display/Image Viewer",
   component: "bk-image-viewer",
-  args: { filmstrip: true, index: 0, height: 480 },
+  args: { filmstrip: true, loop: false, immersive: false, index: 0, height: 480 },
   argTypes: { index: { control: { type: "number", min: 0, max: 9 } }, height: { control: { type: "range", min: 240, max: 720, step: 20 } } },
   render: (a) => html`<div class="demo-frame demo-rounded" style="--demo-frame-height: ${a.height}px">
-    <bk-image-viewer .items=${items} index=${a.index} ?filmstrip=${a.filmstrip}
+    <bk-image-viewer .items=${items} index=${a.index} ?filmstrip=${a.filmstrip} ?loop=${a.loop} ?immersive=${a.immersive}
       @change=${(e: CustomEvent) => toast(`Image ${e.detail.index + 1}`)}></bk-image-viewer>
   </div>`,
 } satisfies Meta<Args>;
@@ -100,7 +106,93 @@ export const BrokenImage: Story = {
   render: () => html`<div class="demo-frame demo-rounded" style="--demo-frame-height: 20rem"><bk-image-viewer .items=${[{ src: "data:image/png;base64,broken", alt: "Missing photo", caption: "Harbour at dusk, photographed on day 3 of the trip." }]}></bk-image-viewer></div>`,
 };
 
+/**
+ * Without a height the viewer is as high as the image at its width. The shape comes from `width` and `height` of
+ * the item, else from the full image, else from the thumbnail. `--bk-image-viewer-max-height` (or `max-height`)
+ * caps the height: the portrait image then has space on both sides.
+ */
+export const ImageHeight: Story = {
+  parameters: { width: "lg" },
+  render: () => html`<bk-stack>
+    <bk-image-viewer .items=${items.slice(0, 1)}></bk-image-viewer>
+    <bk-image-viewer style="--bk-image-viewer-max-height: 22.5rem" .items=${items.slice(3, 4)}></bk-image-viewer>
+  </bk-stack>`,
+};
+
+/**
+ * `immersive`: the viewer is the main content of the screen or of a dialog. The plain wheel zooms, and a click
+ * steps the zoom: 2×, 4×, then back to the fitted size. The lightbox sets it.
+ */
+export const Immersive: Story = {
+  render: () => html`<div class="demo-frame demo-rounded" style="--demo-frame-height: 26.25rem">
+    <bk-image-viewer immersive .items=${items.slice(0, 5)}></bk-image-viewer>
+  </div>`,
+};
+
+/** Previous and next stop at the first and the last image: the button at the end is off. `loop` lets them wrap around. */
+export const Loop: Story = {
+  parameters: { width: "lg" },
+  render: () => html`<bk-stack>
+    <bk-image-viewer .items=${items.slice(0, 3)}></bk-image-viewer>
+    <bk-image-viewer loop .items=${items.slice(0, 3)}></bk-image-viewer>
+  </bk-stack>`,
+};
+
+/** The size of the image in a chip of the toolbar: the app reads `naturalWidth` and `naturalHeight` on `load`. */
+function showSize(e: Event) {
+  const viewer = e.currentTarget as BkImageViewer;
+  const chip = viewer.querySelector("bk-chip");
+  const n = new Intl.NumberFormat(document.documentElement.lang || "en");
+  if (chip) chip.textContent = `${n.format(viewer.naturalWidth)} × ${n.format(viewer.naturalHeight)}`;
+}
+
+/** The app composes a chip with the size of the shown image into the `actions` slot. */
+export const NaturalSize: Story = {
+  render: () => html`<div class="demo-frame demo-rounded" style="--demo-frame-height: 26.25rem">
+    <bk-image-viewer .items=${items.slice(0, 5)} @load=${showSize}><bk-chip slot="actions" size="sm"></bk-chip></bk-image-viewer>
+  </div>`,
+};
+
+const low = items.slice(0, 4).map((it, i) => ({ ...it, src: photo((i * 37 + 190) % 360, 400, 300, i), full: undefined, caption: undefined }));
+const high = items.slice(0, 4).map((it) => ({ ...it, src: it.full!, full: undefined, caption: undefined }));
+
+/** Shows the view of one viewer in the other viewer. */
+function mirror(e: Event) {
+  const source = e.currentTarget as BkImageViewer;
+  for (const other of source.parentElement!.querySelectorAll("bk-image-viewer")) if (other !== source) other.view = source.view;
+}
+
+/**
+ * Two viewers mirror each other: the same picture at 400 × 300 and at 1600 × 1200. `view` is in fractions of the
+ * image, so a zoom or a pan in one viewer shows the same part in the other. `viewchange` fires only for the user.
+ */
+export const Mirrored: Story = {
+  parameters: { width: "2xl" },
+  render: () => html`<bk-grid cols="2" min="16rem">
+    <bk-image-viewer .items=${low} @viewchange=${mirror} @load=${showSize} @change=${(e: CustomEvent) => (((e.currentTarget as HTMLElement).nextElementSibling as BkImageViewer).index = e.detail.index)}>
+      <bk-chip slot="actions" size="sm"></bk-chip>
+    </bk-image-viewer>
+    <bk-image-viewer .items=${high} @viewchange=${mirror} @load=${showSize} @change=${(e: CustomEvent) => (((e.currentTarget as HTMLElement).previousElementSibling as BkImageViewer).index = e.detail.index)}>
+      <bk-chip slot="actions" size="sm"></bk-chip>
+    </bk-image-viewer>
+  </bk-grid>`,
+};
+
 /** Control and filmstrip states: hover, keyboard focus, pressed. */
 export const States: Story = {
   render: () => html`<div class="demo-frame demo-rounded" style="--demo-frame-height: 26.25rem"><bk-image-viewer data-state="focus" .items=${items.slice(0, 5)} filmstrip index="1"></bk-image-viewer></div>`,
+};
+
+/**
+ * An `immersive` viewer in a dialog with other controls. The keys of the viewer (← → + − 0) also work while a
+ * button of the dialog has the focus.
+ */
+export const InADialog: Story = {
+  name: "In a dialog",
+  render: () => html`<bk-button @click=${(e: Event) => ((e.target as HTMLElement).nextElementSibling as BkDialog).show()}>Open dialog</bk-button>
+    <bk-dialog heading="Trip photos" size="lg">
+      <bk-image-viewer immersive style="--bk-image-viewer-max-height: 26.25rem" .items=${items.slice(0, 5)}></bk-image-viewer>
+      <bk-button slot="footer" data-close>Close</bk-button>
+      <bk-button slot="footer" variant="solid" tone="accent" data-close>Use photo</bk-button>
+    </bk-dialog>`,
 };

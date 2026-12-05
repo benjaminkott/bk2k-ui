@@ -313,4 +313,36 @@ describe("bk-image-compare with content", () => {
     expect(root.querySelector(".layer.before")!.getAttribute("role")).toBe("group");
     expect(root.querySelector(".layer.after")!.getAttribute("role")).toBeNull();
   });
+
+  it("each side is a part with the corners of the pictures, for a ring", async () => {
+    const el = await mount(`variant="side"`);
+    const root = el.shadowRoot!;
+    const before = root.querySelector<HTMLElement>("[part~=before]")!;
+    const after = root.querySelector<HTMLElement>("[part~=after]")!;
+    expect(before.classList.contains("before")).toBe(true);
+    expect(after.classList.contains("after")).toBe(true);
+    const stage = root.querySelector(".stage.after")!;
+    expect(getComputedStyle(after).borderTopLeftRadius).toBe(getComputedStyle(stage).borderTopLeftRadius);
+    expect(after.getBoundingClientRect().width).toBe(stage.getBoundingClientRect().width);
+  });
+
+  it("zoomable: viewchange fires for a gesture of the user, not for view or resetZoom(); side by side both pictures show the same part", async () => {
+    const el = await mount(`zoomable variant="side"`);
+    await imagesLoaded(el);
+    const views: { zoom: number; x: number }[] = [];
+    el.addEventListener("viewchange", (e) => views.push((e as CustomEvent).detail));
+    const view = el.shadowRoot!.querySelector<HTMLElement>(".view")!;
+    key(view, "+");
+    await el.updateComplete;
+    expect(views).toEqual([{ zoom: 1.5, x: 0.5, y: 0.5 }]);
+    el.view = { zoom: 3, x: 0.4 };
+    el.resetZoom();
+    await el.updateComplete;
+    expect(views).toHaveLength(1);
+    el.view = { zoom: 2, x: 0.3, y: 0.5 };
+    await el.updateComplete;
+    const [a, b] = [...el.shadowRoot!.querySelectorAll<HTMLElement>(".frame")];
+    expect(a.style.transform).toBe(b.style.transform);
+    expect(a.style.transform).toContain("scale(2)");
+  });
 });

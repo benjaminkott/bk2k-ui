@@ -48,6 +48,17 @@ export interface ImageViewerChangeDetail {
   index: number;
 }
 
+/**
+ * The zoom and the visible part of the image: `zoom` is a factor of the fitted size (1 shows the whole image).
+ * `x` and `y` are the point in the centre of the view, as fractions of the width and the height of the image.
+ * The values do not depend on the resolution: two viewers with the same picture at different sizes show the same part.
+ */
+export interface ImageViewerView {
+  zoom: number;
+  x: number;
+  y: number;
+}
+
 const MAX_SCALE = 8;
 /** The maximum number of screen pixels per image pixel (a small screenshot zooms further than 8×). */
 const MAX_PIXEL_ZOOM = 16;
@@ -58,15 +69,21 @@ const DOUBLE_TAP_ZOOM = 2.5;
 const SWIPE_DISTANCE = 48;
 const TAP_SLOP = 8;
 const DOUBLE_TAP_MS = 300;
+/** The zoom levels of a click in an `immersive` viewer (factors of the fitted size). After the last one, a click fits the image. */
+const CLICK_STEPS = [2, 4];
+/** The roles and elements that use the keys of the viewer themselves: the keys of a surrounding dialog skip them. */
+const OWN_KEYS = "input, textarea, select, [contenteditable]:not([contenteditable=false]), [role~=textbox], [role~=searchbox], [role~=combobox], [role~=spinbutton], [role~=slider], [role~=listbox], [role~=menu], [role~=menubar], [role~=radiogroup], [role~=tablist], [role~=tree], [role~=grid], [role~=treegrid]";
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
 /**
  * An image viewer with zoom, pan, swipe, a counter, captions and an optional filmstrip.
  *
- * It renders inline and fills its container (set a height). `<bk-lightbox>` shows it full-screen
- * in a modal `<bk-dialog>`. The viewer is dark in both themes (`--bk-media-backdrop`), so photos
- * look the same in light and dark.
+ * It renders inline. With a height (on the viewer or its container) it fills that height. Without a height, the
+ * viewer is as high as the image at its width: the shape comes from `width` and `height` of the item, else from the
+ * full image as soon as the browser knows its size, else from the thumbnail. Cap the height with `max-height`
+ * (or `--bk-image-viewer-max-height`). `<bk-lightbox>` shows the viewer full-screen in a modal `<bk-dialog>`. The
+ * viewer is dark in both themes (`--bk-media-backdrop`), so photos look the same in light and dark.
  *
  * ```html
  * <bk-image-viewer style="height: 480px" filmstrip></bk-image-viewer>
@@ -81,8 +98,30 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  *
  * Keys (while the viewer has focus; it is a focusable region): ← → go to the previous or next image (they pan when
  * zoomed, and ↑ ↓ pan too). Home/End go to the first or last image. + and − zoom, 0 fits the image, and 1 shows the actual size. Pointer: double-click or
- * double-tap toggles the zoom. Wheel or pinch zooms around the pointer. Drag pans when zoomed. Swipe
+ * double-tap toggles the zoom. Ctrl + wheel or a pinch zooms around the pointer. The plain wheel scrolls the page
+ * while the image is fitted, and zooms while it is zoomed. Drag pans when zoomed. Swipe
  * left or right switches images. The full image loads only when it is shown. The viewer preloads the neighbouring images.
+ * Previous and next stop at the first and the last image. With `loop` they wrap around.
+ *
+ * **Immersive.** Set `immersive` when the viewer is the main content of the screen or of a dialog
+ * (`<bk-lightbox>` sets it). Then the plain wheel always zooms, because there is no page to scroll. A click
+ * (mouse or pen) steps the zoom at the pointer: 2×, 4×, then back to the fitted size. A double tap stays the zoom
+ * gesture of touch. The keys of the viewer also work while the focus is anywhere in the surrounding dialog (`<dialog>`,
+ * `<bk-dialog>` or `role="dialog"`). A field or a widget that uses the key itself (a text field, a slider, a listbox,
+ * tabs) keeps it, and so does a key that a handler already used (`preventDefault()`).
+ *
+ * **Mirror two viewers.** `view` is the zoom and the visible part in fractions of the image, so it does not depend on
+ * the resolution. The viewer fires `viewchange` when the user changes the view. Set `view` of the other viewer in
+ * the handler. Setting `view` fires no event, so two viewers can mirror each other:
+ *
+ * ```js
+ * a.addEventListener("viewchange", () => (b.view = a.view));
+ * b.addEventListener("viewchange", () => (a.view = b.view));
+ * ```
+ *
+ * **The size of the image.** `naturalWidth` and `naturalHeight` give the size of the shown image in pixels, as on an
+ * `<img>`. The viewer fires `load` when the shown image has loaded. Put a badge with the size in the `actions` slot,
+ * and format the numbers with `Intl.NumberFormat`.
  *
  * **Pan without dragging.** While the image is zoomed, a group of four arrow buttons (`pan` part) at the
  * bottom of the image moves the image in steps (the same step as the arrow keys). A double click or double tap
@@ -104,6 +143,7 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @csspart caption - The caption under the image.
  * @csspart filmstrip - The row of thumbnails (with `filmstrip`).
  * @csspart thumb - One filmstrip button.
+ * @cssprop --bk-image-viewer-max-height - Maximum height of the viewer, for a viewer without a height that takes the shape of the image (default none).
  * @cssprop --bk-image-viewer-color-scheme - Colour scheme inside; global tokens resolve in it (default dark).
  * @cssprop --bk-image-viewer-bg - Background (default --bk-media-backdrop).
  * @cssprop --bk-image-viewer-fg - Text and icon colour (default --bk-on-media).
@@ -124,15 +164,17 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @cssprop --bk-image-viewer-thumb-bg - Background behind loading thumbnails (default --bk-surface-2).
  * @fires {CustomEvent<ImageViewerChangeDetail>} change - The user moved to another image. `event.detail.index` is the new index. The event bubbles and is composed.
  * @fires {Event} dismiss - A single tap or click beside the (unzoomed) image. `<bk-lightbox>` closes on this event. The event bubbles and is composed.
+ * @fires {CustomEvent<ImageViewerView>} viewchange - The user changed the zoom or the visible part (at most once per frame). `event.detail` is the new `view`. Setting `view`, `resetZoom()`, `actualSize()` and a change of the image fire no event. The event bubbles and is composed.
+ * @fires {Event} load - The shown image has loaded (once for each image, also from the cache of the browser). `naturalWidth` and `naturalHeight` are known. The event does not bubble, as the `load` of an `<img>`.
  *
  * @tag bk-image-viewer
- * @keyboard ←, → - The previous or next image. In a zoomed image: pan.
+ * @keyboard ←, → - The previous or next image (they stop at the ends without `loop`). In a zoomed image: pan.
  * @keyboard ↑, ↓ - In a zoomed image: pan.
  * @keyboard Home, End - The first or last image.
  * @keyboard Plus, Minus - Zoom in or out.
  * @keyboard 0 - Fit the image to the view.
  * @keyboard 1 - Show the image at its actual size.
- * @a11y The viewer is a focusable `region` with a name (`label`, otherwise the text of the library). A polite live region announces the position ("2 of 5"). Every pointer gesture has a button and a key.
+ * @a11y The viewer is a focusable `region` with a name (`label`, otherwise the text of the library). A polite live region announces the position ("2 of 5"). Every pointer gesture has a button and a key. Without `loop`, the previous button is off on the first image and the next button on the last; the region gets the focus of an off button. With `immersive` the keys also work from the other controls of the surrounding dialog, except from fields and widgets that use the key.
  */
 export class BkImageViewer extends LitElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
@@ -141,6 +183,8 @@ export class BkImageViewer extends LitElement {
     items: { attribute: false },
     index: { type: Number },
     filmstrip: { type: Boolean, reflect: true },
+    loop: { type: Boolean, reflect: true },
+    immersive: { type: Boolean, reflect: true },
     label: {},
     prevLabel: { attribute: "prev-label" },
     nextLabel: { attribute: "next-label" },
@@ -154,6 +198,7 @@ export class BkImageViewer extends LitElement {
     failed: { state: true },
     zoomed: { state: true },
     ratio: { state: true },
+    thumbRatio: { state: true },
   };
 
   /** The images. */
@@ -162,6 +207,13 @@ export class BkImageViewer extends LitElement {
   declare index: number;
   /** Shows a row of thumbnails under the image. */
   declare filmstrip: boolean;
+  /** Previous and next wrap around: after the last image comes the first. Without it, they stop at the ends. */
+  declare loop: boolean;
+  /**
+   * The viewer is the main content of the screen or of its dialog (`<bk-lightbox>` sets it). The plain wheel zooms,
+   * a click steps the zoom, and the keys of the viewer work while the focus is anywhere in the surrounding dialog.
+   */
+  declare immersive: boolean;
   /** Accessible name of the viewer region (default: i18n `imageViewer`). */
   declare label: string;
   /** Accessible name of the previous button (default from i18n). */
@@ -185,6 +237,8 @@ export class BkImageViewer extends LitElement {
   declare private zoomed: boolean;
   /** Aspect ratio (width / height) of the full image. It is 0 while unknown. */
   declare private ratio: number;
+  /** Aspect ratio of the thumbnail. It gives the height of the viewer until the shape of the full image is known. */
+  declare private thumbRatio: number;
 
   // Zoom and pan live outside Lit's update cycle: gestures write one transform per frame.
   private pz = new PanZoom(this, {
@@ -192,8 +246,17 @@ export class BkImageViewer extends LitElement {
     min: () => Math.min(1, this.actualScale),
     max: () => Math.max(MAX_SCALE, this.actualScale * MAX_PIXEL_ZOOM),
     content: () => (this.box.w && this.box.h ? { w: this.fit.w / this.box.w, h: this.fit.h / this.box.h } : { w: 1, h: 1 }),
-    onChange: () => undefined,
+    onChange: () => this.onViewChange(),
   });
+  /** While true, a change of the view is not a change of the user: no `viewchange`. */
+  private quiet = false;
+  private viewChanged = false;
+  /** A view that the app set before the image had its shape. The viewer applies it again when the shape is known. */
+  private pendingView: ImageViewerView | null = null;
+  /** The image of the last `load` event (index and URL). */
+  private loadedKey = "";
+  /** The surrounding dialog whose keys the viewer handles (`immersive`). */
+  private keyScope: HTMLElement | null = null;
   private swipeX = 0;
   private smooth = false;
   private raf = 0;
@@ -223,6 +286,8 @@ export class BkImageViewer extends LitElement {
     this.items = [];
     this.index = 0;
     this.filmstrip = false;
+    this.loop = false;
+    this.immersive = false;
     this.label = "";
     this.prevLabel = "";
     this.nextLabel = "";
@@ -236,11 +301,14 @@ export class BkImageViewer extends LitElement {
     this.failed = false;
     this.zoomed = false;
     this.ratio = 0;
+    this.thumbRatio = 0;
   }
 
   static styles = [base, srOnly, css`
-    :host { display: block; height: 100%; min-height: 0; }
+    :host { display: block; height: 100%; min-height: 0; max-block-size: var(--bk-image-viewer-max-height, none); }
     .viewer {
+      /* Without a height of the host, the sizer gives the height; a maximum height of the host caps it. */
+      max-block-size: inherit;
       color-scheme: var(--bk-image-viewer-color-scheme, dark);
       --_bk-image-viewer-pad: var(--bk-image-viewer-padding, var(--bk-space-3));
       --_bk-image-viewer-control: var(--bk-image-viewer-control-size, var(--bk-control-lg));
@@ -293,7 +361,13 @@ export class BkImageViewer extends LitElement {
     }
 
     .main { position: relative; min-height: 0; }
+    /* Without a height, the viewer is as high as the image at the width of the frame (the shape of the image, else of the thumbnail). */
+    .sizer {
+      visibility: hidden; pointer-events: none; aspect-ratio: var(--_bk-image-viewer-ratio, 4 / 3);
+      margin-inline: calc(var(--_bk-image-viewer-control) + 2 * var(--_bk-image-viewer-pad)); max-block-size: 100%;
+    }
     .stage { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+    .stage.steps { cursor: zoom-in; }
     .stage.zoomed { cursor: grab; }
     .stage.zoomed:active { cursor: grabbing; }
     .frame { position: absolute; inset: 0 calc(var(--_bk-image-viewer-control) + 2 * var(--_bk-image-viewer-pad)); transform-origin: 50% 50%; container-type: size; }
@@ -365,6 +439,7 @@ export class BkImageViewer extends LitElement {
 
     @media (max-width: 640px) {
       .frame { inset: 0; }
+      .sizer { margin-inline: 0; }
     }
     @media (max-width: 480px) {
       .level, .fit, .actual { display: none; }
@@ -389,20 +464,46 @@ export class BkImageViewer extends LitElement {
     else void this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>(".viewer")?.focus(options));
   }
 
-  /** Moves to the previous image (wraps around). */
+  /** Moves to the previous image. It wraps around with `loop`, else it stops at the first image. */
   previous() { this.go(this.index - 1); }
 
-  /** Moves to the next image (wraps around). */
+  /** Moves to the next image. It wraps around with `loop`, else it stops at the last image. */
   next() { this.go(this.index + 1); }
 
-  /** Returns to the fitted size. */
-  resetZoom() {
+  /** Returns to the fitted size. It fires no `viewchange`. */
+  resetZoom() { this.silently(() => this.zoomFit()); }
+
+  /**
+   * The zoom and the visible part of the image (`ImageViewerView`). Set it to show the same part as another
+   * viewer, for example in `viewchange` of that viewer. Setting it fires no `viewchange`. A view that you set
+   * before the image has its shape applies again when the shape is known.
+   */
+  get view(): ImageViewerView {
+    const { zoom, x, y } = this.pz.get();
+    const { kx, ky } = this.pictureScale();
+    return { zoom, x: 0.5 + (x - 0.5) * kx, y: 0.5 + (y - 0.5) * ky };
+  }
+
+  set view(v: Partial<ImageViewerView>) {
+    this.pendingView = { ...this.view, ...v };
+    this.applyPendingView();
+  }
+
+  /** The width of the shown image in image pixels, as `naturalWidth` of an `<img>`. It is 0 while unknown. */
+  get naturalWidth() { return this.failed ? 0 : this.image?.naturalWidth ?? 0; }
+
+  /** The height of the shown image in image pixels, as `naturalHeight` of an `<img>`. It is 0 while unknown. */
+  get naturalHeight() { return this.failed ? 0 : this.image?.naturalHeight ?? 0; }
+
+  /** Shows the image at its actual size: one image pixel per screen pixel. It fires no `viewchange`. */
+  actualSize() { this.silently(() => this.zoomActual()); }
+
+  private zoomFit() {
     this.pz.set({ zoom: 1, x: 0.5, y: 0.5 });
     this.apply(true);
   }
 
-  /** Shows the image at its actual size: one image pixel per screen pixel. */
-  actualSize() {
+  private zoomActual() {
     if (!this.box.w) this.measure();
     this.zoomTo(this.actualScale);
   }
@@ -417,8 +518,14 @@ export class BkImageViewer extends LitElement {
     return this.natural.w && this.fit.w ? this.natural.w / this.fit.w : 1;
   }
 
+  connectedCallback() {
+    super.connectedCallback();
+    if (this.hasUpdated) this.bindKeyScope();
+  }
+
   disconnectedCallback() {
     super.disconnectedCallback();
+    this.unbindKeyScope();
     this.resizer.disconnect();
     this.observed = null;
     this.pointers.clear();
@@ -431,15 +538,19 @@ export class BkImageViewer extends LitElement {
   protected willUpdate(changed: PropertyValues<this>) {
     const n = this.items.length;
     this.index = clamp(Math.trunc(this.index) || 0, 0, Math.max(0, n - 1));
+    // A previous or next button that goes off at the end loses the focus: the region gets it first.
+    const active = this.hasUpdated && this.renderRoot instanceof ShadowRoot ? this.renderRoot.activeElement : null;
+    if (active && !this.loop && ((active.matches(".prev") && this.index <= 0) || (active.matches(".next") && this.index >= n - 1))) this.focus();
     if (changed.has("index") || changed.has("items")) {
       this.loading = n > 0;
       this.failed = false;
       this.swipeX = 0;
-      this.pz.set({ zoom: 1, x: 0.5, y: 0.5 });
+      this.silently(() => this.pz.set({ zoom: 1, x: 0.5, y: 0.5 }));
       this.zoomed = false;
       this.natural = { w: 0, h: 0 };
       const item = this.items[this.index];
       this.ratio = item?.width && item.height ? item.width / item.height : 0;
+      this.thumbRatio = 0;
       // An image in the cache of the browser is complete at once: set the state now, not after the update.
       if (item && !isServer) {
         const probe = new Image();
@@ -459,6 +570,7 @@ export class BkImageViewer extends LitElement {
       if (frame) this.resizer.observe(frame);
       this.observed = frame;
     }
+    if (changed.has("immersive")) this.bindKeyScope();
     if (changed.has("index") || changed.has("items")) {
       // A cached image can be complete before its load listener runs. willUpdate set the state already;
       // if it did not, the state changes after this update (a change in `updated()` schedules a second update).
@@ -471,8 +583,72 @@ export class BkImageViewer extends LitElement {
       if (!this.ratio) this.watchSize();
       this.preloadNeighbours();
       revealInside(this.renderRoot.querySelector('.thumb[aria-current="true"]'), this);
+      this.applyPendingView();
     }
   }
+
+  /** Runs `fn` without a `viewchange`: a change that the app or the viewer makes, not the user. */
+  private silently(fn: () => void) {
+    const was = this.quiet;
+    this.quiet = true;
+    try { fn(); } finally { this.quiet = was; }
+  }
+
+  private onViewChange() {
+    if (this.quiet) return;
+    // The user changed the view: an older view of the app does not apply again.
+    this.pendingView = null;
+    this.viewChanged = true;
+  }
+
+  /** The factors from fractions of the frame to fractions of the fitted image. */
+  private pictureScale() {
+    return { kx: this.fit.w ? this.box.w / this.fit.w : 1, ky: this.fit.h ? this.box.h / this.fit.h : 1 };
+  }
+
+  private applyPendingView() {
+    const v = this.pendingView;
+    if (!v || !this.hasUpdated || this.isUpdatePending || !this.frame) return;
+    this.measure();
+    const { kx, ky } = this.pictureScale();
+    this.silently(() => this.pz.set({ zoom: v.zoom, x: 0.5 + (v.x - 0.5) / kx, y: 0.5 + (v.y - 0.5) / ky }));
+    this.apply(false);
+    // The shape of the image is known: the view is final.
+    if (this.ratio) this.pendingView = null;
+  }
+
+  // ---- the keys of a surrounding dialog (`immersive`) ----
+
+  private bindKeyScope() {
+    this.unbindKeyScope();
+    if (!this.immersive || !this.isConnected) return;
+    // The nearest dialog around the viewer, also across shadow roots.
+    for (let el: Element | null = this; el; el = el.parentElement ?? ((el.getRootNode() as ShadowRoot).host ?? null)) {
+      if (el !== this && (el.localName === "dialog" || el.localName === "bk-dialog" || el.getAttribute("role") === "dialog")) {
+        this.keyScope = el as HTMLElement;
+        el.addEventListener("keydown", this.onScopeKey);
+        return;
+      }
+    }
+  }
+
+  private unbindKeyScope() {
+    this.keyScope?.removeEventListener("keydown", this.onScopeKey);
+    this.keyScope = null;
+  }
+
+  /** A key in the dialog outside the viewer. A field or a widget that uses the key itself keeps it. */
+  private onScopeKey = (event: Event) => {
+    const e = event as KeyboardEvent;
+    if (e.defaultPrevented) return;
+    const path = e.composedPath();
+    if (path.includes(this)) return;
+    for (const node of path) {
+      if (node === this.keyScope) break;
+      if (node instanceof Element && (node.matches(OWN_KEYS) || (node as HTMLElement).isContentEditable)) return;
+    }
+    this.onKey(e);
+  };
 
   /**
    * Reads the size of the full image as soon as the browser knows it (from the file header, long
@@ -488,6 +664,7 @@ export class BkImageViewer extends LitElement {
         this.ratio = img.naturalWidth / img.naturalHeight;
         this.measure();
         this.apply(false);
+        this.applyPendingView();
         return;
       }
       this.sizeWatch = requestAnimationFrame(check);
@@ -499,6 +676,7 @@ export class BkImageViewer extends LitElement {
     const n = this.items.length;
     if (n < 2) return;
     for (const i of [this.index + 1, this.index - 1]) {
+      if (!this.loop && (i < 0 || i >= n)) continue;
       const it = this.items[(i + n) % n];
       const url = it.full || it.src;
       if (this.preloaded.has(url)) continue;
@@ -511,13 +689,15 @@ export class BkImageViewer extends LitElement {
 
   // ---- navigation ----
 
+  /** Moves to image `i`. It wraps around with `loop`, else it stops at the ends. Returns false when the image stays. */
   private go(i: number) {
     const n = this.items.length;
-    if (n < 2) return;
-    const next = ((i % n) + n) % n;
-    if (next === this.index) return;
+    if (n < 2) return false;
+    const next = this.loop ? ((i % n) + n) % n : clamp(i, 0, n - 1);
+    if (next === this.index) return false;
     this.index = next;
     emitDetail<ImageViewerChangeDetail>(this, "change", { index: next });
+    return true;
   }
 
   /** How far a key or a pan button moves the image, in px. */
@@ -540,8 +720,8 @@ export class BkImageViewer extends LitElement {
       "+": () => this.zoomTo(this.pz.zoom * ZOOM_STEP),
       "=": () => this.zoomTo(this.pz.zoom * ZOOM_STEP),
       "-": () => this.zoomTo(this.pz.zoom / ZOOM_STEP),
-      "0": () => this.resetZoom(),
-      "1": () => this.actualSize(),
+      "0": () => this.zoomFit(),
+      "1": () => this.zoomActual(),
     });
     const act = keys[e.key];
     if (!act) return;
@@ -554,12 +734,12 @@ export class BkImageViewer extends LitElement {
   private measure() {
     const f = this.frame;
     if (!f) return;
-    const r = f.getBoundingClientRect();
-    // Untransformed size: divide out the current zoom.
-    const z = this.pz.zoom;
-    const w = r.width / z, h = r.height / z;
-    const { tx, ty } = this.offset(w, h);
-    this.box = { x: r.left + r.width / 2 - tx - this.swipeX, y: r.top + r.height / 2 - ty, w, h };
+    // The untransformed box: the stage around the frame never moves, and the frame keeps the same space on both sides.
+    // The transform of the frame can be from an older view (it changes in the next frame), so the viewer does not read it.
+    const r = (f.parentElement ?? f).getBoundingClientRect();
+    const inset = parseFloat(getComputedStyle(f).left) || 0;
+    const w = Math.max(0, r.width - 2 * inset), h = r.height;
+    this.box = { x: r.left + r.width / 2, y: r.top + r.height / 2, w, h };
     const img = this.image;
     if (img?.naturalWidth && img.naturalHeight) {
       const k = Math.min(w / img.naturalWidth, h / img.naturalHeight);
@@ -599,6 +779,10 @@ export class BkImageViewer extends LitElement {
       this.image?.classList.toggle("pixelated", ratio >= PIXELATED_FROM);
       const level = this.renderRoot.querySelector(".level");
       if (level) level.textContent = ratio ? this.formatPercent(ratio) : "";
+      if (this.viewChanged) {
+        this.viewChanged = false;
+        emitDetail<ImageViewerView>(this, "viewchange", this.view);
+      }
     });
   }
 
@@ -612,7 +796,7 @@ export class BkImageViewer extends LitElement {
 
   /** Keeps the image in view after a change of the size of the frame or the image. */
   private clampPan() {
-    this.pz.set({});
+    this.silently(() => this.pz.set({}));
   }
 
   /** Zooms to `s`. The image point under (cx, cy) stays in place. The default point is the centre. */
@@ -631,6 +815,8 @@ export class BkImageViewer extends LitElement {
   }
 
   private onWheel(e: WheelEvent) {
+    // In a page, the plain wheel scrolls the page while the image is fitted. Ctrl + wheel (and a pinch on a trackpad) zooms.
+    if (!this.immersive && !this.zoomed && !e.ctrlKey && !e.metaKey) return;
     e.preventDefault();
     const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY; // lines → pixels; pinch on trackpads arrives as ctrl+wheel
     this.zoomTo(this.pz.zoom * Math.exp(-delta * (e.ctrlKey ? 0.01 : 0.002)), e.clientX, e.clientY, false);
@@ -694,25 +880,38 @@ export class BkImageViewer extends LitElement {
     const dx = this.swipeX;
     if (dx) {
       this.swipeX = 0;
-      if (e.type !== "pointercancel" && Math.abs(dx) > SWIPE_DISTANCE) this.go(this.index + (dx < 0 ? 1 : -1));
-      else this.apply(true);
+      // At an end without `loop`, the image springs back.
+      if (e.type === "pointercancel" || Math.abs(dx) <= SWIPE_DISTANCE || !this.go(this.index + (dx < 0 ? 1 : -1))) this.apply(true);
       return;
     }
     if (!this.drag.moved && e.type === "pointerup") this.onTap(e);
   }
 
-  /** A double tap or double click toggles the zoom. A single tap beside the image closes the viewer. */
+  /**
+   * A double tap or double click toggles the zoom. A single tap beside the image closes the viewer.
+   * In an `immersive` viewer a click (mouse or pen) steps the zoom: 2×, 4×, then the fitted size.
+   */
   private onTap(e: PointerEvent) {
+    const outside = Math.abs(e.clientX - this.box.x) > this.fit.w / 2 || Math.abs(e.clientY - this.box.y) > this.fit.h / 2;
+    if (this.immersive && e.pointerType !== "touch") {
+      if (!this.zoomed && outside) {
+        emit(this, "dismiss");
+        return;
+      }
+      const step = CLICK_STEPS.find((s) => this.pz.zoom < s - 0.01);
+      if (step) this.zoomTo(step, e.clientX, e.clientY);
+      else this.zoomFit();
+      return;
+    }
     const now = e.timeStamp;
     const last = this.lastTap;
     if (now - last.t < DOUBLE_TAP_MS && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 30) {
       this.lastTap = { t: 0, x: 0, y: 0 };
-      if (this.zoomed) this.resetZoom();
+      if (this.zoomed) this.zoomFit();
       else this.zoomTo(DOUBLE_TAP_ZOOM, e.clientX, e.clientY);
       return;
     }
     this.lastTap = { t: now, x: e.clientX, y: e.clientY };
-    const outside = Math.abs(e.clientX - this.box.x) > this.fit.w / 2 || Math.abs(e.clientY - this.box.y) > this.fit.h / 2;
     if (!this.zoomed && outside) emit(this, "dismiss");
   }
 
@@ -726,9 +925,23 @@ export class BkImageViewer extends LitElement {
 
   /** Fits the loaded image into the frame. It does not change reactive state. */
   private placeImage() {
-    this.preloaded.add(this.image?.getAttribute("src") ?? "");
+    const src = this.image?.getAttribute("src") ?? "";
+    this.preloaded.add(src);
     this.measure();
     this.apply(false);
+    this.applyPendingView();
+    // `load` once for each image that shows, also when the browser had it in its cache.
+    const key = `${this.index}|${src}`;
+    if (key !== this.loadedKey) {
+      this.loadedKey = key;
+      this.dispatchEvent(new Event("load"));
+    }
+  }
+
+  /** The thumbnail gives the height of the viewer until the shape of the full image is known. */
+  private onThumbLoad(e: Event) {
+    const img = e.target as HTMLImageElement;
+    if (img.naturalWidth && img.naturalHeight) this.thumbRatio = img.naturalWidth / img.naturalHeight;
   }
 
   private onImageError(e: Event) {
@@ -747,7 +960,10 @@ export class BkImageViewer extends LitElement {
     const many = n > 1;
     const full = item.full || item.src;
     const strip = this.filmstrip && many;
+    const atStart = !this.loop && this.index <= 0;
+    const atEnd = !this.loop && this.index >= n - 1;
     return html`<div class="viewer" part="base" role="region" tabindex="0"
+        style=${styleMap({ "--_bk-image-viewer-ratio": this.ratio || this.thumbRatio || undefined })}
         aria-label=${this.label || this.i18n.t("imageViewer")} @keydown=${this.onKey}>
       <div class="bar" part="toolbar">
         <span class="counter" part="counter" aria-live="polite" aria-atomic="true">${many ? html`<span aria-hidden="true">${this.index + 1} / ${n}</span><span class="sr-only">${this.i18n.t("imageCounter", { index: this.index + 1, total: n })}</span>` : ""}</span>
@@ -755,20 +971,21 @@ export class BkImageViewer extends LitElement {
           <bk-button variant="ghost" class="control" size="lg" label=${this.zoomOutLabel || this.i18n.t("zoomOut")} icon="zoom-out" @click=${() => this.zoomTo(this.pz.zoom / ZOOM_STEP)}></bk-button>
           <output class="level" part="zoom-level" aria-live="off" aria-label=${this.i18n.t("zoomLevel")}></output>
           <bk-button variant="ghost" class="control" size="lg" label=${this.zoomInLabel || this.i18n.t("zoomIn")} icon="zoom-in" @click=${() => this.zoomTo(this.pz.zoom * ZOOM_STEP)}></bk-button>
-          <bk-button variant="ghost" class="control fit" size="lg" label=${this.fitLabel || this.i18n.t("zoomFit")} icon="fit-screen" @click=${() => this.resetZoom()}></bk-button>
-          <bk-button variant="ghost" class="control actual" size="lg" label=${this.actualSizeLabel || this.i18n.t("zoomActual")} icon="actual-size" @click=${() => this.actualSize()}></bk-button>
+          <bk-button variant="ghost" class="control fit" size="lg" label=${this.fitLabel || this.i18n.t("zoomFit")} icon="fit-screen" @click=${() => this.zoomFit()}></bk-button>
+          <bk-button variant="ghost" class="control actual" size="lg" label=${this.actualSizeLabel || this.i18n.t("zoomActual")} icon="actual-size" @click=${() => this.zoomActual()}></bk-button>
         </span>
         <span class="actions"><slot name="actions"></slot></span>
       </div>
       <div class="main">
-        <div class="stage ${this.zoomed ? "zoomed" : ""}" part="stage" @wheel=${this.onWheel}
+        <div class="sizer" aria-hidden="true"></div>
+        <div class="stage ${this.zoomed ? "zoomed" : ""} ${this.immersive ? "steps" : ""}" part="stage" @wheel=${this.onWheel}
           @pointerdown=${this.onPointerDown} @pointermove=${this.onPointerMove}
           @pointerup=${this.onPointerUp} @pointercancel=${this.onPointerUp}>
           <div class="frame">${keyed(`${this.index}|${full}`, html`
             <img class="image ${this.loading ? "" : "loaded"} ${this.failed ? "failed" : ""}" part="image" src=${full} alt=${item.alt} decoding="async"
               draggable="false" @load=${this.onImageLoad} @error=${this.onImageError}>
-            ${full !== item.src ? html`<img class="placeholder ${this.ratio ? "shaped" : ""}" style=${styleMap({ "--_bk-image-viewer-ratio": this.ratio || undefined })}
-              src=${item.src} alt="" aria-hidden="true" decoding="async" draggable="false">` : nothing}`)}
+            ${full !== item.src ? html`<img class="placeholder ${this.ratio ? "shaped" : ""}"
+              src=${item.src} alt="" aria-hidden="true" decoding="async" draggable="false" @load=${this.onThumbLoad}>` : nothing}`)}
           </div>
           ${this.loading ? html`<span class="spinner"><bk-spinner size="lg"></bk-spinner></span>` : nothing}
           ${this.failed ? html`<p class="error" role="alert"><bk-icon name="error" size="md"></bk-icon>${this.errorLabel || this.i18n.t("imageError")}</p>` : nothing}
@@ -780,8 +997,8 @@ export class BkImageViewer extends LitElement {
           <bk-button variant="ghost" class="control" size="sm" icon="chevron-right" label=${this.i18n.t("panRight")} @click=${() => this.panBy(-this.panStep, 0)}></bk-button>
         </span>
         ${many ? html`
-          <bk-button variant="ghost" class="control nav prev" part="nav" size="lg" icon="chevron-left" label=${this.prevLabel || this.i18n.t("previousImage")} @click=${() => this.go(this.index - 1)}></bk-button>
-          <bk-button variant="ghost" class="control nav next" part="nav" size="lg" icon="chevron-right" label=${this.nextLabel || this.i18n.t("nextImage")} @click=${() => this.go(this.index + 1)}></bk-button>` : nothing}
+          <bk-button variant="ghost" class="control nav prev" part="nav" size="lg" icon="chevron-left" label=${this.prevLabel || this.i18n.t("previousImage")} ?disabled=${atStart} @click=${() => this.go(this.index - 1)}></bk-button>
+          <bk-button variant="ghost" class="control nav next" part="nav" size="lg" icon="chevron-right" label=${this.nextLabel || this.i18n.t("nextImage")} ?disabled=${atEnd} @click=${() => this.go(this.index + 1)}></bk-button>` : nothing}
       </div>
       <div class="foot" ?hidden=${!item.caption && !strip}>
         ${item.caption ? html`<p class="caption" part="caption">${item.caption}</p>` : nothing}

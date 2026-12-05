@@ -128,8 +128,23 @@ describe("bk-lightbox", () => {
     expect(lb.index).toBe(2);
   });
 
-  it("navigates with arrows, Home and End, wraps, and fires change", async () => {
+  it("navigates with arrows, Home and End, stops at the ends, and fires change", async () => {
     const lb = await mount(gallery);
+    lb.show(0);
+    await lb.updateComplete;
+    const seen: number[] = [];
+    lb.addEventListener("change", (e) => seen.push((e as CustomEvent).detail.index));
+    key(lb, "ArrowLeft"); // already the first
+    key(lb, "End");
+    key(lb, "ArrowRight"); // already the last
+    await lb.updateComplete;
+    expect(seen).toEqual([2]);
+    expect(vr(lb).querySelector("bk-button.next")!.hasAttribute("disabled")).toBe(true);
+    expect(vr(lb).querySelector("bk-button.prev")!.hasAttribute("disabled")).toBe(false);
+  });
+
+  it("with loop, previous and next wrap around", async () => {
+    const lb = await mount(gallery.replace("<bk-lightbox filmstrip>", "<bk-lightbox filmstrip loop>"));
     lb.show(0);
     await lb.updateComplete;
     const seen: number[] = [];

@@ -59,7 +59,9 @@ export type LightboxChangeDetail = ImageViewerChangeDetail;
  * window controls (the header of the app), so the controls are on a bar and not over the image. In a browser tab
  * the title bar area has no height, so there is no band.
  *
- * For the keys and gestures of the viewer, see `<bk-image-viewer>`. Esc or a tap beside the image closes the viewer. The
+ * For the keys and gestures of the viewer, see `<bk-image-viewer>`. The lightbox sets `immersive` on it: the plain
+ * wheel zooms, a click steps the zoom, and the keys work from the close button and the actions too. Previous and
+ * next stop at the ends; `loop` lets them wrap around. Esc or a tap beside the image closes the viewer. The
  * `--bk-image-viewer-*` tokens style the viewer (they inherit into it). The close button looks
  * like the controls of the viewer.
  *
@@ -116,6 +118,7 @@ export class BkLightbox extends LitElement {
     index: { type: Number },
     items: { attribute: false },
     filmstrip: { type: Boolean, reflect: true },
+    loop: { type: Boolean, reflect: true },
     variant: { reflect: true, useDefault: true },
     label: {},
     closeLabel: { attribute: "close-label" },
@@ -137,6 +140,8 @@ export class BkLightbox extends LitElement {
   declare items: LightboxItem[];
   /** Shows a row of thumbnails under the image. */
   declare filmstrip: boolean;
+  /** Previous and next wrap around: after the last image comes the first. Without it, they stop at the ends. */
+  declare loop: boolean;
   /** `grid`: square thumbnails that fill the width. `strip`: a wrapping row of thumbnails at one height. */
   declare variant: "grid" | "strip";
   /** Accessible name of the viewer (default from i18n). */
@@ -168,6 +173,7 @@ export class BkLightbox extends LitElement {
     this.index = 0;
     this.items = [];
     this.filmstrip = false;
+    this.loop = false;
     this.variant = "grid";
     this.label = "";
     this.closeLabel = "";
@@ -281,10 +287,10 @@ export class BkLightbox extends LitElement {
     this.open = false;
   }
 
-  /** Moves to the previous image (wraps around). */
+  /** Moves to the previous image. It wraps around with `loop`, else it stops at the first image. */
   previous() { this.viewer?.previous(); }
 
-  /** Moves to the next image (wraps around). */
+  /** Moves to the next image. It wraps around with `loop`, else it stops at the last image. */
   next() { this.viewer?.next(); }
 
   protected async getUpdateComplete() {
@@ -404,7 +410,7 @@ export class BkLightbox extends LitElement {
     return html`<div class="gallery" part="gallery"><slot @slotchange=${this.onSlotChange}></slot></div>
       <bk-dialog bare exportparts="dialog" heading=${this.label || this.i18n.t("imageViewer")} .open=${this.open}
           @open=${this.onDialogOpen} @close=${this.onDialogClose}>
-        <bk-image-viewer part="viewer" autofocus .items=${this.view} .index=${this.index} ?filmstrip=${this.filmstrip}
+        <bk-image-viewer part="viewer" autofocus immersive .items=${this.view} .index=${this.index} ?filmstrip=${this.filmstrip} ?loop=${this.loop}
             label=${this.label || this.i18n.t("imageViewer")} prev-label=${this.prevLabel} next-label=${this.nextLabel}
             zoom-in-label=${this.zoomInLabel} zoom-out-label=${this.zoomOutLabel} fit-label=${this.fitLabel}
             actual-size-label=${this.actualSizeLabel} error-label=${this.errorLabel}
@@ -429,10 +435,11 @@ declare global {
  * `<body>` and removes it after it closes. It returns the element, for example to listen for `change`.
  * `actions` are elements for the toolbar of the viewer (they go in the `actions` slot).
  */
-export function openLightbox(items: LightboxItem[], startIndex = 0, options: { filmstrip?: boolean; actions?: HTMLElement[] } = {}): BkLightbox {
+export function openLightbox(items: LightboxItem[], startIndex = 0, options: { filmstrip?: boolean; loop?: boolean; actions?: HTMLElement[] } = {}): BkLightbox {
   const el = document.createElement("bk-lightbox");
   el.items = items;
   el.filmstrip = !!options.filmstrip;
+  el.loop = !!options.loop;
   for (const action of options.actions ?? []) {
     action.slot = "actions";
     el.append(action);

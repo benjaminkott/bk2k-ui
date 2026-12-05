@@ -136,8 +136,8 @@ describe("bk-image-viewer", () => {
     expect(group.hidden).toBe(true);
   });
 
-  it("the wheel zooms at the pointer; a drag pans and stops at the edges of the image", async () => {
-    const el = await mount();
+  it("the wheel zooms at the pointer (immersive); a drag pans and stops at the edges of the image", async () => {
+    const el = await mount({ immersive: true });
     const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     const img = () => sr(el).querySelector<HTMLImageElement>(".image")!;
     for (let i = 0; i < 50 && !img().classList.contains("loaded"); i++) await frame();
@@ -198,5 +198,210 @@ describe("bk-image-viewer", () => {
     expect(shape(img)).toBeGreaterThan(0);
     expect(img.naturalWidth / img.naturalHeight).toBe(4);
   });
+
+  it("stops at the ends without loop: the button at the end is off and the region keeps the focus; loop wraps", async () => {
+    const el = await mount();
+    const seen: number[] = [];
+    el.addEventListener("change", (e) => seen.push((e as CustomEvent).detail.index));
+    const prev = sr(el).querySelector<HTMLElement>("bk-button.prev")!;
+    const next = sr(el).querySelector<HTMLElement>("bk-button.next")!;
+    expect(prev.hasAttribute("disabled")).toBe(true);
+    key(el, "ArrowLeft");
+    el.previous();
+    expect(seen).toEqual([]);
+    next.focus();
+    next.click();
+    await el.updateComplete;
+    next.click();
+    await el.updateComplete;
+    expect(el.index).toBe(2);
+    expect(next.hasAttribute("disabled")).toBe(true);
+    expect(sr(el).activeElement).toBe(sr(el).querySelector(".viewer"));
+    key(el, "ArrowRight");
+    expect(seen).toEqual([1, 2]);
+    el.loop = true;
+    await el.updateComplete;
+    expect(next.hasAttribute("disabled")).toBe(false);
+    key(el, "ArrowRight");
+    await el.updateComplete;
+    expect(el.index).toBe(0);
+    expect(seen).toEqual([1, 2, 0]);
+  });
+
+  it("in a page the plain wheel scrolls until the image is zoomed; Ctrl + wheel zooms; immersive zooms with the plain wheel", async () => {
+    const el = await mount();
+    await loaded(el);
+    const stage = sr(el).querySelector<HTMLElement>(".stage")!;
+    const wheel = (init: WheelEventInit = {}) => {
+      const r = stage.getBoundingClientRect();
+      const e = new WheelEvent("wheel", { deltaY: -100, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true, ...init });
+      stage.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    expect(wheel()).toBe(false);
+    expect(el.view.zoom).toBe(1);
+    expect(wheel({ ctrlKey: true })).toBe(true);
+    expect(el.view.zoom).toBeGreaterThan(1);
+    // Zoomed: the plain wheel zooms on.
+    const z = el.view.zoom;
+    expect(wheel()).toBe(true);
+    expect(el.view.zoom).toBeGreaterThan(z);
+    el.resetZoom();
+    el.immersive = true;
+    await el.updateComplete;
+    expect(wheel()).toBe(true);
+    expect(el.view.zoom).toBeGreaterThan(1);
+  });
+
+  it("immersive: a click steps the zoom 2×, 4×, back to fit; a click beside the fitted image dismisses", async () => {
+    const el = await mount({ immersive: true });
+    await loaded(el);
+    const stage = sr(el).querySelector<HTMLElement>(".stage")!;
+    const img = sr(el).querySelector<HTMLElement>(".image")!.getBoundingClientRect();
+    const click = (x: number, y: number, pointerType = "mouse") => {
+      for (const type of ["pointerdown", "pointerup"]) {
+        stage.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, pointerId: 7, pointerType, button: 0, bubbles: true, composed: true }));
+      }
+    };
+    const cx = img.left + img.width / 2, cy = img.top + img.height / 2;
+    expect(getComputedStyle(stage).cursor).toBe("zoom-in");
+    click(cx, cy);
+    expect(el.view.zoom).toBeCloseTo(2);
+    click(cx, cy);
+    expect(el.view.zoom).toBeCloseTo(4);
+    click(cx, cy);
+    expect(el.view.zoom).toBe(1);
+    // Touch keeps the double tap: one tap does not zoom.
+    click(cx, cy, "touch");
+    expect(el.view.zoom).toBe(1);
+    let dismissed = 0;
+    el.addEventListener("dismiss", () => dismissed++);
+    const r = stage.getBoundingClientRect();
+    click(r.left + 2, r.top + 2);
+    expect(dismissed).toBe(1);
+    expect(el.view.zoom).toBe(1);
+  });
+
+  it("immersive: the keys work from anywhere in the surrounding dialog, but not from a field", async () => {
+    const dialog = document.createElement("dialog");
+    dialog.innerHTML = `<button>Info</button><input aria-label="Note"><bk-image-viewer immersive></bk-image-viewer>`;
+    document.body.append(dialog);
+    dialog.showModal();
+    const el = dialog.querySelector("bk-image-viewer")!;
+    el.style.height = "300px";
+    el.items = items;
+    await el.updateComplete;
+    await loaded(el);
+    const press = (target: Element, k: string) => target.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, composed: true, cancelable: true }));
+    const [button, input] = [dialog.querySelector("button")!, dialog.querySelector("input")!];
+    press(button, "ArrowRight");
+    await el.updateComplete;
+    expect(el.index).toBe(1);
+    press(button, "+");
+    expect(el.view.zoom).toBeGreaterThan(1);
+    press(button, "0");
+    expect(el.view.zoom).toBe(1);
+    press(input, "ArrowRight");
+    press(input, "+");
+    await el.updateComplete;
+    expect(el.index).toBe(1);
+    expect(el.view.zoom).toBe(1);
+    // A key that a handler used already stays with it.
+    button.addEventListener("keydown", (e) => e.preventDefault(), { once: true });
+    press(button, "End");
+    expect(el.index).toBe(1);
+    // Without immersive the dialog keeps its keys.
+    el.immersive = false;
+    await el.updateComplete;
+    press(button, "End");
+    expect(el.index).toBe(1);
+    dialog.close();
+  });
+
+  it("view is in fractions of the image: two viewers at different resolutions mirror each other with viewchange", async () => {
+    const svg = (w: number, h: number) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="teal"/></svg>`)}`;
+    const a = await mount({ items: [{ src: svg(40, 30), alt: "Small" }] });
+    const b = await mount({ items: [{ src: svg(400, 300), alt: "Large" }] });
+    // Frames of different shapes: the image fills the width of one and the height of the other.
+    a.style.width = "400px";
+    b.style.width = "560px";
+    await Promise.all([loaded(a), loaded(b)]);
+    const fromA: number[] = [], fromB: number[] = [];
+    a.addEventListener("viewchange", (e) => { fromA.push((e as CustomEvent).detail.zoom); b.view = a.view; });
+    b.addEventListener("viewchange", () => { fromB.push(1); a.view = b.view; });
+    key(a, "+");
+    key(a, "+");
+    key(a, "+");
+    key(a, "ArrowRight");
+    await nextFrame();
+    expect(fromA.length).toBeGreaterThan(0);
+    expect(fromB).toEqual([]);
+    const va = a.view, vb = b.view;
+    expect(vb.zoom).toBeCloseTo(va.zoom, 5);
+    expect(vb.x).toBeCloseTo(va.x, 3);
+    expect(vb.y).toBeCloseTo(va.y, 3);
+    expect(va.x).toBeGreaterThan(0.5);
+    // The same part of the picture: the centre of the frame shows the same fraction of each image.
+    const centreFraction = (el: BkImageViewer) => {
+      const f = sr(el).querySelector(".stage")!.getBoundingClientRect();
+      const i = sr(el).querySelector(".image")!.getBoundingClientRect();
+      const s = Math.min(i.width / 4, i.height / 3); // the 4 : 3 image, contained in the frame
+      const w = 4 * s, left = i.left + (i.width - w) / 2;
+      return ((f.left + f.right) / 2 - left) / w;
+    };
+    await nextFrame();
+    await Promise.all([a, b].flatMap((el) => sr(el).querySelector(".frame")!.getAnimations().map((t) => t.finished)));
+    expect(centreFraction(b)).toBeCloseTo(centreFraction(a), 2);
+    // Setting the view and resetZoom() fire no event.
+    const count = fromA.length;
+    a.view = { zoom: 3, x: 0.3, y: 0.6 };
+    a.resetZoom();
+    await nextFrame();
+    expect(fromA.length).toBe(count);
+  });
+
+  it("fires load once for the shown image and gives its natural size", async () => {
+    const el = document.createElement("bk-image-viewer");
+    el.style.height = "300px";
+    const loads: number[] = [];
+    el.addEventListener("load", () => loads.push(el.naturalWidth));
+    el.items = items;
+    document.body.append(el);
+    await vi.waitFor(() => expect(loads).toEqual([40]));
+    expect(el.naturalHeight).toBe(30);
+    el.index = 1;
+    await vi.waitFor(() => expect(loads).toEqual([40, 40]));
+    await nextFrame();
+    expect(loads).toHaveLength(2);
+  });
+
+  it("without a height it takes the shape of the image, from the thumbnail until the full image is known, capped by max-height", async () => {
+    const svg = (w: number, h: number) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="olive"/></svg>`)}`;
+    const box = document.createElement("div");
+    box.style.width = "600px";
+    document.body.append(box);
+    const el = document.createElement("bk-image-viewer");
+    box.append(el);
+    const shape = () => { const r = sr(el).querySelector(".frame")!.getBoundingClientRect(); return r.width / r.height; };
+    // Known size: the shape at once.
+    el.items = [{ src: svg(200, 100), alt: "Wide", width: 200, height: 100 }];
+    await el.updateComplete;
+    expect(shape()).toBeCloseTo(2, 1);
+    // The full image does not load: the thumbnail gives the shape.
+    el.items = [{ src: svg(300, 100), full: "data:image/png;base64,broken", alt: "Wider" }];
+    await vi.waitFor(() => expect(shape()).toBeCloseTo(3, 1));
+    // A cap: the viewer is not higher than the token.
+    el.items = [{ src: svg(100, 200), alt: "Tall", width: 100, height: 200 }];
+    el.style.setProperty("--bk-image-viewer-max-height", "240px");
+    await el.updateComplete;
+    expect(el.getBoundingClientRect().height).toBe(240);
+    expect(sr(el).querySelector(".viewer")!.getBoundingClientRect().height).toBe(240);
+  });
 });
 
+const nextFrame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+async function loaded(el: BkImageViewer) {
+  const img = () => sr(el).querySelector<HTMLImageElement>(".image")!;
+  for (let i = 0; i < 50 && !img().classList.contains("loaded"); i++) await nextFrame();
+  await nextFrame();
+}

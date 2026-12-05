@@ -3,7 +3,7 @@ import { styleMap } from "../internal/style-map.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
-import { emit } from "../internal/events.js";
+import { emit, emitDetail } from "../internal/events.js";
 import { PanZoom, capture, type PanZoomView } from "../internal/pan-zoom.js";
 import { base, srOnly } from "../internal/styles.js";
 import { SlotController } from "../internal/slots.js";
@@ -23,6 +23,8 @@ import "../icons/set/group.js";
 export type ImageCompareVariant = "slider" | "side" | "toggle";
 /** One of the two pictures. */
 export type ImageCompareSide = "before" | "after";
+/** The zoom (1 to 8) and the point of the pictures in the centre, as fractions of their width and height. */
+export type ImageCompareView = PanZoomView;
 
 const STEP = 2;
 const PAGE = 10;
@@ -69,7 +71,9 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @slot before - Content for the before side. It replaces the before picture.
  * @slot after - Content for the after side. It replaces the after picture.
  * @csspart view - The box of the pictures. It handles the zoom keys with `zoomable`.
- * @csspart stage - The box of one picture.
+ * @csspart stage - The box of the pictures (`side`: the box of one picture).
+ * @csspart before - The box of the before side (a picture or the slot), with the corners of the pictures. Style a ring with `outline` and a negative `outline-offset`, or an inset `box-shadow`. With `slider` the divider cuts it.
+ * @csspart after - The box of the after side, as `before`.
  * @csspart image - One `<img>`.
  * @csspart tag - The label of a picture in a top corner (`slider`).
  * @csspart divider - The area around the line that the user drags (`slider`). It is a `slider` for assistive technology.
@@ -102,6 +106,7 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @cssprop --bk-image-compare-caption-color - Colour of the captions (default --bk-text-muted).
  * @fires {Event} input - The element fires this event while the user moves the divider.
  * @fires {Event} change - The element fires this event when the user moves the divider (on release, on a key) or chooses the other picture (`toggle`).
+ * @fires {CustomEvent<ImageCompareView>} viewchange - The user zoomed or panned (`zoomable`). `event.detail` is the new `view`. Setting `view` and `resetZoom()` fire no event. Use it to show the same part in another `<bk-image-compare>` or `<bk-image-viewer>`. The event bubbles and is composed.
  *
  * @tag bk-image-compare
  * @keyboard ←, → - On the divider: move it. The arrows follow the writing direction. Shift: larger steps.
@@ -151,7 +156,10 @@ export class BkImageCompare extends LitElement {
   declare private sliding: boolean;
 
   private i18n = new LocalizeController(this);
-  private pz = new PanZoom(this, { max: MAX_ZOOM });
+  private pz = new PanZoom(this, { max: MAX_ZOOM, onChange: () => this.onViewChange() });
+  /** While true, a change of the view is not a change of the user: no `viewchange`. */
+  private quiet = false;
+  private viewChanged = false;
   private internals = this.attachInternals();
   private slots = new SlotController(this);
 
@@ -209,7 +217,8 @@ export class BkImageCompare extends LitElement {
       background: var(--bk-image-compare-content-bg, var(--bk-layer-base-bg));
     }
     .side .stage.after { grid-column: 2; }
-    .layer { position: absolute; inset: 0; }
+    /* The box of one side has the corners of the pictures: a ring on the part follows them. */
+    .layer { position: absolute; inset: 0; border-radius: inherit; }
     .layer.hidden { visibility: hidden; }
     .frame { position: absolute; inset: 0; transform-origin: 0 0; transition: transform var(--bk-duration-fast) var(--bk-ease); }
     .frame.instant { transition: none; }
@@ -301,11 +310,29 @@ export class BkImageCompare extends LitElement {
   `];
 
   /** The zoom and the part that shows: `zoom` from 1 to 8, `x` and `y` are the point in the centre as fractions of the picture. */
-  get view(): PanZoomView { return this.pz.get(); }
-  set view(v: Partial<PanZoomView>) { this.pz.set(v); }
+  get view(): ImageCompareView { return this.pz.get(); }
+  /** Setting the view fires no `viewchange`. */
+  set view(v: Partial<ImageCompareView>) { this.silently(() => this.pz.set(v)); }
 
-  /** Shows the whole picture again. */
-  resetZoom() { this.pz.set({ zoom: 1 }); }
+  /** Shows the whole picture again. It fires no `viewchange`. */
+  resetZoom() { this.silently(() => this.pz.set({ zoom: 1 })); }
+
+  private silently(fn: () => void) {
+    const was = this.quiet;
+    this.quiet = true;
+    try { fn(); } finally { this.quiet = was; }
+  }
+
+  private onViewChange() {
+    this.requestUpdate();
+    if (!this.quiet) this.viewChanged = true;
+  }
+
+  protected updated() {
+    if (!this.viewChanged) return;
+    this.viewChanged = false;
+    emitDetail<ImageCompareView>(this, "viewchange", this.view);
+  }
 
   protected willUpdate(changed: PropertyValues<this>) {
     if (changed.has("position")) this.position = clamp(Number(this.position) || 0, 0, 100);
@@ -313,7 +340,7 @@ export class BkImageCompare extends LitElement {
     const zoom = this.zoomable && !this.content;
     if (this.pz.enabled !== zoom) {
       this.pz.enabled = zoom;
-      if (!zoom) this.pz.set({ zoom: 1 });
+      if (!zoom) this.silently(() => this.pz.set({ zoom: 1 }));
     }
     if (changed.has("label") || changed.has("beforeLabel") || changed.has("afterLabel")) {
       this.internals.ariaLabel = this.label || this.i18n.t("imageCompare");
@@ -419,7 +446,7 @@ export class BkImageCompare extends LitElement {
       const slotted = this.slots.has(side);
       // A side that the divider hides completely is not reachable. A partly hidden side stays.
       const cut = mode === "slider" && (side === "before" ? this.position <= 0 : this.position >= 100);
-      return html`<div class="layer ${side} ${hidden ? "hidden" : ""} ${slotted ? "slotted" : ""}"
+      return html`<div class="layer ${side} ${hidden ? "hidden" : ""} ${slotted ? "slotted" : ""}" part=${side}
         role=${ifDefined(slotted ? "group" : undefined)} aria-label=${ifDefined(slotted ? this.labelOf(side) : undefined)}
         aria-hidden=${ifDefined(hidden ? "true" : undefined)} ?inert=${slotted && cut}>
         <slot name=${side}></slot>
@@ -451,7 +478,7 @@ export class BkImageCompare extends LitElement {
     const zoom = zoomable ? html`<span class="zoom" part="zoom"><bk-zoom variant="compact" size="sm" min="1" max=${MAX_ZOOM} .value=${this.pz.zoom}
       @input=${this.onZoomInput} @change=${(e: Event) => e.stopPropagation()}>
       <bk-button slot="end" variant="ghost" size="sm" icon="fit-screen" label=${this.i18n.t("zoomFit")} ?disabled=${this.pz.zoom <= 1}
-        @click=${() => this.resetZoom()}></bk-button>
+        @click=${() => this.pz.set({ zoom: 1 })}></bk-button>
     </bk-zoom></span>` : nothing;
     return html`<div class="compare">
       <div class="view ${mode} ${content ? "has-content" : ""} ${zoomable ? "zoomable" : ""} ${zoomed ? "zoomed" : ""}" part="view"

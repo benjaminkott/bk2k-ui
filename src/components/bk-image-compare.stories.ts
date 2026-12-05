@@ -51,7 +51,11 @@ export const Variants: Story = {
   </bk-stack>`,
 };
 
-/** `zoomable`: Ctrl + wheel, a pinch or a double click zooms, a drag pans. Both pictures show the same part. The keys and the zoom control do the same. */
+/**
+ * `zoomable`: Ctrl + wheel, a pinch or a double click zooms, a drag pans. Both pictures show the same part, also side
+ * by side. The keys and the zoom control do the same. `viewchange` reports a zoom or a pan of the user, for example to
+ * show the same part in a `bk-image-viewer`.
+ */
 export const Zoomable: Story = {
   render: () => html`<bk-stack>
     <bk-image-compare zoomable before-src=${before} after-src=${after} before-label="Original" after-label="Edited"></bk-image-compare>
