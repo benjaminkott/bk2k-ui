@@ -603,10 +603,12 @@ A React 19 app uses the elements directly. The package has their JSX types in `j
 
 ## 3D models
 
-`bk-model-viewer` draws with three.js. `three` is an optional peer dependency: the library does not
-install it, and only the model viewer loads it, when it shows a model. It needs `three` 0.187 or later, the version the library is built and tested with.
+`bk-model-viewer` draws with three.js. `three` is an optional peer dependency. The library does not install it.
+Only the model viewer loads it, when it shows a model. It needs `three` 0.187 or later. This is the version
+that the library uses to build and test.
 
-- With a bundler: install `three`, then import the element and the module that provides three to the element. The bundler writes three to a chunk of its own.
+- With a bundler: install `three`. Then import the element and the module that gives three to the element.
+  The bundler writes three to a chunk of its own.
 
   ```ts
   import "@bk2k/ui/bk-model-viewer.js";
@@ -621,15 +623,15 @@ install it, and only the model viewer loads it, when it shows a model. It needs 
   </script>
   ```
 
-If the page cannot load three, the viewer shows "Cannot show 3D models on this page." and the console
-names the missing package once.
+If the page cannot load three, the viewer shows "Cannot show 3D models on this page." The console names the
+missing package once.
 
 ## State
 
-`<bk-app-state>` at the root stores the state of everything below it: the UI state library components
-keep under their `persist-key` (sidebar, aside, split sizes, chosen tab, collapsed panels and nav
-groups, column scroll positions, command-menu recents) and the app's own data. Elements below can
-read, update and subscribe; persistence, reset and snapshots belong to the root.
+`<bk-app-state>` at the root stores the state of everything below it. This is the UI state that library
+components store under their `persist-key` (sidebar, aside, split sizes, chosen tab, collapsed panels and nav
+groups, column scroll positions, command-menu recents) and the own data of the app. Elements below can
+read, update and subscribe. The root does persistence, reset and snapshots.
 
 ```html
 <bk-app-state storage-key="studio">
@@ -654,37 +656,40 @@ app.useAdapter({ load: () => fetch("/state").then((r) => r.json()), write: (key,
 ```
 
 Entries of library components are `<component>:<persist-key>` (`app-shell:shell`, `split:ide`, …).
-Scopes: `local` (persisted, default), `session`, `memory`, `url` (the query string: a link, a reload and Back/Forward restore it; `<bk-tabs persist-key="tab" persist-scope="url">` writes `?tab=paid`, `urlAdapter({ keys, history })` puts chosen keys in the URL). Without `<bk-app-state>` components use a
+The scopes are `local` (persisted, default), `session`, `memory` and `url`. The `url` scope uses the query string:
+a link, a reload and Back/Forward restore it. `<bk-tabs persist-key="tab" persist-scope="url">` writes `?tab=paid`.
+`urlAdapter({ keys, history })` puts chosen keys in the URL. Without `<bk-app-state>`, components use a
 default store in localStorage (`bk:<key>`).
 
 ## Forms behave like native forms
 
-Every field is form-associated: put it in a `<form>`, give it a `name`, read `new FormData(form)`.
-`required`, `minlength`, `pattern`, `type="email"` and the other native constraints validate natively, `form.reset()` resets,
-disabled `<fieldset>`s disable, `<label for>` works, Enter in an input submits. Events are the
-native ones, `input` and `change`; read `event.target.value` (or `.checked`). Validation errors
-show inline under the field (no browser bubble) and the first invalid field receives focus.
-A field that can stay empty says so with `optional`: "(optional)" after the label (text fields,
-selects, date and time fields, `bk-radio-group`, `bk-checkbox-group`, `bk-listbox`,
-`bk-segmented`, `bk-input-file`). A `required` field shows only its own marker.
+Every field is form-associated. Put it in a `<form>`, set a `name`, and read `new FormData(form)`.
+`required`, `minlength`, `pattern`, `type="email"` and the other native constraints validate natively.
+`form.reset()` resets the fields, disabled `<fieldset>`s disable them, `<label for>` works, and Enter in an input
+submits. The events are the native ones, `input` and `change`. Read `event.target.value` (or `.checked`).
+Validation errors show inline under the field (no browser bubble). The first invalid field receives focus.
+A field that can stay empty says so with `optional`: the text "(optional)" after the label. This works for text
+fields, selects, date and time fields, `bk-radio-group`, `bk-checkbox-group`, `bk-listbox`, `bk-segmented` and
+`bk-input-file`. A `required` field shows only its own marker.
 
-Every form field exposes custom states for styling and logic: `:state(touched)` (after the first blur),
+Every form field has custom states for styling and logic: `:state(touched)` (after the first blur),
 `:state(dirty)` (the user changed the value), `:state(user-invalid)` (invalid after a touch or a submit
-attempt) and `:state(user-valid)`, plus the read-only properties `touched` and `dirty`. Form reset clears
+attempt) and `:state(user-valid)`. It also has the read-only properties `touched` and `dirty`. A form reset clears
 them. Use `bk-input-text:state(user-invalid) { … }` to show a problem only after the user touched the field.
 
 The text-box fields (`bk-input-text`, `bk-input-number`, `bk-input-time`, `bk-input-date`,
 `bk-input-date-range`, `bk-input-color`, `bk-select`, `bk-combobox`) share one box and its extras: `label`/`hint`/`error`,
-`size`, the `start`/`end` slots with the `icon` shorthand, `prefix`/`suffix` text (not part of the
-value, read in the description) and `clearable` (`clear-label`; not in the tab order, fires
-`input` and `change`). The shared tokens are `--bk-field-*`.
+`size`, the `start`/`end` slots with the `icon` shorthand, `prefix`/`suffix` text and `clearable`. The `prefix`
+and `suffix` text is not part of the value, and a screen reader reads it in the description. `clearable` has
+`clear-label`. Its button is not in the tab order, and it fires `input` and `change`. The shared tokens are
+`--bk-field-*`.
 
 `label-position="start"` on a text-box field puts the label before the box on one row. The label is centred
 on the box, and hint and error stay below the box. `--bk-field-label-width` sets the width of the label column
-(default `--bk-measure-min`), `--bk-field-label-gap` the gap to the box.
+(default `--bk-measure-min`). `--bk-field-label-gap` sets the gap to the box.
 
 Every field with `hint` (the text-box fields, `bk-listbox`, the groups, the sliders, `bk-input-file`, `bk-fieldset`
-and the others) also has a `hint` slot for rich content. The slot replaces the text, and the control uses it as its description:
+and the others) also has a `hint` slot for rich content. The slot replaces the text. The control uses it as its description:
 
 ```html
 <bk-input-text name="slug" label="Slug">
@@ -692,12 +697,13 @@ and the others) also has a `hint` slot for rich content. The slot replaces the t
 </bk-input-text>
 ```
 
-Each option row of `bk-select`, `bk-combobox`, `bk-listbox` and `bk-listbox-columns` has the value of its option in `data-value` (`[role=option][data-value="de"]`).
+Each option row of `bk-select`, `bk-combobox`, `bk-listbox` and `bk-listbox-columns` has the value of its option
+in `data-value` (`[role=option][data-value="de"]`).
 
 A field fills the width that its container allows. `--bk-field-width` sets a fixed width for a field,
 for example in a row of filters. The field is never wider than its container. Every `bk-input-*` field,
 `bk-select`, `bk-select-tree`, `bk-select-cascade` and `bk-combobox` reads it. Set it with a class in the
-bridge file of the app. A field inside a field keeps its own width.
+bridge file of the app. A field inside a field has its own width.
 
 ```css
 .filter-status { --bk-field-width: 12.5rem; }
@@ -716,7 +722,7 @@ bridge file of the app. A field inside a field keeps its own width.
 
 ## Compose, don't configure
 
-Build screens from the primitives instead of adding options to them:
+Build screens from the primitives. Do not add options to them:
 
 ```html
 <bk-card>
@@ -727,25 +733,27 @@ Build screens from the primitives instead of adding options to them:
 </bk-card>
 ```
 
-You do not set spacing and alignment per element: layout primitives have no `gap` or `justify`.
-Regions (`header`, `actions`, `footer`) place their content themselves; a free row with something
+Do not set spacing and alignment per element: layout primitives have no `gap` or `justify`.
+Regions (`header`, `actions`, `footer`) place their content themselves. A free row with something
 at its end is a `<bk-bar>` (`slot="end"`).
 
-Read the plain text of a heading with `headingText`, also when the `heading` slot contains markup. `bk-page-hero`, `bk-page-section`, `bk-page-header`, `bk-page-cta`, `bk-empty-state`, `bk-feature`, `bk-accordion-item` and `bk-timeline-item` have it.
+Read the plain text of a heading with `headingText`, also when the `heading` slot contains markup. These elements
+have it: `bk-page-hero`, `bk-page-section`, `bk-page-header`, `bk-page-cta`, `bk-empty-state`, `bk-feature`,
+`bk-accordion-item` and `bk-timeline-item`.
 
 ## Theming: tokens only
 
-`--bk-ground` is the background under the content: the page (`--bk-bg`), or the card, panel, surface, dialog or band
-with a background that contains it. Each of those containers sets it. Charts (the rings of markers) and diagrams (the halo
-of a label) read it, so they fit the surface that they are on without a setting. A container of your own with its own
-background sets `--bk-ground` to that background.
-`--bk-ground-tint` is a translucent colour over the ground: a card with `tone` sets its tint there, and every other
-container sets `transparent`. A diagram lays it over its halos and its nodes, so they use the colour of a toned card.
+`--bk-ground` is the background under the content. It is the page (`--bk-bg`), or the card, panel, surface, dialog
+or band that contains the content. Each of those containers sets it. Charts (the rings of markers) and diagrams
+(the halo of a label) read it, so they fit the surface that they are on without a setting. A container of your own
+with its own background sets `--bk-ground` to that background.
+`--bk-ground-tint` is a translucent colour over the ground. A card with `tone` sets its tint there, and every other
+container sets `transparent`. A diagram puts it over its halos and its nodes, so they use the colour of a toned card.
 A container of your own with a translucent tint over its background sets both.
 
 Apps restyle the library only through CSS custom properties.
 
-**Colours: set six base colours, the library derives the rest.**
+**Colours: set six base colours. The library derives the rest.**
 
 ```css
 :root {
@@ -758,62 +766,62 @@ Apps restyle the library only through CSS custom properties.
 ```
 
 **Attention.** `tone="attention"` marks what waits for the user: a question, an approval, something
-new. `warning` stays for a risk. Every component with `tone` accepts it. Its colour is the optional
-base colour `--bk-attention` (default: the accent), with the same derived set as the status
+new. `warning` is for a risk. Every component with `tone` accepts `attention`. Its colour is the optional
+base colour `--bk-attention` (default: the accent). It has the same derived set as the status
 colours (`--bk-attention-solid|hover|soft|text`, `--bk-on-attention`).
 
 **Second accent and gradients.** `--bk-accent-2` has the same derived set as the accent
 (`--bk-accent-2-solid|hover|active|soft|text`, `--bk-on-accent-2`) and three gradients:
-`--bk-accent-gradient` (fill), `--bk-accent-gradient-hover`, `--bk-accent-gradient-text` (text on
-surfaces). With the knob `--bk-gradient: 1` the accent fills run from the accent to the second
-accent: solid accent buttons and chips, accent progress and meter bars, the slider fill
-(`--bk-accent-fill`). `--bk-gradient-angle` sets the direction. `<bk-text gradient>` paints a word in
-the text gradient. The colour sweep test proves `--bk-on-accent` readable on both ends.
+`--bk-accent-gradient` (fill), `--bk-accent-gradient-hover` and `--bk-accent-gradient-text` (text on
+surfaces). With the knob `--bk-gradient: 1`, the accent fills go from the accent to the second
+accent. This applies to solid accent buttons and chips, accent progress and meter bars, and the slider fill
+(`--bk-accent-fill`). `--bk-gradient-angle` sets the direction. `<bk-text gradient>` shows a word in
+the text gradient. The colour sweep test proves that `--bk-on-accent` is readable on both ends.
 
 From these the library derives, separately for light and dark: `--bk-bg`, `--bk-surface(-2|-3|-float)`,
 `--bk-text(-muted|-faint)`, `--bk-line(-strong)`, `--bk-hover`, `--bk-pressed`, `--bk-scrim`,
 `--bk-elev-1..3`, `--bk-focus-ring`, and per base colour X: `--bk-X-solid` (fill), `--bk-on-X`
 (text on the fill), `--bk-X-hover`, `--bk-X-soft` (tint), `--bk-X-text` (readable text). The library
-clamps the lightness so contrast stays ≥ 4.5:1 for any brand colour. You can still override
+limits the lightness, so the contrast stays ≥ 4.5:1 for any brand colour. You can still override
 any derived token directly.
 
-To rebrand only part of a page, set the bases on an element with `data-bk-scope` (or `data-theme`);
-the library recomputes derived colours only on those scope roots:
+To rebrand only a part of a page, set the base colours on an element with `data-bk-scope` (or `data-theme`).
+The library computes the derived colours again only on those scope roots:
 
 ```html
 <section data-bk-scope style="--bk-accent: #7c3aed">…</section>
 ```
 
-**Palettes:** `@bk2k/ui/palettes.js` ships palettes, all of the colour of an app (indigo, the default; neutral, ocean,
-forest, sunset, grape, rose, graphite, olive, fiery-ocean, summer-fields,
-harbour, signal). A palette sets the base colours and the knobs of colour (`bg-light`, `bg-dark`,
-`accent-light`, `tint`, `current-tint`, `gradient`, `glow-strength`): `applyPalette("forest")` or
-`applyPalette({ accent: "#e8590c" }, element)`. A palette of colours from a palette tool works too:
+**Palettes:** `@bk2k/ui/palettes.js` contains palettes. Each one is the colour of an app: indigo (the default),
+neutral, ocean, forest, sunset, grape, rose, graphite, olive, fiery-ocean, summer-fields, harbour and signal.
+A palette sets the base colours and the knobs of colour (`bg-light`, `bg-dark`,
+`accent-light`, `tint`, `current-tint`, `gradient`, `glow-strength`). Use `applyPalette("forest")` or
+`applyPalette({ accent: "#e8590c" }, element)`. A list of colours from a palette tool works too:
 `applyPalette(["#780000", "#c1121f", "#fdf0d5", "#003049", "#669bbc"])`. `paletteFromColors(light, dark?)`
-assigns roles to the colours: `--bk-canvas` is the page, `--bk-ink` the text and headings, then
-`--bk-accent` (fills, links, the current item), `--bk-accent-2` (bands, gradients, category and chart
-colours), `--bk-accent-3` (the tone `attention`).
+assigns roles to the colours. `--bk-canvas` is the page, and `--bk-ink` is the text and headings.
+`--bk-accent` is for fills, links and the current item. `--bk-accent-2` is for bands, gradients, category colours
+and chart colours. `--bk-accent-3` is for the tone `attention`.
 The roles do not change with the theme. Name the colours of the dark theme as a second list, or as
-`light-dark(light, dark)` on any base colour; without them each role keeps its colour and the
-formulas make a deep page and light text of it. `twoTone(light, dark)` builds such a palette.
-`<bk-page-section band="ink|canvas|accent|accent-2|accent-3">` shows them as bands (`variant="soft"`
-for a tint); everything in a band keeps its contrast. Category colours `--bk-hue-1` … `--bk-hue-8`
-colour labels, people and projects: `hue="1"` … `"8"` on `bk-chip`, `bk-avatar`, `bk-icon-tile`.
-`hueDistanceWarnings(accent)` warns when a brand colour sits too close to a status colour.
+`light-dark(light, dark)` on any base colour. Without them, each role has the same colour in both themes, and the
+formulas make a deep page and light text from it. `twoTone(light, dark)` builds such a palette.
+`<bk-page-section band="ink|canvas|accent|accent-2|accent-3">` shows the roles as bands (`variant="soft"`
+for a tint). Everything in a band has enough contrast. The category colours `--bk-hue-1` … `--bk-hue-8`
+colour labels, people and projects. Use `hue="1"` … `"8"` on `bk-chip`, `bk-avatar` and `bk-icon-tile`.
+`hueDistanceWarnings(accent)` warns when a brand colour is too close to a status colour.
 The palette also sets the chart series `--bk-chart-1` … `--bk-chart-8`. A palette with a second accent
-or an ink fills the first series from its accents. A palette with one accent sets `chart`, a list of
-eight colours (`forest`, `rose`). `chartSeries(accent)` makes such a list: the first series in the hue of
-the accent at a contrast of 3:1, then the validated library colours without the one nearest to it.
+or an ink makes the first series from its accents. A palette with one accent sets `chart`, a list of
+eight colours (`forest`, `rose`). `chartSeries(accent)` makes such a list. The first series has the hue of
+the accent at a contrast of 3:1. Then come the validated library colours, without the one nearest to the accent.
 An app with its own accent sets this list as `--bk-chart-1` … `--bk-chart-8` in its bridge file.
-A pale accent (mint, lemon) also sets `"accent-light": "1"` in its colours: light accent fills
+A pale accent (mint, lemon) also sets `"accent-light": "1"` in its colours. This gives light accent fills
 with dark text in the light theme. A palette without it sets `0` in a scope.
 
-**The user's choice:** `@bk2k/ui/appearance.js` applies, stores and syncs what a user picks:
-`setPalette("ocean" | colours)`, `setTextScale(1.1)` (each `{ persist: false }` when the app keeps
-settings on its server) and `initAppearance()`, which restores theme, palette and text size early
-and keeps other windows and tabs in step.
+**The user's choice:** `@bk2k/ui/appearance.js` applies, stores and syncs what a user selects.
+It has `setPalette("ocean" | colours)` and `setTextScale(1.1)`. Each takes `{ persist: false }` when the app stores
+the settings on its server. `initAppearance()` restores theme, palette and text size early. It also keeps other
+windows and tabs in step.
 
-The library ships rich form elements, and they are generic. It has no component that knows one
+The library has rich form elements, and they are generic. No component knows one
 setting of an app. The app composes the control and applies the choice in `change`:
 
 | Setting | Control | Apply |
@@ -822,9 +830,9 @@ setting of an app. The app composes the control and applies the choice in `chang
 | Palette | `bk-radio-group variant="card"`, each `bk-radio` with a `bk-swatch-palette` in `start` | `setPalette(value)` |
 | Text size | `bk-segmented` with the factors of the app | `setTextScale(value)` |
 
-**In the sidebar.** Put the theme in the footer row of `bk-shell-app`: a `bk-nav` in `sidebar-footer` contains a
-`bk-menu` whose trigger is a `bk-nav-item`. The item lines up with Settings and with the collapse toggle of the shell.
-In the rail it shows only its icon, with its label as a tooltip.
+**In the sidebar.** Put the theme in the footer row of `bk-shell-app`. A `bk-nav` in `sidebar-footer` contains a
+`bk-menu`, and its trigger is a `bk-nav-item`. The item is in line with Settings and with the collapse toggle of
+the shell. In the rail it shows only its icon, with its label as a tooltip.
 
 ```html
 <bk-nav slot="sidebar-footer" label="Account">
@@ -838,32 +846,31 @@ In the rail it shows only its icon, with its label as a tooltip.
 </bk-nav>
 ```
 
-The
-test `src/tokens.test.ts` checks the contrast of every derived token across a sweep of brand colours.
+The test `src/tokens.test.ts` checks the contrast of every derived token for a range of brand colours.
 
-**Character knobs.** The default look is neutral. An app sets a character for it with a few knobs.
-Each knob changes one quality across all components:
+**Character knobs.** The default look is neutral. An app gives it a character with a few knobs.
+Each knob changes one quality of all components:
 
 | Knob | Default | Changes |
 |---|---|---|
-| `--bk-bg-light`, `--bk-bg-dark` | `0.985`, `0.15` | lightness of the page; surfaces and lines follow |
+| `--bk-bg-light`, `--bk-bg-dark` | `0.985`, `0.15` | lightness of the page (surfaces and lines follow it) |
 | `--bk-surface-lift` | `0.05` | contrast of raised surfaces to the page |
 | `--bk-shadow-strength` | `1` | strength of all shadows (`0` = flat) |
 | `--bk-radius-scale` | `1` | all radius steps |
 | `--bk-text-scale` | `1` | all type steps and control heights |
 | `--bk-space-scale` | `1` | all space steps |
-| `--bk-type-fluid` | `0` | `1` = the display, h1 and h2 sizes grow with the width of their container (`cqi`; the viewport where no container is set) up to a cap: display 40 → 52px, h1 30 → 40px, h2 24 → 35px, each × `--bk-text-scale`. The reading ramp of a site: `--bk-text-scale: 1.143; --bk-type-fluid: 1` on the scope root of each band |
+| `--bk-type-fluid` | `0` | `1` = the display, h1 and h2 sizes grow with the width of their container (`cqi`; the viewport where no container is set) up to a limit: display 40 → 52px, h1 30 → 40px, h2 24 → 35px, each × `--bk-text-scale`. The reading ramp of a site is `--bk-text-scale: 1.143; --bk-type-fluid: 1` on the scope root of each band |
 | `--bk-section-scale` | `1` | the space between the bands of a page, `--bk-space-section` (`1.5` = more space between the topics of a site) |
 | `--bk-control-scale` | `1` | height of controls and rows |
 | `--bk-line-strength` | `1` | contrast of lines and field borders |
 | `--bk-motion` | `1` | duration of all transitions (`0` = none) |
-| `--bk-contrast` | `0` | `1` = more contrast: stronger lines, darker muted text, stronger tints (set by `prefers-contrast: more`) |
+| `--bk-contrast` | `0` | `1` = more contrast: stronger lines, darker muted text, stronger tints (`prefers-contrast: more` sets it) |
 | `--bk-tint` | `0` | style of the soft tints (`0` = translucent, `1` = light and vivid) |
-| `--bk-control-shadow-strength` | `1` | shadow of controls only (`0` = flat controls, popups keep theirs) |
-| `--bk-line-translucent` | `0` | `1` = translucent ink lines that show on any surface |
+| `--bk-control-shadow-strength` | `1` | shadow of controls only (`0` = flat controls, popups keep their shadow) |
+| `--bk-line-translucent` | `0` | `1` = translucent ink lines that are visible on any surface |
 | `--bk-accent-light` | `0` | `1` = light accent fills with dark text (light theme) |
 | `--bk-current-tint` | `0` | current nav item and checked segment: `0` = neutral, `1` = accent tint |
-| `--bk-canvas-chroma` | `0.35` | how much colour `--bk-canvas` adds to the light page and its surfaces (`0` = grey, `1` = the full canvas) |
+| `--bk-canvas-chroma` | `0.35` | the amount of colour that `--bk-canvas` adds to the light page and its surfaces (`0` = grey, `1` = the full canvas) |
 | `--bk-field-fill` | `0` | field background: `0` = surface, `1` = page colour (a well) |
 | `--bk-glow-strength` | `0` | coloured glow under solid buttons |
 | `--bk-gradient`, `--bk-gradient-angle` | `0`, `120deg` | accent fills as a gradient to `--bk-accent-2` |
@@ -878,33 +885,33 @@ Each knob changes one quality across all components:
 | `--bk-weight-body`, `--bk-features`, `--bk-font-label` | unset | weight and features of body text (`--bk-font` is its font); font of labels and eyebrows |
 | `--bk-focus-color` | unset | colour of the focus ring and the focused field border (default: the accent) |
 | `--bk-height-header-nav` | unset (`--bk-height-header`) | the height of the second header row of `bk-shell-app nav-placement="below"`: a nav row that is lower than the brand row |
-| `--bk-app-nav-align` | unset (`start`) | `center`: the horizontal `nav` of `bk-shell-app` is in the middle of the header, between the start and the end content (back in a row after the brand when they would touch it; in its row with `nav-placement="below"`) |
-| `--bk-heading-rule`, `--bk-heading-rule-length`, `-start`, `-mid`, `-end`, `-gap`, `-dash`, `-track` | unset | a rule under the headings of page bands (`bk-page-section`, `bk-page-hero`): its thickness, its length (default `2 × --bk-space-16`; `100%`: the width of the heading), its colours from the start to the end (default the accent; `end: transparent` fades it out; `mid` sets the colour in the middle, with `start` and `end` transparent it fades to both ends; under a centred heading it fades from the centre to both ends), the space above it (default `--bk-space-3`), the length of its dashes (the thickness makes square dots; unset: a solid rule) and the colour of a hairline across the heading under the rule (unset: no hairline) |
+| `--bk-app-nav-align` | unset (`start`) | `center`: the horizontal `nav` of `bk-shell-app` is in the middle of the header, between the start and the end content. It goes back in the row after the brand when they would touch it. With `nav-placement="below"`, it is in its own row |
+| `--bk-heading-rule`, `--bk-heading-rule-length`, `-start`, `-mid`, `-end`, `-gap`, `-dash`, `-track` | unset | a rule under the headings of page bands (`bk-page-section`, `bk-page-hero`): its thickness, its length (default `2 × --bk-space-16`; `100%`: the width of the heading), its colours from the start to the end (default the accent), the space above it (default `--bk-space-3`), the length of its dashes (the thickness makes square dots; unset: a solid rule) and the colour of a hairline across the heading under the rule (unset: no hairline). `end: transparent` fades the rule out. `mid` sets the colour in the middle: with `start` and `end` transparent, the rule fades to both ends. Under a centred heading, the rule fades from the centre to both ends |
 
-The knobs work on a subtree too: set them on an element with `data-bk-scope` or `data-theme`. The scope root
+The knobs work on a subtree too. Set them on an element with `data-bk-scope` or `data-theme`. The scope root
 computes the ramp (`--bk-text-*`, `--bk-type-*`) from the knobs, so a knob on an element that is not a scope root
 changes nothing. A register that an ancestor sets (`--bk-type-body` on a class) does not pass a scope root below
-it: set it on the scope root itself. The ramp is in whole pixels for every `--bk-text-scale`.
+it. Set it on the scope root itself. The ramp is in whole pixels for every `--bk-text-scale`.
 
 **The tokens of the app frame** (`--bk-app-*`, `--bk-height-header`, `--bk-height-header-narrow`,
 `--bk-height-header-nav`) are optional. `tokens.css` does not declare them, and the frames read each one with
-its default (the list is in `tokens.ts`). Set them in `:root` of the bridge file: the value also reaches a shell in a
-scope root (`data-theme`, `data-bk-scope`), and the defaults follow the knobs of that scope. CSS of the app that
-reads one of them writes the default as a fallback: `var(--bk-app-bg, var(--bk-layer-base-bg))`.
+its default (the list is in `tokens.ts`). Set them in `:root` of the bridge file. The value also applies to a shell
+in a scope root (`data-theme`, `data-bk-scope`), and the defaults follow the knobs of that scope. CSS of the app
+that reads one of them writes the default as a fallback: `var(--bk-app-bg, var(--bk-layer-base-bg))`.
 
-**Preferences of the user** need no code: `prefers-reduced-motion: reduce` sets every
+**Preferences of the user** need no code. `prefers-reduced-motion: reduce` sets every
 `--bk-duration-*` to 0, `prefers-contrast: more` sets `--bk-contrast: 1`, and a coarse pointer
-(touch) sets `--bk-target-min` to 44px. Motion: `--bk-ease` for a change in place,
-`--bk-ease-enter` for something that enters, `--bk-ease-exit` for something that leaves,
-`--bk-ease-emphasized` for a large movement; durations `--bk-duration-fast` (120ms),
-`--bk-duration` (200ms), `--bk-duration-slow` (320ms), all × `--bk-motion`.
+(touch) sets `--bk-target-min` to 44px. For motion, use `--bk-ease` for a change in place,
+`--bk-ease-enter` for something that enters, `--bk-ease-exit` for something that leaves, and
+`--bk-ease-emphasized` for a large movement. The durations are `--bk-duration-fast` (120ms),
+`--bk-duration` (200ms) and `--bk-duration-slow` (320ms), all × `--bk-motion`.
 
-**Looks:** `@bk2k/ui/looks.js` ships looks: the form of an app, made only of knobs of form, no
-colour (`default`, `sharp`, `soft`, `dense`, `editorial`, `rounded`, `calm`, `poster`):
-`applyLook("sharp")` or `applyLook("soft", element)`. Any look goes with any palette; `palette`
-names the one a look was made with (`applyLook("editorial"); applyPalette("fiery-ocean")`).
-Storybook shows them under Foundations/Looks, and the toolbar sets a look and a palette for every
-story. Read a look as an example: an app sets its own 10 to 15 properties in CSS.
+**Looks:** `@bk2k/ui/looks.js` contains looks. A look is the form of an app. It has only knobs of form and no
+colour (`default`, `sharp`, `soft`, `dense`, `editorial`, `rounded`, `calm`, `poster`).
+Use `applyLook("sharp")` or `applyLook("soft", element)`. Any look works with any palette. `palette`
+names the palette that the look was made with (`applyLook("editorial"); applyPalette("fiery-ocean")`).
+Storybook shows the looks under Foundations/Looks. The toolbar sets a look and a palette for every
+story. Use a look as an example: an app sets its own 10 to 15 properties in CSS.
 
 **Other global tokens:** `--bk-font`, `--bk-font-mono`, `--bk-text-{2xs..3xl}`, `--bk-text-scale`,
 `--bk-weight-{thin,light,regular,medium,semibold,bold,extrabold}` (200 to 800), `--bk-leading-{tight,body,heading,display,solid}`,
@@ -920,8 +927,8 @@ story. Read a look as an example: an app sets its own 10 to 15 properties in CSS
 sets the width, default `thin`).
 
 **Component tokens** change one component: `--bk-button-radius`, `--bk-button-accent-solid`,
-`--bk-field-border`, `--bk-card-shadow`, `--bk-dialog-width`, `--bk-switch-track-on`, … Each
-component lists its tokens under "CSS Custom Properties" in Storybook / the manifest.
+`--bk-field-border`, `--bk-card-shadow`, `--bk-dialog-width`, `--bk-switch-track-on`, … Storybook and the manifest
+list the tokens of each component under "CSS Custom Properties".
 
 ```css
 /* app.css: plain CSS, any layer, Tailwind: app CSS always wins over the library defaults */
@@ -933,43 +940,44 @@ bk-button { --bk-button-font-weight: var(--bk-weight-semibold); }
 :root { --bk-accent: var(--ds-accent); --bk-neutral: var(--ds-gray-500); }
 ```
 
-Light/dark: the page follows the OS. Force one with `<html data-theme="dark">` (or `light`); any
-subtree can set its own `data-theme`. Derived tokens use `light-dark()`; overrides of derived
-tokens can too: `--bk-accent-solid: light-dark(#2457ff, #8aa4ff);`.
+Light/dark: the page follows the OS. Force one theme with `<html data-theme="dark">` (or `light`). Any
+subtree can set its own `data-theme`. Derived tokens use `light-dark()`, and overrides of derived
+tokens can use it too: `--bk-accent-solid: light-dark(#2457ff, #8aa4ff);`.
 
 ### One scheme only
 
-An app can support light or dark only. Write both of these, so the page is right before scripts and on the server:
+An app can support only light or only dark. Write both of these, so the page is right before scripts run and on the server:
 
 ```html
 <html lang="en" data-theme="light">
 <head><meta name="color-scheme" content="light"></head>
 ```
 
-`<meta name="color-scheme" content="dark">` with `data-theme="dark"` is the other case. `light dark`, or no meta, means both.
+`<meta name="color-scheme" content="dark">` with `data-theme="dark"` is the other case. `light dark`, or no meta, means both schemes.
 With one scheme:
 
 - `initTheme()` and `initAppearance()` set that scheme. They ignore the stored choice and the system preference.
-- `setTheme()` with another value (or `"system"`) does nothing and warns once in the console.
+- `setTheme()` with another value (or `"system"`) does nothing. It warns once in the console.
 - `resolvedTheme()` returns the one scheme.
-- `supportedThemes()` (`@bk2k/ui/theme.js`) returns the schemes. Hide your theme switch when it has one entry.
+- `supportedThemes()` (`@bk2k/ui/theme.js`) returns the schemes. Hide the theme switch of the app when the list has one entry.
 - Images and colours of the app need only that scheme.
 
-`::part()` exists for structural tweaks (`bk-dialog::part(body) { padding: 0 }`), but use tokens first.
+`::part()` is for structural changes (`bk-dialog::part(body) { padding: 0 }`). Use tokens first.
 
 To get the tokens before JS runs (no flash), link `@bk2k/ui/tokens.css` first in `<head>` with
-`data-bk-tokens`: `<link rel="stylesheet" href="…/tokens.css" data-bk-tokens>`. A bundler that removes the attribute (Vite) needs nothing more: the marker `--bk-tokens-loaded` in `tokens.css` keeps the elements from
+`data-bk-tokens`: `<link rel="stylesheet" href="…/tokens.css" data-bk-tokens>`. A bundler that removes the
+attribute (Vite) needs nothing more. The marker `--bk-tokens-loaded` in `tokens.css` stops the elements from
 adding the tokens a second time.
 
 ## Charts
 
-Content components (place them in a `bk-surface` or `bk-card`): `bk-chart-bar` (vertical/horizontal,
+These are content components. Put them in a `bk-surface` or a `bk-card`: `bk-chart-bar` (vertical/horizontal,
 grouped/stacked/percent), `bk-chart-line` (+ `variant="area"`; reference lines are `bk-chart-mark` children), `bk-chart-sparkline`, `bk-chart-histogram`,
-`bk-chart-stacked-bar` (one whole split into parts; `max` leaves the rest empty, `rest-label` names it, `show-total` prints the sum after the bar, a part with `pattern: "hatched"` is striped, a part with `tone` uses the colour of its meaning and a `caption` a second line in the legend: a segmented progress bar), `bk-chart-bridge` (a bridge, in finance often called a waterfall: a start, steps up and down, `kind: "total"` subtotals, `end-label` the end; `min` starts the scale above zero), `bk-chart-bar-list` (ranked rows with a bar, share and value: "where does it go"; a row can have an `icon`, its own `color` and an `href`), `bk-chart-bullet` (one value against a reference in one row: a bar, a marker, an optional band `band-from`/`band-to` and the deviation "+38 %"; `better="higher|lower"` sets the tone, `neutral="0.1"` keeps ±10 % without a verdict; rows with the same `max` line up), `bk-chart-waterfall` (nested spans of a run on a time line: a tree grid with bars and durations, `select`), `bk-stat` (KPI tile: value, unit, delta with trend, `start` slot, `order`; a centred `bk-page-section` centres all its rows),
+`bk-chart-stacked-bar` (one whole split into parts: a segmented progress bar. `max` leaves the rest empty, `rest-label` names it, and `show-total` shows the sum after the bar. A part with `pattern: "hatched"` is striped, a part with `tone` uses the colour of its meaning, and a part with `caption` has a second line in the legend), `bk-chart-bridge` (a bridge, in finance often called a waterfall: a start, steps up and down, `kind: "total"` subtotals, and `end-label` for the end; `min` starts the scale above zero), `bk-chart-bar-list` (ranked rows with a bar, share and value: "where does it go"; a row can have an `icon`, its own `color` and an `href`), `bk-chart-bullet` (one value against a reference in one row: a bar, a marker, an optional band `band-from`/`band-to` and the deviation "+38 %"; `better="higher|lower"` sets the tone, and `neutral="0.1"` gives no verdict inside ±10 %; rows with the same `max` are in line), `bk-chart-waterfall` (nested spans of a run on a time line: a tree grid with bars and durations, `select`), `bk-stat` (KPI tile: value, unit, delta with trend, `start` slot, `order`; a centred `bk-page-section` centres all its rows),
 `bk-stat-group` (a wrapping row of stats, `divided` by hairlines),
 `bk-chart-legend`.
 
-More charts: `bk-chart-area` (stacked layers over time, `variant="percent"` for shares), `bk-chart-scatter` (dots and bubbles: `x`, `y`, `size`, `group`), `bk-chart-heatmap` (cells coloured by a value on a five-step ramp), `bk-chart-calendar` (one value per day in week columns), `bk-chart-tracker` (a row of states over time: uptime, runs), and `bk-chart-mark` (children of line, area and bar charts: a target `value`, a band `from`/`to`, `axis="category"` for an event or a window; `short` draws a short text such as a number in a pill at an event, `label` stays the full name; `active` highlights the mark). In `bk-chart-line` an event mark is a button: the chart fires `mark` with `{ kind, mark, id, value, label }` (`kind` is `enter`, `leave` or `select`) when the pointer or the focus moves to the mark or leaves it, and on a click, Enter or Space. Link the marks with a table of the app in this way.
+More charts: `bk-chart-area` (stacked layers over time, `variant="percent"` for shares), `bk-chart-scatter` (dots and bubbles: `x`, `y`, `size`, `group`), `bk-chart-heatmap` (cells coloured by a value on a five-step ramp), `bk-chart-calendar` (one value per day in week columns), `bk-chart-tracker` (a row of states over time: uptime, runs), and `bk-chart-mark` (children of line, area and bar charts: a target `value`, a band `from`/`to`, `axis="category"` for an event or a window; `short` draws a short text such as a number in a pill at an event, and `label` is the full name; `active` highlights the mark). In `bk-chart-line`, an event mark is a button. The chart fires `mark` with `{ kind, mark, id, value, label }` (`kind` is `enter`, `leave` or `select`). It fires when the pointer or the focus moves to the mark or leaves it, and on a click, Enter or Space. Use this event to link the marks with a table of the app.
 
 ```html
 <bk-surface padding="4">
@@ -977,46 +985,54 @@ More charts: `bk-chart-area` (stacked layers over time, `variant="percent"` for 
 </bk-surface>
 ```
 
-- `compare` on `bk-chart-line` and `bk-chart-bar` uses the rows of the previous period (a dashed line, or a ghost bar beside each bar; `compare-label` names it). `selectable` on line, area and bar charts lets the user select a range (drag, two clicks, or Shift + arrow keys and Enter): the chart zooms, the cancelable `select` event has `{ from, to, fromIndex, toIndex }` (cancel it to use the range yourself), `reset()` or the "Reset zoom" button undoes the zoom.
-- Every chart describes its data in one line for screen readers (start, end, trend, peak, marks, comparison; the description of the figure). `show-summary` shows it under the chart, `summary` replaces it.
-- Every chart has hover + keyboard tooltips (one tab stop, arrow keys), a visually hidden data table
-  and a "Show as table" toggle; numbers and dates use `Intl` in the page locale.
-- Charts use the colour of the app: a chart draws a single series (and the sparkline's current value) in
+- `compare` on `bk-chart-line` and `bk-chart-bar` uses the rows of the previous period (a dashed line, or a ghost
+  bar beside each bar; `compare-label` names it). `selectable` on line, area and bar charts lets the user select a
+  range (drag, two clicks, or Shift + arrow keys and Enter). The chart zooms. The cancelable `select` event has
+  `{ from, to, fromIndex, toIndex }`; cancel it to use the range yourself. `reset()` or the "Reset zoom" button
+  undoes the zoom.
+- Every chart describes its data in one line for screen readers (start, end, trend, peak, marks, comparison; the
+  description of the figure). `show-summary` shows it under the chart, and `summary` replaces it.
+- Every chart has hover and keyboard tooltips (one tab stop, arrow keys), a visually hidden data table
+  and a "Show as table" toggle. Numbers and dates use `Intl` in the page locale.
+- Charts use the colour of the app. A chart draws a single series (and the current value of the sparkline) in
   `--bk-chart-single` (= `--bk-accent-solid`), so the accent of the palette applies.
-- `series-labels="none"` on `bk-chart-line` and `bk-chart-bar`: no series names beside the plot (the
-  line ends, the last stacked column); the legend names the series and the plot uses the room.
-- `y-direction="down"` on `bk-chart-line` for a rank: position 1 at the top, larger numbers lower. Whole numbers have whole ticks; the axis starts at the best value or at `min` (`min="1"`). The summary and the tooltip read a
-  smaller value as better ("2 better"). Marks and areas follow the axis.
+- `series-labels="none"` on `bk-chart-line` and `bk-chart-bar` shows no series names beside the plot (the
+  line ends, the last stacked column). The legend names the series, and the plot uses the space.
+- `y-direction="down"` on `bk-chart-line` is for a rank: position 1 is at the top, and larger numbers are lower.
+  Whole numbers have whole ticks. The axis starts at the best value or at `min` (`min="1"`). The summary and the
+  tooltip read a smaller value as better ("2 better"). Marks and areas follow the axis.
 - `toggleable` on `bk-chart-line`: the legend entries are toggle buttons (`aria-pressed`). The user shows and
-  hides the series, and the value axis fits the visible ones. `hidden: true` in a series starts it hidden; the
-  last visible series stays on. The chart fires `change` with `{ visible }` (the keys) and keeps them with
+  hides the series, and the value axis fits the visible ones. `hidden: true` in a series starts it hidden. The
+  last visible series stays on. The chart fires `change` with `{ visible }` (the keys) and stores them with
   `persist-key`. The table lists every series. A `bk-chart-legend` entry with `pressed` is such a toggle button.
-- `variant="minimal"` on `bk-chart-bar`: baseline and categories only, no grid or value axis: the
-  quiet form for small charts inside an app's own layout (pair it with `labels`).
+- `variant="minimal"` on `bk-chart-bar` shows the baseline and the categories only, with no grid or value axis.
+  This is the quiet form for small charts in the own layout of an app (use it with `labels`).
 - Clickable categories on `bk-chart-bar` (a week strip): `href="?day={x}"` makes each category a real link
-  (`{x}` is the category, `{<field>}` a field of the row; `navigate` on a plain click). `clickable` makes each
-  category a button that fires a cancelable `select` `{ category, index }`. `current` marks the chosen category;
-  the other bars use `--bk-chart-bar-rest`.
-- `bk-stat` prints numbers in full (242,118); `notation="compact"` shortens from 10,000 (242.1K).
-  `variant="chip"` puts the change on a soft tone pill. Thin `bk-chart-stacked-bar`s list the numbers in
+  (`{x}` is the category, `{<field>}` is a field of the row). A plain click fires `navigate`. `clickable` makes each
+  category a button that fires a cancelable `select` `{ category, index }`. `current` marks the chosen category.
+  The other bars use `--bk-chart-bar-rest`.
+- `bk-stat` shows numbers in full (242,118). `notation="compact"` shortens them from 10,000 (242.1K).
+  `variant="chip"` shows the change on a soft tone pill. Thin `bk-chart-stacked-bar`s list the numbers in
   their legend.
-- Colours: categorical `--bk-chart-1…8` (two or more series) in fixed order (validated for colour-vision deficiency and
-  contrast in both themes; status colours stay reserved), sequential `--bk-chart-seq-1…5` from the
-  accent, diverging `--bk-chart-div-neg|mid|pos`. The palette sets the series colours (see "Palettes").
+- Colours: categorical `--bk-chart-1…8` (two or more series) in fixed order. They are validated for colour-vision
+  deficiency and for contrast in both themes. Status colours stay reserved. Sequential `--bk-chart-seq-1…5` comes
+  from the accent. Diverging is `--bk-chart-div-neg|mid|pos`. The palette sets the series colours (see "Palettes").
   Check your own list in Foundations/Chart colours.
-- Never two y-axes; more than 8 series → group into "Other" or small multiples.
+- Never use two y-axes. For more than 8 series, group them into "Other" or use small multiples.
 
 ## Routers and localised links
 
 Every element with `href` renders a real `<a>`. Two hooks in `@bk2k/ui/links.js` connect the links to the router
 of an app:
 
-- `setLinkResolver(resolve)` sets a function that changes each `href` before the element renders it. The `<a>` contains the result, so middle click, "open in a new tab" and crawlers receive the full address. `setLinkResolver(undefined)`
-  removes it. The module has no DOM: a server sets the resolver in the same way before it renders.
-- A plain click on a link fires `navigate` on the element: the primary button, no modifier key, no `target` other
-  than `_self`, no `download`. `detail.href` is the resolved address. The event bubbles, is composed and is cancelable:
-  `preventDefault()` stops the browser, and the router handles the navigation. `navigate` also fires for an external link (another
-  origin): the app filters the addresses its router handles.
+- `setLinkResolver(resolve)` sets a function that changes each `href` before the element renders it. The `<a>`
+  contains the result, so middle click, "open in a new tab" and crawlers receive the full address.
+  `setLinkResolver(undefined)` removes the function. The module has no DOM. A server sets the resolver in the same
+  way before it renders.
+- A plain click on a link fires `navigate` on the element. A plain click is the primary button, no modifier key,
+  no `target` other than `_self`, and no `download`. `detail.href` is the resolved address. The event bubbles, is
+  composed and is cancelable. `preventDefault()` stops the browser, and the router handles the navigation.
+  `navigate` also fires for an external link (another origin). The app filters the addresses that its router handles.
 
 ```ts
 import { setLinkResolver, type NavigateDetail } from "@bk2k/ui/links.js";
@@ -1034,16 +1050,16 @@ document.addEventListener("navigate", (e) => {
 
 ### The own links of the app
 
-The resolver changes only the `href` that an element renders. An `<a>` that the app renders itself keeps the `href` of
-the app. Render its `href` with `resolveHref()`: it returns the result of the resolver.
+The resolver changes only the `href` that an element renders. An `<a>` that the app renders itself has the `href`
+of the app. Render its `href` with `resolveHref()`. It returns the result of the resolver.
 
-- Add `data-bk-link` to such a link and call `installLinkDelegation()` once. Then a plain click (or Enter) on the link
-  fires `navigate` on the `<a>`, with the same rule as above. The delegation also finds links in open shadow roots.
-  It returns a function that removes it.
-- `bk-breadcrumbs` fires `navigate` for its crumb links, and `bk-table` for its row links (`a[data-row-link]`), also
-  without `data-bk-link`. A click elsewhere in the row fires it too: the table passes the click to the link. Both elements resolve the
-  `href` of these links themselves, so write the raw path (`href="/models"`). They keep it in `data-bk-href` and resolve
-  again when the resolver changes.
+- Add `data-bk-link` to such a link and call `installLinkDelegation()` once. Then a plain click (or Enter) on the
+  link fires `navigate` on the `<a>`, with the same rule as above. The delegation also finds links in open shadow
+  roots. It returns a function that removes the delegation.
+- `bk-breadcrumbs` fires `navigate` for its crumb links. `bk-table` fires it for its row links (`a[data-row-link]`).
+  Neither needs `data-bk-link`. A click elsewhere in the row fires it too, because the table sends the click to the
+  link. Both elements resolve the `href` of these links themselves, so write the raw path (`href="/models"`). They
+  store it in `data-bk-href` and resolve it again when the resolver changes.
 
 ```ts
 import { installLinkDelegation, resolveHref } from "@bk2k/ui/links.js";
@@ -1055,11 +1071,12 @@ html`<a data-bk-link href=${resolveHref("/models")}>Models</a>
   <bk-table><table>…<td><a data-row-link href=${resolveHref(`/models/${id}`)}>Desk organiser</a></td>…</table></bk-table>`;
 ```
 
-The rule of the library for `a[data-row-link]` is in a cascade layer. A global rule of an app without a layer (`a { color }`)
-has priority over it. Exclude row links from the global link styles (`a:where(:not([data-row-link]))`), or put the styles of the app in a layer.
+The rule of the library for `a[data-row-link]` is in a cascade layer. A global rule of an app without a layer
+(`a { color }`) has priority over it. Exclude row links from the global link styles
+(`a:where(:not([data-row-link]))`), or put the styles of the app in a layer.
 
 Elements with a choice (`bk-tabs`, `bk-pagination`, `bk-steps-item`, `bk-tree`) fire their `select`
-first. A cancelled `select` stops the link, and then `navigate` does not fire. `bk-folder-browser` fires its own
+first. A cancelled `select` stops the link, and `navigate` does not fire. `bk-folder-browser` fires its own
 `navigate` with `detail.path`, without `href`.
 
 ## Shortcuts
@@ -1070,27 +1087,29 @@ registerShortcuts([{ id: "search", keys: "Mod+K", label: "Search", group: "Gener
 const off = onShortcut("search", () => palette.show());   // newest handler wins; return false to pass on
 ```
 
-Keys match the physical key (`KeyboardEvent.code`), so shortcuts work on every keyboard layout;
+Keys match the physical key (`KeyboardEvent.code`), so shortcuts work on every keyboard layout.
 `Mod` is ⌘ on Apple platforms and Ctrl elsewhere. `<bk-kbd keys="Mod+K">`, `<bk-kbd-shortcuts>` and
-`bk-menu-item shortcut="Mod+E"` display them per platform and locale.
+`bk-menu-item shortcut="Mod+E"` show the shortcuts for the platform and the locale.
 
-An overlay that closes on Esc (a dialog, drawer, popover, menu, the popup of a select, a tooltip) calls `preventDefault()` on that `keydown` and lets it bubble. An Esc handler of the app checks `e.defaultPrevented` and does nothing then.
+An overlay that closes on Esc (a dialog, drawer, popover, menu, the popup of a select, a tooltip) calls
+`preventDefault()` on that `keydown` and lets it bubble. An Esc handler of the app checks `e.defaultPrevented`
+and does nothing when it is true.
 
 ## Formatting
 
 `@bk2k/ui/format.js`: `formatRelative`, `formatDuration`, `formatCompactNumber`, `formatDateTime`, `formatBytes`
-(all `Intl`, cached, locale from the element or `<html lang>`). `<bk-time-relative>` keeps itself up to date.
+(all use `Intl`, cached, with the locale from the element or `<html lang>`). `<bk-time-relative>` updates itself.
 
 ## Translations
 
 The library translates every text that a component renders on its own (close and remove buttons,
-announcements, validation messages, calendar and lightbox controls). English is built in; German ships as a module
+announcements, validation messages, calendar and lightbox controls). English is built in. German is a module
 of its own: an app in German imports it once (`import "@bk2k/ui/i18n/de.js"`).
-The library has one German catalog, in the formal form ("Sie"). The tone of an app is the voice of the app: the app
-changes it (see "Change the tone or wording").
+The library has one German catalog, in the formal form ("Sie"). The tone of an app is the voice of the app, and the
+app changes it (see "Change the tone or wording").
 
 - The language is the closest `lang` attribute (also through shadow roots), else `<html lang>`.
-  Set `<html lang="de">` and everything is German; change it at runtime and components re-render.
+  Set `<html lang="de">` and everything is German. When you change it at runtime, the components render again.
 - Add a language or override single texts:
 
   ```ts
@@ -1099,15 +1118,15 @@ changes it (see "Change the tone or wording").
   registerTranslations("de", { notifications: "Mitteilungen" }); // override one text
   ```
 
-  The keys (with English defaults) are the `Messages` type in `i18n.ts`; TypeScript completes them.
-- A text that depends on a number is a plural message, one text per `Intl.PluralRules`
-  category of the language, exact values first. A plain string still works:
+  The keys (with English defaults) are the `Messages` type in `i18n.ts`. TypeScript completes them.
+- A text that depends on a number is a plural message. It has one text for each `Intl.PluralRules`
+  category of the language, and exact values first. A plain string still works:
 
   ```ts
   registerTranslations("pl", { comboboxResults: { one: "{count} wynik", few: "{count} wyniki", many: "{count} wyników", other: "{count} wyniku" } });
   registerTranslations("fr", { filesSelected: { "=0": "Aucun fichier choisi", one: "{count} fichier choisi", other: "{count} fichiers choisis" } });
   ```
-- **Change the tone or wording.** `registerTranslations("de", …)` merges into the catalog that is there: every key
+- **Change the tone or wording.** `registerTranslations("de", …)` merges into the catalog that is there. Every key
   that you do not name keeps its text. Import `de.js`, then override the texts of your tone:
 
   ```ts
@@ -1120,8 +1139,8 @@ changes it (see "Change the tone or wording").
   });
   ```
 
-  Legal texts and the voice of the app are app work: the library does not set them.
-  These keys address the user in `de.js`. Copy the ones that you need and change them to your tone:
+  Legal texts and the voice of the app are work of the app. The library does not set them.
+  These keys address the user in `de.js`. Copy the keys that you need and change them to your tone:
 
   | Key | Sie (`de.js`) | du |
   |---|---|---|
@@ -1174,13 +1193,13 @@ changes it (see "Change the tone or wording").
   | `richTextTooLong` | `{ by: "max", one: "Geben Sie höchstens {max} Zeichen ein.", other: "Geben Sie höchstens {max} Zeichen ein." }` | `{ by: "max", one: "Gib höchstens {max} Zeichen ein.", other: "Gib höchstens {max} Zeichen ein." }` |
   | `modelViewerHelp` | `"Ziehen Sie das Modell, oder drehen und kippen Sie es mit den Pfeiltasten. Scrollen Sie oder drücken Sie Plus und Minus zum Zoomen. Pos1 setzt die Ansicht zurück."` | `"Zieh das Modell, oder dreh und kipp es mit den Pfeiltasten. Scroll oder drück Plus und Minus zum Zoomen. Pos1 setzt die Ansicht zurück."` |
 
-- Per-instance attributes beat the catalog: `close-label`, `remove-label`, `label`, ….
-- Numbers and dates use `Intl` in the same locale; `bk-input-date` also takes a `locale` attribute.
-- Texts you pass in (labels, headings, slot content) are yours to translate.
+- Per-instance attributes have priority over the catalog: `close-label`, `remove-label`, `label`, ….
+- Numbers and dates use `Intl` in the same locale. `bk-input-date` also has a `locale` attribute.
+- You translate the texts that you pass in (labels, headings, slot content).
 
 ## Testing an app
 
-`@bk2k/ui/testing.js` drives the components in a browser test (Vitest browser mode, Playwright
+`@bk2k/ui/testing.js` operates the components in a browser test (Vitest browser mode, Playwright
 component tests, any real DOM) as a user does, so `input` and `change` fire as in the app:
 
 ```ts
@@ -1198,20 +1217,20 @@ await updated(element);                               // one element finished it
 label. Options from `.options` and light-DOM `<option>` elements work the same.
 
 To check a `bk-checkbox` or a `bk-switch`, use `toggle()` or click the host. Do not call `check()` of
-Playwright on the inner input: the input receives no pointer events, so `check()` waits until the test times out.
+Playwright on the inner input. The input receives no pointer events, so `check()` waits until the test times out.
 
 ## Icons
 
-The core set: about 200 Material Symbols Rounded icons. Each icon is a module of its own that registers it. An icon
-that your markup names loads when the page first shows it; import it (`import "@bk2k/ui/icons/home.js"`), or all of
-them (`import "@bk2k/ui/icons/core.js"`), to draw it in the first paint and on the server. An element imports the
-icons that it draws itself. The names
+The core set has about 200 Material Symbols Rounded icons. Each icon is a module of its own that registers it. An
+icon that your markup names loads when the page first shows it. To draw it in the first paint and on the server,
+import it (`import "@bk2k/ui/icons/home.js"`), or import all icons (`import "@bk2k/ui/icons/core.js"`). An element
+imports the icons that it draws itself. The names
 are the Material Symbols names in kebab-case (`open_in_new` → `open-in-new`), apart from a few short
 names: `copy` (content_copy), `external` (open_in_new), `chevron-down`/`-up` (keyboard_arrow_down/up),
 `arrow-up`/`-down` (arrow_upward/downward), `calendar` (calendar_today), `filter` (filter_list),
 `printer` (print), `sparkle` (wand_stars), `grid` (grid_view), `actual-size` (crop_free), `eyedropper` (colorize), `sidebar-collapse`/`-expand` (left_panel_close/open).
-The story *Display/Icon › Core set* shows every one. An icon that more than one app needs goes into the
-core set (`scripts/icons.mjs`, then `make icons`, which also writes the icon imports of the elements).
+The story *Display/Icon › Core set* shows every icon. An icon that more than one app needs belongs in the
+core set. Add it in `scripts/icons.mjs`, then run `make icons`. This also writes the icon imports of the elements.
 
 More icons:
 
@@ -1223,8 +1242,8 @@ registerIcons({ rocket });
 
 ## Rules of thumb
 
-- Icon-only controls always need a `label`.
+- An icon-only control always needs a `label`.
 - One `variant="solid" tone="accent"` per view region.
 - An icon button among labelled buttons uses their variant (usually `outline`); `ghost` is for rows of icons only.
-- Use `toast()` for results of actions, `bk-dialog` for decisions, `bk-empty-state` for empty lists.
-- Don't wrap library components in app components only to restyle them; set tokens.
+- Use `toast()` for the results of actions, `bk-dialog` for decisions and `bk-empty-state` for empty lists.
+- Do not wrap library components in app components only to restyle them. Set tokens.
