@@ -10,11 +10,21 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   the row of sort buttons. The select contains every sortable column, also a hidden one. The element fires `sort` as
   before. An app test that clicks a sort button of the header in card mode uses the select instead
   (`chooseOption()` of `@bk2k/ui/testing.js`, in the part `card-sort`).
+- **`bk-table` and `bk-shell-app` load the elements of optional features late.** A plain table no longer contains the
+  checkbox, filter, menu, popover, skeleton and editor elements, and a wide shell no longer contains `bk-drawer` and
+  `bk-dialog` (table, shell and button: 104 kB instead of 147 kB gzip). The element loads them when a page uses the
+  feature, and `updateComplete` (and `settled()`) waits for the load. An app test that looks for the filter popover, the
+  column menu, the selection checkboxes or the shell drawer awaits `el.updateComplete` or `settled()` first. A page that
+  needs one of these elements earlier imports it itself.
+- **`bk-facts layout="rows"` has one label column for all rows.** It is as wide as the widest label, up to
+  `--bk-facts-label-width` (default 60%, before 30%). In a list narrower than 24rem the value is under its label. An app
+  that set `--bk-facts-label-width` or `--bk-facts-rows-min` to work around the old layout removes them.
 
 ### New
 
 - Before its module runs, a `bk-table` is never wider than its container (a rule in `tokens.css`). The table of the
   server scrolls in its own box and does not make the page scroll sideways on a phone.
+- `data-type="number"` on a `bk-facts-item` aligns its value at the end, with tabular figures.
 - `bk-button` passes `aria-expanded` and `aria-controls` of the host to its inner control (a disclosure button of the
   app). A popover, a menu or a tooltip that controls the button replaces them while it is attached.
 
@@ -22,7 +32,6 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 - `bk-select fit` in a table cell is as wide as its longest option. Before, the chevron covered the text, because the
   box took the min-content width of the cell.
-
 - `bk-model-viewer` with `--bk-model-viewer-height` fills its column. Before, the view took its width from the height and
   the ratio: it was wider than its column and covered the details, or narrower after a resize.
 - `bk-table` in card mode: a selected row and the row under the pointer (`hover-rows`) tint the whole card. Before, only
