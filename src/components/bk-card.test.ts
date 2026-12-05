@@ -272,4 +272,81 @@ describe("bk-card", () => {
     expect(hit?.closest?.("[part=select]") ?? (hit as Element | null)?.localName).toBeTruthy();
     expect(hit?.classList.contains("cover")).toBe(false);
   });
+
+  describe("a start visual and rows", () => {
+    const markup = (attrs = "") => `<bk-card heading="Plan" description="For small teams" ${attrs}>
+      <bk-icon-tile slot="start" variant="outline" icon="bolt"></bk-icon-tile>
+      <bk-item-group>
+        <bk-item icon="check" description="Up to five people">Shared projects</bk-item>
+        <bk-item icon="check">Comments</bk-item>
+      </bk-item-group>
+      <bk-button slot="footer">Choose</bk-button>
+    </bk-card>`;
+    const measure = async (attrs = "") => {
+      await import("./bk-item-group.js");
+      await import("./bk-button.js");
+      const el = await mount<BkCard>(markup(attrs), "bk-card");
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      await el.updateComplete;
+      const card = el.getBoundingClientRect();
+      const heading = part(el, "heading").getBoundingClientRect();
+      const tile = el.querySelector("bk-icon-tile")!.getBoundingClientRect();
+      const items = [...el.querySelectorAll("bk-item")];
+      const rows = items.map((item) => {
+        const title = item.shadowRoot!.querySelector("[part=title]")!.getBoundingClientRect();
+        const icon = item.shadowRoot!.querySelector("bk-icon")!.getBoundingClientRect();
+        return { text: title.left - card.left, icon: icon.left - card.left, iconCentre: icon.left + icon.width / 2 - card.left };
+      });
+      return { text: heading.left - card.left, tileCentre: tile.left + tile.width / 2 - card.left, rows };
+    };
+
+    it("lines up the text of the rows with the heading and centres their icons under the visual", async () => {
+      const m = await measure();
+      for (const row of m.rows) {
+        expect(Math.abs(row.text - m.text)).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(row.iconCentre - m.tileCentre)).toBeLessThanOrEqual(0.5);
+        // Whole pixels: the icon and the text start on a pixel.
+        expect(row.icon).toBe(Math.round(row.icon));
+        expect(row.text).toBe(Math.round(row.text));
+      }
+    });
+
+    it("lines up the rows with a large tile too", async () => {
+      const m = await measure();
+      const el = document.querySelector("bk-card")!;
+      el.querySelector("bk-icon-tile")!.setAttribute("size", "lg");
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      await el.updateComplete;
+      const card = el.getBoundingClientRect();
+      const tile = el.querySelector("bk-icon-tile")!.getBoundingClientRect();
+      const heading = part(el, "heading").getBoundingClientRect();
+      const item = el.querySelector("bk-item")!;
+      const title = item.shadowRoot!.querySelector("[part=title]")!.getBoundingClientRect();
+      const icon = item.shadowRoot!.querySelector("bk-icon")!.getBoundingClientRect();
+      expect(heading.left - card.left).toBeGreaterThan(m.text);
+      expect(Math.abs(title.left - heading.left)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(icon.left + icon.width / 2 - (tile.left + tile.width / 2))).toBeLessThanOrEqual(0.5);
+    });
+
+    it("keeps the rows of a card without a start visual as they are", async () => {
+      await import("./bk-item-group.js");
+      const el = await mount<BkCard>(`<bk-card heading="Plan"><bk-item-group><bk-item icon="check">Comments</bk-item></bk-item-group></bk-card>`, "bk-card");
+      const item = el.querySelector("bk-item")!;
+      const icon = item.shadowRoot!.querySelector("bk-icon")!.getBoundingClientRect();
+      const title = item.shadowRoot!.querySelector("[part=title]")!.getBoundingClientRect();
+      const heading = part(el, "heading").getBoundingClientRect();
+      expect(Math.round(icon.left)).toBe(Math.round(heading.left));
+      expect(Math.round(title.left - icon.right)).toBe(parseFloat(getComputedStyle(item.shadowRoot!.querySelector(".lead")!).columnGap));
+      expect(getComputedStyle(item.shadowRoot!.querySelector(".lead")!).columnGap).toBe("12px");
+    });
+
+    it("does not pass the column into a card inside the card", async () => {
+      await import("./bk-item-group.js");
+      const el = await mount<BkCard>(`<bk-card heading="Outer"><bk-icon-tile slot="start" icon="bolt"></bk-icon-tile>
+        <bk-card heading="Inner"><bk-item icon="check">Comments</bk-item></bk-card></bk-card>`, "bk-card");
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const item = el.querySelector("bk-item")!;
+      expect(getComputedStyle(item.shadowRoot!.querySelector(".start")!).minInlineSize).toBe("0px");
+    });
+  });
 });

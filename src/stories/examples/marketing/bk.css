@@ -25,8 +25,9 @@
  * The reading ramp on the bands of the page: the body text at 16px, and the large headings grow with the width.
  * Each band is a scope (data-bk-scope), so the whole ramp of the band follows: also a card, a stat or a field in it.
  * The header, the navigation and the footer keep the ramp of the app.
+ * A card in a band reads from the start: its footer actions start where its text starts.
  */
-.payroll .reading[data-bk-scope] { --bk-text-scale: 1.143; --bk-type-fluid: 1; }
+.payroll .reading[data-bk-scope] { --bk-text-scale: 1.143; --bk-type-fluid: 1; --bk-card-footer-justify: flex-start; }
 
 /* The resources: three cards in view on a wide page, one and a part of the next on a phone. */
 .payroll .resources { --bk-carousel-item-size: max(16rem, calc((100% - 2 * var(--bk-space-4)) / 3)); --bk-carousel-item-align: stretch; }

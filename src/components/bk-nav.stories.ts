@@ -4,6 +4,7 @@ import "./bk-chip.js";
 import "./bk-cluster.js";
 import "./bk-icon.js";
 import "./bk-nav.js";
+import "./bk-item-group.js";
 import "./bk-button.js";
 import "./bk-input-inline.js";
 import "./bk-status-dot.js";
@@ -284,16 +285,14 @@ export const MegaMenu: Story = {
   render: () => html`<bk-nav orientation="horizontal" label="Site">
     <bk-nav-group label="Products" href="#products">
       <bk-grid slot="panel" min="12rem">
-        <bk-stack>
-          <strong>Build</strong>
+        <bk-item-group heading="Build">
           <bk-item href="#forms" description="Fields and validation">Forms</bk-item>
           <bk-item href="#charts" description="Lines, bars and sparklines">Charts</bk-item>
-        </bk-stack>
-        <bk-stack>
-          <strong>Run</strong>
+        </bk-item-group>
+        <bk-item-group heading="Run">
           <bk-item href="#hosting" description="Deploy from a branch">Hosting</bk-item>
           <bk-item href="#monitoring" description="Uptime and alerts">Monitoring</bk-item>
-        </bk-stack>
+        </bk-item-group>
         <bk-card heading="New: Workflows" href="#workflows">Automate the steps between your tools.</bk-card>
       </bk-grid>
     </bk-nav-group>

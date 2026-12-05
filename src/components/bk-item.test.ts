@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 // The icons that the tests name as an app would: the whole set.
 import "../icons/core.js";
@@ -7,6 +7,7 @@ import "./bk-item-group.js";
 import "./bk-button.js";
 import "./bk-cluster.js";
 import "./bk-text.js";
+import "./bk-stack.js";
 import type { BkItem } from "./bk-item.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
@@ -460,5 +461,20 @@ describe("bk-item-group: lines and surfaces", () => {
     expect(link.borderTopLeftRadius).toBe("0px");
     // Without lines a link row keeps the room for its hover tint.
     expect(parseFloat(apart.paddingInlineStart)).toBeGreaterThan(0);
+  });
+
+  it("warns once about rows in a stack, and not about rows in a group or a single row in a stack", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const ours = () => warn.mock.calls.filter((c) => String(c[0]).startsWith("<bk-item>"));
+    await mount(`<bk-item-group><bk-item>A</bk-item><bk-item>B</bk-item></bk-item-group>
+      <bk-stack><bk-text>Picture</bk-text><bk-item>A</bk-item></bk-stack>`);
+    await frame();
+    expect(ours()).toEqual([]);
+    await mount(`<bk-stack><bk-item>A</bk-item><bk-item>B</bk-item></bk-stack><bk-lines><bk-item>C</bk-item><bk-item>D</bk-item></bk-lines>`);
+    await frame();
+    expect(ours().length).toBe(1);
+    expect(String(ours()[0][0])).toContain("<bk-item-group>");
+    warn.mockRestore();
   });
 });

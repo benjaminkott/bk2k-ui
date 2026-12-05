@@ -9,6 +9,8 @@ import "./bk-cluster.js";
 import "./bk-grid.js";
 import "./bk-icon.js";
 import "./bk-icon-tile.js";
+import "./bk-item.js";
+import "./bk-item-group.js";
 import "./bk-lines.js";
 import "./bk-progress.js";
 import "./bk-stack.js";
@@ -91,6 +93,25 @@ export const Description: Story = {
       18 GB of 50 GB are in use.
     </bk-card>
   </bk-grid>`,
+};
+
+/**
+ * Rows under a start visual line up with the header: the visual of each `bk-item` centres under the visual of the
+ * header, and its text starts where the heading starts. So the card has one column of visuals and one column of text.
+ */
+export const RowsUnderTheVisual: Story = {
+  name: "Rows under the visual",
+  parameters: { width: "sm" },
+  render: () => html`<bk-card heading="Team" description="For teams that share their projects.">
+    <bk-icon-tile slot="start" variant="outline" icon="group"></bk-icon-tile>
+    <bk-item-group label="Team">
+      <bk-item icon="check" description="Everyone in the team sees the same projects.">Shared projects</bk-item>
+      <bk-item icon="check" description="Discuss a change where it happens.">Comments</bk-item>
+      <bk-item icon="check" description="Each change keeps its author and its time.">History</bk-item>
+    </bk-item-group>
+    <bk-button slot="footer" variant="ghost">Compare plans</bk-button>
+    <bk-button slot="footer" variant="solid" tone="accent">Start free trial</bk-button>
+  </bk-card>`,
 };
 
 /** The `media` slot bleeds to the edges of the card. `media-ratio` takes any CSS aspect ratio; the media covers the region. */

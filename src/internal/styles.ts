@@ -351,6 +351,8 @@ export const popupSurface = css`
     border: var(--bk-border-width) solid var(--_bk-popup-border, var(--bk-layer-overlay-border));
     border-radius: var(--_bk-popup-radius, var(--bk-radius-md));
     box-shadow: var(--_bk-popup-shadow, var(--bk-layer-overlay-shadow)); font-family: var(--bk-font);
+    /* The rows of a popup do not take the start column of a card around it. */
+    --_bk-card-start-size: initial; --_bk-card-start-gap: initial;
   }
   @media (forced-colors: active) { [popover] { border-color: CanvasText; } }
 `;

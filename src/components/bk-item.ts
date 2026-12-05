@@ -12,6 +12,10 @@ import "../icons/set/check.js";
 import "../icons/set/description.js";
 // end of icons
 
+/** Layout primitives that put their own gap between their children. */
+const SPACED = new Set(["bk-stack", "bk-lines"]);
+let spacedWarned = false;
+
 /**
  * A row of content: a leading visual, a title with an optional description, and trailing meta or
  * actions.
@@ -19,6 +23,10 @@ import "../icons/set/description.js";
  * The building block for settings rows, lists of people, files, payment methods or integrations.
  * Content without a surface: put items in a `<bk-item-group>` for list semantics, dividers,
  * and in a `<bk-card>`/`<bk-surface>` for a frame.
+ * Put rows in a `<bk-item-group>`, not in a `<bk-stack>` or `<bk-lines>`: a row has its own block padding, and the gap of the
+ * stack adds to it. The item warns in the console when it finds such rows.
+ * In a `<bk-card>` with a `start` visual, the visual of the item takes the width of that column and centres in it. Its
+ * text then starts where the heading of the card starts.
  *
  * ```html
  * <bk-item icon="lock" description="Two-factor authentication is on">
@@ -80,7 +88,8 @@ import "../icons/set/description.js";
  * @cssprop --bk-item-pad-block - Block padding (default --bk-row-pad).
  * @cssprop --bk-item-pad-inline - Inline padding (default 0, so the text lines up with the content around it;
  *   --bk-space-3 with `href`, room for the hover background; 0 in a `divided` group, where the hover fills the row between the lines).
- * @cssprop --bk-item-gap - Space between start, text and end (default --bk-space-3).
+ * @cssprop --bk-item-gap - Space between start, text and end (default --bk-space-3). Under the start visual of a `<bk-card>`,
+ *   the space between the visual and the text is the gap of the card header (--bk-space-cluster).
  * @cssprop --bk-item-text-min - Narrowest the text gets before `end` wraps below it (default --bk-measure-min).
  * @cssprop --bk-item-text-gap - Space between title and description (default --bk-space-0).
  * @cssprop --bk-item-radius - Corner radius of hover and focus (default --bk-radius-md).
@@ -180,6 +189,20 @@ export class BkItem extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     if (!this.selectable) this.internals.role = this.parentElement?.localName === "bk-item-group" ? "listitem" : null;
+    this.warnSpaced();
+  }
+
+  /** Rows in a stack get the gap of the stack in addition to their padding: they belong in a `<bk-item-group>`. */
+  private warnSpaced() {
+    if (spacedWarned || !SPACED.has(this.parentElement?.localName ?? "")) return;
+    // After the parser added the siblings.
+    requestAnimationFrame(() => {
+      const parent = this.parentElement;
+      if (spacedWarned || !parent || !SPACED.has(parent.localName)) return;
+      if ([...parent.children].filter((c) => c.localName === "bk-item").length < 2) return;
+      spacedWarned = true;
+      console.warn(`<bk-item>: rows in a <${parent.localName}> get its gap in addition to their own padding. Put the rows in a <bk-item-group>.`, parent);
+    });
   }
 
   /** The value of the row: `value`, else the title text. */
@@ -283,7 +306,9 @@ export class BkItem extends LitElement {
       border-radius: var(--bk-item-radius, var(--_bk-item-link-radius, var(--bk-radius-md)));
       transition: background-color var(--bk-duration-fast);
     }
-    .start { flex: none; display: inline-flex; color: var(--bk-item-icon-color, var(--bk-text-muted)); --bk-icon-size: var(--bk-icon-md); }
+    /* Under the start visual of a card (--_bk-card-start-size), the visual takes the width of that column and centres in
+       it, and the text starts where the heading of the card starts. */
+    .start { flex: none; display: inline-flex; justify-content: center; min-inline-size: var(--_bk-card-start-size, 0px); color: var(--bk-item-icon-color, var(--bk-text-muted)); --bk-icon-size: var(--bk-icon-md); }
     /* An image in start is a thumbnail of a fixed box: the token sets its height, the ratio its width; the image covers the box. */
     ::slotted(img[slot="start"]) {
       display: block; block-size: var(--bk-item-media-size, var(--bk-control-md)); inline-size: auto;
@@ -299,7 +324,7 @@ export class BkItem extends LitElement {
     /* Start and text stay on one line. With too little room, only the end moves to a line of its own. */
     .lead {
       flex: 1 1 var(--bk-item-text-min, var(--bk-measure-min)); min-inline-size: 0;
-      display: flex; align-items: center; gap: var(--bk-item-gap, var(--bk-space-3));
+      display: flex; align-items: center; gap: var(--bk-item-gap, var(--_bk-card-start-gap, var(--bk-space-3)));
     }
     /* One column that never grows past the row: a description with a truncated text in it (a long prompt) cuts the text
        instead of running under the end. */

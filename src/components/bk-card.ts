@@ -1,4 +1,4 @@
-import { LitElement, css, html, nothing } from "lit";
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
 import { LinkController } from "../internal/link.js";
@@ -6,7 +6,7 @@ import { LocalizeController } from "../i18n.js";
 import { BusyController, busyStyles } from "../internal/busy.js";
 import { SlotController } from "../internal/slots.js";
 import { base, footerRegion, headingType } from "../internal/styles.js";
-import { lightDom } from "../internal/server.js";
+import { lightDom, resizeObserver } from "../internal/server.js";
 import { emit } from "../internal/events.js";
 import "./bk-checkbox.js";
 
@@ -48,6 +48,11 @@ export type { NavigateDetail } from "../internal/link.js";
  * start of the header row. The user checks it to choose the card, for example to delete several
  * pictures of a gallery. A change fires `change`; read `selected`. The name of the checkbox is
  * "Select" and the name of the card (`select-label` changes it).
+ *
+ * Rows under a start visual line up with the header: a `<bk-item>` with a visual in the body (in a `<bk-item-group>`)
+ * takes the width of the `start` column for its visual and the gap of the header. Its visual centres under the visual of
+ * the header, and its text starts where the heading starts. A row with a hover background (`href` outside a `divided`
+ * group, a selectable or an unread row) keeps its inline padding and so moves in by that padding.
  *
  * `busy` marks a card that reloads (a filter changed): the content stays, a veil with a spinner covers it and it
  * cannot be used until the new data is there. The veil shows after `--bk-loading-delay` (a fast reload does not
@@ -144,6 +149,7 @@ export class BkCard extends LitElement {
     mediaPosition: { attribute: "media-position", reflect: true, useDefault: true },
     busy: { type: Boolean, reflect: true },
     busyLabel: { attribute: "busy-label" },
+    startSize: { state: true },
   };
 
   /** Inner padding: `none`, `sm`, `md` (default). `none` frees the body only: the header, the eyebrow and the footer keep the padding, and the first and last column of a `<bk-table>` line up with them. */
@@ -176,12 +182,20 @@ export class BkCard extends LitElement {
   declare busy: boolean;
   /** Text announced when the veil shows (default: i18n `loading`). */
   declare busyLabel: string | undefined;
+  /** The width of the `start` visual in the header, in px; the rows of the body take it for their visual. */
+  private declare startSize: number | undefined;
 
   private slots = new SlotController(this);
   private i18n = new LocalizeController(this);
   private busyState = new BusyController(this, this.i18n);
 
   private links = new LinkController(this);
+
+  private sizes = resizeObserver(([entry]) => {
+    const size = entry.borderBoxSize?.[0]?.inlineSize ?? 0;
+    this.startSize = size > 0 ? size : undefined;
+  });
+  private observed: Element | null = null;
 
   constructor() {
     super();
@@ -351,9 +365,39 @@ export class BkCard extends LitElement {
        first line. */
     .header.single { align-items: center; }
     .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--bk-space-cluster); max-inline-size: 100%; margin-inline-start: auto; }
+    /* The column of the start visual, for the rows in the body. Set on every body, so a card in a card does not take the
+       column of the outer card. */
+    .body { --_bk-card-start-size: initial; --_bk-card-start-gap: initial; }
     .body { flex: 1; color: var(--bk-card-body-fg, var(--bk-card-fg, var(--bk-text))); font-size: var(--bk-type-body); line-height: var(--bk-line-height-body); }
     .footer { position: relative; padding-block-start: var(--bk-card-footer-padding-start, 0px); margin-block-start: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: var(--bk-card-footer-justify, flex-end); gap: var(--bk-space-cluster); }
   `];
+
+  /** Rows line up with the header only under a start visual that is the first item of the header, with a padded body. */
+  private get alignsRows() {
+    return this.slots.has("start") && !(this.selectable && !this.slots.has("media")) && this.padding !== "none";
+  }
+
+  protected updated(changed: PropertyValues) {
+    super.updated(changed);
+    const visual = this.alignsRows ? this.shadowRoot!.querySelector(".visual") : null;
+    if (visual === this.observed) return;
+    if (this.observed) this.sizes.unobserve(this.observed);
+    this.observed = visual;
+    if (visual) this.sizes.observe(visual);
+    else this.startSize = undefined;
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    // Observe the visual again after a move in the DOM.
+    if (this.hasUpdated) this.requestUpdate();
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.sizes.disconnect();
+    this.observed = null;
+  }
 
   private onSelect(e: Event) {
     e.stopPropagation();
@@ -392,7 +436,8 @@ export class BkCard extends LitElement {
             : nothing}</slot></div>
           <div class="actions" part="actions" ?hidden=${!s.has("actions")}><slot name="actions"></slot></div>
         </div>
-        <div class="body" part="body" ?hidden=${!s.has("")}><slot></slot></div>
+        <div class="body" part="body" ?hidden=${!s.has("")} style=${styleMap(this.alignsRows && this.startSize
+          ? { "--_bk-card-start-size": `${this.startSize}px`, "--_bk-card-start-gap": "var(--bk-space-cluster)" } : {})}><slot></slot></div>
         <div class="footer" part="footer" ?hidden=${!s.has("footer")}><slot name="footer"></slot></div>
       </div>`;
     return html`<div class="card" part="base">${this.href

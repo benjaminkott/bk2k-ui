@@ -512,9 +512,9 @@ Rules:
 **Story:** `Examples/Marketing`.
 
 ```html
-<!-- The bridge file: the reading ramp on the bands. -->
+<!-- The bridge file: the reading ramp on the bands. The actions of a card start where its text starts. -->
 <style>
-  .reading[data-bk-scope] { --bk-text-scale: 1.143; --bk-type-fluid: 1; }
+  .reading[data-bk-scope] { --bk-text-scale: 1.143; --bk-type-fluid: 1; --bk-card-footer-justify: flex-start; }
 </style>
 
 <bk-shell-app>
@@ -590,6 +590,8 @@ Rules:
   `--bk-type-fluid: 1`. The values at a width of 1280px and 1920px: body text 16px, lead 18px, feature heading
   18px, section heading (`--bk-type-h2`) 37px and 40px, display 59px. The header, the navigation and the footer
   keep the ramp of the app.
+- A card in a band reads from the start: its footer actions start where its text starts
+  (`--bk-card-footer-justify: flex-start` on the scope root of the band). An app keeps them at the end.
 - The heading of a section keeps `--bk-measure-heading` (36ch in the size of the heading), the lead text
   `--bk-measure-lead`. A larger heading keeps its words per line. Do not set `--bk-page-section-measure` for this.
 - The page is a sequence of bands. The background changes where the topic changes: the product (hero, reasons),
