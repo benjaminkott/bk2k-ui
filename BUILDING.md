@@ -1,6 +1,6 @@
 # @bk2k/ui: building screens
 
-This file tells you how to build a good screen with `@bk2k/ui`. It ships with the package
+This file explains how to build a good screen with `@bk2k/ui`. It is in the package
 (`node_modules/@bk2k/ui/BUILDING.md`).
 
 - **BUILDING.md** (this file): the decisions, the rules of the look and recipes to copy. Read it
@@ -18,7 +18,7 @@ recipes run.
 2. Choose the frame (see [Choose the frame](#choose-the-frame)).
 3. Choose the recipe that fits the job. Copy its skeleton and fill it.
 4. Look up each attribute in `custom-elements.json` before you use it. Do not guess. An unknown
-   attribute does nothing and gives no error.
+   attribute does nothing and causes no error.
 5. Look at the result in a browser at 1440 px, 1024 px and 390 px, in light and in dark.
 6. Go through [Before you call a screen done](#before-you-call-a-screen-done). Fix each point that
    fails.
@@ -32,10 +32,10 @@ recipes run.
 | A tool with panes that scroll on their own: list and detail, an editor, a chat | `bk-shell-app` | `bk-split`, `bk-pane` or `bk-columns`; the shell fills the viewport |
 | One task without navigation: sign in, onboarding, an error page | `bk-shell-centered` | the form or the message |
 
-- **The sidebar holds the sections of the app**, not the records. A list of 20 records in the
-  sidebar repeats the content and gives no overview. Show records as content: a table or a list.
+- **The sidebar contains the sections of the app**, not the records. A list of 20 records in the
+  sidebar repeats the content and shows no overview. Show records as content: a table or a list.
 - **The aside is closed by default.** A log, a job queue or help is something the user looks at
-  sometimes. Open it with a `data-aside-toggle` button. Do not let it take a third of every screen.
+  sometimes. Open it with a `data-aside-toggle` button. Do not let it use a third of every screen.
 - **One frame for the whole app.** Do not mix a scrolling page and a workspace in one view.
 
 ## Choose the container
@@ -71,24 +71,24 @@ recipes run.
 | An explanation: a flow, the parts of a system, a sequence of messages, a comparison of products, the places of an interface | `bk-diagram` (the text between the tags, or `source` from your numbers) | a hand-drawn SVG, an image of a slide |
 
 - A chart shows data that changes and that the user reads exactly (tooltips, a table for screen readers). A diagram
-  explains: a fixed picture with words. When the numbers of a diagram are the point, use the chart.
-- Give a step of a bridge and a node of a diagram the slot (`slot=1` … `8`) of the series that means the same thing in
-  your other charts. The same thing has the same colour on every screen.
-- A dense diagram in a narrow column gets `zoomable`.
+  is an explanation: a fixed picture with words. When the numbers of a diagram are the point, use the chart.
+- Set the slot (`slot=1` … `8`) of a step of a bridge and of a node of a diagram to the series that means the same
+  thing in your other charts. The same thing has the same colour on every screen.
+- Set `zoomable` on a dense diagram in a narrow column.
 
 ## Composition model
 
 The interface is composed, never configured into big components. Every component has exactly one
 role:
 
-| Role | Gives | Examples |
+| Role | Provides | Examples |
 |---|---|---|
 | **Container** | a surface: layer background, border, shadow, radius, padding | `bk-surface`, `bk-card`, `bk-panel`, shell regions, the modal surface of `bk-dialog`, the popover surface |
 | **Content / control** | function, no surface of its own | `bk-nav`, `bk-tabs`, `bk-listbox`, `bk-menu-list`, `bk-calendar`, form fields, charts, `bk-stat`, `bk-image-viewer`, `bk-command-menu`, `bk-kbd-shortcuts` |
 | **Behaviour** | invisible behaviour around content | `bk-dialog` (modal), `bk-popover` (anchor, light dismiss), `bk-tooltip`, `bk-toast-group` (region) |
 | **Layout** | arrangement, no surface | `bk-stack`, `bk-lines`, `bk-cluster`, `bk-bar`, `bk-grid`, `bk-columns`, `bk-split` |
 
-- Content never draws a card look (no background, border, shadow or outer padding of its own). Put
+- Content never has a card look (no background, border, shadow or outer padding of its own). Put
   it in a container. Controls keep their control box (the border of a field, the fill of a
   button). That is not a surface.
 - Anything an overlay shows exists as inline content first: select → `bk-listbox`, date picker →
@@ -104,12 +104,12 @@ role:
   links, call-to-action buttons) or a centred introduction comes from a centred band
   (`<bk-page-section align="center">`) or from a container that centres (`bk-page-hero`,
   `bk-empty-state`, `bk-shell-centered`). An end-aligned sum or footnote is the `end` slot of a `bk-bar`.
-- **There is one density.** No component has a `density` attribute. Rows take their padding from
+- **There is one density.** No component has a `density` attribute. Rows read their padding from
   `--bk-row-pad`.
 
 ## Own controls
 
-Compose first. A screen needs its own control only when no composition of elements gives it. Build that control from
+Compose first. A screen needs its own control only when no composition of elements provides it. Build that control from
 the kit of the library (`@bk2k/ui/kit.js`, list in USAGE.md). It then behaves and looks like the controls of the
 library.
 
@@ -151,7 +151,7 @@ customElements.define("app-code-field", AppCodeField);
 
 ## Recipes
 
-Each recipe gives the job, a skeleton, the rules and the mistakes that agents made with it.
+Each recipe lists the job, a skeleton, the rules and the mistakes that agents made with it.
 
 ### Overview of records
 
@@ -200,13 +200,13 @@ Each recipe gives the job, a skeleton, the rules and the mistakes that agents ma
 ```
 
 Rules:
-- The page header says what the list holds and what needs attention. It holds the one primary
+- The page header says what the list contains and what needs attention. It contains the one primary
   action of the page.
 - A state is a `bk-chip` with a tone and a short word: "Released", "Changed", "Failed". The chip
   does not wrap. Put the details (versions, counts, dates) in a column of their own or on the
   detail page.
 - The name links to the detail page. The actions of a row go into one menu in the last column.
-- Give the table the width it needs. If a column does not fit, mark it `data-hideable` or move
+- Make the table as wide as it needs to be. If a column does not fit, mark it `data-hideable` or move
   its content to the detail page. A clipped column or a state over five lines is a failure.
 
 Mistakes that agents made:
@@ -246,15 +246,15 @@ Mistakes that agents made:
 </bk-shell-app>
 ```
 
-The list keeps its width (`data-keep-size`): when the aside of the shell opens, the detail gives up the room, and
-the names in the list stay whole.
+The list keeps its width (`data-keep-size`). When the aside of the shell opens, the detail becomes narrower.
+The names in the list stay whole.
 
 Rules:
 - The main content is a `bk-split`, so the shell is a workspace: each panel scrolls on its own.
 - On a compact width the split shows one pane. The app sets `show="detail"` in the `select` of the
   list. The Back button fires `change` with `detail.show`.
 - A tap on the selected record fires `select` again, so the record opens again after Back.
-- The detail panel holds one primary action in `actions`. Other actions go into a menu.
+- The detail panel contains one primary action in `actions`. Other actions go into a menu.
 - In the detail, many equal things are a table or a `bk-grid` of small tiles, not one tall card
   each.
 
@@ -294,11 +294,11 @@ Rules:
 Rules:
 - Use a real `<form>`. The fields are form-associated: `FormData`, `reset`, `required` and
   `checkValidity()` work as on native fields.
-- Every field has a visible `label`. A `hint` says what the field needs before the user types.
-  An `error` says what is wrong and how to correct it.
+- Every field has a visible `label`. A `hint` states what the field needs before the user types.
+  An `error` states what is wrong and how to correct it.
 - Use the `hint` slot for a hint with markup, for example inline `<code>`. Do not put markup in the attribute.
 - Put the label above the field. In a dense settings form, `label-position="start"` puts the label before the box.
-  Give all fields of that form the same `--bk-field-label-width`.
+  Set the same `--bk-field-label-width` on all fields of that form.
 - Group fields by topic in cards with a heading. A short form needs no card.
 - Use the field for the value: `bk-input-number`, `bk-input-date`, `bk-select`, `bk-switch`. Do not
   use `bk-input-text` for a number or a date.
@@ -331,7 +331,7 @@ Rules:
 ```
 
 Rules:
-- Show a few numbers that lead to an action. A number that nobody acts on does not belong here.
+- Show a few numbers that the user can act on. A number that nobody acts on does not belong here.
 - Each card is as high as its content. The page scrolls.
 - One filter (a date range, a `bk-filter-bar`) drives every chart of the page.
 - A list of things that need attention links each row to the record.
@@ -355,13 +355,13 @@ Rules:
 </bk-tabs>
 ```
 
-- The views are tabs, not `bk-segmented`: each view is a panel with content, and the choice persists with `persist-key`.
-- The app cuts the front matter off before the rendering and shows it above the tabs, in the `meta` slot of
-  `bk-page-header` (or in a `bk-facts`). The source tab keeps the whole text, with the front matter.
+- The views are tabs, not `bk-segmented`: each view is a panel with content. The choice persists with `persist-key`.
+- The app cuts the front matter off before the rendering. It shows the front matter above the tabs, in the `meta` slot
+  of `bk-page-header` (or in a `bk-facts`). The source tab keeps the whole text, with the front matter.
 - `bk-prose` has no parser. The app sets `prose.parse = (md) => DOMPurify.sanitize(marked.parse(md))` and then
-  `prose.markdown = body`. `parse` takes Markdown and returns HTML. `bk-prose` does not sanitize: it sets the
-  returned HTML as it is, so `parse` must sanitize (DOMPurify). Without `parse`, each block shows as a plain paragraph. `bk-prose` turns each `<pre>` into a
-  `bk-code copyable`.
+  `prose.markdown = body`. `parse` receives Markdown and returns HTML. `bk-prose` does not sanitise: it sets the
+  returned HTML as it is, so `parse` must sanitise (DOMPurify). Without `parse`, each block shows as a plain
+  paragraph. `bk-prose` turns each `<pre>` into a `bk-code copyable`.
 - A page without a bundler loads an ES module build of the parser from a path that the app serves, for example
   `marked.esm.js`, with `import { marked } from "/vendor/marked.esm.js"`. Serve the ES module build of DOMPurify
   (`purify.es.mjs`) beside it.
@@ -513,29 +513,29 @@ Rules:
   (`info`), "Stopped", "Failed" (`danger`), "Done" (`success`). The reply shows the detail.
 - The composer of a session always has the same toolbar: attach and the permission mode at the
   start, the context meter and the model at the end.
-- A card of the settings has a heading, one sentence that says what it controls, and its rows.
+- A card of the settings has a heading, one sentence that describes what it controls, and its rows.
   Each row starts with an icon tile.
-- An empty conversation says what the agent can do. Its suggestions fill the composer and do not
+- An empty conversation states what the agent can do. Its suggestions fill the composer and do not
   send: the user changes the text first.
 - The agent shows its plan before it changes anything. While it runs, the same `bk-tasks` list
-  shows the state of each step. The running step stands open with its output.
+  shows the state of each step. The running step is open with its output.
 - A subagent is a `framed` tool call with its own icon. Its report is the `output`. The main
   reply continues after the reports.
 - The composer shows what the agent reads. When the context is almost full, a strip in `above`
-  says so and offers one action.
+  shows this and offers one action.
 - A run shows its state in the reply: `status="streaming"`, a status line "Stopped by you", or a
   `bk-alert` for an error. Do not put a banner above the page.
 - A stopped or failed run keeps its partial reply. One action continues it or tries again.
 - "Try again" keeps the earlier answer as a version (`bk-message-branches`).
-- A session that waits for the user has the tone `attention` and comes first. The description of
-  the row gives the next step, not the first prompt.
+- A session that waits for the user has the tone `attention` and is first in the list. The description of
+  the row states the next step, not the first prompt.
 - The agent proposes changes to files. The user keeps or undoes each file. A decided file closes
   and shows its decision as a chip.
-- The composer shows the permission mode in effect. Each mode in its menu says what it means.
-- The settings give each tool Allow, Ask or Deny in a select with icons. The row has the icon of
-  the tool and says what it does. "Ask" makes the agent wait for a `bk-message-approval` in the
+- The composer shows the permission mode in effect. Each mode in its menu describes what it means.
+- The settings set Allow, Ask or Deny for each tool in a select with icons. The row has the icon of
+  the tool and describes what it does. "Ask" makes the agent wait for a `bk-message-approval` in the
   conversation.
-- The header of a session shows its status as a chip next to the heading. The meta row gives the
+- The header of a session shows its status as a chip next to the heading. The meta row shows the
   project, the branch and the model. Stop is an action of the header while the session runs.
 - The cost of a reply goes into the `meta` slot of the message. When the budget runs out, the run
   stops with a `bk-alert` in the tone `warning` in the reply, with one action.
@@ -546,9 +546,9 @@ Rules:
 - The scheduled runs are a table: the task, the schedule, the next run, the last run as a chip
   with a tone, and a switch. The switch pauses a schedule without deleting it. A paused schedule
   shows "Paused" as its next run.
-- When the agent saves a fact for later sessions, a system message says so. The settings list
+- When the agent saves a fact for later sessions, a system message states this. The settings list
   each fact with its source, and the user can edit or remove it.
-- A result that the user looks at while the conversation goes on (a page, a document) stands in
+- A result that the user looks at while the conversation goes on (a page, a document) is in
   a panel beside the conversation, not in a dialog.
 
 ### Marketing page
@@ -644,7 +644,7 @@ Rules:
   keep the ramp of the app.
 - A card in a band reads from the start: its footer actions start where its text starts
   (`--bk-card-footer-justify: flex-start` on the scope root of the band). An app keeps them at the end.
-- The heading of a section keeps `--bk-measure-heading` (36ch in the size of the heading), the lead text
+- The heading of a section uses `--bk-measure-heading` (36ch in the size of the heading), the lead text
   `--bk-measure-lead`. A larger heading keeps its words per line. Do not set `--bk-page-section-measure` for this.
 - The page is a sequence of bands. The background changes where the topic changes: the product (hero, reasons),
   the proof (number, features), the details (rows), the plans, the help, the call to action.
@@ -652,26 +652,26 @@ Rules:
 - A proof point is a short fact with a small icon: a trial, a price, a place. It is not a feature. The average of the
   reviews is a `<bk-rating size="sm">` before the text: `<span slot="proof"><bk-rating value="4.8" size="sm"></bk-rating>4.8 from 9,400 reviews</span>`.
 - Steps in an order are a list: `role="list"` on the `bk-grid`, `role="listitem"` on each `bk-feature` (or on the
-  `bk-card` round it). The visible number in the `media` slot has `aria-hidden="true"`: the list gives the position.
+  `bk-card` round it). The visible number in the `media` slot has `aria-hidden="true"`: the list states the position.
 - All features of a page have the same icon tile: the neutral tile of `icon`, or an outline tile in the `media` slot
-  (`<bk-icon-tile slot="media" variant="outline" size="lg">`). Do not mix the two, and do not give each feature its own tone.
+  (`<bk-icon-tile slot="media" variant="outline" size="lg">`). Do not mix the two, and do not set a tone for each feature.
 - Put the features of a split section in a `bk-grid`: three in one row (`fit min="14rem"`), four two by two
   (`min="18rem"`). A grid fills the width of the column; a stack leaves the end of the row empty.
 - A band of features without a card for each one is a `<bk-grid variant="divided">`: one frame, one hairline between two
   cells, an even padding in each cell. Do not put a `bk-card` in each cell of it.
-- The logos of customers stand in a `<bk-logo-wall>` (`bk-brand` marks or images), in a short centred band with a muted
+- The logos of customers are in a `<bk-logo-wall>` (`bk-brand` marks or images), in a short centred band with a muted
   line above it. The wall mutes the marks and centres each row. Do not build it from a `bk-cluster` with brand tokens.
-- Features in a narrow column stand in a `bk-stack`. Each feature after the first one adds `--bk-feature-spacing`
+- Features in a narrow column are in a `bk-stack`. Each feature after the first one adds `--bk-feature-spacing`
   (default `--bk-space-4`) above it, so the space between two features is larger than the space in one feature.
   A `bk-grid` keeps only its gap. Do not set a gap on the stack. The text of a feature keeps `--bk-feature-measure`
-  (default `--bk-measure-prose`), so a wide column does not give long lines.
-- A marketing page has more air than an app screen. The root of the page sets `--bk-section-scale: 1.75` (the bands
+  (default `--bk-measure-prose`), so a wide column does not make long lines.
+- A marketing page has more space than an app screen. The root of the page sets `--bk-section-scale: 1.75` (the bands
   grow to 84 px on each side on a wide screen and keep 48 px on a phone). The reading scope of each band sets the
   rest: 16 px between the heading and its description, 48 px from the head to the content, 32 px between the parts
   of the hero, 40 px between the items of a grid and 64 px between a picture and its text (`--bk-grid-ratio-gap`).
 - Two bands on the same background with a head each keep the full section space between them (see "Structure").
   A band without a head on the same background continues the band before it (the next row of picture and text).
-- A plan cell holds `yes`, `no` or a short text. Put the unit of the price in the description of the section.
+- A plan cell contains `yes`, `no` or a short text. Put the unit of the price in the description of the section.
 - One `variant="solid" tone="accent"` button in each band: the trial. The other actions are default buttons or links.
 - The closing call to action repeats the action of the hero. It needs no surface: a centred section is enough.
 
@@ -698,11 +698,11 @@ Rules:
 ```
 
 Rules:
-- Each row is a section of its own. The sections join, so one section space stands between two rows.
-- The picture comes first in the markup. On a phone the row stacks, and the picture stands above its text.
+- Each row is a section of its own. The sections join, so one section space is between two rows.
+- The picture comes first in the markup. On a phone the row stacks, and the picture is above its text.
 - `align="center"` centres the text beside the picture.
-- Every second row has `reversed`: side by side, the picture stands on the other side. The picture stays first in the
-  markup, so on a phone it stands above its text. Do not change the order of the markup for the look.
+- Every second row has `reversed`: side by side, the picture is on the other side. The picture stays first in the
+  markup, so on a phone it is above its text. Do not change the order of the markup for the look.
 - `reversed` changes only the look. The reading order and the focus order are the markup order.
 
 ### Use-case page
@@ -746,11 +746,11 @@ Rules:
 
 Rules:
 - The bands use the reading ramp and the space of the "Marketing page".
-- Most bands are split: the head stands in the start column, the content beside it.
+- Most bands are split: the head is in the start column, the content beside it.
 - The labels of the tabs are short nouns without icons, so three tabs fit on a phone.
 - The picture of a flow is made of library components in a `bk-surface`: a list, steps, a bar list.
 - The points of the problem are a list: `role="list"` on the `bk-grid`, `role="listitem"` on each `bk-feature`.
-  Number them with a muted `bk-text variant="h2"` in the `media` slot, with `aria-hidden="true"`: the list gives the
+  Number them with a muted `bk-text variant="h2"` in the `media` slot, with `aria-hidden="true"`: the list states the
   position.
 - The quote of the customer is a `bk-testimonial size="lg"`: a `<figure>` with the quote in the heading register.
   The ink of its quote mark starts on the edge of the column.
@@ -765,16 +765,16 @@ Rules:
   pictures. The page, the sections, icon tiles, eyebrows and kickers stay neutral. A colour band is
   the exception: at most one on a site, not one on each page.
 - Banned as decoration: gradient text, a gradient or glow behind a hero, gradient buttons, a tinted
-  tile in a different tone over each feature. A tone carries a meaning (`warning` is a risk), never
+  tile in a different tone over each feature. A tone has a meaning (`warning` is a risk), never
   variety.
 - One `variant="solid" tone="accent"` button in each region of a view.
 - Sections that belong together share one background. Change the background where the topic
   changes, not on every section: a page has few, calm changes.
-- Prefer a gap to a divider line. Divider lines stand only between rows without a surface. Rows
+- Prefer a gap to a divider line. Divider lines are only between rows without a surface. Rows
   with a surface are separated by a gap (`bk-item-group` does this itself).
 - A list of tinted rows inside a container has an outer inset equal to the gap between its rows.
 - A page beside a sidebar with a visible line has the full page padding from that line.
-- An eyebrow carries information the heading does not have: a category, a date, a step, a version,
+- An eyebrow contains information the heading does not have: a category, a date, a step, a version,
   a read time. It never repeats the heading, and it is never a decorative pill with a status dot.
   An announcement that matters is a real link to what it announces.
 - A container shows its meaning with its whole border or its tint.
@@ -790,43 +790,43 @@ Rules:
   `--bk-control-weight`, `--bk-radius-row`, `--bk-padding-container`, `--bk-font-heading`,
   `--bk-weight-heading`, `--bk-focus-color`, `--bk-heading-rule` (with `-length`, `-start`, `-mid`, `-end`, `-gap`, `-dash`, `-track`),
   `--bk-app-nav-align` (`center`: the top nav of `bk-shell-app` in the middle of the header), `--bk-height-header-nav`
-  (the height of the nav row of `nav-placement="below"`). "Theming: tokens only" in USAGE.md says what each does.
+  (the height of the nav row of `nav-placement="below"`). "Theming: tokens only" in USAGE.md describes what each does.
 - The looks in `looks.js` are made only of knobs of form, the palettes in `palettes.js` only of
   colours and their knobs. An app can start from one of them.
 - The palette sets the colours of the chart series (`--bk-chart-1` … `--bk-chart-8`). A chart with
-  one series takes the accent. An app with one accent of its own sets the list of `chartSeries(accent)`
+  one series uses the accent. An app with one accent of its own sets the list of `chartSeries(accent)`
   in its bridge file, so the first series has the hue of the accent.
 - Do not set a derived token by hand (surfaces, text colours, lines, radius steps, type steps).
-  If the knobs cannot give the look, ask for a knob in the library.
+  If the knobs cannot make the look, ask for a knob in the library.
 - The knobs and the type registers take effect on a scope root: `:root`, an element with `data-bk-scope` or
   `data-theme`, a `bk-page-section` with `band`. The scope root computes the ramp (`--bk-text-*`, `--bk-type-*`)
   from the knobs. Set a knob on a scope root, or the ramp does not change. A value of an ancestor does not pass
   a scope root below it: the scope root computes the ramp again.
-- A site reads, an app works. Give the bands of a site the reading ramp on their scope roots:
+- A site reads, an app works. Set the reading ramp on the scope roots of the bands of a site:
   `--bk-text-scale: 1.143` (body text 16px) and `--bk-type-fluid: 1` (the display, h1 and h2 sizes grow with the
   width). Then every part in the band follows the ramp: a card, a stat, a field. Do not set single font sizes
   of components for this: the page then has many sizes that do not belong to one ramp.
 - Set a weight with a weight token, not with a number: `--bk-weight-{thin,light,regular,medium,semibold,bold,extrabold}`
-  (200 to 800). A knob such as `--bk-weight-display` takes `var(--bk-weight-light)`.
+  (200 to 800). A knob such as `--bk-weight-display` uses `var(--bk-weight-light)`.
 - Do not keep a property that has no effect.
 - To change a scaled token for a subtree, set the knob. As an alternative, set the token on the
   element that has `data-theme` or `data-bk-scope`.
 
 ## Structure
 
-- The app shell is flat. The document scrolls. The shell draws no frame around the page. A
+- The app shell is flat. The document scrolls. The shell has no frame around the page. A
   workspace fills the viewport and scrolls inside.
 - A page of a site is a sequence of `bk-page-section` elements. Each section runs from edge to
-  edge and holds its content in its width.
+  edge and contains its content in its width.
 - Two sections on the same background join. A section without a head continues the section before it: one
   section space stands between them. A section with a head starts a new topic: it keeps its full space above
   the head, so the two bands read as two bands. Do not add space or a line by hand.
 - A reading page (a legal text, an article) is a `bk-page-section width="prose"` (and a `bk-page-hero
   width="prose"` above it). The column is as long as a line of `bk-prose`. The head, a notice
-  (`bk-alert`) above the long text and the `bk-prose` stand in this one column and share its edges.
+  (`bk-alert`) above the long text and the `bk-prose` are in this one column and share its edges.
   Do not put the notice in a wider width than the text.
 - The footer of a site is one `bk-page-footer` in the `footer` slot of the app shell. Do not build
-  it from sections, grids and separator characters. The footer holds the brand, the link columns
+  it from sections, grids and separator characters. The footer contains the brand, the link columns
   and the legal row, and it lines up with the sections of the same `width`:
 
   ```html
@@ -847,9 +847,9 @@ Rules:
   The footer of an app that is not a site can be a sequence of sections. For one more footer row,
   add one more section.
 - Nothing in a header, a nav or a status bar overlaps at any width. Content that does not fit
-  must give way: collapse a label (`collapse`), hide an extra (`data-header-priority`), or move the
+  must adapt: collapse a label (`collapse`), hide an extra (`data-header-priority`), or move the
   nav to the menu.
-- A popover over a canvas or a 3D view (floating tools, a layer menu) gets `sheet="never"`. By
+- Set `sheet="never"` on a popover over a canvas or a 3D view (floating tools, a layer menu). By
   default a `bk-popover` becomes a bottom sheet on a phone. The sheet covers the view and puts a
   scrim over it, so the user cannot see the change that the tool makes.
 - If the structure causes a problem, change the library. Do not correct it with calculations or
@@ -882,7 +882,7 @@ Rules:
 
 - [ ] The screen has one job, and the primary action of that job is the only solid accent button
       in its region.
-- [ ] The frame fits the job (see the table above). The sidebar holds sections, not records.
+- [ ] The frame fits the job (see the table above). The sidebar contains sections, not records.
 - [ ] Every attribute exists in `custom-elements.json`.
 - [ ] No inline `style`, no CSS of the app for spacing, colour or alignment.
 - [ ] Nothing is clipped and nothing wraps badly at 1440 px, 1024 px and 390 px.

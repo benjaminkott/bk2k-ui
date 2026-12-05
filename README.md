@@ -18,13 +18,13 @@ presets and five complete example apps.
 </bk-card>
 ```
 
-- **Composable.** Small parts with one role each: containers give a surface, controls give
+- **Composable.** Small parts with one role each: containers provide a surface, controls provide
   function, layout parts arrange. There are no large components with many options.
 - **Like the platform.** Form fields are form-associated: `FormData`, validation, reset,
   `<label for>`, and the native events `input` and `change`.
 - **Themable by tokens.** Six base colours and a set of knobs (radius, spacing, text size, shadow,
-  motion) give a complete look in light and dark. Each component has its own tokens on top. The
-  CSS of the app always wins.
+  motion) make a complete look in light and dark. Each component has its own tokens on top. The
+  CSS of the app always has priority.
 - **Accessible.** WCAG 2.2 AA. axe checks each story in light and dark, and each
   interactive part follows the WAI-ARIA keyboard pattern.
 - **Translatable.** Each built-in text has English and German, and an app can replace it.
@@ -62,11 +62,11 @@ A page without a bundler (a page that a server renders) loads the standalone bui
 the guide.
 
 **[USAGE.md](USAGE.md)** is the guide for apps: all elements, forms, theming, charts, shortcuts,
-translations and icons. It ships with the package, together with `custom-elements.json` (the full
+translations and icons. It is in the package, with `custom-elements.json` (the full
 API of each element for editors and tools).
 
-**[BUILDING.md](BUILDING.md)** tells you how to build a good screen: the frame, the containers, recipes
-to copy and the rules of the look of an app. It ships with the package too.
+**[BUILDING.md](BUILDING.md)** explains how to build a good screen: the frame, the containers, recipes
+to copy and the rules of the look of an app. It is in the package too.
 
 ## Develop
 
@@ -88,7 +88,7 @@ src/stories/                    foundations, theming, patterns and the example a
 scripts/                        the checks, the icon generator, the release
 ```
 
-**[AGENTS.md](AGENTS.md)** holds the rules for a change to the library: the composition model, the
+**[AGENTS.md](AGENTS.md)** contains the rules for a change to the library: the composition model, the
 API conventions, the checks and the release.
 
 ## Licence
@@ -96,4 +96,4 @@ API conventions, the checks and the release.
 [MIT](LICENSE). The icons come from [Material Symbols](https://fonts.google.com/icons)
 (Apache-2.0), the brand marks partly from [Simple Icons](https://simpleicons.org) (CC0). The fonts Inter and
 JetBrains Mono are under the SIL Open Font License. `dist/standalone/` bundles Lit (BSD-3-Clause).
-[THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt) holds their licenses.
+[THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt) contains their licences.
