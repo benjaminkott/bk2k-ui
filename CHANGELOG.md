@@ -12,6 +12,13 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### New
 
+- `bk-button`: `--bk-button-lift-hover` (default 0) moves the button up on hover. `--bk-button-shadow` and
+  `--bk-button-shadow-hover` set its shadow (default: the shadow of the variant).
+- `bk-button` has the custom state `:state(expanded)` while its popup is open, and the parts `icon-start` and `icon-end`. Turn a
+  chevron with `bk-button:state(expanded)::part(icon-end) { rotate: 180deg; }`.
+- Uppercase labels: `--bk-table-head-transform` and `--bk-table-head-tracking`, `--bk-stat-label-transform` and
+  `--bk-stat-label-tracking`, `--bk-chip-transform` and `--bk-chip-tracking`. The defaults keep the current look.
+- `bk-input-text` passes the `spellcheck` attribute of the host to its field. With `mono` spellcheck is off by default.
 - `--bk-card-ring` and `--bk-page-cta-ring`: an image, for example a gradient, as the ring of a card or of a call to action at
   rest, over the border, in its radius. The default is none.
 
