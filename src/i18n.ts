@@ -68,6 +68,9 @@ const en = {
   // chip
   remove: "Remove",
   removeItem: "Remove {item}",
+  removed: "Removed",
+  restore: "Restore",
+  restoreItem: "Restore {item}",
   viewItem: "View {item}",
   selectItem: "Select {item}",
   attachmentUploading: "Uploading…",

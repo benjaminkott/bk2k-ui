@@ -311,3 +311,74 @@ describe("bk-chip end slot", () => {
     expect(write).toHaveBeenCalledWith("Bracket");
   });
 });
+
+describe("bk-chip removed", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+    document.documentElement.removeAttribute("data-theme");
+    document.documentElement.lang = "en";
+    document.body.style.background = "";
+  });
+  const part = (el: Element, name: string) => el.shadowRoot!.querySelector<HTMLElement>(name)!;
+
+  it("strikes the text through and says Removed to a screen reader, in English and German", async () => {
+    for (const [lang, text] of [["en", "Removed"], ["de", "Entfernt"]]) {
+      document.documentElement.lang = lang;
+      const host = await mount(`<bk-chip removed variant="dashed">Tag</bk-chip>`);
+      const el = host.firstElementChild!;
+      expect(getComputedStyle(part(el, ".label")).textDecorationLine).toBe("line-through");
+      expect(part(el, ".sr-only").textContent).toBe(text);
+      host.remove();
+    }
+    const host = await mount(`<bk-chip>Tag</bk-chip>`);
+    expect(getComputedStyle(part(host.firstElementChild!, ".label")).textDecorationLine).toBe("none");
+  });
+
+  it("--bk-chip-removed-decoration changes the decoration", async () => {
+    const host = await mount(`<bk-chip removed style="--bk-chip-removed-decoration: underline">Tag</bk-chip>`);
+    expect(getComputedStyle(part(host.firstElementChild!, ".label")).textDecorationLine).toBe("underline");
+  });
+
+  it("the restore button has its own icon and name and fires restore, not remove", async () => {
+    const host = await mount(`<bk-chip removable removed>Tag</bk-chip>`);
+    const el = host.firstElementChild!;
+    const button = part(el, "[part=remove]");
+    expect(button.getAttribute("aria-label")).toBe("Restore Tag");
+    expect(button.querySelector("bk-icon")!.getAttribute("name")).toBe("undo");
+    const seen: string[] = [];
+    host.addEventListener("restore", (e) => seen.push(e.type + (e.bubbles && e.composed ? "!" : "")));
+    host.addEventListener("remove", (e) => seen.push(e.type));
+    button.click();
+    expect(seen).toEqual(["restore!"]);
+    (el as unknown as { removed: boolean }).removed = false;
+    await (el as unknown as { updateComplete: Promise<boolean> }).updateComplete;
+    expect(part(el, "[part=remove]").getAttribute("aria-label")).toBe("Remove Tag");
+  });
+
+  it("Backspace and Delete in a group restore a removed chip and remove a kept one", async () => {
+    await import("./bk-chip-group.js");
+    const host = await mount(`<bk-chip-group label="Tags"><bk-chip removable>A</bk-chip><bk-chip removable removed>B</bk-chip></bk-chip-group>`);
+    const [a, b] = [...host.querySelectorAll("bk-chip")];
+    const seen: string[] = [];
+    host.addEventListener("restore", (e) => seen.push("restore " + (e.target as HTMLElement).textContent));
+    host.addEventListener("remove", (e) => seen.push("remove " + (e.target as HTMLElement).textContent));
+    b.focus();
+    await userEvent.keyboard("{Backspace}");
+    a.focus();
+    await userEvent.keyboard("{Delete}");
+    expect(seen).toEqual(["restore B", "remove A"]);
+  });
+
+  it.each(["light", "dark"])("the text keeps 4.5:1 in %s, in every variant", async (theme) => {
+    document.documentElement.setAttribute("data-theme", theme);
+    document.body.style.background = "var(--bk-surface)";
+    const host = await mount(["soft", "solid", "outline", "dashed", "text"].map((v) => `<bk-chip removed variant="${v}" tone="success">Tag</bk-chip>`).join(""));
+    for (const el of host.querySelectorAll("bk-chip")) {
+      const cs = getComputedStyle(part(el, ".label"));
+      const fg = parseColor(cs.color)!;
+      let bg = parseColor(getComputedStyle(part(el, "[part=base]")).backgroundColor)!;
+      if (bg[3] < 1) bg = over(bg, parseColor(getComputedStyle(document.body).backgroundColor)!);
+      expect(contrast(over(fg, bg), bg)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});

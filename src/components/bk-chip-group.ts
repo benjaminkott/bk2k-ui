@@ -22,7 +22,7 @@ import "./bk-button.js";
  * - **Keyboard**: Tab enters the group at the chosen chip (otherwise the chip used last, otherwise the first) and leaves
  *   the group. ←/→ (and ↑/↓) move between the chips. Home/End move to the first and last chip.
  *   Backspace or Delete on a `removable` chip fires the `remove` event of that chip. The app removes the chip then,
- *   and the focus moves to the next chip. Without `selection` and without a removable chip the
+ *   and the focus moves to the next chip. On a `removed` chip the same keys fire `restore`. Without `selection` and without a removable chip the
  *   chips are not focusable. They are a list (`role="list"`).
  * - **Filter chips**: `selection="multiple"` makes every chip a toggle button (`aria-pressed`, the
  *   group a `role="toolbar"`). `selection="single"` makes the group a listbox and every chip an
@@ -59,7 +59,7 @@ import "./bk-button.js";
  * @keyboard ←, →, ↑, ↓ - Move to the previous or next chip. ← and → follow the writing direction.
  * @keyboard Home, End - Move to the first or last chip.
  * @keyboard Space, Enter - With `selection`: choose the focused chip.
- * @keyboard Backspace, Delete - Remove a removable chip. The focus moves to the next chip.
+ * @keyboard Backspace, Delete - Remove a removable chip. The focus moves to the next chip. On a `removed` chip they restore it (`restore`), and the focus stays.
  * @a11y With a removable chip or `selection` the group is one stop in the tab order. `selection="single"` makes it a `listbox` and each chip an `option` with `aria-selected`; `selection="multiple"` makes it a `toolbar` of toggle buttons (`aria-pressed`). Without both, the group is a `list` and the chips are not focusable.
  */
 export class BkChipGroup extends FormControl {
@@ -368,6 +368,11 @@ export class BkChipGroup extends FormControl {
       case "Delete":
         if (!chip.removable) return;
         e.preventDefault();
+        // A removed chip stays: the same keys restore it, and the focus stays.
+        if (chip.removed) {
+          emit(chip, "restore");
+          return;
+        }
         this.removedAt = at;
         emit(chip, "remove");
         // The app keeps the chip: the focus stays.

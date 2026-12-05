@@ -18,6 +18,7 @@ import "../icons/set/error.js";
 import "../icons/set/info.js";
 import "../icons/set/label.js";
 import "../icons/set/remove.js";
+import "../icons/set/undo.js";
 import "../icons/set/warning.js";
 // end of icons
 
@@ -47,6 +48,14 @@ export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" |
  * <bk-chip copy count="12" variant="dashed">Bracket</bk-chip>
  * ```
  *
+ * `removed` marks a chip that the user took out but the page still shows, for example in a diff of tags. The text is struck
+ * through in a muted look, and a screen reader hears "Removed". With `removable`, the button then restores the chip: it shows the `undo`
+ * icon, is named "Restore {item}" and fires `restore` instead of `remove`. The app clears `removed`. It works with every variant.
+ *
+ * ```html
+ * <bk-chip removable removed>design</bk-chip>
+ * ```
+ *
  * `variant="text"` is a plain status label: no fill, no border and no inline padding, only the tone colour as text.
  * The dot, `count`, the `end` slot, the remove button and `copy` work as in the other variants. A `copy` chip, a chip with
  * `href` and a removable chip keep a hit area of at least `--bk-target-min` and the visible focus ring.
@@ -60,7 +69,7 @@ export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" |
  * <bk-chip>Bracket <span slot="end">#3</span></bk-chip>
  * ```
  *
- * i18n keys: `copyItem` (name, "Copy {item}"), `copied`, `copyFailed`. `copy-label` overrides the name.
+ * i18n keys: `copyItem` (name, "Copy {item}"), `copied`, `copyFailed`, `removed`, `restoreItem`. `copy-label` overrides the name of a copy chip, `restore-label` the name of the restore button.
  *
  * @slot - Text.
  * @slot start - Leading content, for example a `<bk-icon>` or `<bk-avatar>`.
@@ -68,7 +77,7 @@ export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" |
  * @csspart base - The chip box.
  * @csspart link - The `<a>` with `href`.
  * @csspart end - The wrapper of the `end` slot.
- * @csspart remove - The remove button.
+ * @csspart remove - The remove button, or the restore button of a `removed` chip.
  * @cssprop --bk-chip-accent-fill - Background of a solid accent chip, any background value (default: flat, or a gradient to --bk-accent-2 with the gradient knob).
  * @cssprop --bk-chip-gradient - The gradient knob for chips only (default --bk-gradient).
  * @cssprop --bk-chip-radius - Corner radius (default --bk-radius-chip, else --bk-radius-sm).
@@ -93,9 +102,13 @@ export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" |
  * @cssprop --bk-chip-pressed-bg - Pressed tint of a chip with `href` (default --bk-pressed).
  * @cssprop --bk-chip-on - Text colour on solid chips (default --bk-on-solid; warning: --bk-chip-warning-on / --bk-on-warning; accent: --bk-chip-accent-on / --bk-on-accent).
  * @cssprop --bk-chip-{accent|warning}-on - Text colour on a solid accent or warning chip (default --bk-on-accent, --bk-on-warning).
+ * @cssprop --bk-chip-removed-fg - Text colour of a `removed` chip (default --bk-text-muted).
+ * @cssprop --bk-chip-removed-bg - Background of a `removed` chip (default transparent).
+ * @cssprop --bk-chip-removed-decoration - Text decoration of a `removed` chip (default line-through).
  * @cssprop --bk-chip-count-fg - Colour of the `count` (default: the chip text colour).
  * @fires {CustomEvent<CopyFailedDetail>} copyfailed - The copy of a `copy` chip failed. The event bubbles and is composed. `detail.error` is the reason.
  * @fires {Event} remove - The element fires this event when the user clicks the remove button.
+ * @fires {Event} restore - The element fires this event when the user clicks the restore button of a `removed` chip. The event bubbles and is composed. The app clears `removed`.
  *
  * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. The event bubbles, is composed and is cancelable: `preventDefault()` stops the browser, and the router of the app handles the navigation.
  * @tag bk-chip
@@ -118,6 +131,8 @@ export class BkChip extends LitElement {
     count: {},
     grouped: { state: true },
     removeLabel: { attribute: "remove-label" },
+    removed: { type: Boolean, reflect: true },
+    restoreLabel: { attribute: "restore-label" },
     href: {},
     target: {},
     rel: {},
@@ -160,6 +175,10 @@ export class BkChip extends LitElement {
   declare rel: string | undefined;
   /** File name for a download. The chip passes it to the inner `<a>` when `href` is set. */
   declare download: string | undefined;
+  /** Shows the chip as taken out: struck-through, muted text and a hidden "Removed". With `removable`, the button restores the chip and fires `restore`. */
+  declare removed: boolean;
+  /** Accessible name of the restore button of a `removed` chip (default: i18n `restoreItem`, "Restore {item}" with the chip text). */
+  declare restoreLabel: string;
   /** Accessible name of the remove button (default: i18n `removeItem`, "Remove {item}" with the chip text). */
   declare removeLabel: string;
 
@@ -178,6 +197,8 @@ export class BkChip extends LitElement {
     this.copy = false;
     this.grouped = false;
     this.removeLabel = "";
+    this.removed = false;
+    this.restoreLabel = "";
   }
 
   connectedCallback() {
@@ -243,6 +264,11 @@ export class BkChip extends LitElement {
       background: var(--bk-chip-selected-bg, var(--bk-accent-soft)); color: var(--bk-chip-selected-fg, var(--bk-accent-text));
       border-color: var(--bk-chip-selected-border, var(--bk-accent-solid));
     }
+    /* removed: a muted chip without fill, text struck through. It comes after the variants, so it wins for all of them. */
+    :host([removed]) .chip { background: var(--bk-chip-removed-bg, transparent); color: var(--bk-chip-removed-fg, var(--bk-text-muted)); }
+    :host([removed][variant="dashed"]) .chip, :host([removed][variant="outline"]) .chip { border-color: var(--bk-chip-border, color-mix(in oklab, var(--bk-chip-removed-fg, var(--bk-text-muted)) 40%, transparent)); }
+    :host([removed][selected]) .chip { border-color: var(--bk-chip-border, transparent); }
+    :host([removed]) .label, :host([removed]) .count { text-decoration: var(--bk-chip-removed-decoration, line-through); }
     :host([overflow="ellipsis"]) { min-width: 0; }
     /* href: the link covers the chip; the remove button sits above it. */
     .chip { position: relative; }
@@ -271,6 +297,11 @@ export class BkChip extends LitElement {
   `];
 
   private i18n = new LocalizeController(this);
+
+  private get restoreName() {
+    const item = this.itemText;
+    return this.restoreLabel || (item ? this.i18n.t("restoreItem", { item }) : this.i18n.t("restore"));
+  }
 
   private get removeName() {
     const item = this.itemText;
@@ -322,8 +353,12 @@ export class BkChip extends LitElement {
       ${this.selected ? html`<bk-icon class="check" name="check"></bk-icon>` : nothing}
       <slot name="start">${this.copy && this.clip.failed ? html`<bk-icon name="error"></bk-icon>` : this.copy && this.clip.copied ? html`<bk-icon name="check"></bk-icon>` : this.icon ? html`<bk-icon name=${this.icon}></bk-icon>` : nothing}</slot>
       ${this.copy ? this.renderCopy() : this.href ? html`${this.renderLink()}${this.renderCount()}${this.renderEnd()}` : html`<span class="label"><slot></slot></span>${this.renderCount()}${this.renderEnd()}`}
-      ${this.removable ? html`<button class="remove focusable" part="remove" type="button" tabindex=${this.grouped ? "-1" : nothing} aria-label=${this.removeName} title=${this.removeName}
-        @click=${() => emit(this, "remove")}><bk-icon name="close"></bk-icon></button>` : nothing}
+      ${this.removed ? html`<span class="sr-only">${this.i18n.t("removed")}</span>` : nothing}
+      ${this.removable ? this.removed
+        ? html`<button class="remove focusable" part="remove" type="button" tabindex=${this.grouped ? "-1" : nothing} aria-label=${this.restoreName} title=${this.restoreName}
+          @click=${() => emit(this, "restore")}><bk-icon name="undo"></bk-icon></button>`
+        : html`<button class="remove focusable" part="remove" type="button" tabindex=${this.grouped ? "-1" : nothing} aria-label=${this.removeName} title=${this.removeName}
+          @click=${() => emit(this, "remove")}><bk-icon name="close"></bk-icon></button>` : nothing}
     </span>`;
   }
 }

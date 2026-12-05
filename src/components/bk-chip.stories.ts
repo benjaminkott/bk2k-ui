@@ -4,24 +4,25 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import { toast } from "./bk-toast-group.js";
 import "./bk-button.js";
 import "./bk-chip.js";
+import type { BkChip } from "./bk-chip.js";
 import "./bk-chip-group.js";
 import "./bk-cluster.js";
 import "./bk-fieldset.js";
 import "./bk-grid.js";
 import "./bk-stack.js";
 
-type Args = { label: string; tone: string; hue?: string; variant: string; size: string; icon?: string; dot: boolean; removable: boolean; href?: string; target?: string; rel?: string; download?: string; copyText?: string };
+type Args = { label: string; tone: string; hue?: string; variant: string; size: string; icon?: string; dot: boolean; removable: boolean; removed: boolean; href?: string; target?: string; rel?: string; download?: string; copyText?: string };
 const hues = ["1", "2", "3", "4", "5", "6", "7", "8"];
 const tones = ["neutral", "accent", "success", "warning", "danger", "attention", "info"];
 const filters = ["Open", "In review", "Done", "Archived"];
 /** The stories of `bk-chip-group` render fixed chips: the controls of the single chip do nothing there. */
-const fixed = { tone: { control: false }, hue: { control: false }, variant: { control: false }, size: { control: false }, dot: { control: false }, removable: { control: false }, label: { control: false }, icon: { control: false }, href: { control: false } } as const;
+const fixed = { tone: { control: false }, hue: { control: false }, variant: { control: false }, size: { control: false }, dot: { control: false }, removable: { control: false }, removed: { control: false }, label: { control: false }, icon: { control: false }, href: { control: false } } as const;
 
 const meta = {
   title: "Display/Chip",
   component: "bk-chip",
   subcomponents: { BkChipGroup: "bk-chip-group" },
-  args: { label: "Published", tone: "success", variant: "soft", size: "md", dot: true, removable: false },
+  args: { label: "Published", tone: "success", variant: "soft", size: "md", dot: true, removable: false, removed: false },
   argTypes: {
     // copy-text acts on a copy chip: see the Copy story.
     copyText: { control: false },
@@ -31,7 +32,7 @@ const meta = {
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
     target: { control: false }, rel: { control: false }, download: { control: false },
   },
-  render: (a) => html`<bk-chip tone=${a.tone} hue=${ifDefined(a.hue)} variant=${a.variant} size=${a.size} icon=${ifDefined(a.icon || undefined)} ?dot=${a.dot} ?removable=${a.removable} href=${ifDefined(a.href || undefined)}>${a.label}</bk-chip>`,
+  render: (a) => html`<bk-chip tone=${a.tone} hue=${ifDefined(a.hue)} variant=${a.variant} size=${a.size} icon=${ifDefined(a.icon || undefined)} ?dot=${a.dot} ?removable=${a.removable} ?removed=${a.removed} href=${ifDefined(a.href || undefined)}>${a.label}</bk-chip>`,
 } satisfies Meta<Args>;
 export default meta;
 type Story = StoryObj<Args>;
@@ -125,6 +126,19 @@ export const Removable: Story = {
   </bk-chip-group>`,
 };
 
+/** `removed` keeps a taken-out chip on the page, for example in a diff of tags: struck through, muted, with a hidden "Removed" for screen readers. With `removable`, the button restores the chip and fires `restore`; Backspace or Delete in a group does the same. The app clears `removed`. New tags use a tone. */
+export const Removed: Story = {
+  argTypes: fixed,
+  name: "Removed",
+  render: () => html`<bk-chip-group label="Keywords" @remove=${(e: Event) => ((e.target as BkChip).removed = true)} @restore=${(e: Event) => ((e.target as BkChip).removed = false)}>
+    ${["accessibility", "components"].map((t) => html`<bk-chip removable>${t}</bk-chip>`)}
+    ${["themes", "motion"].map((t) => html`<bk-chip removable tone="success">${t}</bk-chip>`)}
+    ${["design", "forms"].map((t) => html`<bk-chip removable removed>${t}</bk-chip>`)}
+    <bk-chip removable removed variant="dashed">tokens</bk-chip>
+    <bk-chip removed variant="text">plain</bk-chip>
+  </bk-chip-group>`,
+};
+
 /** `bk-chip-group selection="multiple"`: filter chips are toggle buttons (`aria-pressed`). Space, Enter or a click chooses. */
 export const Filters: Story = {
   argTypes: fixed,
@@ -165,6 +179,9 @@ export const States: Story = {
       <bk-chip removable data-state="active">Pressed</bk-chip>
       <bk-chip removable data-state="focus">Focus</bk-chip>
       <bk-chip removable tone="accent" variant="solid" data-state="focus">Focus (solid)</bk-chip>
+      <bk-chip removable removed>Removed</bk-chip>
+      <bk-chip removable removed data-state="hover">Removed hover</bk-chip>
+      <bk-chip removable removed data-state="focus">Removed focus</bk-chip>
       <bk-chip href="#">Link</bk-chip>
       <bk-chip href="#" data-state="hover" data-state-part="a">Link hover</bk-chip>
       <bk-chip href="#" data-state="active" data-state-part="a">Link pressed</bk-chip>
