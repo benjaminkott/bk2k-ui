@@ -44,6 +44,12 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 - `bk-dialog`: an empty `start` slot takes no space. Before, the heading started 12px further in than the body.
 - `bk-button collapse` with only `icon-end` keeps the end icon when it collapses. Before, an empty square was left.
+- `bk-combobox` with `search`: `options` and `<option>` children give the label of the current value (a value from the
+  server shows its label, not its key). The list shows only the results.
+- `bk-combobox` with `search`: text that the user clears stays empty when the results arrive. Before, the label of the
+  value came back, and the next key added to it.
+- `bk-combobox` with `search`: the list is busy from the key until the search for the newest query ends. "No results"
+  shows only after a search for the query ends, and the spinner row waits for `--bk-loading-delay`.
 - `bk-select fit` in a table cell is as wide as its longest option. Before, the chevron covered the text, because the
   box took the min-content width of the cell.
 - `bk-model-viewer` with `--bk-model-viewer-height` fills its column. Before, the view took its width from the height and
