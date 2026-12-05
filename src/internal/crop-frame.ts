@@ -221,17 +221,12 @@ export class CropFrame implements ReactiveController {
     return this.clamp({ x, y, w, h });
   }
 
-  /** The end of a press: a click without a drag moves the centre of the frame to the point (a grip only resizes). */
+  /** The end of a press. A click without a drag changes nothing: the frame moves only on a drag. */
   pointerUp(e: PointerEvent) {
     const d = this.drag;
     if (!d || e.pointerId !== d.id) return;
     this.drag = undefined;
-    if (!d.moved && d.kind !== "resize" && e.type === "pointerup") {
-      const s = d.start;
-      this.sel = this.clamp({ ...s, x: d.px - s.w / 2, y: d.py - s.h / 2 });
-      this.keepInView();
-      this.options.changed("change");
-    } else if (d.moved) {
+    if (d.moved) {
       // The view follows the frame after the drag, not during it: the frame stays under the pointer.
       this.keepInView();
       this.options.changed("change");

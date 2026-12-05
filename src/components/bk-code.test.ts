@@ -177,3 +177,22 @@ describe("bk-code failing clipboard", () => {
     expect(el.shadowRoot!.querySelector("[aria-live]")!.textContent).toBe("Cannot copy.");
   });
 });
+
+describe("bk-code copy button space", () => {
+  const long = "x".repeat(400);
+  it("a block that scrolls ends before the copy button", async () => {
+    const el = await mount<BkCode>(`<bk-code copyable style="display:block;width:300px">${long}</bk-code>`);
+    const button = el.shadowRoot!.querySelector("[part=copy]")!.getBoundingClientRect();
+    const pre = el.shadowRoot!.querySelector("pre")!.getBoundingClientRect();
+    expect(pre.right).toBeLessThanOrEqual(button.left + 0.5);
+  });
+  it("a block that wraps keeps its text before the copy button", async () => {
+    const el = await mount<BkCode>(`<bk-code copyable wrap style="display:block;width:300px">${long}</bk-code>`);
+    const button = el.shadowRoot!.querySelector("[part=copy]")!.getBoundingClientRect();
+    const pre = el.shadowRoot!.querySelector("pre")!;
+    const range = document.createRange();
+    range.selectNodeContents(pre.querySelector("code")!);
+    const right = Math.max(...[...range.getClientRects()].map((r) => r.right));
+    expect(right).toBeLessThanOrEqual(button.left + 0.5);
+  });
+});

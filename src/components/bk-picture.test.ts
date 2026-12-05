@@ -149,12 +149,15 @@ describe("bk-picture", () => {
     expect(getComputedStyle(part(el, "frame")).backgroundColor).toBe("rgb(10, 20, 30)");
   });
 
-  it("a small picture that cannot load shows only the error icon, named by the message", async () => {
+  it("a small picture that cannot load shows the error icon, named by the message, and an icon-only retry button", async () => {
     const el = await mount(`<bk-picture src="/does-not-exist.png" alt="Missing" ratio="4/3" loading="eager" style="--bk-picture-width: 64px"></bk-picture>`);
     for (let i = 0; i < 100 && !el.shadowRoot!.querySelector("[part=error].compact"); i++) await new Promise((r) => setTimeout(r, 10));
     const error = part(el, "error");
     expect(error.classList.contains("compact")).toBe(true);
-    expect(error.querySelector("bk-button")).toBeNull();
+    const retry = error.querySelector("bk-button")!;
+    expect(retry.getAttribute("label")).toBe("Try again");
+    expect(retry.getAttribute("icon")).toBe("refresh");
+    expect(retry.textContent!.trim()).toBe("");
     const icon = error.querySelector("bk-icon")!;
     expect(internals(icon).role).toBe("img");
     expect(internals(icon).ariaLabel).toBe("Cannot load the image.");
@@ -164,7 +167,30 @@ describe("bk-picture", () => {
     // The token sets the width below which the picture is small: a lower width brings back the message and the button.
     el.style.setProperty("--bk-picture-error-min-width", "32px");
     for (let i = 0; i < 50 && el.shadowRoot!.querySelector("[part=error].compact"); i++) await new Promise((r) => setTimeout(r, 10));
-    expect(part(el, "error").querySelector("bk-button")).not.toBeNull();
+    expect(part(el, "error").querySelector("bk-button")!.textContent!.trim()).toBe("Try again");
+  });
+
+  it("the retry button of a small picture loads the image again and its click stays in the picture", async () => {
+    const el = await mount(`<bk-picture src="/does-not-exist.png" alt="Missing" ratio="4/3" loading="eager" style="--bk-picture-width: 64px"></bk-picture>`);
+    for (let i = 0; i < 100 && !el.shadowRoot!.querySelector("[part=error].compact"); i++) await new Promise((r) => setTimeout(r, 10));
+    let reached = 0;
+    el.parentElement!.addEventListener("click", () => reached++);
+    const before = part(el, "image");
+    el.shadowRoot!.querySelector<HTMLElement>("[part=error] bk-button")!.click();
+    await el.updateComplete;
+    expect(reached).toBe(0);
+    expect(part(el, "image")).not.toBe(before);
+  });
+
+  it("fires load with the size and error with the address; both bubble out of the shadow root", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const seen: Array<[string, unknown]> = [];
+    for (const type of ["load", "error"]) host.addEventListener(type, (e) => seen.push([type, (e as CustomEvent).detail]));
+    host.innerHTML = `<bk-picture src="${svg}" alt="" loading="eager"></bk-picture><bk-picture src="/does-not-exist.png" alt="" loading="eager"></bk-picture>`;
+    for (let i = 0; i < 100 && seen.length < 2; i++) await new Promise((r) => setTimeout(r, 10));
+    expect(seen).toContainEqual(["load", { src: svg, naturalWidth: 400, naturalHeight: 100 }]);
+    expect(seen).toContainEqual(["error", { src: "/does-not-exist.png" }]);
   });
 
   it("href makes the picture a link named by alt, over the whole frame, with target, rel and download", async () => {

@@ -481,7 +481,11 @@ export class BkCode extends LitElement {
     pre:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     /* Without a header the copy button floats in the top end corner; the text keeps clear of it. */
     .float { position: absolute; inset-block-start: max(var(--bk-space-1), calc(var(--_bk-code-pad-b) + round(calc((var(--bk-code-line-height, var(--bk-line-height-body)) - var(--bk-control-sm)) / 2), 1px))); inset-inline-end: var(--bk-space-1); }
-    .float ~ pre { padding-inline-end: calc(var(--bk-control-sm) + var(--bk-space-2)); min-block-size: calc(var(--bk-control-sm) + 2 * var(--bk-space-1)); }
+    .float ~ pre { --_bk-code-float: calc(var(--bk-control-sm) + var(--bk-space-2)); min-block-size: calc(var(--bk-control-sm) + 2 * var(--bk-space-1)); }
+    /* A block that scrolls ends before the button, so a long line scrolls beside it and not under it. A block that wraps keeps the
+       space as padding: the text breaks before the button. */
+    :host(:not([wrap])) .float ~ pre { margin-inline-end: var(--_bk-code-float); }
+    :host([wrap]) .float ~ pre { padding-inline-end: var(--_bk-code-float); }
     code { font: inherit; }
     /* Lines: each line is a block as wide as the longest line, so a mark reaches the end of a line that scrolls. The
        pre gives its inline padding to the lines, so a mark fills the block from edge to edge. */
@@ -489,7 +493,7 @@ export class BkCode extends LitElement {
     code.lines { display: grid; min-inline-size: 100%; inline-size: max-content; counter-reset: bk-code-line var(--_bk-code-first); }
     :host([wrap]) code.lines { inline-size: auto; }
     .line { display: block; min-block-size: 1lh; padding-inline: var(--_bk-code-pad-i); }
-    .float ~ pre .line { padding-inline-end: calc(var(--bk-control-sm) + var(--bk-space-2)); }
+    :host([wrap]) .float ~ pre .line { padding-inline-end: var(--_bk-code-float); }
     .line.mark { background: var(--_bk-code-mark); }
     /* The numbers are generated content: no part of a selection, of the copied text or of what screen readers read. */
     code.numbered .line { counter-increment: bk-code-line; padding-inline-start: calc(var(--_bk-code-pad-i) + var(--_bk-code-digits) * 1ch + var(--bk-code-line-number-gap, var(--bk-space-3))); text-indent: 0; position: relative; }

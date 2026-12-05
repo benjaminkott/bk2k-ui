@@ -214,18 +214,21 @@ describe("bk-image-crop", () => {
     expect(r.height).toBeCloseTo(30, -1);
   });
 
-  it("free: a click moves the centre of the frame there; toBlob crops the frame; the form value is the rectangle", async () => {
+  it("free: a click without a drag changes nothing; toBlob crops the frame; the form value is the rectangle", async () => {
     const el = await mount(`variant="free"`);
     el.setRect({ x: 0, y: 0, width: 100, height: 100 });
     await el.updateComplete;
     const img = stage(el).querySelector<HTMLElement>(".image")!.getBoundingClientRect();
     const scale = img.width / 400;
     const pointer = (type: string) => stage(el).dispatchEvent(new PointerEvent(type, { clientX: img.left + 300 * scale, clientY: img.top + 100 * scale, pointerId: 6, pointerType: "mouse", button: 0, bubbles: true, composed: true }));
+    let changes = 0;
+    el.addEventListener("change", () => changes++);
     pointer("pointerdown");
     pointer("pointerup");
     await el.updateComplete;
-    expect(el.rect).toEqual({ x: 250, y: 50, width: 100, height: 100 });
-    expect(new FormData(el.closest("form")!).get("avatar")).toBe("250,50,100,100");
+    expect(el.rect).toEqual({ x: 0, y: 0, width: 100, height: 100 });
+    expect(changes).toBe(0);
+    expect(new FormData(el.closest("form")!).get("avatar")).toBe("0,0,100,100");
     const blob = await el.toBlob();
     const bitmap = await createImageBitmap(blob!);
     expect([bitmap.width, bitmap.height]).toEqual([100, 100]);

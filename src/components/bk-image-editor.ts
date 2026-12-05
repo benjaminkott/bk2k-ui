@@ -174,7 +174,7 @@ function edited(e: ImageEdits, tool: Tool) {
  * - **The panel** contains the controls of the tool: beside the picture on a wide surface, under it on a narrow one. On a wide
  *   surface it has the name of the tool and its reset.
  * - **Crop**: a frame with L-shaped grips is over the picture, as in `<bk-image-crop variant="free">`. Drag in the frame
- *   to move it. Drag a grip to change its size. Drag outside the frame to draw a new frame. A click moves the centre of the frame there.
+ *   to move it. Drag a grip to change its size. Drag outside the frame to draw a new frame. A click without a drag changes nothing.
  *   While the frame moves, thirds help to place it, and the bar under the picture shows its size. The panel has the format (`formats`, with a
  *   button that swaps width and height), quarter turns and mirrors (a turn animates) and a slider that straightens the
  *   picture from its centre. The slider turns the picture live under a fine grid, snaps to 0 and cuts the empty corners off; a double click

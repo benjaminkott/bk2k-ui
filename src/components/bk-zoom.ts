@@ -27,7 +27,8 @@ const tidy = (n: number) => Math.round(n * 1e6) / 1e6;
  * ```
  *
  * **The value** is a factor: `1` is 100 %. The slider moves in `step`, counted from `min`. The buttons set the next multiple of
- * `increment` (from 1.1 the zoom-in button sets 1.25, not 1.35). The component clamps the value to
+ * `increment` (from 1.1 the zoom-in button sets 1.25, not 1.35). The step is additive: there is no multiplicative step (a factor
+ * of 1.25 for each press). Use a `toLevel` and `fromLevel` pair with `increment` for a logarithmic scale. The component clamps the value to
  * `min` and `max`. At a limit, the button for that direction is off but stays focusable and shows the reason.
  *
  * **Orientation.** `horizontal` (default) puts the controls in a row: zoom out, slider, zoom in, level.
@@ -72,6 +73,7 @@ const tidy = (n: number) => Math.round(n * 1e6) / 1e6;
  * @cssprop --bk-zoom-value-size - Font size of the zoom level (default --bk-type-small).
  * @cssprop --bk-zoom-value-min-width - Smallest width of the zoom level, so that the row does not change its width (default 5ch).
  * @cssprop --bk-zoom-input-width - Width of the field of `editable` (default the control height of `size` plus 4ch).
+ * A press on a button fires `input` and then `change`, both for the one press, like a key on a native range. Apply the zoom in one of them.
  * @fires {Event} input - While the value changes: on a drag of the slider, on a key, on a button, on a commit of the field.
  * @fires {Event} change - When a change is committed: on release of a drag, on a key, on a button, on Enter or blur in the field.
  *

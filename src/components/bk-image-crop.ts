@@ -27,15 +27,15 @@ const CLICK_SLOP = 4;
  * ```
  *
  * **Free.** `variant="free"` leaves the picture whole and still: a frame with eight grips is over it. Drag in the frame to
- * move it, drag a grip to change its size, or drag outside it to draw a new frame. A click moves the centre of the frame to that point. With `ratio` the frame keeps that shape.
+ * move it, drag a grip to change its size, or drag outside it to draw a new frame. A click without a drag changes nothing, so a stray click does not lose the frame. With `ratio` the frame keeps that shape.
  * Without `ratio` the frame can have any shape. The arrow keys move the frame. Shift and the arrow keys change its width or height.
  * `+` and `-` and the zoom control zoom the picture behind the frame: the frame keeps its place and size, and the crop becomes
  * smaller around its centre. `0` selects the whole picture. When the frame leaves the part in view, the view moves until the
  * frame is in view again.
  *
  * **Without dragging.** Drag the picture, or use the keyboard: the arrow keys move it (Shift: larger steps), `+` and `-` zoom,
- * `0` resets. Every drag has a single-pointer alternative: a click in the picture moves the centre of the crop to that point,
- * and two zoom buttons and a zoom slider change its size. The frame
+ * `0` resets. Every drag has a single-pointer alternative: a click in the picture moves the centre of the crop to that point
+ * (not with `variant="free"`), and two zoom buttons and a zoom slider change its size. The frame
  * is a named group; the component announces changes in a polite live region after a short pause.
  *
  * **The value.** The form value is the crop rectangle in source pixels, `x,y,width,height` (`"120,40,600,600"`): a server crops

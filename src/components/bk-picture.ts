@@ -4,6 +4,7 @@ import { keyed } from "lit/directives/keyed.js";
 import { styleMap } from "../internal/style-map.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
+import { emitDetail } from "../internal/events.js";
 import { LinkController } from "../internal/link.js";
 import { resizeObserver } from "../internal/server.js";
 import { SlotController } from "../internal/slots.js";
@@ -16,6 +17,11 @@ import "../icons/set/error.js";
 import "../icons/set/image.js";
 import "../icons/set/refresh.js";
 // end of icons
+
+/** Detail of the `load` event of `bk-picture`. */
+export interface PictureLoadDetail { src: string; naturalWidth: number; naturalHeight: number; }
+/** Detail of the `error` event of `bk-picture`. */
+export interface PictureErrorDetail { src: string; }
 
 /**
  * A picture in a layout: a hero image, a product photo, a portrait, a picture in an article. It
@@ -41,7 +47,8 @@ import "../icons/set/refresh.js";
  *   that changes its picture does not flash the placeholder.
  * - An image that cannot load shows a message and a button that loads it again (`error-label` and
  *   `retry-label` change the texts). A picture narrower than `--bk-picture-error-min-width` (a
- *   thumbnail in a list row) shows only the error icon, with the message as its name and tooltip.
+ *   thumbnail in a list row) shows the error icon, with the message as its name and tooltip, and an icon-only
+ *   retry button.
  * - A picture without `src` and without content in the default slot shows an empty frame: the
  *   placeholder background, the corners, the ratio and a quiet image icon. The `empty` slot replaces
  *   the icon. Without `ratio`, an empty frame has the ratio 4/3.
@@ -61,7 +68,7 @@ import "../icons/set/refresh.js";
  * @csspart image - The `<img>` made from `src`.
  * @csspart caption - The caption.
  * @csspart link - The link that covers the frame of a picture with `href`.
- * @csspart error - The message and the retry button of an image that cannot load (only the icon in a small picture).
+ * @csspart error - The message and the retry button of an image that cannot load (the icon and an icon-only button in a small picture).
  * @csspart placeholder - The content of an empty frame: the image icon or the `empty` slot.
  * @cssprop --bk-picture-width - Width of the picture (default auto: the width of its column).
  * @cssprop --bk-picture-radius - Corner radius (default --bk-radius-container, else --bk-radius-lg).
@@ -69,7 +76,7 @@ import "../icons/set/refresh.js";
  * @cssprop --bk-picture-loaded-bg - Background behind a loaded image, seen through a transparent image (default none).
  * @cssprop --bk-picture-placeholder-color - Colour of the icon of an empty frame and of the error icon in a small picture (default --bk-text-faint).
  * @cssprop --bk-picture-placeholder-icon-size - Size of the icon of an empty frame and of the error icon in a small picture (default --bk-icon-lg).
- * @cssprop --bk-picture-error-min-width - Below this width, an image that cannot load shows only the error icon (default 5 × --bk-control-md).
+ * @cssprop --bk-picture-error-min-width - Below this width, an image that cannot load shows the error icon and an icon-only retry button (default 5 × --bk-control-md).
  * @cssprop --bk-picture-ratio - Aspect ratio when `ratio` is not set (default auto: the image's own).
  * @cssprop --bk-picture-caption-gap - Space between the picture and its caption (default --bk-space-lines).
  * @cssprop --bk-picture-caption-fg - Colour of the caption (default --bk-text-muted).
@@ -82,7 +89,9 @@ import "../icons/set/refresh.js";
  *   native link named by `alt`, and the image itself is decoration. With a caption the
  *   element renders a `<figure>` with a `<figcaption>`. The message of an image that cannot load is
  *   visible text. The retry button is a native button. In a small picture the error icon is an image
- *   with the message as its name and tooltip. The icon of an empty frame is decoration.
+ *   with the message as its name and tooltip, and the retry button has the retry text as its name. The icon of an empty frame is decoration.
+ * @fires {CustomEvent<PictureLoadDetail>} load - Fires when the image of `src` has loaded. `detail` is `{ src, naturalWidth, naturalHeight }`. It bubbles and is composed: the native `load` of the inner `<img>` does not leave the shadow root. A viewer reads the size of the stage from it. An image that comes from the cache fires it too.
+ * @fires {CustomEvent<PictureErrorDetail>} error - Fires when the image of `src` cannot load. `detail` is `{ src }`. It bubbles and is composed. A gallery tile reads it to show its own state. A retry that fails fires it again.
  * @fires {CustomEvent<NavigateDetail>} navigate - Fires on a plain click on the link (primary button, no modifier key, no other `target`, no `download`). `detail.href` is the resolved address. It bubbles, is composed and is cancelable. `preventDefault()` stops the browser, and the router of the app handles the navigation.
  * @tag bk-picture
  */
@@ -183,6 +192,7 @@ export class BkPicture extends LitElement {
       /* The size inherits into an icon in the empty slot too. */
       --bk-icon-size: var(--bk-picture-placeholder-icon-size, var(--bk-icon-lg));
     }
+    .error.compact { grid-auto-flow: column; place-content: center; gap: var(--bk-space-1); }
     .error-probe { position: absolute; inline-size: var(--bk-picture-error-min-width, calc(5 * var(--bk-control-md))); block-size: 0; visibility: hidden; pointer-events: none; }
     img, ::slotted(:is(img, video, svg)) {
       display: block; inline-size: 100%; block-size: auto; max-inline-size: 100%;
@@ -257,14 +267,19 @@ export class BkPicture extends LitElement {
   private onLoad() {
     this.loaded = true;
     this.previous = "";
+    const img = this.renderRoot.querySelector<HTMLImageElement>("img.image");
+    emitDetail<PictureLoadDetail>(this, "load", { src: this.src, naturalWidth: img?.naturalWidth ?? 0, naturalHeight: img?.naturalHeight ?? 0 });
   }
 
   private onError() {
     this.failed = true;
     this.previous = "";
+    emitDetail<PictureErrorDetail>(this, "error", { src: this.src });
   }
 
-  private retry() {
+  private retry(event: Event) {
+    // The click does not reach a clickable parent (a tile).
+    event.stopPropagation();
     this.failed = false;
     this.attempt++;
   }
@@ -293,6 +308,7 @@ export class BkPicture extends LitElement {
       ${empty ? html`<div class="placeholder" part="placeholder"><slot name="empty"><bk-icon name="image"></bk-icon></slot></div>` : nothing}
       ${!this.failed ? nothing : compact ? html`<div class="error compact" part="error">
         <bk-icon name="error" label=${message} title=${message}></bk-icon>
+        <bk-button size="sm" variant="ghost" icon="refresh" label=${this.retryLabel || this.i18n.t("pictureRetry")} @click=${this.retry}></bk-button>
       </div>` : html`<div class="error" part="error">
         <bk-icon name="error"></bk-icon>
         <span>${message}</span>

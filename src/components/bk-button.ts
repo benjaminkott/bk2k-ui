@@ -102,7 +102,8 @@ const pressedConverter = {
  * An icon-only button shows its name in a built-in tooltip (hover and keyboard focus, not touch; not
  * on an open popup trigger, not inside a dialog, drawer or popover). `hide-tooltip` turns it off,
  * and the native `title` with it, for a button that is in a tooltip of the app. The name stays
- * the `aria-label`.
+ * the `aria-label`. An open tooltip takes the first Esc (WCAG 1.4.13): in a `bk-dialog` set `hide-tooltip` on a floating icon button,
+ * so that one Esc closes the dialog.
  *
  * @slot - Label. Or only an icon or a `<bk-avatar>` (an icon-only button).
  * @slot start - Leading content, usually a `<bk-icon>`.
