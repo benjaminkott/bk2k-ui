@@ -10,12 +10,34 @@ An app installs a release by its tag: `"@bk2k/ui": "git+https://github.com/benja
   `registerTranslations("de", { … })`. USAGE.md lists every key that addresses the user, in both forms.
 - **`bk-page-header headingText`** returns the text of the `heading` slot when the slot has content, as the header shows
   it. Before, the attribute won.
+- **`bk-grid cols` is the maximum** number of columns: `min` (default 240px) still applies, and the grid shows fewer
+  columns where a column would be narrower. Give a grid of small items a smaller `min` (`cols="4" min="10rem"`).
+- **Links in `bk-breadcrumbs` and the row links of `bk-table` go through the link resolver.** Write the raw path
+  (`href="/models"`), not `resolveHref("/models")`: the element resolves it, and a resolved path gets the prefix twice.
+- **Joined sections with a head keep their space:** a `bk-page-section` with a head after a section on the same
+  background has its full space above the head.
+- **`--bk-page-section-measure`** is an optional length for the whole head (default none). The heading keeps
+  `--bk-page-section-heading-measure` (default `--bk-measure-heading`, 36ch in its own size), the description
+  `--bk-page-section-description-measure`.
 
 ### New
 
 - **`headingText`**: the plain text of the heading, also when the `heading` slot holds markup (a page title for
   `document.title`). On `bk-page-hero`, `bk-page-section`, `bk-page-header`, `bk-page-cta`, `bk-empty-state`,
   `bk-feature`, `bk-accordion-item` and `bk-timeline-item`.
+- **A reading ramp for marketing bands:** the knob `--bk-type-fluid: 1` lets display, h1 and h2 grow with the width.
+  With `data-bk-scope` and `--bk-text-scale: 1.143` on each band, every text in it (also cards, stats and steps) follows
+  one ramp. See the recipe "Marketing page" in BUILDING.md.
+- **`bk-steps orientation="horizontal"`** shows its steps in a column in a container narrower than 32rem.
+- **Features in a column** have space between them: `--bk-feature-spacing` (default `--bk-space-4`).
+
+### Fixes
+
+- The text sizes of the ramp are whole pixels, also with a `--bk-text-scale`.
+- `bk-stat size="xl"` no longer grows with a fluid display size.
+- A ratio `bk-grid` keeps its ratio when its items are grids.
+- `bk-breadcrumbs` and `bk-table` resolve their links again when the resolver changes. `navigate` also fires for a link to
+  another origin: the router of the app filters the addresses it handles.
 
 ## 0.6.5
 
