@@ -1170,6 +1170,8 @@ describe("bk-table comparison", () => {
     expect(yes.getAttribute("data-bk-check")).toBe("yes");
     expect(yes.querySelector(".bk-table-check bk-icon")!.getAttribute("name")).toBe("check");
     expect(yes.querySelector(".bk-table-check .bk-table-sr")!.textContent).toBe("Yes");
+    // the hidden text takes no room on the screen
+    expect(yes.querySelector<HTMLElement>(".bk-table-check .bk-table-sr")!.getBoundingClientRect().width).toBeLessThanOrEqual(1);
     // the value of the app is hidden, so a screen reader reads only the hidden text
     expect((yes.querySelector("[data-bk-check-value]") as HTMLElement).hidden).toBe(true);
     expect(log.querySelectorAll("td")[0].getAttribute("data-bk-check")).toBe("no");
@@ -1177,8 +1179,16 @@ describe("bk-table comparison", () => {
     const price = t.querySelector("tbody tr td")!;
     expect(price.hasAttribute("data-bk-check")).toBe(false);
     expect(price.textContent).toBe("$0");
+    // a text value of the column stands in the centre, like the marks
+    expect(getComputedStyle(price).textAlign).toBe("center");
     // the header cell gets no mark
     expect(t.querySelector("thead .bk-table-check")).toBeNull();
+  });
+
+  it("reads the value without the comments in the cell (the markers of a template)", async () => {
+    const t = await mount(compare().replace("<td>yes</td>", "<td><!--?lit$1$-->yes<!----></td>"));
+    const cell = t.querySelectorAll("tbody tr")[1].querySelectorAll("td")[1];
+    expect(cell.getAttribute("data-bk-check")).toBe("yes");
   });
 
   it("follows a change of the value", async () => {

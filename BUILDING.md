@@ -506,6 +506,116 @@ Rules:
 - A result that the user looks at while the conversation goes on (a page, a document) stands in
   a panel beside the conversation, not in a dialog.
 
+### Marketing page
+
+**Job:** a visitor understands what the product does, trusts it, compares the plans and starts a trial.
+**Story:** `Examples/Marketing`.
+
+```html
+<bk-shell-app>
+  <bk-brand slot="header" href="/">…</bk-brand>
+  <bk-nav slot="nav" orientation="horizontal" label="Site">…</bk-nav>
+
+  <!-- 1. The claim, the actions and the proof points. The muted half of the heading continues the claim. -->
+  <bk-page-hero align="start">
+    <span slot="heading">Payroll that runs itself. <bk-text variant="inherit" muted>You check, approve and pay.</bk-text></span>
+    One sentence that says what the product does.
+    <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="/trial">Start free trial</bk-button>
+    <bk-button slot="actions" size="lg" href="/demo">Book a demo</bk-button>
+    <span slot="proof"><bk-icon name="check" size="sm"></bk-icon>Free for 30 days</span>
+    <bk-picture slot="media" ratio="4/3" loading="eager">…</bk-picture>
+  </bk-page-hero>
+
+  <!-- 2. The reasons beside a short introduction. -->
+  <bk-page-section layout="split" heading="Why teams switch" description="…">
+    <bk-stack><bk-feature icon="bolt" heading="A pay run in minutes">…</bk-feature>…</bk-stack>
+  </bk-page-section>
+
+  <!-- 3. One large number beside a picture. -->
+  <bk-page-section layer="sunken">
+    <bk-grid ratio="2:1" min="280px" align="center">
+      <bk-picture ratio="16/9">…</bk-picture>
+      <bk-stat size="xl" order="value-first" value="0.72" value-format='{"style":"percent"}' label="less time on each pay run."></bk-stat>
+    </bk-grid>
+  </bk-page-section>
+
+  <!-- 4. A row of features. -->
+  <bk-page-section layer="sunken" heading="Everything around the pay run">
+    <bk-grid min="18rem">
+      <bk-feature heading="Time off">
+        <bk-icon-tile slot="media" icon="calendar" variant="outline" size="lg"></bk-icon-tile>
+        …
+        <bk-link slot="actions" href="/time-off">Learn more</bk-link>
+      </bk-feature>
+    </bk-grid>
+  </bk-page-section>
+
+  <!-- 5. Rows of picture and text: see "Media and text rows". -->
+
+  <!-- 6. The plans: yes and no as marks, the recommended plan highlighted. -->
+  <bk-page-section layer="sunken" heading="Compare the plans">
+    <bk-table label="Plans" surface><table>
+      <thead><tr><th scope="col" data-pin="start">Feature</th><th scope="col" data-type="check" data-highlight>Team</th>…</tr></thead>
+      <tbody><tr><th scope="row">Price</th><td>$9</td>…</tr><tr><th scope="row">Audit log</th><td>yes</td>…</tr></tbody>
+    </table></bk-table>
+  </bk-page-section>
+
+  <!-- 7. Resources: the carousel buttons stand in the head of the section. -->
+  <bk-page-section heading="Resources">
+    <bk-carousel-controls slot="actions" for="resources"></bk-carousel-controls>
+    <bk-carousel id="resources" label="Resources"><bk-carousel-item><bk-card heading="…">…</bk-card></bk-carousel-item>…</bk-carousel>
+  </bk-page-section>
+
+  <!-- 8. Questions beside an introduction. 9. The closing call to action. -->
+  <bk-page-section layout="split" heading="Questions"><bk-accordion>…</bk-accordion></bk-page-section>
+  <bk-page-section layer="sunken" align="center" heading="Run your next pay run with us" description="…">
+    <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="/trial">Start free trial</bk-button>
+    <bk-button slot="actions" size="lg" href="/demo">Book a demo</bk-button>
+  </bk-page-section>
+
+  <bk-page-footer slot="footer">…</bk-page-footer>
+</bk-shell-app>
+```
+
+Rules:
+- The page is a sequence of bands. The background changes where the topic changes: the product (hero, reasons),
+  the proof (number, features), the details (rows), the plans, the help, the call to action.
+- The hero has one claim. The muted half of the heading (`bk-text variant="inherit" muted`) continues the claim. It is not a second claim.
+- A proof point is a short fact with a small icon: a trial, a price, a place. It is not a feature.
+- All features of a row have the same icon tile: a neutral tile, or `variant="outline"`. Do not give each feature its own tone.
+- A plan cell holds `yes`, `no` or a short text. Put the unit of the price in the description of the section.
+- One `variant="solid" tone="accent"` button in each band: the trial. The other actions are default buttons or links.
+- The closing call to action repeats the action of the hero. It needs no surface: a centred section is enough.
+
+### Media and text rows
+
+**Job:** the visitor reads a few details of the product, each one with a picture.
+**Story:** `Examples/Marketing` ("Made for teams that grow").
+
+```html
+<bk-page-section heading="Made for teams that grow" description="…">
+  <bk-grid ratio="1:1" min="320px" align="center">
+    <bk-picture ratio="3/2">…</bk-picture>
+    <bk-stack>
+      <bk-lines>
+        <bk-text variant="eyebrow">Global teams</bk-text>
+        <bk-text variant="h2" level="3">Pay people in more than 40 countries</bk-text>
+      </bk-lines>
+      <bk-text variant="lead" muted>…</bk-text>
+      <bk-link href="/countries">See the countries</bk-link>
+    </bk-stack>
+  </bk-grid>
+</bk-page-section>
+<bk-page-section><bk-grid ratio="1:1" min="320px" align="center">…the next row…</bk-grid></bk-page-section>
+```
+
+Rules:
+- Each row is a section of its own. The sections join, so one section space stands between two rows.
+- The picture comes first in the markup. On a phone the row stacks, and the picture stands above its text.
+- `align="center"` centres the text beside the picture.
+- The rows do not alternate the side of the picture yet: `bk-grid` has no option that changes the visual order of a
+  row. Do not change the order of the markup for it: the picture of that row then stands below its text on a phone.
+
 ## Look of an app
 
 - Apps share the components. Apps do not share one look.

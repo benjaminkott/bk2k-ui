@@ -1,0 +1,25 @@
+/*
+ * The look of the Example Payroll site: its one bridge file of bk tokens (see "Look of an app" in AGENTS.md).
+ * A teal accent with a warm amber as the second accent of the pictures, cool greys, round corners,
+ * semibold headings and more space between the bands. The navigation stands in the middle of the header.
+ * An app sets the same properties on :root. The example sets them on its root (.payroll, a scope).
+ */
+.payroll {
+  --bk-accent: oklch(0.52 0.1 182);
+  --bk-accent-2: oklch(0.75 0.15 70);
+  --bk-neutral: oklch(0.55 0.015 220);
+  --bk-bg-light: 0.995;
+  --bk-bg-dark: 0.16;
+  --bk-radius-scale: 1.2;
+  --bk-radius-chip: var(--bk-radius-full);
+  --bk-shadow-strength: 0.6;
+  --bk-line-strength: 0.8;
+  --bk-weight-heading: var(--bk-weight-semibold);
+  --bk-section-scale: 1.25;
+  --bk-padding-container: var(--bk-space-6);
+  --bk-app-header-width: var(--bk-width-page);
+  --bk-app-nav-align: center;
+}
+
+/* The resources: three cards in view on a wide page, one and a part of the next on a phone. */
+.payroll .resources { --bk-carousel-item-size: max(16rem, calc((100% - 2 * var(--bk-space-4)) / 3)); --bk-carousel-item-align: stretch; }

@@ -40,3 +40,11 @@ export const commonsLogo = (slot = "start") => html`<svg slot=${slot} viewBox="0
   <path fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" d="M19 7.5A8.5 8.5 0 1 0 19.5 16" />
   <circle cx="19.5" cy="12" r="2.6" fill="#e2620c" />
 </svg>`;
+
+/** Example Payroll: a payslip on a round tile in a fixed teal, the lines in white. */
+export const payrollLogo = (slot = "start") => html`<svg slot=${slot} viewBox="0 0 24 24" aria-hidden="true">
+  <rect width="24" height="24" rx="7" fill="#0f766e" />
+  <rect x="6.5" y="6.5" width="7" height="2.5" rx="1.25" fill="#fff" />
+  <rect x="6.5" y="11" width="11" height="2.5" rx="1.25" fill="#fff" opacity=".7" />
+  <rect x="6.5" y="15.5" width="11" height="2.5" rx="1.25" fill="#fff" />
+</svg>`;

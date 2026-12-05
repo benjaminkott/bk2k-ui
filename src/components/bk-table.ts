@@ -142,8 +142,8 @@ const tableStyles = css`
       background: var(--bk-table-foot-bg, transparent);
     }
     bk-table > table > * > tr > [data-type="number"] { text-align: end; font-variant-numeric: tabular-nums; }
-    /* Yes/no cells: a mark in place of the value, centred in the column. */
-    bk-table > table > * > tr > :is([data-bk-check], th[data-type="check"]) { text-align: center; }
+    /* Yes/no cells: a mark in place of the value, centred in the column. A text value of the column ("Unlimited") centres too. */
+    bk-table > table > * > tr > :is([data-bk-check], [data-bk-check-column], th[data-type="check"]) { text-align: center; }
     bk-table > table > * > tr > [data-bk-check] > .bk-table-check {
       display: inline-flex; align-items: center; justify-content: center; vertical-align: top;
       block-size: var(--bk-line-height-body); color: var(--bk-table-check-yes-fg, var(--bk-success-text));
@@ -227,7 +227,7 @@ const tableStyles = css`
       position: sticky; inset-block-end: 0; z-index: 1;
       background: var(--bk-table-foot-bg, var(--bk-layer-sticky-bg));
     }
-    bk-table > table > * > tr > * > .bk-table-sr { ${srOnlyRules} }
+    bk-table > table > * > tr > * > .bk-table-sr, bk-table > table > * > tr > * > .bk-table-check > .bk-table-sr { ${srOnlyRules} }
     /* Header tools: the filter button and the column menu button, ghost icon buttons after the label. */
     bk-table > table > thead > tr > th > .bk-table-tool,
     bk-table > table > tbody > tr > [data-bk-handle] > .bk-table-handle {
@@ -429,7 +429,7 @@ const tableStyles = css`
  * - `data-type="check"` on a header cell (the whole column) or on one cell shows a yes/no value as a mark. The
  *   value is `data-value`, else the text of the cell: `true`, `yes` and `1` show a check mark, `false`, `no`, `0` and
  *   an empty cell a quiet dash. A hidden text "Yes" or "No" (i18n `tableYes`, `tableNo`) names the mark, and the
- *   element hides the value of the app.
+ *   element hides the value of the app. Other values of the column ("Unlimited", a price) stay text, centred like the marks.
  * - `data-highlight` on a header cell marks its column, for example the recommended plan of a comparison: a tint
  *   and a frame from the header to the last row. A hidden note in the header cell names it: the value of
  *   `data-highlight`, else "Recommended" (i18n `tableRecommended`).
@@ -2649,7 +2649,9 @@ export class BkTable extends LitElement {
         const edge = i === 0 ? "first" : i === rows.length - 1 ? "last" : "";
         if (highlight.has(c.cellIndex)) { if (c.getAttribute("data-bk-highlight") !== edge) c.setAttribute("data-bk-highlight", edge); }
         else c.removeAttribute("data-bk-highlight");
-        this.syncCheck(c, !inHead && (c.dataset.type ?? (checks.has(c.cellIndex) ? "check" : "")) === "check");
+        const check = !inHead && (c.dataset.type ?? (checks.has(c.cellIndex) ? "check" : "")) === "check";
+        if (c.hasAttribute("data-bk-check-column") !== check) c.toggleAttribute("data-bk-check-column", check);
+        this.syncCheck(c, check);
       }
     });
   }
@@ -2661,7 +2663,8 @@ export class BkTable extends LitElement {
   private syncCheck(cell: HTMLTableCellElement, want: boolean) {
     let mark = cell.querySelector<HTMLElement>(":scope > .bk-table-check");
     let wrap = cell.querySelector<HTMLElement>(":scope > [data-bk-check-value]");
-    const raw = want ? (cell.dataset.value ?? [...cell.childNodes].filter((n) => n !== mark).map((n) => n.textContent).join("")) : "";
+    // A comment (the markers of a template library such as Lit) is not part of the value.
+    const raw = want ? (cell.dataset.value ?? [...cell.childNodes].filter((n) => n !== mark && n.nodeType !== Node.COMMENT_NODE).map((n) => n.textContent).join("")) : "";
     const value = raw.trim().toLowerCase();
     const yes = YES.has(value);
     const on = want && (yes || NO.has(value));
