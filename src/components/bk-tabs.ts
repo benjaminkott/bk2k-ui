@@ -70,6 +70,9 @@ const keyOf = (el: BkTabsItem | BkTabsPanel, i: number) => el.value || String(i)
  * first. It is cancelable: `preventDefault()` leaves the current tab selected, for example while a form has unsaved changes.
  * Then the tabs switch and fire `change`, which is not cancelable. Setting `value` from code fires neither event.
  *
+ * Tabs in a panel of other tabs keep their own look. Their `select` and `change` bubble through the outer tabs, as the
+ * `change` of a field does. A listener on the outer tabs checks `event.target === event.currentTarget`.
+ *
  * With `persist-key` the tabs store the tab that the user chooses in the app state (entry `tabs:<key>`, see
  * `<bk-app-state>`; persisted in localStorage by default) and select it again on load (not for link tabs, whose route decides).
  *
@@ -255,6 +258,13 @@ export class BkTabs extends LitElement {
     :host {
       display: flex; flex-direction: column; block-size: 100%; min-height: 0;
       --_bk-tabs-panel-padding: var(--bk-space-4) 0 0;
+      /* The variables of one orientation or variant start empty: tabs in a panel of other tabs do not inherit them. */
+      --_bk-tab-indicator-block: initial; --_bk-tab-indicator-inline: initial; --_bk-tab-indicator-display: initial;
+      --_bk-tab-justify: initial; --_bk-tab-display: initial; --_bk-tab-columns: initial; --_bk-tab-row: initial;
+      --_bk-tab-col-mark: initial; --_bk-tab-col-start: initial; --_bk-tab-col-label: initial; --_bk-tab-col-end: initial;
+      --_bk-tab-mark-gap: initial; --_bk-tab-column-gap: initial; --_bk-tab-dot-gap: initial;
+      --_bk-tab-radius: initial; --_bk-tab-radius-es: initial; --_bk-tab-radius-ee: initial; --_bk-tab-radius-se: initial;
+      --_bk-tab-bg-selected: initial; --_bk-tab-fg-selected: initial;
       --_bk-tab-indicator-inset: auto 0 0 0;
       --_bk-tab-indicator-scale: 0.4 1;
       --_bk-tab-h: var(--bk-tabs-tab-height-md, var(--bk-control-md));

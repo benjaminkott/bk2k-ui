@@ -750,3 +750,28 @@ describe("bk-tabs-item marks", () => {
     expect(box(a, ".label").left - a.getBoundingClientRect().left).toBeGreaterThan(12);
   });
 });
+
+describe("bk-tabs in a panel of other tabs", () => {
+  afterEach(() => { document.body.innerHTML = ""; });
+
+  it("the inner tabs keep their own look: the variables of a vertical or pills outer list do not reach them", async () => {
+    for (const outer of [`orientation="vertical"`, `variant="pills"`]) {
+      const host = document.createElement("div");
+      host.innerHTML = `<bk-tabs ${outer} label="Outer"><bk-tabs-item value="a">A</bk-tabs-item><bk-tabs-panel value="a">
+        <bk-tabs size="sm" value="w" label="Inner"><bk-tabs-item value="w">Write</bk-tabs-item><bk-tabs-item value="p">Preview</bk-tabs-item>
+        <bk-tabs-panel value="w">W</bk-tabs-panel><bk-tabs-panel value="p">P</bk-tabs-panel></bk-tabs></bk-tabs-panel></bk-tabs>`;
+      document.body.append(host);
+      await settle();
+      const inner = host.querySelector<BkTabs>("bk-tabs bk-tabs")!;
+      await items(inner);
+      const write = all(inner).tabs[0];
+      const item = write.shadowRoot!.querySelector(".item")!;
+      const line = getComputedStyle(item, "::after");
+      expect(parseFloat(line.height), outer).toBeGreaterThan(0);
+      expect(parseFloat(line.height), outer).toBeLessThan(item.getBoundingClientRect().height);
+      expect(line.display, outer).not.toBe("none");
+      expect(getComputedStyle(item).display, outer).not.toBe("grid");
+      host.remove();
+    }
+  });
+});

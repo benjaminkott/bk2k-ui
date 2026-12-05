@@ -6,6 +6,9 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### Fixes
 
+- `bk-tabs` in a panel of other tabs keeps its own look. Before, it inherited the layout of a vertical or `pills` outer
+  list: for example, the line under the selected tab had no height. The docs say that `select` and `change` of the
+  inner tabs bubble through the outer tabs.
 - The warning for an element that no code defines skips a part that a component of the library loads late by itself.
   Before, a wide page with `bk-shell-app` warned about `bk-drawer`, which the shell loads only on a narrow screen.
 - `bk-combobox`: the status dot of an option (`status`, `data-status`) is a small dot again. Before, the style of the
