@@ -1,16 +1,16 @@
 # @bk2k/ui: usage guide
 
 Generic, composable Lit web components with a token-based theme. This file ships with the package
-(`node_modules/@bk2k/ui/USAGE.md`); the full API of every element (attributes, slots, events,
-CSS parts, CSS tokens) is in `node_modules/@bk2k/ui/custom-elements.json` and in Storybook.
+(`node_modules/@bk2k/ui/USAGE.md`). The full API of every element is in `node_modules/@bk2k/ui/custom-elements.json`
+and in Storybook: attributes, slots, events, CSS parts and CSS tokens.
 
 **Before you build a screen, read `node_modules/@bk2k/ui/BUILDING.md`.** It tells you which frame,
-container and recipe to use, and it contains the rules for the look of an app. This file is the reference.
+container and recipe to use, and it has the rules for the look of an app. This file is the reference.
 
 ## Upgrading to 0.6: icons and German load where an app names them
 
-An app loads less: each element loads only the icons that it draws itself, an icon that the markup names loads when
-the page shows it, and English is the only built-in language. An app in German adds one line:
+An app loads less. Each element loads only the icons that it draws itself. An icon that the markup names loads when
+the page shows it. English is the only built-in language. An app in German adds one line:
 
 ```ts
 import "@bk2k/ui/i18n/de.js";    // the German texts, for an app in German
@@ -26,25 +26,25 @@ import "@bk2k/ui/i18n/de.js";    // the German texts, for an app in German
 - **Pages without a bundler** load `icons.js` and `i18n-de.js` from `dist/standalone/` the same way.
 - **Use 0.6.1 or later.** In 0.6.0 a bundler (Vite, Rollup, webpack) removes the icons of the elements and the German
   texts.
-- **Vite after a new version.** The dev server keeps its pre-bundle of the old version, and the page then runs the old
-  code. Delete `node_modules/.vite`, or start the dev server once with `vite --force`.
+- **Vite after a new version.** The dev server still uses its pre-bundle of the old version, and the page then runs
+  the old code. Delete `node_modules/.vite`, or start the dev server once with `vite --force`.
 - **Install from npm.** From 0.6.7 on, `@bk2k/ui` is on npm. Change a `git+https` dependency to `"^<version>"`.
   The `EALLOWGIT` errors of npm 12 with git packages then stop.
 
 ## Upgrading: the default accent is indigo; presets are looks without colour
 
 The default corners and depth are those of the old `soft` look: `--bk-radius-scale` is 1.4 (was 1),
-`--bk-shadow-strength` 1.5 (was 1), `--bk-surface-lift` 0.06 (was 0.05). An app that wants the old
+`--bk-shadow-strength` is 1.5 (was 1), and `--bk-surface-lift` is 0.06 (was 0.05). An app that needs the old
 form sets the three knobs to the old values in its bridge file.
 
 The presets are looks now: `@bk2k/ui/presets.js` is `@bk2k/ui/looks.js`, `applyPreset` is
-`applyLook`, `presets` is `looks`, `Preset`/`PresetName`/`PresetTokens` are `Look`/`LookName`/`LookTokens`
-(the script renames the import path, `applyPreset` and the two types; rename `presets` and `Preset` by hand).
-A look is only the form of an app; a palette (`palettes.js`) sets the colours.
-`applyLook("editorial")` sets no colours: add `applyPalette(looks.editorial.palette)`, or set the
+`applyLook`, `presets` is `looks`, and `Preset`/`PresetName`/`PresetTokens` are `Look`/`LookName`/`LookTokens`.
+The script renames the import path, `applyPreset` and the two types. Rename `presets` and `Preset` by hand.
+A look is only the form of an app. A palette (`palettes.js`) sets the colours.
+`applyLook("editorial")` sets no colours. Add `applyPalette(looks.editorial.palette)`, or set the
 colours in the bridge file. The looks are named after their form: `neutral` → `default`, `ink` →
-`sharp`, `graphite` → `dense`, `meadow` → `rounded`, `harbour` → `calm` (`soft`, `editorial` and
-`poster` stay). The colours of the old `ink`, `soft` and `graphite` are close to the palettes
+`sharp`, `graphite` → `dense`, `meadow` → `rounded`, `harbour` → `calm`. The names `soft`, `editorial` and
+`poster` do not change. The colours of the old `ink`, `soft` and `graphite` are close to the palettes
 `sunset`, `indigo` and `ocean`. `--bk-tint`, `--bk-current-tint`, `--bk-gradient` and
 `--bk-glow-strength` moved from the looks into the palettes `summer-fields`, `harbour` and `signal`.
 
@@ -56,8 +56,9 @@ neutral look, set `--bk-accent: oklch(0.205 0 0)` in the bridge file (the palett
 ## Upgrading: `bk-tiles` is `bk-split-grid`
 
 `<bk-tiles>` is now `<bk-split-grid>`: panes that fill the element side by side, with resizable
-columns and rows (the two-dimensional sibling of `<bk-split>`). `resize` and `change` have `detail.rowSizes` beside `detail.sizes`. The script renames the tag, the class, the
-type `TilesResizeDetail` and the `--bk-tiles-*` tokens. Change these by hand:
+columns and rows (the two-dimensional sibling of `<bk-split>`). `resize` and `change` have `detail.rowSizes` beside
+`detail.sizes`. The script renames the tag, the class, the type `TilesResizeDetail` and the `--bk-tiles-*` tokens.
+Change these by hand:
 
 - The `tiles` property is `panes`.
 - The element no longer moves panes or changes their span: `data-tiles-handle`, `data-tiles-label`,
@@ -65,16 +66,17 @@ type `TilesResizeDetail` and the `--bk-tiles-*` tokens. Change these by hand:
   `areas` or `cols` from a `bk-segmented`.
 - The tokens `--bk-tiles-drop-*` and `--bk-tiles-dragging-opacity` are gone.
 - The stored widths move to a new entry (`split-grid:<persist-key>:…`): the user sees the default widths once.
-- A dashboard of cards that the user arranges is `<bk-sortable orientation="grid">` with `<bk-card>`s (see `Patterns/Dashboard`).
+- A dashboard of cards that the user arranges is `<bk-sortable orientation="grid">` with `<bk-card>`s (see
+  `Patterns/Dashboard`).
 
 ## Upgrading to 0.4: new element names
 
 0.4 renames elements so that the family comes first (`bk-input-text`, `bk-input-number`,
 `bk-chart-line`, `bk-tabs-item`). The old names are gone. `bk-button` is gone too: a
 `<bk-button>` with `icon` + `label` and no text is the icon button. The second line of `<bk-checkbox>` and
-`<bk-switch>` is `description` now (as on `<bk-radio>`); `hint` stays the help text of a field or a group.
+`<bk-switch>` is `description` now (as on `<bk-radio>`). `hint` stays the help text of a field or a group.
 
-The second line of an option is `description` too. The script does not change this, as it cannot
+The second line of an option is `description` too. The script does not change this, because it cannot
 find keys in app data. Rename them by hand:
 
 - option data of `bk-listbox`, `bk-select`, `bk-combobox` and `bk-composer` completions: `{ label, hint }` → `{ label, description }`;
@@ -85,20 +87,24 @@ find keys in app data. Rename them by hand:
 
 `<bk-text>` has one `overflow` attribute instead of the four booleans `truncate`, `nowrap`, `verbatim` and `lines`:
 `truncate` → `overflow="ellipsis"`, `nowrap` → `overflow="nowrap"`, `verbatim` → `overflow="pre"`, `lines="3"` →
-`overflow="lines" lines="3"`. The script changes these attributes on `<bk-text>` tags. A binding such as
-`?truncate=${x}` it leaves: change it by hand. `<bk-chip>` and `<bk-item>` use the same `overflow="ellipsis"` instead
+`overflow="lines" lines="3"`. The script changes these attributes on `<bk-text>` tags. It does not change a binding
+such as `?truncate=${x}`: change it by hand. `<bk-chip>` and `<bk-item>` use the same `overflow="ellipsis"` instead
 of `truncate` (the script changes the attribute). `<bk-code>` has no `label` any more: `heading` is its only caption
-(the script renames the attribute). `<bk-chart-line>` has no `area` boolean: use `variant="area"` (the script changes it),
-and no `reference` and `reference-label`: put `<bk-chart-mark value="250" label="Target"></bk-chart-mark>` inside the
-chart (by hand). `<bk-calendar>`, `<bk-input-date>` and `<bk-input-date-range>` have no `first-day-of-week` alias:
-`first-day` is the only name (the script renames the attribute). `<bk-toast-group>` has no public `items` property any more: use `toast()` or `show()`.
-`toast()` and `<bk-button loading>` show their spinner after `--bk-loading-delay` (200ms) and keep it at least
-`--bk-loading-min` (400ms); set both tokens to `0` to show it at once as before.
+(the script renames the attribute). `<bk-chart-line>` has no `area` boolean: use `variant="area"` (the script changes
+it). It has no `reference` and `reference-label` either: put
+`<bk-chart-mark value="250" label="Target"></bk-chart-mark>` inside the chart (by hand). `<bk-calendar>`,
+`<bk-input-date>` and `<bk-input-date-range>` have no `first-day-of-week` alias: `first-day` is the only name (the
+script renames the attribute). `<bk-toast-group>` has no public `items` property any more: use `toast()` or `show()`.
+`toast()` and `<bk-button loading>` show their spinner after `--bk-loading-delay` (200ms) and show it for at least
+`--bk-loading-min` (400ms). Set both tokens to `0` to show it at once as before.
 
-The resize events are one event now. `<bk-split>`, `<bk-tiles>` (now `<bk-split-grid>`) and `<bk-shell-app>` fire `resize` (bubbles,
-composed) with `detail: { sizes: number[] }`: fractions of the available space that add up to 1. By hand:
+The resize events are one event now. `<bk-split>`, `<bk-tiles>` (now `<bk-split-grid>`) and `<bk-shell-app>` fire
+`resize` (bubbles, composed) with `detail: { sizes: number[] }`. The values are fractions of the available space, and
+they add up to 1. By hand:
 
-- `<bk-shell-app>`: `detail.width` (px of the aside) → `detail.sizes`, which is `[main, aside]`, the share of the room that the main area and the aside have together (the shell without its sidebar). For a width in px, multiply `sizes[1]` with that room;
+- `<bk-shell-app>`: `detail.width` (px of the aside) → `detail.sizes`, which is `[main, aside]`. These are the shares
+  of the room that the main area and the aside use together (the shell without its sidebar). For a width in px,
+  multiply `sizes[1]` with that room;
 - `<bk-tiles>`: `detail.fit` is gone from `resize` and `change` (read the `fit` property of the element); `detail.sizes` stays;
 - `<bk-split>`: no change.
 
@@ -109,7 +115,7 @@ types, component tokens and import paths:
 node node_modules/@bk2k/ui/scripts/rename-elements.mjs src
 ```
 
-`--dry-run` lists the files it would change. The full table is in `RENAMES` in the script.
+`--dry-run` lists the files that it would change. The full table is in `RENAMES` in the script.
 
 ## Install
 
@@ -124,9 +130,9 @@ An app that installed a tag from git (`git+https://github.com/benjaminkott/bk2k-
 dependency to `"@bk2k/ui": "^<version>"`. It can then remove `allow-git=root` from its `.npmrc`. The tags stay
 installable from git.
 
-To change the library and the app together, link the working copy for the time of the work:
+To change the library and the app together, link the working copy while you work:
 `npm link ../bk2k-ui` (build it first: `make build` in bk2k-ui, so `dist/` exists). A link is a
-symlink, so tell Vite to use the app's single Lit copy:
+symlink, so tell Vite to use the single Lit copy of the app:
 
 ```js
 // vite.config.js
@@ -149,35 +155,38 @@ import { registerTranslations } from "@bk2k/ui/i18n.js";
 import { openLightbox } from "@bk2k/ui/bk-lightbox.js";
 ```
 
-Importing any component also puts the design tokens into the page. Nothing else to set up.
+Importing any component also adds the design tokens to the page. You set up nothing else.
 
 A bundled app loads its scripts after the HTML. Link `@bk2k/ui/tokens.css` in the `<head>` of the page, so the page
 does not show the elements as plain text until their scripts run: `tokens.css` hides each element of the library until
 it is defined. Do not import it from the JavaScript of the app: in development (Vite) that CSS loads only after the
 elements. Print hides the frame of `bk-shell-app` (header, sidebar, aside, status
-bar); `data-print="hide"` keeps any other element on screen only.
+bar). `data-print="hide"` shows any other element on screen only.
 
-A page with an app frame (`bk-shell-app`, `bk-shell-centered`, `bk-shell-sites`) uses the page base from the tokens: `body` has no margin and uses the text colour and the font of the library, and `html` uses the background
+A page with an app frame (`bk-shell-app`, `bk-shell-centered`, `bk-shell-sites`) uses the page base from the tokens.
+`body` has no margin and uses the text colour and the font of the library. `html` uses the background
 `--bk-bg`, also where the page scrolls beyond the frame. A page that only embeds some elements keeps its own body.
-The base is in the layer `bk.tokens`, so the CSS of the app overrides it.
+The base is in the layer `bk.tokens`, so the CSS of the app has priority over it.
 
 **Fonts.** `--bk-font` and `--bk-font-mono` name Inter Variable and JetBrains Mono Variable. The package contains both
 (latin and latin-ext, upright and italic, SIL Open Font License). Load them with one line:
 `import "@bk2k/ui/fonts.css"` in the app, or `<link rel="stylesheet" href="…/fonts.css">` in the `<head>`. The
-browser loads a file only when the page draws a character of its range. Without it the page falls back to the font
+browser loads a file only when the page draws a character of its range. Without the fonts, the page uses the font
 of the system. An app with its own fonts sets `--bk-font` and `--bk-font-mono` and loads them itself.
 
-An app's own Lit components start their styles with `base` from `@bk2k/ui/base.js`
-(`static styles = [base, css\`…\`]`). It sets the same box sizing, font, `hidden`, thin scroll bars and focus ring on native links and buttons in their shadow roots as in the components of the library.
+The own Lit components of an app start their styles with `base` from `@bk2k/ui/base.js`
+(`static styles = [base, css\`…\`]`). In their shadow roots, `base` sets the same box sizing, font, `hidden`, thin
+scroll bars and focus ring on native links and buttons as in the components of the library.
 Do not style scroll bars with `::-webkit-scrollbar`.
 
-The cloak of `tokens.css` works only in the light DOM. Its rule does not reach into a shadow root, so an
-element of the library in the shadow root of an app's own component shows as plain text until its module
+The cloak of `tokens.css` works only in the light DOM. Its rule does not enter a shadow root. An
+element of the library in the shadow root of an own component of the app shows as plain text until its module
 runs. Add `cloak` from `@bk2k/ui/base.js` to the styles of each component that renders elements of the
 library: `static styles = [base, cloak, css\`…\`]`. It has the same timeout. `--bk-cloak-timeout: 0s`
-switches it off; `data-bk-cloak="off"` works only inside the same shadow root.
+switches it off. `data-bk-cloak="off"` works only inside the same shadow root.
 
-An app's own control that no composition provides (a field for a special value, a picker of the domain) uses building blocks from `@bk2k/ui/kit.js`. It then behaves and looks like the controls of the library. BUILDING.md,
+An own control of an app that no composition provides (a field for a special value, a picker of the domain) uses
+building blocks from `@bk2k/ui/kit.js`. It then behaves and looks like the controls of the library. BUILDING.md,
 "Own controls", shows how.
 
 | Export | Use |
@@ -195,7 +204,7 @@ An app's own control that no composition provides (a field for a special value, 
 bundle, and the bundle has no `data-bk-tokens`. The elements then find the tokens by the marker
 `--bk-tokens-loaded` on the root and do not add a second copy. A strict Content Security Policy
 (`style-src` without `'unsafe-inline'`) then sees no inline `<style>` of the library. Keep `data-bk-tokens`
-on the link for the dev server, which keeps the link as it is. Keep the link before the script of the app, so
+on the link for the dev server, which leaves the link as it is. Put the link before the script of the app, so
 the browser loads the CSS (with the cloak) first:
 
 ```html
@@ -208,12 +217,13 @@ the browser loads the CSS (with the cloak) first:
 scroll: its header and sidebar stay in view while the page moves. Print needs the document scroll too, to
 put the whole page on paper. Do not set `html, body { overflow: hidden; height: 100% }` in the CSS of the
 app: the page then cannot scroll and its end is cut off. An app that must not scroll the document puts its
-content into a workspace: a `bk-pane` (or a `bk-split`, `bk-columns`) as the main content fills the viewport
+content into a workspace. A `bk-pane` (or a `bk-split`, `bk-columns`) as the main content fills the viewport
 and scrolls inside.
 
 ## Pages without a bundler
 
-A page that a server renders can use the elements without a build step. The package contains a second build for that in `dist/standalone/`: every element is one file that contains all it needs, `lit` too
+A page that a server renders can use the elements without a build step. The package contains a second build for that
+in `dist/standalone/`. Every element is one file that contains all it needs, `lit` too
 (the files in `dist/` import `lit` by its name, which only a bundler resolves).
 
 Serve the folder (`node_modules/@bk2k/ui/dist/standalone`) and add the loader to the page:
@@ -241,8 +251,8 @@ Serve the folder (`node_modules/@bk2k/ui/dist/standalone`) and add the loader to
   <script type="module" src="https://cdn.jsdelivr.net/npm/@bk2k/ui@0.6.7/dist/standalone/auto.js"></script>
   ```
 
-- `auto.js` loads the file of each `bk-*` element that is in the page, and of those that the page adds later. A page can also load single files itself (`bk-button.js`). `all.js` is the whole library
-  with its functions.
+- `auto.js` loads the file of each `bk-*` element that is in the page, and of those that the page adds later. A page
+  can also load single files itself (`bk-button.js`). `all.js` is the whole library with its functions.
 - Four small files contain the functions of the library, each with the elements that it renders. Load one of them
   instead of `all.js` (about 2.4 MB):
 
@@ -259,9 +269,9 @@ Serve the folder (`node_modules/@bk2k/ui/dist/standalone`) and add the loader to
     import { toast } from "/assets/bk/toast.js";
   </script>
   ```
-- The link to `tokens.css` keeps the page from showing unstyled content while the files load: it hides each
+- The link to `tokens.css` prevents unstyled content while the files load: it hides each
   element of the library until its file defines it (the cloak). After `--bk-cloak-timeout` (default `3s`) the
-  elements show again, also when a file does not load. Without the link the elements put the tokens into the page.
+  elements show again, also when a file does not load. Without the link the elements add the tokens to the page.
 - The elements need JavaScript: a form of `bk-input-text` and `bk-button` does not send without it.
 - The page above loads 23 files, about 260 kB before the server compresses them.
 - An app with a bundler does not use this build: it imports from `@bk2k/ui`.
@@ -294,12 +304,12 @@ const body = await collectResult(render(html`<bk-card heading="Sign in">…</bk-
 </html>
 ```
 
-- Link `tokens.css` in the head. The elements put the tokens into the page only when their scripts run.
+- Link `tokens.css` in the head. The elements add the tokens to the page only when their scripts run.
 - In the browser, each element renders its shadow root again when it upgrades. It does not hydrate the
   HTML of the server. The elements do not need the hydrate support of `@lit-labs/ssr-client`. An app
   can load it for its own elements: the elements of the library still render again.
 - The server does not see the children of an element, its parent or the page. It renders each element
-  as if it stood alone. For example, a region that shows the content of a slot stays hidden, and a chart
+  as if it were alone. For example, a region that shows the content of a slot stays hidden, and a chart
   has no size. The render in the browser corrects this.
 - The server writes the texts of the elements in the language of their own `lang` attribute, else in
   English. In the browser they use the language of the page.
@@ -315,7 +325,8 @@ script of the element runs.
   where the elements are.
 - After `--bk-cloak-timeout` (default `3s`) the elements show again, as unstyled light DOM. A page whose
   scripts fail does not stay blank.
-- `<html data-bk-cloak="off">` switches the cloak off. The page then shows the light DOM at once, and the elements apply their look when their scripts run. Set it on any element to switch the cloak off in it.
+- `<html data-bk-cloak="off">` switches the cloak off. The page then shows the light DOM at once, and the elements
+  apply their look when their scripts run. Set the attribute on any element to switch the cloak off in it.
   `--bk-cloak-timeout: 0s` has the same effect.
 - `@lit-labs/ssr` renders the shadow roots instead (see [Server rendering](#server-rendering)): the page shows the
   elements as they look before a script runs. The library supports it: `make ssr` checks every element.
@@ -332,7 +343,7 @@ The route for React 19:
 ### Hydration
 
 `hydrateRoot` of React 19 (measured with react-dom 19.3.1 in Chromium) does not set the properties and the
-`on<event>` listeners of a custom element. It keeps the attributes of the server HTML.
+`on<event>` listeners of a custom element. It leaves the attributes of the server HTML as they are.
 
 - After hydration, `search={fn}`, `rows={rows}` and `data={points}` are `undefined` on the element. The server
   HTML has no place for them.
@@ -358,13 +369,13 @@ import type { BkCombobox } from "@bk2k/ui/bk-combobox.js";
 
 - Write attributes as JSX props (`name`, `debounce`). The server writes them into the HTML.
 - Write properties in the first argument and listeners in the second. Use the exact name of the event (`change`, `sort`).
-- A new ref on each render sets the values again. Keep the result of `bind()` in `useMemo` when the values seldom change.
+- A new ref on each render sets the values again. Use `useMemo` for the result of `bind()` when the values seldom change.
 - Without a framework: `const off = bind<BkTable>({ rows }, { sort: onSort })(table);` and later `off?.()`.
 
 ### Attributes that change the server HTML
 
-React warns in hydration when an element changed the HTML of the server before. The elements keep the attributes of
-their hosts: a state that the element finds itself is a custom state (`bk-shell-app:state(sections)`,
+React warns in hydration when an element changed the HTML of the server before. The elements do not change the attributes of
+their hosts. A state that the element finds itself is a custom state (`bk-shell-app:state(sections)`,
 `bk-table:state(cards)`), not an attribute.
 
 - `bk-shell-app` measures its width and its content. It shows the result as the custom states `:state(narrow)`,
@@ -372,11 +383,15 @@ their hosts: a state that the element finds itself is a custom state (`bk-shell-
   of the app, not `bk-shell-app[narrow]`.
 - The shell sets the properties `collapsed` and `drawer` on the navs and brands in its sidebar and drawer. A `bk-nav`
   shows them as `:state(collapsed)` and `:state(drawer)`. The shell writes no attribute on them.
-- The shell changes the light DOM only for these features: `hidden` on a `data-header-priority` item that the shell hides when it does not fit, `hidden` on a `data-sidebar-toggle` in `sidebar-footer` on a narrow screen, and `aria-expanded` and
-  `aria-haspopup` on a `data-sidebar-toggle` or `data-aside-toggle` that is not a `bk-button` or a `bk-nav-item` (these
-  two keep the ARIA in their shadow root). A header that fits and the toggles of the library keep the server HTML. Put `suppressHydrationWarning` on such an item if the
-  header of the server does not fit a phone.
-- `sidebar-collapsed`, `aside-open` and `aside-width` are restored from the app state with `persist-key`. The shell then
+- The shell changes the light DOM only for these features:
+  - `hidden` on a `data-header-priority` item that the shell hides when it does not fit;
+  - `hidden` on a `data-sidebar-toggle` in `sidebar-footer` on a narrow screen;
+  - `aria-expanded` and `aria-haspopup` on a `data-sidebar-toggle` or `data-aside-toggle` that is not a `bk-button` or
+    a `bk-nav-item` (these two have the ARIA in their shadow root).
+
+  A header that fits and the toggles of the library leave the server HTML as it is. If the header of the server does
+  not fit a phone, put `suppressHydrationWarning` on such an item.
+- The app restores `sidebar-collapsed`, `aside-open` and `aside-width` from its state with `persist-key`. The shell then
   writes the stored value on its host.
 
 `bk-table` writes into its light DOM only for a feature that the app turns on. A plain table stays as the server sent
@@ -410,11 +425,12 @@ A React 19 app uses the elements directly. The package has their JSX types in `j
 ```
 
 - Write an attribute with its name and its values (`variant="solid"`, `sticky-header`). React 19 sets a
-  property when the element has a property of that name: set data with the property (`rows={rows}`,
+  property when the element has a property of that name. Set data with the property (`rows={rows}`,
   `data={points}`, `renderRow={fn}`). A `ref` has the type of the element class.
-- Listen to an event with `on` and its exact name: `onchange`, `onselect`, `ontoggle`, `onsort`. The handler receives the native event (`event.detail`), also for an event that does not bubble.
+- Listen to an event with `on` and its exact name: `onchange`, `onselect`, `ontoggle`, `onsort`. The handler receives
+  the native event (`event.detail`), also for an event that does not bubble.
 - `onChange` and `onInput` work too, but they receive a synthetic event without `detail`. `onSelect`,
-  `onToggle`, `onClose`, `onCancel`, `onLoad` and `onError` do not reach an element of the library, and the
+  `onToggle`, `onClose`, `onCancel`, `onLoad` and `onError` do not work on an element of the library, and the
   types do not have them. React shows no warning for these forms.
 - These props work only in a render on the client. When React hydrates a page from the server, it sets no
   property and adds no `on<event>` listener. Set them through a ref with `bind()` (see [Hydration](#hydration)).
