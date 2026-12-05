@@ -31,6 +31,10 @@ An app installs a release by its tag: `"@bk2k/ui": "git+https://github.com/benja
 - **A reading ramp for marketing bands:** the knob `--bk-type-fluid: 1` lets display, h1 and h2 grow with the width.
   With `data-bk-scope` and `--bk-text-scale: 1.143` on each band, every text in it (also cards, stats and steps) follows
   one ramp. See the recipe "Marketing page" in BUILDING.md.
+- **`bk-grid variant="divided"`**: cells with shared hairlines in one frame (a band of features), at any column count.
+- **New `bk-logo-wall`**: a row of muted logos that wraps and centres.
+- **Centred bands:** the media of a centred `bk-page-hero` takes the content width (`--bk-page-hero-media-max-width`),
+  and a `bk-stat` or a `bk-testimonial` in a centred section centres as a whole. A card keeps its own alignment.
 - **`bk-page-section divider`**: a line below the band (`--bk-page-section-divider`), also on a sticky band.
 - **`th[data-card="hidden"]`** in `bk-table`: the column does not show in card mode, so a long table stays short on a phone.
 - **Vertical `bk-tabs`:** the dot stands in a column of its own before the label, so all labels start at one edge, and
@@ -51,6 +55,7 @@ An app installs a release by its tag: `"@bk2k/ui": "git+https://github.com/benja
 
 ### Fixes
 
+- A `bk-grid` in a centred `bk-stack` keeps the whole width (it shrank to one column).
 - `bk-checkbox` and `bk-switch`: the native input sits on the indicator, so a press on the label never scrolls the page
   and always toggles (`label-position="start"`, `variant="card"`). The `label` attribute shows also with whitespace in
   the light DOM (also the initials of `bk-avatar` and the icon of `bk-icon-tile`). The name comes from the label only;
