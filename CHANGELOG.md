@@ -15,6 +15,9 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - `bk-alert live` announces no marker comments of a template library. Before, an alert with content from Lit announced
   text such as "?lit$074186629$". The same fix applies to the text of `bk-menu-item`, `bk-menu-label`, `bk-item`,
   `bk-segmented-item` and the bottom navigation of `bk-shell-app`.
+- The hidden data table of a chart takes no space in the layout. Before, a chart with long category names made a
+  page on a phone wider than the screen.
+- `icons/load.js`: USAGE.md describes how a bundle without code splitting leaves out the icons that a page does not import.
 
 ## 0.6.8
 
