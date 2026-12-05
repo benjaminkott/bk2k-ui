@@ -50,9 +50,9 @@ export const choiceItemStyles = [base, countBadge, css`
 
 /**
  * Base of one option in a row of choices: `<bk-tabs-item>` (role tab, state `selected`) and
- * `<bk-segmented-item>` (role radio, state `checked`). The parent sets the role, the ARIA state, the
- * roving `tabindex` and the state property. The subclass declares the state property and returns
- * it from `current`.
+ * `<bk-segmented-item>` (role radio, state `checked`). The subclass declares the state property and returns
+ * it from `current`. `<bk-segmented>` sets the role, the ARIA state and the roving `tabindex` on the host.
+ * `<bk-tabs-item>` renders them on its inner box (`renderBox`), so `<bk-tabs>` writes no attributes on it.
  *
  * With `href` the item renders a real link; the current link gets `aria-current="page"`.
  */
@@ -64,6 +64,8 @@ export abstract class ChoiceItem extends LitElement {
     label: {},
     href: { reflect: true },
     target: {},
+    rel: {},
+    download: {},
     disabled: { type: Boolean, reflect: true },
   };
 
@@ -77,8 +79,12 @@ export abstract class ChoiceItem extends LitElement {
   declare label: string | undefined;
   /** Renders a link instead of a choice (link mode, router-driven). */
   declare href: string | undefined;
-  /** Link target in link mode (`_blank` adds `rel="noopener noreferrer"`). */
+  /** Link target in link mode (`_blank` adds `rel="noopener noreferrer"` when `rel` is not set). */
   declare target: string | undefined;
+  /** Link `rel` in link mode. */
+  declare rel: string | undefined;
+  /** File name for a download in link mode. */
+  declare download: string | undefined;
   /** Not selectable and skipped by the arrow keys. */
   declare disabled: boolean;
 
@@ -95,11 +101,16 @@ export abstract class ChoiceItem extends LitElement {
     this.disabled = false;
   }
 
+  /** True when the host has the role of the option and so takes the `aria-label`. A subclass that renders the role inside returns false. */
+  protected get labelOnHost(): boolean {
+    return true;
+  }
+
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
-    // `label` names the option: on the host (the tab or radio), or on the inner <a> in link mode.
+    // `label` names the option: on the host (the radio), or on the inner <a> in link mode.
     if (!changed.has("label") && !changed.has("href")) return;
-    if (this.label && !this.href) {
+    if (this.label && !this.href && this.labelOnHost) {
       this.setAttribute("aria-label", this.label);
       this.ownLabel = true;
     } else if (this.ownLabel) {
@@ -120,6 +131,11 @@ export abstract class ChoiceItem extends LitElement {
     return this.label;
   }
 
+  /** The box of an option that is not a link. A subclass that renders the role inside adds the ARIA attributes here. */
+  protected renderBox(cls: string, inner: unknown): unknown {
+    return html`<span class=${cls} part="base" title=${ifDefined(this.tip)}>${inner}</span>`;
+  }
+
   /** A subclass adds a mark between the label and the count here. */
   protected renderMark(): unknown {
     return nothing;
@@ -134,11 +150,11 @@ export abstract class ChoiceItem extends LitElement {
       <slot name="end">${this.renderMark()}${hasCount ? html`<span class="count${current ? " selected" : ""}" part="count">${this.count}</span>` : nothing}</slot>`;
     if (this.href) {
       return html`<a class=${cls} part="base" href=${ifDefined(this.disabled ? undefined : this.links.href(this.href))} target=${ifDefined(this.target)}
-        rel=${ifDefined(this.target === "_blank" ? "noopener noreferrer" : undefined)}
+        rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))} download=${ifDefined(this.download)}
         role=${ifDefined(this.disabled ? "link" : undefined)} aria-disabled=${ifDefined(this.disabled ? "true" : undefined)}
         aria-current=${ifDefined(current ? "page" : undefined)}
         aria-label=${ifDefined(this.label)} title=${ifDefined(this.tip)}>${inner}</a>`;
     }
-    return html`<span class=${cls} part="base" title=${ifDefined(this.tip)}>${inner}</span>`;
+    return this.renderBox(cls, inner);
   }
 }

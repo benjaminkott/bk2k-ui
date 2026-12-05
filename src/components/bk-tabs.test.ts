@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 // The icons that the tests name as an app would: the whole set.
 import "../icons/core.js";
@@ -21,6 +21,11 @@ const all = (el: BkTabs) => ({
   tabs: [...el.querySelectorAll<BkTabsItem>(":scope > bk-tabs-item")],
   panels: [...el.querySelectorAll<BkTabsPanel>(":scope > bk-tabs-panel")],
 });
+/** The inner box of a tab: it has the role `tab`, the ARIA state and the roving tabindex. */
+const box = (t: Element) => t.shadowRoot!.querySelector<HTMLElement>("[part=base]")!;
+const panelInternals = (p: BkTabsPanel) => (p as unknown as { internals: ElementInternals }).internals;
+/** Waits until the tabs and their items rendered the last change. */
+const items = async (el: BkTabs) => { await el.updateComplete; await Promise.all(all(el).tabs.map((t) => t.updateComplete)); };
 async function key(el: BkTabs, target: Element, k: string) {
   target.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, composed: true, cancelable: true }));
   await el.updateComplete;
@@ -73,23 +78,34 @@ describe("bk-tabs", () => {
     // the tabs are slotted into the tablist, the panels are not
     expect(list.querySelector("slot")!.assignedElements()).toEqual(tabs);
     tabs.forEach((tab, i) => {
-      expect(tab.getAttribute("role")).toBe("tab");
-      expect(tab.id).not.toBe("");
-      expect(tab.getAttribute("aria-controls")).toBe(panels[i].id);
-      expect(panels[i].getAttribute("role")).toBe("tabpanel");
-      expect(panels[i].getAttribute("aria-labelledby")).toBe(tab.id);
+      expect(box(tab).getAttribute("role")).toBe("tab");
+      expect(box(tab).ariaControlsElements).toEqual([panels[i]]);
+      expect(panelInternals(panels[i]).role).toBe("tabpanel");
+      expect(panelInternals(panels[i]).ariaLabelledByElements).toEqual([tab]);
     });
-    expect(tabs.map((t) => t.getAttribute("aria-selected"))).toEqual(["false", "true", "false", "false"]);
-    expect(tabs.map((t) => t.tabIndex)).toEqual([-1, 0, -1, -1]);
+    expect(tabs.map((t) => box(t).getAttribute("aria-selected"))).toEqual(["false", "true", "false", "false"]);
+    expect(tabs.map((t) => box(t).tabIndex)).toEqual([-1, 0, -1, -1]);
     expect(panels.map((p) => !!p.hidden)).toEqual([true, false, true, true]);
-    expect(tabs[2].getAttribute("aria-disabled")).toBe("true");
+    expect(box(tabs[2]).getAttribute("aria-disabled")).toBe("true");
+    expect(tabs.map((t) => t.matches(":state(selected)"))).toEqual([false, true, false, false]);
   });
 
-  it("keeps ids that are already set", async () => {
-    const el = await mount(`<bk-tabs><bk-tabs-item id="t1" value="x">X</bk-tabs-item><bk-tabs-panel id="p1" value="x">X</bk-tabs-panel></bk-tabs>`);
-    const { tabs, panels } = all(el);
-    expect(tabs[0].getAttribute("aria-controls")).toBe("p1");
-    expect(panels[0].getAttribute("aria-labelledby")).toBe("t1");
+  it("writes no attributes on the tabs and only hidden and tabindex on the panels (server HTML stays as it is)", async () => {
+    const markup = `<bk-tabs value="b" label="Project"><bk-tabs-item value="a" label="First">A</bk-tabs-item><bk-tabs-item value="b" dot removable>B</bk-tabs-item>
+      <bk-tabs-item value="c" disabled>C</bk-tabs-item><bk-tabs-panel value="a">PA</bk-tabs-panel><bk-tabs-panel value="b">PB</bk-tabs-panel><bk-tabs-panel value="c">PC</bk-tabs-panel></bk-tabs>`;
+    const attrs = (el: Element) => [...el.attributes].map((a) => `${a.name}=${a.value}`).sort();
+    const host = document.createElement("div");
+    host.innerHTML = markup;
+    const before = [...host.querySelectorAll("bk-tabs, bk-tabs-item")].map(attrs);
+    document.body.append(host);
+    const el = host.querySelector("bk-tabs")!;
+    await settled(host);
+    await items(el);
+    el.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true })); // not from a tab: nothing
+    expect([...host.querySelectorAll("bk-tabs, bk-tabs-item")].map(attrs)).toEqual(before);
+    expect(el.matches(":state(dots)")).toBe(true);
+    const panels = all(el).panels.map(attrs);
+    expect(panels).toEqual([["hidden=until-found", "tabindex=0", "value=a"], ["tabindex=0", "value=b"], ["hidden=until-found", "tabindex=0", "value=c"]]);
   });
 
   it("defaults to the first enabled tab", async () => {
@@ -127,7 +143,8 @@ describe("bk-tabs", () => {
     await key(el, tabs[0], "End");
     expect(el.value).toBe("d");
     expect(changes).toEqual(["b", "d", "a", "d", "a", "d"]);
-    expect(tabs.map((t) => t.tabIndex)).toEqual([-1, -1, -1, 0]);
+    await items(el);
+    expect(tabs.map((t) => box(t).tabIndex)).toEqual([-1, -1, -1, 0]);
   });
 
   it("in a right-to-left row, Left moves to the next tab and Right to the previous", async () => {
@@ -161,7 +178,9 @@ describe("bk-tabs", () => {
     await key(el, tabs[0], "ArrowRight");
     expect(document.activeElement).toBe(tabs[1]);
     expect(el.value).toBe("a");
-    expect(tabs[1].tabIndex).toBe(0);
+    await items(el);
+    expect(box(tabs[1]).tabIndex).toBe(0);
+    expect(box(tabs[0]).tabIndex).toBe(-1);
     await key(el, tabs[1], "Enter");
     expect(el.value).toBe("b");
     expect(panels[1].hidden).toBe(false);
@@ -208,8 +227,8 @@ describe("bk-tabs", () => {
     let changes = 0;
     el.addEventListener("change", () => changes++);
     el.value = "d";
-    await el.updateComplete;
-    expect(all(el).tabs[3].getAttribute("aria-selected")).toBe("true");
+    await items(el);
+    expect(box(all(el).tabs[3]).getAttribute("aria-selected")).toBe("true");
     expect(all(el).panels[3].hidden).toBe(false);
     expect(changes).toBe(0);
   });
@@ -220,9 +239,9 @@ describe("bk-tabs", () => {
     const panel = Object.assign(document.createElement("bk-tabs-panel"), { value: "e" });
     el.append(tab, panel);
     await settle();
-    await el.updateComplete;
-    expect(tab.getAttribute("role")).toBe("tab");
-    expect(tab.getAttribute("aria-controls")).toBe(panel.id);
+    await items(el);
+    expect(box(tab).getAttribute("role")).toBe("tab");
+    expect(box(tab).ariaControlsElements).toEqual([panel]);
     expect(!!panel.hidden).toBe(true);
   });
 
@@ -233,6 +252,7 @@ describe("bk-tabs", () => {
     expect(nav.getAttribute("aria-label")).toBe("Sections");
     expect(el.shadowRoot!.querySelector("[role=tablist]")).toBeNull();
     expect(tabs[0].hasAttribute("role")).toBe(false);
+    expect(tabs[0].shadowRoot!.querySelector("[role=tab]")).toBeNull();
     const links = tabs.map((t) => t.shadowRoot!.querySelector("a")!);
     expect(links[0].getAttribute("href")).toBe("#a");
     expect(links[1].getAttribute("aria-current")).toBe("page");
@@ -243,7 +263,8 @@ describe("bk-tabs", () => {
     const el = await mount(`<bk-tabs><bk-tabs-item value="a" count="3">Inbox</bk-tabs-item><bk-tabs-item value="b" icon="edit" label="Edit"></bk-tabs-item></bk-tabs>`);
     const { tabs } = all(el);
     expect(tabs[0].shadowRoot!.querySelector("[part=count]")!.textContent).toBe("3");
-    expect(tabs[1].getAttribute("aria-label")).toBe("Edit");
+    expect(tabs[1].hasAttribute("aria-label")).toBe(false);
+    expect(box(tabs[1]).getAttribute("aria-label")).toBe("Edit");
   });
 
   it("size sets the tab height from --bk-tabs-tab-height-{size}", async () => {
@@ -270,7 +291,7 @@ describe("bk-tabs: overflow", () => {
     ${["alpha", "bravo", "charlie", "delta", "echo", "foxtrot"].map((n) => `<bk-tabs-item value="${n}">Document ${n}</bk-tabs-item>`).join("")}
     ${["alpha", "bravo", "charlie", "delta", "echo", "foxtrot"].map((n) => `<bk-tabs-panel value="${n}">${n} content</bk-tabs-panel>`).join("")}</bk-tabs></div>`;
   const more = (el: BkTabs) => el.shadowRoot!.querySelector<HTMLElement>(".more")!;
-  const hiddenValues = (el: BkTabs) => all(el).tabs.filter((t) => t.hasAttribute("data-bk-overflow")).map((t) => t.value);
+  const hiddenValues = (el: BkTabs) => all(el).tabs.filter((t) => t.matches(":state(overflow)")).map((t) => t.value);
   const settleLayout = async (el: BkTabs) => { await frames(3); await el.updateComplete; await frames(2); };
 
   it("tabs that do not fit move into a More menu at the end; the rest stay in order", async () => {
@@ -325,10 +346,147 @@ describe("bk-tabs: overflow", () => {
   it("arrow keys move along the tabs in the row only", async () => {
     const el = await mount(many("420px"));
     await settleLayout(el);
-    const visible = all(el).tabs.filter((t) => !t.hasAttribute("data-bk-overflow"));
+    const visible = all(el).tabs.filter((t) => !t.overflowed);
     visible.at(-1)!.focus();
     await key(el, visible.at(-1)!, "ArrowRight");
     expect(el.value).toBe(visible[0].value);
+  });
+});
+
+describe("bk-tabs: link tabs in the More menu", () => {
+  const names = ["overview", "traffic", "velocity", "sources", "keywords", "pages"];
+  const linkTabs = (extra = "") => `<div style="width: 420px"><bk-tabs value="overview" label="Report">
+    ${names.map((n) => `<bk-tabs-item value="${n}" href="#/${n}"${n === "pages" ? extra : ""}>Section ${n}</bk-tabs-item>`).join("")}</bk-tabs></div>`;
+  const settleLayout = async (el: BkTabs) => { await frames(3); await el.updateComplete; await frames(2); };
+  const entry = (el: BkTabs, value: string) => el.shadowRoot!.querySelector<HTMLElement>(`.more bk-menu-item[value="${value}"]`)!;
+  const link = (el: BkTabs, value: string) => entry(el, value).shadowRoot!.querySelector<HTMLAnchorElement>("a")!;
+  const openMenu = async (el: BkTabs) => {
+    await userEvent.click(el.shadowRoot!.querySelector(".more bk-button")!);
+    const menu = el.shadowRoot!.querySelector<HTMLElement & { open: boolean }>(".more")!;
+    await vi.waitFor(() => expect(menu.open).toBe(true));
+    await frames(3);
+  };
+  let start = "";
+  beforeEach(() => { start = location.hash; });
+  afterEach(() => { history.replaceState(null, "", location.pathname + location.search + start); });
+
+  it("renders the hidden link tabs as links with the role menuitem, with target, rel and download", async () => {
+    const el = await mount(linkTabs(` target="_blank" rel="external" download="pages.csv"`));
+    await settleLayout(el);
+    expect(entry(el, "keywords")).toBeTruthy();
+    const a = link(el, "keywords");
+    expect(a.getAttribute("href")).toBe("#/keywords");
+    expect(a.getAttribute("role")).toBe("menuitem");
+    const last = link(el, "pages");
+    expect([last.getAttribute("target"), last.getAttribute("rel"), last.getAttribute("download")]).toEqual(["_blank", "external", "pages.csv"]);
+  });
+
+  it("one choice in the menu selects the chosen tab once and follows its link (no navigate listener)", async () => {
+    const el = await mount(linkTabs());
+    await settleLayout(el);
+    const log: string[] = [];
+    el.addEventListener("select", (e) => log.push(`select ${(e as CustomEvent).detail.value}`));
+    el.addEventListener("navigate", (e) => log.push(`navigate ${(e.target as BkTabsItem).value} ${(e as CustomEvent).detail.href}`));
+    const clicks: string[] = [];
+    el.addEventListener("click", (e) => { const t = (e.target as Element).closest("bk-tabs-item"); if (t) clicks.push((t as BkTabsItem).value); });
+    await openMenu(el);
+    await userEvent.click(entry(el, "keywords"));
+    await settleLayout(el);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(log).toEqual(["select keywords", "navigate keywords #/keywords"]);
+    expect(clicks).toEqual([]); // no click reaches a tab of the row
+    expect(location.hash).toBe("#/keywords");
+    expect(el.value).toBe("keywords");
+  });
+
+  it("a cancelled navigate keeps the address, a cancelled select stops the link and fires no navigate", async () => {
+    const el = await mount(linkTabs());
+    await settleLayout(el);
+    const hash = location.hash;
+    const navigations: string[] = [];
+    const router = (e: Event) => { navigations.push((e as CustomEvent).detail.href); e.preventDefault(); };
+    document.addEventListener("navigate", router);
+    await openMenu(el);
+    await userEvent.click(entry(el, "keywords"));
+    await settleLayout(el);
+    expect(navigations).toEqual(["#/keywords"]);
+    expect(location.hash).toBe(hash);
+    expect(el.value).toBe("keywords");
+    el.addEventListener("select", (e) => e.preventDefault());
+    await openMenu(el);
+    await userEvent.click(entry(el, "pages"));
+    await settleLayout(el);
+    expect(navigations).toEqual(["#/keywords"]);
+    expect(location.hash).toBe(hash);
+    expect(el.value).toBe("keywords");
+    document.removeEventListener("navigate", router);
+  });
+
+  it("a modified click on an entry selects nothing", async () => {
+    const el = await mount(linkTabs());
+    await settleLayout(el);
+    const selects: string[] = [];
+    el.addEventListener("select", (e) => selects.push((e as CustomEvent).detail.value));
+    // The test stops the browser: a real Ctrl+click opens a new tab.
+    const stop = (e: Event) => e.preventDefault();
+    window.addEventListener("click", stop);
+    link(el, "keywords").dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, cancelable: true, ctrlKey: true }));
+    window.removeEventListener("click", stop);
+    await settleLayout(el);
+    expect(selects).toEqual([]);
+    expect(el.value).toBe("overview");
+  });
+});
+
+describe("bk-tabs: overflow=scroll", () => {
+  const days = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+  const scrolling = (attrs = "", width = "300px") => `<div style="width: ${width}"><bk-tabs overflow="scroll" ${attrs} label="Days">
+    ${days.map((d) => `<bk-tabs-item value="${d}">Day ${d}</bk-tabs-item>`).join("")}
+    ${days.map((d) => `<bk-tabs-panel value="${d}">${d}</bk-tabs-panel>`).join("")}</bk-tabs></div>`;
+  const list = (el: BkTabs) => el.shadowRoot!.querySelector<HTMLElement>(".list")!;
+  const settleLayout = async (el: BkTabs) => { await frames(3); await el.updateComplete; await frames(2); };
+  const inView = (el: BkTabs, value: string) => {
+    const l = list(el).getBoundingClientRect();
+    const r = all(el).tabs.find((t) => t.value === value)!.getBoundingClientRect();
+    return r.left >= l.left - 1 && r.right <= l.right + 1;
+  };
+
+  it("moves no tab into a menu: the row scrolls sideways without a visible scroll bar", async () => {
+    const el = await mount(scrolling());
+    await settleLayout(el);
+    expect(all(el).tabs.some((t) => t.overflowed)).toBe(false);
+    expect(el.shadowRoot!.querySelectorAll(".more bk-menu-item").length).toBe(0);
+    expect(getComputedStyle(el.shadowRoot!.querySelector(".more")!).display).toBe("none");
+    const l = list(el);
+    expect(l.scrollWidth).toBeGreaterThan(l.clientWidth);
+    expect(getComputedStyle(l).overflowX).toBe("auto");
+    expect(getComputedStyle(l).scrollbarWidth).toBe("none");
+  });
+
+  it("shows the selected tab on the first render without motion, and scrolls to a tab that the user selects", async () => {
+    const el = await mount(scrolling(`value="sunday"`));
+    await settleLayout(el);
+    expect(inView(el, "sunday")).toBe(true);
+    expect(inView(el, "monday")).toBe(false);
+    const sunday = all(el).tabs.at(-1)!;
+    sunday.focus();
+    await key(el, sunday, "Home");
+    await settleLayout(el);
+    await vi.waitFor(() => expect(inView(el, "monday")).toBe(true));
+    expect(el.value).toBe("monday");
+    expect(deepActiveElement()).toBe(box(all(el).tabs[0]));
+  });
+
+  it("right to left: shows the selected tab and the arrow keys follow the writing direction", async () => {
+    const el = await mount(scrolling(`value="sunday" dir="rtl"`));
+    await settleLayout(el);
+    expect(inView(el, "sunday")).toBe(true);
+    const sunday = all(el).tabs.at(-1)!;
+    sunday.focus();
+    await key(el, sunday, "ArrowRight");
+    expect(el.value).toBe("saturday");
+    await settleLayout(el);
+    await vi.waitFor(() => expect(inView(el, "saturday")).toBe(true));
   });
 });
 
@@ -351,13 +509,14 @@ describe("bk-tabs: removable tabs", () => {
   it("a removable tab exposes the Delete shortcut and says how to close it", async () => {
     const el = await mount(closable);
     const { tabs } = all(el);
-    expect(tabs[0].getAttribute("aria-keyshortcuts")).toBe("Delete");
-    expect(tabs[0].getAttribute("aria-description")).toBe("Press Delete to close");
-    expect(tabs[2].hasAttribute("aria-keyshortcuts")).toBe(false);
-    (tabs[0] as HTMLElement & { removable: boolean }).removable = false;
-    await (tabs[0] as unknown as { updateComplete: Promise<unknown> }).updateComplete;
+    expect(box(tabs[0]).getAttribute("aria-keyshortcuts")).toBe("Delete");
+    expect(box(tabs[0]).getAttribute("aria-description")).toBe("Press Delete to close");
+    expect(box(tabs[2]).hasAttribute("aria-keyshortcuts")).toBe(false);
     expect(tabs[0].hasAttribute("aria-keyshortcuts")).toBe(false);
-    expect(tabs[0].hasAttribute("aria-description")).toBe(false);
+    tabs[0].removable = false;
+    await tabs[0].updateComplete;
+    expect(box(tabs[0]).hasAttribute("aria-keyshortcuts")).toBe(false);
+    expect(box(tabs[0]).hasAttribute("aria-description")).toBe(false);
   });
 
   it("the close button fires a bubbling, composed, cancelable remove; the tab and its panel go, the neighbour is selected", async () => {
@@ -488,7 +647,8 @@ describe("bk-tabs select event", () => {
     await el.updateComplete;
     expect(el.value).toBe("a");
     expect(changes).toBe(0);
-    expect(tabs[0].getAttribute("aria-selected")).toBe("true");
+    await items(el);
+    expect(box(tabs[0]).getAttribute("aria-selected")).toBe("true");
   });
 });
 

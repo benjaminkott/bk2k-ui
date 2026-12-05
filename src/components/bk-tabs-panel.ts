@@ -3,9 +3,9 @@ import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 
 /**
- * The content for one tab of a `<bk-tabs>`. Use it only as a direct child of `<bk-tabs>`. The tabs element
- * sets its role, `id`, `aria-labelledby` and `tabindex`, and hides it while its tab is not
- * selected.
+ * The content for one tab of a `<bk-tabs>`. Use it only as a direct child of `<bk-tabs>`. The panel has the role
+ * `tabpanel`. The tabs element gives it its tab (`setTab()`, the name of the panel), sets `tabindex="0"` when the
+ * panel has no `tabindex`, and hides the panel while its tab is not selected.
  *
  * A closed panel has `hidden="until-found"`: Ctrl+F and `#fragment` links find text in it, and the tabs select its tab.
  *
@@ -22,9 +22,17 @@ export class BkTabsPanel extends LitElement {
   /** Value of the `<bk-tabs-item>` that shows this panel. */
   declare value: string;
 
+  private readonly internals = this.attachInternals();
+
   constructor() {
     super();
     this.value = "";
+    this.internals.role = "tabpanel";
+  }
+
+  /** `<bk-tabs>` calls it on each update: the tab that names the panel (`null`: none). An app does not call it. */
+  setTab(tab: Element | null) {
+    this.internals.ariaLabelledByElements = tab ? [tab] : null;
   }
 
   static styles = [base, css`

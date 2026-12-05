@@ -1,4 +1,5 @@
-import { css, html, nothing, type PropertyValues } from "lit";
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
 import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
 import { LocalizeController } from "../i18n.js";
@@ -17,9 +18,25 @@ export interface TabRemoveDetail {
   value: string;
 }
 
+/** The state of a tab in its list. `<bk-tabs>` gives it to each tab with `setTabState()`. */
+export interface TabState {
+  /** The tab is an ARIA tab (false for link tabs). */
+  tab: boolean;
+  /** The tab is the selected one. */
+  selected: boolean;
+  /** The tab is the Tab stop of the list (roving tabindex). */
+  tabStop: boolean;
+  /** The panel that the tab controls. */
+  controls: Element | null;
+  /** The tab does not fit the row and is in the "More" menu. */
+  overflow: boolean;
+}
+
 /**
- * One tab of a `<bk-tabs>`. Use it only as a direct child of `<bk-tabs>`. The tabs element sets its
- * role, `aria-selected`, `aria-controls`, roving `tabindex` and `selected` state.
+ * One tab of a `<bk-tabs>`. Use it only as a direct child of `<bk-tabs>`. The tabs element gives the tab its
+ * state (`setTabState()`). The tab renders the role `tab`, `aria-selected`, `aria-controls` and the roving
+ * `tabindex` on its inner box, so the tabs write no attributes on the element of the app (server HTML stays as it is).
+ * The custom states `:state(selected)` and `:state(overflow)` (the tab is in the "More" menu) are for the CSS of an app.
  *
  * With `href` the tab renders a real link (router-driven tabs): no tab panel is needed, the
  * selected link has `aria-current="page"`.
@@ -61,9 +78,14 @@ export interface TabRemoveDetail {
  * @tag bk-tabs-item
  */
 export class BkTabsItem extends ChoiceItem {
+  static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
+
   static properties = {
     ...ChoiceItem.properties,
-    selected: { type: Boolean, reflect: true },
+    selected: { type: Boolean },
+    tabRole: { state: true },
+    tabStop: { state: true },
+    controls: { state: true },
     removable: { type: Boolean, reflect: true },
     closeLabel: { attribute: "close-label" },
     dot: { type: Boolean, reflect: true },
@@ -82,15 +104,66 @@ export class BkTabsItem extends ChoiceItem {
   /** What a screen reader announces for the dot (default: i18n `tabDot`). */
   declare dotLabel: string | undefined;
 
+  /** The tab is an ARIA tab (false while its list contains links). */
+  private declare tabRole: boolean;
+  /** The tab is the Tab stop of its list. */
+  private declare tabStop: boolean;
+  /** The panel of the tab. */
+  private declare controls: Element | null;
+
   private i18n = new LocalizeController(this);
-  /** The tab set the Delete hint on its host (and removes only its own). */
-  private hinted = false;
+  private readonly internals = this.attachInternals();
 
   constructor() {
     super();
     this.selected = false;
     this.removable = false;
     this.dot = false;
+    this.tabRole = true;
+    this.tabStop = false;
+    this.controls = null;
+  }
+
+  /** `<bk-tabs>` calls it on each update: the state of the tab in its list. An app does not call it. */
+  setTabState(state: TabState) {
+    this.selected = state.selected;
+    this.tabRole = state.tab;
+    this.tabStop = state.tabStop;
+    this.controls = state.controls;
+    this.internals.states[state.overflow ? "add" : "delete"]("overflow");
+  }
+
+  /** True while the tab does not fit the row and is in the "More" menu. */
+  get overflowed() {
+    return this.internals.states.has("overflow");
+  }
+
+  /** Focuses the tab: its inner box (its link in link mode). */
+  focus(options?: FocusOptions) {
+    const box = !this.href ? this.renderRoot?.querySelector<HTMLElement>("span.item") : null;
+    if (box) box.focus(options);
+    else super.focus(options);
+  }
+
+  protected get labelOnHost() {
+    return false;
+  }
+
+  protected willUpdate(changed: PropertyValues) {
+    super.willUpdate(changed);
+    if (changed.has("selected")) this.internals.states[this.selected ? "add" : "delete"]("selected");
+  }
+
+  /** The inner box is the tab: it has the role, the ARIA state, the name and the roving tabindex. */
+  protected renderBox(cls: string, inner: unknown) {
+    if (!this.tabRole) return super.renderBox(cls, inner);
+    // The Delete key is on the tab, so is the hint. Every render: the locale can change.
+    const hint = this.removable && !this.disabled;
+    return html`<span class=${cls} part="base" title=${ifDefined(this.tip)} role="tab" tabindex=${this.tabStop && !this.disabled ? "0" : "-1"}
+      aria-selected=${this.selected ? "true" : "false"} aria-disabled=${ifDefined(this.disabled ? "true" : undefined)}
+      aria-label=${ifDefined(this.label || undefined)} aria-keyshortcuts=${ifDefined(hint ? "Delete" : undefined)}
+      aria-description=${ifDefined(hint ? this.i18n.t("tabCloseHint") : undefined)}
+      .ariaControlsElements=${this.controls ? [this.controls] : null}>${inner}</span>`;
   }
 
   protected renderMark() {
@@ -106,21 +179,6 @@ export class BkTabsItem extends ChoiceItem {
   requestRemove() {
     if (!this.removable || this.disabled) return false;
     return emitDetail<TabRemoveDetail>(this, "remove", { value: this.value }, true);
-  }
-
-  protected updated(changed: PropertyValues) {
-    super.updated(changed);
-    // The host is the tab (bk-tabs sets the role): the Delete key is on it, so is the hint. Every update: the locale can change.
-    const hint = this.removable && !this.href && !this.disabled;
-    if (hint) {
-      this.setAttribute("aria-keyshortcuts", "Delete");
-      const text = this.i18n.t("tabCloseHint");
-      if (this.getAttribute("aria-description") !== text) this.setAttribute("aria-description", text);
-    } else if (this.hinted) {
-      this.removeAttribute("aria-keyshortcuts");
-      this.removeAttribute("aria-description");
-    }
-    this.hinted = hint;
   }
 
   render() {
@@ -201,10 +259,14 @@ export class BkTabsItem extends ChoiceItem {
       display: var(--_bk-tab-indicator-display, block); opacity: 0; scale: var(--_bk-tab-indicator-scale, 0.5 1);
       transition: opacity var(--bk-duration) var(--bk-ease), scale var(--bk-duration) var(--bk-ease);
     }
-    :host([selected]) .item::after { opacity: 1; scale: 1; }
+    .item.current::after { opacity: 1; scale: 1; }
+    /* The inner box takes the focus: the ring only for keyboard focus, inside the tab (the row clips). */
+    span.item:focus { outline: none; }
+    span.item:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     @media (forced-colors: active) {
       .item::after { background: Highlight; }
-      :host([selected]) .item { outline: var(--bk-border-width) solid Highlight; }
+      .item.current { outline: var(--bk-border-width) solid Highlight; }
+      span.item:focus-visible { outline: var(--bk-focus-ring); }
     }
   `];
 }

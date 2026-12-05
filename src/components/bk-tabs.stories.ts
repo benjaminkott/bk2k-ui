@@ -167,6 +167,19 @@ export const Overflow: Story = {
   </bk-tabs>`,
 };
 
+/**
+ * `overflow="scroll"`: the row scrolls sideways (a swipe on a touch screen) instead of a "More" menu. The selected tab
+ * is in view on load, and the row scrolls to each tab that the user selects. Use it on a narrow screen.
+ */
+export const OverflowScroll: Story = {
+  name: "Overflow scroll",
+  parameters: { stage: "phone" },
+  render: () => html`<bk-tabs value="fri" overflow="scroll" label="Days">
+    ${["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((d) => html`<bk-tabs-item value=${d.toLowerCase().slice(0, 3)}>${d}</bk-tabs-item>`)}
+    ${["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((d) => html`<bk-tabs-panel value=${d.toLowerCase().slice(0, 3)}>${p(`${d} schedule.`)}</bk-tabs-panel>`)}
+  </bk-tabs>`,
+};
+
 /** `removable` shows a close button and fires a cancelable `remove`; Delete on a tab does the same. The tabs remove the tab and its panel. */
 export const Closable: Story = {
   render: () => html`<bk-tabs value="index" label="Open files">
