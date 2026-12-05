@@ -23,6 +23,11 @@ import "@bk2k/ui/i18n/de.js";    // the German texts, for an app in German
   `import "@bk2k/ui"` (the whole library) still contains every icon.
 - **German.** A page in German without `@bk2k/ui/i18n/de.js` shows English texts and logs a warning with the line to
   add. `import "@bk2k/ui"` still contains German.
+- **A bundle without code splitting** (one file, for example on a device with little storage) contains every icon,
+  because the bundler inlines each late loader. Replace the module `dist/icons/load.js` with a module that contains
+  `export const iconLoaders = {};` (an esbuild plugin with `onResolve` for `/icons\/load\.js$/`). Then import each icon
+  that the markup names (`import "@bk2k/ui/icons/home.js"`). The icons of the elements stay, because the elements
+  import them. A name without an import logs a warning and shows no icon.
 - **Pages without a bundler** load `icons.js` and `i18n-de.js` from `dist/standalone/` the same way.
 - **Use 0.6.1 or later.** In 0.6.0 a bundler (Vite, Rollup, webpack) removes the icons of the elements and the German
   texts.
