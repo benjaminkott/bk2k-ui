@@ -132,6 +132,9 @@ function ownColour(material: Three.Material, type: ModelType, fallback: string):
  *   The status line shows the position and the name: "2 of 9 · Wall bracket".
  * - The `details` slot is beside the view: the parameters or the description of the model.
  *   Below `--bk-model-viewer-stack-below` (the width of the viewer) it is under the view.
+ * - The view has the ratio `--bk-model-viewer-ratio`, or the height `--bk-model-viewer-height`. With `fill`, the viewer
+ *   takes the height of its container instead, for example the body of a `<bk-dialog size="full">`. The view takes the height
+ *   that the row under it leaves, and the details scroll when they are taller. The container needs a definite height.
  * - While a model loads, a quiet spinner shows after `--bk-loading-delay`. A model that cannot load
  *   shows a message and a button that loads it again.
  * - The viewer draws only when something changes. It frees the renderer, the geometries and the
@@ -154,7 +157,9 @@ function ownColour(material: Three.Material, type: ModelType, fallback: string):
  * @cssprop --bk-model-viewer-part-color - Colour of the part when it has no `color` (default --bk-model-part).
  * @cssprop --bk-model-viewer-radius - Corner radius of the view (default --bk-radius-container, else --bk-radius-lg).
  * @cssprop --bk-model-viewer-ratio - Aspect ratio of the view (default 4/3).
- * @cssprop --bk-model-viewer-height - Height of the view instead of the ratio (default auto).
+ * @cssprop --bk-model-viewer-height - Height of the view instead of the ratio (default auto). With `fill`, the view takes the height that the bar leaves.
+ * @cssprop --bk-model-viewer-min-height - With `fill`: the minimum height of the view (default 10rem). A lower container scrolls.
+ * @cssprop --bk-model-viewer-details-height - With `fill`, when the details are under the view: their maximum height, a length or a percentage of the viewer (default 40%). Taller details scroll.
  * @cssprop --bk-model-viewer-gap - Space between the view and the details (default --bk-space-components).
  * @cssprop --bk-model-viewer-bar-gap - Space between the view and the row under it (default --bk-space-2).
  * @cssprop --bk-model-viewer-tools-gap - Space between the buttons under the view (default --bk-space-1).
@@ -177,6 +182,7 @@ export class BkModelViewer extends LitElement {
     type: {},
     label: {},
     color: {},
+    fill: { type: Boolean, reflect: true },
     items: { attribute: false },
     index: { type: Number },
     prevLabel: { attribute: "prev-label" },
@@ -196,6 +202,8 @@ export class BkModelViewer extends LitElement {
   declare label: string;
   /** Colour of the part, any CSS colour (default `--bk-model-viewer-part-color`). It replaces the colours of a 3MF or OBJ file. */
   declare color: string | undefined;
+  /** The viewer fills the height of its container: the view takes the height that the row under it leaves. The container needs a definite height. */
+  declare fill: boolean;
   /** Several models; the viewer shows the one at `index`. */
   declare items: ModelViewerItem[];
   /** Index of the shown item. */
@@ -240,6 +248,7 @@ export class BkModelViewer extends LitElement {
     super();
     this.src = "";
     this.label = "";
+    this.fill = false;
     this.items = [];
     this.index = 0;
     this.prevLabel = "";
@@ -297,6 +306,14 @@ export class BkModelViewer extends LitElement {
     :host(:dir(rtl)) .nav bk-button { scale: -1 1; }
     .details { min-inline-size: 0; }
     .details[hidden] { display: none; }
+    /* fill: the viewer takes the height of its container. The view stretches over the row that the bar leaves, and
+       the details scroll on their own. A minimum height keeps the view usable in a low container: then the container scrolls. */
+    :host([fill]) { block-size: 100%; }
+    :host([fill]) .layout { block-size: 100%; grid-template-rows: 1fr; align-items: stretch; }
+    :host([fill]) .layout.below { grid-template-rows: 1fr fit-content(var(--bk-model-viewer-details-height, 40%)); }
+    :host([fill]) .main { grid-template-rows: 1fr auto; }
+    :host([fill]) .stage { aspect-ratio: auto; min-block-size: var(--bk-model-viewer-min-height, 10rem); }
+    :host([fill]) .details { overflow: auto; overscroll-behavior: contain; }
     @media (forced-colors: active) { .stage { border: var(--bk-border-width) solid CanvasText; } }
   `];
 
@@ -637,7 +654,8 @@ export class BkModelViewer extends LitElement {
     const help = this.many ? `${this.i18n.t("modelViewerHelp")} ${this.i18n.t("modelViewerStepHelp")}` : this.i18n.t("modelViewerHelp");
     const tool = (icon: string, label: string, run: () => void) =>
       html`<bk-button variant="ghost" size="sm" icon=${icon} label=${label} ?disabled=${!ready} @click=${run}></bk-button>`;
-    return html`<div class="layout ${details && !this.stacked ? "side" : ""}" part="base">
+    const layout = details ? (this.stacked ? "below" : "side") : "";
+    return html`<div class="layout ${layout}" part="base">
       <div class="main">
         <div class="stage" part="stage">
           <div class="view ${ready ? "ready" : ""}" part="view" role="application" tabindex=${shows ? "0" : "-1"} ?hidden=${!shows}

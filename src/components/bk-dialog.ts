@@ -85,6 +85,9 @@ export interface DialogCloseDetail {
  *
  * i18n keys: `moveWindow`, `resizeWindow` (names of the two handles); `move-label` and `resize-label` override them.
  *
+ * In a dialog with a height (`size="full"` or `--bk-dialog-height`), the body takes the height that the header and the footer
+ * leave. Content with `block-size: 100%` fills it, for example `<bk-model-viewer fill>`. Taller content scrolls in the body.
+ *
  * @slot - Body content.
  * @slot header - Custom header content. It replaces `heading` and `description`.
  * @slot start - Leading content of the header, before the heading, for example a `<bk-icon-tile>` that shows what the dialog is about.
@@ -100,7 +103,7 @@ export interface DialogCloseDetail {
  * @csspart body - The body wrapper element.
  * @csspart footer - The footer row.
  * @cssprop --bk-dialog-width - Width (default from `size`: --bk-dialog-width-sm|md|lg).
- * @cssprop --bk-dialog-height - Height (default fit-content; a `bare` dialog that contains a viewer sets it).
+ * @cssprop --bk-dialog-height - Height (default fit-content; `size="full"` fills the viewport; a `bare` dialog that contains a viewer sets it).
  * @cssprop --bk-dialog-max-width - Maximum width (default the viewport minus --bk-space-4 on each side).
  * @cssprop --bk-dialog-max-height - Maximum height (default the viewport minus --bk-space-8 on each side).
  * @cssprop --bk-dialog-margin - Position in the viewport (default auto = centred).
@@ -315,8 +318,10 @@ export class BkDialog extends LitElement {
     }
     .desc { margin: 0; text-wrap-style: var(--bk-body-wrap); color: var(--bk-text-muted); font-size: var(--bk-type-body); line-height: var(--bk-line-height-body); }
     .close { margin: calc(-1 * var(--bk-space-1-5)) calc(-1 * var(--bk-space-2)) 0 0; }
+    /* The body takes the height that the header and the footer leave. In a dialog with a height (size="full",
+       --bk-dialog-height) that height is definite: content with block-size: 100% fills it, taller content scrolls. */
     .body {
-      position: relative; flex: 1; overflow: auto; overscroll-behavior: contain; padding: var(--bk-dialog-gap, var(--bk-space-4)) var(--_bk-dialog-pad);
+      position: relative; flex: 1; min-block-size: 0; overflow: auto; overscroll-behavior: contain; padding: var(--bk-dialog-gap, var(--bk-space-4)) var(--_bk-dialog-pad);
       color: var(--bk-text-muted); font-size: var(--bk-type-body); line-height: var(--bk-line-height-body);
     }
     .footer {

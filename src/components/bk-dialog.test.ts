@@ -153,6 +153,47 @@ describe("bk-dialog scroll", () => {
   });
 });
 
+describe("bk-dialog size full", () => {
+  // The test reads the layout boxes (offset and client sizes): the dialog scales in when it opens, and a transform does not change them.
+  const body = (el: BkDialog) => el.shadowRoot!.querySelector<HTMLElement>(".body")!;
+  const region = (el: BkDialog, name: string) => el.shadowRoot!.querySelector<HTMLElement>(`[part='${name}']`)!;
+  /** The height of the content box of the body. */
+  const inner = (el: BkDialog) => {
+    const cs = getComputedStyle(body(el));
+    return body(el).clientHeight - parseFloat(cs.paddingBlockStart) - parseFloat(cs.paddingBlockEnd);
+  };
+
+  it("gives the body the remaining height: content with block-size 100% fills it, a longer heading makes it lower", async () => {
+    const el = await mount(`<bk-dialog size="full" heading="Model"><div id="fill" style="block-size: 100%"></div>
+      <button slot="footer" data-close>Close</button></bk-dialog>`);
+    el.show();
+    await el.updateComplete;
+    const [header, main, footer] = ["header", "body", "footer"].map((p) => region(el, p));
+    // The header, the body and the footer fill the dialog: no gap, no overflow.
+    expect(main.offsetTop).toBe(header.offsetTop + header.offsetHeight);
+    expect(footer.offsetTop).toBe(main.offsetTop + main.offsetHeight);
+    expect(footer.offsetTop + footer.offsetHeight).toBe(native(el).clientHeight);
+    const fill = el.querySelector<HTMLElement>("#fill")!;
+    expect(fill.offsetHeight).toBeGreaterThan(100);
+    expect(fill.offsetHeight).toBeCloseTo(inner(el), 0);
+    expect(body(el).scrollHeight).toBeLessThanOrEqual(body(el).clientHeight);
+    const before = fill.offsetHeight;
+    el.heading = "A long heading that wraps onto more lines in the header of the dialog. ".repeat(8);
+    await el.updateComplete;
+    expect(fill.offsetHeight).toBeLessThan(before - 20);
+    expect(fill.offsetHeight).toBeCloseTo(inner(el), 0);
+    expect(body(el).scrollHeight).toBeLessThanOrEqual(body(el).clientHeight);
+  });
+
+  it("content that is taller than the body scrolls in the body", async () => {
+    const el = await mount(`<bk-dialog size="full" heading="Long"><div style="block-size: 300vh"></div></bk-dialog>`);
+    el.show();
+    await el.updateComplete;
+    expect(native(el).offsetHeight).toBeLessThan(innerHeight);
+    expect(body(el).scrollHeight).toBeGreaterThan(body(el).clientHeight);
+  });
+});
+
 describe("bk-dialog floating", () => {
   const floating = `<bk-dialog floating heading="Notes" persist-key="notes-test"><p>Body</p></bk-dialog>`;
   const header = (el: BkDialog) => el.shadowRoot!.querySelector<HTMLElement>(".header")!;

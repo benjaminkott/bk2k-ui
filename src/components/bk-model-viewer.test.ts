@@ -3,6 +3,8 @@ import { DEMO_BRACKET, DEMO_KNOB_OBJ, DEMO_MODELS, DEMO_STAND_3MF } from "../sto
 import { setThreeImporters } from "../internal/three.js";
 import "./bk-model-viewer.js";
 import "./model-viewer-three.js";
+import "./bk-dialog.js";
+import type { BkDialog } from "./bk-dialog.js";
 import type { BkModelViewer } from "./bk-model-viewer.js";
 
 // The test reads the private state of the viewer: the renderer and the scene are not part of the API.
@@ -128,6 +130,109 @@ describe("bk-model-viewer", () => {
     const stage = part(el, "stage")!.getBoundingClientRect();
     expect(stage.height).toBeCloseTo(300, 0);
     expect(stage.width).toBeCloseTo(part(el, "stage")!.parentElement!.getBoundingClientRect().width, 0);
+  });
+
+  describe("fill", () => {
+    // The tests read the layout boxes (offset and client sizes): a dialog scales in when it opens, and a transform does not change them.
+    const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    /** The view, the bar and the canvas fit the viewer: the bar ends at the bottom, the canvas has the size of the view. */
+    function fits(el: BkModelViewer) {
+      const stage = part(el, "stage")!, bar = part(el, "bar")!, base = part(el, "base")!;
+      const canvas = part(el, "view")!.querySelector("canvas")!;
+      expect(bar.offsetTop + bar.offsetHeight).toBeLessThanOrEqual(base.clientHeight);
+      expect(bar.offsetTop).toBeGreaterThan(stage.offsetTop + stage.offsetHeight);
+      expect(canvas.height / devicePixelRatio).toBeCloseTo(stage.clientHeight, 0);
+      expect(canvas.width / devicePixelRatio).toBeCloseTo(stage.clientWidth, 0);
+    }
+
+    it("fills the height of its container: the view takes the rest after the bar and follows a new height", async () => {
+      const el = await mount(`<bk-model-viewer fill src="${DEMO_BRACKET}"></bk-model-viewer>`);
+      el.parentElement!.style.height = "480px";
+      await until(() => x(el).state === "ready");
+      await frames();
+      expect(el.offsetHeight).toBe(480);
+      expect(part(el, "base")!.offsetHeight).toBe(480);
+      const bar = part(el, "bar")!;
+      expect(bar.offsetTop + bar.offsetHeight).toBe(480);
+      fits(el);
+      const before = part(el, "stage")!.offsetHeight;
+      el.parentElement!.style.height = "360px";
+      await new Promise((r) => setTimeout(r, 100));
+      expect(part(el, "stage")!.offsetHeight).toBe(before - 120);
+      fits(el);
+    });
+
+    it("keeps the ratio without fill", async () => {
+      const el = await mount(`<bk-model-viewer src="${DEMO_BRACKET}"></bk-model-viewer>`);
+      el.parentElement!.style.height = "900px";
+      await el.updateComplete;
+      const stage = part(el, "stage")!;
+      expect(stage.offsetHeight).toBeCloseTo((stage.offsetWidth * 3) / 4, 0);
+      expect(el.offsetHeight).toBeLessThan(900);
+    });
+
+    async function inDialog(details: string, heading = "Angle bracket") {
+      const host = document.createElement("div");
+      host.innerHTML = `<bk-dialog size="full" heading="${heading}">
+        <bk-model-viewer fill src="${DEMO_BRACKET}">${details}</bk-model-viewer>
+        <button slot="footer" data-close>Close</button></bk-dialog>`;
+      document.body.append(host);
+      const dialog = host.querySelector("bk-dialog") as BkDialog, el = host.querySelector("bk-model-viewer") as BkModelViewer;
+      await dialog.updateComplete;
+      dialog.show();
+      await dialog.updateComplete;
+      await until(() => x(el).state === "ready");
+      await frames();
+      const body = dialog.shadowRoot!.querySelector<HTMLElement>("[part='body']")!;
+      return { dialog, el, body };
+    }
+    /** The height of the content box of the body of the dialog. */
+    const inner = (body: HTMLElement) => {
+      const cs = getComputedStyle(body);
+      return body.clientHeight - parseFloat(cs.paddingBlockStart) - parseFloat(cs.paddingBlockEnd);
+    };
+
+    it("fills the body of a dialog of size full, and a heading that wraps makes the view lower", async () => {
+      const { dialog, el, body } = await inDialog("");
+      expect(el.offsetHeight).toBeCloseTo(inner(body), 0);
+      expect(body.scrollHeight).toBeLessThanOrEqual(body.clientHeight);
+      fits(el);
+      const before = part(el, "stage")!.offsetHeight;
+      dialog.heading = "A long heading that wraps onto more lines in the header of the dialog. ".repeat(6);
+      await dialog.updateComplete;
+      await new Promise((r) => setTimeout(r, 100));
+      expect(part(el, "stage")!.offsetHeight).toBeLessThan(before - 20);
+      expect(el.offsetHeight).toBeCloseTo(inner(body), 0);
+      expect(body.scrollHeight).toBeLessThanOrEqual(body.clientHeight);
+      fits(el);
+    });
+
+    it("scrolls the details on their own when they are taller, beside the view and under it, not the body of the dialog", async () => {
+      const tall = `<div slot="details" style="block-size: 3000px">Parameters</div>`;
+      // A narrow dialog puts the details under the view: they take at most 40% of the height.
+      const under = await inDialog(tall);
+      await until(() => x(under.el).stacked);
+      await frames();
+      let details = part(under.el, "details")!, base = part(under.el, "base")!;
+      expect(details.offsetTop).toBeGreaterThan(part(under.el, "bar")!.offsetTop);
+      expect(details.offsetHeight).toBeCloseTo(base.clientHeight * 0.4, 0);
+      expect(details.offsetTop + details.offsetHeight).toBe(base.clientHeight);
+      expect(details.scrollHeight).toBeGreaterThan(details.clientHeight);
+      expect(under.body.scrollHeight).toBeLessThanOrEqual(under.body.clientHeight);
+      fits(under.el);
+      under.dialog.close();
+      // A lower breakpoint puts the details beside the view: they take the whole height.
+      const beside = await inDialog(tall);
+      beside.el.style.setProperty("--bk-model-viewer-stack-below", "10rem");
+      await until(() => part(beside.el, "base")!.classList.contains("side"));
+      await frames();
+      details = part(beside.el, "details")!;
+      base = part(beside.el, "base")!;
+      expect(details.offsetHeight).toBe(base.clientHeight);
+      expect(details.scrollHeight).toBeGreaterThan(details.clientHeight);
+      expect(beside.body.scrollHeight).toBeLessThanOrEqual(beside.body.clientHeight);
+      fits(beside.el);
+    });
   });
 
   it("frees the renderer, the geometry and the material when it leaves the page", async () => {
