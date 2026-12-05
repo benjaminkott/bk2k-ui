@@ -89,6 +89,32 @@ export const Actions: Story = {
   },
 };
 
+/**
+ * The `preview` slot shows a preview of the chosen file in the zone, in place of the icon. The field then shows no list.
+ * The app makes the preview in `change` and uploads the files itself. The zone still accepts a drop, and a new file replaces the old one.
+ */
+export const Preview: Story = {
+  render: () => {
+    const field = createRef<BkInputFile>();
+    const show = (e: Event) => {
+      const el = e.currentTarget as BkInputFile;
+      const old = el.querySelector<HTMLImageElement>("img[slot='preview']");
+      if (old) { URL.revokeObjectURL(old.src); old.remove(); }
+      const f = el.files[0];
+      if (!f) return;
+      const img = document.createElement("img");
+      img.slot = "preview";
+      img.className = "demo-h-short";
+      img.alt = f.name;
+      img.src = URL.createObjectURL(f);
+      el.append(img);
+    };
+    return html`<bk-input-file ${ref(field)} name="image" label="Image" accept="image/*" @change=${show}>
+      <button slot="actions" type="button" @click=${() => field.value?.addFiles([new File([picture], "sample.svg", { type: "image/svg+xml" })])}>Use a sample image</button>
+    </bk-input-file>`;
+  },
+};
+
 /** `variant="tiles"` shows the files as tiles in place of the zone. The add tile opens the file dialog. The tiles take dropped and pasted files too. */
 export const Tiles: Story = {
   render: () => html`<bk-stack>

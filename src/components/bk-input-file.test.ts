@@ -219,6 +219,66 @@ describe("bk-input-file", () => {
     expect(opened).toBe(0);
   });
 
+  it("preview: the zone shows the slotted preview in place of the icon, and no list, tiles or footer", async () => {
+    const el = (await mount(`<bk-input-file label="Image" accept="image/*" variant="tiles" multiple>
+      <button slot="actions" type="button">From gallery</button><img slot="preview" alt="Preview"></bk-input-file>`)) as BkInputFile;
+    el.addFiles([file("a.png", "image/png")]);
+    await el.updateComplete;
+    const root = el.shadowRoot!;
+    const zone = root.querySelector(".zone")!;
+    expect(zone.classList.contains("has-preview")).toBe(true);
+    expect(zone.querySelector(":scope > bk-icon")).toBeNull();
+    expect(root.querySelector<HTMLElement>(".preview")!.hidden).toBe(false);
+    expect(root.querySelector(".files, .tiles, .footer")).toBeNull();
+    expect(root.querySelector("#control")).not.toBeNull();
+    expect(root.querySelector<HTMLSlotElement>("slot[name=actions]")!.assignedElements().length).toBe(1);
+  });
+
+  it("preview: drop and browse still set files and fire change; a click on the preview does not open the dialog", async () => {
+    const el = (await mount(`<bk-input-file accept="image/*"><img slot="preview" alt="Preview"></bk-input-file>`)) as BkInputFile;
+    let changes = 0;
+    el.addEventListener("change", () => changes++);
+    const zone = el.shadowRoot!.querySelector(".zone")!;
+    zone.dispatchEvent(dropEvent("dragenter", [file("a.png", "image/png")]));
+    await el.updateComplete;
+    expect(zone.classList.contains("dragging")).toBe(true);
+    zone.dispatchEvent(dropEvent("drop", [file("a.png", "image/png")]));
+    await el.updateComplete;
+    expect(el.files.map((f) => f.name)).toEqual(["a.png"]);
+    const input = el.shadowRoot!.querySelector<HTMLInputElement>("input[type=file]")!;
+    let opened = 0;
+    input.addEventListener("click", (e) => { e.preventDefault(); opened++; });
+    el.querySelector("img")!.click();
+    expect(opened).toBe(0);
+    // The browse button: a choice in the file dialog replaces the file without multiple.
+    el.shadowRoot!.querySelector<HTMLButtonElement>(".browse")!.click();
+    expect(opened).toBe(1);
+    const dt = new DataTransfer();
+    dt.items.add(file("b.png", "image/png"));
+    input.files = dt.files;
+    input.dispatchEvent(new Event("change"));
+    await el.updateComplete;
+    expect(el.files.map((f) => f.name)).toEqual(["b.png"]);
+    expect(changes).toBe(2);
+    expect(el.shadowRoot!.querySelector(".files")).toBeNull();
+  });
+
+  it("preview: removing the preview shows the icon and the prompt again", async () => {
+    const el = (await mount(`<bk-input-file><img slot="preview" alt="Preview"></bk-input-file>`)) as BkInputFile;
+    el.addFiles([file("a.txt")]);
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector(".zone > bk-icon")).toBeNull();
+    el.querySelector("img")!.remove();
+    el.files = [];
+    await settle();
+    await el.updateComplete;
+    const zone = el.shadowRoot!.querySelector(".zone")!;
+    expect(zone.classList.contains("has-preview")).toBe(false);
+    expect(zone.querySelector(":scope > bk-icon")).not.toBeNull();
+    expect(el.shadowRoot!.querySelector<HTMLElement>(".preview")!.hidden).toBe(true);
+    expect(el.shadowRoot!.querySelector(".prompt")!.textContent).toContain("Drop a file here or");
+  });
+
   it("tiles: the files show as tiles in place of the zone; the add tile is the labelled control", async () => {
     const el = (await mount(`<bk-input-file label="Images" variant="tiles" accept="image/*" multiple></bk-input-file>`)) as BkInputFile;
     expect(el.shadowRoot!.querySelector(".zone")).not.toBeNull();

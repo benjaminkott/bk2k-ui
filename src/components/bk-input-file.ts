@@ -137,11 +137,27 @@ const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size &&
  * a button that opens a gallery of the app. The field styles them like its browse button. The
  * app passes the chosen files to `addFiles()`. `accept` and `max-files` apply to them too.
  *
+ * Put a preview of the chosen file in the `preview` slot, for example a picture, a 3D viewer or a crop
+ * tool. The zone then shows the preview in place of its icon, with the prompt, the browse button and
+ * the actions in a row below it. The field shows no list and no tiles: the app shows the files and
+ * uploads them. The zone still accepts dropped and pasted files, and fires `input` and `change`.
+ * Without `multiple` a new file replaces the chosen one. A click on the preview does not open the
+ * file dialog. To show the empty zone again, remove the preview and set `files = []`
+ * (a form reset clears `files` too).
+ *
+ * ```html
+ * <bk-input-file name="image" label="Image" accept="image/*">
+ *   <img slot="preview" src="blob:…" alt="The chosen image">
+ * </bk-input-file>
+ * ```
+ *
  * @slot - Prompt in the zone before the browse button (default: i18n `fileDropPrompt`).
  * @slot actions - Other sources of files after the browse button: `<button type="button">` elements, in the look of the browse button.
+ * @slot preview - A preview of the chosen file in the zone, in place of the icon (a picture, a viewer, a crop tool). The field then shows no list and no tiles.
  * @csspart field - Wrapper of label, zone, hint and list.
  * @csspart label - The visible label.
  * @csspart zone - The dashed drop zone.
+ * @csspart preview - The area of the `preview` slot in the zone.
  * @csspart browse - The button that opens the file dialog.
  * @csspart browse-folder - The button that opens the folder dialog (`folders`).
  * @csspart files - The list of chosen files.
@@ -165,6 +181,7 @@ const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size &&
  * @cssprop --bk-input-file-padding-block - Space above and below the zone content (default from `size`: --bk-space-3, --bk-space-5, --bk-space-8).
  * @cssprop --bk-input-file-padding-inline - Space before and after the zone content (default from `size`: --bk-space-3, --bk-space-4, --bk-space-6).
  * @cssprop --bk-input-file-gap - Space between icon and prompt (default --bk-space-1).
+ * @cssprop --bk-input-file-preview-gap - Space between the preview and the row of the browse button (default --bk-space-2).
  * @cssprop --bk-input-file-font-size - Zone text size (default from `size`: --bk-type-small, --bk-type-small, --bk-type-body).
  * @cssprop --bk-input-file-icon-size - Zone icon size (default from `size`: --bk-icon-md, --bk-icon-lg, 1.5 × --bk-icon-lg).
  * @cssprop --bk-input-file-icon-color - Zone icon colour (default: the text colour).
@@ -317,10 +334,14 @@ export class BkInputFile extends FormControl {
       font-size: var(--_bk-input-file-font); line-height: var(--bk-line-height-tight); text-align: center;
       cursor: pointer; transition: border-color var(--bk-duration-fast), background-color var(--bk-duration-fast), box-shadow var(--bk-duration-fast);
     }
+    .zone.has-preview { gap: var(--bk-input-file-preview-gap, var(--bk-space-2)); }
+    .preview { justify-self: stretch; display: grid; place-items: center; min-inline-size: 0; cursor: auto; }
+    .preview[hidden] { display: none; }
+    .preview ::slotted(*) { max-inline-size: 100%; }
     .zone bk-icon { --bk-icon-size: var(--_bk-input-file-icon-size); color: var(--bk-input-file-icon-color, currentColor); }
     @media (hover: hover) { :host(:not([disabled])) .zone:hover:not(:focus-within) { border-color: var(--bk-input-file-hover-border, var(--bk-line-hover)); } }
-    /* The zone is the field: it shows focus on any focus, like the box of an input. */
-    .zone:focus-within {
+    /* The zone is the field: it shows focus on any focus, like the box of an input. A preview with focus shows its own focus. */
+    .zone:not(.has-preview):focus-within, .zone.has-preview:has(> .line:focus-within) {
       border-style: solid; border-color: var(--bk-input-file-active-border, var(--bk-accent-solid));
       box-shadow: var(--bk-field-focus-ring, var(--bk-ring-focus));
     }
@@ -623,6 +644,9 @@ export class BkInputFile extends FormControl {
 
   private onZoneClick(e: MouseEvent) {
     if ((e.target as Element).closest?.(".browse, [slot='actions']")) return;
+    // The preview can be a tool of its own (a viewer, a crop tool): a click on it stays there.
+    const preview = this.renderRoot.querySelector(".preview");
+    if (preview && e.composedPath().includes(preview)) return;
     this.showPicker();
   }
 
@@ -793,12 +817,14 @@ export class BkInputFile extends FormControl {
         ?disabled=${this.isDisabled} @change=${this.onPick} @click=${(e: Event) => e.stopPropagation()} />
       ${this.folders ? html`<input type="file" webkitdirectory tabindex="-1" aria-hidden="true" ?disabled=${this.isDisabled}
         @change=${this.onPick} @click=${(e: Event) => e.stopPropagation()} />` : nothing}`;
-    const zone = html`<div class="zone ${this.dragging ? "dragging" : ""} ${this.invalid ? "has-error" : ""}" part="zone"
+    const preview = this.slots.has("preview");
+    const zone = html`<div class="zone ${this.dragging ? "dragging" : ""} ${this.invalid ? "has-error" : ""} ${preview ? "has-preview" : ""}" part="zone"
         aria-disabled=${ifDefined(this.isDisabled ? "true" : undefined)}
         @click=${this.onZoneClick} @dragenter=${this.onDragEnter} @dragover=${this.onDragOver}
         @dragleave=${this.onDragLeave} @drop=${this.onDrop}>
-      <bk-icon name=${this.icon}></bk-icon>
-      <span><span class="prompt" id="prompt"><slot></slot>${this.slots.has("") ? nothing
+      ${preview ? nothing : html`<bk-icon name=${this.icon}></bk-icon>`}
+      <div class="preview" part="preview" ?hidden=${!preview}><slot name="preview"></slot></div>
+      <span class="line"><span class="prompt" id="prompt"><slot></slot>${this.slots.has("") ? nothing
         : this.i18n.t(this.folders ? "fileDropPromptFolders" : this.multiple ? "fileDropPromptMany" : "fileDropPrompt")}</span>
         <button type="button" class="browse" part="browse" id="control" ?disabled=${this.isDisabled}
           aria-labelledby=${ifDefined(this.label ? "label control" : undefined)}
@@ -812,15 +838,16 @@ export class BkInputFile extends FormControl {
           ? html`<span aria-hidden="true"> · </span>` : nothing}<slot name="actions"></slot></span>
       ${inputs}
     </div>`;
-    const tiles = this.variant === "tiles" && this.files.length > 0;
+    const tiles = this.variant === "tiles" && this.files.length > 0 && !preview;
+    const list = this.files.length > 0 && !tiles && !preview;
     return html`${fieldTemplate({
       label: this.label, hint: this.fieldHint(this.hint), error, required: this.required, requiredText: this.requiredText, optional: this.optional, optionalText: this.optionalText, labelFor: "control",
       control: tiles ? this.renderTiles(inputs, desc, external) : zone,
     })}
-    ${this.files.length && !tiles ? html`<ul class="files" part="files" aria-label=${this.i18n.t("fileList")}>
+    ${list ? html`<ul class="files" part="files" aria-label=${this.i18n.t("fileList")}>
       ${repeat(this.files, (f) => f, (f, i) => this.renderFile(f, i))}
     </ul>` : nothing}
-    ${many && this.files.length ? html`<bk-bar class="footer" part="footer">
+    ${many && this.files.length && !preview ? html`<bk-bar class="footer" part="footer">
       <span>${this.maxFiles === undefined
         ? this.i18n.t("fileCount", { count: this.files.length })
         : this.i18n.t("fileCountOf", { count: this.files.length, max: this.maxFiles })}</span>
