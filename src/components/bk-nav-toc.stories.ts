@@ -5,7 +5,7 @@ import "./bk-grid.js";
 import "./bk-nav-toc.js";
 import "./bk-prose.js";
 
-type Args = { selector: string; label?: string; for?: string };
+type Args = { selector: string; label?: string; for?: string; history?: string };
 
 const sections = ["Introduction", "Installation", "Usage", "Theming", "Accessibility", "Upgrading"];
 
@@ -13,7 +13,9 @@ const meta = {
   title: "Navigation/Table Of Contents",
   component: "bk-nav-toc",
   args: { selector: "h2, h3" },
-  argTypes: { selector: { control: "inline-radio", options: ["h2, h3", "h2"] }, label: { control: false }, for: { control: false } },
+  argTypes: { selector: { control: "inline-radio", options: ["h2, h3", "h2"] }, label: { control: false }, for: { control: false },
+    // history acts on a click (the URL), not on the screen: a row of the docs.
+    history: { control: false } },
   parameters: { width: "2xl" },
   render: (a) => html`<bk-grid min="14rem">
     <bk-prose id="toc-article">
