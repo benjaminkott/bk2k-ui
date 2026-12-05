@@ -13,7 +13,7 @@ import "./bk-menu-divider.js";
 import "./bk-stack.js";
 import "./bk-text.js";
 
-type Args = { accept?: string; multiple?: boolean; label: string; variant: string; tone: string; size: string; icon?: string; iconEnd?: string; disabled: boolean; disabledReason?: string; loading: boolean; block: boolean; align?: string; pressed: boolean; href?: string; type?: string; collapse?: string; target?: string; rel?: string; download?: string; count?: number; dot?: boolean; command?: string; commandfor?: string };
+type Args = { accept?: string; multiple?: boolean; label: string; variant: string; tone: string; size: string; icon?: string; iconEnd?: string; disabled: boolean; disabledReason?: string; loading: boolean; block: boolean; align?: string; pressed: boolean; href?: string; type?: string; collapse?: string; target?: string; rel?: string; download?: string; count?: number; dot?: boolean; command?: string; commandfor?: string; hostExpanded?: string; hostControls?: string };
 
 const meta = {
   title: "Actions/Button",
@@ -29,6 +29,8 @@ const meta = {
     iconEnd: { control: "text", name: "icon-end" },
     align: { control: false },
     count: { control: false }, dot: { control: false }, accept: { control: false }, multiple: { control: false },
+    // aria-expanded and aria-controls on the host go to the inner control: no visible change.
+    hostExpanded: { control: false }, hostControls: { control: false },
   },
   render: (a) => html`<bk-button variant=${a.variant} tone=${a.tone} size=${a.size} icon=${ifDefined(a.icon || undefined)}
     icon-end=${ifDefined(a.iconEnd || undefined)} href=${ifDefined(a.href || undefined)}
