@@ -2,7 +2,7 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
-## 0.6.9
+## 0.7.0
 
 ### Changes that need a line in the app
 
@@ -15,8 +15,34 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   `bk-drawer`, `bk-lightbox` and `bk-command-palette`. A drag from the content to the backdrop no longer closes the
   dialog. An app test that closes a dialog with a dispatched `click` on the backdrop sends a `pointerdown` there first.
 
+- **Elements write no attributes when they connect.** An app that renders on the server (for example React 19)
+  gets no hydration mismatches from them. Roles and states are on ElementInternals, custom states or an inner element.
+  BUILDING.md ("Server rendering and hydration") lists the few attributes that elements still write. Replace these
+  selectors in app CSS:
+  - `bk-segmented-item[checked]` → `bk-segmented-item:state(checked)`.
+  - `[data-fills]` on `bk-pane`/`bk-panel` → `:state(fills)`; `bk-menu[data-described]` → `:state(described)`;
+    `bk-carousel-controls[data-linked]` → `:state(linked)`; `bk-error-summary[data-keyboard]` → `:state(key-focus)`;
+    `bk-message-feedback[data-reveal="false"]` → `:state(rated)`.
+  - `[aria-busy]` on `bk-card`, `bk-panel`, `bk-pane`, `bk-table` → `[busy]`.
+  - `bk-page-section band`, `bk-surface layered` and `bk-shell-sites` have no `data-bk-scope` attribute. Set the own
+    tokens of the app on `:root, [data-bk-scope], :is(:state(bk-scope))`.
+  - The avatars of `bk-avatar-group` get no `hidden` or `z-index`: use `:state(group-hidden)`.
+- **`bk-button pressed="false"` is an unpressed toggle**, as with `aria-pressed`. Before, any value made it pressed.
+  The pressed look follows `tone`.
+- **Enter in a form clicks the default `bk-button type="submit"`**, as with a native default button: the first submit
+  button of the form. A disabled one blocks Enter. Before, Enter in a native input did not submit a form with two or
+  more fields.
 ### New
 
+- Condition `bk-static` for bundles without code splitting (esbuild `--conditions=bk-static`, Vite
+  `resolve.conditions`): no icon loaders, no late loads, no built-in English, no brand icons. The app imports the icons,
+  the elements of the features and the languages that it uses (`@bk2k/ui/i18n/en.js`, `@bk2k/ui/icons/brands.js`).
+  A missing part logs a warning with the import line. USAGE.md describes it.
+- `bk-button` in a `<fieldset disabled>` is disabled, as a native button.
+- `bk-stat value-text` and `delta-text`, `bk-delta value-text`: a value that the app formatted shows as it is. The
+  number still gives the direction and the tone.
+- `bk-chip removed`: a struck-through chip with the hidden text "Removed". With `removable`, its button restores the
+  chip and fires `restore`.
 - `confirmDialog({ action })`: the dialog stays open while the async action runs. The confirm button shows `loading`,
   and Cancel, Escape and the backdrop do nothing. If the action fails, the dialog shows the error and the user can try
   again or cancel.
@@ -43,7 +69,6 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   up (for example to 40 for a largest value of 22), and the bars filled only a part of the plot.
 - The hidden data table of a chart takes no space in the layout. Before, a chart with long category names made a
   page on a phone wider than the screen.
-- `icons/load.js`: USAGE.md describes how a bundle without code splitting leaves out the icons that a page does not import.
 
 ## 0.6.8
 
