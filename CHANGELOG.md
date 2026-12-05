@@ -15,6 +15,10 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### New
 
+- `bk-input-tags`: a field for a list of tags. Enter or a comma adds the typed text, Backspace in the empty field removes the
+  last tag, and a pasted list adds one tag for each part. The value is a list (`values`, one form entry for each value).
+  The field shows its own removable chips. For a diff, put `bk-chip` elements in its slot: the field fires the cancelable
+  events `add` and `remove` (detail `{ value, chip }`), and the app marks the chips (`tone="success"`, `removed`).
 - `bk-button`: `--bk-button-lift-hover` (default 0) moves the button up on hover. `--bk-button-shadow` and
   `--bk-button-shadow-hover` set its shadow (default: the shadow of the variant).
 - `bk-button` has the custom state `:state(expanded)` while its popup is open, and the parts `icon-start` and `icon-end`. Turn a
@@ -35,6 +39,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### Fixes
 
+- `bk-checkbox` and `bk-switch`: the native input is the pointer target. A test click on the element with the role
+  (`getByRole("checkbox").click()`) no longer waits for a timeout.
 - `bk-image-viewer` keeps the last image visible while the next one loads. Paging through large images no longer flashes a
   placeholder. The spinner shows over the old image after `--bk-loading-delay`.
 - `bk-input-color editable` shows no chevron. The swatch is the only button that opens the panel.
