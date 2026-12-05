@@ -906,6 +906,36 @@ describe("bk-table cards", () => {
   });
 });
 
+describe("bk-table hidden card columns", () => {
+  const markup = (w: string) => `<div style="width: ${w}"><bk-table responsive="cards"><table><thead><tr><th scope="col">Name</th><th scope="col" data-card="hidden">Id</th><th scope="col">Owner</th></tr></thead>
+      <tbody><tr><th scope="row">Backoffice</th><td>7</td><td>Alex Rivera</td></tr></tbody></table></bk-table></div>`;
+  const visible = (el: Element) => getComputedStyle(el).display !== "none" && el.getBoundingClientRect().width > 0;
+
+  it('th[data-card="hidden"] has no visible cell in card mode and shows in table mode', async () => {
+    const t = await mount(markup("300px"));
+    await frame();
+    await t.updateComplete;
+    const row = t.querySelector<HTMLTableRowElement>("tbody tr")!;
+    expect(t.matches(":state(cards)")).toBe(true);
+    expect(visible(row.cells[1])).toBe(false);
+    expect(visible(row.cells[2])).toBe(true);
+    t.parentElement!.style.width = "1200px";
+    await frame();
+    await t.updateComplete;
+    expect(t.matches(":state(cards)")).toBe(false);
+    expect(visible(row.cells[1])).toBe(true);
+    expect(visible(t.querySelector("thead th[data-card]")!)).toBe(true);
+  });
+
+  it("a wide table with a hidden column writes nothing to its cells", async () => {
+    const t = await mount(markup("1200px"));
+    await frame();
+    await t.updateComplete;
+    expect(t.matches(":state(cards)")).toBe(false);
+    expect(t.querySelectorAll("[data-bk-card], [data-bk-label]").length).toBe(0);
+  });
+});
+
 describe("bk-table card values", () => {
   const note = "The team moves the billing service to the new cluster in March. The old cluster stays online for two weeks, so that the team can roll back. After the move the team removes the old jobs and the old secrets.";
   const mountCards = async () => {

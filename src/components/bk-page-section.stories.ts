@@ -23,7 +23,7 @@ import "./bk-tabs-item.js";
 import "./bk-tabs.js";
 import "./bk-text.js";
 
-type Args = { align?: string; layout?: string; width: string; size: string; layer: string; band: string; variant?: string; asidePosition?: string; sticky: boolean; heading: string; description: string; level: number };
+type Args = { align?: string; layout?: string; width: string; size: string; layer: string; band: string; variant?: string; asidePosition?: string; sticky: boolean; divider?: boolean; heading: string; description: string; level: number };
 
 const meta = {
   title: "Page/Section",
@@ -43,6 +43,8 @@ const meta = {
     variant: { control: false },
     // aside-position only acts with an aside: the AsideAtTheEnd story shows it.
     asidePosition: { control: false },
+    // divider acts in the Divider story.
+    divider: { control: false },
   },
   render: (a) => html`<bk-page-section width=${a.width} size=${a.size} layer=${a.layer || ""} band=${a.band || nothing} ?sticky=${a.sticky} heading=${a.heading} description=${a.description} level=${a.level}>
     <div class="demo-box">Content in the ${a.width} width</div></bk-page-section>`,
@@ -210,6 +212,14 @@ export const Sticky: Story = {
     </bk-page-section>
     <bk-page-section><bk-prose>${Array.from({ length: 12 }, (_, i) => html`<h2>Part ${i + 1}</h2>
       <p>Each part of the page scrolls under the band of tabs. The band keeps its place at the top.</p>`)}</bk-prose></bk-page-section>`,
+};
+
+/** `divider` draws a hairline below the band, between the head band of a page and its content. A sticky band keeps it while it sticks. */
+export const Divider: Story = {
+  parameters: { layout: "fullscreen", stage: "full" },
+  argTypes: { width: { control: false }, layer: { control: false }, band: { control: false }, sticky: { control: false }, heading: { control: false }, description: { control: false }, level: { control: false }, size: { control: false }, divider: { control: false } },
+  render: () => html`<bk-page-section divider heading="Parametric drawer box" level="1" size="sm"></bk-page-section>
+    <bk-page-section><bk-prose><p>The content of the page starts below the line.</p></bk-prose></bk-page-section>`,
 };
 
 /**

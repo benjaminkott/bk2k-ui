@@ -271,11 +271,14 @@ export const StickyFooterAndEndPin: Story = {
   </bk-table>`,
 };
 
-/** `responsive="cards"`: below `--bk-table-cards-below` every row is a card of label and value pairs; the sort buttons stay above the cards. */
+/** `responsive="cards"`: below `--bk-table-cards-below` every row is a card of label and value pairs; the sort buttons stay above the cards. `th[data-card="hidden"]` leaves the column "Region" out of the cards; the table shows it. */
 export const Cards: Story = {
   parameters: { width: "xs" },
   render: () => html`<bk-table responsive="cards" sortable sort-key="p95" sort-dir="desc" selection="multiple">
-    <table><caption>Endpoints</caption>${sortHead}<tbody>${endpoints.map(([path, region, p95, status]) => html`<tr data-key=${path}>
+    <table><caption>Endpoints</caption>
+      <thead><tr><th scope="col" data-sort="path">Endpoint</th><th scope="col" data-sort="region" data-card="hidden">Region</th>
+        <th scope="col" data-type="number" data-sort="p95" data-sort-dir="desc">p95</th><th scope="col">Status</th></tr></thead>
+      <tbody>${endpoints.map(([path, region, p95, status]) => html`<tr data-key=${path}>
       <th scope="row"><code>${path}</code></th><td>${region}</td><td data-type="number">${p95} ms</td><td><bk-chip size="sm" tone=${tone[status]}>${status}</bk-chip></td>
     </tr>`)}</tbody></table>
   </bk-table>`,

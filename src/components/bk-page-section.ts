@@ -92,6 +92,10 @@ export type PageSectionSize = "sm" | "md" | "lg";
  * of `<bk-shell-app>`: a band of tabs or a toolbar for the page. It gets an opaque background in the
  * colour of the page (`--bk-app-bg`; with `layer`, the layer's), a line below and less space above and below.
  *
+ * `divider` draws a hairline below the band, over the full width of the band: the line between the head band of a
+ * page and its content. `--bk-page-section-divider` sets its colour. A `sticky` band keeps the line while it sticks.
+ * `--bk-page-section-border` is a different line: it stands above the section.
+ *
  * An `aside` stands beside the content and stays in view while the content scrolls past: the
  * parts of an article, filters of a long list. The aside stands at the start (`aside-position="end"`:
  * at the end, for example a table of contents beside a docs article). Where both do not fit side by
@@ -147,6 +151,7 @@ export type PageSectionSize = "sm" | "md" | "lg";
  * @cssprop --bk-page-section-padding-block-lg - Space above and below the content of `size="lg"` (default 1.5 × --bk-space-section).
  * @cssprop --bk-page-section-joined-space - Space above the head of a section that joins the section or the hero before it, counted from the content before it (default the space below the band before it plus the space above this section: the full space on both sides; with `size="sm"` 1.5 × --bk-page-section-gap, the space of a group).
  * @cssprop --bk-page-section-sticky-top - Offset from the top of `sticky` (default --bk-shell-app-sticky-top, the header height in the app shell, else 0).
+ * @cssprop --bk-page-section-divider - Colour of the line below the band with `divider` (default --bk-line).
  * @cssprop --bk-page-section-sticky-border - Line below `sticky`, a border value (default --bk-layer-sticky-border, hairline).
  * @cssprop --bk-page-section-gap - Space between the head and the content (default --bk-space-8).
  * @cssprop --bk-page-section-titles-gap - Space between the eyebrow, the heading and the description (default --bk-space-lines).
@@ -186,6 +191,7 @@ export class BkPageSection extends LitElement {
     band: { reflect: true },
     variant: { reflect: true, useDefault: true },
     sticky: { type: Boolean, reflect: true },
+    divider: { type: Boolean, reflect: true },
     size: { reflect: true, useDefault: true },
     align: { reflect: true, useDefault: true },
     layout: { reflect: true, useDefault: true },
@@ -205,6 +211,8 @@ export class BkPageSection extends LitElement {
   declare variant: "solid" | "soft";
   /** Stays at the top (below the app shell header) while the page scrolls. */
   declare sticky: boolean;
+  /** A hairline below the band, over the full width of the band. A `sticky` band keeps it while it sticks. */
+  declare divider: boolean;
   /** Space above and below the content: `sm` (a short band), `md` (default, the section space), `lg`. */
   declare size: PageSectionSize;
   /** Alignment of the head and the content: `start` (default) or `center`. */
@@ -232,6 +240,7 @@ export class BkPageSection extends LitElement {
     this.width = "default";
     this.variant = "solid";
     this.sticky = false;
+    this.divider = false;
     this.size = "md";
     this.align = "start";
     this.layout = "stack";
@@ -282,6 +291,8 @@ export class BkPageSection extends LitElement {
       border-block-end: var(--bk-page-section-sticky-border, var(--bk-border-width) solid var(--bk-layer-sticky-border));
       --_bk-page-section-pb: var(--bk-space-2);
     }
+    /* The line below the band, edge to edge like the band. The border sticks with a sticky host. */
+    :host([divider]) { border-block-end: var(--bk-border-width) solid var(--bk-page-section-divider, var(--bk-line)); }
     :host([width="narrow"]) { --_bk-page-section-w: var(--bk-page-section-width-narrow, var(--bk-width-narrow)); }
     :host([width="wide"]) { --_bk-page-section-w: var(--bk-page-section-width-wide, var(--bk-width-wide)); }
     :host([width="prose"]) { --_bk-page-section-w: var(--bk-page-section-width-prose, var(--bk-measure-prose)); }

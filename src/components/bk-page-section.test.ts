@@ -92,6 +92,17 @@ describe("bk-page-section", () => {
     expect(getComputedStyle(b).backgroundColor).toBe("rgba(0, 0, 0, 0)");
   });
 
+  it("divider draws a line of 1px at the bottom of the band, and no line without the attribute", async () => {
+    const host = await mount(`<bk-page-section divider>a</bk-page-section><bk-page-section>b</bk-page-section><bk-page-section divider sticky>c</bk-page-section>`);
+    const [line, plain, sticky] = [...host.querySelectorAll("bk-page-section")].map((e) => getComputedStyle(e));
+    expect(line.borderBottomWidth).toBe("1px");
+    expect(line.borderBottomStyle).toBe("solid");
+    expect(line.borderTopWidth).toBe("0px");
+    expect(plain.borderBottomWidth).toBe("0px");
+    expect(sticky.borderBottomWidth).toBe("1px");
+    expect(sticky.position).toBe("sticky");
+  });
+
   it("sticky stays at the top below --bk-shell-app-sticky-top, on the sticky layer", async () => {
     const host = await mount(`<div style="--bk-shell-app-sticky-top: 40px"><bk-page-section sticky>tabs</bk-page-section><bk-page-section>content</bk-page-section></div>`);
     const [sticky, plain] = [...host.querySelectorAll("bk-page-section")];
