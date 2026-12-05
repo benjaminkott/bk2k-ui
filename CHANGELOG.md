@@ -22,6 +22,15 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### New
 
+- **New `bk-period-nav`:** the previous, next and current links of a period (a day, a week or a month), with the range
+  text (default slot) and a note (slot `note`). The links go through the link resolver. Without `next-href` the next
+  button is disabled, and the current button shows only with `current-href`.
+- **`bk-model-viewer fill`:** the viewer takes the height of its container, for example the body of
+  `<bk-dialog size="full">`. The view takes the height that the control row leaves, and the details scroll on their own.
+  An app that set `--bk-model-viewer-height: calc(100dvh - …)` for a dialog removes it. New tokens
+  `--bk-model-viewer-min-height` and `--bk-model-viewer-details-height`.
+- **Pattern "Data that the server computes":** the story "Patterns/Computing Data" and a recipe in BUILDING.md for a
+  page that waits for data that the server computes (a placeholder, `aria-busy`, one announcement, polling with a limit).
 - Before its module runs, a `bk-table` is never wider than its container (a rule in `tokens.css`). The table of the
   server scrolls in its own box and does not make the page scroll sideways on a phone.
 - `data-type="number"` on a `bk-facts-item` aligns its value at the end, with tabular figures.
