@@ -33,6 +33,8 @@ An app installs a release by its tag: `"@bk2k/ui": "git+https://github.com/benja
   `bk-icon-tile variant="outline"`; comparison tables in `bk-table` (`data-type="check"` cells, `th[data-highlight]`);
   `bk-carousel-controls` for the arrows of a carousel in the head of a section; the example "Examples/Marketing" and the
   recipes "Marketing page" and "Media and text rows" in BUILDING.md.
+- **`bk-grid reversed`**: a ratio row in reverse order while its items stand side by side (media and text rows that
+  alternate); the reading order stays the markup order.
 - **Reading pages:** `dl`, `dt` and `dd` in `bk-prose`; `bk-nav-toc history="push|replace|none"` (scroll without
   touching the URL).
 - **The pattern "Source and rendering"** (tabs over the rendering, the source and a view of the app) with its recipe.
