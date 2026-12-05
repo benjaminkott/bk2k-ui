@@ -429,4 +429,71 @@ describe("bk-chart-line gaps", () => {
     const ys = new Set(line.split(/[ML]/).filter(Boolean).map((p) => p.split(",")[1]));
     expect(ys.size).toBe(1);
   });
+
+  /** Values at 1, 2, 5 and 7; nothing before 1 and after 7. */
+  const sparse = Array.from({ length: 9 }, (_, i) => ({ date: new Date(2026, 9, 1 + i), v: [1, 2, 5, 7].includes(i) ? 40 + i : null }));
+  const points = (d: string) => d.split("M").filter(Boolean).map((run) => run.split("L").map((p) => p.split(",").map(Number)));
+
+  it("draws no bridge without connect: a lone point is a dot", async () => {
+    const el = await chart("", sparse, [{ key: "v", label: "Value" }]);
+    expect(el.gaps).toBe("break");
+    expect(el.hasAttribute("gaps")).toBe(false);
+    expect(el.shadowRoot!.querySelector("path.gap")).toBeNull();
+    expect(points(el.shadowRoot!.querySelector("path.line")!.getAttribute("d")!).length).toBe(1);
+    expect(el.shadowRoot!.querySelectorAll("circle.dot").length).toBe(2);
+  });
+
+  it("connect bridges each gap with a dashed straight segment between real points, and not before the first or after the last", async () => {
+    const el = await chart(`gaps="connect"`, sparse, [{ key: "v", label: "Value" }]);
+    const solid = el.shadowRoot!.querySelector("path.line:not(.gap)")!;
+    const gap = el.shadowRoot!.querySelector("path.line.gap")!;
+    expect(points(solid.getAttribute("d")!).length).toBe(1);
+    const bridges = points(gap.getAttribute("d")!);
+    // 2 → 5 and 5 → 7: two straight segments of two points each
+    expect(bridges.map((b) => b.length)).toEqual([2, 2]);
+    const xs = [...el.shadowRoot!.querySelectorAll(".band")].map((b) => Number(b.getAttribute("x")) + Number(b.getAttribute("width")) / 2);
+    const first = points(solid.getAttribute("d")!)[0][0][0];
+    // The bridges start at the end of the solid run and end at the last real point (no bridge to the plot edges)
+    expect(bridges[0][0][0]).toBeCloseTo(points(solid.getAttribute("d")!)[0][1][0], 0);
+    expect(bridges[1][1][0]).toBeGreaterThan(bridges[1][0][0]);
+    expect(first).toBeGreaterThan(xs[0]);
+    expect(bridges[1][1][0]).toBeLessThan(xs[8]);
+    // Same colour and width as the line, but dashed
+    const cs = getComputedStyle(gap), ls = getComputedStyle(solid);
+    expect(cs.stroke).toBe(ls.stroke);
+    expect(cs.strokeWidth).toBe(ls.strokeWidth);
+    expect(cs.strokeDasharray).not.toBe("none");
+    expect(ls.strokeDasharray).toBe("none");
+    // Dots only on real points: the lone points at 5 and 7, never at a missing value
+    const dots = [...el.shadowRoot!.querySelectorAll("circle.dot")].map((c) => Number(c.getAttribute("cx")));
+    expect(dots.length).toBe(2);
+    expect(dots[0]).toBeCloseTo(bridges[0][1][0], 0);
+    expect(dots[1]).toBeCloseTo(bridges[1][1][0], 0);
+  });
+
+  it("a series overrides the chart mode, and the area follows the bridged line", async () => {
+    const d = sparse.map((r) => ({ ...r, w: r.v }));
+    const el = await chart(`variant="area"`, d, [{ key: "v", label: "Value", gaps: "connect" }, { key: "w", label: "Other" }]);
+    const groups = [...el.shadowRoot!.querySelectorAll("path.line:not(.gap)")].map((p) => p.parentElement!);
+    expect(groups[0].querySelector("path.gap")).not.toBeNull();
+    expect(groups[1].querySelector("path.gap")).toBeNull();
+    expect(groups[0].querySelector("path.area")!.getAttribute("d")!.match(/M/g)!.length).toBe(1);
+    el.gaps = "connect";
+    await el.updateComplete;
+    expect(el.getAttribute("gaps")).toBe("connect");
+    expect(el.shadowRoot!.querySelectorAll("path.gap").length).toBe(2);
+  });
+
+  it("shows no value in the tooltip and the point name at a gap, and only real values in the table", async () => {
+    const el = await chart(`gaps="connect"`, sparse, [{ key: "v", label: "Value" }]);
+    const bands = [...el.shadowRoot!.querySelectorAll(".band")] as SVGElement[];
+    expect(bands[3].getAttribute("aria-label")).toBe("Oct 4, 2026: Value no value");
+    bands[3].focus();
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector(".tip")!.textContent).toContain("no value");
+    // No marker on the crosshair at a missing value
+    expect(el.shadowRoot!.querySelectorAll("circle.dot").length).toBe(2);
+    const cells = [...el.shadowRoot!.querySelectorAll("table tbody tr")].map((r) => r.querySelectorAll("td")[0]?.textContent!.trim());
+    expect(cells.filter((c) => c !== "–")).toEqual(["41", "42", "45", "47"]);
+  });
 });

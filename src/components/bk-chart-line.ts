@@ -95,6 +95,12 @@ function toTime(v: unknown): number {
  * Whole numbers get whole ticks, and the axis starts at the best value (or at `min`, for example `min="1"`).
  * The summary and the tooltip show a smaller value as better ("2 better").
  *
+ * A missing value (null, or no field in the row) breaks the line. `gaps="connect"` bridges the gap: a straight dashed
+ * segment goes from the last real point to the next real point of the series. The dash shows that the data has no value
+ * there. The chart adds no values: the tooltip says "no value", and the table and the summary list only real values.
+ * The chart does not bridge before the first or after the last real point. `gaps` in a series sets the mode of that series.
+ * Use it for series that the app measures at different times (one row per time, each series with a value in some rows).
+ *
  * With `toggleable`, the legend entries are toggle buttons. The user shows and hides the series, and the
  * value axis fits the visible series. A series with `hidden: true` starts hidden. At least one series stays
  * visible. The chart fires `change` with the visible keys and stores them with `persist-key`. The data table
@@ -126,6 +132,7 @@ function toTime(v: unknown): number {
  * @cssprop --bk-chart-marker-size - Hover marker diameter (default 8px).
  * @cssprop --bk-chart-ring - Surface ring around markers (default 2px).
  * @cssprop --bk-chart-surface - Colour of the marker ring: the surface that the chart is on (default --bk-ground, the background of its card or panel).
+ * @cssprop --bk-chart-line-gap-dash - Dash pattern of a bridged gap (`gaps="connect"`). The default is a dash of the line width and a gap of three line widths: with the round caps, a dotted line. Set `none` for a solid bridge.
  * @cssprop --bk-chart-area-opacity - Area wash opacity (default 0.1).
  * @cssprop --bk-chart-band-opacity - Opacity of a shaded `bk-chart-mark` band and of the selection (default 0.12).
  * @cssprop --bk-chart-compare-opacity - Opacity of the dashed comparison line (default 0.6).
@@ -189,6 +196,7 @@ export class BkChartLine extends LitElement {
     min: { type: Number },
     toggleable: { type: Boolean, reflect: true },
     persistKey: { attribute: "persist-key" },
+    gaps: { reflect: true, useDefault: true },
   };
 
   /** Rows, one per x position. */
@@ -249,6 +257,8 @@ export class BkChartLine extends LitElement {
   declare toggleable: boolean;
   /** With `toggleable`: stores the visible series in the app state (entry `chart-series:<persist-key>`, see `<bk-app-state>`). */
   declare persistKey: string | undefined;
+  /** `break` (default): a missing value breaks the line. `connect`: a straight dashed segment bridges the gap between two real points. `gaps` in a series overrides it. Lines only: a stacked layer counts a missing value as 0. */
+  declare gaps: "break" | "connect";
 
   private i18n = new LocalizeController(this);
   private chart = new ChartController(this);
@@ -290,6 +300,7 @@ export class BkChartLine extends LitElement {
     this.range = null;
     this.yDirection = "up";
     this.toggleable = false;
+    this.gaps = "break";
   }
 
   /** The keys that the user chooses to show. Null: the series without `hidden`. */
@@ -358,6 +369,7 @@ export class BkChartLine extends LitElement {
     .area { fill: var(--_bk-chart-c); opacity: var(--bk-chart-area-opacity); stroke: none; }
     .dot { fill: var(--_bk-chart-c); stroke: var(--bk-chart-surface, var(--bk-ground, var(--bk-layer-raised-bg))); stroke-width: var(--bk-chart-ring); }
     .crosshair { stroke: var(--bk-chart-axis); stroke-width: 1; shape-rendering: crispEdges; pointer-events: none; }
+    .gap { stroke-dasharray: var(--bk-chart-line-gap-dash, var(--bk-chart-line-width) calc(var(--bk-chart-line-width) * 3)); }
     .compare { stroke-dasharray: 6 4; opacity: var(--bk-chart-compare-opacity); }
     .layer { fill: var(--_bk-chart-c); stroke: var(--bk-chart-surface, var(--bk-ground, var(--bk-layer-raised-bg))); stroke-width: var(--bk-chart-surface-gap); stroke-linejoin: round; }
     .selection { fill: var(--bk-accent-solid); fill-opacity: var(--bk-chart-band-opacity); stroke: var(--bk-accent-solid); stroke-width: 1; shape-rendering: crispEdges; pointer-events: none; }
@@ -421,6 +433,11 @@ export class BkChartLine extends LitElement {
 
   private fmt(v: number | null) {
     return formatValue(this.i18n.locale, v, this.valueFormat);
+  }
+
+  /** A value for the tooltip and the name of a point: a missing value is "no value", not a dash. */
+  private valueText(v: number | null) {
+    return v === null ? chartT(this.i18n.locale, "chartNoValue") : this.fmt(v);
   }
 
   protected willUpdate(changed: PropertyValues) {
@@ -604,7 +621,7 @@ export class BkChartLine extends LitElement {
   private pointLabel(idx: number): string {
     const row = this.data[this.view[idx]];
     const shown = new Set(this.visibleKeys);
-    const parts = this.effectiveSeries.filter((se) => shown.has(se.key)).map((se) => `${se.label} ${this.fmt(num(row[se.key]))}`);
+    const parts = this.effectiveSeries.filter((se) => shown.has(se.key)).map((se) => `${se.label} ${this.valueText(num(row[se.key]))}`);
     const extra = resolveFields(this.tooltipFields).map((f) => `${fieldLabel(f)} ${fieldValue(this.i18n.locale, row, f)}`);
     return `${this.xText(row)}: ${parts.concat(extra).join(", ")}`;
   }
@@ -623,11 +640,11 @@ export class BkChartLine extends LitElement {
       // A rank: the change from the point before, in words ("2 better")
       const prev = L.down && !L.cmp && idx > 0 ? L.raw[j][idx - 1] : null;
       const step = v !== null && prev !== null ? ` (${delta(v, prev)})` : "";
-      rows.push({ label: se.label, value: this.fmt(v) + share + step, color, marker: L.stack === "none" ? "line" : "rect" });
+      rows.push({ label: se.label, value: this.valueText(v) + share + step, color, marker: L.stack === "none" ? "line" : "rect" });
       const before = L.cmp?.[j][idx];
       if (L.cmp && before !== undefined) {
         const change = v !== null && before !== null ? ` (${delta(v, before)})` : "";
-        rows.push({ label: `${series.length > 1 ? `${se.label} · ` : ""}${this.compareLabel || chartT(locale, "chartPrevious")}`, value: this.fmt(before) + change, color, marker: "line" });
+        rows.push({ label: `${series.length > 1 ? `${se.label} · ` : ""}${this.compareLabel || chartT(locale, "chartPrevious")}`, value: this.valueText(before) + change, color, marker: "line" });
       }
     });
     if (L.stack !== "none" && series.length > 1) rows.push({ label: chartT(locale, "chartTotal"), value: this.fmt(L.totals[idx]) });
@@ -851,7 +868,7 @@ export class BkChartLine extends LitElement {
     const xLabels = L.xTicks.map((t) => svg`<text class="tick" x=${t.x} y=${L.y1 + fs + 4 + s.clear} text-anchor="middle">${t.text}</text>`);
     const baseline = L.ticks.min !== 0 || L.down ? svg`<line class="axis" x1=${L.x0} x2=${L.x1} y1=${Math.round(L.y1) + 0.5} y2=${Math.round(L.y1) + 0.5}></line>` : nothing;
 
-    // Lines (broken at missing values), areas, isolated points; stacked: one closed layer per series
+    // Lines (broken at missing values or bridged with `gaps="connect"`), areas, isolated points; stacked: one closed layer per series
     const pathD = (pts: [number, number][]) => pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join("L");
     const segments = (vs: (number | null)[]) => {
       const segs: [number, number][][] = [];
@@ -874,11 +891,16 @@ export class BkChartLine extends LitElement {
       }
       const segs = segments(L.vals[j]);
       const d = segs.filter((p) => p.length > 1).map((p) => `M${pathD(p)}`).join("");
-      const area = this.filled ? segs.filter((p) => p.length > 1).map((p) =>
+      // `connect`: a straight segment from the last real point of a run to the first real point of the next run.
+      const connect = (se.gaps ?? this.gaps) === "connect";
+      const gaps = connect ? segs.slice(1).map((p, k) => `M${pathD([segs[k][segs[k].length - 1], p[0]])}`).join("") : "";
+      // The area follows the line: with `connect` it is one shape from the first to the last real point.
+      const runs = connect && segs.length > 1 ? [segs.flat()] : segs.filter((p) => p.length > 1);
+      const area = this.filled ? runs.map((p) =>
         `M${p[0][0].toFixed(1)},${base0}L${pathD(p)}L${p[p.length - 1][0].toFixed(1)},${base0}Z`).join("") : "";
       const singles = segs.filter((p) => p.length === 1).map(([[x, y]]) => svg`<circle class="dot" cx=${x} cy=${y} r=${s.marker / 2}></circle>`);
       const before = L.cmp ? segments(L.cmp[j]).filter((p) => p.length > 1).map((p) => `M${pathD(p)}`).join("") : "";
-      return svg`<g style=${styleMap(style)}>${area ? svg`<path class="area" d=${area}></path>` : nothing}${before ? svg`<path class="line compare" d=${before}></path>` : nothing}<path class="line" data-slot=${slot} d=${d}></path>${singles}</g>`;
+      return svg`<g style=${styleMap(style)}>${area ? svg`<path class="area" d=${area}></path>` : nothing}${before ? svg`<path class="line compare" d=${before}></path>` : nothing}<path class="line" data-slot=${slot} d=${d}></path>${gaps ? svg`<path class="line gap" d=${gaps}></path>` : nothing}${singles}</g>`;
     });
 
     // Marks: a category-axis position is a time, a number or the label of a point

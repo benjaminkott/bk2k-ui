@@ -1074,6 +1074,10 @@ More charts: `bk-chart-area` (stacked layers over time, `variant="percent"` for 
   hides the series, and the value axis fits the visible ones. `hidden: true` in a series starts it hidden. The
   last visible series stays on. The chart fires `change` with `{ visible }` (the keys) and stores them with
   `persist-key`. The table lists every series. A `bk-chart-legend` entry with `pressed` is such a toggle button.
+- `gaps="connect"` on `bk-chart-line` bridges a missing value: a straight dashed segment goes from one real point to
+  the next real point of the series. The default `break` breaks the line. `gaps` in a series sets the mode of that
+  series. Use it for series that the app measures at different times. The tooltip says "no value" between the points,
+  and the table and the summary list only real values. `--bk-chart-line-gap-dash` sets the dash (`none` for a solid bridge).
 - `variant="minimal"` on `bk-chart-bar` shows the baseline and the categories only, with no grid or value axis.
   This is the quiet form for small charts in the own layout of an app (use it with `labels`).
 - Clickable categories on `bk-chart-bar` (a week strip): `href="?day={x}"` makes each category a real link

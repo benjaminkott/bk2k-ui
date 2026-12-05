@@ -28,6 +28,8 @@ export interface ChartSeries {
   slot?: number;
   /** In a `toggleable` `bk-chart-line`: the series starts hidden, and the user shows it through the legend. */
   hidden?: boolean;
+  /** In a `bk-chart-line`: `break` or `connect` for this series. It overrides the `gaps` attribute of the chart. */
+  gaps?: "break" | "connect";
 }
 
 export type ChartRow = Record<string, unknown>;

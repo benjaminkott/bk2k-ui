@@ -28,19 +28,19 @@ const rank = (n: number, start: number, drift: number, seed: number) => walk(n, 
 const shelf = rank(30, 24, -0.7, 3), hook = rank(30, 9, -0.2, 17);
 const ranks = shelf.map((v, i) => ({ date: day(i), shelf: v, hook: hook[i] }));
 
-type Args = { heading: string; description: string; variant: "line" | "area"; zero: boolean; labels: boolean; seriesLabels: "auto" | "none"; bare: boolean; showSummary: boolean; yDirection: "up" | "down"; toggleable: boolean; min?: number } & { [control: string]: unknown };
+type Args = { heading: string; description: string; variant: "line" | "area"; zero: boolean; labels: boolean; seriesLabels: "auto" | "none"; bare: boolean; showSummary: boolean; yDirection: "up" | "down"; toggleable: boolean; gaps: "break" | "connect"; min?: number } & { [control: string]: unknown };
 
 const meta = {
   title: "Charts/Line",
   component: "bk-chart-line",
   parameters: { width: "xl" },
-  args: { heading: "Daily requests", description: "September and October 2026", variant: "line", zero: false, labels: false, seriesLabels: "auto", bare: false, showSummary: false, yDirection: "up", toggleable: false },
+  args: { heading: "Daily requests", description: "September and October 2026", variant: "line", zero: false, labels: false, seriesLabels: "auto", bare: false, showSummary: false, yDirection: "up", toggleable: false, gaps: "break" },
   // Without a compared period, a range selection or a replacement text these do nothing in the Playground: the Compare, Selectable and Summary stories show them.
-  argTypes: { variant: { control: "inline-radio", options: ["line", "area"] }, seriesLabels: { control: "inline-radio", options: ["auto", "none"] }, compareLabel: { control: false }, selectable: { control: false }, summary: { control: false }, yDirection: { control: "inline-radio", options: ["up", "down"] }, persistKey: { control: false } },
+  argTypes: { variant: { control: "inline-radio", options: ["line", "area"] }, seriesLabels: { control: "inline-radio", options: ["auto", "none"] }, compareLabel: { control: false }, selectable: { control: false }, summary: { control: false }, yDirection: { control: "inline-radio", options: ["up", "down"] }, gaps: { control: "inline-radio", options: ["break", "connect"] }, persistKey: { control: false } },
   render: (a) => html`<bk-chart-line heading=${ifDefined(a.heading || undefined)} description=${ifDefined(a.description || undefined)} x="date" x-label="Date"
     variant=${a.variant} ?zero=${a.zero} ?labels=${a.labels} series-labels=${a.seriesLabels} ?bare=${a.bare} ?show-summary=${a.showSummary}
-    y-direction=${a.yDirection} ?toggleable=${a.toggleable} min=${ifDefined(a.min)}
-    .data=${traffic} .series=${trafficSeries}></bk-chart-line>`,
+    y-direction=${a.yDirection} ?toggleable=${a.toggleable} gaps=${a.gaps} min=${ifDefined(a.min)}
+    .data=${traffic.map((r, i) => (i % 9 === 4 ? { ...r, api: null } : r))} .series=${trafficSeries}></bk-chart-line>`,
 } satisfies Meta<Args>;
 export default meta;
 type Story = StoryObj<Args>;
@@ -149,6 +149,24 @@ export const MissingValues: Story = {
   name: "Missing values",
   render: () => html`<bk-chart-line heading="Sensor readings" x="date" x-label="Date" .data=${traffic.slice(0, 30).map((r, i) => ({ date: r.date, temp: i > 8 && i < 13 ? null : i === 20 ? 18 : i > 18 && i < 23 ? null : 15 + Math.sin(i / 3) * 4 }))}
     .series=${[{ key: "temp", label: "Temperature" }]}></bk-chart-line>`,
+};
+
+/** Two sensors that the app reads at different times: one row per reading, and each series has a value only in its own rows. */
+const readings = Array.from({ length: 28 }, (_, i) => {
+  const t = new Date(2026, 10, 2, 6 + Math.floor(i / 2), (i % 2) * 30 + (i % 3) * 7);
+  return i % 3 === 0 ? { time: t, indoor: null, outdoor: Math.round(80 + Math.sin(i / 5) * 40) / 10 }
+    : { time: t, indoor: Math.round(200 + Math.sin(i / 6) * 15) / 10, outdoor: null };
+});
+
+/**
+ * `gaps: "connect"` in a series bridges its missing values: a straight dashed segment goes from one real point to the next.
+ * The outdoor series keeps the default `break`: its readings are single dots. `gaps="connect"` on the chart sets the mode of all series.
+ * The tooltip says "no value" for a series without a reading at that time.
+ */
+export const Gaps: Story = {
+  render: () => html`<bk-chart-line heading="Temperature" description="Two sensors, read at different times" x="time" x-label="Time"
+    value-format='{"style":"unit","unit":"celsius"}'
+    .data=${readings} .series=${[{ key: "indoor", label: "Indoor", gaps: "connect" }, { key: "outdoor", label: "Outdoor" }]}></bk-chart-line>`,
 };
 
 /**
