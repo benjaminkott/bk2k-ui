@@ -75,6 +75,7 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - `bk-menu-item removable`: a remove button at the end of the row, for example for each entry of a history. A click on
   it or Delete fires `remove` with `{ value, item }` and does not choose the item. The app removes the item, and the
   list first moves the focus to the next item.
+- `bk-card` with `href`: `--bk-card-lift-hover` moves the card up on hover (default 0, no move with reduced motion). `--bk-card-ring-hover` shows an image, for example a gradient, as a ring in the radius of the card on hover.
 - `bk-link target="_blank"` shows the `external` icon after its text, and a screen reader hears "(opens in a new tab)".
   `bk-link::part(new-tab)` hides the icon. A `bk-button` link with `target="_blank"` has the same text as its
   description; give it `icon-end="external"` to show it.

@@ -137,6 +137,25 @@ describe("bk-card", () => {
     expect(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)).not.toBe(arrow);
   });
 
+  it("a link card moves up by --bk-card-lift-hover and shows --bk-card-ring-hover on hover", async () => {
+    const el = await mount<BkCard>(`<bk-card href="#open" heading="Lift" style="--bk-duration: 0ms; --bk-card-lift-hover: 2px;
+      --bk-card-ring-hover: linear-gradient(red, blue)">Body</bk-card>`, "bk-card");
+    const card = el.shadowRoot!.querySelector(".card")!;
+    const ring = getComputedStyle(el, "::after");
+    await userEvent.unhover(el);
+    expect(getComputedStyle(card).translate).toBe("none");
+    expect(ring.opacity).toBe("0");
+    expect(ring.backgroundImage).toContain("linear-gradient");
+    await userEvent.hover(el);
+    expect(getComputedStyle(card).translate).toBe("0px -2px");
+    expect(ring.opacity).toBe("1");
+    expect(ring.translate).toBe("0px -2px");
+    const plain = await mount<BkCard>(`<bk-card href="#plain" heading="Plain">Body</bk-card>`, "bk-card");
+    await userEvent.hover(plain);
+    expect(getComputedStyle(plain.shadowRoot!.querySelector(".card")!).translate).toBe("0px");
+    expect(getComputedStyle(plain, "::after").backgroundImage).toBe("none");
+  });
+
   it("an overlay item with data-reveal shows on hover and focus only; the others stay", async () => {
     const el = await mount<BkCard>(`<bk-card style="--bk-duration-fast: 0ms">${img}
       <span slot="media-end" id="keep">View</span><button slot="media-end" data-reveal>Delete</button>Body</bk-card>`, "bk-card");

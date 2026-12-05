@@ -233,6 +233,20 @@ export const Linked: Story = {
   </bk-grid>`,
 };
 
+/**
+ * A link card can move up and show a ring on hover. `--bk-card-lift-hover` sets the distance, `--bk-card-ring-hover`
+ * the image of the ring (for example a gradient). Keyboard focus shows the focus ring instead.
+ */
+export const LinkedHover: Story = {
+  parameters: { width: "lg" },
+  render: () => html`<bk-grid min="260px">
+    <bk-card href="#lift" heading="Lift" style="--bk-card-lift-hover: 2px">The card moves up by 2 px on hover.</bk-card>
+    <bk-card href="#ring" heading="Lift and ring"
+      style="--bk-card-lift-hover: 2px; --bk-card-ring-hover: linear-gradient(135deg, var(--bk-accent-solid), var(--bk-info-solid))">
+      The card moves up and shows a gradient ring on hover.</bk-card>
+  </bk-grid>`,
+};
+
 /** `selected` marks the chosen card in a grid: an accent border and a ring. Give the state to assistive technology too. */
 export const Selected: Story = {
   parameters: { width: "xl" },

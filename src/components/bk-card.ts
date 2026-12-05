@@ -100,6 +100,9 @@ export type { NavigateDetail } from "../internal/link.js";
  * @cssprop --bk-card-shadow - Shadow (default --bk-layer-raised-shadow; `elevated`: --bk-layer-overlay-shadow).
  * @cssprop --bk-card-shadow-hover - Shadow of a card with `href` on hover (default --bk-layer-overlay-shadow).
  * @cssprop --bk-card-border-hover - Border colour of a card with `href` on hover (default --bk-line-mid).
+ * @cssprop --bk-card-lift-hover - How far a card with `href` moves up on hover (default 0). Use whole pixels. With reduced motion it stays in place.
+ * @cssprop --bk-card-ring-hover - An image (for example a gradient) that a card with `href` shows as its ring on hover, over the border, in its
+ *   radius (default none).
  * @cssprop --bk-card-padding - Inner padding of `padding="md"`, the default (default --bk-space-5).
  * @cssprop --bk-card-padding-sm - Inner padding of `padding="sm"` (default --bk-space-3).
  * @cssprop --bk-card-media-ratio - Aspect ratio of the media region (default auto; `media-ratio` sets it per card).
@@ -242,7 +245,16 @@ export class BkCard extends LitElement {
       --bk-ground: var(--bk-card-bg, var(--bk-layer-raised-bg)); --bk-ground-tint: transparent;
       border: var(--bk-card-border-width, var(--bk-border-width)) solid var(--bk-card-border, var(--bk-layer-raised-border));
       border-radius: var(--bk-card-radius, var(--bk-radius-container, var(--bk-radius-lg))); box-shadow: var(--bk-card-shadow, var(--bk-layer-raised-shadow));
-      text-decoration: none; transition: box-shadow var(--bk-duration), border-color var(--bk-duration);
+      text-decoration: none; transition: box-shadow var(--bk-duration), border-color var(--bk-duration), translate var(--bk-duration) var(--bk-ease);
+    }
+    /* The ring of a card with href on hover: an image over the border, cut to a ring in the radius of the card. The card
+       clips its content, so the ring is on the host. */
+    :host([href]) { position: relative; }
+    :host([href])::after {
+      content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit;
+      padding: var(--bk-card-border-width, var(--bk-border-width)); background: var(--bk-card-ring-hover, none);
+      mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+      opacity: 0; transition: opacity var(--bk-duration), translate var(--bk-duration) var(--bk-ease);
     }
     :host([variant="elevated"]) .card { border-color: transparent; box-shadow: var(--bk-card-shadow, var(--bk-layer-overlay-shadow)); }
     :host([variant="flat"]) .card { border-color: transparent; box-shadow: none; background: var(--bk-card-bg, var(--bk-layer-sunken-bg)); --bk-ground: var(--bk-card-bg, var(--bk-layer-sunken-bg)); }
@@ -262,7 +274,10 @@ export class BkCard extends LitElement {
     :host([href]) .overlay { z-index: 2; }
     @media (hover: hover) {
       :host([href]) .card:hover { box-shadow: var(--bk-card-shadow-hover, var(--bk-layer-overlay-shadow)); border-color: var(--bk-card-border-hover, var(--bk-line-mid)); }
+      :host([href]:hover)::after { opacity: 1; }
+      :host([href]:hover) .card, :host([href]:hover)::after { translate: 0 calc(-1 * var(--bk-card-lift-hover, 0px)); }
     }
+    @media (prefers-reduced-motion: reduce) { :host([href]:hover) .card, :host([href]:hover)::after { translate: none; } }
     .card:has(> .cover:active) { box-shadow: var(--bk-card-shadow, var(--bk-layer-raised-shadow)); background-image: linear-gradient(var(--bk-pressed), var(--bk-pressed)); }
     :host([tone]) .card:has(> .cover:active) { background-image: linear-gradient(var(--bk-pressed), var(--bk-pressed)), linear-gradient(var(--_bk-card-tint), var(--_bk-card-tint)); }
     /* Selected after hover: the choice stays visible under the pointer. */
