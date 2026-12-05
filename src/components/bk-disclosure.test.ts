@@ -119,6 +119,33 @@ describe("bk-disclosure", () => {
     expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth);
   });
 
+  it("keeps the whole width of the label, not a fraction less, when a long end text gives way", async () => {
+    for (const variant of ["", "row"]) {
+      const host = await mount(`<div style="width: 320px"><bk-disclosure variant="${variant}" size="sm" label="Prompt preview">
+        <bk-text slot="end" variant="caption" overflow="ellipsis">${"A long prompt that the end text shows in one line ".repeat(4)}</bk-text></bk-disclosure></div>`);
+      const d = host.querySelector<BkDisclosure>("bk-disclosure")!;
+      const text = d.shadowRoot!.querySelector<HTMLElement>(".text")!;
+      const width = text.getBoundingClientRect().width;
+      // The width that the label needs: the same box at its max-content width.
+      text.style.flex = "none";
+      const needed = text.getBoundingClientRect().width;
+      expect(width).toBeGreaterThanOrEqual(needed);
+      host.remove();
+    }
+  });
+
+  it("shows a short end text whole when the line has room", async () => {
+    for (const variant of ["", "row"]) {
+      const host = await mount(`<div style="width: 480px"><bk-disclosure variant="${variant}" label="Tools">
+        <bk-text slot="end" variant="caption" overflow="ellipsis">12 tools</bk-text></bk-disclosure></div>`);
+      const cut = host.querySelector<HTMLElement>("bk-text")!;
+      const inner = cut.shadowRoot!.querySelector<HTMLElement>("[part]") ?? cut;
+      expect(inner.scrollWidth).toBeLessThanOrEqual(inner.clientWidth);
+      expect(cut.getBoundingClientRect().width).toBeGreaterThan(30);
+      host.remove();
+    }
+  });
+
   it("never runs past its line, also with a long text and end content", async () => {
     const host = await mount(`<div style="width:200px"><bk-disclosure label="${"A long summary of what happened ".repeat(4)}">
       <span slot="end" style="white-space:nowrap">12 messages · 09:34 AM</span>x</bk-disclosure></div>`);

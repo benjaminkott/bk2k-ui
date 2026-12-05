@@ -343,6 +343,28 @@ describe("bk-tabs: overflow", () => {
     expect(hiddenValues(el).length).toBeLessThan(before);
   });
 
+  it("schedules no update in updated(): the overflow comes from sizes that the resize observer reads", async () => {
+    // Lit warns "scheduled an update after an update completed" for such an update.
+    const late: string[] = [];
+    const proto = Object.getPrototypeOf(document.createElement("bk-tabs")) as { updated(c: Map<string, unknown>): void };
+    const updated = proto.updated;
+    proto.updated = function (this: BkTabs, changed) {
+      updated.call(this, changed);
+      if (this.isUpdatePending) late.push([...changed.keys()].join(","));
+    };
+    try {
+      const el = await mount(many("420px", `value="alpha"`));
+      await settleLayout(el);
+      expect(hiddenValues(el).length).toBeGreaterThan(0);
+      el.value = "foxtrot";
+      await settleLayout(el);
+      expect(hiddenValues(el)).not.toContain("foxtrot");
+      expect(late).toEqual([]);
+    } finally {
+      proto.updated = updated;
+    }
+  });
+
   it("arrow keys move along the tabs in the row only", async () => {
     const el = await mount(many("420px"));
     await settleLayout(el);

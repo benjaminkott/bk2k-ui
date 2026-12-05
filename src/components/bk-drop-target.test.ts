@@ -63,13 +63,27 @@ describe("bk-drop-target", () => {
     expect(receiving(t)).toBe(false);
   });
 
-  it("takes every drag without accept, and none when disabled", async () => {
+  it("takes every drag without accept", async () => {
     const t = await mount(`<bk-drop-target><p>x</p></bk-drop-target>`);
     const over = drag(t, "dragover", { "text/plain": "x" });
     expect(over.defaultPrevented).toBe(true);
+    expect(receiving(t)).toBe(true);
+  });
+
+  it("refuses an accepted drag when disabled, so the browser does not open a dropped file", async () => {
+    const t = await mount();
+    let dropped = false;
+    t.addEventListener("drop", () => (dropped = true));
     t.disabled = true;
     await t.updateComplete;
+    const over = drag(t.querySelector("p")!, "dragover");
+    expect(over.defaultPrevented).toBe(true);
+    expect(over.dataTransfer!.dropEffect).toBe("none");
     expect(receiving(t)).toBe(false);
-    expect(drag(t, "dragover", { "text/plain": "x" }).defaultPrevented).toBe(false);
+    const drop = drag(t.querySelector("p")!, "drop");
+    expect(drop.defaultPrevented).toBe(true);
+    expect(dropped).toBe(false);
+    // A drag of another type still passes through.
+    expect(drag(t.querySelector("p")!, "dragover", { "text/plain": "x" }).defaultPrevented).toBe(false);
   });
 });

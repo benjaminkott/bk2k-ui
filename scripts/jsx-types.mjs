@@ -33,6 +33,10 @@ const manifest = JSON.parse(readFileSync("custom-elements.json", "utf8"));
 const reactHandlers = new Set(["onChange", "onInput", "onClick", "onCopy", "onDrop"]);
 // Props that React handles itself: an element of the library does not get its own type for them.
 const reactProps = new Set(["children", "key", "ref", "style", "className", "class", "dangerouslySetInnerHTML"]);
+// Read-only members of Element and Node. React 19 sets a prop with such a name as a property and throws
+// ("Cannot set property prefix"). An attribute with such a name (`prefix`) gets no prop, also not the one of React:
+// the app gives the property (`prefixText`).
+const readonlyMembers = new Set(["prefix", "localName", "namespaceURI", "tagName", "attributes", "classList", "shadowRoot", "nodeName", "nodeType", "ownerDocument", "childNodes", "firstChild", "lastChild", "parentNode", "parentElement", "baseURI", "isConnected"]);
 // Names that TypeScript knows without an import, in the type of an event.
 const globals = new Set(["Event", "CustomEvent", "ToggleEvent", "UIEvent", "FocusEvent", "KeyboardEvent", "MouseEvent", "PointerEvent", "DragEvent", "InputEvent", "SubmitEvent", "ClipboardEvent", "Record", "unknown", "any", "string", "number", "boolean", "null", "undefined", "void"]);
 
@@ -92,6 +96,7 @@ for (const mod of manifest.modules) {
       if (doc) rows.push(`    /** ${doc.replace(/\*\//g, "*\\/").replace(/\s+/g, " ").trim()} */`);
       rows.push(`    ${quote(name)}?: ${type};`);
     };
+    const blocked = [];
     const fields = new Map((decl.members ?? []).filter((m) => m.kind === "field").map((m) => [m.name, m]));
     // Attributes. A name that is also the name of the property sets the property; another name sets the attribute,
     // so a value that is not text, a number or a boolean goes in as text (BkAttr).
@@ -99,6 +104,11 @@ for (const mod of manifest.modules) {
     for (const attr of decl.attributes ?? []) {
       const field = attr.fieldName && fields.get(attr.fieldName);
       if (!field || (field.privacy && field.privacy !== "public")) continue; // `hidden`, `role`: React has them
+      if (readonlyMembers.has(attr.name)) {
+        blocked.push(attr.name);
+        add(attr.fieldName, `${cls}[${quote(attr.fieldName)}]`, attr.description);
+        continue;
+      }
       const type = attr.name === attr.fieldName ? `${cls}[${quote(attr.fieldName)}]` : `BkAttr<${cls}[${quote(attr.fieldName)}]>`;
       add(attr.name, type, attr.description);
       if (attr.name !== attr.fieldName) camel.push(attr.fieldName);
@@ -110,7 +120,7 @@ for (const mod of manifest.modules) {
       add(field.name, `${cls}[${quote(field.name)}]`, field.description);
     }
     // Events.
-    const dropped = [];
+    const dropped = [...blocked];
     for (const event of decl.events ?? []) {
       if (!event.name) continue;
       const type = event.type?.text?.trim() || "Event";

@@ -460,6 +460,8 @@ A React 19 app uses the elements directly. The package has their JSX types in `j
 - Write an attribute with its name and its values (`variant="solid"`, `sticky-header`). React 19 sets a
   property when the element has a property of that name. Set data with the property (`rows={rows}`,
   `data={points}`, `renderRow={fn}`). A `ref` has the type of the element class.
+- Write `prefix` text with the property `prefixText` (`prefixText="€"`). `prefix` is a read-only member of every
+  element: React sets it as a property, and the browser throws an error. The types do not have `prefix`.
 - Listen to an event with `on` and its exact name: `onchange`, `onselect`, `ontoggle`, `onsort`. The handler receives
   the native event (`event.detail`), also for an event that does not bubble.
 - `onChange` and `onInput` work too, but they receive a synthetic event without `detail`. `onSelect`,

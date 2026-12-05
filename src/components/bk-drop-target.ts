@@ -20,6 +20,8 @@ export type DropEffect = "move" | "copy" | "link";
  * through: the content under it (a list that sorts its own items) still receives it. For an accepted
  * drag, it allows the drop with `effect` and stops the own handling of the browser (opening a dropped
  * file). The `drop` event is the native event. Read the data from `event.dataTransfer`.
+ * A `disabled` target refuses an accepted drag: the pointer shows no drop, and the browser does not open a
+ * dropped file in the tab.
  *
  * Dragging needs a pointer. Also give the same action a keyboard path (a menu item, a button).
  *
@@ -73,11 +75,24 @@ export class BkDropTarget extends LitElement {
     @media (forced-colors: active) { :host(:state(receiving)) { outline-color: Highlight; } }
   `];
 
-  /** True if this drag has a type that the element accepts. */
-  private takes(e: DragEvent) {
-    if (this.disabled || !e.dataTransfer) return false;
+  /** True if this drag has a type that the element accepts, also while it is disabled. */
+  private acceptsType(e: DragEvent) {
+    if (!e.dataTransfer) return false;
     const types = this.accept.split(/[\s,]+/).filter(Boolean);
     return !types.length || types.some((t) => e.dataTransfer!.types.includes(t));
+  }
+
+  /** True if this drag has a type that the element accepts and the element is enabled. */
+  private takes(e: DragEvent) {
+    return !this.disabled && this.acceptsType(e);
+  }
+
+  /** A disabled target refuses an accepted drag, so the browser does not open a dropped file in the tab. */
+  private refuse(e: DragEvent) {
+    if (!this.disabled || !this.acceptsType(e)) return false;
+    e.preventDefault();
+    e.dataTransfer!.dropEffect = "none";
+    return true;
   }
 
   private set receiving(on: boolean) {
@@ -93,7 +108,7 @@ export class BkDropTarget extends LitElement {
   };
 
   private onOver = (e: DragEvent) => {
-    if (!this.takes(e)) return;
+    if (this.refuse(e) || !this.takes(e)) return;
     e.preventDefault();
     e.dataTransfer!.dropEffect = this.effect;
     this.receiving = true;
@@ -106,6 +121,8 @@ export class BkDropTarget extends LitElement {
   };
 
   private onDrop = (e: DragEvent) => {
+    // A disabled target fires no `drop` for the app.
+    if (this.refuse(e)) { e.stopImmediatePropagation(); return; }
     if (!this.takes(e)) return;
     e.preventDefault();
     this.depth = 0;

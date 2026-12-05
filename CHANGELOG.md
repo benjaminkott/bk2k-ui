@@ -32,6 +32,10 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - **Enter in a form clicks the default `bk-button type="submit"`**, as with a native default button: the first submit
   button of the form. A disabled one blocks Enter. Before, Enter in a native input did not submit a form with two or
   more fields.
+- **The JSX types have no `prefix` prop.** `prefix` is a read-only member of every element, and React 19 throws an
+  error when it sets it. Replace `prefix="€"` in JSX with `prefixText="€"`. HTML and Lit templates keep the attribute.
+- **A `disabled` `bk-drop-target` refuses an accepted drag.** The browser does not open a dropped file in the tab. An
+  app `onDragOver` handler that prevented the navigation is no longer necessary.
 ### New
 
 - Condition `bk-static` for bundles without code splitting (esbuild `--conditions=bk-static`, Vite
@@ -67,6 +71,10 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   choice in the menu selects exactly the chosen tab. Before, the page could go to another tab.
 - `bk-chart-bar variant="minimal"`: the value scale ends at the largest value. Before, a small chart rounded the scale
   up (for example to 40 for a largest value of 22), and the bars filled only a part of the plot.
+- `bk-disclosure`: a long end text that the line cuts (`overflow="ellipsis"`) no longer cuts the label by a
+  fraction of a pixel. Before, the label showed an ellipsis although it fitted.
+- `bk-tabs` schedules no update after an update. Before, Lit in dev mode logged "scheduled an update after an update
+  completed" when the "More" menu changed.
 - The hidden data table of a chart takes no space in the layout. Before, a chart with long category names made a
   page on a phone wider than the screen.
 

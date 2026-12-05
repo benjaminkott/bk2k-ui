@@ -189,7 +189,9 @@ export class BkTabs extends LitElement {
   private revealed = false;
   private readonly internals = this.attachInternals();
   private i18n = new LocalizeController(this);
-  private resizer = resizeObserver(() => this.measureOverflow());
+  private resizer = resizeObserver(() => this.measure());
+  /** The sizes of the row, read when one of them changes. `willUpdate` computes `overflowed` from them. */
+  private sizes?: { room: number; more: number; gap: number; widths: Map<BkTabsItem, number> };
   private tabs: BkTabsItem[] = [];
   private panels: BkTabsPanel[] = [];
   private others: Element[] = [];
@@ -370,6 +372,8 @@ export class BkTabs extends LitElement {
     if (!this.tabs.some((t, i) => keyOf(t, i) === this.value) && enabled.length && !this.linkMode) {
       this.value = keyOf(enabled[0], this.tabs.indexOf(enabled[0]));
     }
+    const hidden = this.overflowFor();
+    if (hidden.length !== this.overflowed.length || hidden.some((t, i) => t !== this.overflowed[i])) this.overflowed = hidden;
   }
 
   protected updated(changed: PropertyValues) {
@@ -380,9 +384,10 @@ export class BkTabs extends LitElement {
     root.querySelector<HTMLSlotElement>("slot[name=end]")?.assign(...this.ends);
 
     const bar = root.querySelector<HTMLElement>(".bar");
-    if (bar) this.resizer.observe(bar);
-    for (const tab of this.tabs) this.resizer.observe(tab);
-    this.measureOverflow();
+    // The observer reports each new element once, so a new tab or a new end region gets a measure.
+    for (const el of [bar, root.querySelector<HTMLElement>(".more"), root.querySelector<HTMLElement>(".end"), ...this.tabs]) {
+      if (el) this.resizer.observe(el);
+    }
     this.syncTabs();
 
     const link = this.linkMode;
@@ -527,41 +532,48 @@ export class BkTabs extends LitElement {
     this.syncTabs();
   };
 
-  /** Moves the tabs that do not fit the row into the "More" menu. The selected tab stays in the row. */
-  private measureOverflow() {
+  /** Reads the sizes of the row (in the callback of the resize observer, not during an update). */
+  private measure() {
     const root = this.renderRoot as ShadowRoot | undefined;
     const bar = root?.querySelector<HTMLElement>(".bar");
     const list = root?.querySelector<HTMLElement>(".list");
     const more = root?.querySelector<HTMLElement>(".more");
     if (!bar || !list || !more) return;
-    let hidden: BkTabsItem[] = [];
-    if (this.orientation !== "vertical" && this.overflow !== "scroll" && bar.clientWidth > 0 && this.tabs.length > 1) {
-      const gap = parseFloat(getComputedStyle(list).columnGap) || 0;
-      const barGap = parseFloat(getComputedStyle(bar).columnGap) || 0;
-      const end = root!.querySelector<HTMLElement>(".end");
-      const room = bar.clientWidth - (end ? end.offsetWidth + barGap : 0);
-      const widths = this.tabs.map((t) => t.offsetWidth);
-      const total = widths.reduce((a, b) => a + b, 0) + gap * (widths.length - 1);
-      if (total > room) {
-        const avail = room - more.offsetWidth - barGap;
-        const selected = this.tabs.findIndex((t, i) => keyOf(t, i) === this.value);
-        const shown = new Set<number>();
-        let used = 0;
-        if (selected >= 0) {
-          shown.add(selected);
-          used = widths[selected];
-        }
-        for (let i = 0; i < this.tabs.length; i++) {
-          if (shown.has(i)) continue;
-          const next = used + (shown.size ? gap : 0) + widths[i];
-          if (next > avail) break;
-          shown.add(i);
-          used = next;
-        }
-        hidden = this.tabs.filter((_, i) => !shown.has(i));
-      }
+    const gap = parseFloat(getComputedStyle(list).columnGap) || 0;
+    const barGap = parseFloat(getComputedStyle(bar).columnGap) || 0;
+    const end = root!.querySelector<HTMLElement>(".end");
+    const room = bar.clientWidth > 0 ? bar.clientWidth - (end ? end.offsetWidth + barGap : 0) : 0;
+    const widths = new Map(this.tabs.map((t) => [t, t.offsetWidth]));
+    const old = this.sizes;
+    const same = old && old.room === room && old.more === more.offsetWidth + barGap && old.gap === gap && old.widths.size === widths.size
+      && [...widths].every(([t, w]) => old.widths.get(t) === w);
+    this.sizes = { room, more: more.offsetWidth + barGap, gap, widths };
+    if (!same) this.requestUpdate();
+  }
+
+  /** The tabs that do not fit the row and go into the "More" menu. The selected tab stays in the row. */
+  private overflowFor(): BkTabsItem[] {
+    const sizes = this.sizes;
+    if (!sizes || sizes.room <= 0 || this.orientation === "vertical" || this.overflow === "scroll" || this.tabs.length < 2) return [];
+    const widths = this.tabs.map((t) => sizes.widths.get(t) ?? 0);
+    const total = widths.reduce((a, b) => a + b, 0) + sizes.gap * (widths.length - 1);
+    if (total <= sizes.room) return [];
+    const avail = sizes.room - sizes.more;
+    const selected = this.tabs.findIndex((t, i) => keyOf(t, i) === this.value);
+    const shown = new Set<number>();
+    let used = 0;
+    if (selected >= 0) {
+      shown.add(selected);
+      used = widths[selected];
     }
-    if (hidden.length !== this.overflowed.length || hidden.some((t, i) => t !== this.overflowed[i])) this.overflowed = hidden;
+    for (let i = 0; i < this.tabs.length; i++) {
+      if (shown.has(i)) continue;
+      const next = used + (shown.size ? sizes.gap : 0) + widths[i];
+      if (next > avail) break;
+      shown.add(i);
+      used = next;
+    }
+    return this.tabs.filter((_, i) => !shown.has(i));
   }
 
   /** The tab of an entry of the "More" menu. */

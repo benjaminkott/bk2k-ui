@@ -148,8 +148,10 @@ export class BkDisclosure extends LitElement {
     :host(:dir(rtl)[open]) .caret { rotate: -90deg; }
     /* The end content can give way, but never runs past the line. */
     .end { display: inline-flex; align-items: center; gap: var(--bk-disclosure-gap, var(--bk-space-1)); flex: 0 1 auto; min-width: 0; overflow: hidden; }
-    /* A text in it that can be cut (overflow=ellipsis) gives way before the rest of the end content. */
-    .end.cut { flex-shrink: 1000000; }
+    /* A text in it that can be cut (overflow=ellipsis) gives way before the label and the rest of the end content.
+       The end takes only the free room (basis 0): a shrink factor alone also takes a fraction of a pixel from the label. */
+    .end.cut { flex: 1 1 0; }
+    :host(:is([variant="row"], [variant="thread"])) .end.cut { justify-content: flex-end; }
     .end.cut ::slotted(*) { flex: none; }
     .end.cut ::slotted([overflow="ellipsis"]) { flex: 0 1 auto; min-width: 0; }
     .content { padding-block-start: var(--bk-disclosure-content-gap, var(--bk-space-1)); }

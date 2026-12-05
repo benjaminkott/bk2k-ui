@@ -40,6 +40,9 @@ export function Sample() {
       {/* A property whose attribute has another name and takes an object: the property too. */}
       <bk-input-number label="Price" format-options='{"style":"percent"}' formatOptions={{ style: "percent" }} onchange={(event: Event) => event.target} onChange={(event) => event.currentTarget.value} />
 
+      <bk-input-number label="Factor" prefixText="×" />
+      {/* @ts-expect-error: `prefix` is a read-only member of Element: React sets it as a property and throws */}
+      <bk-input-number label="Factor" prefix="×" />
       {/* @ts-expect-error: a value that is not in the union of `variant` */}
       <bk-button variant="huge">Save</bk-button>
       {/* @ts-expect-error: an attribute that the element does not have */}
