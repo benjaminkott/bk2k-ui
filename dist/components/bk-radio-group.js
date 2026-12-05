@@ -1,0 +1,237 @@
+import { css, html } from "lit";
+import { define } from "../internal/define.js";
+import { localeOf, translate } from "../i18n.js";
+import { emit } from "../internal/events.js";
+import { fieldTemplate } from "../internal/field.js";
+import { FormControl } from "../internal/form-control.js";
+import { base, fieldStyles } from "../internal/styles.js";
+import { BkRadio } from "./bk-radio.js";
+import { mutationObserver, lightDom } from "../internal/server.js";
+/**
+ * A group of radio buttons: the user chooses exactly one of a few visible options.
+ *
+ * ```html
+ * <bk-radio-group name="plan" label="Plan" value="team">
+ *   <bk-radio value="solo" description="One person, all features.">Solo</bk-radio>
+ *   <bk-radio value="team" description="Up to 20 people.">Team</bk-radio>
+ *   <bk-radio value="org" disabled>Organization</bk-radio>
+ * </bk-radio-group>
+ * ```
+ *
+ * Behaves like a group of native radio buttons (the WAI-ARIA radio group pattern): the host is the
+ * role="radiogroup", each `<bk-radio>` a role="radio". Tab enters at the checked radio (or the
+ * first enabled one), the arrow keys move and select (wrapping, skipping disabled radios), Space
+ * selects. Form-associated: `name`, `value`, `required`, reset, disabled fieldsets, `<label for>`
+ * and state restore work as on a native control; fires native-style `input` and `change`.
+ *
+ * Name it with `label` (visible), an outer `<label for>`, or `aria-label`. The initial value comes
+ * from `value`, else from a `<bk-radio checked>`.
+ *
+ * `readonly` keeps the choice at full strength but takes no new one (a given answer); the arrow
+ * keys still move the focus to read the options.
+ *
+ * `variant="card"` shows every radio as a choice card (bordered box, optional icon in the radio's
+ * `start` slot, description); use it for a few weighty options such as access levels, plans or
+ * colour swatches. A single `<bk-radio variant="card">` can also opt in on its own.
+ *
+ * @slot - `<bk-radio>` elements.
+ * @csspart field - Wrapper of label, group and hint.
+ * @csspart label - The visible label.
+ * @csspart group - The box that lays out the radios.
+ * @csspart hint - The hint text.
+ * @csspart error - The validation message.
+ * @cssprop --bk-radio-group-gap - Space between radios stacked vertically (default --bk-space-1; cards: --bk-space-2).
+ * @cssprop --bk-radio-group-gap-inline - Space between radios side by side (default --bk-space-4; cards: --bk-space-2).
+ * @cssprop --bk-radio-* - Look of each radio, see `<bk-radio>`.
+ * @cssprop --bk-field-* - Shared label/hint tokens, see `<bk-input-text>`.
+ * @fires {Event} input - When the user chooses another radio.
+ * @fires {Event} change - When the user chooses another radio.
+ *
+ * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
+ * @tag bk-radio-group
+ * @keyboard Tab - Enter the group at the checked radio (or at the first one), and leave it.
+ * @keyboard ←, →, ↑, ↓ - Move to the previous or next radio and check it (wrapping, skipping disabled ones). ← and → follow the writing direction.
+ * @keyboard Space - Check the focused radio.
+ * @a11y WAI-ARIA APG radio group: the host is a `radiogroup`, each `<bk-radio>` a `radio`. Name it with `label`, an outer `<label for>` or `aria-label`. In a `readonly` group the arrow keys move the focus and the choice stays.
+ */
+export class BkRadioGroup extends FormControl {
+    static properties = {
+        ...FormControl.properties,
+        optional: { type: Boolean, reflect: true },
+        value: {},
+        label: {},
+        hint: {},
+        error: {},
+        orientation: { reflect: true, useDefault: true },
+        size: { reflect: true, useDefault: true },
+        variant: { reflect: true, useDefault: true },
+        readonly: { type: Boolean, reflect: true },
+    };
+    /** Initial value, restored on form reset. Defaults to the `value` attribute or a checked radio. */
+    defaultValue = "";
+    radios = [];
+    observer = mutationObserver(() => this.requestUpdate());
+    constructor() {
+        super();
+        this.optional = false;
+        this.value = "";
+        this.label = "";
+        this.hint = "";
+        this.error = "";
+        this.orientation = "vertical";
+        this.size = "md";
+        this.variant = "default";
+        this.readonly = false;
+        this.addEventListener("click", this.onClick);
+        this.addEventListener("keydown", this.onKeydown);
+    }
+    connectedCallback() {
+        super.connectedCallback();
+        if (!this.defaultValue)
+            this.defaultValue = this.getAttribute("value") ?? this.value;
+        if (!this.defaultValue) {
+            const checked = [...(lightDom(this)?.children ?? [])].find((el) => el.localName === "bk-radio" && el.hasAttribute("checked"));
+            if (checked)
+                this.value = this.defaultValue = checked.getAttribute("value") ?? "";
+        }
+        this.observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ["value", "disabled", "variant"] });
+        this.requestUpdate();
+    }
+    disconnectedCallback() {
+        super.disconnectedCallback();
+        this.observer.disconnect();
+    }
+    static styles = [base, fieldStyles, css `
+    :host { display: block; }
+    .group {
+      display: flex; flex-direction: column; gap: var(--bk-radio-group-gap, var(--bk-space-1));
+    }
+    :host([variant="card"]) .group { gap: var(--bk-radio-group-gap, var(--bk-space-2)); }
+    :host([orientation="horizontal"]) .group {
+      flex-direction: row; flex-wrap: wrap; column-gap: var(--bk-radio-group-gap-inline, var(--bk-space-4));
+    }
+    :host([orientation="horizontal"][variant="card"]) .group { column-gap: var(--bk-radio-group-gap-inline, var(--bk-space-2)); }
+    /* Cards side by side share the row */
+    :host([orientation="horizontal"][variant="card"]) ::slotted(bk-radio) { flex: 1 1 0; min-width: min(100%, 7rem); }
+    :host([size="sm"]) .label { font-size: var(--bk-field-label-size, var(--bk-type-small)); }
+  `];
+    get control() {
+        return this.renderRoot?.querySelector(".group") ?? null;
+    }
+    formValue() {
+        return this.value || null;
+    }
+    resetValue() {
+        this.value = this.defaultValue;
+    }
+    restoreValue(state) {
+        this.value = state;
+    }
+    computeValidity() {
+        return this.required && !this.selected
+            ? { flags: { valueMissing: true }, message: translate(localeOf(this), "selectOption") }
+            : { flags: {}, message: "" };
+    }
+    /** The checked radio, if any. */
+    get selected() {
+        return this.value ? this.radios.find((r) => r.value === this.value) : undefined;
+    }
+    /** Focuses the checked radio, or the first enabled one. */
+    focus(options) {
+        const s = this.selected;
+        (s && !s.disabled ? s : this.radios.find((r) => !r.disabled))?.focus(options);
+    }
+    willUpdate(changed) {
+        super.willUpdate(changed);
+        this.radios = [...(lightDom(this)?.children ?? [])].filter((el) => el instanceof BkRadio);
+        // The host is the radiogroup, so the <bk-radio> children are its radios and an outer
+        // <label for> or aria-label names it natively. The visible label and hint live in the shadow
+        // root, out of reach of aria-labelledby: mirror their text instead.
+        const i = this.internals;
+        i.role = "radiogroup";
+        i.ariaLabel = this.label || null;
+        i.ariaDescription = this.error || this.validationText || this.fieldHintText(this.hint) || null;
+        i.ariaRequired = this.required ? "true" : null;
+        i.ariaInvalid = this.invalid || this.error ? "true" : null;
+        i.ariaDisabled = this.isDisabled ? "true" : null;
+        i.ariaReadOnly = this.readonly ? "true" : null;
+        i.ariaOrientation = this.orientation === "horizontal" ? "horizontal" : null;
+    }
+    updated(changed) {
+        super.updated(changed);
+        // Mirrored into the group's name and description above: hide the copies.
+        for (const el of this.renderRoot.querySelectorAll(".label, .hint, .error"))
+            el.setAttribute("aria-hidden", "true");
+        const disabled = this.isDisabled;
+        const selected = this.selected;
+        const entry = selected && !selected.disabled ? selected : this.radios.find((r) => !r.disabled);
+        const invalid = this.invalid || !!this.error;
+        for (const r of this.radios) {
+            r.checked = r === selected;
+            r.tabIndex = !disabled && r === entry ? 0 : -1;
+            r.setGroupState({ card: (r.variant || this.variant) === "card", invalid, groupDisabled: disabled, size: this.size, readonly: this.readonly });
+        }
+    }
+    radioFrom(e) {
+        const r = e.target?.closest?.("bk-radio");
+        return r instanceof BkRadio && r.parentElement === this ? r : null;
+    }
+    pick(r) {
+        if (this.isDisabled || this.readonly || r.disabled || r.value === this.value)
+            return;
+        this.value = r.value;
+        emit(this, "input");
+        emit(this, "change");
+    }
+    onClick = (e) => {
+        // An outer <label for> clicks the host: focus the radio Tab would reach.
+        if (e.target === this) {
+            this.focus();
+            return;
+        }
+        const r = this.radioFrom(e);
+        if (!r || r.disabled || this.isDisabled)
+            return;
+        // Links or buttons inside a radio's slots keep their own click.
+        if (e.target.closest("a, button") && e.target !== r)
+            return;
+        r.focus();
+        this.pick(r);
+    };
+    onKeydown = (e) => {
+        const r = this.radioFrom(e);
+        if (!r || e.target !== r || this.isDisabled)
+            return;
+        if (e.key === " ") {
+            e.preventDefault();
+            this.pick(r);
+            return;
+        }
+        const rtl = this.matches(":dir(rtl)");
+        const dir = e.key === "ArrowDown" || e.key === (rtl ? "ArrowLeft" : "ArrowRight") ? 1
+            : e.key === "ArrowUp" || e.key === (rtl ? "ArrowRight" : "ArrowLeft") ? -1 : 0;
+        if (!dir)
+            return;
+        e.preventDefault();
+        const enabled = this.radios.filter((x) => !x.disabled);
+        if (!enabled.length)
+            return;
+        const at = enabled.indexOf(r);
+        const target = enabled[(at + dir + enabled.length) % enabled.length];
+        for (const x of this.radios)
+            x.tabIndex = x === target ? 0 : -1;
+        target.focus();
+        // Read-only: the arrows move the focus (to read the options), the choice stays.
+        this.pick(target);
+    };
+    render() {
+        const error = this.error || this.validationText;
+        return html `<div @click=${(e) => e.target.matches?.("label") && this.focus()}>${fieldTemplate({
+            label: this.label, hint: this.fieldHint(this.hint), error, required: this.required, requiredText: this.requiredText, optional: this.optional, optionalText: this.optionalText, labelFor: "control",
+            control: html `<div class="group" part="group" id="control"><slot></slot></div>`,
+        })}</div>`;
+    }
+}
+define("bk-radio-group", BkRadioGroup);
+//# sourceMappingURL=bk-radio-group.js.map
