@@ -14,6 +14,9 @@ An app installs a release by its tag: `"@bk2k/ui": "git+https://github.com/benja
   columns where a column would be narrower. Give a grid of small items a smaller `min` (`cols="4" min="10rem"`).
 - **Links in `bk-breadcrumbs` and the row links of `bk-table` go through the link resolver.** Write the raw path
   (`href="/models"`), not `resolveHref("/models")`: the element resolves it, and a resolved path gets the prefix twice.
+- **Custom states instead of host attributes:** `bk-shell-app` shows `:state(sections)` (no `sections` attribute), and
+  `bk-table` in card mode shows `:state(cards)` (no `data-bk-cards`). CSS of an app that selected the attributes selects
+  the states.
 - **Joined sections with a head keep their space:** a `bk-page-section` with a head after a section on the same
   background has its full space above the head.
 - **`--bk-page-section-measure`** is an optional length for the whole head (default none). The heading keeps
@@ -31,8 +34,15 @@ An app installs a release by its tag: `"@bk2k/ui": "git+https://github.com/benja
 - **`bk-steps orientation="horizontal"`** shows its steps in a column in a container narrower than 32rem.
 - **Features in a column** have space between them: `--bk-feature-spacing` (default `--bk-space-4`).
 
+- **Rows under the visual of a card:** in a `bk-card` with a `start` visual, the rows of a `bk-item-group` line up
+  their text with the header text, and their icons centre under the visual. A `bk-item` row directly in a `bk-stack`
+  warns in the console: rows go in a `bk-item-group`.
+
 ### Fixes
 
+- `bk-table` changes less server HTML before a framework hydrates it: card marks only while the cards show, `aria-sort`
+  only on the sorted column and only when the markup has another value. USAGE.md lists what the table still writes.
+- A small joined `bk-page-section` (`size="sm"`, a group) keeps the space of a group above its head.
 - The text sizes of the ramp are whole pixels, also with a `--bk-text-scale`.
 - `bk-stat size="xl"` no longer grows with a fluid display size.
 - A ratio `bk-grid` keeps its ratio when its items are grids.
