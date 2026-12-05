@@ -164,3 +164,49 @@ describe("bk-menu-list: submenu", () => {
     expect(item(l, "b").submenuOpen).toBe(false);
   });
 });
+
+describe("bk-menu-item removable", () => {
+  const history = `<bk-menu-list label="Recent searches">
+    <bk-menu-item value="one" removable>one</bk-menu-item>
+    <bk-menu-item value="two" removable>two</bk-menu-item>
+    <bk-menu-item value="three" removable>three</bk-menu-item>
+  </bk-menu-list>`;
+  const row = (i: BkMenuItem) => i.shadowRoot!.querySelector<HTMLElement>(".item")!;
+
+  it("a click on the remove button fires remove and does not choose the item", async () => {
+    const l = await mount(history);
+    const removed: string[] = [];
+    let selected = 0;
+    l.addEventListener("remove", (e) => removed.push((e as CustomEvent<{ value: string }>).detail.value));
+    l.addEventListener("select", () => selected++);
+    const button = item(l, "two").shadowRoot!.querySelector<HTMLElement>("[part=remove]")!;
+    expect(button.getAttribute("aria-hidden")).toBe("true");
+    expect(button.title).toBe("Remove two");
+    await userEvent.click(button);
+    expect([removed, selected]).toEqual([["two"], 0]);
+  });
+
+  it("Delete fires remove, the focus moves to the next item, and the row names the key", async () => {
+    const l = await mount(history);
+    l.addEventListener("remove", (e) => (e as CustomEvent<{ item: BkMenuItem }>).detail.item.remove());
+    expect(row(item(l, "two")).getAttribute("aria-keyshortcuts")).toBe("Delete");
+    expect(row(item(l, "two")).getAttribute("aria-description")).toBe("Press Delete to remove");
+    item(l, "two").focus();
+    await userEvent.keyboard("{Delete}");
+    expect(l.querySelector('[value="two"]')).toBeNull();
+    expect(focusedItem()).toBe("three");
+    await userEvent.keyboard("{Delete}");
+    expect(focusedItem()).toBe("one");
+  });
+
+  it("a disabled or plain item has no remove button and ignores Delete", async () => {
+    const l = await mount(`<bk-menu-list label="x"><bk-menu-item value="a" removable disabled>a</bk-menu-item><bk-menu-item value="b">b</bk-menu-item></bk-menu-list>`);
+    let removed = 0;
+    l.addEventListener("remove", () => removed++);
+    expect(item(l, "a").shadowRoot!.querySelector("[part=remove]")).toBeNull();
+    expect(item(l, "b").shadowRoot!.querySelector("[part=remove]")).toBeNull();
+    item(l, "b").focus();
+    await userEvent.keyboard("{Delete}");
+    expect(removed).toBe(0);
+  });
+});

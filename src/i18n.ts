@@ -323,6 +323,8 @@ export const en = {
   menu: "Menu",
   tabClose: "Close {item}",
   tabCloseHint: "Press Delete to close",
+  menuItemRemove: "Remove {item}",
+  menuItemRemoveHint: "Press Delete to remove",
   tabDot: "New activity",
   chipGroupMore: { one: "+{count} more", other: "+{count} more" },
   chipGroupLess: "Show less",

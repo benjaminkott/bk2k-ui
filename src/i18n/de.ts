@@ -242,6 +242,8 @@ export const de: Messages = {
   menu: "Menü",
   tabClose: "{item} schließen",
   tabCloseHint: "Mit Entf schließen",
+  menuItemRemove: "{item} entfernen",
+  menuItemRemoveHint: "Mit Entf entfernen",
   tabDot: "Neue Aktivität",
   chipGroupMore: { one: "+{count} weitere", other: "+{count} weitere" },
   chipGroupLess: "Weniger anzeigen",

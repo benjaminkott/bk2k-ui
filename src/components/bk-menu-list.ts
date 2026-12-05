@@ -102,6 +102,17 @@ export class BkMenuList extends LitElement {
       const item = this.itemFromEvent(e);
       if (item) this.setTabStop(item);
     });
+    // Capture phase: before the app removes the item, the focus moves to the next item (or the one before).
+    this.addEventListener("remove", (e) => this.onRemove(e), true);
+  }
+
+  private onRemove(e: Event) {
+    const item = this.itemFromEvent(e);
+    if (!item || !item.matches(":focus-within")) return;
+    const items = this.enabledItems;
+    const i = items.indexOf(item);
+    const next = items[i + 1] ?? items[i - 1];
+    next?.focus();
   }
 
   static styles = [base, css`

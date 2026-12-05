@@ -123,6 +123,20 @@ export const Submenus: Story = {
   </div>`,
 };
 
+/**
+ * `removable`: a remove button at the end of each entry, for example in a history. A click on it or Delete fires
+ * `remove`, and the app removes the item. The focus moves to the next item first.
+ */
+export const Removable: Story = {
+  render: () => html`<div class="demo-fw-xs">
+    <bk-menu-list label="Recent searches" @select=${onSelect} @remove=${(e: CustomEvent<{ item: HTMLElement }>) => e.detail.item.remove()}>
+      <bk-menu-item value="invoices" icon="history" removable>invoices 2026</bk-menu-item>
+      <bk-menu-item value="alex" icon="history" removable>Alex Rivera</bk-menu-item>
+      <bk-menu-item value="open" icon="history" removable>status:open</bk-menu-item>
+    </bk-menu-list>
+  </div>`,
+};
+
 /** Every item state: hover, keyboard focus (inset ring), pressed, checked, disabled, danger. Pseudo states target single items. */
 export const States: Story = {
   render: () => html`<div class="demo-fw-xs">

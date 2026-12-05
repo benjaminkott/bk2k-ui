@@ -65,6 +65,9 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   on another pane fires the cancelable `reorder` (`{ pane, from, to, order }`), and the app renders the new order. A
   drag outside the grid fires `dragoutside` and `dropoutside`. Escape cancels. A focusable handle moves the pane with
   Space and the arrow keys.
+- `bk-menu-item removable`: a remove button at the end of the row, for example for each entry of a history. A click on
+  it or Delete fires `remove` with `{ value, item }` and does not choose the item. The app removes the item, and the
+  list first moves the focus to the next item.
 - `bk-input-text shortcut`: the id of a shortcut in the registry (or keys such as `Mod+K`). The field sets
   `aria-keyshortcuts` on its native control, so a screen reader says which keys lead to the field. The field follows a
   change of the registry. Bind the keys with `onShortcut`, and show them with `<bk-kbd slot="end" shortcut="…">`.

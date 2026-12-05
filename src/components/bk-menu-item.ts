@@ -10,15 +10,24 @@ import "./bk-icon.js";
 import "./bk-kbd.js";
 import { lightDom } from "../internal/server.js";
 import { ownText } from "../internal/own-text.js";
+import { emitDetail } from "../internal/events.js";
+import { LocalizeController } from "../i18n.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/check.js";
 import "../icons/set/chevron-right.js";
+import "../icons/set/close.js";
 import "../icons/set/description.js";
 import "../icons/set/label.js";
 import "../icons/set/menu.js";
 // end of icons
 
 export type { NavigateDetail } from "../internal/link.js";
+
+export interface MenuItemRemoveDetail {
+  /** The `value` of the item (or its label text when it has none). */
+  value: string;
+  item: BkMenuItem;
+}
 
 /** Items with an open submenu. A menu asks them whether the pointer moves towards the submenu. */
 const openSubmenus = new Set<BkMenuItem>();
@@ -64,6 +73,12 @@ function inTriangle(p: Point, a: Point, b: Point, c: Point) {
  * the submenu fires `select` like any item. Choosing the parent only opens the submenu. It works in `<bk-menu>` and in an inline
  * `<bk-menu-list>`. The submenu is an overlay panel beside the item.
  *
+ * **Removable**: `removable` adds a remove button at the end of the row, for example for each entry of a history.
+ * A click on it, or the Delete key on the focused item, fires `remove` (bubbles, composed). The click does not choose
+ * the item. The app removes the item; the list first moves the focus to the next item. The button is a pointer target
+ * only (a menu item cannot contain a control): the keyboard uses Delete. The item announces this with
+ * `aria-keyshortcuts="Delete"` and the description "Press Delete to remove".
+ *
  * @slot - Label.
  * @slot submenu - A `<bk-menu-list>` that opens beside the item.
  * @slot description - Second line under the label instead of `description`.
@@ -78,6 +93,7 @@ function inTriangle(p: Point, a: Point, b: Point, c: Point) {
  * @csspart shortcut - The shortcut hint (a `<bk-kbd>` for keys).
  * @csspart description - The second line.
  * @csspart preview - The box around the preview of a tile.
+ * @csspart remove - The remove button of a `removable` item.
  * @cssprop --bk-menu-item-height - Minimum height (default --bk-row-height).
  * @cssprop --bk-menu-item-start-size - Minimum width of the `start` column (default --bk-icon-sm, the icon size).
  * @cssprop --bk-menu-item-padding - Padding (default the row padding of the menu, --bk-row-pad-inline inline).
@@ -107,12 +123,17 @@ function inTriangle(p: Point, a: Point, b: Point, c: Point) {
  * @cssprop --bk-menu-submenu-max-height - Maximum height before the submenu scrolls (default --bk-popup-height-md).
  * @cssprop --bk-menu-item-chevron-color - Colour of the submenu chevron (default --bk-text-muted).
  * @cssprop --bk-menu-item-danger-hover-bg - Hovered or focused background of `tone="danger"` (default --bk-danger-soft).
+ * @cssprop --bk-menu-item-remove-size - Size of the remove button (default --bk-space-6).
+ * @cssprop --bk-menu-item-remove-fg - Colour of the remove button (default --bk-text-muted).
+ * @cssprop --bk-menu-item-remove-hover-bg - Background of the hovered remove button (default --bk-hover).
  * @fires {MouseEvent} click - Native click. Does not fire while the item is disabled.
+ * @fires {CustomEvent<MenuItemRemoveDetail>} remove - The user removes a `removable` item (remove button or Delete). Bubbles, composed; `detail` is `{ value, item }`.
  *
  * @fires {CustomEvent<NavigateDetail>} navigate - The user makes a plain click on the link (primary button, no modifier key, no other `target`, no `download`). `detail.href` is the resolved address. The event bubbles, is composed and is cancelable. `preventDefault()` stops the browser, and the router of the app takes over.
  * @tag bk-menu-item
  * @keyboard → - Open the submenu and move to its first item. The arrow follows the writing direction.
  * @keyboard ←, Escape - In the submenu: close the submenu and return to its item.
+ * @keyboard Delete - On a `removable` item: fire `remove`.
  */
 export class BkMenuItem extends LitElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
@@ -133,6 +154,8 @@ export class BkMenuItem extends LitElement {
     shortcut: {},
     description: {},
     tile: { type: Boolean, reflect: true },
+    removable: { type: Boolean, reflect: true },
+    removeLabel: { attribute: "remove-label" },
     tabStop: { attribute: false },
     expanded: { state: true },
   };
@@ -169,6 +192,10 @@ export class BkMenuItem extends LitElement {
   declare shortcut: string | undefined;
   /** Second line under the label. */
   declare description: string | undefined;
+  /** Shows a remove button; the item fires `remove` on it and on Delete. */
+  declare removable: boolean;
+  /** Name of the remove button (default "Remove {item}"). */
+  declare removeLabel: string | undefined;
   /** Tile look. A `variant="tiles"` list sets it. Do not set it yourself. */
   declare tile: boolean;
   /** The list that contains the item sets it: this item is the Tab stop of the list (roving tabindex). */
@@ -188,6 +215,7 @@ export class BkMenuItem extends LitElement {
   private owner: Element | null = null;
 
   private links = new LinkController(this);
+  private i18n = new LocalizeController(this);
 
   constructor() {
     super();
@@ -199,6 +227,7 @@ export class BkMenuItem extends LitElement {
     this.disabled = false;
     this.name = "";
     this.tile = false;
+    this.removable = false;
     this.tabStop = false;
     this.expanded = false;
     // The inner row carries the menuitem role; the host is only structure.
@@ -319,6 +348,11 @@ export class BkMenuItem extends LitElement {
   private onRowPointerLeave = () => clearTimeout(this.openTimer);
 
   private onKeydown = (e: KeyboardEvent) => {
+    if (e.key === "Delete" && this.removable && !this.disabled && !e.defaultPrevented && this.control && e.composedPath()[0] === this.control) {
+      e.preventDefault();
+      this.requestRemove();
+      return;
+    }
     if (!this.hasSubmenu || this.disabled || e.defaultPrevented) return;
     const rtl = this.matches(":dir(rtl)");
     const open = rtl ? "ArrowLeft" : "ArrowRight";
@@ -372,6 +406,19 @@ export class BkMenuItem extends LitElement {
     if (c) c.focus(options);
     else super.focus(options);
   }
+
+  /** Asks to remove the item: fires `remove`. Does nothing unless the item is `removable` and enabled. */
+  requestRemove() {
+    if (!this.removable || this.disabled) return;
+    emitDetail<MenuItemRemoveDetail>(this, "remove", { value: this.effectiveValue, item: this });
+  }
+
+  /** A click on the remove button removes the item and does not choose it. */
+  private onRemoveClick = (e: MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    this.requestRemove();
+  };
 
   /** Clicks the inner row, so a link item navigates like a real link. */
   click() {
@@ -449,6 +496,18 @@ export class BkMenuItem extends LitElement {
     bk-kbd.shortcut { --bk-kbd-fg: var(--bk-menu-item-shortcut-color, var(--bk-text-muted)); margin-block: calc(-1 * var(--bk-space-0)); }
     .chevron { flex: none; margin-inline-start: var(--bk-space-2); color: var(--bk-menu-item-chevron-color, var(--bk-text-muted)); --bk-icon-size: var(--bk-icon-sm); }
     :host(:dir(rtl)) .chevron { scale: -1 1; }
+    /* The remove button: a pointer target at the end of the row. The row keeps its height. */
+    .remove {
+      flex: none; display: inline-grid; place-items: center; position: relative;
+      inline-size: var(--bk-menu-item-remove-size, var(--bk-space-6)); block-size: var(--bk-menu-item-remove-size, var(--bk-space-6));
+      margin-block: calc(-1 * var(--bk-space-1)); border-radius: var(--bk-radius-sm);
+      color: var(--bk-menu-item-remove-fg, var(--bk-text-muted)); cursor: pointer;
+      transition: background-color var(--bk-duration-fast), color var(--bk-duration-fast);
+    }
+    .remove bk-icon { color: inherit; --bk-icon-size: var(--bk-icon-xs); }
+    .remove::before { content: ""; position: absolute; inset-inline: 0; inset-block: min(0px, calc((100% - var(--bk-target-min)) / 2)); }
+    @media (hover: hover) { .remove:hover { background: var(--bk-menu-item-remove-hover-bg, var(--bk-hover)); color: var(--bk-text); } }
+    .remove:active { background: var(--bk-menu-item-pressed-bg, var(--bk-pressed)); }
     /* The parent of an open submenu keeps its highlight while focus is in the submenu. */
     .item.open { background: var(--_bk-menu-item-highlight); }
     .submenu {
@@ -486,7 +545,15 @@ export class BkMenuItem extends LitElement {
     const checkable = this.type === "checkbox" || this.type === "radio";
     const role = this.type === "checkbox" ? "menuitemcheckbox" : this.type === "radio" ? "menuitemradio" : "menuitem";
     const combo = isKeys(this.shortcut);
-    const keyshortcuts = combo ? ariaKeyShortcuts(this.shortcut!) : nothing;
+    const removable = this.removable && !this.disabled;
+    const keys = [combo ? ariaKeyShortcuts(this.shortcut!) : "", removable ? "Delete" : ""].filter(Boolean).join(" ");
+    const keyshortcuts = keys || nothing;
+    // The Delete key is on the row, so is the hint. Every render: the locale can change.
+    const hint = removable ? this.i18n.t("menuItemRemoveHint") : nothing;
+    const remove = removable
+      ? html`<span class="remove" part="remove" aria-hidden="true" title=${this.removeLabel || this.i18n.t("menuItemRemove", { item: this.text })}
+          @click=${this.onRemoveClick}><bk-icon name="close"></bk-icon></span>`
+      : nothing;
     const inner = html`
       ${checkable ? html`<bk-icon class="check" part="check" name="check"></bk-icon>` : nothing}
       <span class="preview" part="preview" ?hidden=${!this.tile}><slot name="preview"></slot></span>
@@ -505,13 +572,14 @@ export class BkMenuItem extends LitElement {
     if (this.href && !this.disabled) {
       return html`<a class=${cls} part="item" role=${role} tabindex=${tabindex} href=${this.links.href(this.href)} @click=${this.links.click} target=${ifDefined(this.target)}
         rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))} download=${ifDefined(this.download)}
-        aria-checked=${checkable ? String(this.checked) : nothing} aria-current=${this.current ? "true" : nothing} aria-keyshortcuts=${keyshortcuts}>${inner}</a>${panel}`;
+        aria-checked=${checkable ? String(this.checked) : nothing} aria-current=${this.current ? "true" : nothing} aria-keyshortcuts=${keyshortcuts}
+        aria-description=${hint}>${inner}${remove}</a>${panel}`;
     }
     return html`<div class=${cls} part="item" role=${role} tabindex=${tabindex}
       aria-checked=${checkable ? String(this.checked) : nothing} aria-disabled=${this.disabled ? "true" : nothing}
       aria-haspopup=${popup} aria-expanded=${expanded}
-      aria-current=${this.current ? "true" : nothing} aria-keyshortcuts=${keyshortcuts}
-      @pointerenter=${this.onRowPointerEnter} @pointerleave=${this.onRowPointerLeave}>${inner}${chevron}</div>${panel}`;
+      aria-current=${this.current ? "true" : nothing} aria-keyshortcuts=${keyshortcuts} aria-description=${hint}
+      @pointerenter=${this.onRowPointerEnter} @pointerleave=${this.onRowPointerLeave}>${inner}${remove}${chevron}</div>${panel}`;
   }
 }
 
