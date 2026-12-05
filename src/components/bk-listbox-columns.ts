@@ -60,10 +60,11 @@ export function pathOf(items: ListboxColumnsItem[], value: string): string[] {
 let uid = 0;
 
 /**
- * A hierarchy shown one level at a time, in columns that run to the right (Miller columns): the first column
- * lists the top level, a click or arrow on an entry with children shows them in the next column, and a leaf
- * is the value. For regular, deep data such as country, region and city. Content, not a container: it
- * draws no surface; `<bk-select-cascade>` shows it in a popup, and a panel or card can hold it inline.
+ * A hierarchy that shows one level at a time in columns to the right (Miller columns). The first
+ * column lists the top level. A click or arrow on an entry with children shows the children in the
+ * next column. A leaf is the value. Use it for regular, deep data such as country, region and city.
+ * It is content, not a container. It draws no surface. `<bk-select-cascade>` shows it in a popup. A
+ * panel or card can contain it inline.
  *
  * ```html
  * <bk-listbox-columns name="location" label="Location">
@@ -76,35 +77,37 @@ let uid = 0;
  * ```
  *
  * - **Data**: nested `<bk-listbox-item>` children (`value`, `label`, `icon`, `description`, `disabled`), or the `items`
- *   property (`{ value, label, children }[]`). An entry with children is a branch and can not be the value.
- * - **Value**: `value` is the chosen leaf, `path` the values from the top level down to it (read-only; set `value` to
- *   change it). The form gets the leaf under `name`; `required` needs a leaf. `input` and `change` fire when the
+ *   property (`{ value, label, children }[]`). An entry with children is a branch and cannot be the value.
+ * - **Value**: `value` is the chosen leaf. `path` is the values from the top level down to it
+ *   (read-only: set `value` to change it). The form receives the leaf under `name`. `required`
+ *   needs a leaf. `input` and `change` fire when the
  *   user chooses another leaf.
- * - **Keyboard**: every column is a listbox and focus moves between them (one Tab stop: the current
- *   column). ↑/↓ move in a column and show the children of the entry in the next one; → (← in right-to-left
- *   text) goes to the next column; ← goes back; Enter and Space open a branch or choose a leaf; Home/End jump;
- *   typing a letter jumps to a matching entry.
- * - **Narrow**: where the nearest size container is below 480px, one column shows at a time with a back button on top
- *   (i18n `cascadeBack`); a branch opens the next column in its place.
+ * - **Keyboard**: every column is a listbox and the focus moves between them (one Tab stop: the
+ *   current column). ↑/↓ move in a column and show the children of the entry in the next one. → (←
+ *   in right-to-left text) goes to the next column. ← goes back. Enter and Space open a branch or
+ *   choose a leaf. Home/End go to the first and last entry. Typing a letter goes to a matching
+ *   entry.
+ * - **Narrow**: where the nearest size container is below 480px, one column shows at a time with a
+ *   back button on top (i18n `cascadeBack`). A branch opens the next column in its place.
  *
  * i18n keys: `cascadeColumn` (name of a column: "Level 2"), `cascadeBack`, `selectRequired`.
  *
  * @keyboard ↑, ↓ - Move in the column.
  * @keyboard →, Enter, Space - On a branch: open the next column.
- * @keyboard ← - Back to the column before.
+ * @keyboard ← - Go back to the previous column.
  * @keyboard Enter, Space - On a leaf: choose it.
  * @keyboard Home, End - First and last entry of the column.
- * @keyboard Any letter - Jump to the next entry that starts with the typed text.
- * @a11y Each column is a WAI-ARIA listbox with `aria-activedescendant`; the entries on the open path are selected. A column is named with the label and its level.
+ * @keyboard Any letter - Go to the next entry that starts with the typed text.
+ * @a11y Each column is a WAI-ARIA listbox with `aria-activedescendant`. The entries on the open path are selected. The name of a column is the label and its level.
  * @tag bk-listbox-columns
  * @slot - `<bk-listbox-item>` elements (read as data, not rendered).
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
- * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control uses it as its description.
  * @csspart field - Wrapper of label, columns and hint.
  * @csspart label - The label.
  * @csspart columns - The row of columns.
  * @csspart column - One column (role=listbox).
- * @csspart option - Each entry (role=option). It carries the value of the option in `data-value`.
+ * @csspart option - Each entry (role=option). It has the value of the option in `data-value`.
  * @csspart back - The back button of the narrow layout.
  * @csspart description - The second line of an entry.
  * @csspart hint - The hint under the columns.
@@ -150,7 +153,7 @@ export class BkListboxColumns extends FormControl {
   private declare childItems: ListboxColumnsItem[];
   /** The entry on the open path in each column, from the first column on. */
   private declare nav: string[];
-  /** The current column: it has the Tab stop and the focus; the narrow layout shows it. */
+  /** The current column. It has the Tab stop and the focus. The narrow layout shows it. */
   private declare col: number;
   private declare hasFocus: boolean;
 
@@ -351,7 +354,7 @@ export class BkListboxColumns extends FormControl {
     return `${this.key}-${level}-${i}`;
   }
 
-  /** Puts `item` on the path at `level`; the deeper columns follow. */
+  /** Puts `item` on the path at `level`. The deeper columns change to match. */
   private setNav(level: number, item: ListboxColumnsItem) {
     this.nav = [...this.nav.slice(0, level), item.value];
   }

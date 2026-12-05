@@ -11,8 +11,8 @@ import { mutationObserver, lightDom } from "../internal/server.js";
 /**
  * A choice of one colour from a few: a row of swatches. For any colour use `<bk-input-color>`.
  *
- * A radio group. Use it for the colour of a project, a label or a category, where the app gives the
- * colours.
+ * A radio group. Use it for the colour of a project, a label or a category, where the app defines
+ * the colours.
  *
  * ```html
  * <bk-swatch-group name="color" label="Colour" value="#2f9e44" clearable none-label="Automatic">
@@ -23,13 +23,13 @@ import { mutationObserver, lightDom } from "../internal/server.js";
  * ```
  *
  * - The colours are `<option>` children (the value is a CSS colour, the text its name) or the
- *   `colors` property (CSS colours, or `{ color, label }`). A colour without a name takes
- *   its value as the name.
+ *   `colors` property (CSS colours, or `{ color, label }`). A colour without a name uses its value
+ *   as the name.
  * - `value` is the chosen colour as the app wrote it, `""` while none is chosen.
- * - `clearable` adds a first swatch that stands for no colour (`value` is `""`): "Automatic",
+ * - `clearable` adds a first swatch that represents no colour (`value` is `""`): "Automatic",
  *   "None". Name it with `none-label` (default: i18n `noColor`).
- * - Keyboard (APG radio group): one tab stop; the arrow keys move and choose, Home and End jump.
- * - Form-associated: `name`, `required`, reset, disabled fieldsets. Fires `input` and `change`.
+ * - Keyboard (APG radio group): one tab stop. The arrow keys move and choose. Home and End move to the first and last swatch.
+ * - Form-associated: `name`, `required`, reset, disabled fieldsets. It fires `input` and `change`.
  *
  * @csspart field - Wrapper of label, swatches, hint and error.
  * @csspart label - The visible label.
@@ -45,7 +45,7 @@ import { mutationObserver, lightDom } from "../internal/server.js";
  * @fires {Event} change - When the user chooses a colour.
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
- * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control uses it as its description.
  * @tag bk-swatch-group
  */
 export class BkSwatchGroup extends FormControl {
@@ -62,9 +62,9 @@ export class BkSwatchGroup extends FormControl {
     noneLabel: { attribute: "none-label" },
   };
 
-  /** The chosen colour, as one of the colours is written; `""` for none. */
+  /** The chosen colour, written as in the list of colours; `""` for none. */
   declare value: string;
-  /** The colours to choose from: CSS colours, or `{ color, label }`. Takes the place of the `<option>` children. */
+  /** The colours to choose from: CSS colours, or `{ color, label }`. It replaces the `<option>` children. */
   declare colors: ColorSwatch[];
   /** Visible label above the swatches. */
   declare label: string;
@@ -76,12 +76,12 @@ export class BkSwatchGroup extends FormControl {
   declare size: "sm" | "md" | "lg";
   /** `square` (default) or `circle`. */
   declare shape: "square" | "circle";
-  /** Adds a first swatch that stands for no colour. */
+  /** Adds a first swatch that represents no colour. */
   declare clearable: boolean;
   /** Name of the swatch for no colour (default: i18n `noColor`). */
   declare noneLabel: string;
 
-  /** The value a form reset goes back to (the `value` attribute). */
+  /** The value that a form reset restores (the `value` attribute). */
   defaultValue = "";
 
   private i18n = new LocalizeController(this);

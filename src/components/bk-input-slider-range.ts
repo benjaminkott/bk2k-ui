@@ -14,30 +14,31 @@ import "./bk-input-number.js";
 type Thumb = "start" | "end";
 
 /**
- * A range slider: picks a range (a lowest and a highest value) with two thumbs on one track.
+ * A range slider: sets a range (a lowest and a highest value) with two thumbs on one track.
  *
- * Follows the WAI-ARIA multi-thumb slider pattern: each thumb is `role="slider"` with its own
+ * The element follows the WAI-ARIA multi-thumb slider pattern: each thumb is `role="slider"` with its own
  * value and name ("Minimum"/"Maximum" after the label, i18n `rangeStart`/`rangeEnd`), and its
- * `aria-valuemin`/`aria-valuemax` stop at the other thumb.
+ * `aria-valuemin`/`aria-valuemax` use the value of the other thumb as the limit.
  *
  * - **Thumbs never cross**: the start stays at least `min-gap` below the end.
  * - **Keyboard** on each thumb: arrows move by `step` (Left/Right follow the writing direction),
- *   PageUp/PageDown by 10% of the range, Home/End to the thumb's own limits.
- * - **Pointer**: press anywhere on the track to move the nearest thumb there, then drag. When both
- *   thumbs are equally near, the first move picks the thumb in its direction. Escape during a drag
- *   restores the range from before it.
+ *   PageUp/PageDown by 10% of the range, Home/End to the limits of the thumb.
+ * - **Pointer**: a press anywhere on the track moves the nearest thumb there. Then the user can
+ *   drag. When both thumbs are equally near, the first move selects the thumb in the direction of
+ *   the move. Escape during a drag restores the range from before the drag.
  * - **Values**: numbers, clamped to `min`/`max` and snapped to `step`. Without values the range
  *   covers the full track.
  *
- * Form-associated: submits two entries under `name` (`name=start&name=end`), resets to the
- * `start-value`/`end-value` attributes and follows a disabled `<fieldset>`. Fires `input` while a
- * value changes and `change` when it is committed (on release, on each key press, on a commit in a
- * number field).
+ * The element is form-associated. It submits two entries under `name` (`name=start&name=end`). It
+ * resets to the `start-value`/`end-value` attributes. A disabled `<fieldset>` disables it. It fires
+ * `input` while a value changes and `change` when the user commits it (on release, on each key
+ * press, on a commit in a number field).
  *
- * `show-value` prints the range after the track ("20–80"), formatted with
- * `Intl.NumberFormat.formatRange` in the component's locale (`formatOptions` for units, percent or
- * currency). `editable` puts a `bk-input-number` for the start before the track and one for the end
- * after it, synced like the field of `bk-input-slider editable`; the hint describes both fields.
+ * `show-value` shows the range after the track ("20–80"). It formats the range with
+ * `Intl.NumberFormat.formatRange` in the locale of the component. Use `formatOptions` for units,
+ * percent or currency. `editable` adds a `bk-input-number` for the start before the track and one
+ * for the end after it. They sync like the field of `bk-input-slider editable`. The hint describes
+ * both fields.
  *
  * `marks` works as on `bk-input-slider`: ticks on the track and labels under it (`true` for every `step`, or an
  * array of `{ value, label? }`).
@@ -73,8 +74,8 @@ type Thumb = "start" | "end";
  * @cssprop --bk-input-slider-thumb-border-width - Thumb border width (default --bk-border-width).
  * @cssprop --bk-input-slider-thumb-radius - Thumb corners (default: half the thumb × --bk-radius-scale, at most round).
  * @cssprop --bk-input-slider-thumb-shadow - Thumb shadow (default --bk-shadow-control).
- * @cssprop --bk-input-slider-thumb-pressed - Halo around a knob while the user holds it (default --bk-accent-soft with 25 % of --bk-accent-solid).
- * @cssprop --bk-input-slider-thumb-grab-scale - Scale of a knob while the user holds it (default 1.15).
+ * @cssprop --bk-input-slider-thumb-pressed - Halo around a knob while the user presses it (default --bk-accent-soft with 25 % of --bk-accent-solid).
+ * @cssprop --bk-input-slider-thumb-grab-scale - Scale of a knob while the user presses it (default 1.15).
  * @cssprop --bk-input-slider-bubble-bg - Background of the value bubble and its point (default --bk-accent-solid).
  * @cssprop --bk-input-slider-bubble-fg - Text colour of the value bubble (default --bk-on-accent).
  * @cssprop --bk-input-slider-bubble-gap - Space between a knob and the value bubble (default --bk-space-2).
@@ -91,13 +92,13 @@ type Thumb = "start" | "end";
  * @cssprop --bk-input-slider-value-min-width - Minimum width of the printed range, so the track does not jump (default 4ch).
  * @cssprop --bk-input-slider-input-width - Width of each number field of `editable` (default: two control heights plus 5ch).
  * @fires {Event} input - While a value changes (drag, keys, typing or stepping in a field).
- * @fires {Event} change - When a change is committed: on release of a drag, on each key press, on a commit in a field.
+ * @fires {Event} change - When the user commits a change: on release of a drag, on each key press, on a commit in a field.
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
- * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control uses it as its description.
  * @tag bk-input-slider-range
  * @keyboard Tab - Move from the start thumb to the end thumb.
- * @keyboard ←, → - Decrease or increase the focused thumb by `step`; the arrows follow the writing direction.
+ * @keyboard ←, → - Decrease or increase the focused thumb by `step`. The arrows follow the writing direction.
  * @keyboard ↓, ↑ - Decrease or increase the focused thumb by `step`.
  * @keyboard PageDown, PageUp - Decrease or increase by 10% of the range.
  * @keyboard Home, End - Go to the lowest or highest value that the other thumb allows.
@@ -127,9 +128,9 @@ export class BkInputSliderRange extends FormControl {
 
   /** Marks on the track: `true` for one on every `step`, or an array of `{ value, label? }`. */
   declare marks: boolean | SliderMark[] | undefined;
-  /** Low end of the chosen range (default `min`). Stays at least `min-gap` below `endValue`. */
+  /** Low end of the chosen range (default `min`). Is always at least `min-gap` below `endValue`. */
   declare startValue: number;
-  /** High end of the chosen range (default `max`). Stays at least `min-gap` above `startValue`. */
+  /** High end of the chosen range (default `max`). Is always at least `min-gap` above `startValue`. */
   declare endValue: number;
   /** Low end of the track (default 0). */
   declare min: number;
@@ -137,7 +138,7 @@ export class BkInputSliderRange extends FormControl {
   declare max: number;
   /** Granularity of the values (default 1); 0 for continuous values. */
   declare step: number;
-  /** Smallest distance between start and end (default 0: the thumbs may meet). */
+  /** Smallest distance between start and end (default 0: the thumbs can meet). */
   declare minGap: number;
   /** Visible label of the slider. Also its accessible name. */
   declare label: string;
@@ -145,11 +146,11 @@ export class BkInputSliderRange extends FormControl {
   declare hint: string;
   /** Height of the row and thumb size: `sm`, `md` (default), `lg`. */
   declare size: "sm" | "md" | "lg";
-  /** Prints the formatted range after the track. */
+  /** Shows the formatted range after the track. */
   declare showValue: boolean;
-  /** Puts a number field for the start before the track and one for the end after it; replaces the printed range of `show-value`. */
+  /** Adds a number field for the start before the track and one for the end after it. Replaces the printed range of `show-value`. */
   declare editable: boolean;
-  /** Intl.NumberFormat options for the printed range, the number fields and `aria-valuetext` (unit, percent, currency). Replace the default, which prints the precision of `step`. */
+  /** Intl.NumberFormat options for the printed range, the number fields and `aria-valuetext` (unit, percent, currency). These options replace the default, which prints the precision of `step`. */
   declare formatOptions: Intl.NumberFormatOptions | undefined;
   /** Name of the start thumb and field after the label (default i18n `rangeStart`, "Minimum"). */
   declare startLabel: string | undefined;
@@ -273,7 +274,7 @@ export class BkInputSliderRange extends FormControl {
   }
 
   /** The range formatted for the locale ("20–80"): the printed value of `show-value`. */
-  /** The longest text that the printed range can show: it keeps the width of the value. */
+  /** The longest text that the printed range can show: it sets the width of the value. */
   private widestText() {
     const f = this.format;
     const [a, b] = widestValues(this.lo, this.hi, this.step, (v) => f.format(v));
@@ -310,7 +311,7 @@ export class BkInputSliderRange extends FormControl {
     if (this.setFromUser(which, next)) emit(this, "change");
   }
 
-  /** The thumb nearest to `v`; undefined when both are equally near and `v` lies between them. */
+  /** The thumb nearest to `v`; undefined when both are equally near and `v` is between them. */
   private nearest(v: number): Thumb | undefined {
     const ds = Math.abs(v - this.startValue);
     const de = Math.abs(v - this.endValue);

@@ -12,42 +12,44 @@ import { base, controlIcon, fieldStyles, fieldWidth } from "../internal/styles.j
 import "./bk-input-number.js";
 
 /**
- * A slider: picks a number in a range by dragging or with the keyboard. For two values use
- * `<bk-input-slider-range>`.
+ * A slider: sets a number in a range. The user drags the thumb or uses the keyboard. For two values
+ * use `<bk-input-slider-range>`.
  *
- * Follows the WAI-ARIA slider pattern: the thumb is `role="slider"` with
+ * The element follows the WAI-ARIA slider pattern: the thumb is `role="slider"` with
  * `aria-valuenow`/`min`/`max`/`valuetext`.
  *
  * - **Keyboard**: arrows move by `step` (Left/Right follow the writing direction), PageUp/PageDown
  *   by 10% of the range, Home/End to `min`/`max`.
- * - **Pointer**: press anywhere on the track to jump there, then drag; Escape during a drag
- *   restores the value from before it.
+ * - **Pointer**: a press anywhere on the track moves the thumb there. Then the user can drag.
+ *   Escape during a drag restores the value from before the drag.
  * - **Value**: a number, clamped to `min`/`max` and snapped to `step` like a native range input.
  *   Without a value it starts in the middle of the range.
  *
- * Form-associated: submits `name=value`, resets to the `value` attribute and follows a disabled
- * `<fieldset>`. Fires `input` while the value changes and `change` when it is committed (on
- * release, or on each key press).
+ * The element is form-associated. It submits `name=value`. It resets to the `value` attribute. A
+ * disabled `<fieldset>` disables it. It fires `input` while the value changes and `change` when the
+ * user commits it (on release, or on each key press).
  *
- * `show-value` prints the value next to the track, formatted with `Intl.NumberFormat` in the
- * component's locale (`formatOptions` for units, percent or currency). The same text is the
- * `aria-valuetext`. When the text is not the value itself (a zoom level for a camera distance), `valueFormatter`
- * gives it: `(value) => string`. It replaces `formatOptions` for the printed value, the marks and `aria-valuetext`.
+ * `show-value` shows the value next to the track. It formats the value with `Intl.NumberFormat` in
+ * the locale of the component. Use `formatOptions` for units, percent or currency. The same text is
+ * the `aria-valuetext`. When the text is not the value itself (a zoom level for a camera distance),
+ * `valueFormatter` returns the text: `(value) => string`. It replaces `formatOptions` for the
+ * printed value, the marks and `aria-valuetext`.
  *
- * `editable` puts a `bk-input-number` next to the track for exact entry (after it, or before it
- * with `input-position="start"`). Track and field stay in sync: dragging and keys update the field,
- * a valid number typed in the field moves the thumb, and the field clamps and snaps the number on
- * commit (blur or Enter). The field takes `min`, `max`, `step`, `size` and `formatOptions` from the
- * slider, the label as its name and the hint as its description. The slider stays one form value and fires `input` and `change`
- * for both ways of editing; the field's own events stay inside.
+ * `editable` adds a `bk-input-number` next to the track for exact entry (after it, or before it
+ * with `input-position="start"`). Track and field stay in sync. Dragging and keys update the field.
+ * A valid number typed in the field moves the thumb. The field clamps and snaps the number on
+ * commit (blur or Enter). The field uses `min`, `max`, `step`, `size` and `formatOptions` from the
+ * slider, the label as its name and the hint as its description. The slider stays one form value.
+ * It fires `input` and `change` for both ways of editing. The events of the field stay inside.
  *
- * `orientation="vertical"` turns the slider upright: `min` is at the bottom, `max` at the top, the `start` slot
- * under the track and the `end` slot above it. The writing direction does not change a vertical track.
+ * `orientation="vertical"` turns the slider upright: `min` is at the bottom and `max` is at the
+ * top. The `start` slot is under the track and the `end` slot is above it. The writing direction
+ * does not change a vertical track.
  *
  * `origin` starts the fill at a value: for a value around a centre (a correction from -100 to 100), the fill runs
  * from `origin` to the value, to either side.
  *
- * `marks` puts ticks on the track and labels under it. `marks` alone (or `marks="true"`) marks every `step`
+ * `marks` adds ticks on the track and labels under it. `marks` alone (or `marks="true"`) marks every `step`
  * and labels the values (about ten labels at most); set the property to an array
  * `[{ value: 0, label: "Low" }, { value: 100, label: "High" }]` for your own marks (a mark without a
  * label is a tick only). In HTML, pass the array as JSON in the attribute. Labels are decorative:
@@ -60,7 +62,7 @@ import "./bk-input-number.js";
  * @csspart control - The row with slots, track and value.
  * @csspart track - The track.
  * @csspart fill - The filled part of the track, from `min` to the value.
- * @csspart thumb - The thumb (`role="slider"`), takes focus.
+ * @csspart thumb - The thumb (`role="slider"`) that receives focus.
  * @csspart bubble - The value at the knob while the user moves it (without `show-value` and `editable`).
  * @csspart value - The printed value (`show-value`).
  * @csspart tick - A tick of `marks`, on the track.
@@ -82,8 +84,8 @@ import "./bk-input-number.js";
  * @cssprop --bk-input-slider-thumb-border-width - Thumb border width (default --bk-border-width).
  * @cssprop --bk-input-slider-thumb-radius - Thumb corners (default: half the thumb × --bk-radius-scale, at most round).
  * @cssprop --bk-input-slider-thumb-shadow - Thumb shadow (default --bk-shadow-control).
- * @cssprop --bk-input-slider-thumb-pressed - Halo around the knob while the user holds it (default --bk-accent-soft with 25 % of --bk-accent-solid).
- * @cssprop --bk-input-slider-thumb-grab-scale - Scale of the knob while the user holds it (default 1.15).
+ * @cssprop --bk-input-slider-thumb-pressed - Halo around the knob while the user presses it (default --bk-accent-soft with 25 % of --bk-accent-solid).
+ * @cssprop --bk-input-slider-thumb-grab-scale - Scale of the knob while the user presses it (default 1.15).
  * @cssprop --bk-input-slider-halo - Width of that halo (default --bk-space-1-5).
  * @cssprop --bk-input-slider-mark - Colour of the dots of `marks` (default --bk-accent-solid with 25 % of --bk-text: visible on the rail and on the fill).
  * @cssprop --bk-input-slider-mark-size - Size of a dot (default half the thickness of the groove).
@@ -101,16 +103,16 @@ import "./bk-input-number.js";
  * @cssprop --bk-input-slider-value-min-width - Minimum width of the printed value, so the track does not jump (default 4ch).
  * @cssprop --bk-input-slider-input-width - Width of the number field of `editable` (default: two control heights plus 5ch).
  * @fires {Event} input - While the value changes (drag, keys, typing or stepping in the field of `editable`).
- * @fires {Event} change - When a change is committed: on release of a drag, on each key press, on a commit in the field.
+ * @fires {Event} change - When the user commits a change: on release of a drag, on each key press, on a commit in the field.
  *
- * @keyboard ←, → - Decrease or increase by `step`; the arrows follow the writing direction (not on a vertical track).
+ * @keyboard ←, → - Decrease or increase by `step`. The arrows follow the writing direction (not on a vertical track).
  * @keyboard ↓, ↑ - Decrease or increase by `step`.
  * @keyboard PageDown, PageUp - Decrease or increase by 10% of the range.
  * @keyboard Home, End - Go to `min` or `max`.
  * @keyboard Escape - During a drag: return to the value before the drag.
  * @a11y WAI-ARIA APG slider: the thumb is `role="slider"` with `aria-valuenow`, `aria-valuemin`, `aria-valuemax` and `aria-valuetext` (the formatted value). The hit area is at least `--bk-target-min`.
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
- * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control uses it as its description.
  * @tag bk-input-slider
  */
 export class BkInputSlider extends FormControl {
@@ -148,17 +150,17 @@ export class BkInputSlider extends FormControl {
   declare hint: string;
   /** Height of the row and thumb size: `sm`, `md` (default), `lg`. */
   declare size: "sm" | "md" | "lg";
-  /** Prints the formatted value after the track. */
+  /** Shows the formatted value after the track. */
   declare showValue: boolean;
-  /** Puts a number field next to the track for exact entry; it replaces the printed value of `show-value`. */
+  /** Adds a number field next to the track for exact entry. It replaces the printed value of `show-value`. */
   declare editable: boolean;
-  /** Side of the track where the number field of `editable` sits: `start` or `end` (default). */
+  /** Side of the track where the number field of `editable` is: `start` or `end` (default). */
   declare inputPosition: "start" | "end";
   /** `horizontal` (default) or `vertical`: a vertical track runs from `min` at the bottom to `max` at the top. */
   declare orientation: "horizontal" | "vertical";
-  /** Intl.NumberFormat options for the printed value, the number field and `aria-valuetext` (unit, percent, currency). Replace the default, which prints the precision of `step`. */
+  /** Intl.NumberFormat options for the printed value, the number field and `aria-valuetext` (unit, percent, currency). These options replace the default, which prints the precision of `step`. */
   declare formatOptions: Intl.NumberFormatOptions | undefined;
-  /** Turns the value into its text: the printed value, the labels of `marks` and `aria-valuetext`. It replaces `formatOptions` there; the number field of `editable` keeps `formatOptions`. */
+  /** Turns the value into its text: the printed value, the labels of `marks` and `aria-valuetext`. It replaces `formatOptions` there. The number field of `editable` still uses `formatOptions`. */
   declare valueFormatter: ((value: number) => string) | undefined;
   /** Marks on the track: `true` for one on every `step`, or an array of `{ value, label? }`. */
   declare marks: boolean | SliderMark[] | undefined;
@@ -263,7 +265,7 @@ export class BkInputSlider extends FormControl {
     return (v) => f.format(v);
   }
 
-  /** The longest text that the printed value can show: it keeps the width of the value. */
+  /** The longest text that the printed value can show: it sets the width of the value. */
   private widestText() {
     const f = this.formatter();
     return f(widestValues(this.lo, this.hi, this.step, f)[0]);

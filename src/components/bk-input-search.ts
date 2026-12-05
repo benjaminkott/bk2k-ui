@@ -42,15 +42,15 @@ export interface SearchDetail {
   text: string;
 }
 
-/** Provider of values for a qualifier, called (debounced) while the user types after the colon. */
+/** A function that returns values for a qualifier. The field calls it (debounced) while the user types after the colon. */
 export type SearchSuggest = (key: string, query: string, signal: AbortSignal) => Promise<(string | { value: string; label?: string })[]>;
 
-/** The words of a query: runs of text where a quoted part keeps its spaces. */
+/** The words of a query: runs of text. A quoted part can contain spaces. */
 function splitWords(text: string) {
   return text.match(/(?:[^\s"]|"[^"]*"?)+/g) ?? [];
 }
 
-/** A value for a query: in quotes when it holds a space or a quote. */
+/** A value for a query: in quotes when it contains a space or a quote. */
 function quote(value: string) {
   return /[\s"]/.test(value) ? `"${value.replace(/"/g, "")}"` : value;
 }
@@ -60,14 +60,14 @@ export function clauseText(c: SearchClause) {
   return `${c.negated ? "-" : ""}${c.key}:${quote(c.value)}`;
 }
 
-/** What the suggestion rows carry: a qualifier to complete, or a value to take. */
+/** The data of a suggestion row: a qualifier to complete, or a value to take. */
 const QUALIFIER = "q:";
 const VALUE = "v:";
 
 /**
- * A search field with query syntax: `status:open owner:"Alex Rivera" invoice`. Typed filters turn into
- * removable tokens, the list suggests the qualifiers and their values, and the field says what it
- * understood. It replaces the string parsing that apps do by hand.
+ * A search field with query syntax: `status:open owner:"Alex Rivera" invoice`. Typed filters turn
+ * into removable tokens. The list suggests the qualifiers and their values. The field announces the
+ * filters that it found. It replaces the string parsing that apps do by hand.
  *
  * ```html
  * <bk-input-search name="q" label="Search" .qualifiers=${[
@@ -79,29 +79,31 @@ const VALUE = "v:";
  * - **Value**: the query as a string, tokens first, then the free text (`status:open invoice`). Set `value`
  *   with such a string to fill the field. The field is form-associated and submits `value` like a native search input.
  * - **Tokens**: a word `key:value` of a known qualifier becomes a token when the user types a space, presses Enter
- *   or leaves the field, or takes a suggestion. A value with spaces goes in quotes (`owner:"Alex Rivera"`). A `-` before the
- *   key excludes (`-status:closed`). A word with an unknown key stays text.
- * - **Suggestions** (combobox, list autocomplete): the word that the caret ends names a qualifier, so the list
- *   offers the qualifiers; after the colon it offers the values (`values` of the qualifier, and `suggest` for values
- *   from a server). ↓ opens the list with all qualifiers.
+ *   or leaves the field, or chooses a suggestion. Put a value with spaces in quotes (`owner:"Alex
+ *   Rivera"`). A `-` before the key excludes the matches (`-status:closed`). A word with an unknown
+ *   key stays text.
+ * - **Suggestions** (combobox, list autocomplete): the word that ends at the caret is a qualifier
+ *   name, so the list offers the qualifiers. After the colon, the list offers the values (`values`
+ *   of the qualifier, and `suggest` for values from a server). ↓ opens the list with all
+ *   qualifiers.
  * - **Search**: Enter without a highlighted suggestion fires a cancelable `search` with `{ query, clauses, text }`.
- *   If nobody cancels it, a form around the field submits. `input` and `change` fire like in `bk-input-text`; `change`
- *   also when a token is added or removed.
+ *   If nobody cancels it, a form around the field submits. `input` and `change` fire as in
+ *   `bk-input-text`. `change` also fires when the user adds or removes a token.
  * - **Backspace** in an empty field turns the last token back into text that the user can edit.
  * - The field announces the number of filters (i18n `searchFilters`).
  *
  * i18n keys: `searchFilters`, `removeItem`, `clear`, `searchQualifiers`, `searchSuggestions`, `valueRequired`.
- * `clear-label` overrides per instance.
+ * `clear-label` overrides the text for one instance.
  *
  * @keyboard ↓, ↑ - Open the suggestions and move down or up.
- * @keyboard Enter - Take the highlighted suggestion, else make tokens and search.
+ * @keyboard Enter - Choose the highlighted suggestion. Without a highlighted suggestion, make tokens and search.
  * @keyboard Escape - Close the suggestions.
  * @keyboard Backspace - In an empty field, turn the last token into text.
- * @a11y WAI-ARIA APG combobox with list autocomplete. Focus stays in the text field; `aria-activedescendant` marks the suggestion. Tokens are chips with a remove button; a live region announces the number of filters.
+ * @a11y WAI-ARIA APG combobox with list autocomplete. The focus stays in the text field. `aria-activedescendant` marks the suggestion. Tokens are chips with a remove button. A live region announces the number of filters.
  * @slot start - Leading content inside the box. The field shows a magnifier unless it has an `icon` (`icon=""` shows none).
  * @slot end - Trailing content inside the box.
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
- * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control uses it as its description.
  * @csspart field - Wrapper of label, box and hint.
  * @csspart label - The `<label>`.
  * @csspart box - The bordered box.
@@ -126,8 +128,8 @@ const VALUE = "v:";
  * @cssprop --bk-listbox-option-* - The suggestions are listbox rows: the `<bk-listbox>` option tokens apply.
  * @cssprop --bk-field-* - Shared field tokens, see `<bk-input-text>`.
  * @fires {Event} input - On every edit of the text, and when a token is removed or the field is cleared.
- * @fires {Event} change - When the user commits: Enter, leaving the field, a token added or removed, cleared.
- * @fires {CustomEvent<SearchDetail>} search - `CustomEvent<SearchDetail>`. Cancelable: cancel it to keep a form from submitting.
+ * @fires {Event} change - When the user commits: Enter, leaving the field, adding or removing a token, or clearing.
+ * @fires {CustomEvent<SearchDetail>} search - `CustomEvent<SearchDetail>`. Cancelable. Cancel it to stop a form from submitting.
  * @tag bk-input-search
  */
 export class BkInputSearch extends ChoiceField {
@@ -223,7 +225,7 @@ export class BkInputSearch extends ChoiceField {
     return this.qualifiers.find((q) => q.key.toLowerCase() === k);
   }
 
-  /** The filter that a word stands for, or undefined (unknown key, no value yet). */
+  /** The filter that a word means, or undefined (unknown key, no value yet). */
   private asClause(word: string): SearchClause | undefined {
     const m = /^(-?)([^\s:"]+):(.+)$/.exec(word);
     const q = m && this.qualifier(m[2]!);

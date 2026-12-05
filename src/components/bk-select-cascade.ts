@@ -16,7 +16,7 @@ const leaves = (items: ListboxColumnsItem[]): ListboxColumnsItem[] => items.flat
 
 /**
  * A select field for a value from a deep, regular hierarchy: country, region, city. The popup shows
- * `<bk-listbox-columns>`, one level at a time; the value is the chosen leaf.
+ * `<bk-listbox-columns>`, one level at a time. The value is the chosen leaf.
  *
  * ```html
  * <bk-select-cascade name="location" label="Location">
@@ -29,12 +29,13 @@ const leaves = (items: ListboxColumnsItem[]): ListboxColumnsItem[] => items.flat
  * ```
  *
  * - **Data**: nested `<bk-listbox-item>` children, or the `items` property (`{ value, label, children }[]`).
- * - **Value**: `value` is the leaf; `path` lists the values from the top level to it, `pathLabels` the labels. The box
+ * - **Value**: `value` is the leaf. `path` lists the values from the top level to it. `pathLabels` lists the labels. The box
  *   shows the labels of the path with a slash between them ("Germany / Bavaria / Munich"), which is also the
- *   accessible value. The form gets the leaf under `name`. A branch can not be the value.
- * - **Keyboard**: Enter, Space and Alt + ↓ open the popup; focus moves into the columns (see `<bk-listbox-columns>`: ↑/↓ in a
- *   column, → to the next one, ← back, Enter on a leaf chooses it and closes). Escape closes and returns to the box; Tab
- *   closes and goes on.
+ *   accessible value. The form receives the leaf under `name`. A branch cannot be the value.
+ * - **Keyboard**: Enter, Space and Alt + ↓ open the popup. The focus moves into the columns (see
+ *   `<bk-listbox-columns>`: ↑/↓ in a column, → to the next one, ← back, Enter on a leaf chooses it
+ *   and closes the popup). Escape closes the popup and returns the focus to the box. Tab closes the
+ *   popup and moves the focus on.
  * - **Form**: form-associated like `<bk-select>`: `name`, `required`, reset, `<label for>`, disabled fieldsets, `input`
  *   and `change`, `clearable`.
  * - **Narrow**: below 480px of the nearest size container the popup shows one column at a time with a back button.
@@ -47,13 +48,13 @@ const leaves = (items: ListboxColumnsItem[]): ListboxColumnsItem[] => items.flat
  * @keyboard ↑, ↓, →, ←, Home, End - Move in the columns (see `<bk-listbox-columns>`).
  * @keyboard Enter - On a leaf: choose it and close.
  * @keyboard Escape - Close the popup and return to the box.
- * @a11y The trigger is `role="combobox"` with `aria-haspopup="dialog"`. Focus moves into the popup, whose columns are WAI-ARIA listboxes; Escape returns it to the trigger.
+ * @a11y The trigger is `role="combobox"` with `aria-haspopup="dialog"`. The focus moves into the popup. Its columns are WAI-ARIA listboxes. Escape returns the focus to the trigger.
  * @tag bk-select-cascade
  * @slot - `<bk-listbox-item>` elements (read as data, not rendered).
  * @slot start - Leading content inside the box, for example a `<bk-icon>`.
  * @slot end - Trailing content inside the box, before the chevron.
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
- * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control uses it as its description.
  * @csspart field - Wrapper of label, box and hint.
  * @csspart label - The `<label>`.
  * @csspart box - The bordered box.

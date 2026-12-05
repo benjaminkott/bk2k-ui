@@ -26,26 +26,28 @@ function part(fmt: Intl.DateTimeFormat, date: Date, type: Intl.DateTimeFormatPar
  * <bk-input-time-zone name="tz" label="Time zone" value="Europe/Berlin"></bk-input-time-zone>
  * ```
  *
- * It is a `<bk-combobox>` (same keyboard model, box, clear button and tokens) with a list of zones that the
- * app does not have to ship and that never gets old. The value is an IANA name (`Europe/Berlin`) that
- * `Intl.DateTimeFormat` accepts. Without `value` the field starts with the zone of the browser. Each option
- * shows the name, and at its end the offset and the current time in that zone (`UTC+1 · 14:05`), formatted with
- * `Intl` in the locale of the field (`locale`, else the page language). The filter finds a zone by its
- * name, by its city (`new york` finds `America/New_York`), by the long zone name of the locale
+ * It is a `<bk-combobox>` (same keyboard model, box, clear button and tokens) with a list of zones
+ * that the app does not have to ship and that is always current. The value is an IANA name
+ * (`Europe/Berlin`) that
+ * `Intl.DateTimeFormat` accepts. Without `value` the field starts with the zone of the browser.
+ * Each option shows the name. At its end it shows the offset and the current time in that zone
+ * (`UTC+1 · 14:05`). The field formats them with `Intl` in the locale of the field (`locale`, else
+ * the page language). The filter matches a zone by its
+ * name, by its city (`new york` matches `America/New_York`), by the long zone name of the locale
  * (`central european`) and by its offset (`+5:30`, `utc+1`). The times refresh when the list opens.
  *
- * `options` and `search` of the combobox are set by the field; the other combobox properties work as on `<bk-combobox>`.
+ * The field sets `options` and `search` of the combobox. The other combobox properties work as on `<bk-combobox>`.
  *
  * @cssprop --bk-input-time-zone-offset-color - Colour of the offset and the time at the end of an option (default --bk-text-muted).
  * @cssprop --bk-combobox-* - The combobox tokens apply (box, popup, match mark).
  * @cssprop --bk-field-* - Shared field tokens, see `<bk-input-text>`.
  * @tag bk-input-time-zone
  * @keyboard ↓, ↑ - Open the list and move down or up.
- * @keyboard Alt + ↓, Alt + ↑ - Open the list without a move, close it.
+ * @keyboard Alt + ↓, Alt + ↑ - Open the list without a move, or close it.
  * @keyboard PageUp, PageDown - Jump in the list.
- * @keyboard Enter - Pick the active time zone.
+ * @keyboard Enter - Choose the active time zone.
  * @keyboard Escape - Close the list, then clear the text.
- * @a11y A `<bk-combobox>` (WAI-ARIA APG combobox with list autocomplete). Each option says the zone and its offset from UTC.
+ * @a11y A `<bk-combobox>` (WAI-ARIA APG combobox with list autocomplete). Each option announces the zone and its offset from UTC.
  */
 export class BkInputTimeZone extends BkCombobox {
   static properties = {

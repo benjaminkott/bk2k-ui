@@ -12,8 +12,9 @@ import "./bk-input-text.js";
 import "./bk-listbox.js";
 
 /**
- * A long list to pick several values from, with a search field, a count and Reset and Apply: the content of
- * a filter panel. Content without a surface; it goes inline or in a `<bk-popover>`.
+ * A long list from which the user chooses several values. It has a search field, a count, and Reset
+ * and Apply buttons. It is the content of a filter panel. It has no surface. It can go inline or in
+ * a `<bk-popover>`.
  *
  * ```html
  * <bk-popover>
@@ -29,17 +30,19 @@ import "./bk-listbox.js";
  * `<bk-listbox>` and two buttons. Options are `<option>`/`<optgroup>` children or the `options` property
  * (see `<bk-listbox>`).
  *
- * - **Search**: typing filters the options with the match of `<bk-combobox>` (accent and case blind by the
- *   rules of the locale, every typed word). The component announces the number of matches.
- * - **Keyboard**: focus starts in the search field (`focus()`). ↓ moves into the list; ↑ on the first option
- *   goes back to the field. The list has the keyboard of `<bk-listbox>`. Escape in the field clears it, a second
- *   Escape closes a popover around it.
- * - **Values**: `values` holds all chosen values, also those that the search hides. `input` fires on each
+ * - **Search**: typing filters the options with the match of `<bk-combobox>`. The match ignores
+ *   accent and case by the rules of the locale, and every typed word must match. The component
+ *   announces the number of matches.
+ * - **Keyboard**: the focus starts in the search field (`focus()`). ↓ moves into the list. ↑ on the
+ *   first option goes back to the field. The list has the keyboard of `<bk-listbox>`. Escape in the
+ *   field clears it. A second Escape closes a popover around it.
+ * - **Values**: `values` contains all chosen values, also those that the search hides. `input` fires on each
  *   change. `change` fires on Apply and on Reset, so a filter changes the page once. Reset clears `values`.
  * - **Selected options**: `pin-selected` lists the chosen options first.
- * - **Form**: it is a form field like `<bk-listbox>`: with `name` the field submits each chosen value under that name (also the
- *   values that the search hides); `required` needs one chosen value; a form reset returns to the first `values`; `disabled`
- *   (also of a fieldset) turns the search and the list off.
+ * - **Form**: it is a form field like `<bk-listbox>`. With `name` the field submits each chosen
+ *   value under that name (also the values that the search hides). `required` needs one chosen
+ *   value. A form reset returns to the first `values`. `disabled` (also of a fieldset) turns the
+ *   search and the list off.
  *
  * i18n keys: `selectRequired` (the required message), `listSearchPlaceholder`, `listSearchLabel`, `listSearchResults`, `listSearchNone`,
  * `listSearchReset`, `listSearchApply`, `selectedCount`. `placeholder`, `reset-label` and `apply-label` override them.
@@ -84,7 +87,7 @@ export class BkListboxSearch extends FormControl {
   declare values: string[];
   /** Text size and option height: `sm`, `md` (default), `lg`. */
   declare size: "sm" | "md" | "lg";
-  /** Chosen options stand first in the list. */
+  /** The list shows the chosen options first. */
   declare pinSelected: boolean;
   /** Placeholder of the search field (default: i18n `listSearchPlaceholder`). */
   declare placeholder: string;
@@ -205,7 +208,7 @@ export class BkListboxSearch extends FormControl {
     this.query = (e.target as HTMLInputElement & { value: string }).value ?? "";
   };
 
-  /** The list reports the chosen options of the shown ones. The hidden chosen ones stay. */
+  /** The list reports the chosen options among the shown options. The hidden chosen options stay chosen. */
   private onList = (e: Event) => {
     e.stopPropagation();
     const list = e.target as BkListbox;

@@ -19,21 +19,22 @@ import { mutationObserver, lightDom } from "../internal/server.js";
  * </bk-radio-group>
  * ```
  *
- * Behaves like a group of native radio buttons (the WAI-ARIA radio group pattern): the host is the
- * role="radiogroup", each `<bk-radio>` a role="radio". Tab enters at the checked radio (or the
- * first enabled one), the arrow keys move and select (wrapping, skipping disabled radios), Space
- * selects. Form-associated: `name`, `value`, `required`, reset, disabled fieldsets, `<label for>`
- * and state restore work as on a native control; fires native-style `input` and `change`.
+ * The element behaves like a group of native radio buttons (the WAI-ARIA radio group pattern). The
+ * host is the role="radiogroup" and each `<bk-radio>` is a role="radio". Tab moves the focus to the
+ * checked radio (or the first enabled one). The arrow keys move and select (wrapping, skipping
+ * disabled radios). Space selects. The group is form-associated: `name`, `value`, `required`,
+ * reset, disabled fieldsets, `<label for>` and state restore work as on a native control. It fires
+ * native-style `input` and `change`.
  *
  * Name it with `label` (visible), an outer `<label for>`, or `aria-label`. The initial value comes
  * from `value`, else from a `<bk-radio checked>`.
  *
- * `readonly` keeps the choice at full strength but takes no new one (a given answer); the arrow
- * keys still move the focus to read the options.
+ * `readonly` shows the choice at full strength but accepts no new choice (an answer that the user
+ * already gave). The arrow keys still move the focus so that the user can read the options.
  *
  * `variant="card"` shows every radio as a choice card (bordered box, optional icon in the radio's
- * `start` slot, description); use it for a few weighty options such as access levels, plans or
- * colour swatches. A single `<bk-radio variant="card">` can also opt in on its own.
+ * `start` slot, description). Use it for a few important options such as access levels, plans or
+ * colour swatches. A single `<bk-radio variant="card">` can also be a card on its own.
  *
  * @slot - `<bk-radio>` elements.
  * @csspart field - Wrapper of label, group and hint.
@@ -49,9 +50,9 @@ import { mutationObserver, lightDom } from "../internal/server.js";
  * @fires {Event} change - When the user chooses another radio.
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
- * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control uses it as its description.
  * @tag bk-radio-group
- * @keyboard Tab - Enter the group at the checked radio (or at the first one), and leave it.
+ * @keyboard Tab - Move the focus into the group, to the checked radio (or the first one), and out of it.
  * @keyboard ←, →, ↑, ↓ - Move to the previous or next radio and check it (wrapping, skipping disabled ones). ← and → follow the writing direction.
  * @keyboard Space - Check the focused radio.
  * @a11y WAI-ARIA APG radio group: the host is a `radiogroup`, each `<bk-radio>` a `radio`. Name it with `label`, an outer `<label for>` or `aria-label`. In a `readonly` group the arrow keys move the focus and the choice stays.
@@ -80,13 +81,13 @@ export class BkRadioGroup extends FormControl {
   declare optional: boolean;
   /** Error text below the radios; also marks the group invalid. */
   declare error: string;
-  /** `vertical` (default) stacks the radios; `horizontal` puts them in a row that wraps. */
+  /** `vertical` (default) stacks the radios; `horizontal` places them in a row that wraps. */
   declare orientation: "vertical" | "horizontal";
   /** `sm`, `md` (default) or `lg`. */
   declare size: "sm" | "md" | "lg";
   /** `default` or `card` (every radio is a choice card). */
   declare variant: "default" | "card";
-  /** Shows the choice at full strength but takes no new one: an answer that is given (`aria-readonly`). */
+  /** Shows the choice at full strength but accepts no new choice: the answer is already given (`aria-readonly`). */
   declare readonly: boolean;
 
   /** Initial value, restored on form reset. Defaults to the `value` attribute or a checked radio. */

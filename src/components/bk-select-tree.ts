@@ -66,39 +66,43 @@ const leavesOf = (n: TreeNode): TreeNode[] => (n.children.length ? n.children.fl
  * </bk-select-tree>
  * ```
  *
- * - **Single**: any node can be the value, a branch too (a folder to move to). A click, Enter or Space on a node picks it and
- *   closes the popup; the chevron opens a branch without picking it.
- * - **`multiple`**: every row has a check box. Checking a branch checks all its enabled leaves; a branch
- *   with some leaves checked shows a dash (`aria-checked="mixed"`), as in `<bk-tree selection="multiple">`. The value
- *   is the list of the checked leaves (`values`, one form entry each); the box names a branch instead of its leaves when all of them are checked.
+ * - **Single**: any node can be the value, a branch too (a folder to move to). A click, Enter or
+ *   Space on a node chooses it and closes the popup. The chevron opens a branch without choosing
+ *   it.
+ * - **`multiple`**: every row has a check box. Checking a branch checks all its enabled leaves. A
+ *   branch with some leaves checked shows a dash (`aria-checked="mixed"`), as in `<bk-tree
+ *   selection="multiple">`. The value is the list of the checked leaves (`values`, one form entry
+ *   each). The box names a branch instead of its leaves when all of them are checked.
  *   The popup stays open.
- * - **`search`**: a text field above the tree filters the rows by label. The branches of a match are open, and a
- *   match keeps its parents. Arrow down goes to the tree.
- * - **Keyboard**: Enter, Space and Alt + ↓ open the popup; focus moves into it (the search field, else the
- *   tree, at the selected node). In the tree: ↑/↓ move, → opens a branch, ← closes it or goes to the parent
- *   (mirrored in right-to-left text), Home/End, typing a letter. Escape closes and returns to the box; Tab
- *   closes and goes on.
+ * - **`search`**: a text field above the tree filters the rows by label. The branches of a match
+ *   are open, and the tree still shows the parents of a match. Arrow down moves the focus to the
+ *   tree.
+ * - **Keyboard**: Enter, Space and Alt + ↓ open the popup. The focus moves into it (the search
+ *   field, else the tree, at the selected node). In the tree: ↑/↓ move. → opens a branch. ← closes
+ *   it or goes to the parent (mirrored in right-to-left text). Home/End and typing a letter also
+ *   move the focus. Escape closes the popup and returns the focus to the box. Tab closes the popup
+ *   and moves the focus on.
  * - **Form**: form-associated like `<bk-select>`: `name`, `required`, reset, `<label for>`, disabled fieldsets,
- *   `input` and `change` events, `clearable`. The branches the user opened stay open while the field lives.
+ *   `input` and `change` events, `clearable`. The branches the user opened stay open while the field is in the document.
  *
  * The box is the shared text box of `<bk-input-text>`. The popup is the overlay surface around the tree
- * (the tree draws no surface itself); the `--bk-tree-*` tokens style the rows.
+ * (the tree draws no surface itself). The `--bk-tree-*` tokens style the rows.
  *
  * i18n keys: `options` (name of the tree without a label), `selectRequired`, `listSearchLabel`,
  * `listSearchPlaceholder` and `listSearchNone` for `search`.
  *
  * @keyboard Enter, Space, Alt + ↓ - Open the popup and move into it.
  * @keyboard ↑, ↓, →, ←, Home, End - Move in the tree (see `<bk-tree>`).
- * @keyboard Enter, Space - Pick the node (`multiple`: check or uncheck it).
+ * @keyboard Enter, Space - Choose the node (`multiple`: check or uncheck it).
  * @keyboard Escape - Close the popup and return to the box.
- * @keyboard Tab - Close the popup and go on.
- * @a11y The trigger is `role="combobox"` with `aria-haspopup="tree"`. Focus moves into the popup, which holds a WAI-ARIA tree view; Escape returns it to the trigger.
+ * @keyboard Tab - Close the popup and move the focus on.
+ * @a11y The trigger is `role="combobox"` with `aria-haspopup="tree"`. Focus moves into the popup, which contains a WAI-ARIA tree view. Escape returns the focus to the trigger.
  * @tag bk-select-tree
  * @slot - `<bk-tree-item>` elements (read as data, not rendered).
  * @slot start - Leading content inside the box, for example a `<bk-icon>`.
  * @slot end - Trailing content inside the box, before the chevron.
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
- * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control uses it as its description.
  * @csspart field - Wrapper of label, box and hint.
  * @csspart label - The `<label>`.
  * @csspart box - The bordered box.
@@ -126,8 +130,8 @@ const leavesOf = (n: TreeNode): TreeNode[] => (n.children.length ? n.children.fl
  * @cssprop --bk-select-tree-empty-color - Colour of the empty text (default --bk-text-muted).
  * @cssprop --bk-tree-* - The tree tokens apply to the rows of the popup, see `<bk-tree>`.
  * @cssprop --bk-field-* - Shared field tokens, see `<bk-input-text>`.
- * @fires {Event} input - When the user picks a node, checks or unchecks one, or clears the field.
- * @fires {Event} change - When the user picks a node, checks or unchecks one, or clears the field.
+ * @fires {Event} input - When the user chooses a node, checks or unchecks one, or clears the field.
+ * @fires {Event} change - When the user chooses a node, checks or unchecks one, or clears the field.
  */
 export class BkSelectTree extends ChoiceField {
   static properties = {
@@ -143,7 +147,7 @@ export class BkSelectTree extends ChoiceField {
   /** The data, read from the children. */
   private nodes: TreeNode[] = [];
   private flat: ListboxOption[] = [];
-  /** The branches that are open (by value), kept across closing; the search opens all matches. */
+  /** The branches that are open (by value). They stay open when the popup closes. The search opens all matches. */
   private open = new Set<string>();
 
   constructor() {
@@ -254,7 +258,7 @@ export class BkSelectTree extends ChoiceField {
 
   /* ---------- value ---------- */
 
-  /** The nodes the box names: a branch whose leaves are all chosen stands for them. */
+  /** The nodes the box names: a branch whose leaves are all chosen represents them. */
   private chosenLabels(): string[] {
     const chosen = new Set(this.selection);
     const out: string[] = [];
@@ -288,7 +292,7 @@ export class BkSelectTree extends ChoiceField {
     this.commit(on ? [...rest, ...values] : rest);
   }
 
-  /** The user opened or closed a branch: remember it (the event does not bubble: the capture phase sees it). */
+  /** The user opened or closed a branch: remember it (the event does not bubble, so the capture phase receives it). */
   private onToggle = (e: Event) => {
     const item = e.target as BkTreeItem;
     if (!(item instanceof Element) || item.localName !== "bk-tree-item" || this.query) return;

@@ -5,9 +5,9 @@ import { base } from "../internal/styles.js";
 import { checkboxSize } from "../internal/toggle-control.js";
 
 /**
- * One option of a `<bk-radio-group>`. Only meaningful as a direct child of `<bk-radio-group>`: the
- * group sets its `checked` state and roving `tabindex`, and takes `value`, `name`, validity and the
- * events. The radio itself is role="radio" and names itself from its content.
+ * One option of a `<bk-radio-group>`. Use it only as a direct child of `<bk-radio-group>`. The
+ * group sets its `checked` state and roving `tabindex`. The group also handles `value`, `name`,
+ * validity and the events. The radio itself is role="radio" and uses its content as its name.
  *
  * `description` adds a second, muted line under the label. With `variant="card"` (on the radio or
  * on the whole group) the radio is a choice card: a bordered box with an optional leading icon
@@ -56,7 +56,7 @@ import { checkboxSize } from "../internal/toggle-control.js";
  * @cssprop --bk-radio-card-selected-border - Card border colour when checked (default --bk-accent-solid).
  *
  * @tag bk-radio
- * @a11y The host is a `radio` and takes its name from its content. `description` is its accessible description. The `<bk-radio-group>` handles the keyboard and the tab order.
+ * @a11y The host is a `radio` and uses its content as its name. `description` is its accessible description. The `<bk-radio-group>` handles the keyboard and the tab order.
  */
 export class BkRadio extends LitElement {
   static properties = {
@@ -67,15 +67,15 @@ export class BkRadio extends LitElement {
     variant: { reflect: true },
   };
 
-  /** Value the group takes when this radio is chosen. */
+  /** The value that the group uses when the user chooses this radio. */
   declare value: string;
   /** Second line under the label. */
   declare description: string;
-  /** Not selectable and skipped by the arrow keys. */
+  /** The user cannot select it. The arrow keys skip it. */
   declare disabled: boolean;
   /** Set by `<bk-radio-group>` on the chosen radio. Set it in markup to choose the initial value. */
   declare checked: boolean;
-  /** `card` shows the radio as a choice card; unset takes the group's `variant`. */
+  /** `card` shows the radio as a choice card; unset uses the `variant` of the group. */
   declare variant: "default" | "card" | undefined;
 
   private readonly internals: ElementInternals;
@@ -91,7 +91,7 @@ export class BkRadio extends LitElement {
     this.checked = false;
   }
 
-  /** Called by the group: the look and state it passes down. */
+  /** The group calls this method and passes the look and the state down. */
   setGroupState(o: { card: boolean; invalid: boolean; groupDisabled: boolean; size: string; readonly?: boolean }) {
     const s = this.internals.states;
     o.readonly ? s.add("readonly") : s.delete("readonly");

@@ -2,8 +2,9 @@ import { LitElement, css } from "lit";
 import { define } from "../internal/define.js";
 
 /**
- * One entry of a `<bk-listbox-columns>` or `<bk-select-cascade>`. Nest `<bk-listbox-item>` elements in it to
- * make it a branch that opens the next column; without children it is a leaf the user can choose.
+ * One entry of a `<bk-listbox-columns>` or `<bk-select-cascade>`. Nest `<bk-listbox-item>` elements
+ * in it to make it a branch that opens the next column. Without children it is a leaf. The user can
+ * choose a leaf.
  *
  * ```html
  * <bk-listbox-item value="de" label="Germany">
@@ -11,7 +12,7 @@ import { define } from "../internal/define.js";
  * </bk-listbox-item>
  * ```
  *
- * The element is data: it shows nothing itself. The list that holds it reads `value`, `label`, `icon`,
+ * The element is data. It shows nothing itself. The list that contains it reads `value`, `label`, `icon`,
  * `description` and `disabled`, and renders the rows.
  *
  * @slot - Child `<bk-listbox-item>` elements.
@@ -34,7 +35,7 @@ export class BkListboxItem extends LitElement {
   declare icon: string | undefined;
   /** A second, quiet line under the label. */
   declare description: string | undefined;
-  /** Can't be opened or chosen. */
+  /** The user cannot open or choose it. */
   declare disabled: boolean;
 
   constructor() {

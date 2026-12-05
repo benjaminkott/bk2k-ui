@@ -19,24 +19,24 @@ import { mutationObserver, resizeObserver, lightDom } from "../internal/server.j
  * </bk-segmented>
  * ```
  *
- * Behaves like a group of native radio buttons (the host is the role="radiogroup", each segment a
- * role="radio"): Tab enters at the
- * selected segment, the arrow keys move and select (wrapping, skipping disabled segments), Space
- * selects. Form-associated: `name`, `value`, `required`, reset, disabled fieldsets and state
- * restore work as on a native control; fires native-style `input` and `change`.
+ * The element behaves like a group of native radio buttons (the host is the role="radiogroup", each
+ * segment a role="radio"). Tab moves the focus to the selected segment. The arrow keys move and
+ * select (wrapping, skipping disabled segments). Space selects. The element is form-associated:
+ * `name`, `value`, `required`, reset, disabled fieldsets and state restore work as on a native
+ * control. It fires native-style `input` and `change`.
  *
  * Name it with `label` (visible), an outer `<label for>`, or `aria-label`.
  *
  * Link mode: when the segments have `href`, the group is a navigation of links instead (Tab moves
- * between them, the selected one gets `aria-current="page"`); set `value` from your route.
- * `wrap` lets many segments break into rows that fill the width, for example in a narrow panel.
+ * between them, the selected one has `aria-current="page"`). Set `value` from your route. `wrap`
+ * makes many segments break into rows that fill the width, for example in a narrow panel.
  *
  * @slot - `<bk-segmented-item>` elements.
  * @csspart field - Wrapper of label, group and hint.
  * @csspart label - The visible label.
- * @csspart group - The track holding the segments.
+ * @csspart group - The track that contains the segments.
  * @csspart thumb - The sliding highlight behind the selected segment.
- * @cssprop --bk-segmented-bg - Track background (default --bk-surface-3 in light and --bk-bg, the page colour, in dark: the track lies below the thumb).
+ * @cssprop --bk-segmented-bg - Track background (default --bk-surface-3 in light and --bk-bg, the page colour, in dark: the track is below the thumb).
  * @cssprop --bk-segmented-border - Track border colour (default --bk-line-strong, the border of a field).
  * @cssprop --bk-segmented-radius - Track corner radius; segments follow it (default --bk-radius-md).
  * @cssprop --bk-segmented-padding - Space between track and segments, and between the segments, so a hovered segment does not touch the selected one (default --bk-field-button-inset, else --bk-space-0, --bk-space-1 or --bk-space-1-5 by size: the gap of a button inside a field).
@@ -51,7 +51,7 @@ import { mutationObserver, resizeObserver, lightDom } from "../internal/server.j
  * @cssprop --bk-segmented-hover-bg - Segment hover background (default --bk-hover).
  * @cssprop --bk-segmented-pressed-bg - Segment background while pressed (default --bk-pressed).
  * @cssprop --bk-segmented-selected-fg - Selected segment text colour (default --bk-text).
- * @cssprop --bk-segmented-thumb-bg - Thumb background (default --bk-layer-raised-bg in light, --bk-surface-3 in dark so it is lighter than the track; --bk-accent-soft lies over it by --bk-current-tint, so the thumb stays opaque).
+ * @cssprop --bk-segmented-thumb-bg - Thumb background (default --bk-layer-raised-bg in light, --bk-surface-3 in dark so it is lighter than the track; --bk-accent-soft is over it by --bk-current-tint, so the thumb stays opaque).
  * @cssprop --bk-segmented-thumb-border - Thumb border colour (default --bk-layer-raised-border, accent with --bk-current-tint).
  * @cssprop --bk-segmented-thumb-shadow - Thumb shadow (default --bk-layer-raised-shadow).
  * @cssprop --bk-segmented-count-bg - Count badge background (default --bk-count-bg).
@@ -59,15 +59,15 @@ import { mutationObserver, resizeObserver, lightDom } from "../internal/server.j
  * @cssprop --bk-segmented-count-selected-bg - Count badge background on the selected segment (default --bk-count-selected-bg).
  * @cssprop --bk-segmented-count-selected-fg - Count badge text colour on the selected segment (default --bk-count-selected-fg).
  * @cssprop --bk-field-* - Shared label/hint tokens, see `<bk-input-text>`.
- * @fires {Event} input - When the user picks another segment.
- * @fires {Event} change - When the user picks another segment.
+ * @fires {Event} input - When the user chooses another segment.
+ * @fires {Event} change - When the user chooses another segment.
  *
- * @keyboard Tab - Enter the group at the selected segment, and leave it.
+ * @keyboard Tab - Move the focus into the group, to the selected segment, and out of it.
  * @keyboard ←, →, ↑, ↓ - Move to the previous or next segment and select it (wrapping, skipping disabled ones).
  * @keyboard Space - Select the focused segment.
  * @a11y Like native radio buttons: the host is a `radiogroup`, each segment a `radio`. Name it with `label`, an outer `<label for>` or `aria-label`. Link segments are links with `aria-current="page"`.
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
- * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control uses it as its description.
  * @tag bk-segmented
  */
 export class BkSegmented extends FormControl {
@@ -92,7 +92,7 @@ export class BkSegmented extends FormControl {
   declare optional: boolean;
   /** `sm`, `md` (default) or `lg`. */
   declare size: "sm" | "md" | "lg";
-  /** Stretches to the container's width; segments share the space. */
+  /** Stretches to the width of the container. The segments share the space. */
   declare block: boolean;
   /** Lets segments wrap into several rows that share the width. */
   declare wrap: boolean;
@@ -215,8 +215,8 @@ export class BkSegmented extends FormControl {
   }
 
   /**
-   * The selected segment, if any. A radio segment with `value=""` is the choice for the empty value (a
-   * "Default" choice); links need a value.
+   * The selected segment, if any. A radio segment with `value=""` is the choice for the empty value
+   * (a "Default" choice). Links need a value.
    */
   get selected(): BkSegmentedItem | undefined {
     const empty = !this.value && this.linkMode;

@@ -20,9 +20,9 @@ export type { LoadMoreDetail } from "../internal/virtual.js";
 let uid = 0;
 
 /**
- * An inline list to pick one or several options from.
+ * An inline list from which the user chooses one or several options.
  *
- * WAI-ARIA APG "Listbox". Content, not a container: it draws no surface, so put it in a
+ * It follows the WAI-ARIA APG "Listbox" pattern. It is content, not a container. It draws no surface, so put it in a
  * `<bk-surface>`, a card or a panel. `<bk-select>` shows the same option rows in its popup.
  *
  * ```html
@@ -36,32 +36,35 @@ let uid = 0;
  * - **Options** are `<option>`/`<optgroup>` children (read as data) or the `options` property.
  *   `data-icon` adds an icon, `data-description` a second line (`description` in the data);
  *   the list skips disabled options.
- *   `data-meta` puts quiet text at the end of the row (where an item lives), `data-badge` a short
- *   tag (the kind of an item), `data-status` a status dot in that tone before the label. The dot
+ *   `data-meta` adds quiet text at the end of the row (for example the location of an item),
+ *   `data-badge` adds a short tag (the kind of an item), `data-status` adds a status dot in that
+ *   tone before the label. The dot
  *   only adds colour: say the status in the label or description too.
  * - **Select all**: `select-all` with `multiple` adds a "Select all" row on top. Its check shows
- *   all, some (a dash, `aria-checked="mixed"`) or none of the enabled options chosen; Space, Enter
- *   or a click chooses all or none.
+ *   whether all, some (a dash, `aria-checked="mixed"`) or none of the enabled options are chosen.
+ *   Space, Enter or a click chooses all or none.
  * - **Long lists**: above 100 options the list renders only the rows in view (fixed row height,
  *   `--bk-listbox-virtual-row-height`) and scrolls inside `--bk-listbox-max-height` (default
- *   --bk-popup-height-md). The headings of groups are then rows of their own; each option keeps
- *   its place in the list (`aria-posinset`/`aria-setsize`), and the keyboard reaches every option.
+ *   --bk-popup-height-md). The group headings are then rows of their own. Each option has its place
+ *   in the list (`aria-posinset`/`aria-setsize`). The keyboard can move to every option.
  * - **Custom rows**: `renderOption` draws the label part of each row, `(option, label) => html\`…\``, for example each
- *   font of a font picker in its own face. `label` is the default content. The row keeps its role, id, icon,
- *   description, selection mark and keyboard model; typing still matches the `label` text. Keep the label text in the
- *   result: the option takes its accessible name from it. A long list keeps its fixed row height: the content must fit.
- * - **Load more**: when the end of the list comes into view, the list fires a cancelable `loadmore`
- *   (`{ count }`). Set `loading` while you fetch the next options and append them; `loading` shows
+ *   font of a font picker in its own face. `label` is the default content. The row still has its
+ *   role, id, icon, description, selection mark and keyboard model. Typing still matches the
+ *   `label` text. Keep the label text in the result, because the option uses it as its accessible
+ *   name. A long list has a fixed row height, so the content must fit.
+ * - **Load more**: when the end of the list becomes visible, the list fires a cancelable `loadmore`
+ *   (`{ count }`). Set `loading` while you fetch the next options and append them. `loading` shows
  *   a skeleton row at the end, sets `aria-busy` and announces "Loading more…". Cancel the event
  *   when there is nothing more.
- * - **Keyboard** (focus stays on the list, `aria-activedescendant` marks the option): ↑/↓ move,
- *   Home/End and PageUp/PageDown jump, typing jumps to a matching option, Space/Enter select.
- *   With `multiple`: Space/Enter toggle, Shift+↑/↓/Home/End/PageUp/PageDown select the range
- *   from the last toggled option (Ctrl/⌘ adds it to the selection), Ctrl/⌘+A selects all
- *   (again: none). Mouse: click selects (toggles with `multiple`), Shift+click selects a range.
+ * - **Keyboard** (the focus stays on the list, `aria-activedescendant` marks the option): ↑/↓ move.
+ *   Home/End and PageUp/PageDown move to the ends or by a page. Typing moves to a matching option.
+ *   Space/Enter select. With `multiple`: Space/Enter toggle. Shift+↑/↓/Home/End/PageUp/PageDown
+ *   select the range from the last toggled option (Ctrl/⌘ adds the range to the selection).
+ *   Ctrl/⌘+A selects all (a second press: none). Mouse: a click selects (toggles with `multiple`).
+ *   Shift+click selects a range.
  * - **Forms**: form-associated like a native `<select size>`: `name`, `value` (or `values` with
  *   `multiple`, submitted as one entry per value), `required`, reset, disabled fieldsets,
- *   `<label for>`. Fires `input` and `change` when the user changes the selection.
+ *   `<label for>`. It fires `input` and `change` when the user changes the selection.
  *
  * i18n keys: `options` (list name without label), `selectRequired` (valueMissing message),
  * `selectAll` (`select-all-label` overrides it), `loadingMore`.
@@ -71,15 +74,15 @@ let uid = 0;
  * @keyboard Any letter - Jump to the next option that starts with the typed text.
  * @keyboard Space, Enter - Select the active option (`multiple`: toggle it).
  * @keyboard Shift + ↑, Shift + ↓ - Extend the selection (`multiple`).
- * @a11y WAI-ARIA APG listbox. Focus stays on the list; `aria-activedescendant` marks the active option. Name it with `label` or `aria-label`.
+ * @a11y WAI-ARIA APG listbox. The focus stays on the list. `aria-activedescendant` marks the active option. Name it with `label` or `aria-label`.
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-listbox
  * @slot - `<option>` and `<optgroup>` elements (read as data, not rendered).
- * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control uses it as its description.
  * @csspart field - Wrapper of label, list and hint.
  * @csspart label - The label.
  * @csspart listbox - The list (role=listbox).
- * @csspart option - Each option (role=option). It carries the value of the option in `data-value`.
+ * @csspart option - Each option (role=option). It has the value of the option in `data-value`.
  * @csspart group - Each group heading.
  * @csspart hint - The hint under the list.
  * @csspart description - The `data-description` line of an option.
@@ -114,7 +117,7 @@ let uid = 0;
  * @cssprop --bk-field-* - Shared field tokens (label, hint, error), see `<bk-input-text>`.
  * @fires {Event} input - When the user changes the selection.
  * @fires {Event} change - When the user changes the selection.
- * @fires {CustomEvent<LoadMoreDetail>} loadmore - `CustomEvent<{ count }>` when the end of the list comes into view. Cancelable: cancel it when there is nothing more to load.
+ * @fires {CustomEvent<LoadMoreDetail>} loadmore - `CustomEvent<{ count }>` when the end of the list becomes visible. Cancelable. Cancel it when there is nothing more to load.
  */
 export class BkListbox extends FormControl {
   static properties = {
@@ -155,7 +158,7 @@ export class BkListbox extends FormControl {
   declare selectAll: boolean;
   /** Text of the "Select all" row (default: i18n `selectAll`). */
   declare selectAllLabel: string;
-  /** More options are on the way: a skeleton row at the end, `aria-busy`, announced. */
+  /** The list is loading more options. It shows a skeleton row at the end, sets `aria-busy` and announces the state. */
   declare loading: boolean;
   /** Draws the label part of each option row, for example each font in its own face: `(option, label) => html\`…\``. See "Custom rows". */
   declare renderOption: OptionTemplate | undefined;
@@ -419,7 +422,7 @@ export class BkListbox extends FormControl {
     this.commit(this.chosen.has(o.value) ? this.selection.filter((v) => v !== o.value) : [...this.selection, o.value]);
   }
 
-  /** Selects all enabled options, or none when all are selected. Disabled options keep their state. */
+  /** Selects all enabled options, or none when all are selected. Disabled options do not change. */
   private toggleAll() {
     const enabled = this.allOptions.filter((o) => !o.disabled).map((o) => o.value);
     if (this.allState === "true") {
@@ -428,7 +431,7 @@ export class BkListbox extends FormControl {
     } else this.commit([...new Set([...this.selection, ...enabled])]);
   }
 
-  /** Selects the enabled options between the anchor and `to`; `add` keeps the current selection. */
+  /** Selects the enabled options between the anchor and `to`; With `add`, the current selection stays. */
   private selectRange(to: number, add: boolean) {
     const rows = this.rows;
     const from = this.anchor >= 0 ? this.anchor : to;

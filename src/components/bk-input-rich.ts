@@ -80,35 +80,37 @@ type SelectionWithComposed = Selection & { getComposedRanges?: (o: { shadowRoots
  * - **Value**: `value` is HTML with only these formats (`p`, `h2`, `h3`, `ul`, `ol`, `li`,
  *   `blockquote`, `strong`, `em`, `code`, `a href`, `br`). The component cleans every value: the
  *   value that the app sets, the text that the user pastes or drops, and the text that it reads
- *   back. Links keep `http`, `https`, `mailto`, `tel` and relative addresses only. Text without
- *   content gives "". Show the value with `bk-prose`: the editor uses the same styles, so the
+ *   back. Links can only use `http`, `https`, `mailto`, `tel` and relative addresses. Text without
+ *   content gives an empty value (""). Show the value with `bk-prose`: the editor uses the same
+ *   styles, so the
  *   text looks the same.
  * - **Form**: the component is form-associated. `name`, `required`, reset, disabled fieldsets
  *   and state restore work as on a `<textarea>`. It fires `input` on each edit and `change` when
  *   the focus leaves the field after a change.
  * - **Toolbar**: the built-in toolbar is a `bk-toolbar`. A select sets the type of the block
- *   (paragraph, heading 2, heading 3), and toggle buttons set the other formats. Replace it in
- *   the `toolbar` slot: any element with `data-command="bold"` (and the other values of
- *   `RichCommand`) runs the command on a click. The component sets `pressed` on it while the
- *   format is active at the caret. A `bk-select` with `data-command="block"` and the options
- *   `p`, `h2` and `h3` is the block type select: the component sets its `value` and keeps its
- *   `input` and `change` events inside. Leave out the commands that the app does not need.
+ *   (paragraph, heading 2, heading 3), and toggle buttons set the other formats. Replace it in the
+ *   `toolbar` slot. Any element with `data-command="bold"` (and the other values of `RichCommand`)
+ *   runs the command on a click. The component sets `pressed` on it while the format is active at
+ *   the caret. A `bk-select` with `data-command="block"` and the options `p`, `h2` and `h3` is the
+ *   block type select. The component sets its `value` and keeps its `input` and `change` events
+ *   inside. Leave out the commands that the app does not need.
  * - **Links**: the link command opens a row in the field for the address. `example.com` becomes
  *   `https://example.com`, an e-mail address becomes `mailto:`. Escape closes the row.
  * - **Markdown**: at the start of a paragraph, `## ` and `### ` make a heading, `- ` or `* ` a
  *   bulleted list, `1. ` a numbered list and `> ` a quote.
  * - **Markdown as the value**: with `format="markdown"`, `value`, the form value and a value
  *   that the app sets are Markdown. The field shows the text formatted and writes Markdown back
- *   (`**bold**`, `*italic*`, `` `code` ``, `[text](href)`, `##`, `-`, `1.`, `>`). Syntax that the
- *   field does not know stays text, and so does HTML in the Markdown. A value that the app sets
+ *   (`**bold**`, `*italic*`, `` `code` ``, `[text](href)`, `##`, `-`, `1.`, `>`). The field shows
+ *   syntax that it does not know, and HTML in the Markdown, as text. A value that the app sets
  *   stays as it is until the user edits the text. `markdownToRichHtml` turns the Markdown into
  *   HTML for `bk-prose` (`prose.parse = markdownToRichHtml`).
- * - **Length**: `maxlength` limits the number of characters of the text (without the markup). The field does not
- *   stop the user: the text can grow over the limit, the field is then invalid (`validity.tooLong`) and the counter
- *   turns red. `counter` shows `12 / 80` below the box, at the end, or only the count without `maxlength`. The counter
- *   turns to the warning colour from 90 % of `maxlength`. Screen readers get the count in the description and hear
- *   "N characters left" once at 90 % and once at the limit.
- * - The browser keeps the undo history: Ctrl+Z (⌘+Z) undoes a format too.
+ * - **Length**: `maxlength` limits the number of characters of the text (without the markup). The
+ *   field does not stop the user. The text can grow over the limit. The field is then invalid
+ *   (`validity.tooLong`) and the counter turns red. `counter` shows `12 / 80` below the box, at the
+ *   end, or only the count without `maxlength`. The counter
+ *   turns to the warning colour from 90 % of `maxlength`. Screen readers read the count in the
+ *   description and announce "N characters left" once at 90 % and once at the limit.
+ * - The browser has the undo history: Ctrl+Z (⌘+Z) undoes a format too.
  *
  * ```html
  * <bk-input-rich label="Comment">
@@ -121,7 +123,7 @@ type SelectionWithComposed = Selection & { getComposedRanges?: (o: { shadowRoots
  *
  * @slot toolbar - Replaces the built-in toolbar. Elements with `data-command` run a command.
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
- * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control uses it as its description.
  * @csspart field - Wrapper of label, box and hint.
  * @csspart label - The `<label>`.
  * @csspart box - The bordered box around the toolbar and the text.
@@ -154,7 +156,7 @@ type SelectionWithComposed = Selection & { getComposedRanges?: (o: { shadowRoots
  * @keyboard Ctrl+Shift+7 - Numbered list (⌘+Shift+7 on Apple devices).
  * @keyboard Ctrl+Shift+8 - Bulleted list (⌘+Shift+8 on Apple devices).
  * @keyboard Escape - Close the row for the address of a link.
- * @a11y The text is a `textbox` with `aria-multiline`, named by the label. The toolbar is a WAI-ARIA toolbar (one Tab stop) of toggle buttons with `aria-pressed`. Tab leaves the text; it does not indent.
+ * @a11y The text is a `textbox` with `aria-multiline`, named by the label. The toolbar is a WAI-ARIA toolbar (one Tab stop) of toggle buttons with `aria-pressed`. Tab moves the focus out of the text. It does not indent.
  * @tag bk-input-rich
  */
 export class BkInputRich extends FormControl {
@@ -213,11 +215,11 @@ export class BkInputRich extends FormControl {
   defaultValue = "";
 
   private i18n = new LocalizeController(this);
-  /** The value that is in the editor: a new `value` different from it goes into the editor. */
+  /** The value in the editor. A new `value` that is different from it goes into the editor. */
   private shown: string | undefined;
-  /** The selection in the editor, kept while the focus is in the toolbar or in the link row. */
+  /** The selection in the editor. The component saves it while the focus is in the toolbar or in the link row. */
   private saved: Range | null = null;
-  /** The value when the focus came into the field: `change` fires when it leaves with another value. */
+  /** The value when the focus entered the field. `change` fires when the focus leaves and the value is different. */
   private focusValue = "";
   private focused = false;
   private textLength = 0;
@@ -404,7 +406,7 @@ export class BkInputRich extends FormControl {
     return (holder.content.textContent ?? "").length;
   }
 
-  /** Reads the text back from the editor, clean. */
+  /** Reads the clean text from the editor. */
   private readValue() {
     const editor = this.editor;
     if (!editor) return;
@@ -416,7 +418,7 @@ export class BkInputRich extends FormControl {
 
   // Selection
 
-  /** The selection in the editor, or null. Chromium has a selection per shadow root; Safari and Firefox read it through the document. */
+  /** The selection in the editor, or null. Chromium has one selection for each shadow root. Safari and Firefox read the selection through the document. */
   private currentRange(): Range | null {
     const editor = this.editor;
     if (!editor) return null;
@@ -438,7 +440,7 @@ export class BkInputRich extends FormControl {
     return range && editor.contains(range.commonAncestorContainer) ? range : null;
   }
 
-  /** Puts the focus into the editor and the saved selection back. */
+  /** Moves the focus into the editor and restores the saved selection. */
   private restoreSelection() {
     const editor = this.editor;
     if (!editor) return;
@@ -494,9 +496,9 @@ export class BkInputRich extends FormControl {
   }
 
   /**
-   * Runs a format command at the selection, like the native `execCommand`. A second run of a
-   * toggle turns the format off. `link` takes the address as `value`: "" removes the link, no value opens the row
-   * for the address. Returns false when the field cannot change.
+   * Runs a format command at the selection, like the native `execCommand`. A second run of a toggle
+   * turns the format off. `link` uses the address as `value`. An empty string removes the link. No
+   * value opens the row for the address. Returns false when the field cannot change.
    */
   execCommand(command: RichCommand, value?: string): boolean {
     if (!this.editable || !this.editor) return false;
@@ -604,14 +606,14 @@ export class BkInputRich extends FormControl {
     this.closeLink();
   }
 
-  /** The fields of the link row are not the value of this field: their events stay inside. */
+  /** The fields of the link row are not the value of this field. Their events stay inside. */
   private stopEvent(e: Event) {
     e.stopPropagation();
   }
 
   // Events
 
-  /** A command element (built-in or slotted) keeps the focus and the selection in the text. */
+  /** A command element (built-in or slotted) leaves the focus and the selection in the text. */
   private commandOf(e: Event): RichCommand | null {
     for (const n of e.composedPath()) {
       if (n === this) return null;
@@ -703,7 +705,7 @@ export class BkInputRich extends FormControl {
     this.execCommand(rule[1]);
   }
 
-  /** Drops what the browser brought in with a drop: attributes other than `href`, media and scripts. */
+  /** Removes what a drop adds: attributes other than `href`, media and scripts. */
   private tidy() {
     const editor = this.editor;
     if (!editor) return;

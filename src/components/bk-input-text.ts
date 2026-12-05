@@ -38,14 +38,15 @@ const warned = new Set<string>();
 /**
  * Text input with optional label, hint and error. Set `multiline` for a textarea.
  *
- * Form-associated: `name`, `required`, `minlength`, `pattern` and the other native constraints take part in form submit and
- * validation like a native input. Fires native-style `input` and `change` events; read
- * `event.target.value`.
+ * The element is form-associated. `name`, `required`, `minlength`, `pattern` and the other native
+ * constraints work in form submit and validation like on a native input. It fires native-style
+ * `input` and `change` events. Read `event.target.value`.
  *
- * `type` takes the text types of the native input: `text` (default), `email`, `password`,
- * `search`, `url`, `tel`. A `search` field shows a magnifier at the start; its own `icon`
- * replaces it, `icon=""` removes it. The other native types show browser UI that can not be styled, so
- * bk-input-text renders them as `text` and warns once per type. Use the component for the value
+ * `type` accepts the text types of the native input: `text` (default), `email`, `password`,
+ * `search`, `url`, `tel`. A `search` field shows a magnifier at the start. Its own `icon` replaces
+ * it. `icon=""` removes it. The other native types show browser UI that cannot be styled.
+ * bk-input-text renders them as `text` and warns once for each type. Use the component for the
+ * value
  * instead: `<bk-input-number>` (number), `<bk-input-date>` (date, month, week),
  * `<bk-input-time>` (time), `<bk-input-date>` and `<bk-input-time>` side by side
  * (datetime-local), `<bk-input-color>` (color), `<bk-input-slider>` (range), `<bk-input-file>` (file),
@@ -54,31 +55,33 @@ const warned = new Set<string>();
  * Extras inside the box (the shared text field extras, also on `bk-input-number`,
  * `bk-input-time`, `bk-input-date`, `bk-input-date-range` and `bk-input-color`):
  * - `clearable` shows a clear button while the field has a value. The button is not in the tab
- *   order (like the native search cancel button and the steppers of `bk-input-number`): keyboard
- *   users clear with Escape in a `type="search"` field, or select all and delete. Escape in a
- *   search field clears it with or without `clearable`, like the native search field. The native
- *   cancel button of search fields never shows: it is unstyled browser UI.
- * - `prefix` and `suffix` show short fixed text (`€`, `mm`, `https://`) next to the value. The
- *   text is not part of the value; screen readers get it as part of the field description.
- *   For icons or buttons use the `start` and `end` slots. Not shown with `multiline`.
+ *   order (like the native search cancel button and the steppers of `bk-input-number`). Keyboard
+ *   users clear a `type="search"` field with Escape, or select all and delete. Escape clears a
+ *   search field with or without `clearable`, like the native search field. The native cancel
+ *   button of search fields never shows, because it is unstyled browser UI.
+ * - `prefix` and `suffix` show short fixed text (`€`, `mm`, `https://`) next to the value. The text
+ *   is not part of the value. Screen readers read it as part of the field description. For icons or
+ *   buttons use the `start` and `end` slots. The field does not show them with `multiline`.
  *
  * Extras of bk-input-text only:
  * - `type="password"` always shows a reveal toggle (a toggle button with `aria-pressed`), as Edge
- *   does natively; Edge's own reveal button is hidden. The toggle is in the tab order, because
+ *   does natively. The component hides the reveal button of Edge. The toggle is in the tab order,
+ *   because
  *   keyboard users have no other way to show the password. There is no option for it
- *   (composable over configurable); to remove it, hide the part: `bk-input-text::part(reveal-button) { display: none }`.
+ *   (composable over configurable). To remove it, hide the part: `bk-input-text::part(reveal-button) { display: none }`.
  *   Form reset hides the password again.
  * - `counter` shows the number of characters below the box, at the end: `12 / 80` with
  *   `maxlength`, else only the count. The counter turns to the warning colour from 90 % of `maxlength`
- *   and to the danger colour at the limit. Screen readers get the count in the description and hear
- *   "N characters left" once when the count reaches 90 % and once at the limit.
- * - `autogrow` (with `multiline`) lets the textarea grow with its content, from `rows` lines
- *   (default 2) up to `max-rows`, and then scroll.
+ *   and to the danger colour at the limit. Screen readers read the count in the description and
+ *   announce "N characters left" once at 90 % and once at the limit.
+ * - `autogrow` (with `multiline`) makes the textarea grow with its content from `rows` lines
+ *   (default 2) up to `max-rows`. Then the textarea scrolls.
  *
- * - `mask` turns the box into a masked input: a pattern with `9` (digit), `a` (letter), `*` (any character
- *   that is no space) and fixed text (a backslash makes the next character fixed). The user types the raw
- *   characters and the field adds the fixed text; paste and autofill work with or without it, the field drops characters that do
- *   not fit, and the caret stays where the user edits. `value` and the form value are the raw
+ * - `mask` turns the box into a masked input: a pattern with `9` (digit), `a` (letter), `*` (any
+ *   character that is not a space) and fixed text (a backslash makes the next character fixed). The
+ *   user types the raw characters and the field adds the fixed text. Paste and autofill work with
+ *   or without it. The field removes characters that do not fit. The caret stays where the user
+ *   edits. `value` and the form value are the raw
  *   characters; `formattedValue` is the text in the box. `pattern` checks the text in the box. A value that
  *   does not fill the mask is invalid (i18n `maskIncomplete`). A mask of digits sets `inputmode="numeric"`
  *   unless `inputmode` is set. `maxlength` does not apply.
@@ -114,13 +117,13 @@ const warned = new Set<string>();
  * @cssprop --bk-field-label-width - Width of the label column with `label-position="start"` (default --bk-measure-min). A long label wraps.
  * @cssprop --bk-field-label-gap - Gap between the label column and the control with `label-position="start"` (default --bk-space-3).
  * @fires {Event} input - On every edit.
- * @fires {Event} change - When an edit is committed (blur or Enter), and when the field is cleared.
+ * @fires {Event} change - When the user commits an edit (blur or Enter), and when the field is cleared.
  *
- * @keyboard Enter - Commit the edit (fires `change`); in a form, submit it.
+ * @keyboard Enter - Commit the edit (fires `change`). In a form, submit the form.
  * @keyboard Escape - Clear a `type="search"` field.
- * @a11y A native `<input>` or `<textarea>` with its `<label>`. Hint, error, prefix, suffix and the character count are in the description; the field announces the characters left once at 90 % and once at the limit. The clear button is out of the tab order, the reveal toggle of a password is in it (`aria-pressed`).
+ * @a11y A native `<input>` or `<textarea>` with its `<label>`. Hint, error, prefix, suffix and the character count are in the description. The field announces the characters left once at 90 % and once at the limit. The clear button is not in the tab order. The reveal toggle of a password is in the tab order (`aria-pressed`).
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
- * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control uses it as its description.
  * @tag bk-input-text
  */
 export class BkInputText extends TextField {
@@ -153,7 +156,7 @@ export class BkInputText extends TextField {
   /** Text type of the native input: `text` (default), `email`, `password`, `search`, `url`, `tel`. Other types render as `text` (see the class description). */
   declare type: string;
 
-  /** A search field shows a magnifier unless it has its own `icon`; `icon=""` shows none. */
+  /** A search field shows a magnifier unless it has its own `icon`. `icon=""` shows none. */
   protected get leadIcon(): string | undefined {
     return this.icon ?? (this.type === "search" ? "search" : undefined);
   }
@@ -269,7 +272,7 @@ export class BkInputText extends TextField {
     return this.mask ? maskFormat(this.value, this.mask) : this.value;
   }
 
-  /** A mask of digits asks for the numeric keyboard. */
+  /** A mask of digits requests the numeric keyboard. */
   private get maskInputmode() {
     return this.mask && maskIsNumeric(this.mask) ? "numeric" : undefined;
   }
@@ -371,7 +374,7 @@ export class BkInputText extends TextField {
     this.growFallback();
   }
 
-  /** Reads the raw characters from the typed text, shows them formatted and puts the caret after the same characters. */
+  /** Reads the raw characters from the typed text, shows them formatted and sets the caret after the same characters. */
   private applyMask(el: HTMLInputElement) {
     const mask = this.mask!;
     const caret = el.selectionStart ?? el.value.length;
@@ -397,7 +400,7 @@ export class BkInputText extends TextField {
     this.growFallback();
   }
 
-  /** Switches the password between hidden and plain text and keeps caret and selection. */
+  /** Switches the password between hidden and plain text and leaves the caret and the selection as they are. */
   private toggleReveal() {
     const el = this.native as HTMLInputElement | null;
     const start = el?.selectionStart ?? null;

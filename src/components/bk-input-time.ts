@@ -66,38 +66,39 @@ export function parseTime(s: string | null | undefined): number | null {
 const NAMES: Record<Segment, MessageKey> = { hour: "timeHours", minute: "timeMinutes", second: "timeSeconds", dayPeriod: "timeDayPeriod" };
 const SEPARATORS = new Set([":", ".", ",", " ", "/", "-", "h"]);
 
-/** Borrowed native time input for the browser's own `valueMissing` message. */
+/** A native time input that the component uses for the `valueMissing` message of the browser. */
 
 /**
  * A time-of-day field like `<input type="time">`, styled the same in every browser.
  *
- * The box holds one segment per part of the time in the locale's order: hours, minutes, seconds
+ * The box contains one segment per part of the time in the locale's order: hours, minutes, seconds
  * (when `step` is not a whole minute) and AM/PM where the locale uses a 12-hour clock
  * (`Intl.DateTimeFormat` `hourCycle`; `hour-cycle` overrides it). Each segment is a
  * `role="spinbutton"` with its own name (i18n `timeHours`, `timeMinutes`, `timeSeconds`,
  * `timeDayPeriod`) inside a group named by the label.
  *
- * - **Keyboard** on a segment: ↑/↓ step the segment (minutes by `step` when it is a whole number
- *   of minutes; it wraps around and does not carry), PageUp/PageDown by 10, Home/End to its lowest
- *   and highest value, ←/→ to the previous/next segment. Digits fill the segment and move on when
- *   no further digit fits ("9" in the hours, "45" in the minutes); `:` or `.` move on too.
- *   Backspace and Delete clear the segment. On AM/PM ↑/↓ switch, and the first letter of AM or PM
- *   picks it. Tab moves through the segments as in the native field.
- * - **Value** is the 24-hour ISO time `HH:MM` (`HH:MM:SS` with seconds), "" until every segment
- *   has a value; `valueAsNumber` is milliseconds since midnight (NaN when empty).
+ * - **Keyboard** on a segment: ↑/↓ step the segment (minutes by `step` when it is a whole number of
+ *   minutes). The segment wraps around and does not carry. PageUp/PageDown step by 10. Home/End go
+ *   to the lowest and highest value. ←/→ go to the previous/next segment. Digits fill the segment
+ *   and move to the next segment when no further digit fits ("9" in the hours, "45" in the
+ *   minutes). `:` or `.` move to the next segment too. Backspace and Delete clear the segment. On
+ *   AM/PM, ↑/↓ switch the period, and the first letter of AM or PM sets it. Tab moves through the
+ *   segments as in the native field.
+ * - **Value** is the 24-hour ISO time `HH:MM` (`HH:MM:SS` with seconds). It is "" until every
+ *   segment has a value. `valueAsNumber` is milliseconds since midnight (NaN when empty).
  * - **Form-associated**: `name`, `required`, reset, a disabled `<fieldset>`, `<label for>`, state
  *   restore. Validity: `valueMissing`, `badInput` (some segments empty), `rangeUnderflow` /
  *   `rangeOverflow` (`min`/`max`; `min` after `max` allows a range over midnight, as natively),
  *   `stepMismatch` (from `min`, else midnight).
  *
  * Extras in the box (the shared text field extras of `bk-input-text`): `prefix` and `suffix` show
- * short fixed text next to the time (`UTC`, `Uhr`), read as part of the field description;
- * `clearable` shows a clear button while a segment has a value. It is not in the tab order;
- * Backspace and Delete clear a segment from the keyboard.
+ * short fixed text next to the time (`UTC`, `Uhr`). Screen readers read the text as part of the
+ * field description. `clearable` shows a clear button while a segment has a value. The button is
+ * not in the tab order. Backspace and Delete clear a segment from the keyboard.
  *
  * The segments are editable on touch devices too (the numeric keyboard opens). For a date and a
- * time put a `<bk-input-date>` and a `<bk-input-time>` side by side in a `<bk-cluster>`; a form
- * gets both values under their own names.
+ * time put a `<bk-input-date>` and a `<bk-input-time>` side by side in a `<bk-cluster>`. A form
+ * receives both values under their own names.
  *
  * @slot start - Content in the box before the time, for example a `<bk-icon>`.
  * @slot end - Content in the box after the time, for example a `<bk-button variant="ghost">`. For short text such as a time zone use `suffix`.
@@ -122,17 +123,17 @@ const SEPARATORS = new Set([":", ".", ",", " ", "/", "-", "h"]);
  * @fires {Event} change - When the value changes (a complete time, or cleared), and when the field is cleared.
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
- * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control uses it as its description.
  * @tag bk-input-time
  * @keyboard ←, → - Move to the previous or next segment.
  * @keyboard ↑, ↓ - Increase or decrease the segment by one step.
- * @keyboard PageUp, PageDown - Increase or decrease the minutes or the seconds by 10; the other segments by one step.
+ * @keyboard PageUp, PageDown - Increase or decrease the minutes or the seconds by 10. Change the other segments by one step.
  * @keyboard Home, End - Set the segment to its lowest or highest value.
- * @keyboard 0–9 - Type the value of the segment; a complete value moves to the next segment.
+ * @keyboard 0–9 - Type the value of the segment. A complete value moves to the next segment.
  * @keyboard A, P - In the AM/PM segment: set AM or PM.
  * @keyboard Backspace, Delete - Clear the segment. Backspace in an empty segment moves to the segment before it.
- * @keyboard Enter - In a form, submit it.
- * @a11y The box is a `group` with the name of the field. Each segment is a `spinbutton` with its own name (hours, minutes, seconds, AM/PM), `aria-valuenow`, the bounds and `aria-valuetext`. The segments keep one order in every writing direction.
+ * @keyboard Enter - In a form, submit the form.
+ * @a11y The box is a `group` with the name of the field. Each segment is a `spinbutton` with its own name (hours, minutes, seconds, AM/PM), `aria-valuenow`, the bounds and `aria-valuetext`. The segments have the same order in every writing direction.
  */
 export class BkInputTime extends TextField {
   static properties = {
@@ -153,7 +154,7 @@ export class BkInputTime extends TextField {
   declare min: string | undefined;
   /** Latest time, `HH:MM[:SS]`. */
   declare max: string | undefined;
-  /** Granularity in seconds (default 60). Below a minute, or not a whole minute, shows seconds; 900 steps the minutes by 15. */
+  /** Granularity in seconds (default 60). A step below a minute, or not a whole number of minutes, shows seconds. 900 steps the minutes by 15. */
   declare step: number;
   /** Clock: `h12` (with AM/PM) or `h23`. Defaults to the locale's clock. */
   declare hourCycle: "h12" | "h23" | undefined;
@@ -467,7 +468,7 @@ export class BkInputTime extends TextField {
     e.preventDefault();
   }
 
-  /** Touch keyboards send text through beforeinput (keydown says "Unidentified"): take it here and keep the DOM. */
+  /** Touch keyboards send text through beforeinput (keydown reports "Unidentified"). Handle the text here and leave the DOM unchanged. */
   private onBeforeInput(e: InputEvent) {
     e.preventDefault();
     if (this.readonly || this.isDisabled) return;

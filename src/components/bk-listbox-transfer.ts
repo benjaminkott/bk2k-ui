@@ -24,9 +24,10 @@ import "../icons/set/keyboard-double-arrow-right.js";
 type Pane = "available" | "chosen";
 
 /**
- * Two lists to choose many items from a large set: the available items on one side, the chosen ones on
- * the other, with buttons that move the selected items across. Users can review the result, and with `reorder`
- * order it. For role permissions, report columns, group members.
+ * Two lists to choose many items from a large set. One list shows the available items and the other
+ * list shows the chosen items. Buttons move the selected items across. Users can review the result,
+ * and with `reorder` they can order it. Use it for role permissions, report columns and group
+ * members.
  *
  * ```html
  * <bk-listbox-transfer name="permissions" label="Permissions" filter reorder>
@@ -36,19 +37,22 @@ type Pane = "available" | "chosen";
  * </bk-listbox-transfer>
  * ```
  *
- * Content, not a container: it draws no surface (each list keeps the box of a field). It composes two
- * `<bk-listbox multiple>`, so rows, selection, the keyboard and long lists work as there.
+ * It is content, not a container. It draws no surface (each list has the box of a field). It
+ * composes two `<bk-listbox multiple>`, so rows, selection, the keyboard and long lists work as in
+ * `bk-listbox`.
  *
  * - **Options** are `<option>` children (`selected` = chosen; `data-icon`, `data-description` as in `bk-listbox`)
  *   or the `options` property with `values`.
- * - **Moving**: select rows in a list (click, Space, Shift ranges, Ctrl+A) and use the buttons: add or remove the
- *   selection, add or remove all (all that the filter shows). Enter and a double click on a row move that row (or the
+ * - **Moving**: Select rows in a list (click, Space, Shift ranges, Ctrl+A) and use the buttons. The
+ *   buttons add or remove the selection, or add or remove all (all that the filter shows). Enter
+ *   and a double click on a row move that row (or the
  *   selection, when the row is in it).
- * - **`filter`**: a search field above each list shows the options that match. Buttons only act on what shows.
- * - **`reorder`**: the chosen list keeps the order the user gives it (`values` is in that order; without `reorder` it
- *   is in option order). Move up and Move down buttons below the list, and Alt + ↑/↓, move the selected rows (or the active row).
- *   The form gets one entry per value in that order.
- * - **Announcements**: a live region says what moved ("Billing moved to Chosen"; "3 items moved to Available") and
+ * - **`filter`**: a search field above each list shows the options that match. The buttons act only on the options that the lists show.
+ * - **`reorder`**: the chosen list uses the order that the user sets (`values` is in that order;
+ *   without `reorder` it is in option order). The Move up and Move down buttons below the list, and
+ *   Alt + ↑/↓, move the selected rows (or the active row). The form receives one entry for each
+ *   value in that order.
+ * - **Announcements**: a live region announces what moved ("Billing moved to Chosen"; "3 items moved to Available") and
  *   where a row went when reordered.
  * - **Form**: form-associated: `name`, `values`, `required` (at least one chosen), reset, `<label for>`, disabled
  *   fieldsets. `input` and `change` fire when the chosen set or its order changes.
@@ -61,11 +65,11 @@ type Pane = "available" | "chosen";
  * @keyboard Enter - Move the active row to the other list.
  * @keyboard Alt + ↑, Alt + ↓ - Move the selected or active rows up or down in the chosen list (`reorder`).
  * @keyboard Space, Shift + ↑, Shift + ↓, Ctrl + A - Select rows (see `<bk-listbox>`).
- * @a11y Two WAI-ARIA listboxes (multi-select) in a labelled group; the buttons have names. The component announces moves and reorders in a live region. Every drag-free: buttons and keys do all.
+ * @a11y Two WAI-ARIA listboxes (multi-select) in a labelled group; the buttons have names. The component announces moves and reorders in a live region. No drag is needed: buttons and keys do all actions.
  * @tag bk-listbox-transfer
  * @slot - `<option>` elements (read as data, not rendered).
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
- * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control uses it as its description.
  * @csspart field - Wrapper of label, lists and hint.
  * @csspart label - The label.
  * @csspart available - The pane of the available items (filter and list).
@@ -116,7 +120,7 @@ export class BkListboxTransfer extends FormControl {
   declare error: string;
   /** Text size and row height of the lists: `sm`, `md` (default), `lg`. */
   declare size: "sm" | "md" | "lg";
-  /** The chosen list keeps the order the user gives it; Move up and Move down buttons and Alt + ↑/↓ appear. */
+  /** The chosen list uses the order that the user sets. The Move up and Move down buttons and Alt + ↑/↓ appear. */
   declare reorder: boolean;
   /** A search field above each list. */
   declare filter: boolean;
@@ -294,7 +298,7 @@ export class BkListboxTransfer extends FormControl {
     this.marked = { available: this.selectedIn("available").length, chosen: this.selectedIn("chosen").length };
   }
 
-  /** Clears the selection of a list (the rows moved on). */
+  /** Clears the selection of a list (the rows moved to the other list). */
   private clearSelection(pane: Pane) {
     const list = this.listOf(pane);
     if (list) list.values = [];

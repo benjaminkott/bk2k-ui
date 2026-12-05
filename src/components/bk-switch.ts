@@ -7,12 +7,12 @@ import { ToggleControl } from "../internal/toggle-control.js";
 /**
  * An on/off switch for settings that apply immediately.
  *
- * Built on a native checkbox (role="switch"), form-associated, fires native-style `input` and
- * `change`; read `event.target.checked`.
+ * The element uses a native checkbox (role="switch"). It is form-associated and fires native-style
+ * `input` and `change`. Read `event.target.checked`.
  *
- * `state-labels` writes the state in the track, opposite the knob: "On" or "Off" (i18n `switchOn`,
- * `switchOff`). The track gets wider to hold the text. The text is a visual aid only: the switch
- * already announces its state.
+ * `state-labels` shows the state in the track, opposite the knob: "On" or "Off" (i18n `switchOn`,
+ * `switchOff`). The track becomes wider for the text. The text is a visual aid only, because the
+ * switch already announces its state.
  *
  * @slot - Label content (alternative to the `label` attribute).
  * @csspart base - The `<label>` wrapping everything.
@@ -45,8 +45,8 @@ import { ToggleControl } from "../internal/toggle-control.js";
  * @fires {Event} change - When toggled.
  *
  * @tag bk-switch
- * @keyboard Space - Switch on or off.
- * @a11y A native checkbox with `role="switch"` in its `<label>`. The label part names it. The description and the error message describe it. The state labels of `state-labels` are hidden from assistive technology: the role says the state.
+ * @keyboard Space - Turn the switch on or off.
+ * @a11y A native checkbox with `role="switch"` in its `<label>`. The label part is its name. The description and the error message are its description. The state labels of `state-labels` are hidden from assistive technology, because the role announces the state.
  */
 export class BkSwitch extends ToggleControl {
   static properties = {
