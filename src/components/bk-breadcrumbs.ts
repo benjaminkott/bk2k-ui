@@ -3,6 +3,7 @@ import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
 import "./bk-icon.js";
+import { LinkController, resolveAnchors } from "../internal/link.js";
 import { mutationObserver } from "../internal/server.js";
 import { anchorOf, navigateAnchor } from "../internal/link.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
@@ -16,7 +17,8 @@ import "../icons/set/chevron-right.js";
  * <bk-breadcrumbs><a href="/">Home</a><a href="/projects">Projects</a><span>Q3 report</span></bk-breadcrumbs>
  * ```
  *
- * The crumbs are links of the app: the app renders their `href` with `resolveHref()` (`@bk2k/ui/links.js`). A plain
+ * The crumbs are links of the app. The element resolves their `href` with the link resolver (`setLinkResolver()` in
+ * `@bk2k/ui/links.js`) and keeps the raw value in `data-bk-href`, so the app writes a raw path. A plain
  * click (or Enter) on a crumb fires `navigate` on its `<a>`, with the same rule as the elements with `href`.
  *
  * A trail that moves inside the page (a folder browser) takes `<button type="button">`s instead of
@@ -52,11 +54,15 @@ export class BkBreadcrumbs extends LitElement {
 
   private i18n = new LocalizeController(this);
   private observer = mutationObserver(() => this.readItems());
+  /** An app that writes a new `href` on a crumb: the crumb resolves again. */
+  private hrefs = mutationObserver(() => this.resolveCrumbs());
   /** The crumb we marked `aria-current="page"` (not one the page marked itself). */
   private marked?: Element;
 
   constructor() {
     super();
+    // Connects the element to the resolver: it updates again when the resolver changes.
+    new LinkController(this);
     this.label = "";
     this.separator = "chevron-right";
     this.items = [];
@@ -73,11 +79,19 @@ export class BkBreadcrumbs extends LitElement {
     super.connectedCallback();
     this.readItems();
     this.observer.observe(this, { childList: true });
+    this.hrefs.observe(this, { attributes: true, attributeFilter: ["href"], subtree: true });
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     this.observer.disconnect();
+    this.hrefs.disconnect();
+  }
+
+  /** Writes the resolved `href` into the crumb links. */
+  private resolveCrumbs() {
+    resolveAnchors(this.items.filter((i): i is HTMLAnchorElement => i instanceof HTMLAnchorElement));
+    this.hrefs.takeRecords();
   }
 
   private readItems() {
@@ -107,6 +121,7 @@ export class BkBreadcrumbs extends LitElement {
     super.updated(changed);
     const slots = this.renderRoot.querySelectorAll("slot");
     this.items.forEach((item, i) => slots[i]?.assign(item));
+    this.resolveCrumbs();
     // The last crumb is the current page, unless the page marked one; a crumb that is no longer last loses our mark.
     const last = this.items.at(-1);
     if (this.marked && (this.marked !== last || this.items.some((i) => i !== this.marked && i.hasAttribute("aria-current")))) {

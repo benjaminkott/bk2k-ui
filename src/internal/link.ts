@@ -32,6 +32,31 @@ export function resolveHref(href: string | undefined): string | undefined {
   return href === undefined || !resolver ? href : resolver(href);
 }
 
+const written = new WeakMap<Element, string>();
+
+/**
+ * Resolves the `href` of `<a>` elements of the app (light DOM) in place. The raw value stays in `data-bk-href`, so a
+ * new resolver always starts from it. When the app writes a new `href` (it differs from the value written here), that
+ * value is the new raw value.
+ */
+export function resolveAnchors(anchors: Iterable<HTMLAnchorElement>): void {
+  for (const a of anchors) {
+    const current = a.getAttribute("href");
+    if (current === null) continue;
+    const stored = a.getAttribute("data-bk-href");
+    const raw = stored !== null && written.get(a) === current ? stored : current;
+    const next = resolveHref(raw);
+    if (next === raw) {
+      a.removeAttribute("data-bk-href");
+      written.delete(a);
+    } else {
+      if (stored !== raw) a.setAttribute("data-bk-href", raw);
+      written.set(a, next);
+    }
+    if (current !== next) a.setAttribute("href", next);
+  }
+}
+
 /** The clicks that already fired `navigate`: the delegation of the document does not fire it again. */
 const handled = new WeakSet<Event>();
 

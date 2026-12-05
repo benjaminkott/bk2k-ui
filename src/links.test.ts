@@ -165,7 +165,7 @@ describe("links", () => {
 
   it("fires navigate for a crumb link of bk-breadcrumbs with the resolved href", async () => {
     setLinkResolver(locale);
-    const host = await mount(`<bk-breadcrumbs><a href="${resolveHref("/")}">Home</a><a href="${resolveHref("/models")}">Models</a><span>Desk organiser</span></bk-breadcrumbs>`);
+    const host = await mount(`<bk-breadcrumbs><a href="/">Home</a><a href="/models">Models</a><span>Desk organiser</span></bk-breadcrumbs>`);
     const [home, models] = [...host.querySelectorAll("a")];
     const { got, off } = record();
     click(models, { ctrlKey: true });

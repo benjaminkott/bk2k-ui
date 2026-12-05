@@ -2,7 +2,7 @@ import { LitElement, css, html, nothing, render, unsafeCSS, type PropertyValues,
 import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
 import { announce } from "../internal/announcer.js";
-import { anchorOf, navigateAnchor } from "../internal/link.js";
+import { LinkController, anchorOf, navigateAnchor, resolveAnchors } from "../internal/link.js";
 import { emitDetail, emitToggle } from "../internal/events.js";
 import { StateController } from "../internal/state.js";
 import { adoptLightStyles } from "../internal/light-styles.js";
@@ -458,7 +458,8 @@ const tableStyles = css`
  * put the link on the name (the title of the row), not on "Open". Add `hover-rows` to show the row under the pointer.
  * A plain click on the row (or Enter on the link) fires `navigate` on the link, with the same rule as the elements
  * with `href`: `preventDefault()` stops the browser. A modified or a middle click stays with the browser. The app
- * renders the `href` of the link with `resolveHref()` (`@bk2k/ui/links.js`), also in `renderRow`.
+ * writes the raw path: the element resolves the `href` with the link resolver (`setLinkResolver()` in
+ * `@bk2k/ui/links.js`), also for rows of `renderRow`. The raw value stays in `data-bk-href`.
  *
  * ```html
  * <tr><td><a data-row-link href="/models/42">Desk organiser</a></td><td>Draft</td><td><bk-button-copy …></bk-button-copy></td></tr>
@@ -829,6 +830,8 @@ export class BkTable extends LitElement {
   private observedTable: Element | null = null;
   /** Re-applies the sort buttons, checkboxes and handles when the app renders the rows again. */
   private heads = mutationObserver(() => this.syncAll());
+  /** Resolves the `href` of the row links when rows come or the app writes a new `href`. */
+  private rowLinks = mutationObserver(() => this.resolveRowLinks());
   private vc = new VirtualController(this, {
     scroller: () => this.scroller,
     track: () => (this.virtual ? this.body : null),
@@ -856,6 +859,8 @@ export class BkTable extends LitElement {
 
   constructor() {
     super();
+    // Connects the element to the resolver: it updates again when the resolver changes.
+    new LinkController(this);
     this.variant = "line";
     this.stickyHeader = false;
     this.stickyFooter = false;
@@ -943,6 +948,7 @@ export class BkTable extends LitElement {
     super.disconnectedCallback();
     this.sizes.disconnect();
     this.heads.disconnect();
+    this.rowLinks.disconnect();
     this.observedTable = null;
   }
 
@@ -968,6 +974,7 @@ export class BkTable extends LitElement {
     if (this.virtual && this.renderRow) this.renderWindow();
     else if (changed.has("virtual") && changed.get("virtual")) this.clearWindow();
     if (this.isConnected && !this.observedTable) this.observe();
+    this.resolveRowLinks();
     const all = ["sortable", "sortKey", "sortDir", "selection", "selectedKeys", "persistKey", "navigation", "columnMenu", "reorderable",
       "responsive", "busy", "skeletonRows", "virtual", "rows", "renderRow", "filters", "hiddenColumns"];
     if (all.some((k) => changed.has(k))) this.syncAll();
@@ -980,6 +987,14 @@ export class BkTable extends LitElement {
     if (changed.has("stickyHeader") || changed.has("stickyFooter") || changed.has("responsive")) this.measure();
   }
 
+  /** Writes the resolved `href` into the row links (`a[data-row-link]`). */
+  private resolveRowLinks() {
+    if (!this.table) return;
+    const own = [...this.table.querySelectorAll<HTMLAnchorElement>("a[data-row-link]")].filter((a) => a.closest("bk-table") === this);
+    resolveAnchors(own);
+    this.rowLinks.takeRecords();
+  }
+
   private observe() {
     const scroller = this.scroller;
     const table = this.table;
@@ -987,10 +1002,12 @@ export class BkTable extends LitElement {
     if (table === this.observedTable) return;
     this.sizes.disconnect();
     this.heads.disconnect();
+    this.rowLinks.disconnect();
     this.sizes.observe(scroller);
     if (table) {
       this.sizes.observe(table);
       this.heads.observe(table, { childList: true, subtree: true });
+      this.rowLinks.observe(table, { childList: true, subtree: true, attributes: true, attributeFilter: ["href"] });
     }
     this.observedTable = table;
     this.syncAll();

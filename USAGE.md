@@ -931,7 +931,8 @@ of an app:
   removes it. The module has no DOM: a server sets the resolver in the same way before it renders.
 - A plain click on a link fires `navigate` on the element: the primary button, no modifier key, no `target` other
   than `_self`, no `download`. `detail.href` is the resolved address. The event bubbles, is composed and is cancelable:
-  `preventDefault()` stops the browser, and the router takes over.
+  `preventDefault()` stops the browser, and the router takes over. `navigate` also fires for an external link (another
+  origin): the app filters the addresses its router handles.
 
 ```ts
 import { setLinkResolver, type NavigateDetail } from "@bk2k/ui/links.js";
@@ -956,8 +957,9 @@ the app. Render its `href` with `resolveHref()`: it gives the result of the reso
   fires `navigate` on the `<a>`, with the same rule as above. The delegation also finds links in open shadow roots.
   It returns a function that removes it.
 - `bk-breadcrumbs` fires `navigate` for its crumb links, and `bk-table` for its row links (`a[data-row-link]`), also
-  without `data-bk-link`. A click on the row that the table gives to the link fires it too. Render their `href` with
-  `resolveHref()`, also in `renderRow`.
+  without `data-bk-link`. A click on the row that the table gives to the link fires it too. Both elements resolve the
+  `href` of these links themselves, so write the raw path (`href="/models"`). They keep it in `data-bk-href` and resolve
+  again when the resolver changes.
 
 ```ts
 import { installLinkDelegation, resolveHref } from "@bk2k/ui/links.js";

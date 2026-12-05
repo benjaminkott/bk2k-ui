@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import "./bk-table.js";
 import type { BkTable, TableColumnsDetail, TableEditDetail, TableFilterDetail, TableReorderDetail, TableSelectDetail, TableSortDetail } from "./bk-table.js";
 import "./bk-checkbox.js";
+import { setLinkResolver } from "../links.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -1021,6 +1022,25 @@ describe("bk-table focus looks", () => {
 });
 
 describe("bk-table row links", () => {
+  afterEach(() => setLinkResolver(undefined));
+
+  it("resolves the row links from the raw value and fires navigate with the resolved address", async () => {
+    setLinkResolver((h) => (h.startsWith("/") ? `/de${h}` : h));
+    const t = await mount(`<bk-table><table><thead><tr><th scope="col">Name</th></tr></thead><tbody>
+      <tr data-key="a"><td><a data-row-link href="/models/1">One</a></td></tr>
+      <tr data-key="b"><td><a data-row-link href="https://example.com/x">Two</a></td></tr></tbody></table></bk-table>`);
+    const [a, b] = [...t.querySelectorAll<HTMLAnchorElement>("a[data-row-link]")];
+    await vi.waitFor(() => expect(a.getAttribute("href")).toBe("/de/models/1"));
+    expect(b.getAttribute("href")).toBe("https://example.com/x");
+    let detail = "";
+    t.addEventListener("navigate", (e) => { detail = (e as CustomEvent).detail.href; e.preventDefault(); });
+    a.click();
+    expect(detail).toBe("/de/models/1");
+    setLinkResolver((h) => (h.startsWith("/") ? `/fr${h}` : h));
+    await vi.waitFor(() => expect(a.getAttribute("href")).toBe("/fr/models/1"));
+    expect(b.getAttribute("href")).toBe("https://example.com/x");
+  });
+
   /** Rows with a row link, a copy button and a checkbox; the clicks on the links never navigate. */
   const linked = (n = 3) => Array.from({ length: n }, (_, i) => `<tr data-key="m${i}"><td><a data-row-link href="#model-${i}">Model ${i}</a></td>
     <td data-type="number">${i * 10}</td><td><button type="button" class="act">Copy</button></td></tr>`).join("");
