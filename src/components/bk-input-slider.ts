@@ -110,6 +110,7 @@ import "./bk-input-number.js";
  * @keyboard Escape - During a drag: return to the value before the drag.
  * @a11y WAI-ARIA APG slider: the thumb is `role="slider"` with `aria-valuenow`, `aria-valuemin`, `aria-valuemax` and `aria-valuetext` (the formatted value). The hit area is at least `--bk-target-min`.
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
  * @tag bk-input-slider
  */
 export class BkInputSlider extends FormControl {
@@ -337,14 +338,14 @@ export class BkInputSlider extends FormControl {
       ? inputTemplate({
         part: "input", value: this.value, min: this.lo, max: this.hi, step: this.step, size: this.size, disabled,
         label: this.label || this.forwardedName, formatOptions: this.formatOptions, form: this.form,
-        description: [this.hint, this.validationText].filter(Boolean).join(" "),
+        description: [this.fieldHintText(this.hint), this.validationText].filter(Boolean).join(" "),
         onInput: (n) => this.onFieldInput(n), onChange: () => this.onFieldChange(),
       })
       : nothing;
     const before = this.inputPosition === "start";
     const marks = resolveMarks(this.marks, this.lo, this.hi, this.step, this.formatter());
     return fieldTemplate({
-      label: this.label, hint: this.hint, error: this.validationText, labelFor: "thumb",
+      label: this.label, hint: this.fieldHint(this.hint), error: this.validationText, labelFor: "thumb",
       control: html`<div class="row ${marks.length ? "marked" : ""}" part="control" style=${styleMap(this.fillStyle(pos, span))}>
         ${before ? field : nothing}
         <slot name="start" ?hidden=${!this.slots.has("start")}></slot>
@@ -353,7 +354,7 @@ export class BkInputSlider extends FormControl {
           ${thumbTemplate({
             id: "thumb", part: "thumb", pos, value: this.value, min: this.lo, max: this.hi, text, disabled, dragging: this.dragging,
             labelledby: this.label ? "label" : undefined, label: this.forwardedName,
-            describedby: describedBy(this.hint, this.validationText), vertical: this.orientation === "vertical",
+            describedby: describedBy(this.fieldHint(this.hint), this.validationText), vertical: this.orientation === "vertical",
             bubble: !this.showValue && !this.editable, onKeydown: (e) => this.onKeydown(e),
           })}
           ${marksTemplate(marks, this.lo, this.hi, [this.lo, this.value])}

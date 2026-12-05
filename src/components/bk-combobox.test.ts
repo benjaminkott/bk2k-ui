@@ -610,3 +610,14 @@ describe("bk-combobox open", () => {
     expect(el.hasAttribute("open")).toBe(false);
   });
 });
+
+describe("bk-combobox data-value", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("puts each option value on its row", async () => {
+    const el = await mount(`<bk-combobox label="Country"><option value="de">Germany</option><option value="fr">France</option></bk-combobox>`);
+    el.showPicker();
+    await el.updateComplete;
+    expect(options(el).map((o) => o.dataset.value)).toEqual(["de", "fr"]);
+  });
+});

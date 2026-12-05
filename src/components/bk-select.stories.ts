@@ -165,6 +165,32 @@ export const Fit: Story = {
   </bk-cluster>`,
 };
 
+/** The `hint` slot takes rich content, for example inline code. It replaces the `hint` text, and the select takes it as its description. */
+export const RichHint: Story = {
+  name: "Rich hint",
+  render: () => html`<bk-select class="demo-w-sm" label="Storage" value="boxes">
+    <option value="boxes">Storage boxes</option><option value="shelves">Shelves</option>
+    <span slot="hint">The slug of the first one is <code>storage-boxes</code>.</span>
+  </bk-select>`,
+};
+
+/** `label-position="start"` puts the label before the box on one row, centred on the box. Hint and error stay below the box. */
+export const LabelPosition: Story = {
+  name: "Label position",
+  parameters: { width: "md" },
+  render: () => html`<bk-stack>
+    <bk-select label-position="start" label="Role" value="viewer" hint="Commenters can also leave feedback.">
+      <option value="viewer">Viewer</option><option value="commenter">Commenter</option>
+    </bk-select>
+    <bk-select label-position="start" label="Language" value="en">
+      <option value="en">English</option><option value="de">Deutsch</option>
+    </bk-select>
+    <bk-select label-position="start" size="sm" label="Theme" value="auto">
+      <option value="auto">Automatic</option><option value="light">Light</option>
+    </bk-select>
+  </bk-stack>`,
+};
+
 /** Every cell shows the state a real pointer or Tab gives. */
 export const States: Story = {
   name: "States",

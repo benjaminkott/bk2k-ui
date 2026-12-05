@@ -99,11 +99,12 @@ let uid = 0;
  * @tag bk-listbox-columns
  * @slot - `<bk-listbox-item>` elements (read as data, not rendered).
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
  * @csspart field - Wrapper of label, columns and hint.
  * @csspart label - The label.
  * @csspart columns - The row of columns.
  * @csspart column - One column (role=listbox).
- * @csspart option - Each entry.
+ * @csspart option - Each entry (role=option). It carries the value of the option in `data-value`.
  * @csspart back - The back button of the narrow layout.
  * @csspart description - The second line of an entry.
  * @csspart hint - The hint under the columns.
@@ -493,7 +494,7 @@ export class BkListboxColumns extends FormControl {
         const branch = !!it.children?.length;
         const onPath = this.nav[level] === it.value;
         const chosen = !branch && it.value === this._value;
-        return html`<div role="option" part="option" id=${this.rowId(level, i)}
+        return html`<div role="option" part="option" id=${this.rowId(level, i)} data-value=${it.value}
             class="option ${i === activeAt ? "active" : ""} ${onPath ? "on-path" : ""}"
             aria-selected=${chosen || onPath ? "true" : "false"} aria-disabled=${ifDefined(it.disabled ? "true" : undefined)}
             @click=${() => this.onRowClick(level, it)}>
@@ -507,12 +508,12 @@ export class BkListboxColumns extends FormControl {
 
   render() {
     const error = this.error || this.validationText;
-    const desc = describedBy(this.hint, error);
+    const desc = describedBy(this.fieldHint(this.hint), error);
     const lists = this.lists();
     const columns = lists.map((list, level) => this.renderColumn(list, level, lists, desc));
     return html`<div @click=${(e: Event) => (e.target as Element).matches?.("label") && this.focus()}>
       ${fieldTemplate({
-        label: this.label, hint: this.hint, error, required: this.required, requiredText: this.requiredText, optional: this.optional, optionalText: this.optionalText, labelFor: "col-0",
+        label: this.label, hint: this.fieldHint(this.hint), error, required: this.required, requiredText: this.requiredText, optional: this.optional, optionalText: this.optionalText, labelFor: "col-0",
         control: html`<div class="columns" part="columns">${columns}</div>`,
       })}
       <slot></slot>

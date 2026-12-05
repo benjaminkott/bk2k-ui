@@ -111,6 +111,8 @@ const warned = new Set<string>();
  * @cssprop --bk-input-counter-limit-color - Colour of the counter at or over `maxlength` (default --bk-danger-text).
  * @cssprop --bk-field-width - Inline size of every form field (`bk-input-*`, `bk-select*`, `bk-combobox`), at most the width of the container (default: the automatic width). The field resets it for the fields inside it.
  * @cssprop --bk-field-* - Shared field tokens of every text box: bg (default --bk-surface), fg, border, border-hover (default --bk-line-hover), border-focus (default: unchanged), focus-ring (default --bk-focus-ring), radius, border-width, height-{sm|md|lg} (default --bk-control-*), padding-*, gap-inline, placeholder, disabled-bg (default --bk-layer-sunken-bg), label-*, required-color, hint-color, error-color, affix-color (default --bk-text-muted), button-{size|fg|hover-bg|pressed-bg|radius} (the clear button), multiline-radius (corners with `multiline`; default the field radius, at most --bk-radius-lg).
+ * @cssprop --bk-field-label-width - Width of the label column with `label-position="start"` (default --bk-measure-min). A long label wraps.
+ * @cssprop --bk-field-label-gap - Gap between the label column and the control with `label-position="start"` (default --bk-space-3).
  * @fires {Event} input - On every edit.
  * @fires {Event} change - When an edit is committed (blur or Enter), and when the field is cleared.
  *
@@ -118,6 +120,7 @@ const warned = new Set<string>();
  * @keyboard Escape - Clear a `type="search"` field.
  * @a11y A native `<input>` or `<textarea>` with its `<label>`. Hint, error, prefix, suffix and the character count are in the description; the field announces the characters left once at 90 % and once at the limit. The clear button is out of the tab order, the reveal toggle of a password is in it (`aria-pressed`).
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
  * @tag bk-input-text
  */
 export class BkInputText extends TextField {

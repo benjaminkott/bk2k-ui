@@ -122,6 +122,7 @@ const SEPARATORS = new Set([":", ".", ",", " ", "/", "-", "h"]);
  * @fires {Event} change - When the value changes (a complete time, or cleared), and when the field is cleared.
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
  * @tag bk-input-time
  * @keyboard ←, → - Move to the previous or next segment.
  * @keyboard ↑, ↓ - Increase or decrease the segment by one step.

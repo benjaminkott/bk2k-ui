@@ -33,6 +33,20 @@ describe("@bk2k/ui/testing.js", () => {
     await expect(chooseOption(select, "Spain")).rejects.toThrow(/no option "Spain"/);
   });
 
+  it("chooseOption finds an option of .options by its value before a label", async () => {
+    document.body.innerHTML = `<bk-select label="Code"></bk-select>`;
+    const select = document.querySelector<BkSelect>("bk-select")!;
+    // The label of the first option is the value of the second one: the value wins.
+    select.options = [{ value: "a", label: "b" }, { value: "b", label: "Beta" }, { value: "c", label: "Gamma" }];
+    await settled();
+    await chooseOption(select, "b");
+    expect(select.value).toBe("b");
+    await chooseOption(select, "Gamma");
+    expect(select.value).toBe("c");
+    const rows = [...select.shadowRoot!.querySelectorAll<HTMLElement>("[role='option']")];
+    expect(rows.map((r) => r.dataset.value)).toEqual(["a", "b", "c"]);
+  });
+
   it("chooseOption picks an option of a combobox", async () => {
     document.body.innerHTML = `<bk-combobox label="Country">${COUNTRIES}</bk-combobox>`;
     const combobox = document.querySelector<BkCombobox>("bk-combobox")!;

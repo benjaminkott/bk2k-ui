@@ -55,7 +55,8 @@ export const textFieldStyles = css`
  * `bk-select` and `bk-combobox`. It adds to FormControl what every
  * text box has, so the fields look and behave the same:
  *
- * - `label`, `hint`, `error` around the box (fieldTemplate) and `size` (`sm`, `md`, `lg`).
+ * - `label`, `hint` (attribute or slot), `error` around the box (fieldTemplate) and `size` (`sm`, `md`, `lg`).
+ * - `label-position`: `top` (default) or `start`, the label before the box on one row (fieldStyles).
  * - The box (controlBox): hover, focus, invalid and disabled states, the size steps.
  * - The `start` slot with the `icon` shorthand, and the `end` slot. Slots have `display: contents`,
  *   so an empty slot takes no space in the box.
@@ -84,6 +85,7 @@ export abstract class TextField extends FormControl {
     suffixText: { attribute: "suffix" },
     clearable: { type: Boolean, reflect: true },
     clearLabel: { attribute: "clear-label" },
+    labelPosition: { attribute: "label-position", reflect: true, useDefault: true },
   };
 
   static styles: CSSResultGroup = [base, fieldStyles, fieldWidth, controlBox, controlIcon, interactive, textFieldStyles];
@@ -113,6 +115,11 @@ export abstract class TextField extends FormControl {
   declare clearable: boolean;
   /** Accessible name of the clear button (default: i18n `clear`). */
   declare clearLabel: string | undefined;
+  /**
+   * `top` (default): the label above the box. `start`: the label before the box on one row, centred on the box;
+   * hint and error stay below the box. The label column is `--bk-field-label-width` wide.
+   */
+  declare labelPosition: "top" | "start";
 
   protected readonly i18n = new LocalizeController(this);
 
@@ -124,6 +131,7 @@ export abstract class TextField extends FormControl {
     this.error = "";
     this.size = "md";
     this.clearable = false;
+    this.labelPosition = "top";
   }
 
   /** True while the field has something the clear button can remove (a value or typed text). */
@@ -163,7 +171,7 @@ export abstract class TextField extends FormControl {
   protected descriptionIds(...extra: (string | undefined)[]) {
     const affix = this.showAffixes;
     return [affix && this.prefixText ? "prefix" : undefined, affix && this.suffixText ? "suffix" : undefined,
-      describedBy(this.hint, this.errorText), ...extra].filter(Boolean).join(" ") || undefined;
+      describedBy(this.fieldHint(this.hint), this.errorText), ...extra].filter(Boolean).join(" ") || undefined;
   }
 
   /** Empties the field like a user edit: the focus goes to (or stays in) the field, `input` and `change` fire. */
@@ -220,7 +228,7 @@ export abstract class TextField extends FormControl {
   /** Label, box, hint and error. `labelFor` is the id of the element the `<label>` points at. */
   protected renderField(box: TemplateResult, o: { labelFor?: string; footEnd?: TemplateResult } = {}) {
     return fieldTemplate({
-      label: this.label, hint: this.hint, error: this.errorText, required: this.required, requiredText: this.requiredText, optional: this.optional, optionalText: this.optionalText,
+      label: this.label, hint: this.fieldHint(this.hint), error: this.errorText, required: this.required, requiredText: this.requiredText, optional: this.optional, optionalText: this.optionalText,
       labelFor: o.labelFor ?? "control", control: box, footEnd: o.footEnd,
     });
   }

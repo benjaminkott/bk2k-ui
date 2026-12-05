@@ -59,6 +59,7 @@ import { mutationObserver, lightDom } from "../internal/server.js";
  * @fires {Event} change - When the user checks or unchecks a box.
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
  * @tag bk-checkbox-group
  * @keyboard Tab - Move to the next box. Each box is a stop in the tab order.
  * @keyboard Space - Check or uncheck the focused box.
@@ -244,7 +245,7 @@ export class BkCheckboxGroup extends FormControl {
     const i = this.internals;
     i.role = "group";
     i.ariaLabel = this.label || null;
-    i.ariaDescription = this.error || this.validationText || this.hint || null;
+    i.ariaDescription = this.error || this.validationText || this.fieldHintText(this.hint) || null;
     i.ariaInvalid = this.invalid || this.error ? "true" : null;
     i.ariaDisabled = this.isDisabled ? "true" : null;
     i.ariaReadOnly = this.readonly ? "true" : null;
@@ -282,7 +283,7 @@ export class BkCheckboxGroup extends FormControl {
   render() {
     const error = this.error || this.validationText;
     return fieldTemplate({
-      label: this.label, hint: this.hint, error, required: this.required || (this.min ?? 0) > 0, requiredText: this.requiredText, optional: this.optional, optionalText: this.optionalText, labelFor: "control",
+      label: this.label, hint: this.fieldHint(this.hint), error, required: this.required || (this.min ?? 0) > 0, requiredText: this.requiredText, optional: this.optional, optionalText: this.optionalText, labelFor: "control",
       control: this.selectAll
         ? html`<div class="all-group">${this.renderAll()}<div class="group" part="group" id="control"><slot></slot></div></div>`
         : html`<div class="group" part="group" id="control"><slot></slot></div>`,

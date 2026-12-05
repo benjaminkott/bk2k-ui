@@ -79,20 +79,20 @@ function inputOf(el: Element): HTMLInputElement | HTMLTextAreaElement {
 }
 
 /**
- * Opens a `bk-select` or `bk-combobox` and clicks the option whose label is `option`, or whose
- * value is `option` (a light-DOM `<option value>`). The component fires `input` and `change` and
- * closes its list (a `multiple` select keeps it open and toggles the option). Fails when no
- * option matches.
+ * Opens a `bk-select` or `bk-combobox` and clicks the option whose value or label is `option`.
+ * The value comes first: the helper finds the row by its `data-value`, so options from `.options`
+ * and light-DOM `<option value>` work the same. Then it compares the label text. The component
+ * fires `input` and `change` and closes its list (a `multiple` select keeps it open and toggles
+ * the option). Fails when no option matches.
  */
 export async function chooseOption(el: Element & { showPicker(): void }, option: string): Promise<void> {
   await updated(el);
   el.showPicker();
   await updated(el);
-  const byValue = [...el.querySelectorAll("option")].find((o) => o.value === option);
-  const wanted = byValue ? text(byValue) || byValue.label : option;
   const rows = [...(el.shadowRoot?.querySelectorAll<HTMLElement>("[role='option']") ?? [])];
-  const row = rows.find((r) => text(r.querySelector(".label") ?? r) === wanted) ?? rows.find((r) => text(r).startsWith(wanted));
-  if (!row) throw new Error(`${el.localName} has no option "${option}" (options: ${rows.map((r) => text(r.querySelector(".label") ?? r)).join(", ")})`);
+  const label = (r: Element) => text(r.querySelector(".label") ?? r);
+  const row = rows.find((r) => r.dataset.value === option) ?? rows.find((r) => label(r) === option) ?? rows.find((r) => text(r).startsWith(option));
+  if (!row) throw new Error(`${el.localName} has no option "${option}" (options: ${rows.map(label).join(", ")})`);
   row.click();
   await updated(el);
   await frames(1);

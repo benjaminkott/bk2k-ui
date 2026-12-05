@@ -19,14 +19,19 @@ export function optionalMarker(text: string) {
  * hint/error; `labelFor` ties the `<label>` to the inner native control. `requiredText` is the
  * announced text of the required marker (FormControl's `requiredText`). `optional` marks a field that may stay empty
  * (`optionalText`, FormControl's); a required field never shows it.
+ *
+ * The hint element wraps the `hint` slot, and the `hint` text is the fallback of the slot. The control points
+ * aria-describedby at the wrapper, so the description includes slotted content from the light DOM. Pass
+ * FormControl's `fieldHint(this.hint)` as `hint`: true while the slot has content. The wrapper stays in the
+ * tree to track the slot; it is hidden while there is no hint or an error shows.
  */
 export function fieldTemplate(o: {
-  label?: string; hint?: string; error?: string; required?: boolean; requiredText?: string; optional?: boolean; optionalText?: string; labelFor: string; control: TemplateResult;
+  label?: string; hint?: string | boolean; error?: string; required?: boolean; requiredText?: string; optional?: boolean; optionalText?: string; labelFor: string; control: TemplateResult;
   /** Content at the end of the row below the box, for example a character counter (class="foot-end"). */
   footEnd?: TemplateResult;
 }) {
-  const message = o.error ? html`<div class="error" part="error" id="error">${o.error}</div>`
-    : o.hint ? html`<div class="hint" part="hint" id="hint">${o.hint}</div>` : nothing;
+  const hint = html`<div class="hint" part="hint" id="hint" ?hidden=${!o.hint || !!o.error}><slot name="hint">${typeof o.hint === "string" ? o.hint : nothing}</slot></div>`;
+  const message = o.error ? html`<div class="error" part="error" id="error">${o.error}</div>${hint}` : hint;
   return html`<div class="field" part="field">
     ${o.label ? html`<div class="label-row"><label class="label" part="label" id="label" for=${o.labelFor}>${o.label}${o.required ? requiredMarker(o.requiredText || "required") : o.optional ? optionalMarker(o.optionalText || "optional") : nothing}</label><slot name="label-end"></slot></div>` : nothing}
     ${o.control}
@@ -34,5 +39,5 @@ export function fieldTemplate(o: {
   </div>`;
 }
 
-/** aria-describedby value matching fieldTemplate's ids. */
-export const describedBy = (hint?: string, error?: string) => (error ? "error" : hint ? "hint" : undefined);
+/** aria-describedby value matching fieldTemplate's ids. `hint` is FormControl's `fieldHint(this.hint)`. */
+export const describedBy = (hint?: string | boolean, error?: string) => (error ? "error" : hint ? "hint" : undefined);

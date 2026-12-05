@@ -234,6 +234,7 @@ export interface OptionRenderContext {
 /**
  * Renders option rows (role=option), grouped into role=group blocks with a heading. Shared by
  * `<bk-listbox>` and `<bk-select>`, so both look and behave the same; style them with `optionStyles`.
+ * Each row carries the value of its option in `data-value` (not the "Select all" row), so a test can find it.
  *
  * With `virtual` (a long list) it renders the window of the controller in a track of the full
  * height. The headings of groups are then rows of their own (no role=group blocks: a window cuts
@@ -246,7 +247,7 @@ export function renderOptions(opts: ListboxOption[], c: OptionRenderContext): Te
     const o = opts[i];
     const all = !!o.all;
     const pos = place && !all ? i + 1 - (opts[0]?.all ? 1 : 0) : undefined;
-    return html`<div role="option" part="option" id="${c.prefix}-opt-${i}"
+    return html`<div role="option" part="option" id="${c.prefix}-opt-${i}" data-value=${all ? nothing : o.value}
         class="option ${i === c.active ? "active" : ""} ${o.group ? "grouped" : ""} ${all ? "all" : ""}"
         aria-selected=${all ? nothing : c.selected(o) ? "true" : "false"} aria-checked=${all ? c.allState ?? "false" : nothing}
         aria-disabled=${ifDefined(o.disabled ? "true" : undefined)}

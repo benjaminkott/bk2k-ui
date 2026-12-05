@@ -190,3 +190,11 @@ describe("bk-select-cascade", () => {
     expect(el.value).toBe("par");
   });
 });
+
+describe("bk-listbox-columns data-value", () => {
+  it("puts each entry value on its row", async () => {
+    const el = await mount<BkListboxColumns>(`<bk-listbox-columns label="Place">${data}</bk-listbox-columns>`, "bk-listbox-columns");
+    const first = columns(el)[0];
+    expect([...first.querySelectorAll<HTMLElement>("[role=option]")].map((o) => o.dataset.value)).toEqual(["de", "fr"]);
+  });
+});

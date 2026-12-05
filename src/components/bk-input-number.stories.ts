@@ -90,6 +90,16 @@ export const Scrub: Story = {
   </bk-stack>`,
 };
 
+/** `label-position="start"` puts the label before the box on one row, centred on the box. Hint and error stay below the box. */
+export const LabelPosition: Story = {
+  name: "Label position",
+  parameters: { width: "md" },
+  render: () => html`<bk-stack>
+    <bk-input-number label-position="start" label="Guests" value="4" min="1" max="12" hint="Up to 12 per table."></bk-input-number>
+    <bk-input-number label-position="start" label="Tables" value="2" min="1"></bk-input-number>
+  </bk-stack>`,
+};
+
 /** Hover and keyboard focus land on the field, as a real pointer or Tab does. */
 export const States: Story = {
   name: "States",

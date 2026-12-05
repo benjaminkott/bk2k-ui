@@ -531,3 +531,66 @@ describe("bk-input-text validation messages", () => {
     expect(el.validationMessage).toBe("Geben Sie mindestens 5 Zeichen ein.");
   });
 });
+
+describe("bk-input-text hint slot", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("puts rich hint content in the description of the input; the attribute still works", async () => {
+    const { page } = await import("vitest/browser");
+    const { settled } = await import("../testing.js");
+    await mount(`<bk-input-text label="Slug"><span slot="hint">Lowercase letters, digits and hyphens: <code>storage-boxes</code></span></bk-input-text>
+      <bk-input-text label="Name" hint="Your full name"></bk-input-text>`);
+    await settled();
+    await expect.element(page.getByRole("textbox", { name: "Slug" })).toHaveAccessibleDescription("Lowercase letters, digits and hyphens: storage-boxes");
+    await expect.element(page.getByRole("textbox", { name: "Name" })).toHaveAccessibleDescription("Your full name");
+  });
+
+  it("takes no space without a hint, and hides the hint while an error shows", async () => {
+    const { settled } = await import("../testing.js");
+    const host = await mount(`<bk-input-text label="A"></bk-input-text><bk-input-text label="B"><span slot="hint">Rich</span></bk-input-text>`);
+    await settled();
+    const [a, b] = host.querySelectorAll("bk-input-text");
+    const hint = (el: Element) => root(el).querySelector<HTMLElement>("[part=hint]")!;
+    expect(hint(a).getBoundingClientRect().height).toBe(0);
+    expect(field(a).hasAttribute("aria-describedby")).toBe(false);
+    expect(hint(b).getBoundingClientRect().height).toBeGreaterThan(0);
+    b.setAttribute("error", "Wrong");
+    await settled();
+    expect(hint(b).getBoundingClientRect().height).toBe(0);
+    expect(field(b).getAttribute("aria-describedby")).toBe("error");
+  });
+});
+
+describe("bk-input-text label-position", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("reflects only a value the app sets", async () => {
+    const el = await input(`<bk-input-text label="A"></bk-input-text>`);
+    expect(el.labelPosition).toBe("top");
+    expect(el.hasAttribute("label-position")).toBe(false);
+  });
+
+  for (const dir of ["ltr", "rtl"] as const) {
+    it(`start puts the label before the box, centred on it in whole pixels (${dir})`, async () => {
+      const { settled } = await import("../testing.js");
+      const host = await mount(`<div dir="${dir}" style="width: 480px">
+        ${["sm", "md", "lg"].map((size) => `<bk-input-text label="Name" size="${size}" label-position="start" hint="A hint"></bk-input-text>`).join("")}</div>`);
+      await settled();
+      for (const el of host.querySelectorAll("bk-input-text")) {
+        const label = root(el).querySelector("label")!.getBoundingClientRect();
+        // The ink of the label: the text box of its line, not the padding.
+        const range = document.createRange();
+        range.selectNodeContents(root(el).querySelector("label")!);
+        const text = range.getBoundingClientRect();
+        const box = root(el).querySelector("[part=box]")!.getBoundingClientRect();
+        const hint = root(el).querySelector("[part=hint]")!.getBoundingClientRect();
+        if (dir === "ltr") expect(label.right).toBeLessThanOrEqual(box.left);
+        else expect(label.left).toBeGreaterThanOrEqual(box.right);
+        expect(Math.abs((text.top + text.bottom) / 2 - (box.top + box.bottom) / 2)).toBeLessThanOrEqual(1);
+        expect(Number.isInteger(label.top) && Number.isInteger(box.top)).toBe(true);
+        expect(hint.left).toBe(box.left);
+        expect(hint.top).toBeGreaterThan(box.bottom - 1);
+      }
+    });
+  }
+});

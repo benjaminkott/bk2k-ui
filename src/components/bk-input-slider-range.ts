@@ -94,6 +94,7 @@ type Thumb = "start" | "end";
  * @fires {Event} change - When a change is committed: on release of a drag, on each key press, on a commit in a field.
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
  * @tag bk-input-slider-range
  * @keyboard Tab - Move from the start thumb to the end thumb.
  * @keyboard ←, → - Decrease or increase the focused thumb by `step`; the arrows follow the writing direction.
@@ -367,7 +368,7 @@ export class BkInputSliderRange extends FormControl {
     return inputTemplate({
       part: `input input-${which}`, value: which === "start" ? this.startValue : this.endValue, min, max,
       step: this.step, size: this.size, disabled: this.isDisabled, label: name, formatOptions: this.formatOptions, form: this.form,
-      description: [this.hint, this.validationText].filter(Boolean).join(" "),
+      description: [this.fieldHintText(this.hint), this.validationText].filter(Boolean).join(" "),
       onInput: (n) => { if (!this.isDisabled) this.setFromUser(which, n); },
       onChange: () => { if (!this.isDisabled) emit(this, "change"); },
     });
@@ -381,7 +382,7 @@ export class BkInputSliderRange extends FormControl {
     const marks = resolveMarks(this.marks, this.lo, this.hi, this.step, (v) => f.format(v));
     const words = { start: this.startLabel || this.i18n.t("rangeStart"), end: this.endLabel || this.i18n.t("rangeEnd") };
     const outer = this.label || this.forwardedName || "";
-    const desc = describedBy(this.hint, this.validationText);
+    const desc = describedBy(this.fieldHint(this.hint), this.validationText);
     const thumb = (which: Thumb) => {
       const value = which === "start" ? this.startValue : this.endValue;
       const [min, max] = this.limits(which);
@@ -393,7 +394,7 @@ export class BkInputSliderRange extends FormControl {
       });
     };
     return fieldTemplate({
-      label: this.label, hint: this.hint, error: this.validationText, labelFor: "thumb-start",
+      label: this.label, hint: this.fieldHint(this.hint), error: this.validationText, labelFor: "thumb-start",
       control: html`<div class="row ${marks.length ? "marked" : ""}" part="control" style=${styleMap({ "--_bk-slider-from": String(pos(this.startValue)), "--_bk-slider-to": String(pos(this.endValue)) })}>
         ${this.editable ? this.field("start", `${outer} ${words.start}`.trim()) : nothing}
         <slot name="start" ?hidden=${!this.slots.has("start")}></slot>

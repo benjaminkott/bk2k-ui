@@ -121,6 +121,7 @@ type SelectionWithComposed = Selection & { getComposedRanges?: (o: { shadowRoots
  *
  * @slot toolbar - Replaces the built-in toolbar. Elements with `data-command` run a command.
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
  * @csspart field - Wrapper of label, box and hint.
  * @csspart label - The `<label>`.
  * @csspart box - The bordered box around the toolbar and the text.
@@ -786,7 +787,7 @@ export class BkInputRich extends FormControl {
     const errorText = this.error || this.validationText;
     const invalid = this.invalid || !!this.error;
     const counter = this.counter ? this.counterState : undefined;
-    const desc = [describedBy(this.hint, errorText), counter ? "counter" : undefined].filter(Boolean).join(" ") || undefined;
+    const desc = [describedBy(this.fieldHint(this.hint), errorText), counter ? "counter" : undefined].filter(Boolean).join(" ") || undefined;
     const disabled = this.isDisabled;
     const box = html`<div class=${invalid ? "box has-error" : "box"} part="box">
       <div class="toolbar" part="toolbar"><slot name="toolbar">${this.renderToolbar()}</slot></div>
@@ -803,7 +804,7 @@ export class BkInputRich extends FormControl {
       </div>
     </div>`;
     return html`<div @click=${this.onLabelClick}>${fieldTemplate({
-      label: this.label, hint: this.hint, error: errorText, required: this.required, requiredText: this.requiredText,
+      label: this.label, hint: this.fieldHint(this.hint), error: errorText, required: this.required, requiredText: this.requiredText,
       optional: this.optional, optionalText: this.optionalText, labelFor: "control", control: box,
       footEnd: counter ? html`<span class=${counter.level === 2 ? "limit" : counter.level === 1 ? "warn" : ""} part="counter" aria-hidden="true">${counter.visible}</span>
         <span class="sr-only" id="counter">${counter.label}</span><span class="sr-only" aria-live="polite">${counter.live}</span>` : undefined,

@@ -38,6 +38,7 @@ const CONTROL = "bk-input-text, bk-input-number, bk-input-date, bk-input-time, b
  *
  * @slot - The `bk-input-*` and `bk-select` children.
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
  * @csspart field - Wrapper of label, group and hint.
  * @csspart label - The label.
  * @csspart group - The row of children.
@@ -196,10 +197,10 @@ export class BkInputGroup extends FormControl {
   render() {
     const error = this.errorText;
     return fieldTemplate({
-      label: this.label, hint: this.hint, error, required: this.required, requiredText: this.requiredText,
+      label: this.label, hint: this.fieldHint(this.hint), error, required: this.required, requiredText: this.requiredText,
       optional: this.optional, optionalText: this.optionalText, labelFor: "group",
       control: html`<div class="group" part="group" id="group" role="group" aria-labelledby=${ifDefined(this.label ? "label" : undefined)}
-        aria-describedby=${ifDefined(describedBy(this.hint, error))}
+        aria-describedby=${ifDefined(describedBy(this.fieldHint(this.hint), error))}
         @slotchange=${() => this.requestUpdate()}><slot></slot></div>`,
     });
   }

@@ -97,6 +97,7 @@ type Row = ComboboxOption & { custom?: boolean };
  * @slot - `<option>` and `<optgroup>` elements (read as data, not rendered).
  * @slot start - Leading content inside the box, for example a `<bk-icon>`.
  * @slot end - Trailing content inside the box, before the chevron.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
  * @csspart field - Wrapper of label, box and hint.
  * @csspart label - The `<label>`.
  * @csspart box - The bordered box.
@@ -108,7 +109,7 @@ type Row = ComboboxOption & { custom?: boolean };
  * @csspart chevron - The dropdown icon.
  * @csspart popup - The popup surface.
  * @csspart listbox - The list inside the popup.
- * @csspart option - Each option.
+ * @csspart option - Each option (role=option). It carries the value of the option in `data-value`.
  * @csspart group - Each group heading.
  * @csspart status - The loading and empty rows.
  * @csspart hint - Hint text under the box.

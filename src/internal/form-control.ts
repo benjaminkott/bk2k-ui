@@ -1,6 +1,8 @@
 import { LitElement, type PropertyValues } from "lit";
 import { LocalizeController, localeOf, translate } from "../i18n.js";
 import { stepDecimals } from "./number.js";
+import { lightDom } from "./server.js";
+import { SlotController } from "./slots.js";
 
 /** Forms (or lone controls) whose first invalid control already took focus in this task. */
 const focusClaimed = new WeakSet<object>();
@@ -83,6 +85,8 @@ export abstract class FormControl extends LitElement {
   private userEdit = false;
   /** A change of the language updates the element, so the validation message follows the language. */
   private bkLocale = new LocalizeController(this);
+  /** Tracks the `hint` slot of fieldTemplate. */
+  private bkHintSlot = new SlotController(this);
 
   constructor() {
     super();
@@ -147,6 +151,21 @@ export abstract class FormControl extends LitElement {
     set("dirty", this._dirty);
     set("user-invalid", !valid && (this._touched || this.invalid));
     set("user-valid", valid && (this._touched || this._dirty));
+  }
+
+  /**
+   * The hint for fieldTemplate and describedBy(): the `hint` text, or true while the `hint` slot has content.
+   * Rich content in the `hint` slot (inline code, a link) replaces the text.
+   */
+  protected fieldHint(text: string | undefined): string | boolean {
+    return text || this.bkHintSlot.has("hint");
+  }
+
+  /** The hint as plain text, for an ARIA description that is a string: the text of the `hint` slot, else `text`. */
+  protected fieldHintText(text: string | undefined): string {
+    if (!this.bkHintSlot.has("hint")) return text ?? "";
+    const nodes = lightDom(this)?.querySelectorAll(":scope > [slot='hint']") ?? [];
+    return [...nodes].map((n) => n.textContent ?? "").join(" ").replace(/\s+/g, " ").trim();
   }
 
   /** The native control in the shadow root that takes focus and anchors the validation bubble. */

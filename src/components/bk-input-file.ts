@@ -187,6 +187,7 @@ const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size &&
  * @cssprop --bk-input-file-count-fg - Colour of the number of files in the footer (default --bk-text-muted).
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
  * @tag bk-input-file
  * @keyboard Enter, Space - On the browse button: open the file picker.
  * @keyboard Tab - Move through the browse button and the thumbnail, retry and remove buttons of each file.
@@ -783,7 +784,7 @@ export class BkInputFile extends FormControl {
 
   render() {
     const error = this.validationText;
-    const desc = describedBy(this.hint, error);
+    const desc = describedBy(this.fieldHint(this.hint), error);
     const many = this.multiple || this.folders;
     const browse = this.browseLabel || this.i18n.t(many ? "fileBrowseMany" : "fileBrowse");
     const folder = this.folderLabel || this.i18n.t("fileBrowseFolder");
@@ -813,7 +814,7 @@ export class BkInputFile extends FormControl {
     </div>`;
     const tiles = this.variant === "tiles" && this.files.length > 0;
     return html`${fieldTemplate({
-      label: this.label, hint: this.hint, error, required: this.required, requiredText: this.requiredText, optional: this.optional, optionalText: this.optionalText, labelFor: "control",
+      label: this.label, hint: this.fieldHint(this.hint), error, required: this.required, requiredText: this.requiredText, optional: this.optional, optionalText: this.optionalText, labelFor: "control",
       control: tiles ? this.renderTiles(inputs, desc, external) : zone,
     })}
     ${this.files.length && !tiles ? html`<ul class="files" part="files" aria-label=${this.i18n.t("fileList")}>

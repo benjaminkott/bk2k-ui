@@ -77,6 +77,7 @@ let probe: HTMLInputElement | undefined;
  * @keyboard Escape - Close the calendar and return to the text.
  * @a11y WAI-ARIA APG date picker dialog: the calendar button opens a dialog with a `grid` of days. Focus stays inside it until a pick or Escape, so the dialog says `aria-modal="true"`. The text stays typeable in the locale's format; the expected format is in the description.
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
  * @tag bk-input-date
  */
 export class BkInputDate extends DateField {

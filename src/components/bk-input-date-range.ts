@@ -103,6 +103,7 @@ function formatTime(locale: string, hm: string) {
  * @fires {Event} change - When an edit is committed (blur, Enter), a range is picked or the field is cleared.
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
  * @tag bk-input-date-range
  * @keyboard Alt + ↓ - In the text: open the calendar.
  * @keyboard Enter - In the text: commit the typed range.

@@ -151,7 +151,11 @@ export const srOnly = css`
  * Label / hint / error around a form control (see fieldTemplate in field.ts). Includes `srOnly`
  * for the announced required marker.
  * Shared tokens: --bk-field-label-{color|size|weight}, --bk-field-hint-color, --bk-field-error-color,
- * --bk-field-required-color, --bk-field-optional-color, --bk-field-gap.
+ * --bk-field-required-color, --bk-field-optional-color, --bk-field-gap,
+ * --bk-field-label-width and --bk-field-label-gap (the label column of `label-position="start"`).
+ * With `label-position="start"` on the host, the label stands before the control on one row. The label is centred
+ * on a control of the height `--_bk-control-box-h` (controlBox), in whole pixels; a taller control (a textarea)
+ * keeps the label at its first line. Hint and error stay below the control.
  */
 export const fieldStyles = css`
   ${srOnly}
@@ -174,6 +178,16 @@ export const fieldStyles = css`
   .error { font-size: var(--bk-text-xs); line-height: var(--bk-line-height-body); color: var(--bk-field-error-color, var(--bk-danger-text)); }
   .foot { display: flex; align-items: baseline; justify-content: flex-end; gap: var(--bk-space-inline); }
   .foot > :not(.foot-end) { flex: 1; min-width: 0; }
+  :host([label-position="start"]) .field {
+    grid-template-columns: minmax(0, var(--bk-field-label-width, var(--bk-measure-min))) minmax(0, 1fr);
+    column-gap: var(--bk-field-label-gap, var(--bk-space-3));
+  }
+  :host([label-position="start"]) .field > * { align-self: start; }
+  :host([label-position="start"]) .field > .label-row { grid-column: 1; grid-row: 1; align-items: start; }
+  :host([label-position="start"]) .field > :not(.label-row) { grid-column: 2; }
+  :host([label-position="start"]) .label {
+    padding-block-start: max(0px, round(down, calc((var(--_bk-control-box-h, var(--bk-control-md)) - var(--bk-line-height-body)) / 2), 1px));
+  }
   .foot-end { flex: none; font-size: var(--bk-text-xs); line-height: var(--bk-line-height-body); color: var(--bk-field-hint-color, var(--bk-text-muted)); }
 `;
 

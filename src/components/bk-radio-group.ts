@@ -49,6 +49,7 @@ import { mutationObserver, lightDom } from "../internal/server.js";
  * @fires {Event} change - When the user chooses another radio.
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
  * @tag bk-radio-group
  * @keyboard Tab - Enter the group at the checked radio (or at the first one), and leave it.
  * @keyboard ←, →, ↑, ↓ - Move to the previous or next radio and check it (wrapping, skipping disabled ones). ← and → follow the writing direction.
@@ -182,7 +183,7 @@ export class BkRadioGroup extends FormControl {
     const i = this.internals;
     i.role = "radiogroup";
     i.ariaLabel = this.label || null;
-    i.ariaDescription = this.error || this.validationText || this.hint || null;
+    i.ariaDescription = this.error || this.validationText || this.fieldHintText(this.hint) || null;
     i.ariaRequired = this.required ? "true" : null;
     i.ariaInvalid = this.invalid || this.error ? "true" : null;
     i.ariaDisabled = this.isDisabled ? "true" : null;
@@ -257,7 +258,7 @@ export class BkRadioGroup extends FormControl {
   render() {
     const error = this.error || this.validationText;
     return html`<div @click=${(e: Event) => (e.target as Element).matches?.("label") && this.focus()}>${fieldTemplate({
-      label: this.label, hint: this.hint, error, required: this.required, requiredText: this.requiredText, optional: this.optional, optionalText: this.optionalText, labelFor: "control",
+      label: this.label, hint: this.fieldHint(this.hint), error, required: this.required, requiredText: this.requiredText, optional: this.optional, optionalText: this.optionalText, labelFor: "control",
       control: html`<div class="group" part="group" id="control"><slot></slot></div>`,
     })}</div>`;
   }

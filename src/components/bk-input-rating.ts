@@ -50,6 +50,7 @@ import "../icons/set/star.js";
  * @fires {Event} change - The user changed the value.
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
  * @tag bk-input-rating
  * @keyboard Tab - Enter the stars at the chosen value, and leave them.
  * @keyboard ←, →, ↑, ↓ - Lower or raise the rating by one step. ← and → follow the writing direction.
@@ -229,7 +230,7 @@ export class BkInputRating extends FormControl {
     const cap = this.cap;
     const u = this.unit;
     const shown = this.preview || this.value;
-    const describe = describedBy(this.hint, this.validationText);
+    const describe = describedBy(this.fieldHint(this.hint), this.validationText);
     const tabbable = this.value > 0 ? this.value : u;
     const shape = starShape(this.icon);
     const stars = Array.from({ length: cap }, (_, k) => {
@@ -251,7 +252,7 @@ export class BkInputRating extends FormControl {
           aria-required=${this.required ? "true" : nothing} aria-invalid=${this.invalid ? "true" : nothing} aria-describedby=${describe ?? nothing}
           @keydown=${this.onKeydown} @pointerleave=${() => { this.preview = 0; }}>${stars}</div>`;
     return fieldTemplate({
-      label: this.label, hint: this.hint, error: this.validationText, required: this.required, requiredText: this.requiredText,
+      label: this.label, hint: this.fieldHint(this.hint), error: this.validationText, required: this.required, requiredText: this.requiredText,
       labelFor: "group", control: group,
     });
   }

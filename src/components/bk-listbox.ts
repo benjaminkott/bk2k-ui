@@ -75,10 +75,11 @@ let uid = 0;
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-listbox
  * @slot - `<option>` and `<optgroup>` elements (read as data, not rendered).
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
  * @csspart field - Wrapper of label, list and hint.
  * @csspart label - The label.
  * @csspart listbox - The list (role=listbox).
- * @csspart option - Each option.
+ * @csspart option - Each option (role=option). It carries the value of the option in `data-value`.
  * @csspart group - Each group heading.
  * @csspart hint - The hint under the list.
  * @csspart description - The `data-description` line of an option.
@@ -521,7 +522,7 @@ export class BkListbox extends FormControl {
 
   render() {
     const error = this.error || this.validationText;
-    const desc = describedBy(this.hint, error);
+    const desc = describedBy(this.fieldHint(this.hint), error);
     const name = this.label ? undefined : (this.forwardedName ?? this.i18n.t("options"));
     const active = this.hasFocus ? this.activeIndex : -1;
     const invalid = this.invalid || !!this.error;
@@ -529,7 +530,7 @@ export class BkListbox extends FormControl {
     const virtual = this.virtual.active;
     return html`<div @click=${(e: Event) => (e.target as Element).matches?.("label") && this.onLabelClick()}>
       ${fieldTemplate({
-        label: this.label, hint: this.hint, error, required: this.required, requiredText: this.requiredText, optional: this.optional, optionalText: this.optionalText, labelFor: "control",
+        label: this.label, hint: this.fieldHint(this.hint), error, required: this.required, requiredText: this.requiredText, optional: this.optional, optionalText: this.optionalText, labelFor: "control",
         control: html`<div class="listbox ${active >= 0 ? "has-active" : ""} ${virtual ? "virtual" : ""}" part="listbox" id="control"
             role="listbox" tabindex=${this.isDisabled ? "-1" : "0"}
             aria-multiselectable=${this.multiple ? "true" : nothing}

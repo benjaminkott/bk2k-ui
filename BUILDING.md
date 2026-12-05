@@ -254,6 +254,9 @@ Rules:
   `checkValidity()` work as on native fields.
 - Every field has a visible `label`. A `hint` says what the field needs before the user types.
   An `error` says what is wrong and how to correct it.
+- Use the `hint` slot for a hint with markup, for example inline `<code>`. Do not put markup in the attribute.
+- Put the label above the field. In a dense settings form, `label-position="start"` puts the label before the box.
+  Give all fields of that form the same `--bk-field-label-width`.
 - Group fields by topic in cards with a heading. A short form needs no card.
 - Use the field for the value: `bk-input-number`, `bk-input-date`, `bk-select`, `bk-switch`. Do not
   use `bk-input-text` for a number or a date.

@@ -348,3 +348,14 @@ describe("bk-listbox activeValue", () => {
     expect(rows[1].getAttribute("aria-posinset")).toBe("1");
   });
 });
+
+describe("bk-listbox data-value", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("puts each option value on its row, not on the select-all row", async () => {
+    const el = await mount<BkListbox>(`<bk-listbox label="Fruit" multiple select-all><option value="a">Apple</option><option value="b">Banana</option></bk-listbox>`);
+    await el.updateComplete;
+    const values = options(el).map((o) => o.dataset.value);
+    expect(values).toEqual([undefined, "a", "b"]);
+  });
+});

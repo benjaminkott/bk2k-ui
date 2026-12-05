@@ -67,6 +67,7 @@ import { mutationObserver, resizeObserver, lightDom } from "../internal/server.j
  * @keyboard Space - Select the focused segment.
  * @a11y Like native radio buttons: the host is a `radiogroup`, each segment a `radio`. Name it with `label`, an outer `<label for>` or `aria-label`. Link segments are links with `aria-current="page"`.
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
  * @tag bk-segmented
  */
 export class BkSegmented extends FormControl {
@@ -243,7 +244,7 @@ export class BkSegmented extends FormControl {
     const i = this.internals;
     i.role = this.linkMode ? "navigation" : "radiogroup";
     i.ariaLabel = this.label || null;
-    i.ariaDescription = this.validationText || this.hint || null;
+    i.ariaDescription = this.validationText || this.fieldHintText(this.hint) || null;
     i.ariaRequired = this.required ? "true" : null;
     i.ariaInvalid = this.invalid ? "true" : null;
     i.ariaDisabled = this.isDisabled ? "true" : null;
@@ -359,7 +360,7 @@ export class BkSegmented extends FormControl {
   render() {
     const error = this.validationText;
     return html`<div @click=${(e: Event) => (e.target as Element).matches?.("label") && this.focus()}>${fieldTemplate({
-      label: this.label, hint: this.hint, error, required: this.required, requiredText: this.requiredText, optional: this.optional, optionalText: this.optionalText, labelFor: "control",
+      label: this.label, hint: this.fieldHint(this.hint), error, required: this.required, requiredText: this.requiredText, optional: this.optional, optionalText: this.optionalText, labelFor: "control",
       control: html`<div class="group ${this.invalid ? "has-error" : ""}" part="group" id="control">
         <span class="thumb" part="thumb"></span>
         <slot></slot>

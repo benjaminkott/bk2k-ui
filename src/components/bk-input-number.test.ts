@@ -367,3 +367,19 @@ describe("bk-input-number fixes", () => {
     expect(log).toEqual([]);
   });
 });
+
+describe("bk-input-number label-position", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("start puts the label before the box, centred on it", async () => {
+    const el = await mount(`<bk-input-number label="Count" label-position="start"></bk-input-number>`);
+    await el.updateComplete;
+    const label = el.shadowRoot!.querySelector("label")!;
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    const text = range.getBoundingClientRect();
+    const box = el.shadowRoot!.querySelector("[part=box]")!.getBoundingClientRect();
+    expect(text.right).toBeLessThanOrEqual(box.left);
+    expect(Math.abs((text.top + text.bottom) / 2 - (box.top + box.bottom) / 2)).toBeLessThanOrEqual(1);
+  });
+});

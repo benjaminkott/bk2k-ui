@@ -174,6 +174,30 @@ export const FieldWidth: Story = {
   </bk-cluster>`,
 };
 
+/** The `hint` slot takes rich content, for example inline code or a link. It replaces the `hint` text, and the input takes it as its description. */
+export const RichHint: Story = {
+  name: "Rich hint",
+  parameters: { width: "sm" },
+  render: () => html`<bk-input-text label="Slug" value="storage-boxes" mono>
+    <span slot="hint">Lowercase letters, digits and hyphens: <code>storage-boxes</code></span>
+  </bk-input-text>`,
+};
+
+/**
+ * `label-position="start"` puts the label before the box on one row, centred on the box. Hint and error stay below the box.
+ * `--bk-field-label-width` sets the width of the label column, so the boxes of a form line up.
+ */
+export const LabelPosition: Story = {
+  name: "Label position",
+  parameters: { width: "md" },
+  render: () => html`<bk-stack>
+    <bk-input-text label-position="start" label="Name" value="Alex Rivera"></bk-input-text>
+    <bk-input-text label-position="start" label="Email" type="email" value="alex@example.com" hint="We send the invoices to this address."></bk-input-text>
+    <bk-input-text label-position="start" label="Website" required error="Enter a web address."></bk-input-text>
+    <bk-input-text label-position="start" label="Notes" multiline></bk-input-text>
+  </bk-stack>`,
+};
+
 /** Every field exposes `:state(touched)`, `:state(dirty)`, `:state(user-invalid)` and `:state(user-valid)`. Here the app shows the error colour only for `user-invalid`: type, then leave the field. */
 export const FieldStates: Story = {
   name: "Field states",

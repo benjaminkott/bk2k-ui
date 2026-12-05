@@ -44,6 +44,7 @@ function isFormControl(el: Element) {
  *
  * @slot - The fields.
  * @slot legend - Rich legend content instead of `legend`.
+ * @slot hint - Rich hint content instead of `hint`, for example with inline `<code>`. The group takes it as its description.
  * @csspart base - The `<fieldset>`.
  * @csspart legend - The legend.
  * @csspart hint - The hint text.
@@ -170,14 +171,17 @@ export class BkFieldset extends LitElement {
 
   render() {
     const hasLegend = !!this.legend || this.slots.has("legend");
-    const message = this.error ? html`<div class="error" part="error" id="message">${this.error}</div>`
-      : this.hint ? html`<div class="hint" part="hint" id="message">${this.hint}</div>` : nothing;
+    const hasHint = !this.error && (!!this.hint || this.slots.has("hint"));
+    // The hint stays in the tree to track its slot; it is hidden while there is no hint or an error shows.
+    const message = html`${this.error ? html`<div class="error" part="error" id="message">${this.error}</div>` : nothing}
+      <div class="hint" part="hint" id=${hasHint ? "message" : "hint"} ?hidden=${!hasHint}><slot name="hint">${this.hint}</slot></div>`;
+    const described = !!this.error || hasHint;
     return html`<fieldset part="base" ?disabled=${this.disabled}
         aria-label=${hasLegend ? nothing : (this.getAttribute("aria-label") ?? nothing)}
-        aria-describedby=${message === nothing ? nothing : "message"}>
+        aria-describedby=${described ? "message" : nothing}>
       <legend part="legend" ?hidden=${!hasLegend}><slot name="legend">${this.legend}</slot>${this.required ? requiredMarker(this.i18n.t("required")) : nothing}</legend>
       ${message}
-      <div class="body ${hasLegend || message !== nothing ? "" : "first"}" part="body"><slot></slot></div>
+      <div class="body ${hasLegend || described ? "" : "first"}" part="body"><slot></slot></div>
     </fieldset>`;
   }
 }

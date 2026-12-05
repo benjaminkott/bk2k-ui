@@ -65,6 +65,7 @@ type Pane = "available" | "chosen";
  * @tag bk-listbox-transfer
  * @slot - `<option>` elements (read as data, not rendered).
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
  * @csspart field - Wrapper of label, lists and hint.
  * @csspart label - The label.
  * @csspart available - The pane of the available items (filter and list).
@@ -403,14 +404,14 @@ export class BkListboxTransfer extends FormControl {
 
   render() {
     const error = this.error || this.validationText;
-    const desc = describedBy(this.hint, error);
+    const desc = describedBy(this.fieldHint(this.hint), error);
     const enabledAvailable = this.shown("available").some((o) => !o.disabled);
     const enabledChosen = this.shown("chosen").some((o) => !o.disabled);
     const off = this.isDisabled;
     return html`<div role="group" aria-labelledby=${ifDefined(this.label ? "label" : undefined)} aria-label=${ifDefined(this.label ? undefined : this.forwardedName)}
         aria-describedby=${ifDefined(desc)} aria-invalid=${this.invalid || this.error ? "true" : nothing}>
       ${fieldTemplate({
-        label: this.label, hint: this.hint, error, required: this.required, requiredText: this.requiredText, optional: this.optional, optionalText: this.optionalText, labelFor: "available",
+        label: this.label, hint: this.fieldHint(this.hint), error, required: this.required, requiredText: this.requiredText, optional: this.optional, optionalText: this.optionalText, labelFor: "available",
         control: html`<div class="transfer">
           ${this.renderPane("available")}
           <div class="actions" part="actions">

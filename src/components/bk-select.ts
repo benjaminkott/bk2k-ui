@@ -91,6 +91,7 @@ export type SelectValueTemplate = (option: SelectOption) => unknown;
  * @slot - `<option>` and `<optgroup>` elements (read as data, not rendered).
  * @slot start - Leading content inside the box, for example a `<bk-icon>`.
  * @slot end - Trailing content inside the box, before the chevron.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
  * @csspart field - Wrapper of label, box and hint.
  * @csspart label - The `<label>`.
  * @csspart box - The bordered box. It holds the trigger, the clear button, the `end` slot and the chevron.
@@ -101,7 +102,7 @@ export type SelectValueTemplate = (option: SelectOption) => unknown;
  * @csspart clear-button - The clear button of `clearable`.
  * @csspart chevron - The dropdown icon.
  * @csspart listbox - The dropdown list.
- * @csspart option - Each option.
+ * @csspart option - Each option (role=option). It carries the value of the option in `data-value`.
  * @csspart group - Each group heading.
  * @csspart hint - Hint text under the box.
  * @csspart description - The `data-description` line of an option.
@@ -118,6 +119,8 @@ export type SelectValueTemplate = (option: SelectOption) => unknown;
  * @cssprop --bk-select-popup-max-height - Popup max height (default --bk-popup-height-sm, at most half the viewport).
  * @cssprop --bk-listbox-option-* - The options are listbox rows: the `<bk-listbox>` option tokens apply (height, padding, radius, font size, hover, pressed and selected colours, icon and hint colour; the selected background defaults to transparent here).
  * @cssprop --bk-field-* - Shared field tokens, see `<bk-input-text>`.
+ * @cssprop --bk-field-label-width - Width of the label column with `label-position="start"` (default --bk-measure-min). A long label wraps.
+ * @cssprop --bk-field-label-gap - Gap between the label column and the control with `label-position="start"` (default --bk-space-3).
  * @fires {Event} input - When the user picks a different option, and when the field is cleared.
  * @fires {Event} change - When the user picks a different option, and when the field is cleared.
  * @fires {CustomEvent<LoadMoreDetail>} loadmore - `CustomEvent<{ count }>` when the end of the list comes into view. Cancelable: cancel it when there is nothing more to load.

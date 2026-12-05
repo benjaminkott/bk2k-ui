@@ -45,6 +45,7 @@ import { mutationObserver, lightDom } from "../internal/server.js";
  * @fires {Event} change - When the user chooses a colour.
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
  * @tag bk-swatch-group
  */
 export class BkSwatchGroup extends FormControl {
@@ -168,12 +169,12 @@ export class BkSwatchGroup extends FormControl {
     const error = this.validationText;
     const checked = this.items.findIndex((item) => item.color === this.value);
     return html`${fieldTemplate({
-      label: this.label, hint: this.hint, error, required: this.required, requiredText: this.requiredText,
+      label: this.label, hint: this.fieldHint(this.hint), error, required: this.required, requiredText: this.requiredText,
       optional: this.optional, optionalText: this.optionalText, labelFor: "",
       control: swatchRow({
         host: this, items: this.items, checked, disabled: this.isDisabled, shape: this.shape,
         labelledby: this.label ? "label" : undefined, label: this.forwardedName || this.i18n.t("colorSwatches"),
-        describedby: describedBy(this.hint, error), required: this.required, invalid: this.invalid,
+        describedby: describedBy(this.fieldHint(this.hint), error), required: this.required, invalid: this.invalid,
         pick: (i) => this.pick(i),
       }),
     })}<slot></slot>`;

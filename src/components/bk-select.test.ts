@@ -500,3 +500,39 @@ describe("bk-select unknown value", () => {
     expect($(el, "[part=value]").textContent!.trim()).toBe("Banana");
   });
 });
+
+describe("bk-select field gaps", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("puts each option value on its row in data-value", async () => {
+    const el = await mount(`<bk-select label="Country"><option value="de">Germany</option><optgroup label="West"><option value="fr">France</option></optgroup></bk-select>`);
+    el.showPicker();
+    await el.updateComplete;
+    expect(options(el).map((o) => o.dataset.value)).toEqual(["de", "fr"]);
+    const other = await mount(`<bk-select label="Code"></bk-select>`);
+    other.options = [{ value: "x", label: "Ex" }];
+    other.showPicker();
+    await other.updateComplete;
+    expect(options(other).map((o) => o.dataset.value)).toEqual(["x"]);
+  });
+
+  it("puts rich hint content in the description of the control", async () => {
+    const { page } = await import("vitest/browser");
+    const { settled } = await import("../testing.js");
+    await mount(`<bk-select label="Box"><option value="a">A</option><span slot="hint">Use <code>storage-boxes</code></span></bk-select>`);
+    await settled();
+    await expect.element(page.getByRole("combobox", { name: /^Box/ })).toHaveAccessibleDescription("Use storage-boxes");
+  });
+
+  it("label-position start puts the label before the box, centred on it", async () => {
+    const { settled } = await import("../testing.js");
+    const el = await mount(`<bk-select label="Box" label-position="start"><option value="a">A</option></bk-select>`);
+    await settled();
+    const range = document.createRange();
+    range.selectNodeContents($(el, "label"));
+    const text = range.getBoundingClientRect();
+    const box = $(el, "[part=box]").getBoundingClientRect();
+    expect(text.right).toBeLessThanOrEqual(box.left);
+    expect(Math.abs((text.top + text.bottom) / 2 - (box.top + box.bottom) / 2)).toBeLessThanOrEqual(1);
+  });
+});

@@ -85,6 +85,7 @@ let uid = 0;
  * @fires {Event} change - When a change in the panel is committed, when the user selects a format, and when the field is cleared.
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
  * @tag bk-input-color
  * @keyboard ↓, ↑ - On the box: open the colour panel.
  * @keyboard ↓ - In the text field of `editable`: open the colour panel.

@@ -104,3 +104,16 @@ describe("bk-fieldset", () => {
     expect(outer.querySelector("input")!.disabled).toBe(false);
   });
 });
+
+describe("bk-fieldset hint slot", () => {
+  it("describes the group with rich hint content", async () => {
+    const el = await mount<BkFieldset>(`<bk-fieldset legend="Storage"><span slot="hint">Use <code>storage-boxes</code></span></bk-fieldset>`);
+    await settle();
+    await flush(el);
+    const fs = el.shadowRoot!.querySelector("fieldset")!;
+    const hint = el.shadowRoot!.querySelector<HTMLElement>("[part=hint]")!;
+    expect(hint.hidden).toBe(false);
+    expect(fs.getAttribute("aria-describedby")).toBe(hint.id);
+    expect(el.shadowRoot!.getElementById(hint.id)).toBe(hint);
+  });
+});

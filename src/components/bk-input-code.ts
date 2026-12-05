@@ -43,6 +43,7 @@ import { base, controlBox, fieldStyles, fieldWidth } from "../internal/styles.js
  * @fires {Event} change - The code is complete, and a complete code changed.
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
  * @tag bk-input-code
  * @keyboard Any character - Fill the box and move to the next box.
  * @keyboard Backspace - Clear the box. In an empty box: clear the box before it and move there.
@@ -255,7 +256,7 @@ export class BkInputCode extends FormControl {
     const tab = Math.min(this.value.length, cap - 1);
     const inputmode = this.digitsOnly ? "numeric" : this.inputmode === "latin" ? "text" : this.inputmode;
     const group = html`<div class="group" part="group" translate="no" role="group" aria-labelledby=${this.label ? "label" : nothing}
-        aria-label=${this.label ? nothing : this.forwardedName ?? nothing} aria-describedby=${describedBy(this.hint, this.error || this.validationText) ?? nothing}>
+        aria-label=${this.label ? nothing : this.forwardedName ?? nothing} aria-describedby=${describedBy(this.fieldHint(this.hint), this.error || this.validationText) ?? nothing}>
       ${chars.map((c, i) => html`<input id=${i === 0 ? "box" : nothing} class="box ${this.invalid || this.error ? "has-error" : ""}" part="box" type="text" inputmode=${inputmode}
         autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" .value=${c}
         tabindex=${i === tab ? "0" : "-1"} aria-label=${this.i18n.t("codeCharacter", { n: i + 1, m: cap })}
@@ -264,7 +265,7 @@ export class BkInputCode extends FormControl {
         @paste=${(e: ClipboardEvent) => this.onPaste(e, i)} @focus=${(e: FocusEvent) => (e.target as HTMLInputElement).select()}>`)}
     </div>`;
     return fieldTemplate({
-      label: this.label, hint: this.hint, error: this.error || this.validationText, required: this.required, requiredText: this.requiredText,
+      label: this.label, hint: this.fieldHint(this.hint), error: this.error || this.validationText, required: this.required, requiredText: this.requiredText,
       labelFor: "box", control: group,
     });
   }

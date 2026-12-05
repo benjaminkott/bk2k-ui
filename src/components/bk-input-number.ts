@@ -65,10 +65,13 @@ import "../icons/set/remove.js";
  * @cssprop --bk-input-number-button-hover - Button background on hover (default --bk-hover).
  * @cssprop --bk-input-number-button-pressed - Button background while pressed (default --bk-pressed).
  * @cssprop --bk-field-* - Shared field tokens (see `bk-input-text`): bg, fg, border, border-hover, border-focus, focus-ring, radius, border-width, height-{sm|md|lg}, placeholder, disabled-bg, label-*, hint-color, error-color, affix-color, button-* (the clear button).
+ * @cssprop --bk-field-label-width - Width of the label column with `label-position="start"` (default --bk-measure-min). A long label wraps.
+ * @cssprop --bk-field-label-gap - Gap between the label column and the control with `label-position="start"` (default --bk-space-3).
  * @fires {Event} input - When an edit or a step changes the value, and when the field is cleared. Typed text that gives the same value (above `max` while the value is `max`) fires none.
  * @fires {Event} change - When a value is committed: blur or Enter after typing, every step, clearing.
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
  * @tag bk-input-number
  * @keyboard ↑, ↓ - Increase or decrease by `step`.
  * @keyboard PageUp, PageDown - Increase or decrease by 10 steps.
