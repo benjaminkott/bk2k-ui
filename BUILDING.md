@@ -674,6 +674,8 @@ Rules:
   `--bk-type-fluid: 1`. The values at a width of 1280px and 1920px: body text 16px, lead 18px, feature heading
   18px, section heading (`--bk-type-h2`) 37px and 40px, display 59px. The header, the navigation and the footer
   keep the ramp of the app.
+- A scope root declares the tokens of the library again. Set the own tokens of the app (for example
+  `--bk-chart-1`) on `:root, [data-bk-scope]`, not on `:root` only. Otherwise a band shows the default values.
 - A card in a band reads from the start: its footer actions start where its text starts
   (`--bk-card-footer-justify: flex-start` on the scope root of the band). An app keeps them at the end.
 - The heading of a section uses `--bk-measure-heading` (36ch in the size of the heading), the lead text
@@ -833,7 +835,8 @@ Rules:
 - The knobs and the type registers take effect on a scope root: `:root`, an element with `data-bk-scope` or
   `data-theme`, a `bk-page-section` with `band`. The scope root computes the ramp (`--bk-text-*`, `--bk-type-*`)
   from the knobs. Set a knob on a scope root, or the ramp does not change. A value of an ancestor does not pass
-  a scope root below it: the scope root computes the ramp again.
+  a scope root below it: the scope root computes the ramp again. This also applies to a token that the app sets
+  on `:root` (for example `--bk-chart-1`): set it on `:root, [data-bk-scope]`.
 - A site reads, an app works. Set the reading ramp on the scope roots of the bands of a site:
   `--bk-text-scale: 1.143` (body text 16px) and `--bk-type-fluid: 1` (the display, h1 and h2 sizes grow with the
   width). Then every part in the band follows the ramp: a card, a stat, a field. Do not set single font sizes

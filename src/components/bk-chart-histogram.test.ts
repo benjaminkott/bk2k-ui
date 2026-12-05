@@ -17,7 +17,7 @@ describe("bk-chart-histogram", () => {
     expect(hits).toEqual(["0–5, Models: 3", "5–10, Models: 7"]);
     const [a, b] = ([...inner.shadowRoot!.querySelectorAll("path.mark")] as SVGPathElement[]).map((m) => m.getBBox());
     expect(Math.round(b.x - (a.x + a.width))).toBe(2); // only the surface gap between bins
-    expect([...inner.shadowRoot!.querySelectorAll("table.sr-only thead th")].map((t) => t.textContent)).toEqual(["Range", "Models"]);
+    expect([...inner.shadowRoot!.querySelectorAll(".sr-only > table thead th")].map((t) => t.textContent)).toEqual(["Range", "Models"]);
   });
 
   it("bins raw values", async () => {

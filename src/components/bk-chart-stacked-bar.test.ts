@@ -42,7 +42,7 @@ describe("bk-chart-stacked-bar", () => {
     (hits[0] as SVGElement).focus();
     press(hits[0], "End");
     await until(() => root.activeElement === root.querySelector('.hit[data-i="2"]'));
-    expect(root.querySelectorAll("table.sr-only tbody tr").length).toBe(3);
+    expect(root.querySelectorAll(".sr-only > table tbody tr").length).toBe(3);
   });
 
   it("leaves the rest of max empty on the track and gives shares of max", async () => {
@@ -100,7 +100,7 @@ describe("bk-chart-stacked-bar", () => {
     // The tooltip renders after the focus move: wait for it instead of reading it at once.
     await until(() => !!el.shadowRoot!.querySelector(".tip")?.textContent?.includes("Stale"));
     expect(el.shadowRoot!.querySelector(".tip")!.textContent).toContain("Stale");
-    const rows = el.shadowRoot!.querySelectorAll("table.sr-only tbody tr");
+    const rows = el.shadowRoot!.querySelectorAll(".sr-only > table tbody tr");
     expect(rows.length).toBe(4); // the zero part is in the table
   }, 15_000); // Under the load of the full run the focus move and the tooltip can take longer than the default 5 s.
 
@@ -169,9 +169,9 @@ describe("bk-chart-stacked-bar tones and captions", () => {
     expect(hits[1].getAttribute("aria-label")).toBe("Open: 4 (40%)");
     (hits[0] as SVGElement).focus();
     await until(() => !!root.querySelector(".tip")?.textContent?.includes("This week: 2"));
-    const head = [...root.querySelectorAll("table.sr-only thead th")].map((t) => t.textContent);
+    const head = [...root.querySelectorAll(".sr-only > table thead th")].map((t) => t.textContent);
     expect(head).toContain("Detail");
-    const cells = [...root.querySelectorAll("table.sr-only tbody tr:first-child :is(th, td)")].map((t) => t.textContent);
+    const cells = [...root.querySelectorAll(".sr-only > table tbody tr:first-child :is(th, td)")].map((t) => t.textContent);
     expect(cells.at(-1)).toBe("This week: 2");
   });
 });

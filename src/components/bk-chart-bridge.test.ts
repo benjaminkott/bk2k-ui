@@ -41,7 +41,7 @@ describe("bk-chart-bridge", () => {
     hits[0].focus();
     press(hits[0], "End");
     await until(() => root.activeElement === root.querySelector('.hit[data-i="3"]'));
-    const rows = [...root.querySelectorAll("table.sr-only tbody tr")].map((r) => [...r.children].map((c) => c.textContent));
+    const rows = [...root.querySelectorAll(".sr-only > table tbody tr")].map((r) => [...r.children].map((c) => c.textContent));
     expect(rows[2]).toEqual(["Cut", "-60", "4,320"]);
     expect(rows[3]).toEqual(["New", "–", "4,320"]);
   });

@@ -359,11 +359,13 @@ export interface FrameOptions {
 }
 
 export function renderTable(model: TableModel, hidden: boolean): TemplateResult {
-  return html`<table class=${hidden ? "sr-only" : "data"} part=${hidden ? nothing : "table"}>
+  const table = html`<table class=${hidden ? nothing : "data"} part=${hidden ? nothing : "table"}>
     <caption class=${hidden ? nothing : "sr-only"}>${model.caption}</caption>
     <thead><tr>${model.columns.map((c, i) => html`<th scope="col" class=${i ? "num" : ""}>${c}</th>`)}</tr></thead>
     <tbody>${model.rows.map((r) => html`<tr>${r.map((c, i) => (i ? html`<td class="num">${c}</td>` : html`<th scope="row">${c}</th>`))}</tr>`)}</tbody>
   </table>`;
+  // A table is never narrower than its content: the 1px box around it keeps a hidden table out of the layout.
+  return hidden ? html`<div class="sr-only">${table}</div>` : table;
 }
 
 /** The plot box of a chart without data: "No data" in the middle. */

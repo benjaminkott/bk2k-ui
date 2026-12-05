@@ -121,9 +121,17 @@ describe("bk-chart-bar", () => {
     expect(tip.matches(":popover-open")).toBe(false);
   });
 
+  it("keeps the hidden data table out of the layout on a narrow screen", async () => {
+    const long = data.map((r, i) => ({ ...r, q: `A very long category name that does not wrap ${i}` }));
+    const el = await chart("", long);
+    const box = el.shadowRoot!.querySelector(".sr-only")!.getBoundingClientRect();
+    expect(box.width).toBeLessThanOrEqual(1);
+    expect(el.shadowRoot!.querySelector(".sr-only > table")!.getBoundingClientRect().width).toBeGreaterThan(1);
+  });
+
   it("keeps a hidden data table and toggles a visible one", async () => {
     const el = await chart('x-label="Quarter"');
-    const hidden = el.shadowRoot!.querySelector("table.sr-only")!;
+    const hidden = el.shadowRoot!.querySelector(".sr-only > table")!;
     expect([...hidden.querySelectorAll("thead th")].map((t) => t.textContent)).toEqual(["Quarter", "Web", "iOS"]);
     expect(hidden.querySelectorAll("tbody tr").length).toBe(3);
     const toggle = el.shadowRoot!.querySelector(".toggle") as HTMLButtonElement;
@@ -147,7 +155,7 @@ describe("bk-chart-bar", () => {
 
   it("stacks with totals and normalises to 100 % in percent mode", async () => {
     const el = await chart("mode=\"stacked\"");
-    const hidden = el.shadowRoot!.querySelector("table.sr-only")!;
+    const hidden = el.shadowRoot!.querySelector(".sr-only > table")!;
     expect(hidden.querySelector("tbody tr")!.lastElementChild!.textContent).toBe("7,300");
     document.body.innerHTML = "";
     const pct = await chart("mode=\"percent\"");
@@ -369,7 +377,7 @@ describe("bk-chart-bar links of a week, missing values and the second label", ()
     expect(date.top).toBeGreaterThanOrEqual(day.bottom - 1);
     expect(Math.abs((date.left + date.right) / 2 - (day.left + day.right) / 2)).toBeLessThan(1);
     // The data table has a column for the second label.
-    const head = [...el.shadowRoot!.querySelectorAll("table.sr-only thead th")].map((th) => th.textContent?.trim());
+    const head = [...el.shadowRoot!.querySelectorAll(".sr-only > table thead th")].map((th) => th.textContent?.trim());
     expect(head).toEqual(["Category", "Detail", "Views"]);
   });
 
