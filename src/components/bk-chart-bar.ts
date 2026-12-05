@@ -56,6 +56,8 @@ interface Bar {
   hx: number; hy: number; hw: number; hh: number;
   /** Data end point (anchor of the tooltip). */
   ax: number; ay: number;
+  /** The outline of a bar without a value (empty without one). */
+  stub: string;
 }
 
 /**
@@ -83,12 +85,20 @@ interface Bar {
  * chart describes its data in one line for screen readers (`show-summary` shows it, `summary` replaces it).
  *
  * **Clickable categories.** With `href` (a template such as `?day={x}`), each category is a real `<a>` over its band
- * and its label. With `clickable`, each category is a button that fires a cancelable `select` with `{ category, index }`.
- * When no listener cancels the event, the category becomes `current`. `current` marks the chosen category. Its bars keep
- * their colour, and the bars of the other categories use `--bk-chart-bar-rest`.
+ * and its label. The link resolver of the app resolves each address. A template of one field (`href="{url}"`) takes
+ * the address of each row as it is. With `clickable`, each category is a button that fires a cancelable `select` with
+ * `{ category, index }`. When no listener cancels the event, the category becomes `current`. `current` marks the chosen
+ * category. Its bars keep their colour, its label is bold, and a mark (--bk-chart-bar-current-mark) stands under its
+ * label. The bars of the other categories use `--bk-chart-bar-rest`.
+ *
+ * **Missing values.** A value that is null or undefined draws no bar. A short outline at the baseline shows the place
+ * of the bar. A category without any value has no link or button, and its name says "no value".
+ *
+ * **Second label.** `detail` names a field of the row (a date, for example). The chart shows its value under the
+ * category label, and the data table shows it in a column.
  *
  * ```html
- * <bk-chart-bar aria-label="Views per day" x="day" href="?day={date}" current="2026-12-02" .data=${days}></bk-chart-bar>
+ * <bk-chart-bar aria-label="Views per day" x="day" detail="date" labels href="?day={date}" current="Wed" .data=${days}></bk-chart-bar>
  * ```
  *
  * This is content without a surface. Put it in a `<bk-surface>` or `<bk-card>`.
@@ -132,9 +142,13 @@ interface Bar {
  * @cssprop --bk-chart-tooltip-max-width - Maximum tooltip width (default --bk-popup-width-md).
  * @cssprop --bk-chart-bar-rest - Colour of the bars of the categories that are not `current` (default --bk-chart-other).
  * @cssprop --bk-chart-bar-current-label - Colour of the label of the `current` category (default --bk-text).
+ * @cssprop --bk-chart-bar-current-mark - Colour of the mark under the label of the `current` category (default --bk-accent-solid).
+ * @cssprop --bk-chart-indicator-width - Thickness of the mark under the label of the `current` category (default --bk-indicator-width).
+ * @cssprop --bk-chart-bar-detail - Colour of the second label (`detail`) under a category (default --bk-chart-label).
+ * @cssprop --bk-chart-bar-stub - Colour of the outline that marks a bar without a value (default --bk-chart-axis).
  * @cssprop --bk-chart-category-hover - Background of the link or button of a category under the pointer (default --bk-hover).
  * @cssprop --bk-chart-category-radius - Radius of the link or button of a category (default --bk-radius-sm).
- * @keyboard ←, → - Move to the previous or next category (↑ and ↓ in a horizontal chart).
+ * @keyboard ←, → - Move to the previous or next category (↑ and ↓ in a horizontal chart). The chart draws from left to right in every writing direction, and the arrow keys follow the drawing. With `href` or `clickable`, the keys skip a category without a link or button.
  * @keyboard ↑, ↓ - Move between the series of a category (← and → in a horizontal chart).
  * @keyboard Home, End - Move to the first or last category.
  * @keyboard Shift + ←, Shift + → - With `selectable`: extend the range.
@@ -143,7 +157,7 @@ interface Bar {
  * @keyboard Tab - With `href`: move to the link of the next category.
  * @keyboard Enter - With `href`: follow the link. With `clickable`: choose the category.
  * @keyboard Space - With `clickable`: choose the category.
- * @a11y A `figure` that its heading names. The bars are one tab stop of `img` marks. With `href`, the categories are links in the tab order. The category and its values name each link, and `aria-current="page"` marks `current`. With `clickable`, they are buttons in a `toolbar` (one tab stop, arrow keys) with `aria-current="true"`.
+ * @a11y A `figure` that its heading names. The bars are one tab stop of `img` marks. With `href`, the categories are links in the tab order. The category, its second label and its values name each link, and `aria-current="page"` marks `current`. With `clickable`, they are buttons in a `toolbar` (one tab stop, arrow keys) with `aria-current="true"`. A category without a value is an `img` that is not in the tab order; its name says "no value". The mark of `current` has a contrast of at least 3:1 and uses `Highlight` in forced colours.
  */
 export class BkChartBar extends LitElement {
   static properties = {
@@ -151,6 +165,8 @@ export class BkChartBar extends LitElement {
     series: { attribute: false },
     x: {},
     xLabel: { attribute: "x-label" },
+    detail: {},
+    detailLabel: { attribute: "detail-label" },
     orientation: { reflect: true, useDefault: true },
     mode: { reflect: true, useDefault: true },
     labels: { type: Boolean, reflect: true },
@@ -184,6 +200,10 @@ export class BkChartBar extends LitElement {
   declare x: string;
   /** Column header of the categories in the data table (default "Category"). */
   declare xLabel: string | undefined;
+  /** Field of a row that contains a second label. The chart shows it under the category label (a date, for example). */
+  declare detail: string | undefined;
+  /** Column header of the second label in the data table (default "Detail"). */
+  declare detailLabel: string | undefined;
   /** `vertical` columns (default) or `horizontal` bars (for long or many category names). */
   declare orientation: "vertical" | "horizontal";
   /** `grouped` side by side (default), `stacked`, or `percent` (stacked to 100 %). */
@@ -205,7 +225,9 @@ export class BkChartBar extends LitElement {
   declare selectable: boolean;
   /**
    * Makes each category a link. The template can contain `{x}` (the category) and `{<field>}` (a field of the row),
-   * for example `?day={x}`. The values are URL-encoded. Not with `selectable`.
+   * for example `?day={x}`. The values are URL-encoded. A template of one field only (`{url}`) takes the value of the
+   * field as it is: each row brings its own address. A category without a value, or without a value for a field of the
+   * template, has no link. Not with `selectable`.
    */
   declare href: string | undefined;
   /** The `target` of the category links. */
@@ -307,13 +329,52 @@ export class BkChartBar extends LitElement {
     return this.rawKey(v) === c || (v instanceof Date && this.rawKey(v).startsWith(c)) || this.category(row) === c;
   }
 
-  /** The `href` of the link of a category: the template with the values of its row. */
-  private categoryHref(row: ChartRow): string {
-    return (this.href ?? "").replace(/\{([\w-]+)\}/g, (m, key: string) => {
-      if (key in row) return encodeURIComponent(this.rawKey(row[key]));
-      if (key === "x") return encodeURIComponent(this.rawKey(row[this.x]));
-      return m;
+  /**
+   * The `href` of the link of a category: the template with the values of its row. A template of one field takes the
+   * value as it is. Null when a field of the template has no value in the row.
+   */
+  private categoryHref(row: ChartRow): string | null {
+    const template = this.href ?? "";
+    const known = (key: string) => key in row || key === "x";
+    const field = (key: string) => (key in row ? row[key] : row[this.x]);
+    const blank = (v: unknown) => v === undefined || v === null || v === "";
+    const whole = /^\{([\w-]+)\}$/.exec(template);
+    if (whole && known(whole[1])) {
+      const v = field(whole[1]);
+      return blank(v) ? null : this.rawKey(v);
+    }
+    let missing = false;
+    const href = template.replace(/\{([\w-]+)\}/g, (m, key: string) => {
+      if (!known(key)) return m;
+      const v = field(key);
+      if (blank(v)) missing = true;
+      return encodeURIComponent(this.rawKey(v));
     });
+    return missing ? null : href;
+  }
+
+  /** True when no series of the row has a value: the category draws placeholders and has no link or button. */
+  private isEmpty(row: ChartRow): boolean {
+    return this.effectiveSeries.every((se) => num(row?.[se.key]) === null);
+  }
+
+  /** The second label of a category (the `detail` field), or an empty string. */
+  private detailText(row: ChartRow): string {
+    if (!this.detail) return "";
+    const v = row?.[this.detail];
+    if (v instanceof Date) return formatTime(this.i18n.locale, v.getTime());
+    return v === undefined || v === null ? "" : String(v);
+  }
+
+  /** The name of a category in tooltips and accessible names: the category and its second label. */
+  private categoryName(row: ChartRow): string {
+    const category = this.category(row), detail = this.detailText(row);
+    return detail ? chartT(this.i18n.locale, "chartCategoryDetail", { category, detail }) : category;
+  }
+
+  /** True when the chart reserves room for the mark of a chosen category (links, buttons, or `current`). */
+  private get marksCurrent(): boolean {
+    return this.pickMode !== null || (this.current !== undefined && this.current !== null && this.current !== "");
   }
 
   /** Fires `select` for the category `i` of the view. When no listener cancels the event, the category becomes `current`. */
@@ -346,9 +407,14 @@ export class BkChartBar extends LitElement {
     }
     .mark.rest { fill: var(--bk-chart-bar-rest, var(--bk-chart-other)); }
     text.current { fill: var(--bk-chart-bar-current-label, var(--bk-text)); font-weight: var(--bk-weight-medium); }
+    text.detail { fill: var(--bk-chart-bar-detail, var(--bk-chart-label)); }
+    .current-mark { fill: var(--bk-chart-bar-current-mark, var(--bk-accent-solid)); }
+    .stub { fill: none; stroke: var(--bk-chart-bar-stub, var(--bk-chart-axis)); stroke-width: 1; }
     @media (forced-colors: active) {
       .ghost { fill: none; stroke: CanvasText; } .selection { fill: Highlight; stroke: Highlight; }
       .mark.rest { fill: GrayText; }
+      .current-mark { fill: Highlight; }
+      .stub { stroke: GrayText; }
       .cat:hover { outline: var(--bk-border-width) solid Highlight; outline-offset: var(--bk-focus-offset-inset); }
     }
   `, markStyles];
@@ -412,7 +478,13 @@ export class BkChartBar extends LitElement {
 
     const fs = s.labelSize, font = s.font;
     const cats = rows.map((r) => this.category(r));
-    const catW = Math.max(0, ...cats.map((c) => measureText(c, fs, font)));
+    const details = rows.map((r) => this.detailText(r));
+    const hasDetail = details.some(Boolean);
+    const catW = Math.max(0, ...cats.map((c) => measureText(c, fs, font)), ...details.map((d) => measureText(d, fs, font)));
+    const empty = rows.map((r) => this.isEmpty(r));
+    // The labels under a column: the category, the second label one line lower, then the mark of the chosen category.
+    const lineStep = fs + s.clear;
+    const markSpace = this.marksCurrent ? s.clear + s.indicator : 0;
     const groupThick = (band: number) => {
       if (this.contiguous) return { t: Math.max(1, band - s.gap), groupW: Math.max(1, band - s.gap) };
       const per = stacked ? 1 : Math.max(1, k);
@@ -428,7 +500,7 @@ export class BkChartBar extends LitElement {
     if (!horizontal) {
       H = this.chart.height;
       y0 = Math.max(labelPad, fs / 2 + 2);
-      y1 = H - (fs + 10 + s.clear);
+      y1 = H - (fs + 10 + s.clear + (hasDetail ? lineStep : 0) + markSpace);
       ticks = niceTicks(lo, hi, Math.max(2, Math.round((y1 - y0) / 48)));
       if (percent) ticks = niceTicks(0, 1, 4);
       fmtTick = axisFormatter(locale, ticks.ticks, percent ? { style: "percent" } : this.valueFormat);
@@ -438,7 +510,9 @@ export class BkChartBar extends LitElement {
     } else {
       const per = stacked ? 1 : Math.max(1, k);
       const groupW = this.contiguous ? s.barMax : per * (s.barMax * (1 + gh) + (gh ? s.gap : 0)) + (per - 1) * s.gap;
-      const band = Math.max(groupW / 0.7, s.hitMin + 8);
+      // The labels sit around the centre of the row: the category, the second label and the mark must fit.
+      const reach = (hasDetail ? lineStep / 2 + fs / 2 : fs / 2) + markSpace;
+      const band = Math.max(groupW / 0.7, s.hitMin + 8, Math.ceil(2 * reach + 2 * s.clear));
       x0 = Math.ceil(Math.min(catW, W * 0.35) + 8);
       y0 = 2;
       y1 = y0 + n * band;
@@ -503,14 +577,19 @@ export class BkChartBar extends LitElement {
           const hw = stacked ? Math.max(t, Math.min(s.hitMin, bands.width)) : Math.max(t + s.gap, Math.min(s.hitMin, bands.width / Math.max(1, k)));
           const hx = off + t / 2 - hw / 2;
           const [hy, hh] = stacked ? [y - s.gap / 2, Math.max(h + s.gap, 4)] : [y0, y1 - y0];
-          bar = { i, j, value: raw, share, path: v === null ? "" : barPath(off, y, t, h, s.radius, end), x: off, y, w: t, h, hx, hy, hw, hh, ax: off + t / 2, ay: negative ? y + h : y };
+          bar = { i, j, value: raw, share, path: v === null ? "" : barPath(off, y, t, h, s.radius, end), x: off, y, w: t, h, hx, hy, hw, hh, ax: off + t / 2, ay: negative ? y + h : y, stub: "" };
         } else {
           const x = Math.min(pa, pb), w = Math.abs(pb - pa);
           const end = !outer ? "none" : negative ? "left" : "right";
           const hh = stacked ? Math.max(t, Math.min(s.hitMin, bands.width)) : Math.max(t + s.gap, Math.min(s.hitMin, bands.width / Math.max(1, k)));
           const hy = off + t / 2 - hh / 2;
           const [hx, hw] = stacked ? [x - s.gap / 2, Math.max(w + s.gap, 4)] : [x0, x1 - x0];
-          bar = { i, j, value: raw, share, path: v === null ? "" : barPath(x, off, w, t, s.radius, end), x, y: off, w, h: t, hx, hy, hw, hh, ax: negative ? x : x + w, ay: off + t / 2 };
+          bar = { i, j, value: raw, share, path: v === null ? "" : barPath(x, off, w, t, s.radius, end), x, y: off, w, h: t, hx, hy, hw, hh, ax: negative ? x : x + w, ay: off + t / 2, stub: "" };
+        }
+        // A bar without a value: a short outline at the baseline (one per category when stacked).
+        if (raw === null && (!stacked || (empty[i] && j === 0))) {
+          const len = Math.max(s.clear, Math.round(t / 2));
+          bar.stub = horizontal ? barPath(zero, off, len, t, s.radius, "right") : barPath(off, zero - len, t, len, s.radius, "top");
         }
         bars.push(bar);
         const g = ghostOf(i, j);
@@ -534,15 +613,16 @@ export class BkChartBar extends LitElement {
       if (ys.some((y, idx) => idx && y - ys[idx - 1] < fs + 2)) seriesLabels = [];
     }
 
-    return { H, x0, x1, y0, y1, ticks, fmtTick, valueScale, bands, bars, ghosts, marks, cmp: !!cmpRows, t, zero, cats, values, totals, seriesLabels, horizontal, stacked, percent, series, n, k };
+    return { H, x0, x1, y0, y1, ticks, fmtTick, valueScale, bands, bars, ghosts, marks, cmp: !!cmpRows, t, zero, cats, details, hasDetail, empty, lineStep, values, totals, seriesLabels, horizontal, stacked, percent, series, n, k };
   }
 
   /* ---------------------------------------------------------------- interaction */
 
   private markLabel(b: Bar) {
     const se = this.effectiveSeries[b.j];
-    const cat = this.category(this.viewRows[b.i]);
-    const value = this.mode === "percent" && b.value !== null ? `${formatPercent(this.i18n.locale, b.share, 1)} (${this.fmt(b.value)})` : this.fmt(b.value);
+    const cat = this.categoryName(this.viewRows[b.i]);
+    const value = b.value === null ? chartT(this.i18n.locale, "chartNoValue")
+      : this.mode === "percent" ? `${formatPercent(this.i18n.locale, b.share, 1)} (${this.fmt(b.value)})` : this.fmt(b.value);
     return chartT(this.i18n.locale, "chartMark", { category: cat, series: se?.label ?? "", value });
   }
 
@@ -566,7 +646,7 @@ export class BkChartBar extends LitElement {
       });
     }
     if (this.mode !== "grouped" && series.length > 1) rows.push({ label: chartT(locale, "chartTotal"), value: this.fmt(total), color: "", marker: "rect", active: false });
-    return { title: this.category(row), rows, x: b.ax, y: b.ay };
+    return { title: this.categoryName(row), rows, x: b.ax, y: b.ay };
   }
 
   private enter(b: Bar) {
@@ -652,21 +732,27 @@ export class BkChartBar extends LitElement {
     this.renderRoot.querySelector<SVGElement>(`.hit[data-i="${i}"][data-j="${j}"]`)?.focus();
   }
 
-  /** Keys on the links or buttons of the categories: arrow keys, Home and End move the focus; Escape hides the tooltip. */
+  /**
+   * Keys on the links or buttons of the categories: arrow keys, Home and End move the focus; Escape hides the tooltip.
+   * The keys skip a category without a link or button. The chart draws from left to right in every writing direction,
+   * and the arrow keys follow the drawing.
+   */
   private onCategoryKey = async (e: KeyboardEvent) => {
-    const n = this.viewRows.length;
-    const from = (e.target as HTMLElement).closest<HTMLElement>(".cat");
-    if (!n || !from) return;
+    const from = (e.target as HTMLElement).closest<HTMLElement>("a.cat, button.cat");
+    const items = [...this.renderRoot.querySelectorAll<HTMLElement>("a.cat, button.cat")];
+    const at = from ? items.indexOf(from) : -1;
+    if (at < 0) return;
     const h = this.orientation === "horizontal";
-    let i = Number(from.dataset.i);
+    let to = at;
     switch (e.key) {
-      case h ? "ArrowDown" : "ArrowRight": i = Math.min(n - 1, i + 1); break;
-      case h ? "ArrowUp" : "ArrowLeft": i = Math.max(0, i - 1); break;
-      case "Home": i = 0; break;
-      case "End": i = n - 1; break;
+      case h ? "ArrowDown" : "ArrowRight": to = Math.min(items.length - 1, at + 1); break;
+      case h ? "ArrowUp" : "ArrowLeft": to = Math.max(0, at - 1); break;
+      case "Home": to = 0; break;
+      case "End": to = items.length - 1; break;
       case "Escape": this.chart.hideTooltip(); return;
       default: return;
     }
+    const i = Number(items[to].dataset.i);
     e.preventDefault();
     this.active = { i, j: this.active.j };
     this.requestUpdate();
@@ -688,11 +774,13 @@ export class BkChartBar extends LitElement {
     const cmp = !!this.compare?.length && this.mode === "grouped" && !this.contiguous;
     const cmpLabel = this.compareLabel || chartT(locale, "chartPrevious");
     const columns = [this.xLabel || chartT(locale, "chartCategory")];
+    if (this.detail) columns.push(this.detailLabel || chartT(locale, "chartDetail"));
     for (const se of series) columns.push(se.label, ...(cmp ? [`${se.label} · ${cmpLabel}`, `${se.label} · ${chartT(locale, "chartChange")}`] : []));
     if (stacked) columns.push(chartT(locale, "chartTotal"));
     const rows = (this.data ?? []).map((r, i) => {
       const vs = series.map((s) => num(r[s.key]));
       const cells = [this.category(r)];
+      if (this.detail) cells.push(this.detailText(r));
       vs.forEach((v, j) => {
         cells.push(this.fmt(v));
         if (cmp) {
@@ -735,29 +823,50 @@ export class BkChartBar extends LitElement {
     const cur = this.viewRows.map((r) => this.isCurrent(r));
     const anyCur = cur.some(Boolean);
 
-    // Category axis: thinned out when labels don't fit their band
+    // Category axis: thinned out when labels don't fit their band. A second label (`detail`) stands one line lower.
+    // The chosen category gets a mark under its labels: the mark does not rely on colour alone.
     let catLabels: TemplateResult[];
+    const width = (text: string) => measureText(text, fs, font);
+    const currentMark = (cx: number, w: number, base: number, anchor: "middle" | "end") => {
+      const mw = Math.max(Math.round(w), Math.round(L.t), s.hitMin);
+      const x = anchor === "middle" ? Math.round(cx - mw / 2) : Math.round(cx - mw);
+      const y = Math.round(base + fs * 0.25 + s.clear / 2);
+      return svg`<rect class="current-mark" x=${x} y=${y} width=${mw} height=${s.indicator} rx=${s.indicator / 2}></rect>`;
+    };
     if (!h) {
-      const maxW = Math.max(...L.cats.map((c) => measureText(c, fs, font)));
+      const base1 = L.y1 + fs + 4 + s.clear, base2 = base1 + L.lineStep;
+      const maxW = Math.max(...L.cats.map(width), ...L.details.map(width));
       // A label stays inside the plot: the first and last ones don't run into the value axis or past the end.
-      const place = (text: string, i: number) => {
-        const half = measureText(text, fs, font) / 2;
-        return Math.min(Math.max(L.bands.center(i), L.x0 + half), L.x1 - half);
-      };
+      const place = (w: number, i: number) => Math.min(Math.max(L.bands.center(i), L.x0 + w / 2), L.x1 - w / 2);
       // Every n-th label, n as small as it can be: the labels that move inward at the ends must stay clear too.
       const pick = (every: number) => L.cats.map((c, i) => {
         if (i % every) return null;
         const text = fitText(c, L.bands.width * every - 4, fs, font);
-        return { text, x: place(text, i), w: measureText(text, fs, font) };
+        const detail = L.details[i] ? fitText(L.details[i], L.bands.width * every - 4, fs, font) : "";
+        const w = Math.max(width(text), width(detail));
+        return { text, detail, x: place(w, i), w };
       });
       const clear = (shown: ReturnType<typeof pick>) => shown.filter((p) => p !== null)
         .every((p, j, all) => j === 0 || p.x - p.w / 2 >= all[j - 1].x + all[j - 1].w / 2 + 4);
       let every = Math.max(1, Math.ceil((maxW + 8) / Math.max(1, L.bands.width)));
       let shown = pick(every);
       while (every < L.cats.length && !clear(shown)) shown = pick(++every);
-      catLabels = shown.map((p, i) => p ? svg`<text class=${cur[i] ? "current" : ""} x=${p.x} y=${L.y1 + fs + 4 + s.clear} text-anchor="middle">${p.text}</text>` : svg``);
+      catLabels = shown.map((p, i) => {
+        const mark = cur[i] ? currentMark(p?.x ?? L.bands.center(i), Math.min(p?.w ?? 0, L.bands.width), L.hasDetail ? base2 : base1, "middle") : nothing;
+        if (!p) return svg`${mark}`;
+        return svg`<text class=${cur[i] ? "current" : ""} x=${p.x} y=${base1} text-anchor="middle">${p.text}</text>
+          ${p.detail ? svg`<text class="detail" x=${p.x} y=${base2} text-anchor="middle">${p.detail}</text>` : nothing}${mark}`;
+      });
     } else {
-      catLabels = L.cats.map((c, i) => svg`<text class=${cur[i] ? "current" : ""} x=${L.x0 - 8} y=${L.bands.center(i)} dy="0.32em" text-anchor="end">${fitText(c, L.x0 - 8, fs, font)}</text>`);
+      const room = L.x0 - 8;
+      catLabels = L.cats.map((c, i) => {
+        const centre = L.bands.center(i);
+        const text = fitText(c, room, fs, font), detail = L.details[i] ? fitText(L.details[i], room, fs, font) : "";
+        const y1 = L.hasDetail ? centre - L.lineStep / 2 : centre, y2 = centre + L.lineStep / 2;
+        const mark = cur[i] ? currentMark(room, Math.max(width(text), width(detail)), (L.hasDetail ? y2 : y1) + fs * 0.32, "end") : nothing;
+        return svg`<text class=${cur[i] ? "current" : ""} x=${room} y=${y1} dy="0.32em" text-anchor="end">${text}</text>
+          ${detail ? svg`<text class="detail" x=${room} y=${y2} dy="0.32em" text-anchor="end">${detail}</text>` : nothing}${mark}`;
+      });
     }
 
     const series = L.series;
@@ -779,6 +888,7 @@ export class BkChartBar extends LitElement {
         : svg`<rect class="selection" x=${L.bands.start(sel[0])} y=${L.y0} width=${(sel[1] - sel[0] + 1) * L.bands.width} height=${L.y1 - L.y0}></rect>`) : nothing;
     const marks = L.bars.map((b) => b.path ? svg`<path class="mark ${hot && hot.i === b.i && hot.j === b.j ? "hot" : ""} ${anyCur && !cur[b.i] ? "rest" : ""}" data-slot=${seriesSlot(series[b.j], b.j)}
       style=${styleMap({ "--_bk-chart-c": seriesColor(series[b.j], b.j, series.length) })} d=${b.path}></path>` : svg``);
+    const stubs = L.bars.map((b) => b.stub ? svg`<path class="stub" d=${b.stub}></path>` : svg``);
 
     // Value labels at bar ends (stack totals when stacked); skipped when they don't fit
     const valueLabels: TemplateResult[] = [];
@@ -822,18 +932,26 @@ export class BkChartBar extends LitElement {
         enter: (i: number) => this.enter(first(i)),
         focus: (i: number) => { this.active = { i, j: a.j }; this.enter(first(i)); },
       };
-      const cats = L.cats.map((_, i) => mode === "link"
-        ? html`<a class="cat interactive" part="category" data-i=${i} href=${this.links.href(this.categoryHref(this.viewRows[i]))}
+      // A category without a value (or without a value for the `href` template) has no link or button: an image that
+      // names it and says that it has no value.
+      const hrefs = L.cats.map((_, i) => (mode === "link" && !L.empty[i] ? this.categoryHref(this.viewRows[i]) : null));
+      const live = (i: number) => (mode === "link" ? hrefs[i] !== null : !L.empty[i]);
+      const tab = live(a.i) ? a.i : L.cats.findIndex((_, i) => live(i));
+      const cats = L.cats.map((_, i) => !live(i)
+        ? html`<div class="cat" data-i=${i} role="img" aria-label=${this.categoryLabel(i)} aria-current=${cur[i] ? (mode === "link" ? "page" : "true") : nothing}
+            style=${styleMap(box(i))} @pointerenter=${() => on.enter(i)}></div>`
+        : mode === "link"
+        ? html`<a class="cat interactive" part="category" data-i=${i} href=${this.links.href(hrefs[i]!)}
             target=${ifDefined(this.target)} rel=${ifDefined(this.rel)} aria-current=${cur[i] ? "page" : nothing} aria-label=${this.categoryLabel(i)}
             style=${styleMap(box(i))} @click=${this.links.click} @pointerenter=${() => on.enter(i)} @focus=${() => on.focus(i)} @blur=${this.onBlur}></a>`
-        : html`<button type="button" class="cat interactive" part="category" data-i=${i} tabindex=${i === a.i ? 0 : -1}
+        : html`<button type="button" class="cat interactive" part="category" data-i=${i} tabindex=${i === tab ? 0 : -1}
             aria-current=${cur[i] ? "true" : nothing} aria-label=${this.categoryLabel(i)}
             style=${styleMap(box(i))} @click=${() => this.choose(i)} @pointerenter=${() => on.enter(i)} @focus=${() => on.focus(i)} @blur=${this.onBlur}></button>`);
       return html`<div class="plot" part="plot" style=${styleMap(h ? { height: `${L.H}px` } : {})}>
         <svg width=${W} height=${L.H} aria-hidden="true">
           ${textureDefs()}
           <g>${grid}${catLabels}</g>
-          <g>${markGeo.back}${ghosts}${marks}${markGeo.front}</g>
+          <g>${markGeo.back}${ghosts}${marks}${stubs}${markGeo.front}</g>
           <g>${valueLabels}${seriesLabels}</g>
         </svg>
         <div class="cats" role=${mode === "button" ? "toolbar" : "group"} aria-orientation=${ifDefined(mode === "button" ? (h ? "vertical" : "horizontal") : undefined)}
@@ -855,7 +973,7 @@ export class BkChartBar extends LitElement {
         @keydown=${this.onKey} @pointerleave=${this.onLeave} @pointerdown=${this.onDown} @pointermove=${this.onMove} @pointerup=${this.onUp}>
         ${textureDefs()}
         <g aria-hidden="true">${grid}${catLabels}</g>
-        <g aria-hidden="true">${markGeo.back}${selection}${ghosts}${marks}${markGeo.front}</g>
+        <g aria-hidden="true">${markGeo.back}${selection}${ghosts}${marks}${stubs}${markGeo.front}</g>
         <g aria-hidden="true">${valueLabels}${seriesLabels}</g>
         <g>${hits}</g>
         ${ring}

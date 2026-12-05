@@ -1016,9 +1016,14 @@ More charts: `bk-chart-area` (stacked layers over time, `variant="percent"` for 
 - `variant="minimal"` on `bk-chart-bar` shows the baseline and the categories only, with no grid or value axis.
   This is the quiet form for small charts in the own layout of an app (use it with `labels`).
 - Clickable categories on `bk-chart-bar` (a week strip): `href="?day={x}"` makes each category a real link
-  (`{x}` is the category, `{<field>}` is a field of the row). A plain click fires `navigate`. `clickable` makes each
-  category a button that fires a cancelable `select` `{ category, index }`. `current` marks the chosen category.
-  The other bars use `--bk-chart-bar-rest`.
+  (`{x}` is the category, `{<field>}` is a field of the row). `href="{url}"` takes the address of each row as it is.
+  The link resolver resolves each address. A plain click fires `navigate`. `clickable` makes each category a button
+  that fires a cancelable `select` `{ category, index }`. `current` marks the chosen category: a bold label and a mark
+  under it. The other bars use `--bk-chart-bar-rest`.
+- `detail="<field>"` on `bk-chart-bar` shows a second label under each category (a date, for example).
+  `detail-label` names its column in the data table.
+- A null value on `bk-chart-bar` draws no bar, only a short outline at the baseline. A category without any value
+  has no link or button, and its name says "no value".
 - `bk-stat` shows numbers in full (242,118). `notation="compact"` shortens them from 10,000 (242.1K).
   `variant="chip"` shows the change on a soft tone pill. Thin `bk-chart-stacked-bar`s list the numbers in
   their legend.

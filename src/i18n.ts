@@ -417,6 +417,8 @@ const en = {
   chartReference: "Reference",
   chartNoData: "No data",
   chartMark: "{category}, {series}: {value}",
+  chartNoValue: "no value",
+  chartCategoryDetail: "{category}, {detail}",
   chartTrend: "Trend",
   chartSummary: "{label}: minimum {min}, maximum {max}, last {last}",
   chartRange: "Range",

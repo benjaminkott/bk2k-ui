@@ -354,6 +354,8 @@ export const de: Messages = {
   chartReference: "Referenz",
   chartNoData: "Keine Daten",
   chartMark: "{category}, {series}: {value}",
+  chartNoValue: "kein Wert",
+  chartCategoryDetail: "{category}, {detail}",
   chartTrend: "Verlauf",
   chartSummary: "{label}: Minimum {min}, Maximum {max}, zuletzt {last}",
   chartRange: "Bereich",

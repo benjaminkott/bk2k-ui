@@ -327,3 +327,140 @@ describe("bk-chart-bar clickable categories", () => {
     expect($$(el, "path.mark.rest")).toHaveLength(4);
   });
 });
+
+describe("bk-chart-bar links of a week, missing values and the second label", () => {
+  // The days after Thu have no value yet. `url` is the own address of each row.
+  const week = [
+    { day: "Mon", date: "2026-11-30", when: "Nov 30", url: "/days/mon", views: 4 },
+    { day: "Tue", date: "2026-12-01", when: "Dec 1", url: "/days/tue", views: 7 },
+    { day: "Wed", date: "2026-12-02", when: "Dec 2", url: "/days/wed", views: 2 },
+    { day: "Thu", date: "2026-12-03", when: "Dec 3", url: null, views: 5 },
+    { day: "Fri", date: "2026-12-04", when: "Dec 4", url: "/days/fri", views: null },
+    { day: "Sat", date: "2026-12-05", when: "Dec 5", url: "/days/sat", views: null },
+  ];
+  const strip = async (attrs: string, wrap = (m: string) => m) => {
+    const el = await mount<BkChartBar>(wrap(`<bk-chart-bar aria-label="Views per day" x="day" detail="when" labels ${attrs}></bk-chart-bar>`), "bk-chart-bar", (e) => {
+      e.data = week;
+      e.series = [{ key: "views", label: "Views" }];
+    });
+    await until(() => el.shadowRoot!.querySelector(".cat"));
+    return el;
+  };
+  const links = (el: Element) => $$(el, "a.cat") as HTMLAnchorElement[];
+
+  it("a day without a value has no link: an image whose name says that it has no value", async () => {
+    const el = await strip(`href="?day={date}"`);
+    expect(links(el).map((a) => a.getAttribute("href"))).toEqual(["?day=2026-11-30", "?day=2026-12-01", "?day=2026-12-02", "?day=2026-12-03"]);
+    const empty = $$(el, "div.cat") as HTMLElement[];
+    expect(empty.map((d) => d.getAttribute("role"))).toEqual(["img", "img"]);
+    expect(empty[0].getAttribute("aria-label")).toBe("Fri, Dec 4, Views: no value");
+    expect(empty.every((d) => !d.hasAttribute("tabindex"))).toBe(true);
+    // No bar for a missing value: a short outline at the baseline instead.
+    expect($$(el, "path.mark")).toHaveLength(4);
+    expect($$(el, "path.stub")).toHaveLength(2);
+  });
+
+  it("names each link by the day, its second label and its value, and shows the second label under the day", async () => {
+    const el = await strip(`href="?day={date}"`);
+    expect(links(el)[1].getAttribute("aria-label")).toBe("Tue, Dec 1, Views: 7");
+    expect($$(el, "text.detail").map((t) => t.textContent)).toEqual(week.map((d) => d.when));
+    const day = $$(el, "text").find((t) => t.textContent === "Tue")!.getBoundingClientRect();
+    const date = $$(el, "text.detail")[1].getBoundingClientRect();
+    expect(date.top).toBeGreaterThanOrEqual(day.bottom - 1);
+    expect(Math.abs((date.left + date.right) / 2 - (day.left + day.right) / 2)).toBeLessThan(1);
+    // The data table has a column for the second label.
+    const head = [...el.shadowRoot!.querySelectorAll("table.sr-only thead th")].map((th) => th.textContent?.trim());
+    expect(head).toEqual(["Category", "Detail", "Views"]);
+  });
+
+  it("a template of one field takes the address of each row as it is; a row without it has no link", async () => {
+    const el = await strip(`href="{url}"`);
+    expect(links(el).map((a) => a.getAttribute("href"))).toEqual(["/days/mon", "/days/tue", "/days/wed"]);
+    expect(el.shadowRoot!.querySelector("div.cat[data-i='3']")!.getAttribute("aria-label")).toBe("Thu, Dec 3, Views: 5");
+  });
+
+  it("resolves each address with the link resolver of the app", async () => {
+    const { setLinkResolver } = await import("../links.js");
+    setLinkResolver((h) => (h.startsWith("/") ? `/de${h}` : h));
+    try {
+      const el = await strip(`href="{url}"`);
+      expect(links(el).map((a) => a.getAttribute("href"))).toEqual(["/de/days/mon", "/de/days/tue", "/de/days/wed"]);
+    } finally {
+      setLinkResolver(undefined);
+    }
+  });
+
+  it.each(["light", "dark"])("marks the current day with aria-current and a mark under its labels that keeps 3:1 in %s", async (theme) => {
+    const { contrast, over, parseColor } = await import("../internal/color/oklch.js");
+    document.documentElement.setAttribute("data-theme", theme);
+    document.body.style.background = "var(--bk-ground)";
+    try {
+      const el = await strip(`href="?day={date}" current="Tue"`);
+      expect(links(el).map((a) => a.getAttribute("aria-current"))).toEqual([null, "page", null, null]);
+      const marks = $$(el, "rect.current-mark");
+      expect(marks).toHaveLength(1);
+      const mark = marks[0].getBoundingClientRect();
+      const date = $$(el, "text.detail")[1].getBoundingClientRect();
+      expect(mark.top).toBeGreaterThanOrEqual(date.bottom - 1);
+      expect(Math.abs((mark.left + mark.right) / 2 - (date.left + date.right) / 2)).toBeLessThan(1);
+      expect(mark.width).toBeGreaterThanOrEqual(date.width - 1);
+      expect(mark.bottom).toBeLessThanOrEqual(el.shadowRoot!.querySelector("svg")!.getBoundingClientRect().bottom);
+      const bg = parseColor(getComputedStyle(document.body).backgroundColor)!;
+      const fill = over(parseColor(getComputedStyle(marks[0]).fill)!, bg);
+      expect(contrast(fill, bg)).toBeGreaterThanOrEqual(3);
+    } finally {
+      document.documentElement.removeAttribute("data-theme");
+      document.body.style.background = "";
+    }
+  });
+
+  it("draws the mark in Highlight in forced colours", async () => {
+    const { cdp } = await import("vitest/browser");
+    const session = cdp();
+    await session.send("Emulation.setEmulatedMedia", { features: [{ name: "forced-colors", value: "active" }] });
+    try {
+      const el = await strip(`href="?day={date}" current="Tue"`);
+      const probe = document.createElement("span");
+      probe.style.color = "Highlight";
+      document.body.append(probe);
+      expect(getComputedStyle(el.shadowRoot!.querySelector("rect.current-mark")!).fill).toBe(getComputedStyle(probe).color);
+    } finally {
+      await session.send("Emulation.setEmulatedMedia", { features: [] });
+    }
+  });
+
+  it("clickable: a day without a value has no button, and the arrow keys skip it", async () => {
+    const { userEvent } = await import("vitest/browser");
+    const el = await strip("clickable");
+    const buttons = () => $$(el, "button.cat") as HTMLButtonElement[];
+    expect(buttons().map((b) => Number(b.dataset.i))).toEqual([0, 1, 2, 3]);
+    buttons()[3].focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(el.shadowRoot!.activeElement).toBe(buttons()[3]);
+    await userEvent.keyboard("{Home}");
+    await until(() => el.shadowRoot!.activeElement === buttons()[0]);
+  });
+
+  it("keeps the direction of the arrows in a right-to-left page: the chart draws from left to right", async () => {
+    const { userEvent } = await import("vitest/browser");
+    document.documentElement.dir = "rtl";
+    try {
+      const el = await strip(`href="?day={date}"`);
+      links(el)[1].focus();
+      await userEvent.keyboard("{ArrowRight}");
+      await until(() => links(el)[2].matches(":focus"));
+      expect(links(el)[2].getBoundingClientRect().left).toBeGreaterThan(links(el)[1].getBoundingClientRect().left);
+      // The links are in the order of the drawing, so Tab follows it too.
+      expect(links(el).map((a) => Number(a.dataset.i))).toEqual([0, 1, 2, 3]);
+      await userEvent.keyboard("{End}");
+      await until(() => links(el)[3].matches(":focus"));
+    } finally {
+      document.documentElement.dir = "";
+    }
+  });
+
+  it("says that a day has no value in German", async () => {
+    const el = await strip(`href="?day={date}"`, (m) => `<div lang="de">${m}</div>`);
+    expect($$(el, "div.cat")[0].getAttribute("aria-label")).toBe("Fri, Dec 4, Views: kein Wert");
+  });
+});

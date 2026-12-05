@@ -39,6 +39,8 @@ const meta = {
     compareLabel: { control: false }, selectable: { control: false }, summary: { control: false },
     // Links and buttons of the categories change behaviour, not the look: the Clickable days story shows them.
     href: { control: false }, target: { control: false }, rel: { control: false }, clickable: { control: false }, current: { control: false },
+    // The quarters have no second label: the Links story shows it.
+    detail: { control: false }, detailLabel: { control: false },
   },
   render: (a) => html`<bk-chart-bar heading=${ifDefined(a.heading || undefined)} description=${ifDefined(a.description || undefined)} x="q" x-label="Quarter"
     orientation=${a.orientation} mode=${a.mode} variant=${a.variant} ?labels=${a.labels} ?bare=${a.bare} ?table=${a.table} ?show-summary=${a.showSummary}
@@ -125,22 +127,28 @@ export const Selectable: Story = {
     .data=${Array.from({ length: 21 }, (_, i) => ({ day: `Day ${i + 1}`, views: 900 + ((i * 7919) % 700) }))} .series=${[{ key: "views", label: "Views" }]}></bk-chart-bar>`,
 };
 
+/** A week of days with a date under each day. The days after today have no value yet. */
+const days = week.map((d, i) => ({ ...d, date: `2026-11-${String(23 + i).padStart(2, "0")}`, when: `Nov ${23 + i}`, views: i < 5 ? d.views : null }));
+
 /**
- * A week strip. With `href` each day is a real link (`?day={date}` takes the field `date` of the row), in the tab order.
+ * A week strip of links. `href="?day={date}"` makes each day a real link (the field `date` of the row), in the tab order.
+ * `detail="when"` shows the date under each day. `current` marks the chosen day: its bar keeps the colour, and a mark
+ * stands under its label. The days without a value show an outline at the baseline and have no link.
+ */
+export const Links: Story = {
+  render: () => html`<bk-chart-bar heading="Views per day" description="Choose a day" x="day" x-label="Day" detail="when" detail-label="Date"
+    variant="minimal" labels href="?day={date}" current="Wed" .data=${days} .series=${[{ key: "views", label: "Views" }]}></bk-chart-bar>`,
+  parameters: { width: "lg" },
+};
+
+/**
  * With `clickable` each day is a button that fires `select`; the chosen day becomes `current`. `current` keeps the
- * colour of the chosen day, and the other days rest.
+ * colour of the chosen day, and the other days rest. A day without a value has no button.
  */
 export const ClickableDays: Story = {
   name: "Clickable days",
-  render: () => {
-    const days = week.map((d, i) => ({ ...d, date: `2026-11-${String(23 + i).padStart(2, "0")}` }));
-    return html`<bk-stack>
-      <bk-chart-bar heading="Views per day" description="Each day is a link" x="day" x-label="Day" variant="minimal" labels
-        href="?day={date}" current="Thu" .data=${days} .series=${[{ key: "views", label: "Views" }]}></bk-chart-bar>
-      <bk-chart-bar heading="Views per day" description="Each day is a button" x="day" x-label="Day" variant="minimal" labels
-        clickable current="Tue" .data=${days} .series=${[{ key: "views", label: "Views" }]}></bk-chart-bar>
-    </bk-stack>`;
-  },
+  render: () => html`<bk-chart-bar heading="Views per day" description="Each day is a button" x="day" x-label="Day" detail="when" variant="minimal" labels
+    clickable current="Tue" .data=${days} .series=${[{ key: "views", label: "Views" }]}></bk-chart-bar>`,
   parameters: { width: "lg" },
 };
 
@@ -161,6 +169,19 @@ export const Narrow: Story = {
     <bk-chart-bar heading="Views per day" x="day" .data=${week} .series=${[{ key: "views", label: "Views" }]}></bk-chart-bar>
     <bk-chart-bar heading="By platform" x="q" .data=${quarters} .series=${platforms}></bk-chart-bar>
   </bk-grid>`,
+};
+
+/** The links of the days at rest, under the pointer and with keyboard focus. The tooltip shows with the pointer and with focus. */
+export const States: Story = {
+  render: () => html`<bk-stack>
+    <bk-chart-bar aria-label="Views per day, at rest" x="day" detail="when" variant="minimal" labels href="?day={date}" current="Wed"
+      .data=${days} .series=${[{ key: "views", label: "Views" }]}></bk-chart-bar>
+    <bk-chart-bar aria-label="Views per day, a day under the pointer" x="day" detail="when" variant="minimal" labels href="?day={date}" current="Wed"
+      data-state="hover" data-state-part="a.cat[data-i='1']" .data=${days} .series=${[{ key: "views", label: "Views" }]}></bk-chart-bar>
+    <bk-chart-bar aria-label="Views per day, a day with keyboard focus" x="day" detail="when" variant="minimal" labels href="?day={date}" current="Wed"
+      data-state="focus" data-state-part="a.cat[data-i='3']" .data=${days} .series=${[{ key: "views", label: "Views" }]}></bk-chart-bar>
+  </bk-stack>`,
+  parameters: { width: "lg" },
 };
 
 /** In German: numbers, ticks and the built-in texts follow the element's locale. */
