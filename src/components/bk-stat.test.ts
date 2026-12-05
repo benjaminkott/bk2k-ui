@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "./bk-stat.js";
+import "./bk-page-section.js";
 import type { BkStat } from "./bk-stat.js";
 import { mount } from "../charts/test-utils.js";
 
@@ -104,5 +105,26 @@ describe("bk-stat", () => {
     expect(parseFloat(getComputedStyle(value).fontSize)).toBeGreaterThan(lgSize);
     expect(getComputedStyle(q(el, ".label")!).fontSize).toBe(getComputedStyle(lead).fontSize);
     expect(q(el, ".label")!.getBoundingClientRect().top).toBeGreaterThanOrEqual(value.getBoundingClientRect().bottom);
+  });
+
+  it("centres the value, the label and the change in a centred bk-page-section", async () => {
+    document.body.innerHTML = `<div style="width: 1000px"><bk-page-section align="center"><bk-stat size="lg" label="Requests per day, across all regions" value="1200000"
+      unit="req" delta="0.1" delta-format='{"style":"percent"}' delta-label="since last year"></bk-stat></bk-page-section></div>`;
+    const el = document.querySelector("bk-stat") as BkStat;
+    await customElements.whenDefined("bk-page-section");
+    await (document.querySelector("bk-page-section") as unknown as { updateComplete: Promise<boolean> }).updateComplete;
+    await el.updateComplete;
+    const centre = (sel: string) => { const r = q(el, sel)!.getBoundingClientRect(); return r.left + r.width / 2; };
+    const host = el.getBoundingClientRect();
+    const mid = host.left + host.width / 2;
+    expect(Math.abs(centre(".figure") - mid)).toBeLessThanOrEqual(1);
+    expect(Math.abs(centre(".label") - mid)).toBeLessThanOrEqual(1);
+    expect(Math.abs(centre(".delta") - mid)).toBeLessThanOrEqual(1);
+    expect(q(el, ".figure")!.getBoundingClientRect().width).toBeLessThan(host.width / 2);
+  });
+
+  it("keeps the rows at the start outside a centred section", async () => {
+    const el = await mount<BkStat>(`<bk-stat label="Users" value="10"></bk-stat>`, "bk-stat");
+    expect(Math.abs(q(el, ".figure")!.getBoundingClientRect().left - el.getBoundingClientRect().left)).toBeLessThanOrEqual(1);
   });
 });

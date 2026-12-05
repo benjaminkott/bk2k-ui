@@ -12,8 +12,8 @@ const meta = {
       description: {
         component: `The landing page of a developer platform that does not exist: a centred showcase. The page is a flat
 \`bk-shell-app\` with a sequence of bands: a centred hero with a two-tone heading, proof points and a large preview of the
-product below it (a \`bk-card\` with a chart and a table), a wall of customer logos, the features in cells with hairlines
-between them, a configuration file in \`bk-code\` beside its text, a row of numbers, a pull quote and a centred call to action.
+product in its media region (a \`bk-card\` with a chart and a table, in the full content width), a wall of customer logos, the features in cells with hairlines
+between them, a configuration file in \`bk-code\` beside its text, a centred row of numbers, a centred pull quote and a centred call to action.
 The look is a few knobs on the root of the example (\`src/stories/examples/launch/bk.css\`).`,
       },
     },

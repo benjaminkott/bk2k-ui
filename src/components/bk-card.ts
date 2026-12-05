@@ -316,7 +316,9 @@ export class BkCard extends LitElement {
         position: static; opacity: 1; pointer-events: auto;
       }
     }
-    .inner { display: flex; flex-direction: column; gap: var(--bk-card-gap, var(--bk-space-3)); padding: var(--_bk-card-pad); flex: 1; min-inline-size: 0; text-align: var(--bk-card-text-align, start); }
+    .inner { display: flex; flex-direction: column; gap: var(--bk-card-gap, var(--bk-space-3)); padding: var(--_bk-card-pad); flex: 1; min-inline-size: 0; text-align: var(--bk-card-text-align, start);
+      /* A card in a centred band keeps its own alignment: its stacks, stats and clusters start with its text. */
+      --_bk-page-section-items: initial; --_bk-page-section-justify: initial; }
     /* A heading of your own in the header slot (with a chip, a link, a second name) reads like the built-in one. */
     .heading, .titles ::slotted(:is(h1, h2, h3, h4, h5, h6, [role="heading"])) {
       margin: 0; font-size: var(--bk-card-heading-size, var(--bk-type-lead)); font-weight: var(--bk-card-heading-weight, var(--bk-weight-heading, var(--bk-weight-semibold))); ${headingType}

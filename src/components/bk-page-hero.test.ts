@@ -129,4 +129,25 @@ describe("bk-page-cta", () => {
       }
     }
   });
+
+  it("gives the media of a centred hero the content width, fills it with a block and centres an image", async () => {
+    const host = await mount(`<bk-page-hero heading="Hi" style="--bk-page-hero-width: 1000px; --bk-page-hero-padding-inline: 0px">Lead
+      <div slot="media" id="block">Preview</div>
+      <img slot="media" id="img" alt="" width="200" height="100" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" />
+    </bk-page-hero>`, 1200);
+    const hero = host.querySelector("bk-page-hero")!;
+    const media = part(hero, "media").getBoundingClientRect();
+    const inner = part(hero, "inner").getBoundingClientRect();
+    expect(Math.abs(media.width - 1000)).toBeLessThanOrEqual(1);
+    expect(Math.abs(media.width - inner.width)).toBeLessThanOrEqual(1);
+    const block = host.querySelector("#block")!.getBoundingClientRect();
+    expect(Math.abs(block.width - media.width)).toBeLessThanOrEqual(1);
+    const img = host.querySelector("#img")!.getBoundingClientRect();
+    expect(img.width).toBe(200);
+    expect(Math.abs(img.left + img.width / 2 - (media.left + media.width / 2))).toBeLessThanOrEqual(1);
+    hero.style.setProperty("--bk-page-hero-media-max-width", "600px");
+    const narrow = part(hero, "media").getBoundingClientRect();
+    expect(Math.abs(narrow.width - 600)).toBeLessThanOrEqual(1);
+    expect(Math.abs(narrow.left + narrow.width / 2 - (inner.left + inner.width / 2))).toBeLessThanOrEqual(1);
+  });
 });

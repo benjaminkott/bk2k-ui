@@ -6,6 +6,7 @@ import "../../../index.js";
 /*
  * The landing page is a sequence of bands: a `bk-page-hero` and `bk-page-section` elements, direct
  * children of the app shell. Everything stands in the centre, except the code band: code reads from the start.
+ * The proof band centres its numbers and its quote: a centred section centres a `bk-stat` and a `bk-testimonial` too.
  * The background changes only where the topic changes: the product, the features, the code, the proof, the action.
  */
 
@@ -14,11 +15,11 @@ const logos = { Thimbleoak: thimbleoakLogo, Acme: acmeLogo, Metrics: metricsLogo
 const requestSeries = [{ key: "requests", label: "Requests per minute" }];
 
 /**
- * The preview of the product under the hero: a small dashboard made of library parts. It is a scope with
- * the ramp of the app (`.preview` in bk.css), so it reads as an app screen in the page. It stands in a
- * section of its own below the hero: the `media` slot of a centred hero is only as wide as its content.
+ * The preview of the product in the hero: a small dashboard made of library parts. It is a scope with
+ * the ramp of the app (`.preview` in bk.css), so it reads as an app screen in the page. In the `media` slot
+ * of a centred hero the card takes the full content width below the actions.
  */
-const preview = html`<bk-card class="preview" data-bk-scope variant="elevated" heading="storefront · production" level="2">
+const preview = html`<bk-card slot="media" class="preview" data-bk-scope variant="elevated" heading="storefront · production" level="2">
   <bk-icon-tile slot="start" icon="cloud-done" tone="success"></bk-icon-tile>
   <bk-chip slot="actions" size="sm" tone="success" dot>All services live</bk-chip>
   <bk-stack>
@@ -56,8 +57,8 @@ export const launchPage = () => html`
     <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#" icon-end="arrow-forward">Start for free</bk-button>
     <bk-button slot="actions" size="lg" href="#" icon="book-2">Read the docs</bk-button>
     ${proof.map(([icon, text]) => html`<span slot="proof"><bk-icon name=${icon} size="sm"></bk-icon>${text}</span>`)}
+    ${preview}
   </bk-page-hero>
-  <bk-page-section class="reading" data-bk-scope>${preview}</bk-page-section>
 
   <bk-page-section class="reading" data-bk-scope size="sm" align="center">
     <bk-stack>
@@ -99,14 +100,14 @@ export const launchPage = () => html`
     </bk-grid>
   </bk-page-section>
 
-  <bk-page-section class="reading" data-bk-scope layer="sunken" heading="Built for the day it matters"
+  <bk-page-section class="reading" data-bk-scope layer="sunken" align="center" heading="Built for the day it matters"
       description="The numbers of the platform in the last twelve months, and the words of a team that moved.">
     <bk-stat-group divided min="200px">
         ${stats.map((s) => html`<bk-stat size="lg" order="value-first" label=${s.label} .value=${s.value}
           notation=${"notation" in s ? s.notation : nothing} .valueFormat=${"format" in s ? (s.format as Intl.NumberFormatOptions) : undefined}></bk-stat>`)}
     </bk-stat-group>
   </bk-page-section>
-  <bk-page-section class="reading" data-bk-scope layer="sunken">
+  <bk-page-section class="reading" data-bk-scope layer="sunken" align="center">
     <bk-testimonial size="lg" name=${testimonial.name} byline=${testimonial.byline}>
       ${testimonial.quote}
       <bk-avatar slot="avatar" name=${testimonial.name} decorative></bk-avatar>

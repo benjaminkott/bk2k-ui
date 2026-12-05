@@ -40,6 +40,9 @@ adoptChartTokens();
  * `tone` colours the value (a figure that needs attention), always with words that say why.
  * The `start` slot takes a visual before the figures, such as a `<bk-icon-tile>`.
  *
+ * In a centred band (`<bk-page-section align="center">`) the stat centres all its rows: the value, the unit, the
+ * label, the change and the note. The chart keeps the full width.
+ *
  * Content, no surface: put tiles in a `<bk-surface>` or `<bk-card>`, rows of them in
  * `<bk-stat-group>` or `<bk-grid>`.
  *
@@ -140,7 +143,8 @@ export class BkStat extends LitElement {
     /* The stat fills a host that a row makes taller than its content: the charts of one row stand on one line. */
     .root { display: flex; align-items: center; gap: var(--bk-stat-start-gap, var(--bk-space-3)); min-width: 0; block-size: 100%; }
     .start { display: flex; flex: none; }
-    .stat { flex: 1; align-self: stretch; display: flex; flex-direction: column; gap: var(--bk-stat-gap, var(--bk-space-1)); min-width: 0; }
+    /* A centred band (\`bk-page-section align="center"\`) centres the rows: the value, the label, the change and the note. */
+    .stat { flex: 1; align-self: stretch; display: flex; flex-direction: column; align-items: var(--_bk-page-section-items, stretch); gap: var(--bk-stat-gap, var(--bk-space-1)); min-width: 0; }
     .label { font-size: var(--bk-stat-label-size, var(--bk-type-small)); color: var(--bk-stat-label-color, var(--bk-text-muted)); line-height: var(--bk-line-height-tight); }
     .figure { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--bk-space-1); min-width: 0; }
     .value {
@@ -174,7 +178,7 @@ export class BkStat extends LitElement {
     :host([variant="chip"]) .flat { background: var(--bk-stat-flat-bg, var(--bk-surface-3)); }
     .period { color: var(--bk-text-muted); }
     .note { font-size: var(--bk-text-xs); color: var(--bk-text-muted); }
-    .chart { margin-block-start: auto; padding-block-start: var(--bk-space-1); min-width: 0; }
+    .chart { align-self: stretch; margin-block-start: auto; padding-block-start: var(--bk-space-1); min-width: 0; }
   `];
 
   private formattedValue(): string {

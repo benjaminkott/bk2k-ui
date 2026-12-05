@@ -114,7 +114,8 @@ export type PageSectionSize = "sm" | "md" | "lg";
  * ```
  *
  * `align="center"` centres the band: the head (eyebrow, heading, description, actions) and the content. Text is
- * centred, every wrapped row of a `bk-cluster` is centred, and the items of a `bk-stack` are centred. A block that
+ * centred, every wrapped row of a `bk-cluster` is centred, and the items of a `bk-stack` are centred. A `bk-stat` centres
+ * its value, label and change; a `bk-testimonial` centres its mark, quote and person. A block that
  * is not in a stack (a table, a grid of cards) keeps the full width. Use it for a row of category links or buttons
  * below a hero, or an introduction under a centred heading. The default is `start`.
  *

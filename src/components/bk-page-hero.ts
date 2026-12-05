@@ -19,7 +19,10 @@ import { base, displayType, headingRule } from "../internal/styles.js";
  * The hero renders the heading (`heading`, level from `level`, default 1). For rich markup (a line
  * break, a gradient word) put inline content in the `heading` slot: the hero keeps the heading role.
  *
- * `align="center"` (default) centres everything; the `media` region goes below the actions.
+ * `align="center"` (default) centres everything; the `media` region goes below the actions. The media region
+ * takes the content width (at most `--bk-page-hero-media-max-width`). A block in it fills this width: a product preview
+ * in a `<bk-card>`, a `<bk-picture>`. An element with a width of its own centres: an `<img>`, a `<bk-picture>` with a
+ * `--bk-picture-width`.
  * `align="start"` puts the text at the start; the `media` region goes beside it when the hero is
  * wide enough, and below it on narrow screens. The background is `--bk-page-hero-bg`: a colour, an image
  * or gradients (a glow behind the heading).
@@ -48,6 +51,7 @@ import { base, displayType, headingRule } from "../internal/styles.js";
  * @cssprop --bk-page-hero-actions-gap - Space between the actions (default --bk-space-cluster).
  * @cssprop --bk-page-hero-actions-spacing - Extra space above the actions (default 0).
  * @cssprop --bk-page-hero-media-gap - Space between the text and the media (default --bk-space-10).
+ * @cssprop --bk-page-hero-media-max-width - Greatest width of the media region below the text in a centred hero (default none: the content width).
  * @cssprop --bk-page-hero-media-width - Width of the media column beside the text, a grid track (default minmax(0, 0.8fr)).
  * @cssprop --bk-page-hero-proof-gap - Space between the proof points: the rows, then the columns (default --bk-space-2 --bk-space-5).
  * @cssprop --bk-page-hero-proof-item-gap - Space between the icon and the text of a proof point (default --bk-space-1-5).
@@ -120,7 +124,13 @@ export class BkPageHero extends LitElement {
       max-width: calc(var(--_bk-page-hero-w) + 2 * var(--_bk-page-hero-pi)); margin-inline: auto; padding-inline: var(--_bk-page-hero-pi);
     }
     .copy { display: flex; flex-direction: column; align-items: flex-start; gap: var(--bk-page-hero-gap, var(--bk-space-5)); min-width: 0; }
-    :host(:is([align="center"], :not([align]))) .copy, :host(:is([align="center"], :not([align]))) .media { align-items: center; justify-items: center; }
+    :host(:is([align="center"], :not([align]))) .copy { align-items: center; }
+    /* Centred: the media region takes the content width (or --bk-page-hero-media-max-width) in the centre.
+       A block in it (a card, a surface, a picture) fills it; an element with a width of its own (an image) centres. */
+    :host(:is([align="center"], :not([align]))) .media {
+      display: block; justify-self: center; inline-size: 100%; max-inline-size: var(--bk-page-hero-media-max-width, none);
+    }
+    :host(:is([align="center"], :not([align]))) .media ::slotted(*) { margin-inline: auto; }
     .heading {
       margin: 0; max-inline-size: var(--bk-page-hero-heading-measure, var(--bk-measure-display)); overflow-wrap: break-word;
       ${displayType} font-size: var(--bk-page-hero-heading-font-size, var(--bk-type-display));

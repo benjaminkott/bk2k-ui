@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "./bk-testimonial.js";
+import "./bk-page-section.js";
+import "./bk-avatar.js";
 import type { BkTestimonial } from "./bk-testimonial.js";
 import { settled } from "../test-utils.js";
 
@@ -38,5 +40,22 @@ describe("bk-testimonial", () => {
     const sizes = [...document.querySelectorAll("bk-testimonial")].map((el) => parseFloat(getComputedStyle(el.shadowRoot!.querySelector("blockquote")!).fontSize));
     expect(sizes[0]).toBeLessThan(sizes[1]);
     expect(sizes[1]).toBeLessThan(sizes[2]);
+  });
+
+  it("centres the avatar, the quote and the mark in a centred bk-page-section", async () => {
+    document.body.innerHTML = `<bk-page-section align="center"><bk-testimonial size="lg" name="Alex Rivera" byline="Staff engineer, Mossgate">
+      The preview for every pull request ended our staging queue.
+      <bk-avatar slot="avatar" name="Alex Rivera" decorative></bk-avatar>
+    </bk-testimonial></bk-page-section>`;
+    await settled();
+    const el = document.querySelector("bk-testimonial") as BkTestimonial;
+    const centre = (r: DOMRect) => r.left + r.width / 2;
+    const quote = centre(part(el, "quote")!.getBoundingClientRect());
+    const host = el.getBoundingClientRect();
+    expect(Math.abs(quote - centre(host))).toBeLessThanOrEqual(1);
+    expect(Math.abs(centre(part(el, "mark")!.getBoundingClientRect()) - quote)).toBeLessThanOrEqual(1);
+    expect(Math.abs(centre(part(el, "person")!.getBoundingClientRect()) - quote)).toBeLessThanOrEqual(1);
+    const avatar = document.querySelector("bk-avatar")!.getBoundingClientRect();
+    expect(avatar.left).toBeGreaterThan(host.left + 40);
   });
 });

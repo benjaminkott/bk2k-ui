@@ -27,6 +27,9 @@ import "../icons/set/person.js";
  * - `size`: `sm` for a dense grid, `md` (default) for a card, `lg` for a pull quote in a page band.
  * - `cite` is the address of the source (a review, an interview); it goes to the `<blockquote>`.
  *
+ * In a centred band (`<bk-page-section align="center">`) the testimonial centres the quote mark, the quote and the
+ * row of the person (the avatar, the name and the logo).
+ *
  * Content, not a container: no surface of its own. Put it in a `<bk-card>` for a card look.
  *
  * @slot - The quote.
@@ -98,7 +101,8 @@ export class BkTestimonial extends LitElement {
       --_bk-testimonial-leading: var(--bk-line-height-heading);
       --_bk-testimonial-byline-size: var(--bk-type-body);
     }
-    figure { margin: 0; display: flex; flex-direction: column; gap: var(--bk-testimonial-gap, var(--bk-space-flow)); }
+    /* A centred band (\`bk-page-section align="center"\`) centres the mark, the quote and the row of the person as a group. */
+    figure { margin: 0; display: flex; flex-direction: column; align-items: var(--_bk-page-section-items, stretch); gap: var(--bk-testimonial-gap, var(--bk-space-flow)); }
     .mark {
       color: var(--bk-testimonial-mark-color, var(--bk-text-faint));
       --bk-icon-size: var(--bk-testimonial-mark-size, var(--_bk-testimonial-mark));
