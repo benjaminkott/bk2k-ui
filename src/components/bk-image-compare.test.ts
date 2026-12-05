@@ -242,3 +242,75 @@ describe("bk-image-compare", () => {
     expect([...el.shadowRoot!.querySelectorAll("bk-segmented-item")].map((i) => i.textContent!.trim())).toEqual(["Vorher", "Nachher"]);
   });
 });
+
+describe("bk-image-compare with content", () => {
+  async function mountContent(extra = "", after = `<p slot="after" style="margin:0;height:120px">After</p>`) {
+    const host = document.createElement("div");
+    host.style.width = "400px";
+    host.innerHTML = `<bk-image-compare before-label="Then" after-label="Today" ${extra}><p slot="before" style="margin:0;height:80px">Before <button>Act</button></p>${after}</bk-image-compare>`;
+    document.body.append(host);
+    const el = host.firstElementChild as BkImageCompare;
+    await el.updateComplete;
+    await settle();
+    await el.updateComplete;
+    return el;
+  }
+
+  it("both sides lie in one cell, and the box takes the size of the larger side", async () => {
+    const el = await mountContent();
+    const root = el.shadowRoot!;
+    const stage = root.querySelector<HTMLElement>(".stage")!;
+    expect(stage.classList.contains("content")).toBe(true);
+    expect(stage.getBoundingClientRect().height).toBeCloseTo(120, 0);
+    const layers = [...root.querySelectorAll<HTMLElement>(".layer")];
+    expect(layers[1].getBoundingClientRect().height).toBeCloseTo(120, 0);
+    expect(layers[0].getBoundingClientRect().top).toBeCloseTo(layers[1].getBoundingClientRect().top, 0);
+  });
+
+  it("the divider clips the before side; the sides are named groups", async () => {
+    const el = await mountContent(`position="25"`);
+    const root = el.shadowRoot!;
+    const before = root.querySelector<HTMLElement>(".layer.before")!;
+    expect(before.getAttribute("role")).toBe("group");
+    expect(before.getAttribute("aria-label")).toBe("Then");
+    expect(root.querySelector(".layer.after")!.getAttribute("aria-label")).toBe("Today");
+    expect(getComputedStyle(before).clipPath).not.toBe("none");
+    expect(root.querySelector(".divider")!.getAttribute("role")).toBe("slider");
+    expect(root.querySelector(".zoom")).toBeNull();
+  });
+
+  it("a side that the divider hides completely is inert", async () => {
+    const el = await mountContent(`position="0"`);
+    const root = el.shadowRoot!;
+    expect(root.querySelector<HTMLElement>(".layer.before")!.inert).toBe(true);
+    expect(root.querySelector<HTMLElement>(".layer.after")!.inert).toBe(false);
+    el.position = 100;
+    await el.updateComplete;
+    expect(root.querySelector<HTMLElement>(".layer.before")!.inert).toBe(false);
+    expect(root.querySelector<HTMLElement>(".layer.after")!.inert).toBe(true);
+  });
+
+  it("a click in the content does not move the divider; the keys still do", async () => {
+    const el = await mountContent();
+    const button = el.querySelector("button")!;
+    let clicks = 0;
+    button.addEventListener("click", () => clicks++);
+    button.click();
+    button.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true, button: 0, clientX: 10, clientY: 10 }));
+    expect(clicks).toBe(1);
+    expect(el.position).toBe(50);
+    key(el.shadowRoot!.querySelector(".divider")!, "ArrowRight");
+    expect(el.position).toBe(52);
+  });
+
+  it("a slot replaces the picture of its side; the src of the other side still works", async () => {
+    const el = await mountContent("", "");
+    el.afterSrc = png(400, 200);
+    await el.updateComplete;
+    const root = el.shadowRoot!;
+    expect(root.querySelector(".layer.before img")).toBeNull();
+    expect(root.querySelector(".layer.after img")).not.toBeNull();
+    expect(root.querySelector(".layer.before")!.getAttribute("role")).toBe("group");
+    expect(root.querySelector(".layer.after")!.getAttribute("role")).toBeNull();
+  });
+});

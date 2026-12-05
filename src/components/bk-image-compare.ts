@@ -6,6 +6,7 @@ import { LocalizeController } from "../i18n.js";
 import { emit } from "../internal/events.js";
 import { PanZoom, capture, type PanZoomView } from "../internal/pan-zoom.js";
 import { base, srOnly } from "../internal/styles.js";
+import { SlotController } from "../internal/slots.js";
 import "./bk-icon.js";
 import "./bk-segmented.js";
 import "./bk-button.js";
@@ -51,9 +52,22 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * The box uses the shape of the after picture when it loads (4 / 3 before). The pictures are on the
  * dark media backdrop in both themes, as in `<bk-image-viewer>`.
  *
+ * Content instead of pictures: fill the slot `before` or `after` with any content, for example two cards
+ * with the same layout. The slot replaces the picture of its side, and the `*-src` attributes still work
+ * for the other side. Both sides lie in one grid cell, so the box takes the size of the larger side (no
+ * ratio). The divider cuts the before side as it cuts a picture. Each side has a surface
+ * (`--bk-image-compare-content-bg`), because the side below must not show through. Zoom and the tags are off with content: the content shows its own headings.
+ * Each side is a `group` with its label as its name. Assistive technology reads both sides in full, also the
+ * part that the divider hides. Tab reaches interactive content in both sides, also in the hidden part. So
+ * use content that is not interactive, or that stays correct when its hidden part has focus. A side that the
+ * divider hides completely (`position` 0 or 100) is `inert`. The pointer works in the content as usual:
+ * only the divider and its grip start a drag.
+ *
  * i18n keys: `imageCompare` (the name of the group), `compareBefore`, `compareAfter`, `compareDivider`,
  * `compareShown`, `compareShow`, `compareZoomHelp`, and the keys of `<bk-zoom>`.
  *
+ * @slot before - Content for the before side. It replaces the before picture.
+ * @slot after - Content for the after side. It replaces the after picture.
  * @csspart view - The box of the pictures. It handles the zoom keys with `zoomable`.
  * @csspart stage - The box of one picture.
  * @csspart image - One `<img>`.
@@ -66,11 +80,12 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @csspart zoom - The zoom control (`zoomable`).
  * @cssprop --bk-image-compare-ratio - Shape of the pictures, for example `16 / 9` (default: the shape of the after picture, 4 / 3 before it loads).
  * @cssprop --bk-image-compare-color-scheme - Colour scheme of the tags and the zoom control over the pictures (default dark).
+ * @cssprop --bk-image-compare-content-bg - Surface of a side with slotted content (default --bk-layer-base-bg).
  * @cssprop --bk-image-compare-bg - Background around a picture that does not fill its box (default --bk-media-backdrop).
  * @cssprop --bk-image-compare-radius - Corner radius of a picture box (default --bk-radius-md).
  * @cssprop --bk-image-compare-gap - Space between the pictures (`side`) and between the pictures and the parts under them (default --bk-space-2).
  * @cssprop --bk-image-compare-padding - Space between the edge of the pictures and the tags and the zoom control (default --bk-space-2).
- * @cssprop --bk-image-compare-divider-color - Colour of the divider line (default --bk-on-media).
+ * @cssprop --bk-image-compare-divider-color - Colour of the divider line (default --bk-on-media, --bk-accent-solid with content).
  * @cssprop --bk-image-compare-divider-width - Thickness of the divider line (default 2 × --bk-border-width).
  * @cssprop --bk-image-compare-divider-active-width - Thickness of the divider line under the pointer, while the user drags it and with keyboard focus (default 4 × --bk-border-width).
  * @cssprop --bk-image-compare-handle-size - Size of the grip on the divider (default --bk-control-md).
@@ -138,6 +153,7 @@ export class BkImageCompare extends LitElement {
   private i18n = new LocalizeController(this);
   private pz = new PanZoom(this, { max: MAX_ZOOM });
   private internals = this.attachInternals();
+  private slots = new SlotController(this);
 
   constructor() {
     super();
@@ -184,6 +200,14 @@ export class BkImageCompare extends LitElement {
       border-radius: max(0px, calc(var(--_bk-image-compare-radius) - var(--bk-border-width)));
       background: var(--bk-image-compare-bg, var(--bk-media-backdrop));
     }
+    /* Content: the sides lie in one grid cell, and the larger side gives the size of the box. */
+    .stage.content { display: grid; aspect-ratio: auto; user-select: text; -webkit-user-select: text; }
+    .stage.content::before { display: none; }
+    .stage.content > .layer { position: relative; inset: auto; grid-area: 1 / 1; min-inline-size: 0; }
+    .layer.slotted {
+      display: grid; grid-template-columns: minmax(0, 1fr);
+      background: var(--bk-image-compare-content-bg, var(--bk-layer-base-bg));
+    }
     .side .stage.after { grid-column: 2; }
     .layer { position: absolute; inset: 0; }
     .layer.hidden { visibility: hidden; }
@@ -214,6 +238,8 @@ export class BkImageCompare extends LitElement {
     /* The line lies in a box with the corners of the pictures: at the ends it does not cross the rounded edge. */
     .rail { position: absolute; z-index: 0; inset: 0; overflow: hidden; border-radius: var(--_bk-image-compare-radius); }
     .line.ends { visibility: hidden; }
+    /* Content lies on a surface of the page, not on the dark backdrop: the line needs the accent. */
+    .view.has-content .line { background: var(--bk-image-compare-divider-color, var(--bk-accent-solid)); }
     .line {
       position: absolute; inset-block: 0; inset-inline-start: var(--_bk-image-compare-pos);
       --_bk-image-compare-line: var(--bk-image-compare-divider-width, calc(2 * var(--bk-border-width)));
@@ -284,16 +310,18 @@ export class BkImageCompare extends LitElement {
   protected willUpdate(changed: PropertyValues<this>) {
     if (changed.has("position")) this.position = clamp(Number(this.position) || 0, 0, 100);
     if (changed.has("afterSrc") || changed.has("beforeSrc")) this.ratio = 0;
-    if (changed.has("zoomable")) {
-      this.pz.enabled = this.zoomable;
-      if (!this.zoomable) this.pz.set({ zoom: 1 });
+    const zoom = this.zoomable && !this.content;
+    if (this.pz.enabled !== zoom) {
+      this.pz.enabled = zoom;
+      if (!zoom) this.pz.set({ zoom: 1 });
     }
     if (changed.has("label") || changed.has("beforeLabel") || changed.has("afterLabel")) {
       this.internals.ariaLabel = this.label || this.i18n.t("imageCompare");
     }
   }
 
-  private get single() { return !this.beforeSrc; }
+  private get content() { return this.slots.has("before") || this.slots.has("after"); }
+  private get single() { return !this.beforeSrc && !this.slots.has("before"); }
   private get mode(): ImageCompareVariant | "single" { return this.single ? "single" : this.variant; }
   private labelOf(side: ImageCompareSide) {
     return side === "before" ? this.beforeLabel || this.i18n.t("compareBefore") : this.afterLabel || this.i18n.t("compareAfter");
@@ -380,28 +408,36 @@ export class BkImageCompare extends LitElement {
   render() {
     const mode = this.mode;
     const shown: ImageCompareSide = mode === "single" ? "after" : this.show === "before" ? "before" : "after";
+    const content = this.content;
+    const zoomable = this.zoomable && !content;
     const zoomed = this.pz.zoom > 1;
     const transform = this.pz.transform();
     const sel = ".stage";
     const layer = (side: ImageCompareSide) => {
       const src = side === "before" ? this.beforeSrc : this.afterSrc;
       const hidden = mode === "toggle" && side !== shown;
-      return html`<div class="layer ${side} ${hidden ? "hidden" : ""}" aria-hidden=${ifDefined(hidden ? "true" : undefined)}>
-        <div class="frame ${this.pz.instant ? "instant" : ""}" style=${styleMap({ transform })}>
-          ${src ? html`<img part="image" src=${src} alt=${this.labelOf(side)} decoding="async" draggable="false"
+      const slotted = this.slots.has(side);
+      // A side that the divider hides completely is not reachable. A partly hidden side stays.
+      const cut = mode === "slider" && (side === "before" ? this.position <= 0 : this.position >= 100);
+      return html`<div class="layer ${side} ${hidden ? "hidden" : ""} ${slotted ? "slotted" : ""}"
+        role=${ifDefined(slotted ? "group" : undefined)} aria-label=${ifDefined(slotted ? this.labelOf(side) : undefined)}
+        aria-hidden=${ifDefined(hidden ? "true" : undefined)} ?inert=${slotted && cut}>
+        <slot name=${side}></slot>
+        <div class="frame ${this.pz.instant ? "instant" : ""}" style=${styleMap({ transform })} ?hidden=${slotted}>
+          ${src && !slotted ? html`<img part="image" src=${src} alt=${this.labelOf(side)} decoding="async" draggable="false"
             @load=${(e: Event) => this.onLoad(side, e)}>` : nothing}
         </div>
       </div>`;
     };
     // Side by side each picture has its own box; otherwise one box holds them on top of each other.
     const stages = mode === "side"
-      ? html`<div class="stage before" part="stage">${layer("before")}</div><div class="stage after" part="stage">${layer("after")}</div>`
-      : html`<div class="stage" part="stage">${mode === "single" ? nothing : layer("before")}${layer("after")}</div>`;
+      ? html`<div class="stage before ${content ? "content" : ""}" part="stage">${layer("before")}</div><div class="stage after ${content ? "content" : ""}" part="stage">${layer("after")}</div>`
+      : html`<div class="stage ${content ? "content" : ""}" part="stage">${mode === "single" ? html`<slot name="before" hidden></slot>` : layer("before")}${layer("after")}</div>`;
     const pct = Math.round(this.position);
     const percent = new Intl.NumberFormat(this.i18n.locale, { style: "percent", maximumFractionDigits: 0 }).format(pct / 100);
     const slider = mode === "slider" ? html`
-      <div class="tags before"><span class="tag" part="tag">${this.labelOf("before")}</span></div>
-      <div class="tags after"><span class="tag" part="tag">${this.labelOf("after")}</span></div>
+      ${content ? nothing : html`<div class="tags before"><span class="tag" part="tag">${this.labelOf("before")}</span></div>
+      <div class="tags after"><span class="tag" part="tag">${this.labelOf("after")}</span></div>`}
       <div class="divider" part="divider" role="slider" tabindex="0"
         aria-label=${this.i18n.t("compareDivider", { before: this.labelOf("before"), after: this.labelOf("after") })}
         aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="100" aria-valuenow=${pct}
@@ -412,17 +448,17 @@ export class BkImageCompare extends LitElement {
         @pointerdown=${this.onDividerDown} @pointermove=${this.onDividerMove} @pointerup=${this.onDividerUp}
         @pointercancel=${this.onDividerUp}><bk-icon name="chevron-left"></bk-icon><bk-icon name="chevron-right"></bk-icon></span>
       <div class="rail"><span class="line ${this.position <= 0 || this.position >= 100 ? "ends" : ""}" part="line"></span></div>` : nothing;
-    const zoom = this.zoomable ? html`<span class="zoom" part="zoom"><bk-zoom variant="compact" size="sm" min="1" max=${MAX_ZOOM} .value=${this.pz.zoom}
+    const zoom = zoomable ? html`<span class="zoom" part="zoom"><bk-zoom variant="compact" size="sm" min="1" max=${MAX_ZOOM} .value=${this.pz.zoom}
       @input=${this.onZoomInput} @change=${(e: Event) => e.stopPropagation()}>
       <bk-button slot="end" variant="ghost" size="sm" icon="fit-screen" label=${this.i18n.t("zoomFit")} ?disabled=${this.pz.zoom <= 1}
         @click=${() => this.resetZoom()}></bk-button>
     </bk-zoom></span>` : nothing;
     return html`<div class="compare">
-      <div class="view ${mode} ${this.zoomable ? "zoomable" : ""} ${zoomed ? "zoomed" : ""}" part="view"
+      <div class="view ${mode} ${content ? "has-content" : ""} ${zoomable ? "zoomable" : ""} ${zoomed ? "zoomed" : ""}" part="view"
         style=${styleMap({ "--_bk-image-compare-ratio": this.ratio || undefined, "--_bk-image-compare-pos": `${this.position}%` })}
-        tabindex=${ifDefined(this.zoomable ? "0" : undefined)} role=${ifDefined(this.zoomable ? "group" : undefined)}
-        aria-label=${ifDefined(this.zoomable ? this.label || this.i18n.t("imageCompare") : undefined)}
-        aria-describedby=${ifDefined(this.zoomable ? "zoom-help" : undefined)}
+        tabindex=${ifDefined(zoomable ? "0" : undefined)} role=${ifDefined(zoomable ? "group" : undefined)}
+        aria-label=${ifDefined(zoomable ? this.label || this.i18n.t("imageCompare") : undefined)}
+        aria-describedby=${ifDefined(zoomable ? "zoom-help" : undefined)}
         @keydown=${this.onViewKey}
         @wheel=${(e: WheelEvent) => this.pz.wheel(e, sel)} @dblclick=${(e: MouseEvent) => this.pz.doubleClick(e, sel)}
         @pointerdown=${(e: PointerEvent) => this.pz.pointerDown(e, sel)} @pointermove=${(e: PointerEvent) => this.pz.pointerMove(e, sel)}
@@ -430,7 +466,7 @@ export class BkImageCompare extends LitElement {
         ${stages}
         ${slider !== nothing || zoom !== nothing ? html`<div class="over">${slider}${zoom}</div>` : nothing}
       </div>
-      ${this.zoomable ? html`<span class="sr-only" id="zoom-help">${this.i18n.t("compareZoomHelp")}</span>` : nothing}
+      ${zoomable ? html`<span class="sr-only" id="zoom-help">${this.i18n.t("compareZoomHelp")}</span>` : nothing}
       ${mode === "side" ? html`<div class="captions">
         <span class="caption" part="caption" aria-hidden="true">${this.labelOf("before")}</span>
         <span class="caption" part="caption" aria-hidden="true">${this.labelOf("after")}</span>

@@ -2,6 +2,9 @@ import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import "./bk-image-compare.js";
 import "./bk-stack.js";
+import "./bk-card.js";
+import "./bk-stat.js";
+import "./bk-grid.js";
 
 type Args = { label?: string; variant: "slider" | "side" | "toggle"; position: number; zoomable: boolean; beforeLabel: string; afterLabel: string };
 
@@ -61,10 +64,31 @@ export const Single: Story = {
   render: () => html`<bk-image-compare after-src=${after} after-label="Edited"></bk-image-compare>`,
 };
 
+/** Slots `before` and `after` take any content instead of pictures, for example two panels with the same layout. The larger side gives the size. */
+export const Content: Story = {
+  parameters: { width: "lg" },
+  render: () => html`<bk-image-compare before-label="Then" after-label="Today">
+    <bk-card slot="before" heading="Plan A">
+      <bk-grid cols="3" min="6rem">
+        <bk-stat label="Income" value="3 200"></bk-stat>
+        <bk-stat label="Costs" value="2 450"></bk-stat>
+        <bk-stat label="Savings" value="750"></bk-stat>
+      </bk-grid>
+    </bk-card>
+    <bk-card slot="after" heading="Plan B">
+      <bk-grid cols="3" min="6rem">
+        <bk-stat label="Income" value="4 100"></bk-stat>
+        <bk-stat label="Costs" value="2 900"></bk-stat>
+        <bk-stat label="Savings" value="1 200"></bk-stat>
+      </bk-grid>
+    </bk-card>
+  </bk-image-compare>`,
+};
+
 /** The divider at rest, under the pointer and with keyboard focus; then at both ends, where the grip reaches past the edge. */
 export const States: Story = {
   parameters: { width: "md" },
-  render: () => html`<bk-stack>
+  render: () => html`<bk-grid cols="3" min="6rem">
     <bk-image-compare before-src=${before} after-src=${after} position="30"></bk-image-compare>
     <bk-image-compare before-src=${before} after-src=${after} position="50" data-state="hover" data-state-part=".divider"></bk-image-compare>
     <bk-image-compare before-src=${before} after-src=${after} position="70" data-state="focus" data-state-part=".divider"></bk-image-compare>
