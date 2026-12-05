@@ -13,6 +13,7 @@ import type { BkMenu, MenuSelectDetail } from "./bk-menu.js";
 import { BkMenuItem as BkMenuItemCtor } from "./bk-menu-item.js";
 import type { BkMenuItem } from "./bk-menu-item.js";
 import { frames } from "../test-utils.js";
+import "./bk-menu-item.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 async function mount(markup: string): Promise<BkMenu> {
@@ -735,5 +736,16 @@ describe("bk-menu API", () => {
     expect("selectionFor" in m).toBe(false);
     expect("sheet" in m).toBe(true);
     expect((document.createElement("bk-menu-context") as BkMenu).sheet).toBe("never");
+  });
+});
+
+describe("bk-menu-item text", () => {
+  it("has no marker comments of a template library in its text", async () => {
+    const host = document.createElement("div");
+    host.innerHTML = `<bk-menu-item><!--?lit$1$-->Rename<!----><span slot="end">F2</span></bk-menu-item>`;
+    document.body.append(host);
+    const item = host.querySelector("bk-menu-item") as HTMLElement & { text: string };
+    expect(item.text).toBe("Rename");
+    host.remove();
   });
 });

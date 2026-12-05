@@ -18,6 +18,7 @@ import { mutationObserver, lightDom } from "../internal/server.js";
 
 /** The drawers load when the shell is narrow or the aside is an overlay: a wide screen never shows them. */
 const drawerParts = new LateLoad(() => import("./bk-drawer.js"));
+import { ownText } from "../internal/own-text.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/close.js";
 import "../icons/set/menu.js";
@@ -1470,7 +1471,7 @@ export class BkShellApp extends LitElement {
       if (child.getAttribute("slot") !== this.bottomSource) continue;
       const items = child.matches("bk-nav-item") ? [child] : [...child.querySelectorAll("bk-nav-item:not(bk-nav-group bk-nav-item)")];
       for (const el of items as (HTMLElement & Omit<BottomNavItem, "el" | "label">)[]) {
-        const label = [...el.childNodes].filter((n) => !(n instanceof Element && n.hasAttribute("slot"))).map((n) => n.textContent).join("").replace(/\s+/g, " ").trim();
+        const label = ownText(el).replace(/\s+/g, " ").trim();
         if (label) out.push({ el, label, icon: el.icon, href: el.href, target: el.target, rel: el.rel, count: el.count, current: el.current, disabled: el.disabled });
       }
     }

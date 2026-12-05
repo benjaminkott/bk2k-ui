@@ -8,6 +8,7 @@ import { StateController } from "../internal/state.js";
 import { base, srOnly } from "../internal/styles.js";
 import "./bk-icon.js";
 import "./bk-button.js";
+import { ownText } from "../internal/own-text.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/close.js";
 // end of icons
@@ -172,7 +173,7 @@ export class BkAlert extends LitElement {
     if (!this.live) return;
     clearTimeout(this.announceTimer);
     this.announceTimer = window.setTimeout(() => {
-      const body = (this.querySelector("[slot=heading]")?.textContent ?? "") + " " + [...this.childNodes].filter((n) => !(n instanceof Element && n.slot)).map((n) => n.textContent).join(" ");
+      const body = (this.querySelector("[slot=heading]")?.textContent ?? "") + " " + ownText(this, " ");
       const parts = [this.heading, body.replace(/\s+/g, " ").trim()].filter(Boolean);
       // An empty alert (a status that the app fills later) says nothing.
       const text = parts.length ? [this.i18n.t(TONE_KEYS[this.tone]), ...parts].join(": ") : "";

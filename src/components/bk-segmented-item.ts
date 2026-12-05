@@ -3,6 +3,7 @@ import { define } from "../internal/define.js";
 import { ChoiceItem, choiceItemStyles } from "../internal/choice-item.js";
 import { collapseRules, visuallyHidden } from "../internal/styles.js";
 import "./bk-icon.js";
+import { ownText } from "../internal/own-text.js";
 
 export type { NavigateDetail } from "../internal/link.js";
 
@@ -59,7 +60,7 @@ export class BkSegmentedItem extends ChoiceItem {
   protected get tip() {
     if (this.label || this.collapse == null) return this.label;
     // The label: the content outside the start and end slots.
-    const text = [...this.childNodes].filter((n) => !(n instanceof Element && n.slot)).map((n) => n.textContent).join("").trim();
+    const text = ownText(this).trim();
     return text || undefined;
   }
 

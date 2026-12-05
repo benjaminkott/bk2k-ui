@@ -9,6 +9,7 @@ import { ariaKeyShortcuts, isKeys } from "../shortcuts.js";
 import "./bk-icon.js";
 import "./bk-kbd.js";
 import { lightDom } from "../internal/server.js";
+import { ownText } from "../internal/own-text.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/check.js";
 import "../icons/set/chevron-right.js";
@@ -348,7 +349,7 @@ export class BkMenuItem extends LitElement {
 
   /** The label text for typeahead (without the content of the named slots). */
   get text() {
-    return [...this.childNodes].filter((n) => !(n instanceof Element && n.slot)).map((n) => n.textContent ?? "").join("").replace(/\s+/g, " ").trim();
+    return ownText(this).replace(/\s+/g, " ").trim();
   }
 
   /** The second line as text: `description` or the description slot. */

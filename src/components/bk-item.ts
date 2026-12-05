@@ -7,6 +7,7 @@ import { SlotController } from "../internal/slots.js";
 import { base, srOnly } from "../internal/styles.js";
 import "./bk-icon.js";
 export type { NavigateDetail } from "../internal/link.js";
+import { ownText } from "../internal/own-text.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/check.js";
 import "../icons/set/description.js";
@@ -207,7 +208,7 @@ export class BkItem extends LitElement {
 
   /** The value of the row: `value`, otherwise the title text. */
   get itemValue() {
-    return this.value ?? [...this.childNodes].filter((n) => !(n instanceof Element && n.slot)).map((n) => n.textContent).join("").trim();
+    return this.value ?? ownText(this).trim();
   }
 
   /**

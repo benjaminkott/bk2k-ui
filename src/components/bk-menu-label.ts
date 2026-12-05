@@ -1,6 +1,7 @@
 import { LitElement, css, html } from "lit";
 import { define } from "../internal/define.js";
 import { base, groupLabel } from "../internal/styles.js";
+import { ownText } from "../internal/own-text.js";
 
 /**
  * A small heading above a group of `<bk-menu-item>`s in a `<bk-menu-list>` or `<bk-menu>`. It is not
@@ -41,7 +42,7 @@ export class BkMenuLabel extends LitElement {
 
   /** The heading text, without the content of the named slots (what a filtering menu searches). */
   get text() {
-    return [...this.childNodes].filter((n) => !(n instanceof Element && n.slot)).map((n) => n.textContent ?? "").join("").replace(/\s+/g, " ").trim();
+    return ownText(this).replace(/\s+/g, " ").trim();
   }
 
   static styles = [base, groupLabel, css`
