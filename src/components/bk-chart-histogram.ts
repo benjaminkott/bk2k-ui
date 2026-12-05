@@ -19,7 +19,7 @@ export interface ChartHistogramBin {
 }
 
 /**
- * Bins `values` into about `count` equal-width bins on round edges (an empty list gives no bins).
+ * Puts `values` into about `count` equal-width bins on round edges (an empty list gives no bins).
  * The last bin includes its upper edge.
  */
 export function binValues(values: readonly number[], count = 10): ChartHistogramBin[] {
@@ -36,21 +36,21 @@ export function binValues(values: readonly number[], count = 10): ChartHistogram
 }
 
 /**
- * The distribution of a measure: how many items fall into each range. Bars touch up to the 2px
- * surface gap because the bins are continuous; everything else (axis, tooltip, keyboard, table
- * view) is `<bk-chart-bar>`'s.
+ * The distribution of a measure: how many items are in each range. Bars touch up to the 2px
+ * surface gap because the bins are continuous. `<bk-chart-bar>` provides everything else (axis, tooltip, keyboard, table
+ * view).
  *
  * ```html
  * <bk-chart-histogram heading="Design Score" .bins=${[{ from: 0, to: 2, count: 4 }, …]}></bk-chart-histogram>
  * <bk-chart-histogram heading="Response time" .values=${samples} bin-count="12"></bk-chart-histogram>
  * ```
  *
- * Content, no surface: put it in a `<bk-surface>` or `<bk-card>`.
+ * This is content without a surface. Put it in a `<bk-surface>` or `<bk-card>`.
  *
  * @tag bk-chart-histogram
  * @csspart summary - The visible summary line (`show-summary`).
- * @csspart chart - The inner `<bk-chart-bar>` (its parts are reachable through it).
- * @cssprop --bk-chart-height - Plot height, axis labels included (default 240px).
+ * @csspart chart - The inner `<bk-chart-bar>` (you can reach its parts through it).
+ * @cssprop --bk-chart-height - Plot height, including the axis labels (default 240px).
  * @cssprop --bk-chart-single - Bar colour (default --bk-accent-solid).
  */
 export class BkChartHistogram extends LitElement {
@@ -71,11 +71,11 @@ export class BkChartHistogram extends LitElement {
     valueFormat: { attribute: "value-format", type: Object },
   };
 
-  /** Ready-made bins. Wins over `values`. */
+  /** Ready-made bins. They have priority over `values`. */
   declare bins: ChartHistogramBin[];
-  /** Raw values, binned into about `bin-count` bins on round edges. */
+  /** Raw values. The chart puts them into about `bin-count` bins on round edges. */
   declare values: number[];
-  /** Wanted number of bins for `values` (default 10). */
+  /** Requested number of bins for `values` (default 10). */
   declare binCount: number;
   /** Name of the counted thing in tooltip and table ("Models"; default "Count"). */
   declare countLabel: string | undefined;
@@ -83,7 +83,7 @@ export class BkChartHistogram extends LitElement {
   declare rangeLabel: string | undefined;
   /** Prints the count above each bar (when it fits). */
   declare labels: boolean;
-  /** Visible title; names the figure. */
+  /** Visible title. It names the figure. */
   declare heading: string | undefined;
   /** Makes the heading a heading of this level (1–6). */
   declare level: number | undefined;
@@ -115,7 +115,7 @@ export class BkChartHistogram extends LitElement {
 
   static styles = [base, css`:host { display: block; min-width: 0; }`];
 
-  /** The bins in effect. */
+  /** The bins in use. */
   get effectiveBins(): ChartHistogramBin[] {
     return this.bins?.length ? this.bins : binValues(this.values ?? [], this.binCount);
   }
@@ -130,7 +130,7 @@ export class BkChartHistogram extends LitElement {
       .data=${rows} .series=${[{ key: "count", label: this.countLabel || chartT(locale, "chartCount") }]}></bk-chart-bar>`;
   }
 
-  /** Mirrors the inner toggle so `table` reflects what is shown. */
+  /** Mirrors the inner toggle, so `table` shows the state that the chart shows. */
   private syncTable = async () => {
     const inner = this.renderRoot.querySelector("bk-chart-bar");
     await inner?.updateComplete;

@@ -31,8 +31,8 @@ interface Column {
 }
 
 /**
- * A bridge chart (in finance often called a waterfall): from a start value over steps up and down to an end value. Each
- * step floats from the sum before it to the sum after it, a dashed line joins the columns, and a total shows the sum.
+ * A bridge chart (in finance often called a waterfall). It goes from a start value over steps up and down to an end value. Each
+ * step floats from the sum before it to the sum after it. A dashed line joins the columns, and a total shows the sum.
  * For example: old salary, plus value retention, plus a real raise, gives the new salary.
  *
  * ```html
@@ -42,20 +42,20 @@ interface Column {
  * <script>chart.data = [{ label: "Old salary", value: 4200 }, { label: "Value retention", value: 180 }, { label: "Raise", value: 120 }];</script>
  * ```
  *
- * - **The values are changes.** The first one starts from zero, so it is the start: a total. `kind: "total"` shows the
- *   sum so far (a subtotal); `end-label` adds the end total.
- * - **Colours mean something.** Each step has its own colour of the chart palette (`color` or `slot` sets it), so a
- *   step reads as the same thing as in the rest of the app. The totals are neutral. `variant="change"` colours by
+ * - **The values are changes.** The first value starts from zero, so it is the start: a total. `kind: "total"` shows the
+ *   sum so far (a subtotal). `end-label` adds the end total.
+ * - **Colours have a meaning.** Each step has its own colour of the chart palette (`color` or `slot` sets it), so a
+ *   step has the same colour as the same thing in the rest of the app. The totals are neutral. `variant="change"` colours by
  *   direction instead: a step up in success, a step down in danger.
- * - **Each column names itself.** Its name and its value stand above it: a step with its sign ("+180"), a total as it
+ * - **Each column shows its name.** Its name and its value are above it: a step with its sign ("+180"), a total as it
  *   is, the end total in bold and larger.
- * - **A scale above zero.** `min` starts the scale at a value, so small steps on a large start get room. The totals then
- *   are level lines, not columns from a cut baseline (such a column would show the start as a fraction of the end), and
- *   a break mark at the baseline names the start of the scale.
+ * - **A scale above zero.** `min` starts the scale at a value, so small steps on a large start have more space. The totals then
+ *   are level lines, not columns from a cut baseline (such a column would show the start as a fraction of the end). A
+ *   break mark at the baseline shows the start of the scale.
  * - **Reference lines** are `<bk-chart-mark>` children, as in the other charts: a target, the purchasing power of then.
  *
- * Hover and keyboard focus (one tab stop, arrow keys) show the change and the sum; the data table is always there for
- * screen readers. Content, no surface: put it in a `<bk-card>` or a `<bk-surface>`.
+ * Hover and keyboard focus (one tab stop, arrow keys) show the change and the sum. The data table is always there for
+ * screen readers. This is content without a surface. Put it in a `<bk-card>` or a `<bk-surface>`.
  *
  * i18n keys: `chartData`, `chartChange`, `chartTotal`, `chartCategory`, `chartSummaryBridge`, `chartNoData`.
  *
@@ -69,17 +69,17 @@ interface Column {
  * @csspart table - The visible table.
  * @csspart summary - The visible summary (`show-summary`).
  * @csspart tooltip - The tooltip.
- * @cssprop --bk-chart-height - Plot height, labels included (default 240px).
+ * @cssprop --bk-chart-height - Plot height, including the labels (default 240px).
  * @cssprop --bk-chart-bridge-total - Colour of a total (default --bk-text-muted: neutral).
  * @cssprop --bk-chart-bridge-up - Colour of a step up with `variant="change"` (default --bk-success-solid).
  * @cssprop --bk-chart-bridge-down - Colour of a step down with `variant="change"` (default --bk-danger-solid).
  * @cssprop --bk-chart-bridge-connector - Colour of the line between the columns and of the break mark (default --bk-chart-axis).
  * @cssprop --bk-chart-band-opacity - Opacity of a shaded `bk-chart-mark` band (default 0.12).
- * @cssprop --bk-chart-gap - Space between heading and plot (default --bk-space-3).
+ * @cssprop --bk-chart-gap - Space between the heading and the plot (default --bk-space-3).
  * @keyboard ←, → - Move to the column before or after.
  * @keyboard Home, End - Move to the first or the last column.
  * @keyboard Escape - Hide the tooltip.
- * @a11y A `figure` named by its heading and described by its summary. The plot is one tab stop; each column is an `img` named "label: change, sum". A table with the category, the change and the sum is always there for screen readers.
+ * @a11y A `figure` that its heading names and its summary describes. The plot is one tab stop. Each column is an `img` with the name "label: change, sum". A table with the category, the change and the sum is always there for screen readers.
  */
 export class BkChartBridge extends LitElement {
   static properties = {
@@ -107,9 +107,9 @@ export class BkChartBridge extends LitElement {
   declare level: number | undefined;
   /** A line under the heading. */
   declare description: string | undefined;
-  /** Adds a total at the end with this name: the end value. */
+  /** Adds a total at the end with this name. It shows the end value. */
   declare endLabel: string | undefined;
-  /** The value where the scale starts (default 0). The totals then are level lines, and a break mark names the start. */
+  /** The value where the scale starts (default 0). The totals then are level lines, and a break mark shows the start. */
   declare min: number | undefined;
   /** Shows the data as a table instead of the plot. */
   declare table: boolean;
@@ -215,7 +215,7 @@ export class BkChartBridge extends LitElement {
     this.renderRoot.querySelector<SVGElement>(`.hit[data-i="${k}"]`)?.focus();
   }
 
-  /** The name of a column in at most two lines of the width of its band; a longer one ends with an ellipsis. */
+  /** The name of a column in at most two lines of the width of its band. A longer name ends with an ellipsis. */
   private nameLines(text: string, max: number, fs: number, font: string): string[] {
     if (measureText(text, fs, font) <= max) return [text];
     const words = text.split(/\s+/);

@@ -15,8 +15,8 @@ adoptChartTokens();
 export type ChartBulletVerdict = "better" | "worse" | "neutral";
 
 /**
- * The verdict for a value against a reference. `better` says which direction is good. Inside the
- * relative `neutral` range (0.1 = ±10 %) there is no verdict. With a reference of 0 only the sign counts.
+ * The verdict for a value against a reference. `better` sets which direction is good. Inside the
+ * relative `neutral` range (0.1 = ±10 %) there is no verdict. With a reference of 0, only the sign counts.
  */
 export function bulletVerdict(value: number, reference: number, better: "higher" | "lower" | undefined, neutral = 0): ChartBulletVerdict {
   if (!better || !Number.isFinite(value) || !Number.isFinite(reference) || value === reference) return "neutral";
@@ -28,25 +28,25 @@ const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : u
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 /**
- * One value against a reference in one row (a bullet chart): the value is a bar, the reference is
- * a marker (a market median, a target), an optional band (p25 to p75) is a shaded range behind them.
- * After the bar the row prints the value and the relative deviation from the reference ("+38 %").
+ * One value against a reference in one row (a bullet chart). The value is a bar, and the reference is
+ * a marker (a market median, a target). An optional band (p25 to p75) is a shaded range behind them.
+ * After the bar, the row prints the value and the relative deviation from the reference ("+38 %").
  *
  * ```html
  * <bk-chart-bullet label="Print rate" value="0.12" reference="0.087" reference-label="market"
  *   band-from="0.07" band-to="0.11" better="higher" neutral="0.1" value-format='{"style":"percent"}'></bk-chart-bullet>
  * ```
  *
- * `better="higher"` or `better="lower"` gives the row a tone: the bar and the deviation are
- * `success` when the value is better than the reference, `danger` when it is worse. Inside the
+ * `better="higher"` or `better="lower"` sets a tone for the row. The bar and the deviation are
+ * `success` when the value is better than the reference and `danger` when it is worse. Inside the
  * relative `neutral` range (`neutral="0.1"` is ±10 %) there is no verdict, and the bar keeps the
  * colour of a single series. Without `better` there is no verdict.
  *
- * Each row scales on its own (from `min`, default 0, to a round value a little above the largest number).
- * Rows in a list line up when the app gives them the same `max`: the columns have fixed widths
+ * Each row has its own scale (from `min`, default 0, to a round value a little above the largest number).
+ * Rows in a list line up when the app sets the same `max` on them. The columns have fixed widths
  * (`--bk-chart-bullet-label-width`, `--bk-chart-bullet-value-width`, `--bk-chart-bullet-deviation-width`).
  *
- * Content, no surface: put it in a `<bk-card>` or a `<bk-surface>`, several rows in a `<bk-stack>`.
+ * This is content without a surface. Put it in a `<bk-card>` or a `<bk-surface>`, and several rows in a `<bk-stack>`.
  *
  * @tag bk-chart-bullet
  * @csspart label - The name of the row.
@@ -58,8 +58,8 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
  * @csspart deviation - The deviation from the reference.
  * @csspart tooltip - The tooltip.
  * @cssprop --bk-chart-bullet-label-width - Width of the label column (default --bk-measure-min).
- * @cssprop --bk-chart-bullet-value-width - Smallest width of the value column (default 7ch).
- * @cssprop --bk-chart-bullet-deviation-width - Smallest width of the deviation column (default 7ch).
+ * @cssprop --bk-chart-bullet-value-width - Minimum width of the value column (default 7ch).
+ * @cssprop --bk-chart-bullet-deviation-width - Minimum width of the deviation column (default 7ch).
  * @cssprop --bk-chart-bullet-gap - Space between the columns (default --bk-space-3).
  * @cssprop --bk-chart-bullet-height - Height of the track and the marker (default --bk-chart-bar-max).
  * @cssprop --bk-chart-bullet-bar-height - Height of the bar (default --bk-chart-segment-thin).
@@ -77,7 +77,7 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
  * @cssprop --bk-chart-bullet-deviation-color - Colour of the deviation without a verdict (default --bk-text-muted).
  * @cssprop --bk-chart-bullet-better-text - Colour of the deviation when the value is better (default --bk-success-text).
  * @cssprop --bk-chart-bullet-worse-text - Colour of the deviation when the value is worse (default --bk-danger-text).
- * @a11y The plot is an image with one tab stop. Its name is the summary of the row: "Print rate 12 %, market 9 %, 38 % above". `summary` replaces it. Hover and focus show a tooltip with the value, the reference, the band and the deviation. The tone never carries the meaning alone: the deviation has a sign.
+ * @a11y The plot is an image with one tab stop. The summary of the row is its name: "Print rate 12 %, market 9 %, 38 % above". `summary` replaces it. Hover and focus show a tooltip with the value, the reference, the band and the deviation. The tone is never the only sign of the meaning: the deviation has a sign.
  */
 export class BkChartBullet extends LitElement {
   static properties = {
@@ -99,7 +99,7 @@ export class BkChartBullet extends LitElement {
 
   /** The name of the row ("Print rate"). */
   declare label: string | undefined;
-  /** The own value: the bar. */
+  /** The value of the row: the bar. */
   declare value: number | undefined;
   /** The value to compare with: the marker (a market median, a target). */
   declare reference: number | undefined;
@@ -113,13 +113,13 @@ export class BkChartBullet extends LitElement {
   declare bandLabel: string | undefined;
   /** The start of the scale (default 0, or the smallest number when it is below 0). */
   declare min: number | undefined;
-  /** The end of the scale (default: a round value above the largest number). Give rows in a list the same `max`. */
+  /** The end of the scale (default: a round value above the largest number). Set the same `max` on rows in a list. */
   declare max: number | undefined;
-  /** Which direction is good: `higher` or `lower`. Without it the row has no verdict. */
+  /** Which direction is good: `higher` or `lower`. Without it, the row has no verdict. */
   declare better: "higher" | "lower" | undefined;
   /** The relative range around the reference without a verdict (0.1 = ±10 %). */
   declare neutral: number;
-  /** A unit after the numbers ("ms", "per 1,000"); for percent and currencies use `value-format`. */
+  /** A unit after the numbers ("ms", "per 1,000"). For percent and currencies, use `value-format`. */
   declare unit: string | undefined;
   /** Intl.NumberFormat options for the numbers. */
   declare valueFormat: Intl.NumberFormatOptions | undefined;

@@ -30,8 +30,8 @@ export type { ChartRow, ChartSeries } from "../charts/frame.js";
 export type { NavigateDetail } from "../internal/link.js";
 
 /**
- * The detail of the `select` event. A `selectable` chart gives the first and last category of the range (null after a
- * reset). A `clickable` chart gives the chosen category in `category` and `index`, and the same category in `from` and `to`.
+ * The detail of the `select` event. A `selectable` chart sets the first and last category of the range (null after a
+ * reset). A `clickable` chart sets the chosen category in `category` and `index`, and the same category in `from` and `to`.
  */
 export interface ChartBarSelectDetail {
   from: unknown;
@@ -50,11 +50,11 @@ interface Bar {
   /** Share of the category total (percent mode). */
   share: number;
   path: string;
-  /** Mark box (for the focus ring and tooltip anchor). */
+  /** Mark box (for the focus ring and the anchor of the tooltip). */
   x: number; y: number; w: number; h: number;
   /** Hit box. */
   hx: number; hy: number; hw: number; hh: number;
-  /** Data end point (tooltip anchor). */
+  /** Data end point (anchor of the tooltip). */
   ax: number; ay: number;
 }
 
@@ -68,38 +68,38 @@ interface Bar {
  *   .series=${[{ key: "views", label: "Views" }]}></bk-chart-bar>
  * ```
  *
- * Follows the dataviz method: thin bars (capped at --bk-chart-bar-max) with a rounded data end and
- * a square baseline, a 2px surface gap between touching bars and stacked segments, one value axis
- * with round ticks (compact from 10,000), recessive hairline grid, categorical colours in fixed
- * order (a series keeps its colour: pin it with `slot` when filtering), a legend for two or more
- * series, a tooltip per bar on hover and keyboard focus (one tab stop, arrow keys move between
- * bars), and a data table: visually hidden by default, shown with "Show as table".
+ * It follows the dataviz method. It has thin bars (maximum thickness --bk-chart-bar-max) with a rounded data end and
+ * a square baseline, and a 2px surface gap between touching bars and stacked segments. It has one value axis
+ * with round ticks (compact from 10,000) and a recessive hairline grid. Categorical colours have a fixed
+ * order (a series keeps its colour: pin it with `slot` when filtering). A legend shows for two or more
+ * series. A tooltip shows per bar on hover and keyboard focus (one tab stop, arrow keys move between
+ * bars). A data table is visually hidden by default and shows with "Show as table".
  *
  * Reference marks are `<bk-chart-mark>` children (a target line, a shaded band, a highlighted
- * category). `compare` takes the rows of a previous period: grouped bars get a narrow outlined
- * ghost bar beside each bar, and tooltip and table list both values and the change. With
- * `selectable` a drag over the plot, two clicks, or Shift + arrow keys then Enter select a range
- * of categories: the chart zooms to it unless the app cancels the cancelable `select` event. Every
+ * category). `compare` uses the rows of a previous period. Grouped bars get a narrow outlined
+ * ghost bar beside each bar, and the tooltip and the table list both values and the change. With
+ * `selectable`, a drag over the plot, two clicks, or Shift + arrow keys then Enter select a range
+ * of categories. The chart zooms to the range unless the app cancels the cancelable `select` event. Every
  * chart describes its data in one line for screen readers (`show-summary` shows it, `summary` replaces it).
  *
- * **Clickable categories.** With `href` (a template such as `?day={x}`) each category is a real `<a>` over its band
- * and its label. With `clickable` each category is a button that fires a cancelable `select` with `{ category, index }`;
- * when no listener cancels it, the category becomes `current`. `current` marks the chosen category: its bars keep
- * their colour, the bars of the other categories take `--bk-chart-bar-rest`.
+ * **Clickable categories.** With `href` (a template such as `?day={x}`), each category is a real `<a>` over its band
+ * and its label. With `clickable`, each category is a button that fires a cancelable `select` with `{ category, index }`.
+ * When no listener cancels the event, the category becomes `current`. `current` marks the chosen category. Its bars keep
+ * their colour, and the bars of the other categories use `--bk-chart-bar-rest`.
  *
  * ```html
  * <bk-chart-bar aria-label="Views per day" x="day" href="?day={date}" current="2026-12-02" .data=${days}></bk-chart-bar>
  * ```
  *
- * Content, no surface: put it in a `<bk-surface>` or `<bk-card>`.
+ * This is content without a surface. Put it in a `<bk-surface>` or `<bk-card>`.
  *
  * @tag bk-chart-bar
  * @slot - `bk-chart-mark` elements (reference lines, bands). They draw nothing in the light DOM.
- * @fires {CustomEvent<ChartBarSelectDetail>} select - The range of a `selectable` chart. Detail `{ from, to, fromIndex, toIndex }`; cancelable. After a reset: `from` and `to` are null. With `clickable`: the chosen category, `{ category, index }` (also in `from` and `to`); cancelable.
- * @fires {CustomEvent<NavigateDetail>} navigate - With `href`: a plain click on the link of a category. Detail `{ href }`; bubbles, composed, cancelable (the router of the app takes over).
+ * @fires {CustomEvent<ChartBarSelectDetail>} select - The range of a `selectable` chart. The detail is `{ from, to, fromIndex, toIndex }`. After a reset, `from` and `to` are null. With `clickable`, the detail is the chosen category, `{ category, index }` (also in `from` and `to`). The event is cancelable.
+ * @fires {CustomEvent<NavigateDetail>} navigate - With `href`: the user makes a plain click on the link of a category. The detail is `{ href }`. The event bubbles, is composed and is cancelable (the router of the app handles the click).
  * @csspart summary - The visible summary line (`show-summary`).
  * @csspart reset - The "Reset zoom" button of a zoomed `selectable` chart.
- * @csspart figure - The figure around heading, legend and plot.
+ * @csspart figure - The figure around the heading, the legend and the plot.
  * @csspart heading - The heading.
  * @csspart description - The description.
  * @csspart toggle - The "Show as table" button.
@@ -107,8 +107,8 @@ interface Bar {
  * @csspart table - The visible data table.
  * @csspart tooltip - The tooltip.
  * @csspart category - The link (`href`) or the button (`clickable`) of a category.
- * @cssprop --bk-chart-height - Plot height of columns, axis labels included (default 240px). Horizontal bars size to their rows.
- * @cssprop --bk-chart-bar-max - Bar thickness cap (default 24px).
+ * @cssprop --bk-chart-height - Plot height of columns, including the axis labels (default 240px). Horizontal bars use the size of their rows.
+ * @cssprop --bk-chart-bar-max - Maximum bar thickness (default 24px).
  * @cssprop --bk-chart-bar-radius - Radius of the data end (default 4px).
  * @cssprop --bk-chart-surface-gap - Gap between touching bars and segments (default 2px).
  * @cssprop --bk-chart-band-opacity - Opacity of a shaded `bk-chart-mark` band, the selection and the fill of a ghost bar (default 0.12).
@@ -120,7 +120,7 @@ interface Bar {
  * @cssprop --bk-chart-label - Tick and category labels (default --bk-text-muted).
  * @cssprop --bk-chart-value - Value labels (default --bk-text).
  * @cssprop --bk-chart-label-size - Label size (default --bk-text-xs).
- * @cssprop --bk-chart-gap - Space between heading, legend and plot (default --bk-space-3).
+ * @cssprop --bk-chart-gap - Space between the heading, the legend and the plot (default --bk-space-3).
  * @cssprop --bk-chart-heading-size - Heading size (default --bk-type-lead, the size of a card heading).
  * @cssprop --bk-chart-heading-weight - Heading weight (default --bk-weight-heading).
  * @cssprop --bk-chart-heading-color - Heading colour (default --bk-text).
@@ -129,7 +129,7 @@ interface Bar {
  * @cssprop --bk-chart-tooltip-bg - Tooltip background (default --bk-layer-overlay-bg).
  * @cssprop --bk-chart-tooltip-border - Tooltip border colour (default --bk-layer-overlay-border).
  * @cssprop --bk-chart-tooltip-shadow - Tooltip shadow (default --bk-layer-overlay-shadow).
- * @cssprop --bk-chart-tooltip-max-width - Tooltip width cap (default --bk-popup-width-md).
+ * @cssprop --bk-chart-tooltip-max-width - Maximum tooltip width (default --bk-popup-width-md).
  * @cssprop --bk-chart-bar-rest - Colour of the bars of the categories that are not `current` (default --bk-chart-other).
  * @cssprop --bk-chart-bar-current-label - Colour of the label of the `current` category (default --bk-text).
  * @cssprop --bk-chart-category-hover - Background of the link or button of a category under the pointer (default --bk-hover).
@@ -143,7 +143,7 @@ interface Bar {
  * @keyboard Tab - With `href`: move to the link of the next category.
  * @keyboard Enter - With `href`: follow the link. With `clickable`: choose the category.
  * @keyboard Space - With `clickable`: choose the category.
- * @a11y A `figure` named by its heading. The bars are one tab stop of `img` marks. With `href` the categories are links in the tab order, named by the category and its values; `aria-current="page"` marks `current`. With `clickable` they are buttons in a `toolbar` (one tab stop, arrow keys) with `aria-current="true"`.
+ * @a11y A `figure` that its heading names. The bars are one tab stop of `img` marks. With `href`, the categories are links in the tab order. The category and its values name each link, and `aria-current="page"` marks `current`. With `clickable`, they are buttons in a `toolbar` (one tab stop, arrow keys) with `aria-current="true"`.
  */
 export class BkChartBar extends LitElement {
   static properties = {
@@ -180,31 +180,31 @@ export class BkChartBar extends LitElement {
   declare data: ChartRow[];
   /** The series to draw, in fixed colour order (default: every numeric field except `x`). */
   declare series: ChartSeries[];
-  /** Field of a row holding the category (default `label`). */
+  /** Field of a row that contains the category (default `label`). */
   declare x: string;
   /** Column header of the categories in the data table (default "Category"). */
   declare xLabel: string | undefined;
-  /** `vertical` columns (default) or `horizontal` bars (long or many category names). */
+  /** `vertical` columns (default) or `horizontal` bars (for long or many category names). */
   declare orientation: "vertical" | "horizontal";
   /** `grouped` side by side (default), `stacked`, or `percent` (stacked to 100 %). */
   declare mode: "grouped" | "stacked" | "percent";
-  /** Prints values at the bar ends (stack totals when stacked); a value that doesn't fit stays in tooltip and table. */
+  /** Prints values at the bar ends (stack totals when stacked). A value that does not fit stays in the tooltip and the table. */
   declare labels: boolean;
   /**
-   * `auto` (default): stacked columns of two to four series name each series beside the last column.
-   * `none`: only the legend names them, and the columns get the room of the labels.
+   * `auto` (default): stacked columns of two to four series show the name of each series beside the last column.
+   * `none`: only the legend shows the names, and the columns use the space of the labels.
    */
   declare seriesLabels: "auto" | "none";
   /** Bars fill their band up to the surface gap (histograms, continuous bins). */
   declare contiguous: boolean;
-  /** Rows of the previous period, one per row of `data` (matched by position). Grouped mode only. Same series keys. */
+  /** Rows of the previous period, one per row of `data` (matched by position). Grouped mode only. The series keys are the same. */
   declare compare: ChartRow[] | undefined;
   /** Name of the compared period in legend, tooltip and table (default "Previous period"). */
   declare compareLabel: string | undefined;
   /** Lets the user select a range of categories (drag, two clicks, Shift + arrows) and zooms to it. */
   declare selectable: boolean;
   /**
-   * Makes each category a link. The template takes `{x}` (the category) and `{<field>}` (a field of the row),
+   * Makes each category a link. The template can contain `{x}` (the category) and `{<field>}` (a field of the row),
    * for example `?day={x}`. The values are URL-encoded. Not with `selectable`.
    */
   declare href: string | undefined;
@@ -214,7 +214,7 @@ export class BkChartBar extends LitElement {
   declare rel: string | undefined;
   /** Makes each category a button that fires `select` (without `href`). Not with `selectable`. */
   declare clickable: boolean;
-  /** The category that is chosen (the value of the `x` field). Its bars keep their colour; the others take --bk-chart-bar-rest. */
+  /** The category that is chosen (the value of the `x` field). Its bars keep their colour. The other bars use --bk-chart-bar-rest. */
   declare current: string | undefined;
   /** Replaces the generated one-line summary (the description of the figure). */
   declare summary: string | undefined;
@@ -222,7 +222,7 @@ export class BkChartBar extends LitElement {
   declare showSummary: boolean;
   /** The zoomed range of categories, null for all. */
   declare range: [number, number] | null;
-  /** Visible title; names the figure. */
+  /** Visible title. It names the figure. */
   declare heading: string | undefined;
   /** Makes the heading a heading of this level (1–6) for the document outline. */
   declare level: number | undefined;
@@ -230,11 +230,11 @@ export class BkChartBar extends LitElement {
   declare description: string | undefined;
   /** Shows the data table instead of the plot (the "Show as table" toggle). */
   declare table: boolean;
-  /** Plot only: no heading row and no table toggle (legend and screen-reader table stay). */
+  /** Plot only: no heading row and no table toggle (the legend and the screen-reader table stay). */
   declare bare: boolean;
   /**
    * `default`: value axis with ticks and gridlines. `minimal`: the quiet form for small charts in
-   * an app's own style: baseline and category labels only (pair it with `labels`).
+   * the own style of an app. It has the baseline and the category labels only (use it with `labels`).
    */
   declare variant: "default" | "minimal";
   /** Intl.NumberFormat options for values (`{"style":"currency","currency":"EUR"}`). */
@@ -316,7 +316,7 @@ export class BkChartBar extends LitElement {
     });
   }
 
-  /** Fires `select` for the category `i` of the view; when no listener cancels it, the category becomes `current`. */
+  /** Fires `select` for the category `i` of the view. When no listener cancels the event, the category becomes `current`. */
   private choose(i: number) {
     const index = this.viewStart + i;
     const category = this.data[index]?.[this.x];
@@ -353,7 +353,7 @@ export class BkChartBar extends LitElement {
     }
   `, markStyles];
 
-  /** The series in effect (given, or inferred from the first row). */
+  /** The series in use (set by the app, or derived from the first row). */
   get effectiveSeries(): ChartSeries[] {
     return inferSeries(this.series, this.data, this.x);
   }

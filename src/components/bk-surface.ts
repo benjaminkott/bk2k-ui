@@ -5,26 +5,26 @@ import { space } from "../internal/space.js";
 
 /**
  * The container primitive: a surface on one elevation layer. Everything that needs a background,
- * border, shadow and padding gets it from a container like this; content components draw none.
+ * border, shadow and padding uses a container like this. Content components draw none.
  *
  * ```html
  * <bk-surface layer="raised" padding="4"><bk-nav>…</bk-nav></bk-surface>
  * <bk-surface layer="sunken" padding="3" radius="md">…</bk-surface>
  * ```
  *
- * Layers follow the elevation model (--bk-layer-*-bg/-border/-shadow), so presets such as
- * applyElevation("flat") restyle every surface at once.
+ * Layers use the elevation model (--bk-layer-*-bg/-border/-shadow), so presets such as
+ * applyElevation("flat") change the style of every surface at once.
  *
  * `layered` makes the surface the base layer of its content, for a closed area such as a document
- * pane or a tool window: surfaces, fields and cards in it step up from its own colour, as they do
- * from the page (it sets --bk-level to 1 and becomes a scope root).
+ * pane or a tool window. Surfaces, fields and cards in it are one step above its own colour, as they are
+ * above the page (it sets --bk-level to 1 and becomes a scope root).
  *
  * `tone` tints the surface (soft background and tone border) for status blocks and notes. There
  * is no coloured bar on one edge: a surface shows its meaning with its whole border.
  *
  * `selected` marks the chosen one of several surfaces of the same rank (the active pane among
- * tiles): a firmer border and a soft ring. It is visual only: give the state to assistive
- * technology too (`aria-current`, or the name).
+ * tiles) with a firmer border and a soft ring. It is visual only. Also give the state to assistive
+ * technology (`aria-current`, or the name).
  *
  * @tag bk-surface
  * @slot - Content.
@@ -55,9 +55,9 @@ export class BkSurface extends LitElement {
   declare padding: string;
   /** `none`, `sm`, `md`, `lg` (default), `xl`, `full`. */
   declare radius: "none" | "sm" | "md" | "lg" | "xl" | "full";
-  /** Forces the layer border also on base/sunken surfaces. */
+  /** Shows the layer border also on base/sunken surfaces. */
   declare bordered: boolean;
-  /** The surface is the base layer of its content: what lies in it steps up from its colour. */
+  /** The surface is the base layer of its content. The content in it is one step above its colour. */
   declare layered: boolean;
   /** Marks the chosen surface among several of the same rank. */
   declare selected: boolean;

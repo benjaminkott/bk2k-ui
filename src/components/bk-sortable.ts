@@ -41,7 +41,7 @@ interface Drag {
   ty: number;
   raf: number;
   scrollers: Element[];
-  /** Size and corner radius of the item: the lifted item and the placeholder take them. */
+  /** Size and corner radius of the item. The lifted item and the placeholder use them. */
   w: number;
   h: number;
   r: string;
@@ -56,15 +56,15 @@ interface Pending {
   timer: number;
 }
 
-/** The one drag on the page (pointer or keyboard), shared by all lists so items can change lists. */
+/** The one drag on the page (pointer or keyboard). All lists share it, so items can change lists. */
 let active: Drag | null = null;
 const lists = new Set<BkSortable>();
-/** Events a nested list already handled: the list around it leaves them alone. */
+/** Events that a nested list already handled. The list around it ignores them. */
 const claimed = new WeakSet<Event>();
 
 const EDITABLE = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
 const FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]";
-/** Distance (px) a mouse or pen moves before a press becomes a drag; a touch that moves this far before the long press scrolls. */
+/** Distance (px) that a mouse or pen moves before a press becomes a drag. A touch that moves this far before the long press scrolls the page. */
 const THRESHOLD = 4;
 const TOUCH_SLOP = 8;
 const LONG_PRESS = 300;
@@ -101,7 +101,7 @@ const itemStyles = css`
 `;
 
 /**
- * Reorders its children by drag and drop, with the pointer or the keyboard. A behaviour: it draws
+ * Reorders its children by drag and drop, with the pointer or the keyboard. It is behaviour only and draws
  * no surface. The children are the items: any elements (`bk-item`s, cards, rows, chips).
  *
  * ```html
@@ -112,27 +112,27 @@ const itemStyles = css`
  * ```
  *
  * **Who moves the item.** A drop fires a cancelable `reorder` event with `detail`
- * `{ item, from, to, fromList, toList }` (`to` is the index after the move). The element does not
- * move the node by default: the app owns the order, like the rows of a sortable `bk-table`. It
+ * `{ item, from, to, fromList, toList }` (`to` is the index after the move). By default, the element does not
+ * move the node. The app controls the order, like the rows of a sortable `bk-table`. The app
  * changes its data in the handler and renders again. Lit (and most renderers) keep markers around
- * the nodes they render; a node moved behind their back breaks the next render. For static markup,
- * set `uncontrolled`: the element then moves the node itself, unless the handler calls `preventDefault()`.
+ * the nodes that they render. A node that something else moves breaks the next render. For static markup,
+ * set `uncontrolled`. The element then moves the node itself, unless the handler calls `preventDefault()`.
  *
  * **Pointer.** Drag an item (or its handle) with the mouse, pen or finger. On touch, a long press
- * picks up an item; a handle picks it up at once (it gets `touch-action: none`). The item follows
- * the pointer, lifted (`--bk-sortable-lifted-*`). A placeholder of its size shows where it lands, and the
+ * starts the drag of an item. A handle starts it at once (it has `touch-action: none`). The item follows
+ * the pointer, lifted (`--bk-sortable-lifted-*`). A placeholder of its size shows where the item drops, and the
  * other items move aside for it. Near the edge of a
- * scroll container (or the page) the container scrolls. Escape cancels.
+ * scroll container (or the page), the container scrolls. Escape cancels.
  *
  * **Handles.** Elements in an item with `data-sortable-handle` (or that match the `handle`
- * selector) start a drag; the rest of the item stays free for clicks and text selection. Without
- * a handle the whole item starts a drag (except fields in it).
+ * selector) start a drag. The rest of the item stays available for clicks and text selection. Without
+ * a handle, the whole item starts a drag (except fields in it).
  *
- * **Keyboard.** The handle (or the item) is focusable: the element gives it `tabindex="0"` when
- * it is not, the role `button` and the name "Move {item}" when a handle has none, and an
+ * **Keyboard.** The handle (or the item) is focusable. The element sets `tabindex="0"` on it when
+ * it has none, the role `button` and the name "Move {item}" when a handle has none, and an
  * `aria-description` with the instructions. Space or Enter picks the item up. The arrow keys
- * move it (Up/Down in a vertical list, Left/Right in a horizontal one, all four in a grid;
- * Home/End go to the first and last place). The other arrow pair moves it to the previous or next
+ * move it (Up/Down in a vertical list, Left/Right in a horizontal one, all four in a grid).
+ * Home and End move it to the first and last position. The other arrow pair moves it to the previous or next
  * list of the same `group`. Space or Enter drops it. Escape (or moving the focus away) cancels.
  * A live region announces each step (pick up, position, drop, cancel). The text of an item in the
  * announcements is its `data-sortable-label`, else its `aria-label`, else its text.
@@ -141,20 +141,20 @@ const itemStyles = css`
  * Shift+F10 on it, opens a menu with the same moves: Move up, Move down, Move to top, Move to bottom,
  * and "Move to {list}" for each other list of the `group`. A move that does not apply is disabled.
  * The menu uses the keyboard move code, so the `reorder` event and the announcement are the same.
- * It exists for items with a handle: an item without one is the handle and keeps its clicks.
+ * The menu is for items with a handle. An item without a handle is the handle and keeps its clicks.
  *
- * **Groups.** Lists with the same `group` exchange items. Give a list `label`: the announcements
- * name it when an item changes lists. An empty list keeps a drop area with
+ * **Groups.** Lists with the same `group` exchange items. Set `label` on a list. The announcements
+ * use it when an item changes lists. An empty list has a drop area with
  * `--bk-sortable-min-block-size`.
  *
- * **Fixed items.** Items with `data-sortable-disabled` cannot be picked up and keep their place:
- * no drop pushes them to another index of their list.
+ * **Fixed items.** Items with `data-sortable-disabled` cannot be picked up and keep their position.
+ * No drop moves them to another index of their list.
  *
- * The element lays out its items like the layout primitives: `vertical` (default) is a column
- * like `bk-stack`, `horizontal` a wrapping row like `bk-cluster`, `grid` columns like `bk-grid`.
+ * The element lays out its items like the layout primitives. `vertical` (default) is a column
+ * like `bk-stack`, `horizontal` is a wrapping row like `bk-cluster`, and `grid` has columns like `bk-grid`.
  *
  * @slot - The items.
- * @csspart placeholder - The area that shows where the item lands, at the size of the item.
+ * @csspart placeholder - The area that shows where the item drops, at the size of the item.
  * @cssprop --bk-sortable-gap - Space between items (default by orientation: --bk-space-flow, --bk-space-cluster, --bk-space-components).
  * @cssprop --bk-sortable-min - Minimum column width of the `grid` orientation (default 160px).
  * @cssprop --bk-sortable-min-block-size - Minimum block size of the list, a drop area when it is empty (default auto).
@@ -163,13 +163,13 @@ const itemStyles = css`
  * @cssprop --bk-sortable-placeholder-radius - Corner radius of the placeholder (default the radius of the moved item).
  * @cssprop --bk-sortable-lifted-shadow - Shadow of the dragged item (default --bk-layer-overlay-shadow and the --bk-ring-focus halo).
  * @cssprop --bk-sortable-lifted-opacity - Opacity of the dragged item (default 0.92).
- * @cssprop --bk-sortable-cursor - Cursor over a handle, or an item without a handle (default grab).
+ * @cssprop --bk-sortable-cursor - Cursor over a handle, or over an item without a handle (default grab).
  * @cssprop --bk-sortable-dragging-cursor - Cursor while an item is dragged (default grabbing).
- * @fires {CustomEvent<SortableReorderDetail>} reorder - Cancelable, bubbles. On a drop that changes the order, on the list the item comes from. `detail`: `{ item, from, to, fromList, toList }`.
+ * @fires {CustomEvent<SortableReorderDetail>} reorder - The event is cancelable and bubbles. The list that the item comes from fires it on a drop that changes the order. The detail is `{ item, from, to, fromList, toList }`.
  *
  * @tag bk-sortable
- * @keyboard Space, Enter - On the handle (or the item): pick the item up; then drop it.
- * @keyboard ↑, ↓, ←, → - With an item picked up: move it along the list. The other pair of arrows moves it to the previous or next list of the same `group`. ← and → follow the writing direction.
+ * @keyboard Space, Enter - On the handle (or the item): pick the item up, then drop it.
+ * @keyboard ↑, ↓, ←, → - With an item picked up: move it along the list. The other pair of arrow keys moves it to the previous or next list of the same `group`. ← and → follow the writing direction.
  * @keyboard Home, End - With an item picked up: move it to the first or last place.
  * @keyboard Escape, Tab - Cancel the move.
  * @keyboard ContextMenu, Shift + F10 - On the handle: open the menu of moves.
@@ -194,7 +194,7 @@ export class BkSortable extends LitElement {
   declare handle: string;
   /** Name of the list: the announcements use it when an item changes lists; on `bk-item-group` it is also the accessible name (default: `heading`). */
   declare label: string;
-  /** Moves the dragged node in the DOM after an uncancelled `reorder`. Leave it off when a renderer (Lit) owns the children. */
+  /** Moves the dragged node in the DOM after an uncancelled `reorder`. Leave it off when a renderer (Lit) controls the children. */
   declare uncontrolled: boolean;
   /** Turns sorting off. */
   declare disabled: boolean;
@@ -307,7 +307,7 @@ export class BkSortable extends LitElement {
     return text.replace(/\s+/g, " ").trim().slice(0, 80);
   }
 
-  /** Marks the grips and makes them focusable, named and described (in `updated` and on slotchange: not in render). */
+  /** Marks the grips and makes them focusable, named and described (in `updated` and on slotchange, not in render). */
   protected syncItems() {
     const description = this.disabled ? null : this.i18n.t("sortableInstructions");
     for (const item of this.items) {
@@ -340,7 +340,7 @@ export class BkSortable extends LitElement {
     return this.items.filter((i) => i !== d.item);
   }
 
-  /** Whether dropping at `to` keeps every fixed item of this list at its index. */
+  /** Whether a drop at `to` keeps every fixed item of this list at its index. */
   private allowed(d: Drag, to: number) {
     const before = this.items;
     const after = before.filter((i) => i !== d.item);
@@ -348,7 +348,7 @@ export class BkSortable extends LitElement {
     return before.every((el, i) => !el.hasAttribute("data-sortable-disabled") || after.indexOf(el) === i);
   }
 
-  /** The allowed index closest to `to` (preferring the direction `dir`), or null. */
+  /** The allowed index closest to `to` (with priority for the direction `dir`), or null. */
   private nearestAllowed(d: Drag, to: number, dir = 0) {
     const max = this.rest(d).length;
     if (to < 0 || to > max) return null;
@@ -398,7 +398,7 @@ export class BkSortable extends LitElement {
     el.hidden = false;
   }
 
-  /** Whether the point lies on the placeholder of this list. */
+  /** Whether the point is on the placeholder of this list. */
   private onPlaceholder(x: number, y: number) {
     const el = this.placeholder;
     if (!el || el.hidden) return false;
@@ -465,14 +465,14 @@ export class BkSortable extends LitElement {
     list.showPlaceholder(d, to);
   }
 
-  /** Lists that take items from this one, in document order. */
+  /** Lists that accept items from this list, in document order. */
   private peers() {
     if (!this.group) return [this];
     return [...lists].filter((l) => l === this || (l.group === this.group && !l.disabled && l.isConnected))
       .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
   }
 
-  /** The list under the point, else the closest one of the group. */
+  /** The list under the point, else the closest list of the group. */
   private listAt(x: number, y: number) {
     let best: BkSortable = this;
     let dist = Infinity;
@@ -598,7 +598,7 @@ export class BkSortable extends LitElement {
     void openHandleMenu(this, handle, point);
   }
 
-  /** A click on a handle (not the end of a drag: the code stops that one) opens the menu. Keyboard clicks have `detail` 0. */
+  /** A click on a handle opens the menu. The code stops the click at the end of a drag. Keyboard clicks have `detail` 0. */
   private onClick = (e: MouseEvent) => {
     if (this.disabled || active || e.detail === 0 || claimed.has(e) || e.button !== 0) return;
     const item = this.itemOf(e.target);
@@ -703,7 +703,7 @@ export class BkSortable extends LitElement {
     this.end(false);
   };
 
-  /** Native drag and drop of links and images in an item would fight the pointer drag. */
+  /** The native drag and drop of links and images in an item conflicts with the pointer drag. */
   private onNativeDrag = (e: DragEvent) => {
     if (this.pending || active) e.preventDefault();
   };
@@ -808,7 +808,7 @@ export class BkSortable extends LitElement {
     this.announce(target !== this && target.label ? "sortableMovedList" : "sortableMoved", d.item, to, total, target.label);
   }
 
-  /** Columns of the grid: the boxes in the first row (the lifted item is out of the flow, the placeholder holds a cell). */
+  /** Columns of the grid: the boxes in the first row (the lifted item is out of the flow, and the placeholder occupies a cell). */
   private columns() {
     const ph = this.placeholder;
     const boxes = [...this.items.filter((i) => !i.hasAttribute("data-sortable-dragging")), ...(ph && !ph.hidden ? [ph] : [])]

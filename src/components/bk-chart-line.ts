@@ -41,9 +41,9 @@ export interface ChartSeriesChangeDetail {
   visible: string[];
 }
 
-/** The detail of the `mark` event: the user pointed at, focused, left or selected an event mark. */
+/** The detail of the `mark` event: the user points at, focuses, leaves or selects an event mark. */
 export interface ChartMarkDetail {
-  /** `enter`: the pointer or the focus came to the mark. `leave`: it went away. `select`: a click, Enter or Space. */
+  /** `enter`: the pointer or the focus moves to the mark. `leave`: it moves away. `select`: a click, Enter or Space. */
   kind: "enter" | "leave" | "select";
   /** The `bk-chart-mark` element. */
   mark: Element;
@@ -74,45 +74,45 @@ function toTime(v: unknown): number {
  *
  * Dataviz method: 2px lines with round joins, categorical colours in fixed order, area at ~10 %,
  * recessive hairline grid, one value axis (never two). Hovering anywhere in the plot snaps a
- * crosshair to the nearest x, shows ≥ 8px markers (with a surface ring) on every series and one
- * tooltip listing every series. The keyboard reaches the same through one tab stop and the arrow
- * keys (Home/End jump to the ends). Two to four series get direct labels at the line ends unless
- * they would collide (then the legend and tooltip carry identity); a legend is always shown for
- * two or more. `series-labels="none"` leaves the names to the legend: the plot gets the room of
- * the labels. A data table is always there for screen readers and "Show as table" shows it.
+ * crosshair to the nearest x. It shows markers of at least 8px (with a surface ring) on every series and one
+ * tooltip that lists every series. The keyboard has the same function through one tab stop and the arrow
+ * keys (Home and End move to the ends). Two to four series get direct labels at the line ends unless
+ * the labels collide. Then the legend and the tooltip show the names. A legend is always shown for
+ * two or more series. `series-labels="none"` leaves the names to the legend, and the plot uses the space of
+ * the labels. A data table is always there for screen readers, and "Show as table" shows it.
  *
  * Reference marks are `<bk-chart-mark>` children: a target line, a shaded band, a labelled event.
- * `compare` takes the rows of a previous period and draws them as a dashed line behind the current
- * one (matched by position); the tooltip and the table list both values and the change. With
- * `selectable` a drag over the plot, two clicks, or Shift + arrow keys then Enter select a range:
- * the chart zooms to it unless the app cancels the cancelable `select` event (then the app uses the
- * range, for example to filter a table). A "Reset zoom" button and `reset()` bring the full range back.
- * Every chart describes its data in one line (start, end, trend, peak, marks, comparison): the
- * description of the figure for screen readers; `show-summary` shows it, `summary` replaces it.
+ * `compare` uses the rows of a previous period and draws them as a dashed line behind the current
+ * line (matched by position). The tooltip and the table list both values and the change. With
+ * `selectable`, a drag over the plot, two clicks, or Shift + arrow keys then Enter select a range.
+ * The chart zooms to the range unless the app cancels the cancelable `select` event. Then the app uses the
+ * range, for example to filter a table. A "Reset zoom" button and `reset()` restore the full range.
+ * Every chart describes its data in one line (start, end, trend, peak, marks, comparison). This is the
+ * description of the figure for screen readers. `show-summary` shows it, and `summary` replaces it.
  *
- * `y-direction="down"` turns the value axis over for a rank: position 1 at the top, larger numbers lower.
+ * `y-direction="down"` turns the value axis over for a rank: position 1 is at the top, and larger numbers are lower.
  * Whole numbers get whole ticks, and the axis starts at the best value (or at `min`, for example `min="1"`).
- * The summary and the tooltip read a smaller value as better ("2 better").
+ * The summary and the tooltip show a smaller value as better ("2 better").
  *
- * With `toggleable` the legend entries are toggle buttons: the user shows and hides the series, and the
+ * With `toggleable`, the legend entries are toggle buttons. The user shows and hides the series, and the
  * value axis fits the visible series. A series with `hidden: true` starts hidden. At least one series stays
- * visible. The chart fires `change` with the visible keys and keeps them with `persist-key`. The data table
+ * visible. The chart fires `change` with the visible keys and stores them with `persist-key`. The data table
  * always lists every series.
  *
  * An event mark (`<bk-chart-mark axis="category" value="…">`) is a button with the label and the position as
- * its name. The marks have one tab stop of their own; the arrow keys move between them. The chart fires `mark`
- * when the pointer or the focus comes to a mark or leaves it, and when the user selects it. The app uses it,
- * for example, to highlight the row of the mark in its own table, and sets `active` on the mark in return.
+ * its name. The marks have one tab stop of their own, and the arrow keys move between them. The chart fires `mark`
+ * when the pointer or the focus moves to a mark or leaves it, and when the user selects it. For example, the app uses it
+ * to highlight the row of the mark in its own table, and sets `active` on the mark in return.
  *
- * Content, no surface: put it in a `<bk-surface>` or `<bk-card>`.
+ * This is content without a surface. Put it in a `<bk-surface>` or `<bk-card>`.
  *
  * @tag bk-chart-line
  * @slot - `bk-chart-mark` elements (reference lines, bands, events). They draw nothing in the light DOM.
- * @fires {CustomEvent<ChartSeriesChangeDetail>} change - The user showed or hid a series of a `toggleable` chart. Detail `{ visible }`: the keys of the visible series.
- * @fires {CustomEvent<ChartMarkDetail>} mark - The pointer or the focus came to an event mark or left it, or the user selected it (click, Enter, Space). Detail `{ kind, mark, id, value, label }`; `kind` is `enter`, `leave` or `select`. Cancelable when `kind` is `select`.
- * @fires {CustomEvent<ChartSelectDetail>} select - The range of a `selectable` chart. Detail `{ from, to, fromIndex, toIndex }`; cancelable (cancel to keep the zoom and use the range yourself). After a reset: `from` and `to` are null.
+ * @fires {CustomEvent<ChartSeriesChangeDetail>} change - The user shows or hides a series of a `toggleable` chart. The detail is `{ visible }`: the keys of the visible series.
+ * @fires {CustomEvent<ChartMarkDetail>} mark - The pointer or the focus moves to an event mark or leaves it, or the user selects it (click, Enter, Space). The detail is `{ kind, mark, id, value, label }`. `kind` is `enter`, `leave` or `select`. The event is cancelable when `kind` is `select`.
+ * @fires {CustomEvent<ChartSelectDetail>} select - The range of a `selectable` chart. The detail is `{ from, to, fromIndex, toIndex }`. The event is cancelable: cancel it to keep the zoom and use the range yourself. After a reset, `from` and `to` are null.
  * @csspart summary - The visible summary line (`show-summary`).
- * @csspart figure - The figure around heading, legend and plot.
+ * @csspart figure - The figure around the heading, the legend and the plot.
  * @csspart heading - The heading.
  * @csspart description - The description.
  * @csspart toggle - The "Show as table" button.
@@ -120,11 +120,11 @@ function toTime(v: unknown): number {
  * @csspart table - The visible data table.
  * @csspart reset - The "Reset zoom" button of a zoomed `selectable` chart.
  * @csspart tooltip - The tooltip.
- * @cssprop --bk-chart-height - Plot height, axis labels included (default 240px).
+ * @cssprop --bk-chart-height - Plot height, including the axis labels (default 240px).
  * @cssprop --bk-chart-line-width - Line width (default 2px).
  * @cssprop --bk-chart-marker-size - Hover marker diameter (default 8px).
  * @cssprop --bk-chart-ring - Surface ring around markers (default 2px).
- * @cssprop --bk-chart-surface - Colour of the marker ring: the surface the chart sits on (default --bk-ground, the background of its card or panel).
+ * @cssprop --bk-chart-surface - Colour of the marker ring: the surface that the chart is on (default --bk-ground, the background of its card or panel).
  * @cssprop --bk-chart-area-opacity - Area wash opacity (default 0.1).
  * @cssprop --bk-chart-band-opacity - Opacity of a shaded `bk-chart-mark` band and of the selection (default 0.12).
  * @cssprop --bk-chart-compare-opacity - Opacity of the dashed comparison line (default 0.6).
@@ -136,7 +136,7 @@ function toTime(v: unknown): number {
  * @cssprop --bk-chart-reference - Reference line and its label (default --bk-text-muted).
  * @cssprop --bk-chart-label - Tick labels (default --bk-text-muted).
  * @cssprop --bk-chart-label-size - Label size (default --bk-text-xs).
- * @cssprop --bk-chart-gap - Space between heading, legend and plot (default --bk-space-3).
+ * @cssprop --bk-chart-gap - Space between the heading, the legend and the plot (default --bk-space-3).
  * @cssprop --bk-chart-heading-size - Heading size (default --bk-type-lead, the size of a card heading).
  * @cssprop --bk-chart-heading-weight - Heading weight (default --bk-weight-heading).
  * @cssprop --bk-chart-heading-color - Heading colour (default --bk-text).
@@ -145,7 +145,7 @@ function toTime(v: unknown): number {
  * @cssprop --bk-chart-tooltip-bg - Tooltip background (default --bk-layer-overlay-bg).
  * @cssprop --bk-chart-tooltip-border - Tooltip border colour (default --bk-layer-overlay-border).
  * @cssprop --bk-chart-tooltip-shadow - Tooltip shadow (default --bk-layer-overlay-shadow).
- * @cssprop --bk-chart-tooltip-max-width - Tooltip width cap (default --bk-popup-width-md).
+ * @cssprop --bk-chart-tooltip-max-width - Maximum tooltip width (default --bk-popup-width-md).
  * @keyboard →, ↑ - Move to the next point.
  * @keyboard ←, ↓ - Move to the previous point.
  * @keyboard PageUp, PageDown - Move forward or back by a tenth of the points.
@@ -157,7 +157,7 @@ function toTime(v: unknown): number {
  * @keyboard →, ←, Home, End - On an event mark: move to the next, previous, first or last mark.
  * @keyboard Enter, Space - On an event mark: select it (the `mark` event).
  * @keyboard Enter, Space - With `toggleable`: on a legend entry, show or hide its series.
- * @a11y A figure named by the heading, described by the summary. One tab stop in the plot; each point is an image with the values of the visible series. With `toggleable` each legend entry is a button with `aria-pressed`. Each event mark is a button named by its label and its position, with one tab stop for all marks.
+ * @a11y A figure that the heading names and the summary describes. There is one tab stop in the plot. Each point is an image with the values of the visible series. With `toggleable`, each legend entry is a button with `aria-pressed`. Each event mark is a button. Its label and its position name it. All marks have one tab stop.
  */
 export class BkChartLine extends LitElement {
   static properties = {
@@ -193,7 +193,7 @@ export class BkChartLine extends LitElement {
   declare data: ChartRow[];
   /** The series to draw, in fixed colour order (default: every numeric field except `x`). */
   declare series: ChartSeries[];
-  /** Field of a row holding the x value (default `date`). */
+  /** Field of a row that contains the x value (default `date`). */
   declare x: string;
   /** `time` (Dates, epoch ms, ISO strings), `category` (evenly spaced labels) or `linear` numbers. Default: detected. */
   declare xType: ChartLineXType | undefined;
@@ -207,13 +207,13 @@ export class BkChartLine extends LitElement {
   declare zero: boolean;
   /** Prints the last value at each line end. */
   declare labels: boolean;
-  /** `auto` (default): the name of each series at its line end, for two to four series. `none`: only the legend names them. */
+  /** `auto` (default): the name of each series at its line end, for two to four series. `none`: only the legend shows the names. */
   declare seriesLabels: "auto" | "none";
-  /** Rows of the previous period, one per point of `data` (matched by position, in x order). Same series keys. */
+  /** Rows of the previous period, one per point of `data` (matched by position, in x order). The series keys are the same. */
   declare compare: ChartRow[] | undefined;
   /** Name of the compared period in legend, tooltip and table (default "Previous period"). */
   declare compareLabel: string | undefined;
-  /** Lets the user select a range (drag, two clicks, Shift + arrows) and zooms to it. */
+  /** Lets the user select a range (drag, two clicks, Shift + arrows). The chart zooms to the range. */
   declare selectable: boolean;
   /** Replaces the generated one-line summary (the description of the figure). */
   declare summary: string | undefined;
@@ -221,7 +221,7 @@ export class BkChartLine extends LitElement {
   declare showSummary: boolean;
   /** The zoomed range as positions in x order, null for the full range. */
   declare range: [number, number] | null;
-  /** Visible title; names the figure. */
+  /** Visible title. It names the figure. */
   declare heading: string | undefined;
   /** Makes the heading a heading of this level (1–6). */
   declare level: number | undefined;
@@ -233,13 +233,13 @@ export class BkChartLine extends LitElement {
   declare bare: boolean;
   /** Intl.NumberFormat options for values. */
   declare valueFormat: Intl.NumberFormatOptions | undefined;
-  /** `up` (default): larger values are higher. `down`: the value axis runs down, the smallest value is at the top and is the best (a rank). Lines only. */
+  /** `up` (default): larger values are higher. `down`: the value axis runs down. The smallest value is at the top and is the best (a rank). Lines only. */
   declare yDirection: "up" | "down";
-  /** The start of the value axis, for example `1` for ranks. Default: a round value below the data (zero with `zero`); with `y-direction="down"` and whole numbers, the smallest value. */
+  /** The start of the value axis, for example `1` for ranks. Default: a round value below the data (zero with `zero`). With `y-direction="down"` and whole numbers, the default is the smallest value. */
   declare min: number | undefined;
-  /** Makes the legend entries toggle buttons: the user shows and hides the series. At least one series stays visible. */
+  /** Makes the legend entries toggle buttons. The user shows and hides the series. At least one series stays visible. */
   declare toggleable: boolean;
-  /** With `toggleable`: remembers the visible series in the app state (entry `chart-series:<persist-key>`, see `<bk-app-state>`). */
+  /** With `toggleable`: stores the visible series in the app state (entry `chart-series:<persist-key>`, see `<bk-app-state>`). */
   declare persistKey: string | undefined;
 
   private i18n = new LocalizeController(this);
@@ -256,9 +256,9 @@ export class BkChartLine extends LitElement {
   private brush = new Brush((a, b) => this.applyRange(a, b));
   /** The event marks of the last render, in x order. */
   private markPoints: MarkPoint[] = [];
-  /** The mark element under the pointer or in focus. */
+  /** The mark element under the pointer or with focus. */
   private hotMark: Element | null = null;
-  /** The position of the mark with the tab stop. */
+  /** The position of the mark that has the tab stop. */
   private markFocus = 0;
   /** The layout of the last render, for pointer and focus handlers. */
   private layoutCache: ReturnType<BkChartLine["layout"]> | null = null;
@@ -284,7 +284,7 @@ export class BkChartLine extends LitElement {
     this.toggleable = false;
   }
 
-  /** The keys that the user chose to show; null: the series without `hidden`. */
+  /** The keys that the user chooses to show. Null: the series without `hidden`. */
   private shown: string[] | null = null;
   private stored = new StateController<string[]>(this, () => this.toggleable && this.persistKey && `chart-series:${this.persistKey}`, {
     onChange: (v) => { this.shown = Array.isArray(v) ? v : null; },
@@ -320,11 +320,11 @@ export class BkChartLine extends LitElement {
   }
 
   /** How the chart stacks its series: lines do not. */
-  /** True when each line gets an area wash. */
+  /** True when each line has an area wash. */
   protected get filled(): boolean { return this.variant !== "line"; }
   protected get stackMode(): "none" | "stacked" | "percent" { return "none"; }
 
-  /** Back to the full range (after a zoom). Fires `select` with a null range. */
+  /** Restores the full range (after a zoom). Fires `select` with a null range. */
   reset() {
     if (!this.range) return;
     this.range = null;
@@ -375,12 +375,12 @@ export class BkChartLine extends LitElement {
     }
   `, markStyles];
 
-  /** The series in effect (given, or inferred from the first row). */
+  /** The series in use (set by the app, or derived from the first row). */
   get effectiveSeries(): ChartSeries[] {
     return inferSeries(this.series, this.data, this.x);
   }
 
-  /** The x type in effect. */
+  /** The x type in use. */
   get effectiveXType(): ChartLineXType {
     if (this.xType) return this.xType;
     const v = this.data?.find((r) => r?.[this.x] !== undefined && r?.[this.x] !== null)?.[this.x];
@@ -395,7 +395,7 @@ export class BkChartLine extends LitElement {
     return type === "time" ? toTime(row[this.x]) : (num(row[this.x]) ?? NaN);
   }
 
-  /** Data step below a day: show times. */
+  /** Data step below a day: the chart shows times. */
   private computeSubDay(): boolean {
     if (this.effectiveXType !== "time") return false;
     const ts = (this.data ?? []).map((r) => toTime(r[this.x])).filter(Number.isFinite).sort((a, b) => a - b);
@@ -734,7 +734,7 @@ export class BkChartLine extends LitElement {
     this.fireMark("enter", p);
   }
 
-  /** The pointer or the focus left mark `i`. The mark stays hot while it still has the other one. */
+  /** The pointer or the focus leaves mark `i`. The mark stays active while it still has the other one. */
   private markLeave(e: Event, i: number) {
     const p = this.markPoints[i];
     const target = e.currentTarget as Element;
@@ -770,7 +770,7 @@ export class BkChartLine extends LitElement {
     this.renderRoot.querySelector<SVGElement>(`.mark-hit[data-m="${i}"]`)?.focus();
   }
 
-  /** The hit areas of the event marks: at least `--bk-chart-hit-min` around the label, one tab stop for all. */
+  /** The hit areas of the event marks: at least `--bk-chart-hit-min` around the label, and one tab stop for all. */
   private renderMarkHits(points: MarkPoint[]) {
     this.markPoints = points;
     const min = this.chart.specs.hitMin;

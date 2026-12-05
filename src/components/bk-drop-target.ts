@@ -5,8 +5,8 @@ import { base } from "../internal/styles.js";
 export type DropEffect = "move" | "copy" | "link";
 
 /**
- * A place to drop something dragged in: a card onto a column, an item onto a group, a file
- * onto a page. Behaviour only: it wraps any content, and while a drag that it accepts is over
+ * A place to drop something that the user drags: a card onto a column, an item onto a group, a file
+ * onto a page. It is behaviour only. It wraps any content, and while a drag that it accepts is over
  * it, it draws a dashed outline around that content.
  *
  * ```html
@@ -15,22 +15,22 @@ export type DropEffect = "move" | "copy" | "link";
  * </bk-drop-target>
  * ```
  *
- * `accept` lists the data types it takes (`DataTransfer.types`, separated by commas or spaces;
- * `Files` for files). Without `accept` it takes every drag. A drag of another type passes
- * through: the content under it (a list that sorts its own items) still gets it. For an accepted
- * drag it allows the drop with `effect` and stops the browser's own handling (opening a dropped
- * file). The `drop` event is the native one: read the data from `event.dataTransfer`.
+ * `accept` lists the data types that it accepts (`DataTransfer.types`, separated by commas or spaces;
+ * `Files` for files). Without `accept`, it accepts every drag. A drag of another type passes
+ * through: the content under it (a list that sorts its own items) still receives it. For an accepted
+ * drag, it allows the drop with `effect` and stops the own handling of the browser (opening a dropped
+ * file). The `drop` event is the native event. Read the data from `event.dataTransfer`.
  *
- * Dragging needs a pointer. Give the same action a keyboard path too (a menu item, a button).
+ * Dragging needs a pointer. Also give the same action a keyboard path (a menu item, a button).
  *
  * The component sets the state `:state(receiving)` while an accepted drag is over it.
  *
- * @slot - The content that takes the drop.
+ * @slot - The content that receives the drop.
  * @cssprop --bk-drop-target-color - Outline while an accepted drag is over it (default --bk-accent-solid).
  * @cssprop --bk-drop-target-width - Thickness of the outline (default 2px).
  * @cssprop --bk-drop-target-offset - Distance of the outline from the content (default --bk-focus-offset).
  * @cssprop --bk-drop-target-radius - Corner radius of the outline (default --bk-radius-container, else --bk-radius-lg).
- * @fires {DragEvent} drop - The native event, when an accepted drag is dropped on it.
+ * @fires {DragEvent} drop - The native event. The element fires it when the user drops an accepted drag on it.
  *
  * @tag bk-drop-target
  */
@@ -41,15 +41,15 @@ export class BkDropTarget extends LitElement {
     disabled: { type: Boolean, reflect: true },
   };
 
-  /** Data types it takes, separated by commas or spaces (`Files` for files). Empty: every drag. */
+  /** Data types that it accepts, separated by commas or spaces (`Files` for files). Empty: every drag. */
   declare accept: string;
-  /** The drop effect it allows, shown by the pointer: `move` (default), `copy` or `link`. */
+  /** The drop effect that it allows. The pointer shows it: `move` (default), `copy` or `link`. */
   declare effect: DropEffect;
-  /** Takes no drop. */
+  /** Accepts no drop. */
   declare disabled: boolean;
 
   private internals = this.attachInternals();
-  /** Enters minus leaves: dragenter and dragleave also fire for each element inside. */
+  /** Number of enters minus leaves. `dragenter` and `dragleave` also fire for each element inside. */
   private depth = 0;
 
   constructor() {
@@ -73,7 +73,7 @@ export class BkDropTarget extends LitElement {
     @media (forced-colors: active) { :host(:state(receiving)) { outline-color: Highlight; } }
   `];
 
-  /** True if this drag carries a type it takes. */
+  /** True if this drag has a type that the element accepts. */
   private takes(e: DragEvent) {
     if (this.disabled || !e.dataTransfer) return false;
     const types = this.accept.split(/[\s,]+/).filter(Boolean);

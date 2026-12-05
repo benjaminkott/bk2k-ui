@@ -27,18 +27,18 @@ export interface ChartBarListRow {
   display?: string;
   /** Icon before the name (a `<bk-icon>` name, also one registered with `registerIcons()`). */
   icon?: string;
-  /** Colour of this row's bar and icon (any CSS colour; default --bk-chart-bar-list-bar-color). */
+  /** Colour of the bar and the icon of this row (any CSS colour; default --bk-chart-bar-list-bar-color). */
   color?: string;
-  /** Makes the name a link (to the row's detail). */
+  /** Makes the name a link (to the detail of the row). */
   href?: string;
 }
 
 /**
- * Ranked rows with a bar each: a name (with an optional second line), a bar to the largest value,
+ * Ranked rows with a bar each. A row has a name (with an optional second line), a bar to the largest value,
  * the share of the total and the value.
  *
- * The answer to "where does it go": cost by model, time by task, visits by page. The rows keep the
- * order of `data`: sort them in the app.
+ * It answers "where does it go": cost by model, time by task, visits by page. The rows keep the
+ * order of `data`. The app sorts them.
  *
  * ```html
  * <bk-chart-bar-list label="Cost by model" share value-format='{"style":"currency","currency":"USD"}'
@@ -47,18 +47,18 @@ export interface ChartBarListRow {
  * ```
  *
  * `share` adds the share column (of `total`, default the sum of the values). The column heads
- * (`label-header`, `bar-header`, `value-header`) show when one of them is set; without them the
- * table has its heads for screen readers only. `max` fixes the scale of the bars (default: the
- * largest value), so lists side by side compare. A row can bring an `icon` before its name, its
+ * (`label-header`, `bar-header`, `value-header`) show when the app sets one of them. Without them, the
+ * table has its heads for screen readers only. `max` sets the scale of the bars (default: the
+ * largest value), so lists side by side are comparable. A row can have an `icon` before its name, its
  * own `color` for the bar and the icon (a series colour, the colour of a category) and an `href` that
  * makes its name a link. In a narrow container (below 28rem) the bar and
- * the share give way; name and value stay.
+ * the share are hidden. The name and the value stay.
  *
- * It is a table for assistive technology (`label` names it); the bars are decoration. A one-line summary (highest and lowest
- * row) describes the table; `show-summary` shows it, `summary` replaces it. Content, no
- * surface: put it in a `<bk-card>` or `<bk-surface>`.
+ * It is a table for assistive technology (`label` names it). The bars are decoration. A one-line summary (highest and lowest
+ * row) describes the table. `show-summary` shows it, and `summary` replaces it. This is content without a
+ * surface. Put it in a `<bk-card>` or `<bk-surface>`.
  *
- * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
+ * @fires {CustomEvent<NavigateDetail>} navigate - The user makes a plain click on the link (primary button, no modifier key, no other `target`, no `download`). `detail.href` is the resolved address. The event bubbles, is composed and is cancelable. `preventDefault()` stops the browser, and the router of the app handles the click.
  * @tag bk-chart-bar-list
  * @csspart table - The table.
  * @csspart summary - The visible summary line (`show-summary`).
@@ -75,7 +75,7 @@ export interface ChartBarListRow {
  * @cssprop --bk-chart-bar-list-bar-width - Width of the bar column, a grid track (default minmax(4rem, 10rem)).
  * @cssprop --bk-chart-bar-list-divider - Line between rows, a border value (default hairline --bk-line).
  * @cssprop --bk-chart-bar-list-gap - Space between the columns (default --bk-space-3).
- * @cssprop --bk-chart-bar-list-padding-inline - Space at the start and end of a row (default 0: the first and the last column line up with the content edge of the container, for example the heading of a card).
+ * @cssprop --bk-chart-bar-list-padding-inline - Space at the start and end of a row (default 0). The first and the last column line up with the content edge of the container, for example the heading of a card.
  * @cssprop --bk-chart-bar-list-label-color - Colour of the names (default --bk-text).
  * @cssprop --bk-chart-bar-list-label-weight - Weight of the names (default --bk-weight-medium).
  * @cssprop --bk-chart-bar-list-description-color - Colour of the second lines (default --bk-text-muted).
@@ -102,13 +102,13 @@ export class BkChartBarList extends LitElement {
     showSummary: { attribute: "show-summary", type: Boolean, reflect: true },
   };
 
-  /** The rows, in the order they show. */
+  /** The rows, in the order that the chart shows them. */
   declare data: ChartBarListRow[];
   /** Accessible name of the table. */
   declare label: string | undefined;
   /** Shows the share of the total in its own column. */
   declare share: boolean;
-  /** The whole the shares are of (default: the sum of the values). */
+  /** The total that the shares refer to (default: the sum of the values). */
   declare total: number | undefined;
   /** The value of a full bar (default: the largest value). */
   declare max: number | undefined;

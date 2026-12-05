@@ -16,7 +16,7 @@ export interface ChartTrackerItem {
   /** The name of the entry: a day, a run ("Oct 14", "Run 212"). */
   label: string;
   status: ChartTrackerStatus;
-  /** More text for the tooltip and the table ("Outage, 12 min"). */
+  /** Additional text for the tooltip and the table ("Outage, 12 min"). */
   detail?: string;
 }
 
@@ -25,13 +25,13 @@ const KEY = { success: "chartStatusSuccess", warning: "chartStatusWarning", dang
 
 /**
  * A row of states over time: uptime of 90 days, the last 30 job runs, a daily check-in history.
- * One cell per entry, oldest first (the row runs the other way in right-to-left text). The status
- * is told by colour, by height (a warning is lower, a failure lowest) and by the name in the
- * tooltip, the cell name ("Oct 14, Failure") and the legend; in forced colours by outline and
- * texture. Cells share the width, so a longer history gets thinner cells.
+ * There is one cell per entry, oldest first (the row runs the other way in right-to-left text). The chart shows the status
+ * by colour, by height (a warning is lower, a failure is lowest) and by the name in the
+ * tooltip, the cell name ("Oct 14, Failure") and the legend. In forced colours, it uses outline and
+ * texture. The cells share the width, so a longer history has thinner cells.
  *
- * One tab stop; Left and Right move between cells (Home and End to the ends), a tooltip shows on
- * focus and hover, Esc closes it. A data table is always there for screen readers; "Show as
+ * There is one tab stop. Left and Right move between cells (Home and End move to the ends). A tooltip shows on
+ * focus and hover, and Esc closes it. A data table is always there for screen readers. "Show as
  * table" shows it. The generated summary names the share of successful entries.
  *
  * ```html
@@ -39,10 +39,10 @@ const KEY = { success: "chartStatusSuccess", warning: "chartStatusWarning", dang
  *   .data=${[{ label: "Oct 1", status: "success" }, { label: "Oct 2", status: "danger", detail: "Outage, 12 min" }]}></bk-chart-tracker>
  * ```
  *
- * Content, no surface: put it in a `<bk-surface>` or `<bk-card>`.
+ * This is content without a surface. Put it in a `<bk-surface>` or `<bk-card>`.
  *
  * @tag bk-chart-tracker
- * @csspart figure - The figure around heading, legend and plot.
+ * @csspart figure - The figure around the heading, the legend and the plot.
  * @csspart heading - The heading.
  * @csspart description - The description.
  * @csspart summary - The visible summary line (`show-summary`).
@@ -60,9 +60,9 @@ const KEY = { success: "chartStatusSuccess", warning: "chartStatusWarning", dang
  * @cssprop --bk-chart-surface-gap - Gap between cells (default 2px).
  * @cssprop --bk-chart-label - Start and end labels (default --bk-text-muted).
  * @cssprop --bk-chart-label-size - Label size (default --bk-text-xs).
- * @cssprop --bk-chart-gap - Space between heading, legend and plot (default --bk-space-3).
+ * @cssprop --bk-chart-gap - Space between the heading, the legend and the plot (default --bk-space-3).
  * @cssprop --bk-chart-summary-color - Colour of the visible summary (default --bk-text-muted).
- * @keyboard ←, → - Move to the previous or next block; the arrows follow the writing direction.
+ * @keyboard ←, → - Move to the previous or next block; the arrow keys follow the writing direction.
  * @keyboard Home, End - Move to the first or last block.
  * @keyboard Escape - Hide the tooltip.
  */
@@ -86,7 +86,7 @@ export class BkChartTracker extends LitElement {
   declare startLabel: string | undefined;
   /** Text under the last cell ("Today"). */
   declare endLabel: string | undefined;
-  /** Visible title; names the figure. */
+  /** Visible title. It names the figure. */
   declare heading: string | undefined;
   /** Makes the heading a heading of this level (1–6). */
   declare level: number | undefined;

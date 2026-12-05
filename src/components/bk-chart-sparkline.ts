@@ -16,9 +16,9 @@ const parseValues = (v: string | null) => (v ?? "").split(/[\s,;]+/).filter(Bool
  * A word-sized trend for table cells and stat tiles: a line over a soft fill, or bars, without axes,
  * in the single-series colour.
  *
- * It shows the shape, not the magnitude: the baseline is the lowest value in the data, for the line
- * as for the bars. Its end is the current value, so the number next to it needs no marker. Its
- * accessible name summarises the data ("Downloads: minimum 120, maximum 480, last 455"); mark it
+ * It shows the shape, not the magnitude. The baseline is the lowest value in the data, for the line
+ * and for the bars. Its end is the current value, so the number next to it needs no marker. Its
+ * accessible name summarises the data ("Downloads: minimum 120, maximum 480, last 455"). Set
  * `decorative` when the text beside it already says that.
  *
  * ```html
@@ -26,10 +26,10 @@ const parseValues = (v: string | null) => (v ?? "").split(/[\s,;]+/).filter(Bool
  * <bk-chart-sparkline variant="bar" .values=${[3, 5, 2, 8]}></bk-chart-sparkline>
  * ```
  *
- * No tooltip: a sparkline is a glance, its numbers belong in the text or table next to it.
+ * There is no tooltip. A sparkline is for a quick look, and its numbers belong in the text or table next to it.
  *
  * @tag bk-chart-sparkline
- * @cssprop --bk-chart-sparkline-width - Width (default 100% of the container, at least --bk-space-16).
+ * @cssprop --bk-chart-sparkline-width - Width (default 100% of the container, minimum --bk-space-16).
  * @cssprop --bk-chart-sparkline-height - Height (default --bk-icon-lg).
  * @cssprop --bk-chart-sparkline-color - Line, fill and bar colour (default --bk-chart-single).
  * @cssprop --bk-chart-sparkline-area-opacity - Opacity at the top of the fill under the line, fading to
@@ -47,11 +47,11 @@ export class BkChartSparkline extends LitElement {
 
   /** The values, oldest first (attribute: space- or comma-separated numbers). */
   declare values: number[];
-  /** `line` (default; always over its fill) or `bar`. */
+  /** `line` (default, always over its fill) or `bar`. */
   declare variant: "line" | "bar";
-  /** What is measured; starts the accessible summary (default "Trend"). */
+  /** What the chart measures. It starts the accessible summary (default "Trend"). */
   declare label: string | undefined;
-  /** Hidden from assistive technology: the text next to it carries the data. */
+  /** Hidden from assistive technology. The text next to the chart contains the data. */
   declare decorative: boolean;
   /** Intl.NumberFormat options for the summary values. */
   declare valueFormat: Intl.NumberFormatOptions | undefined;

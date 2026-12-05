@@ -21,12 +21,12 @@ const SKIP = new Set(["TEMPLATE", "SCRIPT", "STYLE"]);
 
 /** Content that fills the body instead of scrolling in it. */
 const FILLING = new Set(["bk-split", "bk-columns", "bk-pane", "bk-split-grid", "bk-message-list"]);
-/** The minimums `<bk-split>` reads; a collapsed panel replaces them with its strip size. */
+/** The minimums that `<bk-split>` reads. A collapsed panel replaces them with its strip size. */
 const MIN_ATTRS = ["data-min", "data-min-inline", "data-min-block"];
 
 /**
  * The frame of one pane in a workspace layout (a column of `<bk-split>`, `<bk-columns>` or an app
- * shell): a header with heading, description and actions, an optional toolbar row, a body that
+ * shell). It has a header with heading, description and actions, an optional toolbar row, a body that
  * scrolls on its own and a footer that stays in view. Empty slots take no space.
  *
  * ```html
@@ -40,41 +40,41 @@ const MIN_ATTRS = ["data-min", "data-min-inline", "data-min-block"];
  * ```
  *
  * - **Scrolling**: the body scrolls by itself (`overscroll-behavior: contain`, stable scrollbar
- *   gutter). Give the panel a height (it fills its parent with `block-size: 100%`). While the
- *   content overflows, the body is a focusable `role="region"` named after the heading, so keyboard
+ *   gutter). Set a height on the panel (it fills its parent with `block-size: 100%`). While the
+ *   content overflows, the body is a focusable `role="region"` that the heading names, so keyboard
  *   users can scroll it.
- * - **Collapsing**: with `collapsible` the header gets a toggle button; `collapsed` hides
+ * - **Collapsing**: with `collapsible`, the header has a toggle button. `collapsed` hides
  *   everything but a narrow strip with the heading written vertically (or only the header when the
- *   panel sits in a vertical or stacked `<bk-split>`). Inside a horizontal `<bk-split>` the panel
- *   resizes its track to the strip itself (through the split's public `sizes`) and gives the room
- *   to its neighbour; dragging the divider of a collapsed panel open expands it again. As a column of
- *   a flex box or of `<bk-columns>` it becomes as narrow as the strip; in a grid of your own,
- *   size its track `auto`. `side="end"` mirrors the toggle icon for a panel at the end.
- * - **Giving way**: in a `<bk-split>` a collapsible panel collapses by itself while the minimum
+ *   panel is in a vertical or stacked `<bk-split>`). Inside a horizontal `<bk-split>`, the panel
+ *   resizes its track to the strip itself (through the public `sizes` of the split) and gives the space
+ *   to its neighbour. When the user drags the divider of a collapsed panel open, the panel expands again. As a column of
+ *   a flex box or of `<bk-columns>`, it becomes as narrow as the strip. In a grid of your own,
+ *   set its track to `auto`. `side="end"` mirrors the toggle icon for a panel at the end.
+ * - **Automatic collapse**: in a `<bk-split>`, a collapsible panel collapses by itself while the minimum
  *   sizes (`data-min`) of the open panes do not fit the split, the first collapsible panel first.
- *   It opens again when they fit, the last one first. A panel the user opens stays open: the
- *   next panel gives way to it. A panel the user collapses stays collapsed. The panel does not keep this state
- *   with `persist-key`. A split with `float-below` or a stacked one gives way in its own manner:
- *   there the panels stay as they are.
+ *   It opens again when they fit, the last one first. A panel that the user opens stays open. The
+ *   next panel collapses instead. A panel that the user collapses stays collapsed. The panel does not store this state
+ *   with `persist-key`. A split with `float-below` and a stacked split do not collapse panels automatically.
+ *   There the panels stay as they are.
  * - **Filling content**: a `<bk-split>`, `<bk-columns>`, `<bk-pane>`, `<bk-split-grid>` or `<bk-message-list>` in the body, or a child with
- *   `flex: 1`, fills the body edge to edge instead of scrolling: no body padding, no scrollbar gutter. A
- *   `<bk-message-list>` takes the padding of the body inside its scroller.
+ *   `flex: 1`, fills the body edge to edge and does not scroll in it. There is no body padding and no scrollbar gutter. A
+ *   `<bk-message-list>` uses the padding of the body inside its scroller.
  *   It scrolls inside (a conversation log, an editor next to a preview).
  * - **Tone**: `tone` tints the header (and the collapsed strip) with the soft colour of the tone,
- *   for a panel whose meaning is in its head: a task that waits for an answer, a failed job.
- * - **Persistence**: with `persist-key` the panel keeps the collapsed state that the user chose in the app state
+ *   for a panel with its meaning in its head: a task that waits for an answer, a failed job.
+ * - **Persistence**: with `persist-key`, the panel stores the collapsed state that the user chose in the app state
  *   (entry `panel:<key>`, see `<bk-app-state>`; localStorage by default). It restores the state on load.
  *
- * i18n keys: `collapsePanel`, `expandPanel` (toggle button names); override per instance with
+ * i18n keys: `collapsePanel`, `expandPanel` (names of the toggle button). Override them per instance with
  * `collapse-label` / `expand-label`.
  *
  * @slot - The body (scrolls).
- * @slot header - Custom header content instead of `heading` / `description` (actions stay).
+ * @slot header - Custom header content instead of `heading` / `description` (the actions stay).
  * @slot actions - Buttons at the end of the header.
- * @slot toolbar - A row under the header (filters, tabs, a search field). A field (`bk-input-*`, `bk-select`, `bk-combobox`) fills the free width of the row; buttons keep their size.
- * @slot footer - A row under the body that stays in view: actions sit at the end; block content
- *   (`div`, `p`, `bk-stack`, `bk-bar`, `bk-composer`) fills the row. Something at the start and actions at the
- *   end: `<bk-bar slot="footer">`.
+ * @slot toolbar - A row under the header (filters, tabs, a search field). A field (`bk-input-*`, `bk-select`, `bk-combobox`) fills the free width of the row. Buttons keep their size.
+ * @slot footer - A row under the body that stays in view. Actions are at the end. Block content
+ *   (`div`, `p`, `bk-stack`, `bk-bar`, `bk-composer`) fills the row. For content at the start and actions at the
+ *   end, use `<bk-bar slot="footer">`.
  * @csspart base - The panel box.
  * @csspart busy - The veil of a `busy` panel.
  * @csspart header - The header row.
@@ -102,7 +102,7 @@ const MIN_ATTRS = ["data-min", "data-min-inline", "data-min-block"];
  * @cssprop --bk-panel-padding - Body padding (default --bk-space-4; --bk-space-3 compact; --bk-space-5 comfortable).
  * @cssprop --bk-panel-footer-bg - Footer background (default --bk-panel-bg).
  * @cssprop --bk-panel-strip-width - Width of the collapsed strip (default --bk-control-lg, 44px).
- * @fires {ToggleEvent} toggle - A `ToggleEvent` after the user collapsed (`newState: "closed"`) or expanded (`newState: "open"`) the panel. Does not bubble.
+ * @fires {ToggleEvent} toggle - A `ToggleEvent` that the element fires after the user collapses (`newState: "closed"`) or expands (`newState: "open"`) the panel. It does not bubble.
  *
  * @cssprop --bk-busy-bg - Veil of a `busy` panel (default --bk-layer-base-bg at 60 %).
  * @cssprop --bk-busy-fg - Spinner colour of the veil (default --bk-text-muted).
@@ -128,7 +128,7 @@ export class BkPanel extends LitElement {
   };
 
   declare heading: string;
-  /** The content reloads: a veil with a spinner covers the panel and it is inert. The veil waits for `--bk-loading-delay` (200ms) and stays `--bk-loading-min` (400ms). The component sets `aria-busy` at once. */
+  /** The content reloads. A veil with a spinner covers the panel, and the panel is inert. The veil waits for `--bk-loading-delay` (200ms) and stays for `--bk-loading-min` (400ms). The component sets `aria-busy` at once. */
   declare busy: boolean;
   /** Text announced when the veil shows (default: i18n `loading`). */
   declare busyLabel: string | undefined;
@@ -140,7 +140,7 @@ export class BkPanel extends LitElement {
   declare collapsible: boolean;
   /** Collapsed to a strip (or to the header in vertical layouts). */
   declare collapsed: boolean;
-  /** Where the panel sits: `start` (default, collapses to the start) or `end` (collapses to the end). */
+  /** The side of the panel: `start` (default, collapses to the start) or `end` (collapses to the end). */
   declare side: "start" | "end";
   /** Accessible name of the collapse button (default: i18n `collapsePanel`). */
   declare collapseLabel: string;
@@ -148,7 +148,7 @@ export class BkPanel extends LitElement {
   declare expandLabel: string;
   /** Tints the header. Unset (default): no tint. */
   declare tone: "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention" | undefined;
-  /** Remembers the collapsed state in the app state (entry `panel:<persist-key>`, see `<bk-app-state>`). */
+  /** Stores the collapsed state in the app state (entry `panel:<persist-key>`, see `<bk-app-state>`). */
   declare persistKey: string | undefined;
   private declare scrollable: boolean;
   /** Collapsed horizontally (vertical strip) rather than to the header only. */
@@ -157,7 +157,7 @@ export class BkPanel extends LitElement {
   private i18n = new LocalizeController(this);
   private slots = new SlotController(this);
   private busyState = new BusyController(this, this.i18n);
-  /** The `collapsed` value that the markup sets: the panel goes back to it when the stored entry goes away. */
+  /** The `collapsed` value that the markup sets. The panel goes back to it when the stored entry is removed. */
   private authored?: boolean;
   private stored = new StateController<boolean>(this, () => this.persistKey && `panel:${this.persistKey}`, {
     onChange: (v) => {
@@ -167,14 +167,14 @@ export class BkPanel extends LitElement {
   });
   private internals = this.attachInternals();
   private split: BkSplit | null = null;
-  /** Fraction the panel had in the split before collapsing, and the data-min it had. */
+  /** Fraction that the panel had in the split before collapsing, and the data-min that it had. */
   private restoreFr = 0;
   private savedMin: Record<string, string | null> | undefined;
-  /** Expanded by dragging: keep the size the user dragged to. */
+  /** Expanded by dragging: keep the size that the user dragged to. */
   private keepSize = false;
-  /** Collapsed because the minimums of the open panes did not fit the split: it opens again when they fit. */
+  /** Collapsed because the minimums of the open panes did not fit the split. It opens again when they fit. */
   private yielded = false;
-  /** Opened by the user while the minimums did not fit: it stays open until they fit again. */
+  /** Opened by the user while the minimums did not fit. It stays open until they fit again. */
   private held = false;
   private roomWatch = resizeObserver(() => this.giveWay());
   private overflow = resizeObserver(() => this.measureOverflow());
@@ -334,7 +334,7 @@ export class BkPanel extends LitElement {
     this.nudge();
   }
 
-  /** The other panels of the split decide again, with the room this one left or took. */
+  /** The other panels of the split decide again, with the space that this panel released or used. */
   private nudge() {
     void this.updateComplete.then(() => {
       if (!this.split) return;
@@ -346,7 +346,7 @@ export class BkPanel extends LitElement {
     return this.i18n.t(key);
   }
 
-  /** Parent split and its orientation decide the collapsed form. */
+  /** The parent split and its orientation decide the collapsed form. */
   private syncContext() {
     const parent = this.parentElement;
     const split = parent?.localName === "bk-split" ? (parent as BkSplit) : null;
@@ -387,7 +387,7 @@ export class BkPanel extends LitElement {
     this.checkFill();
   }
 
-  /** A filler (split, columns, pane, or a child with flex: 1) runs edge to edge: no padding, no gutter. */
+  /** A filler (split, columns, pane, or a child with flex: 1) fills the body edge to edge: no padding, no gutter. */
   private checkFill = () => {
     const slot = this.renderRoot.querySelector<HTMLSlotElement>(".content slot");
     const children = slot?.assignedElements() ?? [];
@@ -420,7 +420,7 @@ export class BkPanel extends LitElement {
     return this.split?.axis === "vertical";
   }
 
-  /** Size the collapsed panel needs along the split's axis: the strip width or the header height. */
+  /** Size that the collapsed panel needs along the axis of the split: the strip width or the header height. */
   private collapsedSize() {
     const header = this.renderRoot.querySelector<HTMLElement>(".header");
     if (this.axisVertical) return header?.offsetHeight || 44;
@@ -440,7 +440,7 @@ export class BkPanel extends LitElement {
     }
   };
 
-  /** Applies the collapsed state to a parent split: shrink to the strip, or (`expand`) give the room back. */
+  /** Applies the collapsed state to a parent split: shrink to the strip, or (`expand`) restore the space. */
   private syncSplit(expand = false) {
     const split = this.split;
     this.sizer.disconnect();
@@ -462,7 +462,7 @@ export class BkPanel extends LitElement {
     this.savedMin = undefined;
   }
 
-  /** Keeps a collapsed panel's track at the strip size (on collapse and when the split resizes). */
+  /** Keeps the track of a collapsed panel at the strip size (on collapse and when the split resizes). */
   private fitSplit() {
     const split = this.split;
     if (!split || !this.collapsed || split.hasAttribute("stacked") || split.hasAttribute("resizing")) return;
@@ -494,7 +494,7 @@ export class BkPanel extends LitElement {
 
   // --- giving way -----------------------------------------------------------------------------
 
-  /** The minimum of a pane along the split's axis in px, as the split reads it. A collapsed panel needs its strip. */
+  /** The minimum of a pane along the axis of the split in px, as the split reads it. A collapsed panel needs its strip. */
   private minPx(pane: HTMLElement, room: number, open = false) {
     const panel = pane instanceof BkPanel ? pane : undefined;
     if (panel?.collapsed && !open) return panel.collapsedSize();
@@ -506,7 +506,7 @@ export class BkPanel extends LitElement {
     return raw!.endsWith("%") ? (n / 100) * room : n;
   }
 
-  /** The room the panes of the split share and the room their minimums need, in px (`open`: as if this panel was open). */
+  /** The space that the panes of the split share and the space that their minimums need, in px (`open`: as if this panel was open). */
   private roomOf(open = false) {
     const split = this.split;
     if (!split || split.hasAttribute("stacked") || split.hasAttribute("float-below")) return undefined;
@@ -519,8 +519,8 @@ export class BkPanel extends LitElement {
   }
 
   /**
-   * Gives way to the other panes: collapses while the minimums of the open panes do not fit the split, opens again when
-   * they fit. The first collapsible panel goes first and comes back last, so the panels do not all move at once.
+   * Collapses the panel for the other panes. It collapses while the minimums of the open panes do not fit the split, and opens again when
+   * they fit. The first collapsible panel collapses first and opens last, so the panels do not all move at once.
    */
   private giveWay() {
     if (!this.collapsible && !this.yielded) return;
@@ -545,7 +545,7 @@ export class BkPanel extends LitElement {
     }
   }
 
-  /** Collapses or opens the panel for the room of the split. The user did not choose it, so the panel does not keep it in the app state. */
+  /** Collapses or opens the panel for the space of the split. The user did not choose it, so the panel does not store it in the app state. */
   private yieldTo(collapsed: boolean) {
     this.yielded = collapsed;
     this.collapsed = collapsed;

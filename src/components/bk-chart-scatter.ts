@@ -22,23 +22,23 @@ interface Point { i: number; x: number; y: number; size: number | null; group: s
 
 /**
  * Two measures against each other: one dot per row (latency against payload size, outlier
- * search). `x` and `y` name the numeric fields; `size` turns the dots into bubbles (area scales
- * with the value, up to `--bk-chart-bubble-max`); `group` colours the dots by category (the
- * categorical slots in order of first appearance, with a legend) and `name` titles the tooltip.
+ * search). `x` and `y` name the numeric fields. `size` turns the dots into bubbles (the area changes
+ * with the value, up to `--bk-chart-bubble-max`). `group` colours the dots by category (the
+ * categorical slots in order of first appearance, with a legend), and `name` sets the title of the tooltip.
  * Dots overlap translucently with a surface ring.
  *
- * Hover finds the nearest dot. Keyboard: one tab stop; the arrow keys move to the nearest dot in
- * that direction, Home and End jump to the first and last dot by x, Esc closes the tooltip. A data
- * table with one row per dot is always there for screen readers; "Show as table" shows it.
+ * Hover selects the nearest dot. Keyboard: there is one tab stop. The arrow keys move to the nearest dot in
+ * that direction, Home and End move to the first and last dot by x, and Esc closes the tooltip. A data
+ * table with one row per dot is always there for screen readers. "Show as table" shows it.
  *
  * ```html
  * <bk-chart-scatter heading="Latency by payload" x="kb" y="ms" x-label="KB" y-label="ms" .data=${rows}></bk-chart-scatter>
  * ```
  *
- * Content, no surface: put it in a `<bk-surface>` or `<bk-card>`.
+ * This is content without a surface. Put it in a `<bk-surface>` or `<bk-card>`.
  *
  * @tag bk-chart-scatter
- * @csspart figure - The figure around heading, legend and plot.
+ * @csspart figure - The figure around the heading, the legend and the plot.
  * @csspart heading - The heading.
  * @csspart description - The description.
  * @csspart summary - The visible summary line (`show-summary`).
@@ -46,20 +46,20 @@ interface Point { i: number; x: number; y: number; size: number | null; group: s
  * @csspart plot - The plot box.
  * @csspart table - The visible data table.
  * @csspart tooltip - The tooltip.
- * @cssprop --bk-chart-height - Plot height, axis labels included (default 240px).
+ * @cssprop --bk-chart-height - Plot height, including the axis labels (default 240px).
  * @cssprop --bk-chart-marker-size - Diameter of a dot without `size` (default 8px).
  * @cssprop --bk-chart-bubble-max - Diameter of the largest bubble (default 40px).
  * @cssprop --bk-chart-ring - Surface ring around dots (default 2px).
- * @cssprop --bk-chart-surface - Colour of the ring: the surface the chart sits on (default --bk-ground, the background of its card or panel).
+ * @cssprop --bk-chart-surface - Colour of the ring: the surface that the chart is on (default --bk-ground, the background of its card or panel).
  * @cssprop --bk-chart-single - Colour without `group` (default --bk-accent-solid).
  * @cssprop --bk-chart-1 - Categorical colours --bk-chart-1 … --bk-chart-8, by group.
  * @cssprop --bk-chart-grid - Gridlines (default --bk-line).
  * @cssprop --bk-chart-axis - Axis lines (default --bk-line-mid).
  * @cssprop --bk-chart-label - Tick and axis labels (default --bk-text-muted).
  * @cssprop --bk-chart-label-size - Label size (default --bk-text-xs).
- * @cssprop --bk-chart-gap - Space between heading, legend and plot (default --bk-space-3).
+ * @cssprop --bk-chart-gap - Space between the heading, the legend and the plot (default --bk-space-3).
  * @cssprop --bk-chart-summary-color - Colour of the visible summary (default --bk-text-muted).
- * @keyboard ←, →, ↑, ↓ - Move to the nearest point in that direction. The chart and its arrows keep one direction in every writing direction.
+ * @keyboard ←, →, ↑, ↓ - Move to the nearest point in that direction. The chart and its arrow keys use one direction in every writing direction.
  * @keyboard Home, End - Move to the first or last point along the x axis.
  * @keyboard Escape - Hide the tooltip.
  */
@@ -87,15 +87,15 @@ export class BkChartScatter extends LitElement {
 
   /** Rows, one per dot. */
   declare data: ChartRow[];
-  /** Field of a row holding the horizontal value (default `x`). */
+  /** Field of a row that contains the horizontal value (default `x`). */
   declare x: string;
-  /** Field of a row holding the vertical value (default `y`). */
+  /** Field of a row that contains the vertical value (default `y`). */
   declare y: string;
-  /** Field holding the size: the dots become bubbles (default none). */
+  /** Field that contains the size. The dots become bubbles (default none). */
   declare size: string | undefined;
-  /** Field holding the group: dots take the colour of their group (default none). */
+  /** Field that contains the group. The dots use the colour of their group (default none). */
   declare group: string | undefined;
-  /** Field holding the name of a dot, the title of its tooltip (default none). */
+  /** Field that contains the name of a dot, the title of its tooltip (default none). */
   declare name: string | undefined;
   /** Name of the horizontal measure (axis title, tooltip, table). */
   declare xLabel: string | undefined;
@@ -107,7 +107,7 @@ export class BkChartScatter extends LitElement {
   declare xFormat: Intl.NumberFormatOptions | undefined;
   /** Intl.NumberFormat options for y values. */
   declare yFormat: Intl.NumberFormatOptions | undefined;
-  /** Visible title; names the figure. */
+  /** Visible title. It names the figure. */
   declare heading: string | undefined;
   /** Makes the heading a heading of this level (1–6). */
   declare level: number | undefined;

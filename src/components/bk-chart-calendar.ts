@@ -20,7 +20,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const keyOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const noon = (y: number, m: number, d: number) => new Date(y, m, d, 12);
 
-/** A calendar day (local, at noon) from a Date, an ISO date string or epoch ms; null when it is none. */
+/** A calendar day (local, at noon) from a Date, an ISO date string or epoch ms. It is null when the value is none of these. */
 function toDay(v: unknown): Date | null {
   if (v instanceof Date) return Number.isNaN(v.getTime()) ? null : noon(v.getFullYear(), v.getMonth(), v.getDate());
   if (typeof v === "string") {
@@ -34,26 +34,26 @@ function toDay(v: unknown): Date | null {
 }
 
 /**
- * One value per day, as the weeks of a year: columns are weeks, rows are weekdays, the colour is
+ * One value per day, as the weeks of a year. Columns are weeks, rows are weekdays, and the colour is
  * one of five steps of the sequential ramp (commits per day, check-ins, incidents). One row of
- * `data` is one day (`x` names the date field, `value` the value); the range is `from` to `to`
- * (default: the first to the last day of the data), whole weeks. The week starts on the day the
+ * `data` is one day (`x` names the date field, `value` the value). The range is `from` to `to`
+ * (default: the first to the last day of the data), in whole weeks. The week starts on the day that the
  * language uses (`first-day` sets it: 1 Monday … 7 Sunday). A day without data is empty
- * (outlined), a day with the value 0 is the lowest step. Narrow containers scroll sideways
- * instead of shrinking the cells below 10px.
+ * (outlined), and a day with the value 0 is the lowest step. Narrow containers scroll sideways
+ * and do not shrink the cells below 10px.
  *
- * Keyboard: one tab stop; Left and Right move a week, Up and Down a day, PageUp and PageDown a
- * month, Home and End to the first and last day, Esc closes the tooltip. A data table (days with
- * data) is always there for screen readers; "Show as table" shows it.
+ * Keyboard: there is one tab stop. Left and Right move one week, Up and Down one day, PageUp and PageDown one
+ * month, Home and End move to the first and last day, and Esc closes the tooltip. A data table (days with
+ * data) is always there for screen readers. "Show as table" shows it.
  *
  * ```html
  * <bk-chart-calendar heading="Commits" x="day" value="commits" .data=${rows}></bk-chart-calendar>
  * ```
  *
- * Content, no surface: put it in a `<bk-surface>` or `<bk-card>`.
+ * This is content without a surface. Put it in a `<bk-surface>` or `<bk-card>`.
  *
  * @tag bk-chart-calendar
- * @csspart figure - The figure around heading and plot.
+ * @csspart figure - The figure around the heading and the plot.
  * @csspart heading - The heading.
  * @csspart description - The description.
  * @csspart summary - The visible summary line (`show-summary`).
@@ -68,9 +68,9 @@ function toDay(v: unknown): Date | null {
  * @cssprop --bk-chart-grid - Outline of a day without data (default --bk-line).
  * @cssprop --bk-chart-label - Month and weekday labels (default --bk-text-muted).
  * @cssprop --bk-chart-label-size - Label size (default --bk-text-xs).
- * @cssprop --bk-chart-gap - Space between heading, legend and plot (default --bk-space-3).
+ * @cssprop --bk-chart-gap - Space between the heading, the legend and the plot (default --bk-space-3).
  * @cssprop --bk-chart-summary-color - Colour of the visible summary (default --bk-text-muted).
- * @keyboard ←, → - Move to the same weekday a week before or after. The chart and its arrows keep one direction in every writing direction.
+ * @keyboard ←, → - Move to the same weekday a week before or after. The chart and its arrow keys use one direction in every writing direction.
  * @keyboard ↑, ↓ - Move to the day before or after.
  * @keyboard PageUp, PageDown - Move to the previous or next month.
  * @keyboard Home, End - Move to the first or last day.
@@ -99,15 +99,15 @@ export class BkChartCalendar extends LitElement {
 
   /** Rows, one per day. */
   declare data: ChartRow[];
-  /** Field of a row holding the date (default `date`): a Date, an ISO date or epoch ms. */
+  /** Field of a row that contains the date (default `date`): a Date, an ISO date or epoch ms. */
   declare x: string;
-  /** Field of a row holding the value (default `value`). */
+  /** Field of a row that contains the value (default `value`). */
   declare value: string;
   /** First day shown, an ISO date (default: the first day of the data). */
   declare from: string | undefined;
   /** Last day shown, an ISO date (default: the last day of the data). */
   declare to: string | undefined;
-  /** First day of the week, 1 (Monday) to 7 (Sunday); default: the language's. */
+  /** First day of the week, 1 (Monday) to 7 (Sunday); default: the day that the language uses. */
   declare firstDay: number | undefined;
   /** Value of the lowest step (default: the lowest value). */
   declare min: number | undefined;
@@ -115,7 +115,7 @@ export class BkChartCalendar extends LitElement {
   declare max: number | undefined;
   /** Name of the value in the tooltip (default "Value"). */
   declare valueLabel: string | undefined;
-  /** Visible title; names the figure. */
+  /** Visible title. It names the figure. */
   declare heading: string | undefined;
   /** Makes the heading a heading of this level (1–6). */
   declare level: number | undefined;

@@ -12,7 +12,7 @@ adoptChartTokens();
 
 export interface ChartLegendItem {
   label: string;
-  /** Any CSS colour; default the categorical slot of its position (or `slot`). */
+  /** Any CSS colour. Default: the categorical slot of its position (or `slot`). */
   color?: string;
   /** Categorical slot 1–8. */
   slot?: number;
@@ -20,9 +20,9 @@ export interface ChartLegendItem {
   caption?: string;
   /** A formatted figure after the name ("1,104", "92 %"), when the chart prints none itself. */
   value?: string;
-  /** `hatched` stripes the swatch, as the chart draws a reserve; `dashed` breaks a line swatch and `outlined` hollows a rect swatch, as a chart draws a comparison. */
+  /** `hatched` stripes the swatch, as the chart draws a reserve. `dashed` breaks a line swatch, and `outlined` hollows a rect swatch, as a chart draws a comparison. */
   pattern?: "hatched" | "dashed" | "outlined";
-  /** Makes the entry a toggle button (`aria-pressed`): `true` shows the series, `false` hides it. Leave it out for a plain entry. */
+  /** Makes the entry a toggle button (`aria-pressed`): `true` shows the series, and `false` hides it. Leave it out for a plain entry. */
   pressed?: boolean;
 }
 
@@ -33,23 +33,23 @@ export interface ChartLegendChangeDetail {
 }
 
 /**
- * The legend of a chart: a swatch that mirrors the mark (a rect for bars and areas, a short line for
- * lines, a dot for points) and the series name in text ink, never in the series colour.
+ * The legend of a chart. It shows a swatch that matches the mark (a rect for bars and areas, a short line for
+ * lines, a dot for points) and the series name in the text colour, never in the series colour.
  *
- * Every chart with two or more series shows one; the chart components render it themselves, use it
- * directly next to hand-built charts or for one legend shared by a table of sparklines.
+ * Every chart with two or more series shows a legend. The chart components render it themselves. Use this element
+ * directly next to hand-built charts, or for one legend that a table of sparklines shares.
  *
- * Content, no surface: place it inside the container that holds the chart.
+ * This is content without a surface. Place it inside the container of the chart.
  *
  * ```html
  * <bk-chart-legend .items=${[{ label: "Revenue" }, { label: "Costs" }]} marker="line"></bk-chart-legend>
  * ```
  *
- * An entry with `pressed` is a toggle button: the user shows and hides its series. The legend switches
- * the entry and fires `change`; the app (or the chart) draws the series that are on. At least one toggle
- * entry stays on: the last one is `aria-disabled` and says why.
+ * An entry with `pressed` is a toggle button. The user shows and hides its series. The legend switches
+ * the entry and fires `change`. The app (or the chart) draws the series that are on. At least one toggle
+ * entry stays on. The last one is `aria-disabled` and gives the reason.
  *
- * @fires {CustomEvent<ChartLegendChangeDetail>} change - The user switched a toggle entry. Detail `{ index, pressed }`.
+ * @fires {CustomEvent<ChartLegendChangeDetail>} change - The user switches a toggle entry. The detail is `{ index, pressed }`.
  * @keyboard Tab - Move to the next toggle entry.
  * @keyboard Enter, Space - Show or hide the series of the toggle entry.
  * @a11y A list named "Legend". A toggle entry is a button with `aria-pressed`; the last entry that is on is `aria-disabled` and describes the reason.
@@ -58,14 +58,14 @@ export interface ChartLegendChangeDetail {
  * @csspart list - The list of entries.
  * @csspart item - One entry.
  * @csspart swatch - The swatch of an entry.
- * @csspart value - The figure after an entry's name.
+ * @csspart value - The figure after the name of an entry.
  * @csspart caption - The second line of an entry.
  * @csspart toggle - The button of a toggle entry.
  * @cssprop --bk-chart-legend-gap - Space between entries (default --bk-space-1 --bk-space-4).
  * @cssprop --bk-chart-legend-color - Text colour (default --bk-text-muted).
  * @cssprop --bk-chart-legend-size - Text size (default --bk-text-xs).
  * @cssprop --bk-chart-legend-swatch - Swatch length (default --bk-space-3).
- * @cssprop --bk-chart-legend-value-color - Colour of an entry's figure (default --bk-text).
+ * @cssprop --bk-chart-legend-value-color - Colour of the figure of an entry (default --bk-text).
  * @cssprop --bk-chart-legend-caption-color - Colour of the second line of an entry (default --bk-text-faint).
  * @cssprop --bk-chart-legend-off - Swatch colour of a toggle entry that is off (default --bk-line-mid).
  * @cssprop --bk-chart-legend-radius - Corner radius of a toggle entry (default --bk-radius-sm).
@@ -92,7 +92,7 @@ export class BkChartLegend extends LitElement {
     this.marker = "rect";
   }
 
-  /** Switches toggle entry `i`; the last entry that is on stays on. */
+  /** Switches toggle entry `i`. The last entry that is on stays on. */
   private toggleItem(i: number) {
     const it = this.items[i];
     if (!it || it.pressed === undefined) return;
