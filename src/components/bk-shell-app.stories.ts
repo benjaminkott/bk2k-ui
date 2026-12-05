@@ -170,6 +170,8 @@ const meta = {
     navPlacement: { control: false },
     // Search and page transitions: see Patterns / Mobile Header.
     searchOpen: { control: false },
+    // The shortcut of a header search: see the "Search at the end" story.
+    searchShortcut: { control: false },
     transitions: { control: false },
   },
   render: (a) => stage(shell(a), a.screen),

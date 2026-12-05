@@ -14,7 +14,7 @@ const euro = new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR"
 const carrierPicture = () => html`<bk-surface layer="raised" padding="5">
   <bk-stack>
     <bk-bar>
-      <bk-text variant="h3" level="4">Deliveries today</bk-text>
+      <bk-text variant="h3" level="3">Deliveries today</bk-text>
       <bk-chip slot="end" tone="success" icon="check">3 of 4 paid</bk-chip>
     </bk-bar>
     <bk-item-group label="Deliveries today" divided>
@@ -34,7 +34,7 @@ const carrierPicture = () => html`<bk-surface layer="raised" padding="5">
 const supplierPicture = () => html`<bk-surface layer="raised" padding="5">
   <bk-stack>
     <bk-bar>
-      <bk-text variant="h3" level="4">Invoice 7731</bk-text>
+      <bk-text variant="h3" level="3">Invoice 7731</bk-text>
       <bk-text slot="end" variant="small" muted>${euro.format(12400)}</bk-text>
     </bk-bar>
     <bk-steps label="Three-way match of invoice 7731">
@@ -47,7 +47,7 @@ const supplierPicture = () => html`<bk-surface layer="raised" padding="5">
 const marketplacePicture = () => html`<bk-surface layer="raised" padding="5">
   <bk-stack>
     <bk-bar>
-      <bk-text variant="h3" level="4">Payouts this week</bk-text>
+      <bk-text variant="h3" level="3">Payouts this week</bk-text>
       <bk-text slot="end" variant="small" muted>In euros</bk-text>
     </bk-bar>
     <bk-chart-bar-list label="Payouts this week by currency" value-format='{"style":"currency","currency":"EUR","notation":"compact"}'

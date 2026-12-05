@@ -41,7 +41,8 @@ const meta = {
   component: "bk-nav",
   subcomponents: { BkNavItem: "bk-nav-item", BkNavGroup: "bk-nav-group", BkNavDivider: "bk-nav-divider" },
   args: { label: "", collapsed: false },
-  argTypes: { orientation: { control: false }, variant: { control: false } },
+  // `drawer` is set by bk-shell-app while the nav sits in its drawer.
+  argTypes: { orientation: { control: false }, variant: { control: false }, drawer: { control: false } },
   render: (a) => frame(items(a), a.collapsed),
 } satisfies Meta<Args>;
 export default meta;
