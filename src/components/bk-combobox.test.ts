@@ -177,7 +177,7 @@ describe("bk-combobox", () => {
     input(el).focus();
     await type(el, "xyz");
     expect(options(el)).toHaveLength(0);
-    expect($(el, ".status").textContent).toContain("No results");
+    expect($(el, ".message-row").textContent).toContain("No results");
     expect($(el, "[role=status]").textContent).toContain("No results");
   });
 
@@ -341,7 +341,7 @@ describe("bk-combobox", () => {
     await el.updateComplete;
     expect($(el, "[role=listbox]").getAttribute("aria-busy")).toBe("true");
     // The spinner row shows after --bk-loading-delay.
-    await vi.waitFor(() => expect($(el, ".status")?.textContent).toContain("Loading…"));
+    await vi.waitFor(() => expect($(el, ".message-row")?.textContent).toContain("Loading…"));
     await type(el, "g");
     await type(el, "e");
     await vi.waitFor(() => expect(calls.at(-1)).toBe("ge"));
@@ -361,7 +361,7 @@ describe("bk-combobox", () => {
     el.search = async () => [];
     input(el).focus();
     await type(el, "zz");
-    await vi.waitFor(() => expect($(el, ".status").textContent).toContain("No results"));
+    await vi.waitFor(() => expect($(el, ".message-row").textContent).toContain("No results"));
   });
 
   it("required: valueMissing until a value is picked; form data and reset", async () => {
@@ -418,6 +418,16 @@ describe("bk-combobox multiple", () => {
     const avatar = person.querySelector("bk-avatar")!;
     expect(avatar.getAttribute("name")).toBe("Mina Okafor");
     expect(plain.querySelector("bk-avatar")).toBeNull();
+  });
+
+  it("the status dot of an option stays a small round dot (the loading and empty rows do not style it)", async () => {
+    const el = await mount(`<bk-combobox label="To"><option value="a" data-avatar="" data-status="accent">Alex Rivera</option></bk-combobox>`);
+    input(el).focus();
+    await type(el, "{ArrowDown}");
+    const dot = options(el)[0].querySelector<HTMLElement>(".status")!.getBoundingClientRect();
+    expect(dot.width).toBeGreaterThan(0);
+    expect(dot.height).toBe(dot.width);
+    expect(dot.height).toBeLessThan(16);
   });
 
   it("chosen values are tags; the list stays open and marks them selected", async () => {
@@ -575,7 +585,7 @@ describe("bk-combobox: locale and long lists", () => {
     await el.updateComplete;
     expect(el.shadowRoot!.querySelector("[role=listbox] .loading-row")).not.toBeNull();
     expect($(el, "[role=listbox]").getAttribute("aria-busy")).toBe("true");
-    expect(el.shadowRoot!.querySelector(".status")).toBeNull();
+    expect(el.shadowRoot!.querySelector(".message-row")).toBeNull();
   });
 });
 
@@ -742,16 +752,16 @@ describe("bk-combobox search", () => {
     };
     const seen: string[] = [];
     const observer = new MutationObserver(() => {
-      if ([...el.shadowRoot!.querySelectorAll(".status")].some((s) => s.textContent!.includes("No results"))) seen.push(el.query);
+      if ([...el.shadowRoot!.querySelectorAll(".message-row")].some((s) => s.textContent!.includes("No results"))) seen.push(el.query);
     });
     observer.observe(el.shadowRoot!, { childList: true, subtree: true, characterData: true });
     input(el).focus();
     await type(el, "z");
     // The state is there at once; the spinner waits for --bk-loading-delay.
     expect($(el, "[role=listbox]").getAttribute("aria-busy")).toBe("true");
-    expect(el.shadowRoot!.querySelector(".status")).toBeNull();
+    expect(el.shadowRoot!.querySelector(".message-row")).toBeNull();
     await vi.waitFor(() => expect(pending.length).toBe(1));
-    await vi.waitFor(() => expect($(el, ".status")?.textContent).toContain("Loading…"));
+    await vi.waitFor(() => expect($(el, ".message-row")?.textContent).toContain("Loading…"));
     // A second keystroke while the first search runs: the first search ends late, and the list stays busy.
     await type(el, "z");
     expect(pending[0].signal.aborted).toBe(true);
@@ -764,7 +774,7 @@ describe("bk-combobox search", () => {
     pending[1].answer();
     await vi.waitFor(() => expect($(el, "[role=listbox]").hasAttribute("aria-busy")).toBe(false));
     await el.updateComplete;
-    expect($(el, ".status").textContent).toContain("No results");
+    expect($(el, ".message-row").textContent).toContain("No results");
     expect(seen.every((q) => q === "zz")).toBe(true);
     observer.disconnect();
   });

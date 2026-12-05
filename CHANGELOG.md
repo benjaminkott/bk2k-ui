@@ -2,6 +2,13 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.3
+
+### Fixes
+
+- `bk-combobox`: the status dot of an option (`status`, `data-status`) is a small dot again. Before, the style of the
+  loading and empty rows also matched the dot and made it a tall pill.
+
 ## 0.7.2
 
 ### New

@@ -278,14 +278,14 @@ export class BkCombobox extends ChoiceField {
       background: none; color: var(--bk-combobox-match-color, var(--bk-accent-text));
       font-weight: var(--bk-combobox-match-weight, var(--bk-weight-semibold));
     }
-    .status {
+    .message-row {
       display: flex; align-items: center; gap: var(--bk-listbox-option-gap, var(--bk-row-gap));
       min-height: var(--_bk-opt-height);
       padding: var(--_bk-opt-pad-block) var(--bk-listbox-option-padding-inline, var(--bk-row-pad-inline));
       font-size: var(--bk-listbox-option-font-size, var(--bk-type-body)); line-height: var(--bk-line-height-tight);
       color: var(--bk-combobox-status-color, var(--bk-text-muted));
     }
-    .status bk-spinner { --bk-spinner-size: var(--bk-icon-sm); }
+    .message-row bk-spinner { --bk-spinner-size: var(--bk-icon-sm); }
     @media (forced-colors: active) { mark { color: Highlight; } }
   `];
 
@@ -744,12 +744,12 @@ export class BkCombobox extends ChoiceField {
           ${this.type === "search" ? nothing : html`<bk-icon class="chevron" part="chevron" name="chevron-down"></bk-icon>`}
         </div>`)}
       <div popover="manual" part="popup" @toggle=${this.onPopupToggle} @mousedown=${(e: Event) => e.preventDefault()}>
-        ${this.loader.visible && !opts.length && !empty ? html`<div class="status" part="status"><bk-spinner></bk-spinner>${this.i18n.t("comboboxLoading")}</div>` : nothing}
+        ${this.loader.visible && !opts.length && !empty ? html`<div class="message-row" part="status"><bk-spinner></bk-spinner>${this.i18n.t("comboboxLoading")}</div>` : nothing}
         <div role="listbox" part="listbox" id=${listId} aria-label=${this.label || name || this.i18n.t("options")}
             aria-multiselectable=${this.multiple ? "true" : nothing} aria-busy=${busy ? "true" : nothing}>
           ${this.renderRows(this.rowLabel, more)}
         </div>
-        ${empty ? html`<div class="status" part="status">${this.emptyText || this.i18n.t("comboboxNoResults")}</div>` : nothing}
+        ${empty ? html`<div class="message-row" part="status">${this.emptyText || this.i18n.t("comboboxNoResults")}</div>` : nothing}
       </div>
       <div class="sr-only" role="status">${this.announcement}</div>
       <slot></slot>
