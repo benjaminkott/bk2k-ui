@@ -121,6 +121,8 @@ export class BkBar extends LitElement {
     :host {
       display: flex; flex-wrap: wrap; align-items: center; flex: 1 1 auto; min-width: 0;
       gap: var(--bk-bar-gap, var(--bk-space-cluster));
+      /* In a row the bar takes the rest of the line. In a column it keeps the height of its content. */
+      max-block-size: max-content;
     }
     :host([hidden]) { display: none; }
     .start, .end { display: flex; flex-wrap: wrap; align-items: center; gap: inherit; min-width: 0; }

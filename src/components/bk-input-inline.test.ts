@@ -31,6 +31,14 @@ async function type(el: BkInputInline, text: string) {
 afterEach(() => (document.body.innerHTML = ""));
 
 describe("bk-input-inline", () => {
+  it("a text that fills the line leaves room for the pencil: the pencil ends inside the container", async () => {
+    const el = await mount(`<div style="width:240px"><bk-input-inline value="A long title that does not fit on one line of this width" label="Title"></bk-input-inline></div>`);
+    const frame = el.parentElement!.getBoundingClientRect();
+    expect($(el, ".pencil").getBoundingClientRect().right).toBeLessThanOrEqual(frame.right);
+    expect(el.parentElement!.scrollWidth).toBe(240);
+    expect($(el, ".text").scrollWidth).toBeGreaterThan($(el, ".text").clientWidth);
+  });
+
   it("opens a focused, named field; the pencil is named after the label", async () => {
     const el = await mount(`<bk-input-inline value="Report" label="Title"></bk-input-inline>`);
     expect(innerButton($(el, ".pencil-button")).getAttribute("aria-label")).toBe("Edit Title");

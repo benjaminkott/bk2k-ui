@@ -104,6 +104,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   change of the registry. Bind the keys with `onShortcut`, and show them with `<bk-kbd slot="end" shortcut="…">`.
 
 ### Fixes
+- `bk-bar` in a column that is taller than its content keeps the height of its content. It grew before. Remove a `flex: 0 0 auto` that you set for this.
+- `bk-input-inline` leaves room for its pencil in its container. A text that fills the line no longer pushes the pencil out, so a narrow page does not scroll sideways.
 
 - `toast()` finds a modal inside any shadow root (the drawer of `bk-shell-app`). Toasts and the live regions move into the open modal and back, so a toast stays operable.
 - The scroll lock keeps the gutter only when the page showed a classic scroll bar, so a page without one does not get narrower. It turns off scroll anchoring while it locks and keeps the position at unlock.

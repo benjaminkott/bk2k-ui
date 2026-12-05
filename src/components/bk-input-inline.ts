@@ -162,7 +162,11 @@ export class BkInputInline extends LitElement {
       --_bk-inline-px: var(--bk-input-inline-pad-inline, var(--bk-space-1-5));
       --_bk-inline-py: var(--bk-input-inline-pad-block, var(--bk-space-1));
       --_bk-inline-bw: var(--bk-field-border-width, var(--bk-border-width));
+      --_bk-input-inline-ctl: var(--bk-control-md);
+      --_bk-input-inline-pencil-gap: max(var(--bk-input-inline-gap, var(--bk-space-1)), calc(var(--_bk-inline-px) + var(--_bk-inline-bw)));
     }
+    :host([size="sm"]) { --_bk-input-inline-ctl: var(--bk-control-sm); }
+    :host([size="lg"]) { --_bk-input-inline-ctl: var(--bk-control-lg); }
     :host([size="sm"]) :is(.text, input) { font-size: var(--bk-type-small); }
     :host([size="lg"]) :is(.text, input) { font-size: var(--bk-type-lead); }
     /* One line, as tall in both: with line-height normal an input and a span measure their line differently. */
@@ -187,11 +191,8 @@ export class BkInputInline extends LitElement {
        reach over the line by the same amount above and below instead of making the line taller, so the text stays. */
     .pencil {
       display: inline-flex;
-      --_bk-input-inline-ctl: var(--bk-control-md);
       margin-block: min(0px, calc((1lh - var(--_bk-input-inline-ctl)) / 2));
     }
-    :host([size="sm"]) .pencil { --_bk-input-inline-ctl: var(--bk-control-sm); }
-    :host([size="lg"]) .pencil { --_bk-input-inline-ctl: var(--bk-control-lg); }
     .pencil { opacity: 0; transition: opacity var(--bk-duration-fast); }
     /* The pencil reaches over the line: its focus ring goes inside it, so it does not touch the text around. */
     .pencil bk-button { --bk-button-focus-offset: var(--bk-focus-offset-inset); }
@@ -240,8 +241,9 @@ export class BkInputInline extends LitElement {
        pointer. The check of the open field stands in the same place. With a slotted editor the check and the cancel
        button stay in the row. */
     @media (hover: hover) and (forced-colors: none) {
+      /* The host leaves room for the pencil in its container: a full line does not push the pencil out of it. */
+      :host { max-width: calc(100% - var(--_bk-input-inline-pencil-gap) - var(--_bk-input-inline-ctl)); }
       :is(.text, .display, .edit:not(.slotted)) + .pencil {
-        --_bk-input-inline-pencil-gap: max(var(--bk-input-inline-gap, var(--bk-space-1)), calc(var(--_bk-inline-px) + var(--_bk-inline-bw)));
         position: relative; z-index: 1; flex: none;
         inline-size: calc(var(--_bk-input-inline-pencil-gap) + var(--_bk-input-inline-ctl));
         margin-inline: calc(-1 * var(--bk-input-inline-gap, var(--bk-space-1))) calc(-1 * (var(--_bk-input-inline-pencil-gap) + var(--_bk-input-inline-ctl)));

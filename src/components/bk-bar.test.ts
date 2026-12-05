@@ -33,6 +33,16 @@ const ROW = `<bk-bar>
 afterEach(() => (document.body.innerHTML = ""));
 
 describe("bk-bar", () => {
+  it("in a column taller than its content, the bar keeps the height of its content", async () => {
+    const host = document.createElement("div");
+    host.style.cssText = "display:flex;flex-direction:column;height:300px";
+    host.innerHTML = `<bk-bar><span style="${box(40)}"></span></bk-bar>`;
+    document.body.append(host);
+    await settle();
+    await frame();
+    expect(host.querySelector("bk-bar")!.getBoundingClientRect().height).toBe(20);
+  });
+
   it("shows everything while it fits on one line", async () => {
     const { host } = await mount(ROW, 400);
     expect(hidden(host)).toEqual([]);
