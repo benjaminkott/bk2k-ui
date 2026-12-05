@@ -443,6 +443,7 @@ with its licence text. The package contains the file, and `dist/standalone/` con
 - The command releases only what is on `origin/main`, from a clean working tree. It runs typecheck,
   tests and build, and it checks that each file that `package.json` exports is in the release.
 - A change that an app needs is done when it is on npm and the app uses the new version.
+- When npm shows the new version, send it to each app session that asked for a change in it.
 - Do not update an app, and do not propose it. The owner changes the apps to a new version.
 - Each release has a section in CHANGELOG.md: the changes that need a line in an app first, then the new things,
   the fixes and the smaller things. Write it before the release; the package contains it.
@@ -503,6 +504,7 @@ file, stories, tests and commit messages.
 - German: address the user with "Sie". Apply the same rules where the language allows them.
 
 **Answers**
+- Answer the owner in German. The texts of the library stay in English.
 - Answer briefly and precisely: the result, the cause, the next step. Do not give long
   explanations. Do not repeat what the user already knows.
 - Give a proposal with each question. Write the proposal so that the owner can accept it with one
@@ -550,12 +552,16 @@ half-done files of another, and a finished task goes to `main` at once.
   commits. The lead session sends a rebase conflict back to the agent of the task.
 - Shared files: the agent edits only its own lines in `src/i18n.ts`, `src/i18n/de.ts`,
   `src/index.ts`, `USAGE.md`, `BUILDING.md` and `package.json`. Only the lead session writes `CHANGELOG.md`.
+- If the agent makes screenshots, it starts its own Storybook on a free port 60xx and stops it after. If the machine is
+  short of memory, the agent makes no screenshots.
+- The lead session merges small worktrees first. It resolves a conflict in USAGE.md row by row.
 - Before a release, the lead session runs `node scripts/verify.mjs --changed=<last release tag>` on `main`, once.
 
 **Examples**
 - Examples are generic. An example shows no real app, product, brand, project or person.
 - The same applies to the content of stories, tests and documentation: use neutral names
-  (`backoffice`, `Alex Rivera`, `example.com`).
+  (`backoffice`, `Alex Rivera`, `example.com`). Code, docs and commit messages also never name a real app, brand or
+  product.
 - An example is a complete page that an app could have. It uses only library components and the
   knobs. It needs no CSS of its own for the look.
 - Each example loads one stylesheet, `bk.css` next to its frame, as an app has its bridge file.

@@ -44,7 +44,8 @@ import "@bk2k/ui/i18n/de.js";    // the German texts, for an app in German
 
   - A name without an icon import logs a warning and shows no icon. The icons that an element draws itself stay.
   - A feature whose element no code defines logs a warning with the line to add, and the feature does not show. For
-    example, `bk-table` needs `bk-checkbox` for `selection`, and `bk-shell-app` needs `bk-drawer` on a narrow screen.
+    example, `bk-table` needs `bk-checkbox` for `selection`. `bk-shell-app` needs `bk-drawer` on a narrow screen.
+    `bk-tabs` needs `bk-menu` and `bk-menu-item` when its tabs do not fit in the row.
   - English is not built in. A text that no loaded catalog contains shows its key and logs a warning.
   - The brand marks (`github`, `linux`, …) are not registered. Register the marks that the page uses:
     `registerIcons({ github: brandIcons.github })`, with `brandIcons` from `@bk2k/ui/icons/brands.js`.

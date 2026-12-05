@@ -87,7 +87,7 @@ function listFormat(locale: string) {
  * @cssprop --bk-input-tags-font-size - Text size in the box (default from `size`: --bk-type-small, --bk-type-body, --bk-type-lead).
  * @cssprop --bk-input-tags-tag-gap - Space between the tags and the text (default --bk-space-1).
  * @cssprop --bk-input-tags-tags-padding - Padding of the box with tags above, below and before the first chip (default the inset of a button in a field: --bk-field-button-inset, else --bk-space-0 / --bk-space-1 / --bk-space-1-5 by size).
- * @cssprop --bk-input-tags-input-min-width - Narrowest text field next to the tags before it wraps (default 6ch).
+ * @cssprop --bk-input-tags-input-min-width - Narrowest text field next to the tags before it wraps (default --bk-target-min).
  * @cssprop --bk-field-* - Shared field tokens, see `<bk-input-text>`.
  * @fires {CustomEvent<InputTagsAddDetail>} add - The user adds a value (Enter, comma, paste, blur). Cancelable: cancel it to keep the list as it is. It bubbles and is composed.
  * @fires {CustomEvent<InputTagsRemoveDetail>} remove - The user removes a value (Backspace, or the remove button of a chip of the field). Cancelable. It bubbles and is composed. With slotted chips, `detail.chip` is the chip. The field stops the `remove` event of a slotted chip at the field and fires this event instead.

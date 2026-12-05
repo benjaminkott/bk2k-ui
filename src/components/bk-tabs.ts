@@ -7,19 +7,23 @@ import { emit, emitDetail } from "../internal/events.js";
 import { navigateClick, type NavigateDetail } from "../internal/link.js";
 import { LocalizeController } from "../i18n.js";
 import { StateController } from "../internal/state.js";
+import { LateLoad } from "../internal/late.js";
+import { lateParts } from "#bk/internal/late/bk-tabs.js";
 import { base, interactive } from "../internal/styles.js";
 import { BkTabsItem } from "./bk-tabs-item.js";
 import { BkTabsPanel } from "./bk-tabs-panel.js";
 import type { MenuSelectDetail } from "./bk-menu.js";
-import { BkMenuItem } from "./bk-menu-item.js";
+import type { BkMenuItem } from "./bk-menu-item.js";
 import "./bk-button.js";
 import "./bk-icon.js";
-import "./bk-menu.js";
 import { mutationObserver, resizeObserver, lightDom } from "../internal/server.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/add.js";
 import "../icons/set/more-horiz.js";
 // end of icons
+
+/** The "More" menu loads when tabs do not fit in the row (`overflow="menu"`). */
+const moreParts = new LateLoad(lateParts, "bk-menu", "bk-menu-item");
 
 export type { TabRemoveDetail } from "./bk-tabs-item.js";
 
@@ -287,6 +291,8 @@ export class BkTabs extends LitElement {
     :host([overflow="scroll"]) ::slotted(bk-tabs-item) { scroll-snap-align: start; }
     :host([overflow="scroll"]) .more { display: none; }
     .more { flex: none; display: flex; align-items: center; margin-inline-start: calc(var(--bk-tabs-more-gap, var(--bk-space-cluster)) - var(--bk-space-cluster)); }
+    /* Until bk-menu loads, only its trigger shows: the entries are not text in the row. */
+    .more:not(:defined) > :not([slot="trigger"]) { display: none; }
     .more.off { position: absolute; inset-block-start: 0; inset-inline-end: 0; visibility: hidden; pointer-events: none; }
     :host([orientation="vertical"]) .more { display: none; }
     .end { display: flex; align-items: center; gap: var(--bk-space-cluster); flex: none; }
@@ -374,6 +380,14 @@ export class BkTabs extends LitElement {
     }
     const hidden = this.overflowFor();
     if (hidden.length !== this.overflowed.length || hidden.some((t, i) => t !== this.overflowed[i])) this.overflowed = hidden;
+    if (this.overflowed.length) void moreParts.start();
+  }
+
+  /** `updateComplete` includes the load of the "More" menu while tabs do not fit. */
+  protected async getUpdateComplete() {
+    const result = await super.getUpdateComplete();
+    if (this.overflowed.length) await moreParts.start();
+    return result;
   }
 
   protected updated(changed: PropertyValues) {
@@ -578,7 +592,7 @@ export class BkTabs extends LitElement {
 
   /** The tab of an entry of the "More" menu. */
   private tabOfEntry(e: Event) {
-    const entry = e.composedPath().find((n): n is BkMenuItem => n instanceof BkMenuItem);
+    const entry = e.composedPath().find((n): n is BkMenuItem => n instanceof Element && n.localName === "bk-menu-item");
     return entry ? this.tabs.find((t, i) => keyOf(t, i) === entry.value) : undefined;
   }
 

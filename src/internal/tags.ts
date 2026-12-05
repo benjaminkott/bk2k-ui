@@ -49,7 +49,8 @@ export function tagFieldStyles(prefix: string) {
     .tags { display: contents; }
     bk-chip, ::slotted(bk-chip) { max-width: 100%; }
     input { text-overflow: ellipsis; }
-    .has-tags input { min-width: var(${p}-input-min-width, 6ch); width: auto; }
+    /* The text after the chips needs only the width of a pointer target: it stays in the row of the chips while it can. */
+    .has-tags input { min-width: var(${p}-input-min-width, var(--bk-target-min)); width: auto; }
     input:disabled { cursor: not-allowed; }
     /* Disabled with chips: the chips keep their text contrast (a dimmed box fails 4.5:1); the sunken fill and the cursor show the state. */
     :host([disabled]) .box.has-tags { opacity: 1; }

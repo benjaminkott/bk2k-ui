@@ -130,7 +130,7 @@ type Row = ComboboxOption & { custom?: boolean };
  * @cssprop --bk-combobox-font-size - Text size in the box (default from `size`: --bk-type-small, --bk-type-body, --bk-type-lead).
  * @cssprop --bk-combobox-tag-gap - Space between the tags and the text (default --bk-space-1).
  * @cssprop --bk-combobox-tags-padding - Padding of the box with tags above, below and before the first chip (default the inset of a button in a field: --bk-field-button-inset, else --bk-space-0 / --bk-space-1 / --bk-space-1-5 by size).
- * @cssprop --bk-combobox-input-min-width - Narrowest text field next to the tags before it wraps (default 6ch).
+ * @cssprop --bk-combobox-input-min-width - Narrowest text field next to the tags before it wraps (default --bk-target-min).
  * @cssprop --bk-combobox-chevron-color - Chevron colour (default --bk-text-muted).
  * @cssprop --bk-combobox-match-color - Colour of the matched text in the options (default --bk-accent-text).
  * @cssprop --bk-combobox-match-weight - Weight of the matched text (default --bk-weight-semibold).

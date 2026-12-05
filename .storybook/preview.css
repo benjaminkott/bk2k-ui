@@ -291,3 +291,6 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 
 /* Stories show loading visuals at once: no delay and no minimum time (the checks take a screenshot at once). */
 :root { --bk-loading-delay: 0ms; --bk-loading-min: 0ms; }
+
+/* bk-image-compare: an app styles the names of the sides through the part label. */
+.demo-compare-labels::part(label) { text-transform: uppercase; letter-spacing: var(--bk-tracking-label); }

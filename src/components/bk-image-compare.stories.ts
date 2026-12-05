@@ -104,6 +104,11 @@ export const Shaped: Story = {
   </bk-stack>`,
 };
 
+/** Each name of a side has the part `label` in every variant. An app styles the names with `::part(label)`, here in uppercase. */
+export const StyledLabels: Story = {
+  render: () => html`<bk-image-compare class="demo-compare-labels" before-src=${before} after-src=${after} before-label="Original" after-label="Edited"></bk-image-compare>`,
+};
+
 /** Shows the natural size of a picture in the chip of its side. */
 function showSize(e: CustomEvent<ImageCompareLoadDetail>) {
   const chip = (e.currentTarget as HTMLElement).parentElement!.querySelector(`bk-chip[data-side="${e.detail.side}"]`);
