@@ -35,6 +35,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - **`bk-input-inline` saves when the user leaves it.** Tab out of the element and a click outside fire `save`, as in a
   cell of a spreadsheet. Before, a click outside cancelled, and Tab kept the field open. Only Esc and the cancel button
   cancel. An app that relied on the cancel at a click outside listens for `save` there too.
+- **`bk-image-crop variant="free"` (and `bk-image-editor`) move the frame only on a drag.** A plain click on the image
+  no longer moves the centre of the frame to that point, so a stray click keeps the crop.
 - **The JSX types have no `prefix` prop.** `prefix` is a read-only member of every element, and React 19 throws an
   error when it sets it. Replace `prefix="€"` in JSX with `prefixText="€"`. HTML and Lit templates keep the attribute.
 - **A `disabled` `bk-drop-target` refuses an accepted drag.** The browser does not open a dropped file in the tab. An
@@ -81,6 +83,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   text, an optional link and date ("As of Nov 2026"), and a back link to each marker. It works in text, in `bk-stat`,
   `bk-facts` and `bk-table` cells. Each list numbers on its own.
 - `bk-stat` has `label` and `value` slots, for example for a footnote marker after the value.
+- `bk-picture` fires `load` with `{ src, naturalWidth, naturalHeight }` and `error` with `{ src }`. Below
+  `--bk-picture-error-min-width` the error state shows an icon-only retry button instead of no retry.
 - `bk-input-text shortcut`: the id of a shortcut in the registry (or keys such as `Mod+K`). The field sets
   `aria-keyshortcuts` on its native control, so a screen reader says which keys lead to the field. The field follows a
   change of the registry. Bind the keys with `onShortcut`, and show them with `<bk-kbd slot="end" shortcut="…">`.
@@ -89,6 +93,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 - `bk-page-cta` centres every row of a `bk-stat` in it, also in a `bk-stat-group`. Before, the label and the note were
   centred, but the value stayed at the start.
+- `bk-code copyable`: a long line no longer runs under the copy button, in the wrap and in the scroll mode.
+- The retry button of `bk-picture` does not pass its click to a clickable parent (a tile).
 - Copy without the clipboard API (an address without HTTPS) works on iOS: the fallback selects the text with a range.
   This applies to `bk-button-copy`, `bk-code copyable` and `copyText()`.
 - `bk-alert live` announces no marker comments of a template library. Before, an alert with content from Lit announced
