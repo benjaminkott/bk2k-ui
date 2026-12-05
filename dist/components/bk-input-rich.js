@@ -1,0 +1,780 @@
+import { css, html, isServer, nothing } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
+import { LocalizeController } from "../i18n.js";
+import { define } from "../internal/define.js";
+import { CounterState } from "../internal/counter.js";
+import { emit } from "../internal/events.js";
+import { describedBy, fieldTemplate } from "../internal/field.js";
+import { FormControl } from "../internal/form-control.js";
+import { proseStyles } from "../internal/prose.js";
+import { markdownToRichHtml, richHtmlToMarkdown } from "../internal/markdown.js";
+import { escapeHtml, normalizeHref, sanitizeRichText, textToRichHtml } from "../internal/rich-text.js";
+import { base, controlBox, fieldStyles } from "../internal/styles.js";
+import "./bk-button.js";
+import "./bk-divider.js";
+import "./bk-input-text.js";
+import "./bk-select.js";
+import "./bk-toolbar.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/code.js";
+import "../icons/set/format-bold.js";
+import "../icons/set/format-italic.js";
+import "../icons/set/format-list-bulleted.js";
+import "../icons/set/format-list-numbered.js";
+import "../icons/set/format-quote.js";
+import "../icons/set/link.js";
+// end of icons
+export { isSafeHref, normalizeHref, sanitizeRichText } from "../internal/rich-text.js";
+export { markdownToRichHtml, richHtmlToMarkdown } from "../internal/markdown.js";
+const COMMANDS = new Set(["bold", "italic", "code", "link", "p", "h2", "h3", "quote", "ul", "ol"]);
+const BLOCKS = new Set(["p", "h2", "h3"]);
+/** The buttons of the built-in toolbar, in groups. */
+const TOOLBAR = [
+    [
+        { command: "bold", icon: "format-bold", label: "richTextBold" },
+        { command: "italic", icon: "format-italic", label: "richTextItalic" },
+        { command: "code", icon: "code", label: "richTextCode" },
+        { command: "link", icon: "link", label: "richTextLink" },
+    ],
+    [
+        { command: "quote", icon: "format-quote", label: "richTextQuote" },
+        { command: "ul", icon: "format-list-bulleted", label: "richTextBulletedList" },
+        { command: "ol", icon: "format-list-numbered", label: "richTextNumberedList" },
+    ],
+];
+/** The tags that make a command active at the caret. */
+const ACTIVE_TAGS = {
+    strong: "bold", b: "bold", em: "italic", i: "italic", code: "code", a: "link", h2: "h2", h3: "h3", blockquote: "quote",
+};
+/** Markdown at the start of a block, typed with the space after it. */
+const INPUT_RULES = [
+    [/^##$/, "h2"], [/^###$/, "h3"], [/^[-*]$/, "ul"], [/^1[.)]$/, "ol"], [/^>$/, "quote"],
+];
+const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
+/**
+ * A light editor for formatted text: a description, a comment, a note, release notes. The user
+ * formats the text with a toolbar, with the shortcuts or with Markdown at the start of a line.
+ *
+ * ```html
+ * <bk-input-rich name="description" label="Description"></bk-input-rich>
+ * ```
+ *
+ * - **Formats**: bold, italic, inline code, links, headings 2 and 3, quotes, bulleted and numbered
+ *   lists. Nothing else: no colours, fonts, sizes, tables or images.
+ * - **Value**: `value` is HTML with only these formats (`p`, `h2`, `h3`, `ul`, `ol`, `li`,
+ *   `blockquote`, `strong`, `em`, `code`, `a href`, `br`). The component cleans every value: the
+ *   value that the app sets, the text that the user pastes or drops, and the text that it reads
+ *   back. Links keep `http`, `https`, `mailto`, `tel` and relative addresses only. Text without
+ *   content gives "". Show the value with `bk-prose`: the editor uses the same styles, so the
+ *   text looks the same.
+ * - **Form**: the component is form-associated. `name`, `required`, reset, disabled fieldsets
+ *   and state restore work as on a `<textarea>`. It fires `input` on each edit and `change` when
+ *   the focus leaves the field after a change.
+ * - **Toolbar**: the built-in toolbar is a `bk-toolbar`. A select sets the type of the block
+ *   (paragraph, heading 2, heading 3), and toggle buttons set the other formats. Replace it in
+ *   the `toolbar` slot: any element with `data-command="bold"` (and the other values of
+ *   `RichCommand`) runs the command on a click. The component sets `pressed` on it while the
+ *   format is active at the caret. A `bk-select` with `data-command="block"` and the options
+ *   `p`, `h2` and `h3` is the block type select: the component sets its `value` and keeps its
+ *   `input` and `change` events inside. Leave out the commands that the app does not need.
+ * - **Links**: the link command opens a row in the field for the address. `example.com` becomes
+ *   `https://example.com`, an e-mail address becomes `mailto:`. Escape closes the row.
+ * - **Markdown**: at the start of a paragraph, `## ` and `### ` make a heading, `- ` or `* ` a
+ *   bulleted list, `1. ` a numbered list and `> ` a quote.
+ * - **Markdown as the value**: with `format="markdown"`, `value`, the form value and a value
+ *   that the app sets are Markdown. The field shows the text formatted and writes Markdown back
+ *   (`**bold**`, `*italic*`, `` `code` ``, `[text](href)`, `##`, `-`, `1.`, `>`). Syntax that the
+ *   field does not know stays text, and so does HTML in the Markdown. A value that the app sets
+ *   stays as it is until the user edits the text. `markdownToRichHtml` turns the Markdown into
+ *   HTML for `bk-prose` (`prose.parse = markdownToRichHtml`).
+ * - **Length**: `maxlength` limits the number of characters of the text (without the markup). The field does not
+ *   stop the user: the text can grow over the limit, the field is then invalid (`validity.tooLong`) and the counter
+ *   turns red. `counter` shows `12 / 80` below the box, at the end, or only the count without `maxlength`. The counter
+ *   turns to the warning colour from 90 % of `maxlength`. Screen readers get the count in the description and hear
+ *   "N characters left" once at 90 % and once at the limit.
+ * - The browser keeps the undo history: Ctrl+Z (⌘+Z) undoes a format too.
+ *
+ * ```html
+ * <bk-input-rich label="Comment">
+ *   <bk-toolbar slot="toolbar" label="Formatting">
+ *     <bk-button variant="ghost" size="sm" icon="format-bold" label="Bold" data-command="bold"></bk-button>
+ *     <bk-button variant="ghost" size="sm" icon="link" label="Link" data-command="link"></bk-button>
+ *   </bk-toolbar>
+ * </bk-input-rich>
+ * ```
+ *
+ * @slot toolbar - Replaces the built-in toolbar. Elements with `data-command` run a command.
+ * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
+ * @csspart field - Wrapper of label, box and hint.
+ * @csspart label - The `<label>`.
+ * @csspart box - The bordered box around the toolbar and the text.
+ * @csspart toolbar - The row of the toolbar.
+ * @csspart link - The row for the address of a link.
+ * @csspart editor - The editable text.
+ * @csspart placeholder - The placeholder text.
+ * @csspart counter - The character counter of `counter`.
+ * @csspart hint - Hint text.
+ * @csspart error - Error text.
+ * @cssprop --bk-input-rich-font-size - Text size (default from `size`: --bk-type-small, --bk-type-body, --bk-type-lead).
+ * @cssprop --bk-input-rich-min-height - Lowest height of the text (default 4 lines).
+ * @cssprop --bk-input-rich-max-height - Highest height of the text before it scrolls (default none).
+ * @cssprop --bk-input-rich-padding-block - Space above and below the text (default --bk-space-2).
+ * @cssprop --bk-input-rich-padding-inline - Space at the sides of the text (default --bk-field-padding-md, else --bk-space-3).
+ * @cssprop --bk-input-rich-toolbar-padding - Space around the toolbar (default --bk-field-button-inset, else --bk-space-1).
+ * @cssprop --bk-input-rich-toolbar-bg - Background of the toolbar row (default transparent).
+ * @cssprop --bk-input-rich-divider - The line under the toolbar and the link row (default --bk-line).
+ * @cssprop --bk-input-rich-counter-color - Colour of the character counter (default --bk-input-counter-color, else --bk-text-muted).
+ * @cssprop --bk-input-rich-counter-warning-color - Colour of the counter from 90 % of `maxlength` (default --bk-input-counter-warning-color, else --bk-warning-text).
+ * @cssprop --bk-input-rich-counter-limit-color - Colour of the counter at or over `maxlength` (default --bk-input-counter-limit-color, else --bk-danger-text).
+ * @cssprop --bk-prose-* - The look of the text (see `bk-prose`).
+ * @cssprop --bk-field-* - Shared field tokens: bg, fg, border, border-hover, border-focus, focus-ring, radius, border-width, placeholder, disabled-bg, label-*, hint-color, error-color.
+ * @fires {InputEvent} input - On every edit.
+ * @fires {Event} change - When the focus leaves the field after a change.
+ *
+ * @keyboard Ctrl+B - Bold (⌘+B on Apple devices).
+ * @keyboard Ctrl+I - Italic (⌘+I on Apple devices).
+ * @keyboard Ctrl+K - Open the row for the address of a link (⌘+K on Apple devices).
+ * @keyboard Ctrl+Shift+7 - Numbered list (⌘+Shift+7 on Apple devices).
+ * @keyboard Ctrl+Shift+8 - Bulleted list (⌘+Shift+8 on Apple devices).
+ * @keyboard Escape - Close the row for the address of a link.
+ * @a11y The text is a `textbox` with `aria-multiline`, named by the label. The toolbar is a WAI-ARIA toolbar (one Tab stop) of toggle buttons with `aria-pressed`. Tab leaves the text; it does not indent.
+ * @tag bk-input-rich
+ */
+export class BkInputRich extends FormControl {
+    static properties = {
+        ...FormControl.properties,
+        value: {},
+        label: {},
+        hint: {},
+        error: {},
+        optional: { type: Boolean, reflect: true },
+        placeholder: {},
+        readonly: { type: Boolean, reflect: true },
+        size: { reflect: true, useDefault: true },
+        format: { reflect: true, useDefault: true },
+        maxlength: { type: Number },
+        counter: { type: Boolean, reflect: true },
+        toolbarLabel: { attribute: "toolbar-label" },
+        active: { state: true },
+        linking: { state: true },
+        linkHref: { state: true },
+        linkError: { state: true },
+    };
+    /** Initial value, restored on form reset. Defaults to the `value` attribute. */
+    defaultValue = "";
+    i18n = new LocalizeController(this);
+    /** The value that is in the editor: a new `value` different from it goes into the editor. */
+    shown;
+    /** The selection in the editor, kept while the focus is in the toolbar or in the link row. */
+    saved = null;
+    /** The value when the focus came into the field: `change` fires when it leaves with another value. */
+    focusValue = "";
+    focused = false;
+    textLength = 0;
+    counterState = new CounterState();
+    constructor() {
+        super();
+        this.value = "";
+        this.label = "";
+        this.hint = "";
+        this.error = "";
+        this.optional = false;
+        this.readonly = false;
+        this.counter = false;
+        this.size = "md";
+        this.format = "html";
+        this.active = new Set();
+        this.linking = false;
+        this.linkHref = "";
+        this.linkError = "";
+        this.addEventListener("focusin", this.onFocusin);
+        this.addEventListener("focusout", this.onFocusout);
+        this.addEventListener("pointerdown", this.onCommandPointerdown);
+        this.addEventListener("click", this.onCommandClick);
+        this.addEventListener("input", this.onBlockEvent);
+        this.addEventListener("change", this.onBlockEvent);
+    }
+    static styles = [base, fieldStyles, controlBox, proseStyles, css `
+    .foot-end { color: var(--bk-input-rich-counter-color, var(--bk-input-counter-color, var(--bk-field-hint-color, var(--bk-text-muted)))); font-variant-numeric: tabular-nums; }
+    .foot-end .warn { color: var(--bk-input-rich-counter-warning-color, var(--bk-input-counter-warning-color, var(--bk-warning-text))); }
+    .foot-end .limit { color: var(--bk-input-rich-counter-limit-color, var(--bk-input-counter-limit-color, var(--bk-danger-text))); }
+    :host {
+      display: block;
+      --_bk-input-rich-fs: var(--bk-input-rich-font-size, var(--bk-type-body));
+      --_bk-input-rich-pad-inline: var(--bk-input-rich-padding-inline, var(--bk-field-padding-md, var(--bk-space-3)));
+    }
+    :host([size="sm"]) {
+      --_bk-input-rich-fs: var(--bk-input-rich-font-size, var(--bk-type-small));
+      --_bk-input-rich-pad-inline: var(--bk-input-rich-padding-inline, var(--bk-field-padding-sm, var(--bk-space-2)));
+    }
+    :host([size="lg"]) {
+      --_bk-input-rich-fs: var(--bk-input-rich-font-size, var(--bk-type-lead));
+      --_bk-input-rich-pad-inline: var(--bk-input-rich-padding-inline, var(--bk-field-padding-lg, var(--bk-space-4)));
+    }
+    /* The box holds rows: the toolbar, the link row and the text. Its corners stay at most large, as on a text area. */
+    .box, :host([size]) .box {
+      flex-direction: column; align-items: stretch; gap: 0; padding: 0; overflow: hidden;
+      border-radius: var(--bk-field-multiline-radius, min(var(--bk-field-radius, var(--bk-radius-control, var(--bk-radius-md))), var(--bk-radius-lg)));
+    }
+    /* Focus shows once: a focused button in the toolbar or the link row rings itself, the box stays calm. */
+    :host([data-tool-focus]) .box {
+      border-color: var(--bk-field-border, var(--bk-line-strong)); box-shadow: var(--bk-field-shadow, var(--bk-shadow-control));
+    }
+    .toolbar, .link {
+      padding: var(--bk-input-rich-toolbar-padding, var(--bk-field-button-inset, var(--bk-space-1)));
+      border-block-end: var(--bk-border-width) solid var(--bk-input-rich-divider, var(--bk-line));
+      background: var(--bk-input-rich-toolbar-bg, transparent);
+    }
+    .link { padding-inline-start: var(--_bk-input-rich-pad-inline); }
+    .link form { display: flex; align-items: flex-start; gap: var(--bk-space-inline); }
+    .link bk-input-text { flex: 1; min-width: 0; }
+    .area { position: relative; display: grid; }
+    .content, .placeholder {
+      grid-area: 1 / 1; padding: var(--bk-input-rich-padding-block, var(--bk-space-2)) var(--_bk-input-rich-pad-inline);
+      font-size: max(var(--_bk-input-rich-fs), var(--bk-field-font-min, 0px)); line-height: var(--bk-line-height-body);
+    }
+    .content {
+      min-height: var(--bk-input-rich-min-height, calc(4lh + 2 * var(--bk-input-rich-padding-block, var(--bk-space-2))));
+      max-height: var(--bk-input-rich-max-height, none); overflow-y: auto;
+      outline: none; white-space: pre-wrap; cursor: text;
+    }
+    /* Chromium makes a div for a new line: it looks like a paragraph. */
+    .content > div { margin: 0 0 var(--_bk-prose-gap); }
+    .content a { cursor: text; }
+    .placeholder { color: var(--bk-field-placeholder, var(--bk-text-faint)); pointer-events: none; user-select: none; }
+    :host([disabled]) .content { cursor: not-allowed; }
+    @media (forced-colors: active) { .toolbar, .link { border-color: CanvasText; } }
+  `];
+    /** The editable element. */
+    get editor() {
+        return this.renderRoot?.querySelector(".content") ?? null;
+    }
+    get control() {
+        return this.editor;
+    }
+    formValue() {
+        return this.value;
+    }
+    resetValue() {
+        this.value = this.defaultValue;
+        this.linking = false;
+    }
+    restoreValue(state) {
+        this.value = state;
+    }
+    computeValidity() {
+        if (this.required && !this.value)
+            return { flags: { valueMissing: true }, message: this.i18n.t("richTextRequired") };
+        if (this.maxlength !== undefined && this.maxlength >= 0 && this.length > this.maxlength) {
+            return { flags: { tooLong: true }, message: this.i18n.t("richTextTooLong", { max: this.maxlength }) };
+        }
+        return { flags: {}, message: "" };
+    }
+    /** The number of characters of the text, without the markup. */
+    get length() {
+        return this.textLength;
+    }
+    get editable() {
+        return !this.isDisabled && !this.readonly;
+    }
+    connectedCallback() {
+        super.connectedCallback();
+        if (!this.defaultValue)
+            this.defaultValue = this.getAttribute("value") ?? "";
+        document.addEventListener("selectionchange", this.onSelectionchange);
+    }
+    disconnectedCallback() {
+        super.disconnectedCallback();
+        document.removeEventListener("selectionchange", this.onSelectionchange);
+    }
+    /** Focuses the text. */
+    focus(options) {
+        this.editor?.focus(options);
+    }
+    blur() {
+        this.editor?.blur();
+    }
+    willUpdate(changed) {
+        super.willUpdate(changed);
+        // The length is read before the check of the value: a value that the app sets counts at once.
+        if (changed.has("value") || changed.has("format") || !this.hasUpdated)
+            this.textLength = this.measure(this.value ?? "");
+        if (this.counter)
+            this.counterState.update(this.i18n, this.textLength, this.maxlength, this.hasUpdated);
+        // The value in the other format: the editor shows it again.
+        if (changed.has("format") && this.hasUpdated)
+            this.shown = undefined;
+        // A value of HTML from the app is cleaned once; the editor shows it in updated().
+        if (changed.has("value") && this.value !== this.shown && this.format !== "markdown" && !isServer) {
+            const clean = sanitizeRichText(this.value ?? "");
+            if (clean !== this.value)
+                this.value = clean;
+        }
+    }
+    updated(changed) {
+        super.updated(changed);
+        const editor = this.editor;
+        if (editor && this.value !== this.shown) {
+            editor.innerHTML = this.format === "markdown" ? sanitizeRichText(markdownToRichHtml(this.value ?? "")) : this.value;
+            this.shown = this.value;
+        }
+        this.syncSlottedToolbar();
+    }
+    /** Sets `pressed` on the elements with `data-command` in a toolbar of the app. */
+    syncSlottedToolbar() {
+        for (const el of this.querySelectorAll("[slot='toolbar'][data-command='block'], [slot='toolbar'] [data-command='block']")) {
+            if (el.value !== this.block)
+                el.value = this.block;
+        }
+        for (const el of this.querySelectorAll("[slot='toolbar'][data-command], [slot='toolbar'] [data-command]")) {
+            const cmd = el.dataset.command;
+            if (!COMMANDS.has(cmd))
+                continue;
+            const on = this.active.has(cmd);
+            if ("pressed" in el)
+                el.pressed = on;
+            else
+                el.setAttribute("aria-pressed", String(on));
+        }
+    }
+    /** The characters of a value, without the markup. */
+    measure(value) {
+        const html = this.format === "markdown" ? markdownToRichHtml(value) : value;
+        if (isServer)
+            return html.replace(/<[^>]*>/g, "").length;
+        const holder = document.createElement("template");
+        holder.innerHTML = sanitizeRichText(html);
+        return (holder.content.textContent ?? "").length;
+    }
+    /** Reads the text back from the editor, clean. */
+    readValue() {
+        const editor = this.editor;
+        if (!editor)
+            return;
+        const clean = sanitizeRichText(editor.innerHTML);
+        const value = this.format === "markdown" ? richHtmlToMarkdown(clean) : clean;
+        this.shown = value;
+        this.value = value;
+    }
+    // Selection
+    /** The selection in the editor, or null. Chromium has a selection per shadow root; Safari and Firefox read it through the document. */
+    currentRange() {
+        const editor = this.editor;
+        if (!editor)
+            return null;
+        const root = this.shadowRoot;
+        let range = null;
+        const own = root.getSelection?.();
+        if (own && own.rangeCount)
+            range = own.getRangeAt(0);
+        else {
+            const sel = document.getSelection();
+            if (sel?.getComposedRanges) {
+                const [r] = sel.getComposedRanges({ shadowRoots: [root] });
+                if (r) {
+                    range = document.createRange();
+                    range.setStart(r.startContainer, r.startOffset);
+                    range.setEnd(r.endContainer, r.endOffset);
+                }
+            }
+            else if (sel?.rangeCount)
+                range = sel.getRangeAt(0);
+        }
+        return range && editor.contains(range.commonAncestorContainer) ? range : null;
+    }
+    /** Puts the focus into the editor and the saved selection back. */
+    restoreSelection() {
+        const editor = this.editor;
+        if (!editor)
+            return;
+        if (!this.focused || this.shadowRoot.activeElement !== editor)
+            editor.focus({ preventScroll: true });
+        const r = this.saved;
+        if (!r || !editor.contains(r.commonAncestorContainer))
+            return;
+        const sel = this.shadowRoot.getSelection?.() ?? document.getSelection();
+        sel?.setBaseAndExtent(r.startContainer, r.startOffset, r.endContainer, r.endOffset);
+    }
+    onSelectionchange = () => {
+        if (!this.focused)
+            return;
+        const range = this.currentRange();
+        if (!range)
+            return;
+        this.saved = range.cloneRange();
+        this.syncActive(range);
+    };
+    /** The commands that are active at the start of the selection. */
+    syncActive(range = this.saved) {
+        const editor = this.editor;
+        const next = new Set();
+        for (let n = range?.startContainer ?? null; n && n !== editor; n = n.parentNode) {
+            if (n.nodeType !== 1)
+                continue;
+            const tag = n.localName;
+            const cmd = ACTIVE_TAGS[tag];
+            if (cmd)
+                next.add(cmd);
+            if ((tag === "ul" || tag === "ol") && !next.has("ul") && !next.has("ol"))
+                next.add(tag);
+        }
+        const same = next.size === this.active.size && [...next].every((c) => this.active.has(c));
+        if (!same)
+            this.active = next;
+    }
+    /** The nearest element `tag` around the start of the selection, inside the editor. */
+    around(tag, range = this.saved) {
+        const editor = this.editor;
+        for (let n = range?.startContainer ?? null; n && n !== editor; n = n.parentNode) {
+            if (n.nodeType === 1 && n.localName === tag)
+                return n;
+        }
+        return null;
+    }
+    // Commands
+    /** The block type at the caret: a heading, else a paragraph. */
+    get block() {
+        return this.active.has("h2") ? "h2" : this.active.has("h3") ? "h3" : "p";
+    }
+    /** The command is active at the caret (like the native `queryCommandState`). */
+    queryCommandState(command) {
+        return this.active.has(command);
+    }
+    /**
+     * Runs a format command at the selection, like the native `execCommand`. A second run of a
+     * toggle turns the format off. `link` takes the address as `value`: "" removes the link, no value opens the row
+     * for the address. Returns false when the field cannot change.
+     */
+    execCommand(command, value) {
+        if (!this.editable || !this.editor)
+            return false;
+        if (command === "link" && value === undefined) {
+            this.openLink();
+            return true;
+        }
+        this.restoreSelection();
+        const range = this.currentRange();
+        const exec = (name, arg) => document.execCommand(name, false, arg);
+        const on = this.queryCommandState(command);
+        switch (command) {
+            case "bold":
+            case "italic":
+                exec(command);
+                break;
+            case "ul":
+                exec("insertUnorderedList");
+                break;
+            case "ol":
+                exec("insertOrderedList");
+                break;
+            case "p":
+                exec("formatBlock", "p");
+                break;
+            case "h2":
+            case "h3":
+                exec("formatBlock", on ? "p" : command);
+                break;
+            case "quote":
+                if (on)
+                    exec("outdent");
+                else
+                    exec("formatBlock", "blockquote");
+                break;
+            case "code": {
+                const code = this.around("code", range);
+                if (code) {
+                    this.select(code);
+                    exec("insertText", code.textContent ?? "");
+                }
+                else if (range && !range.collapsed)
+                    exec("insertHTML", `<code>${escapeHtml(range.toString())}</code>`);
+                break;
+            }
+            case "link": {
+                const href = value ? normalizeHref(value) : "";
+                const link = this.around("a", range);
+                if (link && range?.collapsed)
+                    this.select(link);
+                if (!href)
+                    exec("unlink");
+                else if (!link && range?.collapsed)
+                    exec("insertHTML", `<a href="${escapeHtml(href)}">${escapeHtml(value.trim())}</a>`);
+                else
+                    exec("createLink", href);
+                break;
+            }
+        }
+        this.readValue();
+        this.onSelectionchange();
+        return true;
+    }
+    /** Selects the content of an element in the editor. */
+    select(el) {
+        const sel = this.shadowRoot.getSelection?.() ?? document.getSelection();
+        sel?.setBaseAndExtent(el, 0, el, el.childNodes.length);
+    }
+    // Link row
+    openLink() {
+        if (!this.editable)
+            return;
+        const link = this.around("a");
+        this.linkHref = link?.getAttribute("href") ?? "";
+        this.linkError = "";
+        this.linking = true;
+        this.updateComplete.then(() => {
+            const input = this.renderRoot.querySelector(".link bk-input-text");
+            input?.focus();
+            input?.select();
+        });
+    }
+    closeLink() {
+        this.linking = false;
+        this.restoreSelection();
+    }
+    onLinkSubmit(e) {
+        e.preventDefault();
+        const input = this.renderRoot.querySelector(".link bk-input-text");
+        const text = input.value.trim();
+        const href = normalizeHref(text);
+        if (text && !href) {
+            this.linkError = this.i18n.t("richTextLinkInvalid");
+            return;
+        }
+        this.linking = false;
+        this.execCommand("link", href ? text : "");
+    }
+    onLinkRemove() {
+        this.linking = false;
+        this.execCommand("link", "");
+    }
+    onLinkKeydown(e) {
+        if (e.key !== "Escape" || e.defaultPrevented)
+            return;
+        e.preventDefault();
+        e.stopPropagation();
+        this.closeLink();
+    }
+    /** The fields of the link row are not the value of this field: their events stay inside. */
+    stopEvent(e) {
+        e.stopPropagation();
+    }
+    // Events
+    /** A command element (built-in or slotted) keeps the focus and the selection in the text. */
+    commandOf(e) {
+        for (const n of e.composedPath()) {
+            if (n === this)
+                return null;
+            if (n instanceof HTMLElement && n.dataset.command && COMMANDS.has(n.dataset.command)) {
+                if (n.disabled)
+                    return null;
+                return n.dataset.command;
+            }
+        }
+        return null;
+    }
+    /** The element of the block type select (built-in or slotted) that an event comes from. */
+    blockSelectOf(e) {
+        for (const n of e.composedPath()) {
+            if (n === this)
+                return null;
+            if (n instanceof HTMLElement && n.dataset.command === "block")
+                return n;
+        }
+        return null;
+    }
+    /** The block type select is part of the field: its events stay inside, and its `change` formats the block. */
+    onBlockEvent = (e) => {
+        const select = this.blockSelectOf(e);
+        if (!select)
+            return;
+        e.stopImmediatePropagation();
+        if (e.type !== "change" || !BLOCKS.has(select.value))
+            return;
+        this.execCommand(select.value);
+        // The select gives the focus back to itself when its list closes: the caret goes back into the text after that.
+        setTimeout(() => this.restoreSelection());
+    };
+    onCommandPointerdown = (e) => {
+        if (this.commandOf(e))
+            e.preventDefault();
+    };
+    onCommandClick = (e) => {
+        const cmd = this.commandOf(e);
+        if (cmd)
+            this.execCommand(cmd);
+    };
+    onFocusin = (e) => {
+        const editor = this.editor;
+        const from = e.relatedTarget;
+        if (!from || !(this.contains(from) || this.shadowRoot.contains(from)))
+            this.focusValue = this.value;
+        const inEditor = e.composedPath()[0] === editor;
+        this.focused = inEditor;
+        this.toggleAttribute("data-tool-focus", !inEditor);
+        if (inEditor && editor && this.editable && !editor.firstChild) {
+            // A paragraph from the start: the block commands need one.
+            editor.innerHTML = "<p><br></p>";
+            const sel = this.shadowRoot.getSelection?.() ?? document.getSelection();
+            sel?.setBaseAndExtent(editor.firstChild, 0, editor.firstChild, 0);
+        }
+    };
+    onFocusout = (e) => {
+        const to = e.relatedTarget;
+        if (e.composedPath()[0] === this.editor)
+            this.focused = false;
+        if (to && (this.contains(to) || this.shadowRoot.contains(to)))
+            return;
+        this.focused = false;
+        this.removeAttribute("data-tool-focus");
+        if (this.value !== this.focusValue) {
+            this.focusValue = this.value;
+            emit(this, "change");
+        }
+    };
+    onInput(e) {
+        if (e.inputType === "insertText" && (e.data === " " || e.data === "\u00a0"))
+            this.inputRule();
+        if (e.inputType?.startsWith("insertFrom"))
+            this.tidy();
+        this.readValue();
+    }
+    /** Markdown at the start of a paragraph: `## ` → heading, `- ` → list, `> ` → quote. */
+    inputRule() {
+        const range = this.currentRange();
+        const node = range?.startContainer;
+        if (!range?.collapsed || node?.nodeType !== 3)
+            return;
+        const block = node.parentNode?.closest?.("p, div, li, h2, h3, blockquote");
+        if (!block || block === this.editor || !/^(p|div)$/.test(block.localName) || block.closest("li, blockquote"))
+            return;
+        if (block.firstChild !== node)
+            return;
+        const before = node.data.slice(0, range.startOffset).replace(/[\s\u00a0]$/, "");
+        const rule = INPUT_RULES.find(([re]) => re.test(before));
+        if (!rule)
+            return;
+        const sel = this.shadowRoot.getSelection?.() ?? document.getSelection();
+        sel?.setBaseAndExtent(node, 0, node, range.startOffset);
+        document.execCommand("delete");
+        this.saved = this.currentRange()?.cloneRange() ?? null;
+        this.execCommand(rule[1]);
+    }
+    /** Drops what the browser brought in with a drop: attributes other than `href`, media and scripts. */
+    tidy() {
+        const editor = this.editor;
+        if (!editor)
+            return;
+        for (const el of editor.querySelectorAll("*")) {
+            for (const a of [...el.attributes])
+                if (!(el.localName === "a" && a.name === "href"))
+                    el.removeAttribute(a.name);
+        }
+        for (const el of editor.querySelectorAll("img, picture, video, audio, iframe, object, embed, script, style, svg, table"))
+            el.remove();
+    }
+    onPaste(e) {
+        if (!this.editable || !e.clipboardData)
+            return;
+        e.preventDefault();
+        const htmlData = e.clipboardData.getData("text/html");
+        const text = e.clipboardData.getData("text/plain");
+        if (!htmlData && !/\n/.test(text)) {
+            document.execCommand("insertText", false, text);
+            return;
+        }
+        const clean = htmlData ? sanitizeRichText(htmlData) : textToRichHtml(text);
+        // One paragraph goes into the line at the caret, not as a block of its own.
+        const inline = /^<p>((?:(?!<\/?p>).)*)<\/p>$/s.exec(clean)?.[1];
+        if (clean)
+            document.execCommand("insertHTML", false, inline ?? clean);
+        this.tidy();
+        this.readValue();
+    }
+    onKeydown(e) {
+        const mod = isMac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
+        if (!mod || e.altKey || e.isComposing)
+            return;
+        const key = e.key.toLowerCase();
+        let cmd;
+        if (!e.shiftKey && key === "b")
+            cmd = "bold";
+        else if (!e.shiftKey && key === "i")
+            cmd = "italic";
+        else if (!e.shiftKey && key === "k")
+            cmd = "link";
+        else if (e.shiftKey && e.code === "Digit7")
+            cmd = "ol";
+        else if (e.shiftKey && e.code === "Digit8")
+            cmd = "ul";
+        if (!cmd)
+            return;
+        e.preventDefault();
+        if (!this.editable)
+            return;
+        this.saved = this.currentRange()?.cloneRange() ?? this.saved;
+        this.execCommand(cmd);
+    }
+    /** A click on the label focuses the text, as on a native field. */
+    onLabelClick = (e) => {
+        if (e.composedPath()[0].closest?.("label"))
+            this.focus();
+    };
+    // Render
+    renderToolbar() {
+        const off = !this.editable;
+        const size = this.size === "lg" ? "md" : "sm";
+        return html `<bk-toolbar label=${this.toolbarLabel || this.i18n.t("richTextToolbar")}>
+      <bk-select size=${size} aria-label=${this.i18n.t("richTextBlock")} data-command="block" .value=${this.block} ?disabled=${off}>
+        <option value="p">${this.i18n.t("richTextParagraph")}</option>
+        <option value="h2">${this.i18n.t("richTextHeading2")}</option>
+        <option value="h3">${this.i18n.t("richTextHeading3")}</option>
+      </bk-select>
+      ${TOOLBAR.map((group) => html `<bk-divider></bk-divider>${group.map((b) => html `<bk-button
+        variant="ghost" size=${size} icon=${b.icon} label=${this.i18n.t(b.label)} data-command=${b.command}
+        .pressed=${this.active.has(b.command)} ?disabled=${off}></bk-button>`)}`)}
+    </bk-toolbar>`;
+    }
+    renderLink() {
+        if (!this.linking)
+            return nothing;
+        const size = this.size === "lg" ? "md" : "sm";
+        return html `<div class="link" part="link" @keydown=${this.onLinkKeydown} @input=${this.stopEvent} @change=${this.stopEvent}>
+      <form @submit=${this.onLinkSubmit} novalidate>
+        <bk-input-text size=${size} aria-label=${this.i18n.t("richTextLinkAddress")} placeholder="https://"
+          inputmode="url" value=${this.linkHref} error=${this.linkError} @input=${() => { this.linkError = ""; }}></bk-input-text>
+        <bk-button size=${size} type="submit" variant="solid" tone="accent">${this.i18n.t("richTextLinkApply")}</bk-button>
+        ${this.linkHref ? html `<bk-button size=${size} variant="ghost" @click=${this.onLinkRemove}>${this.i18n.t("richTextLinkRemove")}</bk-button>` : nothing}
+        <bk-button size=${size} variant="ghost" @click=${this.closeLink}>${this.i18n.t("cancel")}</bk-button>
+      </form>
+    </div>`;
+    }
+    render() {
+        const errorText = this.error || this.validationText;
+        const invalid = this.invalid || !!this.error;
+        const counter = this.counter ? this.counterState : undefined;
+        const desc = [describedBy(this.hint, errorText), counter ? "counter" : undefined].filter(Boolean).join(" ") || undefined;
+        const disabled = this.isDisabled;
+        const box = html `<div class=${invalid ? "box has-error" : "box"} part="box">
+      <div class="toolbar" part="toolbar"><slot name="toolbar">${this.renderToolbar()}</slot></div>
+      ${this.renderLink()}
+      <div class="area">
+        ${this.placeholder && !this.value ? html `<div class="placeholder" part="placeholder" aria-hidden="true">${this.placeholder}</div>` : nothing}
+        <div class="content" part="editor" id="control" role="textbox" aria-multiline="true"
+          contenteditable=${this.editable ? "true" : "false"} tabindex=${disabled ? "-1" : "0"}
+          aria-labelledby=${ifDefined(this.label ? "label" : undefined)} aria-label=${ifDefined(this.label ? undefined : this.forwardedName)}
+          aria-describedby=${ifDefined(desc)} aria-placeholder=${ifDefined(this.placeholder || undefined)}
+          aria-required=${this.required ? "true" : "false"} aria-invalid=${invalid ? "true" : "false"}
+          aria-readonly=${this.readonly ? "true" : "false"} aria-disabled=${disabled ? "true" : "false"}
+          @input=${this.onInput} @paste=${this.onPaste} @keydown=${this.onKeydown}></div>
+      </div>
+    </div>`;
+        return html `<div @click=${this.onLabelClick}>${fieldTemplate({
+            label: this.label, hint: this.hint, error: errorText, required: this.required, requiredText: this.requiredText,
+            optional: this.optional, optionalText: this.optionalText, labelFor: "control", control: box,
+            footEnd: counter ? html `<span class=${counter.level === 2 ? "limit" : counter.level === 1 ? "warn" : ""} part="counter" aria-hidden="true">${counter.visible}</span>
+        <span class="sr-only" id="counter">${counter.label}</span><span class="sr-only" aria-live="polite">${counter.live}</span>` : undefined,
+        })}</div>`;
+    }
+}
+define("bk-input-rich", BkInputRich);
+//# sourceMappingURL=bk-input-rich.js.map

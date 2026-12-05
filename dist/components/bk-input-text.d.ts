@@ -1,0 +1,296 @@
+import { type PropertyValues } from "lit";
+import { TextField } from "../internal/text-field.js";
+import "./bk-icon.js";
+import "../icons/set/search.js";
+import "../icons/set/visibility.js";
+import "../icons/set/visibility-off.js";
+/**
+ * Text input with optional label, hint and error. Set `multiline` for a textarea.
+ *
+ * Form-associated: `name`, `required`, `minlength`, `pattern` and the other native constraints take part in form submit and
+ * validation like a native input. Fires native-style `input` and `change` events; read
+ * `event.target.value`.
+ *
+ * `type` takes the text types of the native input: `text` (default), `email`, `password`,
+ * `search`, `url`, `tel`. A `search` field shows a magnifier at the start; its own `icon`
+ * replaces it, `icon=""` removes it. The other native types show browser UI that can not be styled, so
+ * bk-input-text renders them as `text` and warns once per type. Use the component for the value
+ * instead: `<bk-input-number>` (number), `<bk-input-date>` (date, month, week),
+ * `<bk-input-time>` (time), `<bk-input-date>` and `<bk-input-time>` side by side
+ * (datetime-local), `<bk-input-color>` (color), `<bk-input-slider>` (range), `<bk-input-file>` (file),
+ * `<bk-checkbox>` (checkbox), `<bk-radio-group>` (radio).
+ *
+ * Extras inside the box (the shared text field extras, also on `bk-input-number`,
+ * `bk-input-time`, `bk-input-date`, `bk-input-date-range` and `bk-input-color`):
+ * - `clearable` shows a clear button while the field has a value. The button is not in the tab
+ *   order (like the native search cancel button and the steppers of `bk-input-number`): keyboard
+ *   users clear with Escape in a `type="search"` field, or select all and delete. Escape in a
+ *   search field clears it with or without `clearable`, like the native search field. The native
+ *   cancel button of search fields never shows: it is unstyled browser UI.
+ * - `prefix` and `suffix` show short fixed text (`€`, `mm`, `https://`) next to the value. The
+ *   text is not part of the value; screen readers get it as part of the field description.
+ *   For icons or buttons use the `start` and `end` slots. Not shown with `multiline`.
+ *
+ * Extras of bk-input-text only:
+ * - `type="password"` always shows a reveal toggle (a toggle button with `aria-pressed`), as Edge
+ *   does natively; Edge's own reveal button is hidden. The toggle is in the tab order, because
+ *   keyboard users have no other way to show the password. There is no option for it
+ *   (composable over configurable); to remove it, hide the part: `bk-input-text::part(reveal-button) { display: none }`.
+ *   Form reset hides the password again.
+ * - `counter` shows the number of characters below the box, at the end: `12 / 80` with
+ *   `maxlength`, else only the count. The counter turns to the warning colour from 90 % of `maxlength`
+ *   and to the danger colour at the limit. Screen readers get the count in the description and hear
+ *   "N characters left" once when the count reaches 90 % and once at the limit.
+ * - `autogrow` (with `multiline`) lets the textarea grow with its content, from `rows` lines
+ *   (default 2) up to `max-rows`, and then scroll.
+ *
+ * - `mask` turns the box into a masked input: a pattern with `9` (digit), `a` (letter), `*` (any character
+ *   that is no space) and fixed text (a backslash makes the next character fixed). The user types the raw
+ *   characters and the field adds the fixed text; paste and autofill work with or without it, the field drops characters that do
+ *   not fit, and the caret stays where the user edits. `value` and the form value are the raw
+ *   characters; `formattedValue` is the text in the box. `pattern` checks the text in the box. A value that
+ *   does not fill the mask is invalid (i18n `maskIncomplete`). A mask of digits sets `inputmode="numeric"`
+ *   unless `inputmode` is set. `maxlength` does not apply.
+ *   `<bk-input-text name="card" mask="9999 9999 9999 9999" label="Card number">`.
+ *
+ * @slot start - Leading content inside the box, for example a `<bk-icon>`.
+ * @slot end - Trailing content inside the box, for example a `<bk-button variant="ghost">`.
+ * @csspart field - Wrapper of label, box and hint.
+ * @csspart label - The `<label>`.
+ * @csspart box - The bordered box.
+ * @csspart input - The native `<input>` or `<textarea>`.
+ * @csspart prefix - The `prefix` text.
+ * @csspart suffix - The `suffix` text.
+ * @csspart clear-button - The clear button of `clearable`.
+ * @csspart reveal-button - The show-password toggle of `type="password"`.
+ * @csspart counter - The character counter of `counter`.
+ * @csspart hint - Hint text.
+ * @csspart error - Error text.
+ * @cssprop --bk-input-font-size - Text size inside the box (default from `size`: --bk-type-small, --bk-type-body, --bk-type-lead).
+ * @cssprop --bk-input-mono-font - Font of the value with `mono` (default --bk-font-mono).
+ * @cssprop --bk-input-textarea-min-height - Minimum textarea height (default 5lh; with `autogrow` the `rows` lines).
+ * @cssprop --bk-input-affix-color - Colour of the `prefix` and `suffix` text (default --bk-field-affix-color, else --bk-text-muted).
+ * @cssprop --bk-input-button-size - Size of the clear and reveal buttons (default --bk-field-button-size, else the height of the box minus the border and --bk-field-button-inset on each side).
+ * @cssprop --bk-input-button-fg - Icon colour of the clear and reveal buttons (default --bk-field-button-fg, else --bk-text-muted).
+ * @cssprop --bk-input-button-hover-bg - Hover background of the buttons (default --bk-field-button-hover-bg, else --bk-hover).
+ * @cssprop --bk-input-button-pressed-bg - Pressed background of the buttons (default --bk-field-button-pressed-bg, else --bk-pressed).
+ * @cssprop --bk-input-button-radius - Corner radius of the buttons (default --bk-field-button-radius, else the radius of the box minus the border and the inset).
+ * @cssprop --bk-input-counter-color - Colour of the character counter (default --bk-text-muted).
+ * @cssprop --bk-input-counter-warning-color - Colour of the counter from 90 % of `maxlength` (default --bk-warning-text).
+ * @cssprop --bk-input-counter-limit-color - Colour of the counter at or over `maxlength` (default --bk-danger-text).
+ * @cssprop --bk-field-width - Inline size of every form field (`bk-input-*`, `bk-select*`, `bk-combobox`), at most the width of the container (default: the automatic width). The field resets it for the fields inside it.
+ * @cssprop --bk-field-* - Shared field tokens of every text box: bg (default --bk-surface), fg, border, border-hover (default --bk-line-hover), border-focus (default: unchanged), focus-ring (default --bk-focus-ring), radius, border-width, height-{sm|md|lg} (default --bk-control-*), padding-*, gap-inline, placeholder, disabled-bg (default --bk-layer-sunken-bg), label-*, required-color, hint-color, error-color, affix-color (default --bk-text-muted), button-{size|fg|hover-bg|pressed-bg|radius} (the clear button), multiline-radius (corners with `multiline`; default the field radius, at most --bk-radius-lg).
+ * @fires {Event} input - On every edit.
+ * @fires {Event} change - When an edit is committed (blur or Enter), and when the field is cleared.
+ *
+ * @keyboard Enter - Commit the edit (fires `change`); in a form, submit it.
+ * @keyboard Escape - Clear a `type="search"` field.
+ * @a11y A native `<input>` or `<textarea>` with its `<label>`. Hint, error, prefix, suffix and the character count are in the description; the field announces the characters left once at 90 % and once at the limit. The clear button is out of the tab order, the reveal toggle of a password is in it (`aria-pressed`).
+ * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
+ * @tag bk-input-text
+ */
+export declare class BkInputText extends TextField {
+    static properties: {
+        name: {
+            reflect: boolean;
+            useDefault: boolean;
+        };
+        disabled: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        required: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        invalid: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        validationText: {
+            state: boolean;
+        };
+        externalLabel: {
+            state: boolean;
+        };
+        optional: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        label: {};
+        hint: {};
+        error: {};
+        icon: {};
+        size: {
+            reflect: boolean;
+            useDefault: boolean;
+        };
+        prefixText: {
+            attribute: string;
+        };
+        suffixText: {
+            attribute: string;
+        };
+        clearable: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        clearLabel: {
+            attribute: string;
+        };
+        value: {};
+        type: {
+            reflect: boolean;
+            useDefault: boolean;
+        };
+        placeholder: {};
+        readonly: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        multiline: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        mono: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        rows: {
+            type: NumberConstructor;
+        };
+        autocomplete: {};
+        inputmode: {};
+        minlength: {
+            type: NumberConstructor;
+        };
+        maxlength: {
+            type: NumberConstructor;
+        };
+        pattern: {};
+        mask: {};
+        enterKeyHint: {
+            attribute: string;
+        };
+        autofocus: {
+            type: BooleanConstructor;
+        };
+        revealLabel: {
+            attribute: string;
+        };
+        counter: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        autogrow: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        maxRows: {
+            type: NumberConstructor;
+            attribute: string;
+        };
+        revealed: {
+            state: boolean;
+        };
+    };
+    /** The current value. */
+    value: string;
+    /** Text type of the native input: `text` (default), `email`, `password`, `search`, `url`, `tel`. Other types render as `text` (see the class description). */
+    type: string;
+    /** A search field shows a magnifier unless it has its own `icon`; `icon=""` shows none. */
+    protected get leadIcon(): string | undefined;
+    /** Hint text that shows while the field is empty. */
+    placeholder: string | undefined;
+    /** The user cannot change the value, but can still focus and select it. */
+    readonly: boolean;
+    /** Renders a `<textarea>`. */
+    multiline: boolean;
+    /** Shows the value in the monospace font, with tabular numbers: code, keys, IDs, hashes. */
+    mono: boolean;
+    /** Number of visible lines with `multiline`. */
+    rows: number | undefined;
+    /** Autofill hint for the browser, like the native `autocomplete`. */
+    autocomplete: AutoFill | undefined;
+    /** Virtual keyboard hint, like the native `inputmode`. */
+    inputmode: string | undefined;
+    /** Minimum number of characters for a valid value. */
+    minlength: number | undefined;
+    /** Maximum number of characters the user can enter. */
+    maxlength: number | undefined;
+    /** Regular expression that a valid value must match. */
+    pattern: string | undefined;
+    /**
+     * Label of the Enter key on a phone keyboard, like the native `enterkeyhint`: `enter`, `done`, `go`, `next`,
+     * `previous`, `search` or `send`.
+     */
+    enterKeyHint: string;
+    /** Input mask, see the class description: `9` digit, `a` letter, `*` any character, the rest is fixed text. */
+    mask: string | undefined;
+    /** Focuses the field when it connects. */
+    autofocus: boolean;
+    /** Accessible name of the show-password toggle (default: i18n `showPassword`). */
+    revealLabel: string | undefined;
+    /** Shows the character count below the box (`12 / 80` with `maxlength`). */
+    counter: boolean;
+    /** With `multiline`: the textarea grows with its content up to `max-rows`. */
+    autogrow: boolean;
+    /** With `autogrow`: the most lines before the textarea scrolls. */
+    maxRows: number | undefined;
+    /** The password shows as plain text. */
+    private revealed;
+    /** Initial value, restored on form reset. Defaults to the `value` attribute. */
+    defaultValue: string;
+    constructor();
+    connectedCallback(): void;
+    static styles: import("lit").CSSResultGroup[];
+    protected get control(): HTMLInputElement | HTMLTextAreaElement | null;
+    protected formValue(): string;
+    /** The text in the box: with a `mask` the raw `value` with the fixed text, else the value. */
+    get formattedValue(): string;
+    /** A mask of digits asks for the numeric keyboard. */
+    private get maskInputmode();
+    protected computeValidity(): {
+        flags: ValidityStateFlags;
+        message: string;
+    };
+    protected resetValue(): void;
+    protected restoreValue(state: string): void;
+    protected get filled(): boolean;
+    protected get changeable(): boolean;
+    protected get showAffixes(): boolean;
+    protected emptyValue(): void;
+    /** The native type: a text type, else `text`. */
+    private get nativeType();
+    private counterState;
+    protected willUpdate(changed: PropertyValues): void;
+    private get native();
+    /** Focuses the native control. */
+    focus(options?: FocusOptions): void;
+    blur(): void;
+    /** Selects all text. */
+    select(): void;
+    get selectionStart(): number | null;
+    get selectionEnd(): number | null;
+    setSelectionRange(start: number, end: number, direction?: "forward" | "backward" | "none"): void;
+    setRangeText(text: string, start?: number, end?: number, mode?: SelectionMode): void;
+    private onInput;
+    /** Reads the raw characters from the typed text, shows them formatted and puts the caret after the same characters. */
+    private applyMask;
+    /** Browsers without `field-sizing` (Firefox): set the textarea height from its content. */
+    private growFallback;
+    private static fieldSizing;
+    protected firstUpdated(): void;
+    /** Switches the password between hidden and plain text and keeps caret and selection. */
+    private toggleReveal;
+    /** Enter submits the form, like a native single-line input (implicit submission). Escape clears a search field. */
+    private onKeydown;
+    private onChange;
+    render(): import("lit-html").TemplateResult<1>;
+}
+declare global {
+    interface HTMLElementTagNameMap {
+        "bk-input-text": BkInputText;
+    }
+}
+//# sourceMappingURL=bk-input-text.d.ts.map
