@@ -55,7 +55,7 @@ describe("bk-time-countdown", () => {
     expect(live()).toContain("left");
     expect(el.urgent).toBe(true);
     await vi.advanceTimersByTimeAsync(70000);
-    expect(live()).toContain("Time is up");
+    expect(live()).toContain("Time has ended");
   });
 
   it("counts up from a moment, and silent turns the announcements off", async () => {

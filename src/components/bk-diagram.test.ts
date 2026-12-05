@@ -259,7 +259,7 @@ row "Werterhalt und Bonus"
   it("zoomable: its button opens the drawing large in a dialog, with ids of its own", async () => {
     const el = await mount(`<bk-diagram zoomable></bk-diagram>`, flow);
     const button = el.shadowRoot!.querySelector<HTMLElement & { label: string }>("[part=open]")!;
-    expect(button.label).toBe("Open the diagram large: Asked and agreed");
+    expect(button.label).toBe("Enlarge the diagram: Asked and agreed");
     button.click();
     await vi.waitFor(() => expect(el.shadowRoot!.querySelector<HTMLElement & { open: boolean }>("bk-dialog")!.open).toBe(true));
     const ids = [...el.shadowRoot!.querySelectorAll("[id]")].map((n) => n.id);

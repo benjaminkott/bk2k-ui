@@ -146,7 +146,7 @@ describe("bk-message-list", () => {
     const jump = () => el.shadowRoot!.querySelector<HTMLElement>("[part=jump]");
     expect(jump()).toBeNull();
     scroller(el).scrollTop = 0;
-    await vi.waitFor(() => expect(jump()?.textContent?.trim()).toBe("Jump to latest"));
+    await vi.waitFor(() => expect(jump()?.textContent?.trim()).toBe("Go to latest"));
     add(el, "One");
     add(el, "Two");
     await vi.waitFor(() => expect(jump()?.textContent?.trim()).toBe("2 new messages"));

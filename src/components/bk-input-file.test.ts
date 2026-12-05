@@ -171,7 +171,7 @@ describe("bk-input-file", () => {
     expect(el.addFiles([file("c.txt"), file("d.txt"), file("e.txt")]).map((f) => f.name)).toEqual(["c.txt"]);
     await el.updateComplete;
     expect(el.files.map((f) => f.name)).toEqual(["a.txt", "b.txt", "c.txt"]);
-    expect(el.shadowRoot!.querySelector("[aria-live]")!.textContent).toBe("Cannot add 2 files. Remove files to make room.");
+    expect(el.shadowRoot!.querySelector("[aria-live]")!.textContent).toBe("Cannot add 2 files. Remove files to add them.");
     expect(el.shadowRoot!.querySelector(".footer")!.textContent).toContain("3 of 3 files");
   });
 

@@ -37,7 +37,7 @@ const END_TOLERANCE = 48;
  * - The scroller is focusable, so keyboard users can scroll it; it shows the focus ring inset.
  * - `scrollToEnd()` jumps to the newest message (after the user sends one), `atEnd` tells if the
  *   reader is at the end.
- * - While the reader is above the end, a floating "Jump to latest" button shows at the bottom; it
+ * - While the reader is above the end, a floating "Go to latest" button shows at the bottom; it
  *   counts the messages that came since the reader left the end (`jump-label` overrides the text).
  * - `pin-prompt`: the latest message `from="user"` that lies above the visible part (the one it
  *   answers) shows as a one-line bar across the top while it is out of view; a click scrolls back
@@ -49,7 +49,7 @@ const END_TOLERANCE = 48;
  * @slot - The messages, in reading order (oldest first).
  * @csspart scroller - The scrolling element (`role="log"`).
  * @csspart messages - The column of messages.
- * @csspart jump - The "Jump to latest" button (`bk-button floating`).
+ * @csspart jump - The "Go to latest" button (`bk-button floating`).
  * @csspart pinned - The bar of the pinned message.
  * @cssprop --bk-message-list-gap - Space between the messages (default --bk-space-flow).
  * @cssprop --bk-message-list-turn-gap - More space above a message with a header (`bk-message:state(headed)`), which starts a turn (default --bk-space-3).
@@ -77,7 +77,7 @@ export class BkMessageList extends LitElement {
   declare label: string | undefined;
   /** Pins the user's message the visible part answers while it is scrolled out of view. */
   declare pinPrompt: boolean;
-  /** Text of the "Jump to latest" button (default: i18n `jumpToLatest` / `newMessages`). */
+  /** Text of the "Go to latest" button (default: i18n `jumpToLatest` / `newMessages`). */
   declare jumpLabel: string | undefined;
   private declare end: boolean;
   /** Messages that came since the reader left the end. */

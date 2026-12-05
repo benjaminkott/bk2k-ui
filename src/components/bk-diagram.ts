@@ -129,7 +129,7 @@ export class BkDiagram extends LitElement {
   declare canvas: string;
   /** The free space on every side, in units, over that of the text. */
   declare margin: string;
-  /** A press on the drawing, or its button "Open the diagram large", opens it in a dialog at the width of the window: for a dense drawing in a narrow column. */
+  /** A press on the drawing, or its button "Enlarge the diagram", opens it in a dialog at the width of the window: for a dense drawing in a narrow column. */
   declare zoomable: boolean;
   /** The drawing for the dialog of `zoomable`, with ids of its own. */
   private declare large: string | undefined;

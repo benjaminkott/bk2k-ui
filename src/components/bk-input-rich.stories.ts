@@ -135,7 +135,7 @@ export const States: Story = {
     <bk-input-rich label="Default" placeholder="Text"></bk-input-rich>
     <bk-input-rich data-state="hover" data-state-part="[part='editor']" label="Hover" placeholder="Text"></bk-input-rich>
     <bk-input-rich data-state="focus" data-state-part="[part='editor']" label="Focus" placeholder="Text"></bk-input-rich>
-    <bk-input-rich label="Invalid" error="Enter a text." placeholder="Text"></bk-input-rich>
+    <bk-input-rich label="Invalid" error="Enter some text." placeholder="Text"></bk-input-rich>
     <bk-input-rich label="Disabled" disabled placeholder="Text"></bk-input-rich>
     <bk-input-rich label="Required" required placeholder="Text"></bk-input-rich>
     <bk-input-rich label="Optional" optional placeholder="Text"></bk-input-rich>

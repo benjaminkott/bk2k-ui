@@ -3,7 +3,7 @@ import { isServer } from "lit";
 
 /**
  * Translations for every text the components render themselves (button names, announcements,
- * validation messages, ...). Content the app passes in (labels, headings, slots) is the app's job.
+ * validation messages). Content the app passes in (labels, headings, slots) is the app's job.
  *
  * - The locale of a component is the `lang` of its closest ancestor (crossing shadow roots),
  *   else `<html lang>`, else "en". Lookup: exact tag ("de-AT"), then language ("de"), then English.
@@ -46,7 +46,7 @@ const en = {
   showMore: "Show more",
   showLess: "Show less",
   timerLeft: "{time} left",
-  timerEnded: "Time is up",
+  timerEnded: "Time has ended",
   offline: "You are offline. The app saves your changes when the connection is back.",
   backOnline: "Back online",
   qrCode: "QR code",
@@ -71,7 +71,7 @@ const en = {
   viewItem: "View {item}",
   selectItem: "Select {item}",
   attachmentUploading: "Uploading…",
-  attachmentFailed: "Cannot attach the file",
+  attachmentFailed: "Cannot attach the file.",
   // toaster
   notifications: "Notifications",
   toastsMore: { one: "{count} more notification", other: "{count} more notifications" },
@@ -170,8 +170,8 @@ const en = {
   editorFocus: "Focus",
   editorFocusX: "From the left",
   editorFocusY: "From the top",
-  editorFocusHint: "Put the point on the part of the picture that every crop keeps.",
-  editorFocusHelp: "The arrow keys move the focus. Shift and the arrow keys move it further. A click in the picture puts the focus there.",
+  editorFocusHint: "Put the point on the part of the picture that every crop shows.",
+  editorFocusHelp: "The arrow keys move the focus. Shift and the arrow keys move it further. A click in the picture sets the focus there.",
   editorFormatOriginal: "Original",
   editorSwapRatio: "Swap width and height",
   editorStrength: "Strength",
@@ -187,7 +187,7 @@ const en = {
   compareDivider: "Divider between {before} and {after}",
   compareShown: "{item}: {percent}",
   compareShow: "Picture to show",
-  compareZoomHelp: "Plus and Minus zoom, 0 shows the whole picture, the arrow keys pan.",
+  compareZoomHelp: "Plus and Minus zoom. Zero shows the whole picture. The arrow keys pan.",
   previousImage: "Previous image",
   nextImage: "Next image",
   zoomIn: "Zoom in",
@@ -237,7 +237,7 @@ const en = {
   rangeChosen: "Selected: {range}",
   chooseDateRange: "Select date range",
   dateRangeInvalid: "Enter a start date and an end date.",
-  // wave 3: calendar legend, relative ranges, cascade, transfer list, week view
+  // calendar legend, relative ranges, cascade, transfer list, week view
   calendarLegend: "Legend",
   dateRangeRelativeInvalid: "Enter two dates or a relative range such as now-15m to now.",
   dateRangeOrder: "The start must be before the end.",
@@ -429,7 +429,7 @@ const en = {
   chartWorse: "{change} worse",
   chartSummaryBridge: { one: "{label}: from {first} to {last} in one step.", other: "{label}: from {first} to {last} in {count} steps. Largest step: {top} ({change}).", by: "count" },
   diagramError: "Cannot draw the diagram: {message}",
-  diagramZoom: "Open the diagram large: {title}",
+  diagramZoom: "Enlarge the diagram: {title}",
   diagramSignYes: "yes, available",
   diagramSignPartly: "in part",
   diagramSignNo: "no, missing",
@@ -468,7 +468,7 @@ const en = {
   chartSummaryDown: "{label} fell from {first} to {last} between {from} and {to}. Highest: {max} ({maxAt}).",
   chartSummaryBetter: "{label} improved from {first} to {last} between {from} and {to}. Best: {best} ({bestAt}).",
   chartSummaryWorse: "{label} worsened from {first} to {last} between {from} and {to}. Best: {best} ({bestAt}).",
-  chartSummaryFlat: "{label} stayed at {last} between {from} and {to}.",
+  chartSummaryFlat: "{label} did not change. It was {last} between {from} and {to}.",
   chartSummaryCategories: { one: "{label}: one category, {top} with {max}.", other: "{label}: {count} categories. Highest: {top} ({max}). Lowest: {bottom} ({min}).", by: "count" },
   chartSummaryLayers: { one: "{label}: one layer, {top}. Total {first} at the start, {last} at the end.", other: "{label}: {count} layers. Largest: {top} ({share}). Total {first} at the start, {last} at the end.", by: "count" },
   chartSummaryPoints: { one: "{label}: one point.", other: "{label}: {count} points. {xLabel} from {xMin} to {xMax}, {yLabel} from {yMin} to {yMax}.", by: "count" },
@@ -557,7 +557,7 @@ const en = {
   unread: "Unread",
   editModeOn: "Edit mode on",
   editModeOff: "Edit mode off",
-  listSearchPlaceholder: "Search…",
+  listSearchPlaceholder: "Search",
   listSearchLabel: "Search",
   listSearchResults: { one: "{count} option", other: "{count} options" },
   listSearchNone: "No options found",
@@ -567,7 +567,7 @@ const en = {
   selectionActions: "Actions for the selection",
   commandPalette: "Command palette",
   openCommandPalette: "Open command palette",
-  commandPlaceholder: "Search or run a command…",
+  commandPlaceholder: "Search or run a command",
   commandResults: "Results",
   commandNoResults: "No results",
   commandNoResultsFor: "No results for “{query}”",
@@ -622,7 +622,7 @@ const en = {
   fileAdd: "Add",
   fileReplace: "Replace",
   fileMoveItem: "{position}: Move {item}",
-  filesLeftOut: { one: "Cannot add {count} file. Remove a file to make room.", other: "Cannot add {count} files. Remove files to make room." },
+  filesLeftOut: { one: "Cannot add {count} file. Remove a file to add this one.", other: "Cannot add {count} files. Remove files to add them." },
   filesSelected: { "=0": "No file selected", one: "{count} file selected", other: "{count} files selected" },
   // sortable
   sortableInstructions: "Press Space or Enter to pick up the item. Use the arrow keys to move it. Press Space or Enter to drop it, or Escape to cancel.",
@@ -659,7 +659,7 @@ const en = {
   messageNotSent: "Not sent",
   messageRetry: "Retry",
   conversation: "Conversation",
-  jumpToLatest: "Jump to latest",
+  jumpToLatest: "Go to latest",
   newMessages: { one: "{count} new message", other: "{count} new messages" },
   pinnedPrompt: "Your message",
   composerLabel: "Message",
@@ -719,7 +719,7 @@ const en = {
   richTextLinkApply: "Apply link",
   richTextLinkRemove: "Remove link",
   richTextLinkInvalid: "Enter a web address, an email address or a path.",
-  richTextRequired: "Enter a text.",
+  richTextRequired: "Enter some text.",
   richTextTooLong: { by: "max", one: "Enter at most {max} character.", other: "Enter at most {max} characters." },
   codeMarkedLines: "Marked lines: {lines}",
   codeLineRange: "{from} to {to}",
