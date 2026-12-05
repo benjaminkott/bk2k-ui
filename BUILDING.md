@@ -336,6 +336,38 @@ Rules:
 - One filter (a date range, a `bk-filter-bar`) drives every chart of the page.
 - A list of things that need attention links each row to the record.
 
+### Data that the server computes
+
+**Job:** the server computes expensive data when the page asks for it. The user waits and then sees the result.
+**Story:** `Patterns/Computing Data`.
+
+```html
+<bk-card heading="Traffic" aria-busy="true">
+  <bk-stack>
+    <!-- skeleton in the shape of the result -->
+    <bk-progress label="Progress of the calculation">Calculating the figures. This can take a minute.</bk-progress>
+    <span role="status" class="sr-only"></span>
+  </bk-stack>
+</bk-card>
+```
+
+Rules:
+- The server answers at once. Use `{ computing: true }`, optionally with `progress` (0 to 1) and `retryAfter` (seconds). The page asks again after `retryAfter`. Do not hold the request open.
+- Show a `bk-skeleton` in the shape of the result. The layout does not move when the data arrives.
+- Show a `bk-progress` with a value only when the server reports one. Otherwise leave out the value.
+- Set `aria-busy="true"` on the region while it waits. Set it to `false` when the data is there.
+- A fast answer shows no placeholder flash: show the skeleton and the note after `--bk-loading-delay` (`LoadingController`), and keep them at least `--bk-loading-min`.
+- Poll with a back-off, for example after 2 s, 4 s, 8 s, then every 10 s. Stop after 2 minutes. Stop polling when the page is hidden.
+- After about 20 s, change the note to a calmer one that says the user can leave and come back. Do not add a second progress element.
+- When the app gives up, show a `bk-alert tone="danger"` with `Try again`. Try again starts a new poll from the first step.
+- Announce once, when the data arrives: set the text of a `role="status"` region that is always in the page. Do not announce on each poll.
+- The texts belong to the app. Write them as in "Texts on the screen".
+
+Mistakes that agents made:
+- A spinner for a page region. It hides the shape of the result.
+- An announcement on each answer of the server.
+- A poll without a limit.
+
 ### Source and rendering
 
 **Job:** the user reads one Markdown document as its rendering, and can check its source or its plain text.
