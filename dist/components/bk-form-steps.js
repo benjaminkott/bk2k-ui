@@ -1,0 +1,229 @@
+import { LitElement, css, html, nothing } from "lit";
+import { LocalizeController } from "../i18n.js";
+import { define } from "../internal/define.js";
+import { emitDetail } from "../internal/events.js";
+import { SlotController } from "../internal/slots.js";
+import { StateController } from "../internal/state.js";
+import { base, srOnly } from "../internal/styles.js";
+import "./bk-bar.js";
+import "./bk-button.js";
+import "./bk-steps.js";
+import { lightDom } from "../internal/server.js";
+function matches(when, data) {
+  const m = /^\s*([^=!\s]+)\s*(!?=)\s*(.*?)\s*$/.exec(when);
+  if (!m)
+    return true;
+  const has = data.getAll(m[1]).some((v) => String(v) === m[3]);
+  return m[2] === "=" ? has : !has;
+}
+class BkFormSteps extends LitElement {
+  static properties = {
+    current: { type: Number, reflect: true, useDefault: true },
+    persistKey: { attribute: "persist-key" },
+    shortcuts: { type: Boolean, reflect: true },
+    backLabel: { attribute: "back-label" },
+    nextLabel: { attribute: "next-label" },
+    submitLabel: { attribute: "submit-label" },
+    skipped: { state: true }
+  };
+  i18n = new LocalizeController(this);
+  slots = new SlotController(this);
+  disabledByUs = /* @__PURE__ */ new WeakSet();
+  stored = new StateController(this, () => this.persistKey && `form-steps:${this.persistKey}`, {
+    onChange: (v) => {
+      if (v !== void 0 && v !== this.current)
+        this.current = v;
+    }
+  });
+  restored = "";
+  constructor() {
+    super();
+    this.current = 0;
+    this.shortcuts = false;
+    this.backLabel = "";
+    this.nextLabel = "";
+    this.submitLabel = "";
+    this.skipped = [];
+    const later = () => setTimeout(() => this.refresh(), 0);
+    this.addEventListener("input", later);
+    this.addEventListener("change", later);
+    this.addEventListener("invalid", this.onInvalid, true);
+    this.addEventListener("submit", this.onSubmit, true);
+    this.addEventListener("keydown", this.onKeydown);
+  }
+  static styles = [base, srOnly, css`
+    :host { display: flex; flex-direction: column; gap: var(--bk-space-flow); min-width: 0; }
+    .progress { font-size: var(--bk-type-small); color: var(--bk-text-muted); }
+    slot[name="progress"] { display: block; }
+  `];
+  /** The steps: the `data-step` elements of the form. */
+  get steps() {
+    return [...lightDom(this)?.querySelectorAll("form [data-step]") ?? []];
+  }
+  get form() {
+    return lightDom(this)?.querySelector("form") ?? null;
+  }
+  /** Indexes of the steps that show in the flow, in order. */
+  get flow() {
+    const n = this.steps.length;
+    return Array.from({ length: n }, (_, i) => i).filter((i) => !this.skipped.includes(i));
+  }
+  get lastIndex() {
+    return this.flow.at(-1) ?? 0;
+  }
+  /** Reads `data-when` of every step and disables the skipped ones, one after the other: a later step sees the result of the earlier ones. */
+  refresh() {
+    const form = this.form;
+    if (!form)
+      return;
+    const skipped = [];
+    this.steps.forEach((step, i) => {
+      const when = step.getAttribute("data-when");
+      const skip = !!when && !matches(when, new FormData(form));
+      if (skip)
+        skipped.push(i);
+      if (skip && !step.hasAttribute("disabled")) {
+        step.setAttribute("disabled", "");
+        this.disabledByUs.add(step);
+      } else if (!skip && this.disabledByUs.has(step)) {
+        step.removeAttribute("disabled");
+        this.disabledByUs.delete(step);
+      }
+    });
+    if (skipped.join() !== this.skipped.join())
+      this.skipped = skipped;
+  }
+  /** The controls of a step. */
+  controlsOf(step) {
+    return [...this.form?.elements ?? []].filter((el) => step.contains(el));
+  }
+  /** Reports the problems of the fields of a step. True when the step is valid. */
+  validate(i) {
+    const step = this.steps[i];
+    if (!step)
+      return true;
+    for (const c of this.controlsOf(step)) {
+      if (c.disabled)
+        continue;
+      if (c.reportValidity && !c.reportValidity())
+        return false;
+    }
+    return true;
+  }
+  go(to, direction) {
+    if (to === this.current || to < 0 || to >= this.steps.length)
+      return false;
+    if (!emitDetail(this, "step", { from: this.current, to, direction }, true))
+      return false;
+    this.current = to;
+    void this.updateComplete.then(() => this.focusStep());
+    return true;
+  }
+  /** Moves to the next step of the flow after the current one is valid. On the last step: submits. */
+  next() {
+    this.refresh();
+    if (!this.validate(this.current))
+      return false;
+    const to = this.flow.find((i) => i > this.current);
+    if (to === void 0) {
+      this.form?.requestSubmit();
+      return true;
+    }
+    return this.go(to, "next");
+  }
+  /** Moves to the step before the current one in the flow. */
+  back() {
+    const to = [...this.flow].reverse().find((i) => i < this.current);
+    return to === void 0 ? false : this.go(to, "back");
+  }
+  /** Moves to step `i` (no validation). */
+  goTo(i) {
+    return this.go(i, "goto");
+  }
+  focusStep() {
+    const step = this.steps[this.current];
+    const first = step && this.controlsOf(step).find((c) => !c.disabled && c.localName !== "button");
+    first?.focus();
+  }
+  /** Enter in a field of an earlier step is Next, not a submit with hidden steps. */
+  onSubmit = (e) => {
+    if (this.current >= this.lastIndex)
+      return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    this.next();
+  };
+  /** A field of a hidden step fails on submit: show its step. */
+  onInvalid = (e) => {
+    const i = this.steps.findIndex((s) => s.contains(e.target));
+    if (i >= 0 && i !== this.current) {
+      this.current = i;
+      void this.updateComplete.then(() => e.target.focus());
+    }
+  };
+  onKeydown = (e) => {
+    if (!this.shortcuts || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !/^[1-9]$/.test(e.key))
+      return;
+    const target = e.composedPath()[0];
+    if (target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName ?? ""))
+      return;
+    const step = this.steps[this.current];
+    const choices = step ? [...step.querySelectorAll("bk-radio, bk-checkbox")].filter((c) => !c.disabled) : [];
+    const choice = choices[Number(e.key) - 1];
+    if (!choice)
+      return;
+    e.preventDefault();
+    choice.click();
+  };
+  connectedCallback() {
+    super.connectedCallback();
+    queueMicrotask(() => this.refresh());
+  }
+  willUpdate(changed) {
+    if (this.persistKey && this.persistKey !== this.restored) {
+      this.restored = this.persistKey;
+      const saved = this.stored.value;
+      if (typeof saved === "number" && saved !== this.current)
+        this.current = saved;
+    }
+    if (changed.has("current") && this.hasUpdated && this.persistKey)
+      this.stored.set(this.current);
+  }
+  updated(changed) {
+    super.updated(changed);
+    const steps = this.steps;
+    if (steps.length && this.current >= steps.length)
+      this.current = steps.length - 1;
+    steps.forEach((step, i) => {
+      const hide = i !== this.current;
+      if (step.hidden !== hide)
+        step.hidden = hide;
+      step.toggleAttribute("inert", hide);
+    });
+    const list = lightDom(this)?.querySelector(":scope > [slot='progress']");
+    list?.querySelectorAll("bk-steps-item").forEach((item, i) => {
+      item.hidden = this.skipped.includes(i);
+      item.state = i < this.current ? "done" : i === this.current ? "current" : "pending";
+    });
+  }
+  render() {
+    const flow = this.flow;
+    const position = Math.max(0, flow.indexOf(this.current)) + 1;
+    const last = this.current >= this.lastIndex;
+    const first = this.current <= (flow[0] ?? 0);
+    const progress = this.i18n.t("stepProgress", { current: position, total: flow.length || 1 });
+    const quiet = this.slots.has("progress");
+    return html`<slot name="progress"></slot>
+      <div class="progress ${quiet ? "sr-only" : ""}" part="progress" role="status">${progress}</div>
+      <slot></slot>
+      <bk-bar part="nav">
+        ${first ? nothing : html`<bk-button part="back" @click=${() => this.back()}>${this.backLabel || this.i18n.t("stepBack")}</bk-button>`}
+        <bk-button part="next" slot="end" variant="solid" tone="accent" @click=${() => this.next()}>${last ? this.submitLabel || this.i18n.t("stepSubmit") : this.nextLabel || this.i18n.t("stepNext")}</bk-button>
+      </bk-bar>`;
+  }
+}
+define("bk-form-steps", BkFormSteps);
+export {
+  BkFormSteps
+};
+//# sourceMappingURL=bk-form-steps.js.map

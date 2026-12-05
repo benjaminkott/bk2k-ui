@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../src/internal/own-text.ts"],
+  "sourcesContent": ["/**\n * The text of the default slot of an element: its text nodes and the text of its children without a `slot`.\n * Comments do not count: a template library (Lit) puts marker comments into the light DOM, and their data\n * is not text that a user sees. The text of a child element never contains comments (`textContent` of an\n * element reads only its text nodes).\n */\nexport function ownText(host: Node, separator = \"\"): string {\n  return Array.from(host.childNodes)\n    .filter((n) => n.nodeType === Node.TEXT_NODE || (n.nodeType === Node.ELEMENT_NODE && !(n as Element).hasAttribute(\"slot\")))\n    .map((n) => n.textContent ?? \"\")\n    .join(separator);\n}\n"],
+  "mappings": "AAMM,SAAU,QAAQ,MAAY,YAAY,IAAE;AAChD,SAAO,MAAM,KAAK,KAAK,UAAU,EAC9B,OAAO,CAAC,MAAM,EAAE,aAAa,KAAK,aAAc,EAAE,aAAa,KAAK,gBAAgB,CAAE,EAAc,aAAa,MAAM,CAAE,EACzH,IAAI,CAAC,MAAM,EAAE,eAAe,EAAE,EAC9B,KAAK,SAAS;AACnB;",
+  "names": []
+}

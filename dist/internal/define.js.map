@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../src/internal/define.ts"],
+  "sourcesContent": ["import { isServer } from \"lit\";\nimport { adoptTokens } from \"../tokens.js\";\nimport { renderOverServerHtml } from \"./server.js\";\n\n/**\n * Registers a custom element once. Two copies of the library on one page (or HMR) must not throw,\n * so an existing definition wins. Also makes sure the design tokens are in the document, and that an\n * element renders over the HTML of the server (see `renderOverServerHtml`).\n */\nexport function define(tag: string, ctor: CustomElementConstructor) {\n  adoptTokens();\n  if (customElements.get(tag)) return;\n  if (!isServer) renderOverServerHtml(ctor);\n  customElements.define(tag, ctor);\n}\n"],
+  "mappings": "AAAA,SAAS,gBAAgB;AACzB,SAAS,mBAAmB;AAC5B,SAAS,4BAA4B;AAO/B,SAAU,OAAO,KAAa,MAA8B;AAChE,cAAW;AACX,MAAI,eAAe,IAAI,GAAG;AAAG;AAC7B,MAAI,CAAC;AAAU,yBAAqB,IAAI;AACxC,iBAAe,OAAO,KAAK,IAAI;AACjC;",
+  "names": []
+}
