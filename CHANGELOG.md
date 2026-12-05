@@ -4,8 +4,22 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ## 0.6.9
 
+### Changes that need a line in the app
+
+- **`bk-tabs-item` does not reflect `selected`.** Replace the selector `bk-tabs-item[selected]` in app CSS with
+  `bk-tabs-item:state(selected)`. The items and panels also do not get `role`, `aria-*`, generated `id`s,
+  `data-bk-overflow` or `data-dots` any more: the role and the state are on an inner element of the item, so the
+  server HTML of an app stays the same after the elements connect. A test that reads `role="tab"` on the item host
+  reads the inner element or uses `getByRole("tab")`.
+
 ### New
 
+- `bk-tabs overflow="scroll"`: the row of tabs scrolls sideways instead of moving tabs into the "More" menu. The
+  selected tab scrolls into view.
+- `bk-chip variant="text"`: a status label with only the colour of its tone (no fill, no border, no padding).
+  `bk-chip` has an `end` slot for content after the text and the `count`.
+- `tooltip-fields` on `bk-chart-bar`, `bk-chart-line` and `bk-chart-area`: more fields of a row in the tooltip, in the
+  data table and in the names of the marks, without a series for them.
 - `bk-input-text shortcut`: the id of a shortcut in the registry (or keys such as `Mod+K`). The field sets
   `aria-keyshortcuts` on its native control, so a screen reader says which keys lead to the field. The field follows a
   change of the registry. Bind the keys with `onShortcut`, and show them with `<bk-kbd slot="end" shortcut="…">`.
@@ -15,6 +29,10 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - `bk-alert live` announces no marker comments of a template library. Before, an alert with content from Lit announced
   text such as "?lit$074186629$". The same fix applies to the text of `bk-menu-item`, `bk-menu-label`, `bk-item`,
   `bk-segmented-item` and the bottom navigation of `bk-shell-app`.
+- `bk-tabs`: a link in the "More" menu keeps `target`, `rel` and `download`, so a middle click opens a new tab. One
+  choice in the menu selects exactly the chosen tab. Before, the page could go to another tab.
+- `bk-chart-bar variant="minimal"`: the value scale ends at the largest value. Before, a small chart rounded the scale
+  up (for example to 40 for a largest value of 22), and the bars filled only a part of the plot.
 - The hidden data table of a chart takes no space in the layout. Before, a chart with long category names made a
   page on a phone wider than the screen.
 - `icons/load.js`: USAGE.md describes how a bundle without code splitting leaves out the icons that a page does not import.
