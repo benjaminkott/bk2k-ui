@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { page } from "vitest/browser";
 import "./bk-grid.js";
+import "./bk-stack.js";
 import { frames, settled } from "../test-utils.js";
 
 afterEach(() => {
@@ -151,5 +153,74 @@ describe("bk-grid cols is a maximum", () => {
   });
   it("keeps one column for cols=1", async () => {
     expect(await count(1000, 'cols="1"')).toBe(1);
+  });
+});
+
+/** The pixels of an element as RGBA rows: a screenshot drawn on a canvas. */
+async function pixels(el: Element) {
+  // Without a file, the screenshot comes back as a base64 string.
+  const shot: unknown = await page.screenshot({ element: el, base64: true, save: false });
+  const img = new Image();
+  img.src = `data:image/png;base64,${typeof shot === "string" ? shot : (shot as { base64: string }).base64}`;
+  await img.decode();
+  const g = document.createElement("canvas").getContext("2d")!;
+  g.canvas.width = img.width;
+  g.canvas.height = img.height;
+  g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, img.width, img.height).data;
+  // A line pixel is red: the test gives the lines pure red on a white frame.
+  const red = (x: number, y: number) => { const i = (y * img.width + x) * 4; return d[i] > 200 && d[i + 1] < 80 && d[i + 2] < 80; };
+  return { width: img.width, height: img.height, red };
+}
+
+/** The lengths of the runs of line pixels along one row (or one column) of the picture. */
+function runs(length: number, isLine: (k: number) => boolean) {
+  const out: number[] = [];
+  let run = 0;
+  for (let k = 0; k <= length; k++) {
+    if (k < length && isLine(k)) run++;
+    else if (run) { out.push(run); run = 0; }
+  }
+  return out;
+}
+
+describe("bk-grid divided", () => {
+  // Odd widths give columns on fractions of a pixel: the lines must still be one pixel.
+  for (const [width, columns, count] of [[401, 3, 5], [291, 2, 3]] as const) {
+    it(`${columns} columns: neighbours share one hairline, and the empty cell of the last row stays blank`, async () => {
+      document.body.innerHTML = `<div style="width:${width}px; padding: 3px; background: #fff">
+        <bk-grid variant="divided" min="120px" style="--bk-grid-line: rgb(255 0 0); --bk-grid-bg: #fff; --bk-grid-radius: 0px; --bk-grid-cell-padding: 8px">
+        ${Array.from({ length: count }, () => `<div style="height: 40px"></div>`).join("")}</bk-grid></div>`;
+      await settled();
+      await frames(2);
+      const el = document.querySelector("bk-grid")!;
+      expect(getComputedStyle(el).gridTemplateColumns.split(" ")).toHaveLength(columns);
+      const cells = [...el.children].map((c) => c.getBoundingClientRect());
+      const frame = el.getBoundingClientRect();
+      const { width: w, height: h, red } = await pixels(el);
+      // Across the first row: the frame, a line between each two cells, the frame. Every line is one pixel.
+      const y = Math.round(cells[0].top + cells[0].height / 2 - frame.top);
+      expect(runs(w, (x) => red(x, y))).toEqual(Array(columns + 1).fill(1));
+      // Down the first column: the frame, a line between the two rows, the frame.
+      const x = Math.round(cells[0].left + cells[0].width / 2 - frame.left);
+      expect(runs(h, (k) => red(x, k))).toEqual([1, 1, 1]);
+      // The empty cell at the end of the last row has no line in it: only the frame on its outer edges.
+      const last = cells[count - 1];
+      const ey = Math.round(last.top + last.height / 2 - frame.top);
+      const emptyStart = Math.round(last.right - frame.left) + 2;
+      for (let ex = emptyStart; ex < w - 1; ex++) expect(red(ex, ey), `pixel ${ex}, ${ey} of the empty cell`).toBe(false);
+      // The last cell closes with a line at its end, so the row does not run open into the empty cell.
+      expect(runs(w, (k) => red(k, ey))).toEqual([...Array(count - columns + 1).fill(1), 1]);
+    });
+  }
+
+  it("keeps its columns in a centred stack: a grid takes the whole width", async () => {
+    document.body.innerHTML = `<div style="width:640px"><bk-stack align="center"><bk-grid fit min="150px">
+      <div>a</div><div>b</div><div>c</div></bk-grid></bk-stack></div>`;
+    await settled();
+    await frames(2);
+    const el = document.querySelector("bk-grid")!;
+    expect(el.getBoundingClientRect().width).toBeCloseTo(640, 0);
+    expect(getComputedStyle(el).gridTemplateColumns.split(" ")).toHaveLength(3);
   });
 });

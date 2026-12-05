@@ -4,6 +4,8 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import "./bk-grid.js";
 import "./bk-stack.js";
 import "./bk-surface.js";
+import "./bk-feature.js";
+import "./bk-icon-tile.js";
 
 const box = (t: number) => html`<bk-surface layer="sunken" padding="6" radius="md" class="demo-center">${t}</bk-surface>`;
 type Args = { min: string; cols?: number; ratio?: string; align?: string };
@@ -82,4 +84,19 @@ export const Masonry: StoryObj<Args> = {
   render: (a) => html`<bk-grid variant="masonry" min=${a.min}>
     ${[3, 12, 6, 16, 4, 9, 14, 5].map((n) => html`<bk-surface layer="sunken" padding="4" radius="md">${words.slice(0, n).join(" ")}</bk-surface>`)}
   </bk-grid>`,
+};
+
+const features = [["bolt", "Fast builds"], ["visibility", "Previews"], ["history", "Rollbacks"], ["shield", "Access control"], ["bar-chart", "Metrics"]];
+const divided = (n: number, min: string) => html`<bk-grid variant="divided" min=${min}>
+  ${features.slice(0, n).map(([icon, name]) => html`<bk-feature heading=${name}>
+    <bk-icon-tile slot="media" icon=${icon} variant="outline"></bk-icon-tile>One sentence about what the feature does for the team.
+  </bk-feature>`)}</bk-grid>`;
+
+/**
+ * `variant="divided"`: the cells stand in one frame, with one hairline between two cells, also across the rows. The
+ * last row of the first grid is incomplete: its empty cell stays blank. The second grid is narrow and has two columns.
+ */
+export const Divided: StoryObj<Args> = {
+  argTypes: { min: { control: false }, cols: { control: false }, align: { control: false } },
+  render: () => html`<bk-stack>${divided(5, "18rem")}<div class="demo-w-md">${divided(3, "12rem")}</div></bk-stack>`,
 };

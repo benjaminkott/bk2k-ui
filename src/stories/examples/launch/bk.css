@@ -32,6 +32,3 @@
 /* The preview of the product keeps the ramp of the app inside the hero: it shows an app, not a page. */
 .launch .preview[data-bk-scope] { --bk-text-scale: 1; --bk-type-fluid: 0; }
 
-/* The logo wall: the names of the customers stand back behind the content of the page, at the size of the lead text, with room between the marks. */
-.launch .logo-wall { --bk-brand-fg: var(--bk-text-muted); --bk-brand-font-size: var(--bk-type-lead);
-  --bk-cluster-gap: var(--bk-space-6) var(--bk-space-12); }

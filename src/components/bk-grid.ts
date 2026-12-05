@@ -21,6 +21,19 @@ import { resizeObserver } from "../internal/server.js";
  * images, cards of different length). It uses `display: grid-lanes` where the browser has it and CSS columns elsewhere
  * (the items then run down each column in order). No script lays it out. `fit`, `ratio` and `align` do not apply.
  *
+ * `variant="divided"` puts the cells in one frame, with hairlines between them: a band of features without a card for
+ * each one. A line between two cells is always one hairline, also where the rows wrap. The cells get an even padding.
+ * An incomplete last row leaves its empty cells blank, inside the frame. The text in the frame starts at the start
+ * edge, as in a card, also in a centred band. Put plain content in the cells (a
+ * `<bk-feature>`), not a container with a frame of its own.
+ *
+ * ```html
+ * <bk-grid variant="divided" min="18rem">
+ *   <bk-feature heading="Previews">…</bk-feature>
+ *   <bk-feature heading="Rollbacks">…</bk-feature>
+ * </bk-grid>
+ * ```
+ *
  * An item can take more room (a bento grid): `data-span="2"` (up to 4) spans columns, `data-rows="2"`
  * (up to 3) spans rows. The grid counts its columns: a span never asks for more columns than the
  * row has, and with one column every item takes one cell. The items keep their order, so the order of
@@ -40,6 +53,10 @@ import { resizeObserver } from "../internal/server.js";
  *   there is no per-element gap; retheme the role token or this one in CSS.
  * @cssprop --bk-grid-min - Minimum column width in auto mode (default 240px). The `min` attribute of an instance wins over it.
  * @cssprop --bk-grid-row - Height of a row (default auto: as high as its items). A bento grid sets a length.
+ * @cssprop --bk-grid-line - Colour of the frame and of the hairlines with `variant="divided"` (default --bk-line).
+ * @cssprop --bk-grid-cell-padding - Padding of each cell with `variant="divided"` (default --bk-padding-container, else --bk-space-5).
+ * @cssprop --bk-grid-radius - Corners of the frame with `variant="divided"` (default --bk-radius-container, else --bk-radius-lg).
+ * @cssprop --bk-grid-bg - Background of the frame with `variant="divided"` (default --bk-layer-base-bg).
  * @cssprop --bk-grid-sticky-top - Space above an item with `data-sticky` while it sticks (default --bk-space-4).
  *
  * @tag bk-grid
@@ -63,8 +80,11 @@ export class BkGrid extends LitElement {
   declare cols: number | undefined;
   /** Shares of the items of a row, for example `3:2` (up to four items). The items stack when the narrowest would get less than `min`. */
   declare ratio: string | undefined;
-  /** `masonry`: columns of items of different heights, packed with no gaps beneath short ones. Unset (default): rows. */
-  declare variant: "masonry" | undefined;
+  /**
+   * `masonry`: columns of items of different heights, packed with no gaps beneath short ones. `divided`: cells in one
+   * frame with hairlines between them. Unset (default): rows with a gap.
+   */
+  declare variant: "masonry" | "divided" | undefined;
   /** Cross-axis alignment of the items of a row: `stretch` (default: equal heights), `start`, `center`, `end`. */
   declare align: "stretch" | "start" | "center" | "end" | undefined;
 
@@ -73,10 +93,10 @@ export class BkGrid extends LitElement {
 
   static styles = css`
     /* The min attribute sets --_bk-grid-min on the host (setHostVars). Without it, the token applies. */
-    :host { --_bk-grid-min: var(--bk-grid-min, 240px); }
+    :host { --_bk-grid-min: var(--bk-grid-min, 240px); --_bk-grid-gap: var(--bk-grid-gap, var(--bk-space-components)); }
     :host {
       /* The align attribute is also a legacy HTML presentational hint that aligns text; only !important beats it. */
-      display: grid; gap: var(--bk-grid-gap, var(--bk-space-components)); min-width: 0; text-align: inherit !important;
+      display: grid; gap: var(--_bk-grid-gap); min-width: 0; text-align: inherit !important;
       grid-template-columns: repeat(auto-fill, minmax(min(var(--_bk-grid-min), 100%), 1fr));
       grid-auto-rows: var(--bk-grid-row, auto);
     }
@@ -89,8 +109,8 @@ export class BkGrid extends LitElement {
     :host([align="center"]) { align-items: center; }
     :host([align="end"]) { align-items: end; }
     /* cols is the maximum: a column is at least min wide and at least its share of the row for cols columns. */
-    :host([cols]) { grid-template-columns: repeat(auto-fill, minmax(max(min(var(--_bk-grid-min), 100%), calc((100% - (var(--_bk-grid-cols) - 1) * var(--bk-grid-gap, var(--bk-space-components))) / var(--_bk-grid-cols))), 1fr)); }
-    :host([cols][fit]) { grid-template-columns: repeat(auto-fit, minmax(max(min(var(--_bk-grid-min), 100%), calc((100% - (var(--_bk-grid-cols) - 1) * var(--bk-grid-gap, var(--bk-space-components))) / var(--_bk-grid-cols))), 1fr)); }
+    :host([cols]) { grid-template-columns: repeat(auto-fill, minmax(max(min(var(--_bk-grid-min), 100%), calc((100% - (var(--_bk-grid-cols) - 1) * var(--_bk-grid-gap)) / var(--_bk-grid-cols))), 1fr)); }
+    :host([cols][fit]) { grid-template-columns: repeat(auto-fit, minmax(max(min(var(--_bk-grid-min), 100%), calc((100% - (var(--_bk-grid-cols) - 1) * var(--_bk-grid-gap)) / var(--_bk-grid-cols))), 1fr)); }
     /* Spans: as many columns or rows as the item asks for, never more columns than the grid has. */
     ::slotted([data-span="2"]) { grid-column: span 2; }
     ::slotted([data-span="3"]) { grid-column: span 3; }
@@ -108,7 +128,7 @@ export class BkGrid extends LitElement {
     :host([variant="masonry"]) ::slotted(*) { break-inside: avoid; margin-block-end: var(--bk-grid-gap, var(--bk-space-components)); }
     @supports (display: grid-lanes) {
       :host([variant="masonry"]) { display: grid-lanes; columns: auto; gap: var(--bk-grid-gap, var(--bk-space-components)); grid-template-columns: repeat(auto-fill, minmax(min(var(--_bk-grid-min), 100%), 1fr)); }
-      :host([variant="masonry"][cols]) { columns: auto; grid-template-columns: repeat(auto-fill, minmax(max(min(var(--_bk-grid-min), 100%), calc((100% - (var(--_bk-grid-cols) - 1) * var(--bk-grid-gap, var(--bk-space-components))) / var(--_bk-grid-cols))), 1fr)); }
+      :host([variant="masonry"][cols]) { columns: auto; grid-template-columns: repeat(auto-fill, minmax(max(min(var(--_bk-grid-min), 100%), calc((100% - (var(--_bk-grid-cols) - 1) * var(--_bk-grid-gap)) / var(--_bk-grid-cols))), 1fr)); }
       :host([variant="masonry"]) ::slotted(*) { margin-block-end: 0; }
     }
     :host([ratio]) { display: flex; flex-wrap: wrap; column-gap: var(--bk-grid-ratio-gap, var(--bk-grid-gap, var(--bk-space-components))); }
@@ -123,6 +143,32 @@ export class BkGrid extends LitElement {
     /* Reversed: a flex row reverses; wrapped (stacked) items stay in markup order, one on each line. A grid row reverses with the
        direction, and the items keep the direction of the page (the state rtl marks a right to left page). */
     :host([reversed][ratio]) { flex-direction: row-reverse; }
+    /*
+     * Divided: the gap is one hairline wide, and each cell draws a hairline around it (a shadow outside its box).
+     * The lines of two neighbours fall on the same pixel of the gap, so a line between cells is never doubled. An empty
+     * cell of the last row draws nothing. The host draws the outer frame and clips the lines of the outer cells
+     * under it. Without the frame, the lines would need to know the number of columns.
+     */
+    :host([variant="divided"]) {
+      --_bk-grid-gap: var(--_bk-grid-line-width);
+      --_bk-grid-line-width: var(--bk-border-width);
+      --_bk-grid-line: var(--bk-grid-line, var(--bk-line));
+      gap: var(--_bk-grid-gap); overflow: clip;
+      /* A frame reads from the start, as a card does, also in a centred band. */
+      text-align: start !important;
+      border: var(--_bk-grid-line-width) solid var(--_bk-grid-line);
+      border-radius: var(--bk-grid-radius, var(--bk-radius-container, var(--bk-radius-lg)));
+      background: var(--bk-grid-bg, var(--bk-layer-base-bg));
+    }
+    :host([variant="divided"]) ::slotted(*) {
+      box-sizing: border-box; min-width: 0;
+      padding: var(--bk-grid-cell-padding, var(--bk-padding-container, var(--bk-space-5)));
+      box-shadow: 0 0 0 var(--_bk-grid-line-width) var(--_bk-grid-line);
+    }
+    @media (forced-colors: active) {
+      :host([variant="divided"]) { border-color: CanvasText; }
+      :host([variant="divided"]) ::slotted(*) { box-shadow: none; outline: var(--_bk-grid-line-width) solid CanvasText; }
+    }
     /* A sticky item stays in view beside a long neighbour; stacked in one column it scrolls with the others. */
     :host(:not(:state(one-column))) ::slotted([data-sticky]) {
       position: sticky; align-self: start;
@@ -152,7 +198,7 @@ export class BkGrid extends LitElement {
   private countColumns() {
     const probe = this.renderRoot.querySelector<HTMLElement>(".probe");
     let n = 0;
-    if (!this.ratio && !this.variant && probe) {
+    if (!this.ratio && this.variant !== "masonry" && probe) {
       const gap = parseFloat(getComputedStyle(this).columnGap) || 0;
       const min = probe.getBoundingClientRect().width;
       n = Math.max(1, Math.floor((this.clientWidth + gap) / (Math.min(min, this.clientWidth) + gap)));

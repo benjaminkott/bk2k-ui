@@ -609,6 +609,10 @@ Rules:
   (`<bk-icon-tile slot="media" variant="outline" size="lg">`). Do not mix the two, and do not give each feature its own tone.
 - Put the features of a split section in a `bk-grid`: three in one row (`fit min="14rem"`), four two by two
   (`min="18rem"`). A grid fills the width of the column; a stack leaves the end of the row empty.
+- A band of features without a card for each one is a `<bk-grid variant="divided">`: one frame, one hairline between two
+  cells, an even padding in each cell. Do not put a `bk-card` in each cell of it.
+- The logos of customers stand in a `<bk-logo-wall>` (`bk-brand` marks or images), in a short centred band with a muted
+  line above it. The wall mutes the marks and centres each row. Do not build it from a `bk-cluster` with brand tokens.
 - Features in a narrow column stand in a `bk-stack`. Each feature after the first one adds `--bk-feature-spacing`
   (default `--bk-space-4`) above it, so the space between two features is larger than the space in one feature.
   A `bk-grid` keeps only its gap. Do not set a gap on the stack. The text of a feature keeps `--bk-feature-measure`

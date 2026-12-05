@@ -428,7 +428,7 @@ A React 19 app uses the elements directly. The package has their JSX types in `j
 | `bk-lines` | lines that belong together (a caption over its content), spaced by `--bk-space-lines` |
 | `bk-cluster` | wrapping row from the start, spaced by `--bk-space-cluster`: button groups, chip lists |
 | `bk-bar` | row with a start and an `end` slot: section headers, toolbars, split action rows; `data-bar-priority` items give way before it wraps |
-| `bk-grid` | responsive grid (`min="240px"` auto-fit; `cols="3"` is the maximum number of columns, fewer when a column would be narrower than `min`); `variant="masonry"` packs items of different heights (`grid-lanes`, else CSS columns) |
+| `bk-grid` | responsive grid (`min="240px"` auto-fit; `cols="3"` is the maximum number of columns, fewer when a column would be narrower than `min`); `variant="masonry"` packs items of different heights (`grid-lanes`, else CSS columns); `variant="divided"` puts the cells in one frame with one hairline between two cells (`--bk-grid-line`, `--bk-grid-cell-padding`, `--bk-grid-radius`, `--bk-grid-bg`), an incomplete last row stays blank; a grid in a `bk-stack` keeps the whole width, also in a centred band |
 | `bk-scroll` | a box that scrolls and shows more content with edge shadows (CSS scroll-driven, no listeners); `axis` block/inline/both; a named, focusable region while it overflows |
 | `bk-page-header` | page title with `eyebrow`, `description`, slots `breadcrumbs`/`badges`/`meta`/`actions`; `snap` sets `collapsed` and fires `toggle` when it scrolls out of view (a shell shows the heading in its header) |
 | `bk-breadcrumbs` | `<a>` children → breadcrumb nav, last item is the current page; `<button>` children for a trail inside the page (a folder browser) |
@@ -487,6 +487,7 @@ A React 19 app uses the elements directly. The package has their JSX types in `j
 | `bk-carousel-controls` | the previous and next buttons of the carousel with the `id` in `for`, in another place (the `actions` of a `bk-page-section`); the carousel then hides its own controls |
 | `bk-avatar`, `bk-avatar-group` | picture or initials (colour from `name`), `status` dot; group with `max` → "+N" |
 | `bk-logo` | the mark of a project, organisation or service: the image whole (never cropped), else up to two initials on a colour from `name`; `size` sm/md/lg |
+| `bk-logo-wall` | the logos of customers or partners in a row that wraps, each row in the centre, with an even space; the marks are muted and grey (`--bk-logo-wall-filter`); items are `bk-brand`, `bk-logo`, `img` or `svg` |
 | `bk-badge` | a visual with a small badge on its corner (the owner on a project's logo) |
 | `bk-lightbox` | image gallery + viewer (zoom, swipe, keyboard); children are `<img>`/`<a>`; `variant="strip"` (a row at one height, for chat messages); with `items`, a `data-index` child (a "+5" tile) opens that image; or `openLightbox(items, index, { actions })`; `actions` slot for toolbar buttons, `current` is the shown image |
 | `bk-empty-state` | `icon`, `heading`, `size` (`lg` for a page that is only this state), text, `actions` slot |

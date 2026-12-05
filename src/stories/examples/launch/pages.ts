@@ -63,20 +63,18 @@ export const launchPage = () => html`
   <bk-page-section class="reading" data-bk-scope size="sm" align="center">
     <bk-stack>
       <bk-text variant="small" muted>More than 9,000 teams run their services on Example Cloud.</bk-text>
-      <bk-cluster class="logo-wall">
+      <bk-logo-wall>
         ${customers.map((name) => html`<bk-brand>${logos[name]()}${name}</bk-brand>`)}
-      </bk-cluster>
+      </bk-logo-wall>
     </bk-stack>
   </bk-page-section>
 
   <bk-page-section class="reading" data-bk-scope layer="sunken" align="center" heading="Everything between a push and production"
       description="One platform for the whole way. Keep your tools: Example Cloud takes the steps that nobody wants to own.">
-    <bk-grid min="18rem">
-      ${features.map((f) => html`<bk-card>
-        <bk-feature heading=${f.name}>
-          <bk-icon-tile slot="media" icon=${f.icon} variant="outline" size="lg"></bk-icon-tile>${f.text}
-        </bk-feature>
-      </bk-card>`)}
+    <bk-grid variant="divided" cols="3" min="18rem">
+      ${features.map((f) => html`<bk-feature heading=${f.name}>
+        <bk-icon-tile slot="media" icon=${f.icon} variant="outline" size="lg"></bk-icon-tile>${f.text}
+      </bk-feature>`)}
     </bk-grid>
   </bk-page-section>
 

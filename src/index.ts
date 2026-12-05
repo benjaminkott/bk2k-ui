@@ -40,6 +40,7 @@ export * from "./components/bk-avatar-group.js";
 export * from "./components/bk-badge.js";
 export * from "./components/bk-brand.js";
 export * from "./components/bk-logo.js";
+export * from "./components/bk-logo-wall.js";
 export * from "./components/bk-page-section.js";
 export * from "./components/bk-page-hero.js";
 export * from "./components/bk-page-cta.js";
