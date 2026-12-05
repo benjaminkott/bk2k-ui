@@ -22,11 +22,21 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - Uppercase labels: `--bk-table-head-transform` and `--bk-table-head-tracking`, `--bk-stat-label-transform` and
   `--bk-stat-label-tracking`, `--bk-chip-transform` and `--bk-chip-tracking`. The defaults keep the current look.
 - `bk-input-text` passes the `spellcheck` attribute of the host to its field. With `mono` spellcheck is off by default.
+- `bk-image-viewer shaped` and `bk-image-compare shaped`: the box takes the shape of the picture. Under the height cap
+  (`--bk-image-viewer-max-height`, the new `--bk-image-compare-max-height`) the width follows the ratio of the image. The
+  box is never wider than its container or than the natural width.
+- `bk-image-viewer` pages from outside: `pageable` shows the previous and next buttons also for one item, `first` and
+  `last` turn them off at the ends of the list of the app, and the cancelable event `page` (detail `{ direction }`)
+  says what the user asked for. `bk-lightbox` passes them through.
+- `bk-image-compare` fires `load` for each picture (detail `{ side, naturalWidth, naturalHeight }`), and each name of a side
+  has the part `label` in every variant.
 - `--bk-card-ring` and `--bk-page-cta-ring`: an image, for example a gradient, as the ring of a card or of a call to action at
   rest, over the border, in its radius. The default is none.
 
 ### Fixes
 
+- `bk-image-viewer` keeps the last image visible while the next one loads. Paging through large images no longer flashes a
+  placeholder. The spinner shows over the old image after `--bk-loading-delay`.
 - `bk-input-color editable` shows no chevron. The swatch is the only button that opens the panel.
 - The shared live region reads every message of one short window, each as its own line. Before, two `live` alerts that
   connected in the same update dropped the first message.
