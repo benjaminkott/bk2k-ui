@@ -1,0 +1,435 @@
+import { css, html, nothing } from "lit";
+import { styleMap } from "../internal/style-map.js";
+import { announce } from "../internal/announcer.js";
+import { define } from "../internal/define.js";
+import { emitDetail } from "../internal/events.js";
+import { FormControl } from "../internal/form-control.js";
+import { LocalizeController } from "../i18n.js";
+import { base, srOnly } from "../internal/styles.js";
+import { CropFrame, cropFrameStyles } from "../internal/crop-frame.js";
+import "./bk-zoom.js";
+import { resizeObserver } from "../internal/server.js";
+const MAX_ZOOM = 4;
+const CLICK_SLOP = 4;
+class BkImageCrop extends FormControl {
+  static properties = {
+    ...FormControl.properties,
+    src: {},
+    ratio: {},
+    variant: { reflect: true, useDefault: true },
+    shape: { reflect: true, useDefault: true },
+    label: {},
+    size: { reflect: true, useDefault: true },
+    crossorigin: {},
+    zoom: { type: Number },
+    natural: { state: true },
+    box: { state: true },
+    cx: { state: true },
+    cy: { state: true }
+  };
+  i18n = new LocalizeController(this);
+  sizes = resizeObserver(([entry]) => {
+    this.box = { w: entry.contentRect.width, h: entry.contentRect.height };
+  });
+  drag;
+  /** The frame of `variant="free"` over the whole picture. */
+  frame = new CropFrame(this, { maxZoom: MAX_ZOOM, changed: (type) => this.commit(type) });
+  announceTimer = 0;
+  /** A value (from `restoreValue`) that waits for the picture to load. */
+  pending;
+  constructor() {
+    super();
+    this.ratio = "";
+    this.variant = "fixed";
+    this.shape = "square";
+    this.size = "md";
+    this.zoom = 1;
+    this.box = { w: 0, h: 0 };
+    this.cx = 0;
+    this.cy = 0;
+  }
+  static styles = [base, srOnly, cropFrameStyles, css`
+    :host { display: block; min-width: 0; }
+    :host([hidden]) { display: none; }
+    .wrap { display: grid; gap: var(--bk-space-3); }
+    .stage {
+      position: relative; overflow: hidden; aspect-ratio: var(--bk-image-crop-stage-ratio, 4 / 3); background: var(--bk-image-crop-bg, var(--bk-media-backdrop));
+      border-radius: var(--bk-radius-md); cursor: grab; touch-action: none; user-select: none; contain: paint;
+    }
+    .stage.dragging { cursor: grabbing; }
+    :host([disabled]) .stage { cursor: not-allowed; opacity: var(--bk-disabled-opacity); }
+    .stage:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    .image { position: absolute; inset-block-start: 0; inset-inline-start: 0; max-width: none; transform-origin: 0 0; pointer-events: none; -webkit-user-drag: none; }
+    /* The frame: its shadow darkens everything outside it. */
+    .frame {
+      position: absolute; inset-block-start: 50%; inset-inline-start: 50%; inline-size: var(--_bk-image-crop-fw); block-size: var(--_bk-image-crop-fh); translate: -50% -50%;
+      box-shadow: 0 0 0 100vmax var(--bk-image-crop-mask, var(--bk-scrim)); border: var(--bk-image-crop-frame-border, var(--bk-focus-width) solid var(--bk-on-media)); pointer-events: none;
+    }
+    :host(:dir(rtl)) .frame { translate: 50% -50%; }
+    :host([shape="circle"]) .frame { border-radius: var(--bk-radius-full); }
+    /* Free: the frame lies over the picture at its own place and takes the pointer. */
+    :host([variant="free"]) .stage { cursor: crosshair; }
+    /* The geometry of the free variant counts from the left edge, in both writing directions. */
+    :host([variant="free"]) .image { inset-inline-start: auto; left: 0; }
+    :host {
+      --_bk-crop-frame-mask: var(--bk-image-crop-mask); --_bk-crop-frame-border: var(--bk-image-crop-frame-border);
+      --_bk-crop-frame-grip-size: var(--bk-image-crop-grip-size); --_bk-crop-frame-grip-width: var(--bk-image-crop-grip-width);
+      --_bk-crop-frame-grip-bg: var(--bk-image-crop-grip-bg);
+      --_bk-crop-frame-grip-hover: var(--bk-image-crop-grip-hover); --_bk-crop-frame-grip-pressed: var(--bk-image-crop-grip-pressed);
+    }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-cluster); }
+    bk-zoom { display: block; flex: 1 1 10rem; min-width: 0; }
+    bk-zoom::part(zoom-in), bk-zoom::part(zoom-out) { min-inline-size: var(--bk-image-crop-handle-size, var(--bk-target-min)); }
+    @media (forced-colors: active) { .frame { border-color: Highlight; box-shadow: none; } .stage { border: var(--bk-border-width) solid CanvasText; } }
+  `];
+  /* ---- geometry ----------------------------------------------------------------------------------------------- */
+  /** The ratio of `ratio`, or `undefined` without one. */
+  get lock() {
+    const [a, b] = String(this.ratio || "").split("/").map(Number);
+    const r = b ? a / b : a;
+    return Number.isFinite(r) && r > 0 ? r : void 0;
+  }
+  get ratioValue() {
+    return this.lock ?? 1;
+  }
+  get free() {
+    return this.variant === "free";
+  }
+  /** Frame size on the stage (px), the scale of the picture at zoom 1 and now, and the crop in source pixels. */
+  geometry() {
+    const { w, h } = this.box, n = this.natural;
+    if (!n || w <= 0 || h <= 0)
+      return void 0;
+    const inset = Math.min(w, h) * 0.08;
+    const ratio = this.ratioValue;
+    const fh = Math.max(8, Math.min(h - 2 * inset, (w - 2 * inset) / ratio));
+    const fw = fh * ratio;
+    const cover = Math.max(fw / n.w, fh / n.h);
+    const zoom = Math.min(MAX_ZOOM, Math.max(1, this.zoom || 1));
+    const scale = cover * zoom;
+    const cw = fw / scale, ch = fh / scale;
+    const cx = Math.min(n.w - cw / 2, Math.max(cw / 2, this.cx));
+    const cy = Math.min(n.h - ch / 2, Math.max(ch / 2, this.cy));
+    return { fw, fh, cover, zoom, scale, w, h, rect: { x: cx - cw / 2, y: cy - ch / 2, width: cw, height: ch }, cx, cy };
+  }
+  /** The crop in whole source pixels, or `undefined` while there is no picture. */
+  get rect() {
+    if (this.free)
+      return this.frame.rect;
+    const g = this.geometry();
+    if (!g)
+      return void 0;
+    const r = g.rect;
+    return { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) };
+  }
+  /** The form value: `x,y,width,height` in source pixels (empty without a picture). */
+  get value() {
+    const r = this.rect;
+    return r ? `${r.x},${r.y},${r.width},${r.height}` : "";
+  }
+  /* ---- form control ------------------------------------------------------------------------------------------ */
+  get control() {
+    return this.renderRoot?.querySelector(".stage") ?? null;
+  }
+  formValue() {
+    return this.value || null;
+  }
+  resetValue() {
+    this.center(1);
+  }
+  restoreValue(state) {
+    const [x, y, width, height] = state.split(",").map(Number);
+    if ([x, y, width, height].every(Number.isFinite) && width > 0 && height > 0)
+      this.setRect({ x, y, width, height });
+  }
+  computeValidity() {
+    return this.required && !this.value ? { flags: { valueMissing: true }, message: "" } : { flags: {}, message: "" };
+  }
+  /** Puts the crop on a rectangle (source pixels). Before the picture loads, the crop waits for it. */
+  setRect(rect) {
+    if (!this.natural) {
+      this.pending = rect;
+      return;
+    }
+    if (this.free) {
+      this.frame.setRect({ x: rect.x, y: rect.y, w: rect.width, h: rect.height });
+      return;
+    }
+    const g = this.geometry();
+    if (!g) {
+      this.pending = rect;
+      return;
+    }
+    this.zoom = Math.min(MAX_ZOOM, Math.max(1, g.fw / (rect.width * g.cover)));
+    this.cx = rect.x + rect.width / 2;
+    this.cy = rect.y + rect.height / 2;
+  }
+  center(zoom) {
+    const n = this.natural;
+    if (this.free) {
+      this.frame.reset();
+      return;
+    }
+    this.zoom = zoom;
+    this.cx = n ? n.w / 2 : 0;
+    this.cy = n ? n.h / 2 : 0;
+  }
+  /** Crops in the browser: the part inside the frame as an image. `width` is the output width (default: the width of the crop, at most 2048). */
+  async toBlob(options = {}) {
+    const img = this.renderRoot.querySelector(".image");
+    const f = this.rect;
+    const r = f ? { x: f.x, y: f.y, width: f.width, height: f.height } : void 0;
+    if (!img || !r)
+      return null;
+    const width = Math.max(1, Math.round(options.width ?? Math.min(r.width, 2048)));
+    const height = Math.max(1, Math.round(width * (r.height / r.width)));
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    canvas.getContext("2d").drawImage(img, r.x, r.y, r.width, r.height, 0, 0, width, height);
+    return new Promise((resolve) => canvas.toBlob(resolve, options.type ?? "image/png", options.quality));
+  }
+  /* ---- interaction -------------------------------------------------------------------------------------------- */
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.sizes.disconnect();
+    clearTimeout(this.announceTimer);
+  }
+  firstUpdated() {
+    const stage = this.renderRoot.querySelector(".stage");
+    if (stage)
+      this.sizes.observe(stage);
+  }
+  willUpdate(changed) {
+    if (changed.has("src")) {
+      this.natural = void 0;
+      this.frame.setImage(void 0);
+    }
+    this.frame.box = this.box;
+    if ((changed.has("ratio") || changed.has("variant")) && this.natural && this.free)
+      this.frame.setLock(this.lock);
+  }
+  updated(changed) {
+    super.updated(changed);
+    if (this.pending && this.natural && this.box.w > 0) {
+      const rect = this.pending;
+      this.pending = void 0;
+      this.setRect(rect);
+    }
+  }
+  onLoad(e) {
+    const img = e.target;
+    this.natural = { w: img.naturalWidth, h: img.naturalHeight };
+    if (this.free) {
+      this.frame.lock = this.lock;
+      this.frame.setImage(this.natural);
+      if (this.pending)
+        this.frame.setRect({ x: this.pending.x, y: this.pending.y, w: this.pending.width, h: this.pending.height });
+      this.pending = void 0;
+    } else if (!this.pending)
+      this.center(this.zoom);
+  }
+  onError() {
+    this.natural = void 0;
+    this.dispatchEvent(new Event("error"));
+  }
+  /** The value before the key that the crop handles now: a key that changes nothing fires no `change`. */
+  keyStart;
+  commit(type) {
+    if (type === "change" && this.keyStart !== void 0 && this.value === this.keyStart)
+      return;
+    const rect = this.rect;
+    if (rect)
+      emitDetail(this, type, rect);
+    if (type === "change")
+      this.queueAnnounce();
+  }
+  queueAnnounce() {
+    clearTimeout(this.announceTimer);
+    this.announceTimer = window.setTimeout(() => {
+      if (this.free) {
+        const r = this.rect;
+        if (r)
+          announce(this.i18n.t("cropStatusFree", { width: r.width, height: r.height, x: r.x, y: r.y }));
+        return;
+      }
+      const g = this.geometry();
+      if (!g || !this.natural)
+        return;
+      const pct = (n) => Math.round(n * 100);
+      announce(this.i18n.t("cropStatus", { zoom: pct(g.zoom), x: pct(g.cx / this.natural.w), y: pct(g.cy / this.natural.h) }));
+    }, 400);
+  }
+  /** Moves the picture by a part of the crop width (`dx`, `dy` as fractions): it follows the key like a drag; the crop moves the other way. */
+  nudge(dx, dy) {
+    const g = this.geometry();
+    if (!g || this.isDisabled)
+      return;
+    this.cx -= dx * g.rect.width;
+    this.cy -= dy * g.rect.width;
+    this.commit("change");
+  }
+  setZoom(zoom) {
+    if (this.isDisabled)
+      return;
+    if (this.free) {
+      this.frame.zoomTo(zoom);
+      this.commit("change");
+      return;
+    }
+    this.zoom = Math.min(MAX_ZOOM, Math.max(1, zoom));
+    this.commit("change");
+  }
+  /** The events of the zoom control stop here; the crop sends its own, with the rectangle as detail. */
+  onZoom(e, type) {
+    e.stopPropagation();
+    if (this.isDisabled)
+      return;
+    if (this.free)
+      this.frame.zoomTo(e.target.value);
+    else
+      this.zoom = e.target.value;
+    this.commit(type);
+  }
+  onKeydown(e) {
+    if (e.altKey || e.ctrlKey || e.metaKey || this.isDisabled)
+      return;
+    this.keyStart = this.value;
+    try {
+      this.onKey(e);
+    } finally {
+      this.keyStart = void 0;
+    }
+  }
+  onKey(e) {
+    if (this.free) {
+      this.frame.key(e);
+      return;
+    }
+    const step = e.shiftKey ? 0.2 : 0.02;
+    const keys = {
+      ArrowLeft: () => this.nudge(-step, 0),
+      ArrowRight: () => this.nudge(step, 0),
+      ArrowUp: () => this.nudge(0, -step),
+      ArrowDown: () => this.nudge(0, step),
+      "+": () => this.setZoom(this.zoom + (e.shiftKey ? 0.5 : 0.1)),
+      "=": () => this.setZoom(this.zoom + (e.shiftKey ? 0.5 : 0.1)),
+      "-": () => this.setZoom(this.zoom - (e.shiftKey ? 0.5 : 0.1)),
+      "0": () => {
+        this.center(1);
+        this.commit("change");
+      }
+    };
+    const action = keys[e.key];
+    if (!action)
+      return;
+    e.preventDefault();
+    action();
+  }
+  onPointerDown(e) {
+    if (this.free) {
+      if (!this.isDisabled)
+        this.frame.pointerDown(e, e.currentTarget);
+      return;
+    }
+    if (this.isDisabled || e.pointerType === "mouse" && e.button !== 0 || !this.natural)
+      return;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+    }
+    this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: this.cx, cy: this.cy, moved: false };
+    this.requestUpdate();
+  }
+  onPointerMove(e) {
+    if (this.free) {
+      this.frame.pointerMove(e, e.currentTarget);
+      return;
+    }
+    const d = this.drag, g = this.geometry();
+    if (!d || e.pointerId !== d.id || !g)
+      return;
+    if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < CLICK_SLOP)
+      return;
+    d.moved = true;
+    this.cx = d.cx - (e.clientX - d.x) / g.scale;
+    this.cy = d.cy - (e.clientY - d.y) / g.scale;
+    this.commit("input");
+  }
+  onPointerUp(e) {
+    if (this.free) {
+      this.frame.pointerUp(e);
+      return;
+    }
+    const d = this.drag;
+    if (!d || e.pointerId !== d.id)
+      return;
+    this.drag = void 0;
+    const g = this.geometry();
+    if (g && !d.moved && e.type === "pointerup") {
+      const r = this.renderRoot.querySelector(".stage").getBoundingClientRect();
+      this.cx = g.cx + (e.clientX - r.left - g.w / 2) / g.scale;
+      this.cy = g.cy + (e.clientY - r.top - g.h / 2) / g.scale;
+      const c = this.geometry();
+      if (c) {
+        this.cx = c.cx;
+        this.cy = c.cy;
+      }
+      this.commit("change");
+    } else if (g) {
+      this.cx = g.cx;
+      this.cy = g.cy;
+    }
+    if (d.moved)
+      this.commit("change");
+    this.requestUpdate();
+  }
+  /* ---- render ------------------------------------------------------------------------------------------------ */
+  renderFree() {
+    const t = (k) => this.i18n.t(k);
+    const disabled = this.isDisabled;
+    return html`<div class="wrap">
+      <div class="stage" part="stage" tabindex=${disabled ? "-1" : "0"} role="group"
+        aria-label=${this.label || t("cropFrame")} aria-describedby="help" aria-disabled=${disabled ? "true" : nothing}
+        @keydown=${this.onKeydown} @pointerdown=${this.onPointerDown} @pointermove=${this.onPointerMove} @pointerup=${this.onPointerUp} @pointercancel=${this.onPointerUp}>
+        ${this.src ? html`<img class="image" part="image" alt="" src=${this.src} crossorigin=${this.crossorigin ?? nothing} draggable="false"
+          style=${styleMap(this.frame.imageStyle())} @load=${this.onLoad} @error=${this.onError} />` : nothing}
+        ${this.frame.template()}
+        <span class="sr-only" id="help">${t("cropHelpFree")}</span>
+      </div>
+      <div class="controls" part="controls">
+        <bk-zoom size=${this.size} min="1" max=${MAX_ZOOM} step="0.05" increment="0.25" .value=${this.frame.view.z} ?disabled=${disabled || !this.frame.sel}
+          @input=${(e) => this.onZoom(e, "input")} @change=${(e) => this.onZoom(e, "change")}></bk-zoom>
+      </div>
+    </div>`;
+  }
+  render() {
+    if (this.free)
+      return this.renderFree();
+    const g = this.geometry();
+    const t = (k) => this.i18n.t(k);
+    const disabled = this.isDisabled;
+    const tx = g ? g.w / 2 - g.cx * g.scale : 0, ty = g ? g.h / 2 - g.cy * g.scale : 0;
+    return html`<div class="wrap">
+      <div class="stage ${this.drag ? "dragging" : ""}" part="stage" tabindex=${disabled ? "-1" : "0"} role="group"
+        aria-label=${this.label || t("cropFrame")} aria-describedby="help" aria-disabled=${disabled ? "true" : nothing}
+        style=${styleMap(g ? { "--_bk-image-crop-fw": `${g.fw}px`, "--_bk-image-crop-fh": `${g.fh}px` } : {})}
+        @keydown=${this.onKeydown} @pointerdown=${this.onPointerDown} @pointermove=${this.onPointerMove} @pointerup=${this.onPointerUp} @pointercancel=${this.onPointerUp}>
+        ${this.src ? html`<img class="image" part="image" alt="" src=${this.src} crossorigin=${this.crossorigin ?? nothing} draggable="false"
+          style=${styleMap(this.natural ? { width: `${this.natural.w}px`, height: `${this.natural.h}px`, transform: `translate(${tx}px,${ty}px) scale(${g?.scale ?? 1})` } : { visibility: "hidden" })}
+          @load=${this.onLoad} @error=${this.onError} />` : nothing}
+        <div class="frame" part="frame"></div>
+        <span class="sr-only" id="help">${t("cropHelp")}</span>
+      </div>
+      <div class="controls" part="controls">
+        <bk-zoom size=${this.size} min="1" max=${MAX_ZOOM} step="0.05" increment="0.25" .value=${g?.zoom ?? 1} ?disabled=${disabled || !g}
+          @input=${(e) => this.onZoom(e, "input")} @change=${(e) => this.onZoom(e, "change")}></bk-zoom>
+      </div>
+    </div>`;
+  }
+}
+define("bk-image-crop", BkImageCrop);
+export {
+  BkImageCrop
+};
+//# sourceMappingURL=bk-image-crop.js.map

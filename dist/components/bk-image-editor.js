@@ -1,0 +1,1394 @@
+import { LitElement, css, html, nothing } from "lit";
+import { styleMap } from "../internal/style-map.js";
+import { define } from "../internal/define.js";
+import { emitDetail } from "../internal/events.js";
+import { LocalizeController } from "../i18n.js";
+import { CropFrame, cropFrameStyles } from "../internal/crop-frame.js";
+import { adjustPixels, adjustmentKeys, filterAt, imageFilters, isNeutral, matchFilter, noAdjustments } from "../internal/image-adjust.js";
+import { LoadingController } from "../internal/loading.js";
+import { resizeObserver } from "../internal/server.js";
+import { base, srOnly, srOnlyRules } from "../internal/styles.js";
+import "./bk-button.js";
+import "./bk-chip.js";
+import "./bk-chip-group.js";
+import "./bk-icon.js";
+import "./bk-image-compare.js";
+import "./bk-input-slider.js";
+import "./bk-menu.js";
+import "./bk-menu-item.js";
+import "./bk-segmented.js";
+import "./bk-segmented-item.js";
+import "./bk-spinner.js";
+import "./bk-zoom.js";
+import "../icons/set/center-focus.js";
+import "../icons/set/compare.js";
+import "../icons/set/contrast.js";
+import "../icons/set/crop.js";
+import "../icons/set/crop-rotate.js";
+import "../icons/set/error.js";
+import "../icons/set/fit-screen.js";
+import "../icons/set/flip.js";
+import "../icons/set/group.js";
+import "../icons/set/help.js";
+import "../icons/set/photo-library.js";
+import "../icons/set/redo.js";
+import "../icons/set/restart-alt.js";
+import "../icons/set/rotate-left.js";
+import "../icons/set/rotate-right.js";
+import "../icons/set/straighten.js";
+import "../icons/set/tune.js";
+import "../icons/set/undo.js";
+const noImageEdits = { rotate: 0, flipX: false, flipY: false, angle: 0, ratio: "", crop: null, focus: null, viewports: {}, ...noAdjustments };
+const adjustNames = {
+  brightness: "editorBrightness",
+  contrast: "editorContrast",
+  highlights: "editorHighlights",
+  shadows: "editorShadows",
+  saturation: "editorSaturation",
+  warmth: "editorWarmth",
+  vignette: "editorVignette"
+};
+const toolNames = { crop: "editorCrop", filters: "editorFilters", adjust: "editorAdjust", focus: "editorFocus" };
+const toolResets = { crop: "editorResetCrop", filters: "editorResetFilters", adjust: "editorResetAdjust", focus: "editorResetFocus" };
+const toolIcons = { crop: "crop", filters: "photo-library", adjust: "tune", focus: "center-focus" };
+const allTools = ["crop", "filters", "adjust", "focus"];
+const PREVIEW_MAX = 1280;
+const MAX_ZOOM = 4;
+const SNAP = 1;
+const degreeFormat = { style: "unit", unit: "degree", unitDisplay: "narrow", maximumFractionDigits: 1 };
+const percentFormat = { style: "unit", unit: "percent", maximumFractionDigits: 0 };
+const rad = (deg) => deg * Math.PI / 180;
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
+function ratioOf(r, picture) {
+  if (r === "original")
+    return picture ? picture.w / picture.h : void 0;
+  const [a, b] = r.split("/").map(Number);
+  const k = b ? a / b : a;
+  return Number.isFinite(k) && k > 0 ? k : void 0;
+}
+function swapped(r) {
+  const [a, b] = r.split("/");
+  return b ? `${b}/${a}` : r === "1" || !Number(r) ? r : `1/${r}`;
+}
+function turnedSize(w, h, e) {
+  const [rw, rh] = e.rotate % 180 ? [h, w] : [w, h];
+  const c = Math.abs(Math.cos(rad(e.angle))), s = Math.abs(Math.sin(rad(e.angle)));
+  const k = Math.min(rw / (rw * c + rh * s), rh / (rw * s + rh * c));
+  return { w: rw * k, h: rh * k };
+}
+function cropAround(w, h, k, focus) {
+  if (!k)
+    return { x: 0, y: 0, w, h };
+  const cw = Math.min(w, h * k), ch = cw / k;
+  const f = focus ?? { x: 0.5, y: 0.5 };
+  return { x: Math.min(w - cw, Math.max(0, f.x * w - cw / 2)), y: Math.min(h - ch, Math.max(0, f.y * h - ch / 2)), w: cw, h: ch };
+}
+function drawTurned(canvas, img, w, h, e, scale) {
+  const size = turnedSize(w, h, e);
+  canvas.width = Math.max(1, Math.round(size.w * scale));
+  canvas.height = Math.max(1, Math.round(size.h * scale));
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  ctx.scale(scale, scale);
+  ctx.rotate(rad(e.rotate + e.angle));
+  ctx.scale(e.flipX ? -1 : 1, e.flipY ? -1 : 1);
+  ctx.drawImage(img, -w / 2, -h / 2, w, h);
+  return canvas;
+}
+const sameTurn = (a, b) => a.rotate === b.rotate && a.flipX === b.flipX && a.flipY === b.flipY && a.angle === b.angle;
+const adjustmentsOf = (e) => Object.fromEntries(adjustmentKeys.map((k) => [k, e[k]]));
+const sameRect = (a, b) => Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5 && Math.abs(a.w - b.w) < 0.5 && Math.abs(a.h - b.h) < 0.5;
+function edited(e, tool) {
+  if (tool === "crop")
+    return !!(e.rotate || e.flipX || e.flipY || e.angle || e.ratio || e.crop || Object.values(e.viewports ?? {}).some(Boolean));
+  if (tool === "focus")
+    return !!e.focus;
+  if (tool === "filters")
+    return !isNeutral(adjustmentsOf(e)) && !!matchFilter(adjustmentsOf(e));
+  return !isNeutral(adjustmentsOf(e));
+}
+class BkImageEditor extends LitElement {
+  static properties = {
+    src: {},
+    crossorigin: {},
+    formats: {},
+    viewports: {},
+    tools: {},
+    label: {},
+    edits: { attribute: false },
+    tool: { reflect: true, useDefault: true },
+    target: { state: true },
+    holding: { state: true },
+    comparing: { state: true },
+    compareUrls: { state: true },
+    compareMode: { state: true },
+    active: { state: true },
+    straightening: { state: true },
+    spin: { state: true },
+    gliding: { state: true },
+    thumbs: { state: true },
+    targetThumbs: { state: true },
+    history: { state: true },
+    at: { state: true },
+    status: { state: true },
+    compact: { state: true }
+  };
+  loader = new LoadingController(this);
+  /** The width that the top bar needs with the names of the tools. */
+  roomForNames = 0;
+  headerSize = resizeObserver(() => this.fitHeader());
+  /** The actions of the app changed size: the editor tries again to show the names. */
+  actionsSize = resizeObserver(() => {
+    this.compact = false;
+    requestAnimationFrame(() => this.fitHeader());
+  });
+  i18n = new LocalizeController(this);
+  internals = this.attachInternals();
+  frame = new CropFrame(this, {
+    maxZoom: MAX_ZOOM,
+    changed: (type) => {
+      if (type === "change")
+        this.commitCrop();
+      else
+        this.queuePaint();
+    }
+  });
+  sizes = resizeObserver(([entry]) => {
+    this.frame.box = { w: entry.contentRect.width, h: entry.contentRect.height };
+    this.requestUpdate();
+  });
+  original;
+  /** The turned and straightened picture without adjustments, at the size of the preview. */
+  baseCanvas;
+  baseData;
+  /** Preview pixels per pixel of the picture at full size. */
+  scale = 1;
+  /** The edits that the base shows: a new turn draws it again. */
+  drawn;
+  paintFrame = 0;
+  wheelTimer = 0;
+  glideTimer = 0;
+  pointers = /* @__PURE__ */ new Map();
+  pinch;
+  /** A drag of the focus point. */
+  focusDrag;
+  /** The view of the crop tool while another tool shows: the zoom comes back with the crop tool. */
+  cropView;
+  constructor() {
+    super();
+    this.formats = "free original 1 4/3 16/9";
+    this.viewports = "";
+    this.tools = allTools.join(" ");
+    this.edits = { ...noImageEdits };
+    this.tool = "crop";
+    this.target = "";
+    this.holding = false;
+    this.comparing = false;
+    this.compareMode = "edited";
+    this.active = "brightness";
+    this.straightening = false;
+    this.spin = 0;
+    this.gliding = false;
+    this.thumbs = [];
+    this.targetThumbs = {};
+    this.history = [{ ...noImageEdits }];
+    this.at = 0;
+    this.status = "ready";
+    this.compact = false;
+    this.internals.role = "group";
+    this.addEventListener("keydown", this.onKeydown);
+  }
+  static styles = [base, srOnly, cropFrameStyles, css`
+    :host {
+      display: block; min-width: 0; container-type: inline-size; block-size: var(--bk-image-editor-height, calc(14 * var(--bk-control-lg)));
+      --_bk-image-editor-pad: var(--bk-image-editor-padding, var(--bk-space-2));
+      --_bk-image-editor-panel-pad: var(--bk-image-editor-panel-padding, var(--bk-space-4));
+      --_bk-image-editor-gap: var(--bk-image-editor-gap, var(--bk-space-3));
+      --_bk-image-editor-bar: var(--bk-image-editor-bar-bg, var(--bk-media-control-bg));
+      --_bk-image-editor-line: var(--bk-border-width) solid var(--bk-image-editor-divider, var(--bk-line));
+      --_bk-image-editor-fg: var(--bk-image-editor-fg, var(--bk-on-media));
+      --_bk-image-editor-muted: var(--bk-image-editor-muted, var(--bk-on-media-muted));
+      --_bk-image-editor-accent: var(--bk-image-editor-accent, var(--bk-accent-solid));
+      --_bk-image-editor-tile: var(--bk-image-editor-tile-bg, color-mix(in oklch, var(--bk-on-media) 8%, transparent));
+      --_bk-crop-frame-mask: var(--bk-image-editor-mask);
+    }
+    .editor {
+      color-scheme: var(--bk-image-editor-color-scheme, dark);
+      block-size: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); overflow: hidden;
+      background: var(--bk-image-editor-bg, var(--bk-media-backdrop)); color: var(--_bk-image-editor-fg);
+      border-radius: var(--bk-image-editor-radius, var(--bk-radius-container, var(--bk-radius-lg)));
+    }
+
+    /* The top bar: undo and redo at the start, the tools in the middle, reset and the actions at the end. */
+    .header {
+      /* The sides keep their content: the tools stand in the middle as long as the room allows, and never cover a side. */
+      display: grid; grid-template-columns: minmax(max-content, 1fr) max-content minmax(max-content, 1fr); align-items: center; gap: var(--_bk-image-editor-gap);
+      padding: var(--_bk-image-editor-pad); background: var(--_bk-image-editor-bar); border-block-end: var(--_bk-image-editor-line);
+    }
+    .start, .end, .group { display: flex; align-items: center; gap: var(--bk-space-1); }
+    .end { justify-content: flex-end; }
+    /* A dot after the name of a tool with edits. */
+    .dot {
+      inline-size: var(--bk-space-1-5); block-size: var(--bk-space-1-5); border-radius: var(--bk-radius-full);
+      background: var(--_bk-image-editor-accent);
+    }
+    /* The bar of the tools at the bottom: only on a narrow surface. */
+    .tabbar { display: none; padding: var(--_bk-image-editor-pad); background: var(--_bk-image-editor-bar); border-block-start: var(--_bk-image-editor-line); }
+
+    /* The picture with its bar, and the panel of the tool beside it (under it on a narrow surface). */
+    .main { display: grid; grid-template-columns: minmax(0, 1fr) var(--bk-image-editor-panel-width, calc(6 * var(--bk-control-lg))); min-block-size: 0; }
+    .viewport { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-block-size: 0; min-inline-size: 0; }
+    /* The picture keeps a usable height also where a container squeezes the editor, for example a flex column. */
+    .stage { position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; outline: none; min-block-size: calc(4 * var(--bk-control-lg)); }
+    .stage:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
+    .crop .stage { cursor: crosshair; }
+    .focus .stage { cursor: pointer; }
+    /* A quarter turn animates: the picture and the frame turn into their new place. */
+    .turn { position: absolute; inset: 0; transition: rotate var(--bk-duration) var(--bk-ease); }
+    .turn.jump { transition: none; }
+    /* Side by side the two pictures take the stage: the picture under them does not show through. */
+    .turn.covered { visibility: hidden; }
+    .turn.spinning .crop-frame, .turn.spinning .crop-grips { opacity: 0; }
+    .picture { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; pointer-events: none; }
+    /* In a new tool the picture glides from its old place to the new one. */
+    .gliding :is(.picture, .crop-frame, .crop-grips) {
+      transition: transform var(--bk-duration) var(--bk-ease), left var(--bk-duration) var(--bk-ease), top var(--bk-duration) var(--bk-ease),
+        width var(--bk-duration) var(--bk-ease), height var(--bk-duration) var(--bk-ease);
+    }
+    /* Outside the crop tool only the crop shows: the mask takes the colour of the surface. */
+    .filters, .adjust { --_bk-crop-frame-mask: var(--bk-image-editor-bg, var(--bk-media-backdrop)); }
+    :is(.filters, .adjust) .crop-frame { border-color: transparent; pointer-events: none; }
+
+    /* Around the whole picture the surface darkens as around a crop, so the stage keeps one colour in every tool. */
+    .backdrop { position: absolute; pointer-events: none; box-shadow: 0 0 0 100vmax var(--bk-image-editor-bg, var(--bk-media-backdrop)); }
+    /* The picture loads or cannot load: a spinner or a message in the middle of the stage. */
+    .status {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: var(--bk-space-2); margin: 0;
+      padding: var(--bk-space-4); color: var(--_bk-image-editor-muted); font-size: var(--bk-type-body); text-align: center; pointer-events: none;
+    }
+    /* The focus: a ring with a dot in its centre, and the outlines of the viewports around it. */
+    .focus-point {
+      position: absolute; inline-size: calc(2 * var(--bk-target-min)); block-size: calc(2 * var(--bk-target-min));
+      margin: calc(-1 * var(--bk-target-min)) 0 0 calc(-1 * var(--bk-target-min)); border-radius: var(--bk-radius-full); pointer-events: none;
+      background: radial-gradient(circle closest-side, var(--bk-on-media) calc(var(--bk-space-1) - 0.5px), transparent var(--bk-space-1),
+        transparent calc(100% - 3 * var(--bk-border-width) - 0.5px), var(--bk-on-media) calc(100% - 3 * var(--bk-border-width)), var(--bk-on-media) calc(100% - 0.5px), transparent 100%);
+      filter: drop-shadow(0 0 var(--bk-border-width) var(--bk-media-backdrop)) drop-shadow(0 0 var(--bk-space-1) var(--bk-media-backdrop));
+    }
+    .outline {
+      position: absolute; pointer-events: none; border: var(--bk-border-width) dashed var(--bk-on-media);
+      box-shadow: 0 0 0 var(--bk-border-width) color-mix(in oklch, var(--bk-media-backdrop) 60%, transparent);
+    }
+    .outline-name {
+      position: absolute; margin: var(--bk-space-1) 0 0 var(--bk-space-1); padding: 0 var(--bk-space-1-5); pointer-events: none;
+      border-radius: var(--bk-radius-sm); background: var(--bk-media-backdrop); color: var(--bk-on-media); font-size: var(--bk-type-small);
+      line-height: var(--bk-line-height-body);
+    }
+
+    /* The bar under the picture: the size at the start, the comparison in the middle, the zoom or the hold at the end. */
+    .view-bar {
+      display: flex; align-items: center; gap: var(--_bk-image-editor-gap);
+      min-block-size: calc(var(--bk-control-md) + 2 * var(--_bk-image-editor-pad) + var(--bk-border-width));
+      padding: var(--_bk-image-editor-pad) var(--_bk-image-editor-pad) var(--_bk-image-editor-pad) var(--bk-space-4);
+      background: var(--_bk-image-editor-bar); border-block-start: var(--_bk-image-editor-line);
+    }
+    /* The size and the end share the room on both sides, so the comparison stands in the middle; the size gives way first. */
+    .view-bar .readout { flex: 1 1 0; min-inline-size: 0; }
+    .view-bar .centre { flex: none; }
+    .view-bar .end { flex: 1 1 0; justify-content: flex-end; }
+    .readout { color: var(--_bk-image-editor-muted); font-size: var(--bk-type-small); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .zoom { --bk-zoom-value-color: var(--_bk-image-editor-muted); }
+    /* With a divider the comparison lies exactly on the crop; side by side it fills the stage. */
+    .compare { position: absolute; --bk-image-compare-radius: 0px; --bk-image-compare-bg: transparent; }
+    .compare.side {
+      inset: 0; display: grid; place-items: center; padding: var(--_bk-image-editor-pad); background: var(--bk-image-editor-bg, var(--bk-media-backdrop));
+      --bk-image-compare-radius: var(--bk-radius-sm);
+    }
+
+    /* The panel of the tool. */
+    .panel {
+      display: flex; flex-direction: column; gap: var(--bk-space-4); min-block-size: 0; overflow-y: auto; scrollbar-width: thin;
+      padding: var(--_bk-image-editor-panel-pad); background: var(--_bk-image-editor-bar); border-inline-start: var(--_bk-image-editor-line);
+      /* On the dark surface the track of a slider is a light veil, not the soft accent of a page. */
+      --bk-input-slider-track: var(--bk-image-editor-track, color-mix(in oklch, var(--bk-on-media) 22%, transparent));
+    }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--bk-space-2); margin-block: calc(-1 * var(--bk-space-1-5)); }
+    .title { margin: 0; font-size: var(--bk-type-body); font-weight: var(--bk-weight-semibold); line-height: var(--bk-line-height-body); }
+    .section { display: grid; align-content: start; gap: var(--bk-space-2); min-inline-size: 0; }
+    .heading-row { display: flex; align-items: center; justify-content: space-between; gap: var(--bk-space-2); min-block-size: var(--bk-control-sm); margin-block: calc((var(--bk-line-height-body) - var(--bk-control-sm)) / 2); }
+    .heading {
+      margin: 0; font-size: var(--bk-type-small); font-weight: var(--bk-weight-semibold); color: var(--_bk-image-editor-muted);
+      text-transform: uppercase; letter-spacing: var(--bk-tracking-label); line-height: var(--bk-line-height-body);
+    }
+    .hint { margin: 0; color: var(--_bk-image-editor-muted); font-size: var(--bk-type-small); line-height: var(--bk-line-height-body); }
+    /* A slider with a changed value shows it bright; at 0 it stays quiet. */
+    .panel bk-input-slider::part(value) { color: var(--_bk-image-editor-muted); }
+    .panel bk-input-slider.changed::part(value) { color: var(--_bk-image-editor-fg); }
+    .straighten { --bk-input-slider-value-min-width: 6ch; }
+
+    /* Tiles: the formats, the crops and the filters. A tile shows a picture or a shape and a name under it. */
+    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(1.5 * var(--bk-control-lg)), 1fr)); gap: var(--bk-space-2); }
+    .tile {
+      display: grid; justify-items: center; align-content: start; gap: var(--bk-space-1); min-inline-size: 0; margin: 0;
+      padding: var(--bk-space-2) var(--bk-space-1); border: calc(2 * var(--bk-border-width)) solid transparent; border-radius: var(--bk-radius-md);
+      background: var(--_bk-image-editor-tile); color: var(--_bk-image-editor-muted); font: inherit; font-size: var(--bk-type-small);
+      line-height: var(--bk-line-height-body); cursor: pointer; outline: none; text-align: center;
+    }
+    .tile > span { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tile .sub { font-size: var(--bk-type-caption, var(--bk-type-small)); color: var(--_bk-image-editor-muted); }
+    @media (hover: hover) { .tile:hover { color: var(--_bk-image-editor-fg); background: color-mix(in oklch, var(--bk-on-media) 14%, transparent); } }
+    .tile:active { background: color-mix(in oklch, var(--bk-on-media) 18%, transparent); }
+    .tile[aria-checked="true"] { color: var(--_bk-image-editor-fg); border-color: var(--_bk-image-editor-accent); }
+    .tile:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    /* The shape of a format: a box of its ratio in a square of an icon; free is dashed, original is filled. */
+    .shape { display: grid; place-items: center; inline-size: var(--bk-icon-md); block-size: var(--bk-icon-md); }
+    .shape i { display: block; max-inline-size: 100%; max-block-size: 100%; border: calc(2 * var(--bk-border-width)) solid currentColor; border-radius: var(--bk-radius-xs, 2px); }
+    .shape.free i { inline-size: 100%; block-size: 100%; border-style: dashed; }
+    .shape.original i { background: currentColor; }
+    /* In the menu of a narrow surface the shape stands at the end of each format. */
+    .menu-shape { display: flex; color: var(--bk-text-muted); }
+    /* The preview of a crop: a box of the height of a control, as wide as its ratio. */
+    .preview { display: block; inline-size: 100%; aspect-ratio: 1; object-fit: contain; }
+    span.preview { border-radius: var(--bk-radius-sm); background: var(--_bk-image-editor-tile); }
+    .sub { display: inline-flex; align-items: center; gap: var(--bk-space-1); }
+    /* The crops stand in one row: a small preview of each, its name and its ratio. */
+    .target-tiles { grid-template-columns: repeat(auto-fit, minmax(calc(1.125 * var(--bk-control-lg)), 1fr)); gap: var(--bk-space-1-5); }
+    .target-tiles .tile { padding: var(--bk-space-1-5) var(--bk-space-1); gap: 0; }
+    .target-tiles .preview { margin-block-end: var(--bk-space-1); }
+    .filter-tiles { grid-template-columns: repeat(auto-fill, minmax(calc(1.5 * var(--bk-control-lg)), 1fr)); }
+    .filter-tiles .tile { padding: var(--bk-space-1); }
+    /* Beside the picture the strength stands above the filters, so it stays in view while they scroll. */
+    @container (width > 42rem) { .strength-section { order: -1; } .panel-head { order: -2; } }
+    .thumb { display: block; inline-size: 100%; aspect-ratio: 1; border-radius: var(--bk-radius-sm); object-fit: cover; background: var(--_bk-image-editor-bar); }
+
+    /* The controls that only a narrow surface shows: a menu of formats, a choice of the crop, a row of filters, a row of names. */
+    .row { display: flex; align-items: center; justify-content: space-between; gap: var(--bk-space-2); min-inline-size: 0; }
+    .picker { overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--_bk-image-editor-panel-pad)); padding-inline: var(--_bk-image-editor-panel-pad); }
+    .picker bk-chip-group::part(base) { flex-wrap: nowrap; }
+    .format { --bk-button-padding-md: calc((var(--bk-control-md) - var(--bk-icon-md)) / 2); }
+    .filters-row {
+      display: flex; gap: var(--bk-space-2); overflow-x: auto; scrollbar-width: none;
+      margin: calc(-1 * var(--bk-space-1)) calc(-1 * var(--_bk-image-editor-panel-pad)); padding: var(--bk-space-1) var(--_bk-image-editor-panel-pad);
+    }
+    .filters-row .tile { flex: none; inline-size: var(--bk-image-editor-filter-size, calc(1.5 * var(--bk-control-lg))); padding: 0; background: none; border: 0; }
+    .filters-row .thumb { border: calc(2 * var(--bk-border-width)) solid transparent; }
+    .filters-row .tile[aria-checked="true"] .thumb { border-color: var(--_bk-image-editor-accent); }
+    .filters-row .tile:focus-visible { outline: none; }
+    .filters-row .tile:focus-visible .thumb { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    @media (hover: hover) { .filters-row .tile:hover { background: none; } }
+    /* One flip icon for both axes: turned a quarter, it mirrors from top to bottom. */
+    .flip-y { rotate: 90deg; }
+
+    /* A narrow surface: the panel under the picture, the tools at the bottom, one compact panel for each tool. */
+    @container (max-width: 42rem) {
+      .header .tools-choice { display: none; }
+      .header { grid-template-columns: max-content minmax(max-content, 1fr); }
+      .tabbar { display: block; }
+      .main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+      .panel {
+        border-inline-start: 0; border-block-start: var(--_bk-image-editor-line); overflow: visible; gap: var(--bk-space-3);
+        padding: var(--bk-space-3) var(--_bk-image-editor-panel-pad);
+        /* Every tool takes the same height: the picture keeps its size when the tool changes. */
+        min-block-size: calc(var(--bk-image-editor-filter-size, calc(1.5 * var(--bk-control-lg))) + var(--bk-line-height-body) + var(--bk-space-1)
+          + var(--bk-control-sm) + 3 * var(--bk-space-3));
+        justify-content: center;
+      }
+      .view-bar { border-block-end: 0; }
+      .wide-only, .heading, .panel-head { display: none; }
+      .section { gap: var(--bk-space-3); }
+      .section:empty { display: none; }
+      /* The crop: the format and the turns in one row, the straightening under it. */
+      .crop-panel .turns-section, .crop-panel .straighten-section, .crop-panel .format-section { display: contents; }
+      .crop-panel { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; }
+      .crop-panel .targets-section { grid-column: 1 / -1; }
+      .crop-panel .format-row { grid-column: 1; }
+      .crop-panel .turns { grid-column: 2; justify-content: flex-end; }
+      .crop-panel .straighten { grid-column: 1 / -1; }
+      .crop-panel.no-format .turns { grid-column: 1 / -1; justify-content: space-between; }
+      /* The focus: the two sliders side by side. */
+      .focus-sliders { grid-template-columns: 1fr 1fr; column-gap: var(--bk-space-4); }
+    }
+    @container (width > 42rem) { .narrow-only { display: none; } }
+    /* A top bar without room for the names: the tools show their icons; the names stay for assistive technology and in the tooltip. */
+    .header.compact .tool-name { ${srOnlyRules} }
+    /* A very narrow surface. */
+    @container (max-width: 30rem) {
+      .view-bar.comparable .readout { display: none; }
+      .view-bar.comparable { padding-inline-start: var(--_bk-image-editor-pad); }
+    }
+    /* The narrowest surface: the comparison takes the whole bar; a press on the picture still shows the original. */
+    @container (max-width: 21rem) { .view-bar.comparable .end { display: none; } }
+    @media (prefers-reduced-motion: reduce) { .turn, .gliding :is(.picture, .crop-frame, .crop-grips) { transition: none; } }
+    @media (forced-colors: active) {
+      .editor { border: var(--bk-border-width) solid CanvasText; }
+      .tile[aria-checked="true"] { border-color: Highlight; }
+      .focus-point { background: none; border: calc(3 * var(--bk-border-width)) solid CanvasText; }
+    }
+  `];
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.sizes.disconnect();
+    this.headerSize.disconnect();
+    this.actionsSize.disconnect();
+    cancelAnimationFrame(this.paintFrame);
+    clearTimeout(this.wheelTimer);
+    clearTimeout(this.glideTimer);
+    this.revokeCompare();
+  }
+  firstUpdated() {
+    const stage = this.renderRoot.querySelector(".stage");
+    if (stage)
+      this.sizes.observe(stage);
+    const header = this.renderRoot.querySelector(".header");
+    if (header)
+      this.headerSize.observe(header);
+  }
+  willUpdate(changed) {
+    this.internals.ariaLabel = this.label || this.i18n.t("imageEditor");
+    if (changed.has("src")) {
+      this.original = void 0;
+      this.drawn = void 0;
+      this.baseData = void 0;
+      this.frame.setImage(void 0);
+    }
+    if (changed.has("status"))
+      this.loader.set(this.status === "loading");
+    const tools = this.toolList;
+    if (!tools.includes(this.tool))
+      this.tool = tools[0] ?? "crop";
+    if (this.target && !this.viewportList.some((v) => v.name === this.target))
+      this.target = "";
+  }
+  updated(changed) {
+    const own = changed;
+    if (changed.has("src"))
+      void this.load();
+    else if ((changed.has("edits") || own.has("tool") || own.has("target") || changed.has("viewports")) && this.original)
+      this.show();
+    if ((own.has("tool") || changed.has("edits")) && this.tool === "filters")
+      this.makeThumbs();
+    if (own.has("holding"))
+      this.queuePaint();
+  }
+  /**
+   * Shows the names of the tools in the top bar while they fit. A bar that overflows hides them and remembers the width
+   * that it needs. A bar that grows to that width shows them again. The width follows the language and the actions.
+   */
+  fitHeader() {
+    const header = this.renderRoot.querySelector(".header");
+    if (!header)
+      return;
+    if (!this.compact) {
+      if (header.scrollWidth > header.clientWidth + 1) {
+        this.roomForNames = header.scrollWidth;
+        this.compact = true;
+      }
+    } else if (header.clientWidth >= this.roomForNames)
+      this.compact = false;
+  }
+  /** New actions of the app: the editor watches their size, not the size of its own bar, which changes with the icons. */
+  onActions = (e) => {
+    this.actionsSize.disconnect();
+    for (const el of e.target.assignedElements())
+      this.actionsSize.observe(el);
+  };
+  /** The tools that the editor offers, in their order. */
+  get toolList() {
+    const list = this.tools.split(/\s+/).filter((t) => allTools.includes(t));
+    return list.length ? list : allTools;
+  }
+  /** The viewports of the attribute `viewports`. */
+  get viewportList() {
+    return this.viewports.split(/\s+/).filter(Boolean).map((v) => {
+      const at = v.lastIndexOf(":");
+      return at > 0 ? { name: v.slice(0, at), ratio: v.slice(at + 1) } : { name: v, ratio: "" };
+    });
+  }
+  get canvas() {
+    return this.renderRoot.querySelector("canvas.picture");
+  }
+  get base() {
+    return this.baseCanvas ??= document.createElement("canvas");
+  }
+  /** Loads the picture: only in the browser, after an update. */
+  async load() {
+    if (!this.src) {
+      this.status = "ready";
+      return;
+    }
+    this.status = "loading";
+    const img = new Image();
+    if (this.crossorigin)
+      img.crossOrigin = this.crossorigin;
+    img.src = this.src;
+    try {
+      await img.decode();
+    } catch {
+      if (img.src !== new URL(this.src ?? "", document.baseURI).href)
+        return;
+      this.status = "error";
+      this.dispatchEvent(new Event("error"));
+      return;
+    }
+    if (img.src !== new URL(this.src ?? "", document.baseURI).href)
+      return;
+    this.status = "ready";
+    this.original = img;
+    this.show();
+    this.dispatchEvent(new Event("load"));
+  }
+  /** The size of the turned and straightened picture at full size. */
+  get fullSize() {
+    const img = this.original;
+    return img ? turnedSize(img.naturalWidth, img.naturalHeight, this.edits) : void 0;
+  }
+  /** The format of the crop of the picture: the chosen one, or the first of `formats` if they do not offer `free`. */
+  formatOf(e = this.edits) {
+    if (e.ratio)
+      return e.ratio;
+    const list = this.formats.split(/\s+/).filter(Boolean);
+    return list.length && !list.includes("free") ? list[0] : "";
+  }
+  /** The ratio of a crop: of a viewport, or of the format of the picture. */
+  lockFor(target, e = this.edits) {
+    const picture = this.baseData && { w: this.baseData.width, h: this.baseData.height };
+    if (target)
+      return ratioOf(this.viewportList.find((v) => v.name === target)?.ratio ?? "", picture);
+    return ratioOf(this.formatOf(e), picture);
+  }
+  /**
+   * The crop of the picture (`""`) or of a viewport in pixels of the turned and straightened picture at full size, also
+   * where the user did not set it: the whole picture (or the largest crop of its format), or for a viewport the largest
+   * crop of its ratio around the focus. `null` before the picture loads.
+   */
+  cropOf(viewport = "") {
+    const full = this.fullSize;
+    if (!full)
+      return null;
+    const e = this.edits;
+    const own = viewport ? e.viewports?.[viewport] : e.crop;
+    if (own)
+      return { ...own };
+    const k = viewport ? ratioOf(this.viewportList.find((v) => v.name === viewport)?.ratio ?? "", full) : ratioOf(this.formatOf(e), full);
+    const r = cropAround(full.w, full.h, k, viewport ? e.focus : null);
+    return { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.w), height: Math.round(r.h) };
+  }
+  /**
+   * The focus in the crop of the picture (`""`) or of a viewport, in fractions of the crop (0 to 1): for
+   * `object-position: calc(x * 100%) calc(y * 100%)` on a picture that the page cuts again.
+   */
+  focusOf(viewport = "") {
+    const r = this.cropOf(viewport), full = this.fullSize, f = this.edits.focus ?? { x: 0.5, y: 0.5 };
+    if (!r || !full)
+      return { ...f };
+    return { x: clamp01((f.x * full.w - r.x) / r.width), y: clamp01((f.y * full.h - r.y) / r.height) };
+  }
+  /** The crop of a target in pixels of the preview. */
+  previewCrop(target) {
+    const r = this.cropOf(target), k = this.scale;
+    return r ? { x: r.x * k, y: r.y * k, w: r.width * k, h: r.height * k } : void 0;
+  }
+  /** The crop that the frame shows: in the crop tool the chosen one, else the crop of the picture. */
+  get frameTarget() {
+    return this.tool === "crop" ? this.target : "";
+  }
+  /** Shows `edits`: draws the picture again after a new turn, puts the frame on the crop and paints the adjustments. */
+  show() {
+    const img = this.original;
+    if (!img)
+      return;
+    const e = this.edits, target = this.frameTarget;
+    this.frame.fit = void 0;
+    if (!this.drawn || !sameTurn(this.drawn, e)) {
+      const full = turnedSize(img.naturalWidth, img.naturalHeight, e);
+      this.scale = Math.min(1, PREVIEW_MAX / Math.max(full.w, full.h));
+      drawTurned(this.base, img, img.naturalWidth, img.naturalHeight, e, this.scale);
+      this.baseData = this.base.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, this.base.width, this.base.height);
+      this.drawn = { ...e };
+      this.frame.lock = this.lockFor(target);
+      this.frame.setImage({ w: this.base.width, h: this.base.height });
+      this.cropView = void 0;
+    } else if (this.frame.lock !== this.lockFor(target))
+      this.frame.setLock(this.lockFor(target));
+    if (!this.frame.dragging) {
+      const r = this.previewCrop(target);
+      if (r && (!this.frame.sel || !sameRect(r, this.frame.sel))) {
+        if (this.tool === "crop")
+          this.frame.setRect(r);
+        else
+          this.frame.sel = this.frame.clamp(r);
+      }
+    }
+    if (this.tool === "filters" || this.tool === "adjust")
+      this.frame.fit = this.frame.sel;
+    else if (this.tool === "focus")
+      this.frame.fit = { x: 0, y: 0, w: this.base.width, h: this.base.height };
+    this.queuePaint();
+    if (this.tool === "filters")
+      this.makeThumbs();
+  }
+  /** Paints the preview with the adjustments, once per frame. */
+  queuePaint() {
+    if (this.paintFrame)
+      return;
+    this.paintFrame = requestAnimationFrame(() => {
+      this.paintFrame = 0;
+      this.paint();
+    });
+  }
+  paint() {
+    const canvas = this.canvas, data = this.baseData;
+    if (!canvas || !data)
+      return;
+    if (canvas.width !== data.width || canvas.height !== data.height) {
+      canvas.width = data.width;
+      canvas.height = data.height;
+    }
+    const out = new ImageData(new Uint8ClampedArray(data.data), data.width, data.height);
+    const area = this.previewCrop("");
+    if (!this.holding)
+      adjustPixels(out, adjustmentsOf(this.edits), area);
+    canvas.getContext("2d").putImageData(out, 0, 0);
+    if (this.comparing)
+      void this.refreshCompare();
+    if (this.viewportList.length && (this.tool === "crop" || this.tool === "focus"))
+      this.makeTargetThumbs();
+  }
+  /** Records new edits: they become the value, the history stores them, and the editor fires `change`. */
+  commit(next) {
+    this.history = [...this.history.slice(0, this.at + 1), next];
+    this.at = this.history.length - 1;
+    this.edits = next;
+    emitDetail(this, "change", { ...next });
+  }
+  /** The frame changed: its crop becomes the crop of the target, in pixels of the full picture. */
+  commitCrop() {
+    const r = this.frame.rect, k = this.scale;
+    if (!r || this.tool !== "crop")
+      return;
+    const crop = { x: Math.round(r.x / k), y: Math.round(r.y / k), width: Math.round(r.width / k), height: Math.round(r.height / k) };
+    const e = this.edits;
+    if (this.target)
+      this.commit({ ...e, viewports: { ...e.viewports, [this.target]: crop } });
+    else
+      this.commit({ ...e, crop });
+  }
+  /** True if the edits differ from the edits that the editor started with. */
+  get modified() {
+    return JSON.stringify(this.edits) !== JSON.stringify(this.history[0]);
+  }
+  /** Undoes the last edit. */
+  undo() {
+    if (this.at <= 0)
+      return;
+    this.at--;
+    this.edits = { ...this.history[this.at] };
+    emitDetail(this, "change", { ...this.edits });
+  }
+  /** Redoes the edit that `undo()` reverted. */
+  redo() {
+    if (this.at >= this.history.length - 1)
+      return;
+    this.at++;
+    this.edits = { ...this.history[this.at] };
+    emitDetail(this, "change", { ...this.edits });
+  }
+  /** Goes back to the untouched picture. Undo restores the edits. */
+  reset() {
+    this.commit({ ...noImageEdits });
+  }
+  /** Reverts the edits of one tool. */
+  resetTool(tool) {
+    const e = this.edits;
+    if (tool === "crop") {
+      const turned = e.rotate || e.flipX || e.flipY;
+      this.commit({ ...e, rotate: 0, flipX: false, flipY: false, angle: 0, ratio: "", crop: null, viewports: {}, focus: turned ? null : e.focus });
+    } else if (tool === "focus")
+      this.commit({ ...e, focus: null });
+    else
+      this.commit({ ...e, ...noAdjustments });
+  }
+  /**
+   * Applies all edits to the picture at its full size and returns the result. `viewport` uses the crop of a viewport;
+   * `width` scales the output (default the width of the crop); `type` and `quality` as for `canvas.toBlob()` (PNG by default).
+   */
+  async toBlob(options = {}) {
+    const img = this.original;
+    if (!img)
+      return null;
+    const e = this.edits;
+    const turned = drawTurned(document.createElement("canvas"), img, img.naturalWidth, img.naturalHeight, e, 1);
+    const r = this.cropOf(options.viewport) ?? { x: 0, y: 0, width: turned.width, height: turned.height };
+    const width = Math.max(1, Math.round(options.width ?? r.width));
+    const height = Math.max(1, Math.round(width * (r.height / r.width)));
+    const out = document.createElement("canvas");
+    out.width = width;
+    out.height = height;
+    const ctx = out.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(turned, r.x, r.y, r.width, r.height, 0, 0, width, height);
+    const data = ctx.getImageData(0, 0, width, height);
+    adjustPixels(data, adjustmentsOf(e));
+    ctx.putImageData(data, 0, 0);
+    return new Promise((resolve) => out.toBlob(resolve, options.type ?? "image/png", options.quality));
+  }
+  // ---- tools ----
+  setTool(tool) {
+    if (tool === this.tool)
+      return;
+    if (this.tool === "crop")
+      this.cropView = { ...this.frame.view };
+    else if (tool === "crop" && this.cropView)
+      this.frame.view = this.cropView;
+    this.tool = tool;
+    if (this.comparing && tool !== "filters" && tool !== "adjust")
+      void this.setView("edited");
+    this.glide();
+  }
+  /** The picture and the frame move smoothly to their new place for a moment: after a new tool, format or crop to edit. */
+  glide() {
+    this.gliding = true;
+    clearTimeout(this.glideTimer);
+    this.glideTimer = window.setTimeout(() => this.gliding = false, 400);
+  }
+  setTarget(name) {
+    if (name === this.target)
+      return;
+    this.target = name;
+    this.glide();
+  }
+  // ---- crop ----
+  /** Turns a quarter; the picture animates from its old place into the new one. The focus turns with it. */
+  turn(by) {
+    const e = this.edits, f = e.focus;
+    this.spin = -by;
+    this.commit({
+      ...e,
+      rotate: ((e.rotate + by) % 360 + 360) % 360,
+      crop: null,
+      viewports: {},
+      focus: f && (by > 0 ? { x: 1 - f.y, y: f.x } : { x: f.y, y: 1 - f.x })
+    });
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      this.spin = 0;
+    }));
+  }
+  /** Mirrors the picture as it shows: on a quarter turn the other axis of the picture. The focus mirrors with it. */
+  flip(axis) {
+    const e = this.edits, f = e.focus;
+    const across = e.rotate % 180 ? axis === "x" ? "y" : "x" : axis;
+    const focus = f && (axis === "x" ? { x: 1 - f.x, y: f.y } : { x: f.x, y: 1 - f.y });
+    this.commit(across === "x" ? { ...e, flipX: !e.flipX, crop: null, viewports: {}, focus } : { ...e, flipY: !e.flipY, crop: null, viewports: {}, focus });
+  }
+  setFormat(value) {
+    this.glide();
+    this.commit({ ...this.edits, ratio: value === "free" ? "" : value, crop: null });
+  }
+  onZoom(e) {
+    e.stopPropagation();
+    this.frame.zoomTo(e.target.value);
+    if (e.type === "change")
+      this.commitCrop();
+  }
+  zoomBy(f, commit = true) {
+    this.frame.zoomTo(this.frame.view.z * f);
+    if (commit)
+      this.commitCrop();
+  }
+  // ---- the straightening ----
+  setAngle(angle, commit) {
+    let a = Math.round(Math.min(45, Math.max(-45, angle)) * 10) / 10;
+    if (Math.abs(a) < SNAP)
+      a = 0;
+    const next = { ...this.edits, angle: a, crop: null, viewports: {} };
+    if (commit)
+      this.commit(next);
+    else
+      this.edits = next;
+  }
+  /** The straightening slider: the picture turns live under a fine grid; the release records the angle. */
+  onStraighten(e) {
+    e.stopPropagation();
+    const value = e.target.value;
+    this.straightening = e.type === "input";
+    this.setAngle(value, e.type === "change");
+  }
+  // ---- adjust and filters ----
+  onSlider(key, e) {
+    e.stopPropagation();
+    const value = e.target.value;
+    if (e.type === "change")
+      this.commit({ ...this.edits, [key]: value });
+    else
+      this.edits = { ...this.edits, [key]: value };
+  }
+  applyFilter(index, strength = 100, commit = true) {
+    const next = { ...this.edits, ...filterAt(imageFilters[index], strength) };
+    if (commit)
+      this.commit(next);
+    else
+      this.edits = next;
+  }
+  onStrength(e) {
+    e.stopPropagation();
+    const match = matchFilter(adjustmentsOf(this.edits));
+    if (!match || !match.index)
+      return;
+    const value = Math.max(1, e.target.value);
+    this.applyFilter(match.index, value, e.type === "change");
+  }
+  /** Makes a small preview of the crop for each filter. */
+  makeThumbs() {
+    const data = this.baseData, s = this.frame.sel;
+    if (!data || !s)
+      return;
+    const size = 128, k = size / Math.min(s.w, s.h);
+    const small = document.createElement("canvas");
+    small.width = Math.max(1, Math.round(Math.min(s.w * k, size * 2)));
+    small.height = Math.max(1, Math.round(Math.min(s.h * k, size * 2)));
+    const ctx = small.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(this.base, s.x, s.y, s.w, s.h, 0, 0, small.width, small.height);
+    const source = ctx.getImageData(0, 0, small.width, small.height);
+    this.thumbs = imageFilters.map((f) => {
+      const d = new ImageData(new Uint8ClampedArray(source.data), source.width, source.height);
+      adjustPixels(d, { ...noAdjustments, ...f.values });
+      ctx.putImageData(d, 0, 0);
+      return small.toDataURL("image/jpeg", 0.8);
+    });
+  }
+  /** Makes a small preview of each crop: the picture and the viewports, with the adjustments. */
+  makeTargetThumbs() {
+    if (!this.baseData)
+      return;
+    const a = adjustmentsOf(this.edits), next = {};
+    for (const name of ["", ...this.viewportList.map((v) => v.name)]) {
+      const s = this.tool === "crop" && name === this.frameTarget && this.frame.sel ? this.frame.sel : this.previewCrop(name);
+      if (!s)
+        continue;
+      const k = 96 / Math.max(s.w, s.h);
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(s.w * k));
+      c.height = Math.max(1, Math.round(s.h * k));
+      const ctx = c.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(this.base, s.x, s.y, s.w, s.h, 0, 0, c.width, c.height);
+      if (!isNeutral(a)) {
+        const d = ctx.getImageData(0, 0, c.width, c.height);
+        adjustPixels(d, a);
+        ctx.putImageData(d, 0, 0);
+      }
+      next[name] = c.toDataURL("image/jpeg", 0.8);
+    }
+    this.targetThumbs = next;
+  }
+  revokeCompare() {
+    if (this.compareUrls) {
+      URL.revokeObjectURL(this.compareUrls.before);
+      URL.revokeObjectURL(this.compareUrls.after);
+    }
+    this.compareUrls = void 0;
+  }
+  /** The view of the filters and the adjustments: the edited picture, or the picture before and after with a divider or side by side. */
+  async setView(mode) {
+    this.compareMode = mode;
+    if (mode === "edited") {
+      this.comparing = false;
+      this.revokeCompare();
+      return;
+    }
+    if (!this.compareUrls)
+      await this.refreshCompare();
+    this.comparing = !!this.compareUrls;
+  }
+  /** The crop before and after the adjustments, as two pictures for `<bk-image-compare>`. */
+  async refreshCompare() {
+    const s = this.frame.sel, canvas = this.canvas;
+    if (!s || !canvas)
+      return;
+    const cut = async (source) => {
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(s.w));
+      c.height = Math.max(1, Math.round(s.h));
+      c.getContext("2d").drawImage(source, s.x, s.y, s.w, s.h, 0, 0, c.width, c.height);
+      const blob = await new Promise((resolve) => c.toBlob(resolve));
+      return blob ? URL.createObjectURL(blob) : "";
+    };
+    const next = { before: await cut(this.base), after: await cut(canvas) };
+    this.revokeCompare();
+    this.compareUrls = next;
+  }
+  // ---- the focus ----
+  setFocus(f, commit) {
+    const focus = { x: Math.round(clamp01(f.x) * 1e3) / 1e3, y: Math.round(clamp01(f.y) * 1e3) / 1e3 };
+    const next = { ...this.edits, focus };
+    if (commit)
+      this.commit(next);
+    else
+      this.edits = next;
+  }
+  /** The point of a pointer on the stage, in fractions of the picture. */
+  focusPoint(e) {
+    const g = this.frame.geometry(), stage = e.currentTarget;
+    if (!g)
+      return void 0;
+    const r = stage.getBoundingClientRect();
+    return { x: clamp01((e.clientX - r.left - g.ox) / g.s / this.base.width), y: clamp01((e.clientY - r.top - g.oy) / g.s / this.base.height) };
+  }
+  onFocusSlider(axis, e) {
+    e.stopPropagation();
+    const value = e.target.value / 100;
+    const f = this.edits.focus ?? { x: 0.5, y: 0.5 };
+    this.setFocus(axis === "x" ? { ...f, x: value } : { ...f, y: value }, e.type === "change");
+  }
+  // ---- the stage ----
+  onKeydown = (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+      const k = e.key.toLowerCase();
+      if (k === "z" && !e.shiftKey) {
+        e.preventDefault();
+        this.undo();
+      } else if (k === "z" && e.shiftKey || k === "y") {
+        e.preventDefault();
+        this.redo();
+      }
+    }
+  };
+  onStageKey(e) {
+    if (e.target !== e.currentTarget)
+      return;
+    if (e.key === "Escape" && (this.frame.dragging || this.focusDrag !== void 0)) {
+      e.preventDefault();
+      if (this.focusDrag !== void 0) {
+        this.focusDrag = void 0;
+        this.edits = { ...this.history[this.at] };
+      } else
+        this.frame.cancel();
+      return;
+    }
+    if (this.tool === "crop")
+      this.frame.key(e);
+    else if (this.tool === "focus" && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (!dir)
+        return;
+      e.preventDefault();
+      const f = this.edits.focus ?? { x: 0.5, y: 0.5 }, step = e.shiftKey ? 0.1 : 0.01;
+      this.setFocus({ x: f.x + dir[0] * step, y: f.y + dir[1] * step }, true);
+    }
+  }
+  onDown(e) {
+    this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.pointers.size === 2 && this.tool === "crop") {
+      this.frame.cancel();
+      const [a, b] = [...this.pointers.values()];
+      this.pinch = { dist: Math.hypot(a.x - b.x, a.y - b.y) || 1, zoom: this.frame.view.z };
+      return;
+    }
+    if (this.tool === "crop")
+      this.frame.pointerDown(e, e.currentTarget);
+    else if (this.tool === "focus" && (e.pointerType !== "mouse" || e.button === 0)) {
+      const p = this.focusPoint(e);
+      if (!p)
+        return;
+      e.preventDefault();
+      const stage = e.currentTarget;
+      try {
+        stage.setPointerCapture(e.pointerId);
+      } catch {
+      }
+      stage.focus({ preventScroll: true, focusVisible: false });
+      this.focusDrag = e.pointerId;
+      this.setFocus(p, false);
+    } else if (e.pointerType !== "mouse" || e.button === 0)
+      this.holding = true;
+  }
+  onMove(e) {
+    const p = this.pointers.get(e.pointerId);
+    if (p) {
+      p.x = e.clientX;
+      p.y = e.clientY;
+    }
+    if (this.pinch && this.pointers.size === 2) {
+      const [a, b] = [...this.pointers.values()];
+      this.frame.zoomTo(this.pinch.zoom * (Math.hypot(a.x - b.x, a.y - b.y) / this.pinch.dist));
+      return;
+    }
+    if (this.tool === "crop")
+      this.frame.pointerMove(e, e.currentTarget);
+    else if (this.tool === "focus" && this.focusDrag === e.pointerId) {
+      const f = this.focusPoint(e);
+      if (f)
+        this.setFocus(f, false);
+    }
+  }
+  onUp(e) {
+    this.pointers.delete(e.pointerId);
+    if (this.pinch) {
+      if (!this.pointers.size) {
+        this.pinch = void 0;
+        this.commitCrop();
+      }
+      return;
+    }
+    if (this.tool === "crop")
+      this.frame.pointerUp(e);
+    else if (this.tool === "focus") {
+      if (this.focusDrag !== e.pointerId)
+        return;
+      this.focusDrag = void 0;
+      const f = this.focusPoint(e);
+      if (f && e.type === "pointerup")
+        this.setFocus(f, true);
+    } else
+      this.holding = false;
+  }
+  onWheel(e) {
+    if (this.tool !== "crop")
+      return;
+    e.preventDefault();
+    const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+    this.zoomBy(Math.exp(-delta * (e.ctrlKey ? 0.01 : 2e-3)), false);
+    clearTimeout(this.wheelTimer);
+    this.wheelTimer = window.setTimeout(() => this.commitCrop(), 300);
+  }
+  onDoubleClick() {
+    if (this.tool !== "crop" || this.frame.view.z === 1)
+      return;
+    this.frame.zoomTo(1);
+    this.commitCrop();
+  }
+  /** The compare button: the picture shows without the adjustments while the user holds it. */
+  onHoldKey(e) {
+    if (e.key !== " " && e.key !== "Enter")
+      return;
+    e.preventDefault();
+    this.holding = e.type === "keydown";
+  }
+  /** A group of tiles with one choice: one Tab stop; the arrow keys, Home and End move and choose, as native radio buttons. */
+  onRadioKey = (e) => {
+    const group = e.currentTarget;
+    const items = [...group.querySelectorAll("[role=radio]")];
+    const i = items.indexOf(e.target);
+    if (i < 0 || e.altKey || e.ctrlKey || e.metaKey)
+      return;
+    const back = getComputedStyle(group).direction === "rtl" ? 1 : -1;
+    const step = { ArrowLeft: back, ArrowRight: -back, ArrowUp: -1, ArrowDown: 1 }[e.key];
+    const next = step ? (i + step + items.length) % items.length : e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : -1;
+    if (next < 0)
+      return;
+    e.preventDefault();
+    items[next].focus();
+    items[next].scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    items[next].click();
+  };
+  // ---- render ----
+  t(key, params) {
+    return this.i18n.t(key, params);
+  }
+  /**
+   * The place of the comparison. With a divider it is exactly on the crop, so it looks like the picture itself. Side by
+   * side the two pictures share the stage, as large as it allows.
+   */
+  compareStyle() {
+    const s = this.frame.sel, g = this.frame.geometry();
+    if (!s || !g)
+      return {};
+    if (this.compareMode === "slider")
+      return { left: `${g.ox + s.x * g.s}px`, top: `${g.oy + s.y * g.s}px`, inlineSize: `${s.w * g.s}px` };
+    return { inlineSize: `${Math.floor(Math.min(g.w, g.h * (s.w / s.h) * 2) * 0.9)}px` };
+  }
+  formatLabel(f) {
+    if (f === "free" || f === "")
+      return this.t("editorFormatFree");
+    if (f === "original")
+      return this.t("editorFormatOriginal");
+    if (f === "1" || f === "1/1")
+      return this.t("editorFormatSquare");
+    return f.replace("/", ":");
+  }
+  /** The shape of a format: a box of its ratio. */
+  shape(f) {
+    const k = f === "free" || f === "" ? 1 : this.lockFor("", { ...this.edits, ratio: f }) ?? 1;
+    const style = k >= 1 ? { inlineSize: "100%", aspectRatio: String(k) } : { blockSize: "100%", aspectRatio: String(k) };
+    return html`<span class="shape ${f === "free" || f === "" ? "free" : f === "original" ? "original" : ""}" aria-hidden="true"><i style=${styleMap(style)}></i></span>`;
+  }
+  panelHead(tool) {
+    const name = this.t(toolNames[tool]);
+    return html`<div class="panel-head">
+      <span class="title">${name}</span>
+      <bk-button variant="ghost" size="sm" icon="restart-alt" label=${this.t(toolResets[tool])} ?disabled=${!edited(this.edits, tool)}
+        @click=${() => this.resetTool(tool)}></bk-button>
+    </div>`;
+  }
+  /** The tiles of the crops: the picture and the viewports, each with its preview. */
+  targetTiles(pressed) {
+    const e = this.edits;
+    const tiles = [{ name: "", label: this.t("editorTargetPicture"), ratio: this.formatOf(e) ? this.formatLabel(this.formatOf(e)) : "" }, ...this.viewportList.map((v) => ({ name: v.name, label: v.name, ratio: this.formatLabel(v.ratio) }))];
+    return html`<div class="tiles target-tiles" role=${pressed ? "radiogroup" : "group"} aria-label=${this.t("editorTarget")} @keydown=${pressed ? this.onRadioKey : nothing}>
+      ${tiles.filter((x) => pressed || x.name).map((x) => html`<button type="button" class="tile" part="target" role=${pressed ? "radio" : nothing}
+        aria-checked=${pressed ? String(this.target === x.name) : nothing} tabindex=${pressed && this.target !== x.name ? "-1" : "0"}
+        @click=${() => {
+      this.setTarget(x.name);
+      if (this.tool !== "crop")
+        this.setTool("crop");
+    }}>
+        ${this.targetThumbs[x.name] ? html`<img class="preview" src=${this.targetThumbs[x.name]} alt="">` : html`<span class="preview"></span>`}
+        <span>${x.label}</span>
+        <span class="sub">${x.ratio || html`&nbsp;`}${x.name && !e.viewports?.[x.name] ? html`<bk-icon name="center-focus" size="sm" title=${this.t("editorAuto")}></bk-icon><span class="sr-only">${this.t("editorAuto")}</span>` : nothing}</span>
+      </button>`)}
+    </div>`;
+  }
+  renderCropPanel() {
+    const e = this.edits, t = (k) => this.t(k);
+    const formats = this.formats.split(/\s+/).filter(Boolean);
+    const current = this.formatOf(e) || "free";
+    const pick = (f) => current === f || f !== "free" && f !== "original" && current === swapped(f);
+    const canSwap = !!ratioOf(current) && ratioOf(current) !== 1 && current !== "original";
+    const vps = this.viewportList;
+    const swap = html`<bk-button variant="ghost" size="sm" icon="crop-rotate" label=${t("editorSwapRatio")} ?disabled=${!canSwap}
+      @click=${() => this.setFormat(swapped(current))}></bk-button>`;
+    const onMain = !this.target;
+    return html`<div class="panel crop-panel ${onMain && formats.length > 1 ? "" : "no-format"}" part="panel">
+      ${this.panelHead("crop")}
+      ${vps.length ? html`<div class="section targets-section" role="group" aria-labelledby="targets-heading">
+        <div class="heading-row"><span class="heading" id="targets-heading">${t("editorTarget")}</span>
+          ${this.target && e.viewports?.[this.target] ? html`<bk-button variant="ghost" size="sm" icon="center-focus" label=${t("editorFollowFocus")}
+            @click=${() => this.commit({ ...this.edits, viewports: { ...this.edits.viewports, [this.target]: null } })}></bk-button>` : nothing}</div>
+        <div class="wide-only">${this.targetTiles(true)}</div>
+        <bk-segmented class="narrow-only" size="sm" aria-label=${t("editorTarget")} .value=${this.target}
+          @input=${(ev) => ev.stopPropagation()}
+          @change=${(ev) => {
+      ev.stopPropagation();
+      this.setTarget(ev.target.value);
+    }}>
+          <bk-segmented-item value="">${t("editorTargetPicture")}</bk-segmented-item>
+          ${vps.map((v) => html`<bk-segmented-item value=${v.name}>${v.name}</bk-segmented-item>`)}
+        </bk-segmented>
+      </div>` : nothing}
+      <div class="section format-section">
+        ${onMain && formats.length > 1 ? html`<div class="heading-row wide-only"><span class="heading" id="format-heading">${t("editorFormat")}</span>${swap}</div>
+          <div class="tiles wide-only" role="radiogroup" aria-labelledby="format-heading" @keydown=${this.onRadioKey}>
+            ${formats.map((f) => html`<button type="button" class="tile" part="format" role="radio" aria-checked=${String(pick(f))}
+              tabindex=${pick(f) ? "0" : "-1"} @click=${() => this.setFormat(f)}>
+              ${this.shape(pick(f) ? current : f)}<span>${this.formatLabel(pick(f) ? current : f)}</span>
+            </button>`)}
+          </div>` : nothing}
+        <div class="format-row narrow-only row">${onMain && formats.length > 1 ? html`<bk-menu class="format-menu" @select=${(ev) => {
+      ev.stopPropagation();
+      this.setFormat(ev.detail.value);
+    }}>
+            <bk-button slot="trigger" class="format" variant="ghost" icon="crop" aria-label=${`${t("editorFormat")}: ${this.formatLabel(current)}`}>${this.formatLabel(current)}</bk-button>
+            ${formats.map((f) => html`<bk-menu-item type="radio" value=${pick(f) ? current : f} ?checked=${pick(f)}><span slot="end" class="menu-shape">${this.shape(pick(f) ? current : f)}</span>${this.formatLabel(pick(f) ? current : f)}</bk-menu-item>`)}
+          </bk-menu>${swap}` : nothing}</div>
+      </div>
+      <div class="section turns-section" role="group" aria-labelledby="turn-heading">
+        <span class="heading" id="turn-heading">${t("editorTurn")}</span>
+        <div class="group turns">
+          <bk-button variant="ghost" icon="rotate-left" label=${t("editorRotateLeft")} @click=${() => this.turn(-90)}></bk-button>
+          <bk-button variant="ghost" icon="rotate-right" label=${t("editorRotateRight")} @click=${() => this.turn(90)}></bk-button>
+          <bk-button variant="ghost" icon="flip" label=${t("editorFlipX")} @click=${() => this.flip("x")}></bk-button>
+          <bk-button variant="ghost" icon="flip" class="flip-y" label=${t("editorFlipY")} @click=${() => this.flip("y")}></bk-button>
+        </div>
+      </div>
+      <div class="section straighten-section">
+        <span class="heading" aria-hidden="true">${t("editorStraighten")}</span>
+        <bk-input-slider class="straighten ${e.angle ? "changed" : ""}" part="straighten" aria-label=${t("editorStraighten")} size="sm" min="-45" max="45" step="0.5"
+          origin="0" show-value .value=${e.angle} .formatOptions=${degreeFormat}
+          @input=${this.onStraighten} @change=${this.onStraighten} @dblclick=${() => this.setAngle(0, true)}><bk-icon slot="start" name="straighten"></bk-icon></bk-input-slider>
+      </div>
+    </div>`;
+  }
+  renderFiltersPanel() {
+    const e = this.edits, t = (k) => this.t(k);
+    const match = matchFilter(adjustmentsOf(e));
+    const stop = match?.index ?? 0;
+    const tile = (f, i) => html`<button type="button" class="tile" part="filter" role="radio"
+      aria-checked=${String(match?.index === i)} tabindex=${i === stop ? "0" : "-1"}
+      @click=${() => this.applyFilter(i)}>
+      ${this.thumbs[i] ? html`<img class="thumb" src=${this.thumbs[i]} alt="">` : html`<span class="thumb"></span>`}
+      <span>${t(f.name)}</span>
+    </button>`;
+    return html`<div class="panel filters-panel" part="panel">
+      ${this.panelHead("filters")}
+      <div class="section">
+        <div class="tiles filter-tiles wide-only" role="radiogroup" aria-label=${t("editorFilters")} @keydown=${this.onRadioKey}>${imageFilters.map(tile)}</div>
+        <div class="filters-row narrow-only" role="radiogroup" aria-label=${t("editorFilters")} @keydown=${this.onRadioKey}>${imageFilters.map(tile)}</div>
+      </div>
+      <div class="section strength-section">
+        <span class="heading" aria-hidden="true">${t("editorStrength")}</span>
+        <bk-input-slider class="strength ${match?.index ? "changed" : ""}" aria-label=${t("editorStrength")} size="sm" min="0" max="100" step="1" show-value
+          .formatOptions=${percentFormat} .value=${match?.index ? match.strength : 100} ?disabled=${!match?.index}
+          @input=${this.onStrength} @change=${this.onStrength}></bk-input-slider>
+      </div>
+    </div>`;
+  }
+  renderAdjustPanel() {
+    const e = this.edits, t = (k) => this.t(k);
+    const slider = (key, labelled = true) => html`<bk-input-slider class=${e[key] ? "changed" : ""} label=${labelled ? t(adjustNames[key]) : nothing}
+      aria-label=${labelled ? nothing : t(adjustNames[key])} size="sm"
+      min=${key === "vignette" ? 0 : -100} max="100" step="1" origin=${key === "vignette" ? nothing : 0} show-value .value=${e[key]}
+      @input=${(ev) => this.onSlider(key, ev)} @change=${(ev) => this.onSlider(key, ev)}
+      @dblclick=${() => this.commit({ ...this.edits, [key]: 0 })}></bk-input-slider>`;
+    const group = (id, heading, keys) => html`<div class="section" role="group" aria-labelledby=${id}><span class="heading" id=${id}>${t(heading)}</span>${keys.map((k) => slider(k))}</div>`;
+    return html`<div class="panel adjust-panel" part="panel">
+      ${this.panelHead("adjust")}
+      <div class="wide-only section">${group("light", "editorLight", ["brightness", "contrast", "highlights", "shadows"])}</div>
+      <div class="wide-only section">${group("colour", "editorColour", ["saturation", "warmth"])}</div>
+      <div class="wide-only section">${group("effects", "editorEffects", ["vignette"])}</div>
+      <div class="narrow-only section">
+        <div class="picker">
+          <bk-chip-group selection="single" aria-label=${t("editorAdjust")} .value=${this.active}
+            @input=${(ev) => ev.stopPropagation()}
+            @change=${(ev) => {
+      ev.stopPropagation();
+      this.active = ev.target.value;
+    }}>
+            ${adjustmentKeys.map((k) => html`<bk-chip value=${k} size="sm" ?dot=${!!e[k]}>${t(adjustNames[k])}</bk-chip>`)}
+          </bk-chip-group>
+        </div>
+        ${slider(this.active, false)}
+      </div>
+    </div>`;
+  }
+  renderFocusPanel() {
+    const e = this.edits, t = (k) => this.t(k), f = e.focus ?? { x: 0.5, y: 0.5 };
+    const slider = (axis) => html`<bk-input-slider class=${e.focus ? "changed" : ""} label=${t(axis === "x" ? "editorFocusX" : "editorFocusY")} size="sm"
+      min="0" max="100" step="1" show-value .formatOptions=${percentFormat} .value=${Math.round(f[axis] * 100)}
+      @input=${(ev) => this.onFocusSlider(axis, ev)} @change=${(ev) => this.onFocusSlider(axis, ev)}
+      @dblclick=${() => this.setFocus(axis === "x" ? { ...f, x: 0.5 } : { ...f, y: 0.5 }, true)}></bk-input-slider>`;
+    return html`<div class="panel focus-panel" part="panel">
+      ${this.panelHead("focus")}
+      <p class="hint">${t("editorFocusHint")}</p>
+      <div class="section focus-sliders">${slider("x")}${slider("y")}</div>
+      ${this.viewportList.length ? html`<div class="section wide-only">
+        <span class="heading">${t("editorTarget")}</span>
+        ${this.targetTiles(false)}
+      </div>` : nothing}
+    </div>`;
+  }
+  /** The focus point and the outlines of the viewports around it, over the whole picture. */
+  renderFocusLayer() {
+    const g = this.frame.geometry();
+    if (!g || !this.baseData)
+      return nothing;
+    const f = this.edits.focus ?? { x: 0.5, y: 0.5 };
+    const n = this.base, placed = [];
+    const e = this.edits, main = e.crop || e.ratio ? [{ name: "", label: this.t("editorTargetPicture") }] : [];
+    const outlines = [...main, ...this.viewportList.map((v) => ({ name: v.name, label: v.name }))];
+    const boxes = outlines.flatMap((v) => {
+      const r = this.previewCrop(v.name);
+      if (!r)
+        return [];
+      const b = { x: g.ox + r.x * g.s, y: g.oy + r.y * g.s, w: r.w * g.s, h: r.h * g.s };
+      const tag = { x: b.x, y: b.y, w: v.label.length * 8 + 16, h: 24 };
+      while (placed.some((p) => tag.x < p.x + p.w && p.x < tag.x + tag.w && tag.y < p.y + p.h && p.y < tag.y + tag.h))
+        tag.y += tag.h;
+      placed.push({ ...tag });
+      return [{ ...b, label: v.label, tag }];
+    });
+    return html`<div class="backdrop" style=${styleMap({ left: `${g.ox}px`, top: `${g.oy}px`, width: `${n.width * g.s}px`, height: `${n.height * g.s}px` })}></div>
+    ${boxes.map((b) => html`<div class="outline" part="outline" style=${styleMap({ left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` })}><span class="sr-only">${b.label}</span></div>`)}
+    ${boxes.map((b) => html`<span class="outline-name" aria-hidden="true" style=${styleMap({ left: `${b.tag.x}px`, top: `${b.tag.y}px` })}>${b.label}</span>`)}
+    <span class="focus-point" part="focus" style=${styleMap({ left: `${Math.round(g.ox + f.x * this.base.width * g.s)}px`, top: `${Math.round(g.oy + f.y * this.base.height * g.s)}px` })}></span>`;
+  }
+  /** The choice of the tool: icons and names in the top bar, the names alone in the bar at the bottom of a narrow surface. */
+  renderTools(where) {
+    const tools = this.toolList;
+    if (tools.length < 2)
+      return nothing;
+    if (where === "tabbar")
+      return html`<bk-segmented size="sm" block aria-label=${this.t("editorTool")} .value=${this.tool}
+      @input=${(ev) => ev.stopPropagation()}
+      @change=${(ev) => {
+        ev.stopPropagation();
+        this.setTool(ev.target.value);
+      }}>
+      ${tools.map((tool) => html`<bk-segmented-item value=${tool}>${this.t(toolNames[tool])}${edited(this.edits, tool) ? html`<span slot="end" class="dot" aria-hidden="true"></span>` : nothing}</bk-segmented-item>`)}
+    </bk-segmented>`;
+    return html`<bk-segmented size="sm" class="tools-choice" aria-label=${this.t("editorTool")} .value=${this.tool}
+      @input=${(ev) => ev.stopPropagation()}
+      @change=${(ev) => {
+      ev.stopPropagation();
+      this.setTool(ev.target.value);
+    }}>
+      ${tools.map((tool) => html`<bk-segmented-item value=${tool} icon=${toolIcons[tool]} title=${this.t(toolNames[tool])}>
+        <span class="tool-name">${this.t(toolNames[tool])}</span>${edited(this.edits, tool) ? html`<span slot="end" class="dot" aria-hidden="true"></span>` : nothing}
+      </bk-segmented-item>`)}
+    </bk-segmented>`;
+  }
+  renderViewBar() {
+    const t = (k) => this.t(k), tool = this.tool;
+    const r = tool === "crop" ? this.frame.rect && { width: this.frame.rect.width / this.scale, height: this.frame.rect.height / this.scale } : tool === "focus" ? this.fullSize && { width: this.fullSize.w, height: this.fullSize.h } : this.cropOf("");
+    const count = new Intl.NumberFormat(this.i18n.locale);
+    const size = r ? this.t("editorSize", { width: count.format(Math.round(r.width)), height: count.format(Math.round(r.height)) }) : "";
+    const comparable = tool === "filters" || tool === "adjust";
+    return html`<div class="view-bar ${comparable ? "comparable" : ""}" part="view">
+      <span class="readout">${size}</span>
+      ${comparable ? html`<div class="centre"><bk-segmented size="sm" aria-label=${t("editorCompare")} .value=${this.compareMode}
+          @input=${(ev) => ev.stopPropagation()}
+          @change=${(ev) => {
+      ev.stopPropagation();
+      void this.setView(ev.target.value);
+    }}>
+          <bk-segmented-item value="edited">${t("editorCompareEdited")}</bk-segmented-item>
+          <bk-segmented-item value="slider">${t("editorCompareSlider")}</bk-segmented-item>
+          <bk-segmented-item value="side">${t("editorCompareSide")}</bk-segmented-item>
+        </bk-segmented></div>
+        <div class="end"><bk-button variant="ghost" icon="compare" label=${t("editorHold")} ?disabled=${this.comparing}
+          @pointerdown=${() => this.holding = true} @pointerup=${() => this.holding = false} @pointerleave=${() => this.holding = false}
+          @pointercancel=${() => this.holding = false} @keydown=${this.onHoldKey} @keyup=${this.onHoldKey}></bk-button></div>` : nothing}
+      ${tool === "crop" ? html`<div class="end"><bk-zoom class="zoom" part="zoom" variant="compact" min="1" max=${MAX_ZOOM} step="0.05" increment="0.25"
+          .value=${this.frame.view.z} @input=${this.onZoom} @change=${this.onZoom}>
+          <bk-button slot="end" variant="ghost" icon="fit-screen" label=${t("zoomFit")} ?disabled=${this.frame.view.z <= 1}
+            @click=${() => {
+      this.frame.zoomTo(1);
+      this.commitCrop();
+    }}></bk-button>
+        </bk-zoom></div>` : nothing}
+    </div>`;
+  }
+  render() {
+    const t = (k) => this.t(k);
+    const tool = this.tool;
+    const interactive = tool === "crop" || tool === "focus";
+    return html`<div class="editor ${tool} ${this.gliding ? "gliding" : ""}" part="base">
+      <div class="header ${this.compact ? "compact" : ""}" part="header">
+        <div class="start">
+          <bk-button variant="ghost" icon="undo" label=${t("editorUndo")} ?disabled=${this.at <= 0} @click=${() => this.undo()}></bk-button>
+          <bk-button variant="ghost" icon="redo" label=${t("editorRedo")} ?disabled=${this.at >= this.history.length - 1} @click=${() => this.redo()}></bk-button>
+        </div>
+        ${this.renderTools("header")}
+        <div class="end">
+          ${this.compact ? html`<bk-button variant="ghost" icon="restart-alt" label=${t("editorReset")} ?disabled=${allTools.every((tool2) => !edited(this.edits, tool2))} @click=${() => this.reset()}></bk-button>` : html`<bk-button variant="ghost" ?disabled=${allTools.every((tool2) => !edited(this.edits, tool2))} @click=${() => this.reset()}>${t("editorReset")}</bk-button>`}
+          <slot name="actions" @slotchange=${this.onActions}></slot>
+        </div>
+      </div>
+      <div class="main">
+        <div class="viewport">
+          <div class="stage" part="stage" aria-busy=${this.status === "loading" ? "true" : nothing} tabindex=${interactive ? "0" : "-1"} role=${interactive ? "group" : nothing}
+            aria-label=${tool === "crop" ? t("cropFrame") : tool === "focus" ? t("editorFocus") : nothing} aria-describedby=${interactive ? "help" : nothing}
+            @keydown=${this.onStageKey} @pointerdown=${this.onDown} @pointermove=${this.onMove} @pointerup=${this.onUp} @pointercancel=${this.onUp}
+            @wheel=${this.onWheel} @dblclick=${this.onDoubleClick}>
+            <div class="turn ${this.spin ? "jump spinning" : ""} ${this.comparing && this.compareMode === "side" ? "covered" : ""}" style=${styleMap({ rotate: `${this.spin}deg` })}>
+              <canvas class="picture" part="image" role="img" aria-label=${t("imageEditor")} style=${styleMap(this.frame.imageStyle())}></canvas>
+              ${tool === "focus" ? nothing : this.frame.template(tool === "crop", { fine: this.straightening })}
+            </div>
+            ${tool === "focus" ? this.renderFocusLayer() : nothing}
+            ${this.comparing && this.compareUrls ? html`${this.compareMode === "side" ? html`<div class="compare side"><bk-image-compare style=${styleMap(this.compareStyle())} variant="side" before-src=${this.compareUrls.before}
+                  after-src=${this.compareUrls.after} before-label=${t("editorBefore")} after-label=${t("editorAfter")}></bk-image-compare></div>` : html`<bk-image-compare class="compare" style=${styleMap(this.compareStyle())} before-src=${this.compareUrls.before}
+                  after-src=${this.compareUrls.after} before-label=${t("editorBefore")} after-label=${t("editorAfter")}></bk-image-compare>`}` : nothing}
+            ${this.loader.visible ? html`<div class="status"><bk-spinner size="lg" label=${t("loading")}></bk-spinner></div>` : nothing}
+            ${this.status === "error" ? html`<p class="status error" role="alert"><bk-icon name="error" size="md"></bk-icon>${t("imageError")}</p>` : nothing}
+            <span class="sr-only" id="help">${tool === "focus" ? t("editorFocusHelp") : t("cropHelpFree")}</span>
+          </div>
+          ${this.renderViewBar()}
+        </div>
+        ${tool === "crop" ? this.renderCropPanel() : tool === "filters" ? this.renderFiltersPanel() : tool === "adjust" ? this.renderAdjustPanel() : this.renderFocusPanel()}
+      </div>
+      <div class="tabbar" part="tabs">${this.renderTools("tabbar")}</div>
+    </div>`;
+  }
+}
+define("bk-image-editor", BkImageEditor);
+export {
+  BkImageEditor,
+  noImageEdits
+};
+//# sourceMappingURL=bk-image-editor.js.map

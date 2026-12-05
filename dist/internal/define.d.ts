@@ -1,0 +1,16 @@
+/**
+ * Registers a custom element once. Two copies of the library on one page (or HMR) must not throw,
+ * so an existing definition wins. Also makes sure the design tokens are in the document, and that an
+ * element renders over the HTML of the server (see `renderOverServerHtml`).
+ * In the browser, each call also schedules the check for elements of the library that no code defines.
+ */
+export declare function define(tag: string, ctor: CustomElementConstructor): void;
+/** The tags that showed a warning. Each tag shows one warning (also the warning of internal/late.ts). */
+export declare const warnedTags: Set<string>;
+/**
+ * Shows a warning for each element of the library in `root` that no code defines. It also looks into the open
+ * shadow root of each defined element of the library: a part that a component renders but that did not load.
+ * Internal: define() calls it when the browser is idle. Tests call it directly.
+ */
+export declare function reportUndefinedElements(root?: Document | ShadowRoot): void;
+//# sourceMappingURL=define.d.ts.map

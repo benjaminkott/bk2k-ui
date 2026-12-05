@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../../src/internal/late/handle-menu.ts"],
+  "sourcesContent": ["import type { LateParts } from \"../late.js\";\n\n/** The elements of the handle menu (internal/handle-menu.ts). The condition `bk-static` replaces this module with static.ts. */\nexport const lateParts: LateParts = {\n  \"bk-menu-context\": () => import(\"../../components/bk-menu-context.js\"),\n  \"bk-menu-item\": () => import(\"../../components/bk-menu-item.js\"),\n  \"bk-menu-divider\": () => import(\"../../components/bk-menu-divider.js\"),\n};\n"],
+  "mappings": "AAGO,MAAM,YAAuB;EAClC,mBAAmB,MAAM,OAAO,qCAAqC;EACrE,gBAAgB,MAAM,OAAO,kCAAkC;EAC/D,mBAAmB,MAAM,OAAO,qCAAqC;;",
+  "names": []
+}
