@@ -6,12 +6,12 @@ import { base } from "../internal/styles.js";
 const PULSE = svg`<path class="track" d="M2 12h4l3-7 5 14 3-7h5"></path><path class="beat" d="M2 12h4l3-7 5 14 3-7h5"></path>`;
 
 /**
- * An indeterminate loading indicator. 1em by default, so it matches the surrounding text.
+ * An indeterminate loading indicator. Its size is 1em by default, so it matches the surrounding text.
  * With a `label` it has the role of a status; without one it is decorative.
  *
  * `variant="pulse"` draws a pulse line instead of a ring: a faint trace with a bright beat that
- * runs along it, like a heart monitor. Use it for something that is alive and works (a running job,
- * a live connection) rather than for a load. Under reduced motion the trace shows in full and stands still.
+ * runs along it, like a heart monitor. Use it for something that is active (a running job,
+ * a live connection), not for a load. With reduced motion the trace shows in full and does not move.
  *
  * @cssprop --bk-spinner-size - Diameter (default 1em).
  * @cssprop --bk-spinner-color - Arc colour (default currentColor).

@@ -4,9 +4,9 @@ import { SlotController } from "../internal/slots.js";
 import { base } from "../internal/styles.js";
 
 /**
- * The frame of a page that has one thing to do: sign in, onboarding, an error page. Brand on top,
- * the content centred in a narrow column, small print at the bottom; optionally a media area
- * beside it (split-screen login) that goes away on narrow screens.
+ * The frame of a page that has one thing to do: sign in, onboarding, an error page. It has the brand on top,
+ * the content centred in a narrow column and small print at the bottom. It can have a media area
+ * beside the column (split-screen login), which is hidden on narrow screens.
  *
  * ```html
  * <bk-shell-centered>
@@ -17,7 +17,7 @@ import { base } from "../internal/styles.js";
  * ```
  *
  * For an app with navigation use `<bk-shell-app>`. The shell has no surface of its own for the
- * content: put a `<bk-card>` in it, or let the content stand on the app background (an error page).
+ * content: put a `<bk-card>` in it, or put the content on the app background (an error page).
  *
  * Landmarks: header = banner, `<main>`, footer = contentinfo.
  *
@@ -30,7 +30,7 @@ import { base } from "../internal/styles.js";
  * @slot header - Above the content: the brand.
  * @slot footer - Below the content: small print, links.
  * @slot media - Beside the column from 900px up, filling half of the shell: an image, a claim. An `img`, `picture`, `video` or
- *   `bk-picture` fills the area. Other content stands in the middle, at most `--bk-measure-lead` wide, with `--bk-space-12` around it.
+ *   `bk-picture` fills the area. Other content is in the middle, at most `--bk-measure-lead` wide, with `--bk-space-12` around it.
  *   The area is hidden on narrow screens: do not put anything there that the page needs.
  * @csspart column - The column with header, main and footer.
  * @csspart header - The header.

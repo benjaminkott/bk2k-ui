@@ -74,7 +74,7 @@ const DRAWER_SLOTS = ["sidebar-header", "nav", "sidebar", "sidebar-footer", "dra
 const SIDEBAR_SLOTS = ["sidebar-header", "sidebar", "sidebar-footer"];
 /** Main content that fills the space it is given and scrolls inside: with it the shell fills the viewport. */
 const FILLING = new Set(["bk-pane", "bk-split", "bk-columns"]);
-/** Bands of a page: they run edge to edge and hold their content in its width. */
+/** Bands of a page: they run edge to edge and limit their content to its width. */
 const BANDS = new Set(["bk-page-section", "bk-page-hero"]);
 /** Elements in the main slot that are not page content. */
 const NOT_CONTENT = new Set(["style", "script", "template", "link", "meta"]);
@@ -84,7 +84,7 @@ const SEARCH = `bk-input-search, bk-input-text[type="search"], bk-combobox[type=
 const HEADER = "var(--bk-height-header, calc(var(--bk-control-md) + var(--bk-space-5)))";
 /** The height of the nav row of `nav-placement="below"`: the optional knob, else the height of the header. */
 const NAV_ROW = `var(--bk-height-header-nav, ${HEADER})`;
-/** The slots that can hold the header search. */
+/** The slots that can contain the header search. */
 const SEARCH_SLOTS = ["header", "header-end"];
 /** The fields that the shell focuses inside a search element. */
 const FIELDS = "bk-input-search, bk-input-text, bk-combobox, input";
@@ -107,134 +107,134 @@ const SEARCH_SHORTCUT = "header-search";
  * sidebar stay in place with `position: sticky`. A `<bk-stack>` directly in the main content is the
  * page: the shell spaces its parts by `--bk-space-components`, not per page.
  * **A page of sections.** When the main content is only `<bk-page-section>`s and `<bk-page-hero>`s (the custom state `:state(sections)`),
- * the sections are the page. Each runs edge to edge and holds its content in its width, with the
+ * the sections are the page. Each runs edge to edge and limits its content to its width, with the
  * page padding beside it (`--bk-app-page-padding-inline`, below the breakpoint
  * `--bk-app-page-padding-narrow`), like the footer. `<main>` adds no padding, no page width and no gap.
  * When the main content fills the space it is given (a `<bk-pane>`, `<bk-split>` or `<bk-columns>`
  * directly in it), the shell is a workspace (`workspace` is reflected): it fills the viewport
- * (`--bk-app-viewport-height`, 100dvh). Nothing scrolls the document, `<main>` has no padding or max width and the content
- * scrolls inside. A `<bk-pane>` there is the page. It gets the page padding and gap and holds its header and content
- * in the page width (`--bk-width-page`, in the middle; a split or columns in it fill). Its `header`
+ * (`--bk-app-viewport-height`, 100dvh). Nothing scrolls the document. `<main>` has no padding or maximum width, and the content
+ * scrolls inside. A `<bk-pane>` there is the page. It has the page padding and gap and keeps its header and content
+ * in the page width (`--bk-width-page`, in the middle; a split or columns in it fill the pane). Its `header`
  * (page header, breadcrumbs) stays in view. Its content scrolls or fills the rest (a
- * `<bk-tabs>` whose panel holds a preview, a `<bk-split>`). Split and columns fill edge to edge.
+ * `<bk-tabs>` with a preview in its panel, a `<bk-split>`). A split and columns fill the pane edge to edge.
  *
- * **Navigation.** Put a vertical `<bk-nav>` in `sidebar` (with optional `sidebar-header` brand row and
- * `sidebar-footer` items pinned to the bottom), or a horizontal one in `nav` (top-nav apps), or both.
- * - `sidebar-collapsed` turns the sidebar into an icon rail; every `<bk-nav>` and `<bk-brand>` in it gets `collapsed`.
- *   `persist-key` remembers the state in the app state (see `<bk-app-state>`).
+ * **Navigation.** Put a vertical `<bk-nav>` in `sidebar` (with an optional `sidebar-header` brand row and
+ * `sidebar-footer` items at the bottom), or a horizontal one in `nav` (top-nav apps), or both.
+ * - `sidebar-collapsed` turns the sidebar into an icon rail; every `<bk-nav>` and `<bk-brand>` in it has `collapsed`.
+ *   `persist-key` saves the state in the app state (see `<bk-app-state>`).
  * - **The toggle is placed, not configured.** Any element in the shell with `data-sidebar-toggle`
- *   collapses/expands the rail on wide screens and opens the drawer on narrow ones (it gets
- *   `aria-expanded`). A `<bk-button variant="ghost">` or `<bk-nav-item>` also gets its icon and text from the
- *   shell, so they follow the state. Without one the shell adds its own: an icon at the start of the
+ *   collapses or expands the rail on wide screens and opens the drawer on narrow ones (the shell sets
+ *   `aria-expanded` on it). The shell also sets the icon and the text of a `<bk-button variant="ghost">` or `<bk-nav-item>`, so they follow the state.
+ *   Without such an element the shell adds its own: an icon at the start of the
  *   header, or an entry like the nav items at the bottom of the sidebar when there is no header. To
- *   have it there with a header, place a `<bk-nav-item data-sidebar-toggle>` in the `sidebar-footer` nav
+ *   show it there with a header, place a `<bk-nav-item data-sidebar-toggle>` in the `sidebar-footer` nav
  *   (not shown in the drawer, which has its own close button).
- * - **The footer row.** A `<bk-nav>` in `sidebar-footer` holds the items at the bottom (Settings, an account). The own
+ * - **The footer row.** A `<bk-nav>` in `sidebar-footer` contains the items at the bottom (Settings, an account). The own
  *   toggle of the shell is one more row of it, with the gap of the items. A `<bk-nav-item slot="trigger">` opens a
- *   `<bk-menu>` in the same row (an appearance menu); in the rail it shows its icon and its label as a tooltip.
- * - Below `breakpoint` (the shell's own width, default 900px), or when the `nav` doesn't fit beside the rest of the header, a menu button in the header opens a
- *   modal drawer holding `sidebar-header`, `nav`, `sidebar`, `sidebar-footer` and `drawer` (content
- *   only shown there). Navs in the drawer get `drawer` (vertical, full labels). Focus moves to the
- *   current nav item; Esc, the scrim or following a link closes it. `narrow` is reflected meanwhile.
+ *   `<bk-menu>` in the same row (an appearance menu); in the rail it shows its icon, and its label as a tooltip.
+ * - Below `breakpoint` (the own width of the shell, default 900px), or when the `nav` does not fit beside the rest of the header, a menu button in the header opens a
+ *   modal drawer. The drawer contains `sidebar-header`, `nav`, `sidebar`, `sidebar-footer` and `drawer` (content that
+ *   only the drawer shows). Navs in the drawer have `drawer` (vertical, full labels). The focus moves to the
+ *   current nav item. Esc, the scrim or a followed link closes the drawer. `narrow` is reflected meanwhile.
  * - **Bottom navigation.** `nav-placement="bottom"` shows a bar at the bottom of the screen on a phone (below
- *   `breakpoint`, or when the `nav` does not fit the header): each top-level `<bk-nav-item>` of the `nav` (else of the
+ *   `breakpoint`, or when the `nav` does not fit the header). Each top-level `<bk-nav-item>` of the `nav` (else of the
  *   `sidebar`) becomes an entry with its icon above its label, all of the same width. The `nav` moves into the bar and
- *   leaves the header and the drawer; a `sidebar` stays in the drawer, so the bar is the quick way to its first items.
- *   Use three to five items with an `icon` and a short label; the bar shows the first five, so put the rest in the
+ *   leaves the header and the drawer. A `sidebar` stays in the drawer, so the bar is the quick way to its first items.
+ *   Use three to five items with an `icon` and a short label. The bar shows the first five, so put the rest in the
  *   `drawer` slot (or the `sidebar`), which the menu button still opens. The bar reads the items (label, `icon`, `href`, `count`, `current`, `disabled`) and
- *   follows their changes; a click acts on the real item. It stays at the bottom edge (below the status bar, above
+ *   follows their changes. A click acts on the real item. The bar stays at the bottom edge (below the status bar, above
  *   the home bar of a phone) and moves nothing in the header or the page: nothing overlaps at any width. Wide screens
  *   show the `nav` in the header as before.
  * - **Nav below the header.** `nav-placement="below"` puts the `nav` in a second row of the header, under the brand, the
  *   search and `header-end`, across the whole width of the header. Use it for the nav of an app with many entries. The row
- *   is as high as the optional knob `--bk-height-header-nav` (unset: the header band, `--bk-height-header`), and the sticky header holds both rows:
+ *   is as high as the optional knob `--bk-height-header-nav` (unset: the header band, `--bk-height-header`). The sticky header contains both rows:
  *   `--bk-shell-app-sticky-top` and the scroll padding include the row. Groups and their panels open from the row as in
  *   the header. When the `nav` does not fit the row, it moves into the drawer, and the header has one row again.
  * - **Centred nav.** The global knob `--bk-app-nav-align: center` (unset: `start`) puts a horizontal `nav` in the middle
  *   of the header, for a top nav without a sidebar. The header then has three columns: the `header` slot at the start,
- *   the `nav` in the middle, `header-end` at the end. The outer columns have the same width, so the nav stands in the
+ *   the `nav` in the middle, `header-end` at the end. The outer columns have the same width, so the nav is in the
  *   middle of the shell, not in the middle of the space that is left. When the start or the end content would touch
  *   the nav, the header goes back to the normal row (the nav after the brand). With `nav-placement="below"` the
  *   knob centres the nav in its row. The shell reads the knob when it measures the header (a resize, a change of the
  *   content), not on each change of the property.
  * - **No header content, no header.** Leave `header`, `nav` and `header-end` empty (brand in
- *   `sidebar-header`) and wide screens show none; below the breakpoint a header with the menu
+ *   `sidebar-header`) and wide screens show no header. Below the breakpoint a header with the menu
  *   button appears anyway, and without a `header` slot it shows the `sidebar-header` brand.
  *
  * **Title bar.** In an installed app with the window controls overlay (a PWA with
  * `display_override: ["window-controls-overlay"]`, Electron's `titleBarOverlay`) the header is the
- * title bar. Its empty space drags the window, it is as tall as the title bar area and it leaves
- * the window controls their room (`env(titlebar-area-*)`). Its content stays clickable.
+ * title bar. Its empty space drags the window. It is as high as the title bar area and leaves
+ * room for the window controls (`env(titlebar-area-*)`). Its content stays clickable.
  *
  * **Header priority.** Nothing in the header overlaps. While the header content does not fit,
- *   elements in it with `data-header-priority` give way. The shell sets `hidden` on them, the
+ *   elements in it with `data-header-priority` hide. The shell sets `hidden` on them, the
  *   lowest number first (no value counts as 1; among equals the last one first). It removes `hidden`
  *   when the header has room again. The attribute works at any depth (a subtitle in a
  *   `<bk-brand>`, a chip in a cluster). A search field gets narrower first (see "Search in the header"), then the
- *   items give way, and only then the `nav` moves into the drawer. The shell does not move an item that gave way:
+ *   items hide, and only then the `nav` moves into the drawer. The shell does not move an item that it hid:
  *   the item keeps its place, its state and its listeners, and the drawer does not show it. If the user needs the
- *   item on a narrow screen, put a second copy of it into the `drawer` slot (only the drawer shows it), or reach it
+ *   item on a narrow screen, put a second copy of it into the `drawer` slot (only the drawer shows it), or make it reachable
  *   another way (a menu). The shell measures again when the content of the `header`,
- *   `nav` or `header-end` slot changes (an element comes, goes, gets `hidden` or changes its text) or gets smaller.
+ *   `nav` or `header-end` slot changes (an element is added, removed, gets `hidden` or changes its text) or gets smaller.
  *
  * **Aside.** The `aside` slot is a complementary panel on the right, shown while `aside-open` is
- * set. Any element in the shell with a `data-aside-toggle` attribute toggles it (and gets
- * `aria-expanded`); or call `toggleAside()`. Below `aside-breakpoint` (default 1200px) it opens as
- * an overlay drawer from the right instead of taking a column. `persist-key` remembers it too.
+ * set. Any element in the shell with a `data-aside-toggle` attribute toggles it (the shell sets
+ * `aria-expanded` on it), or call `toggleAside()`. Below `aside-breakpoint` (default 1200px) it opens as
+ * an overlay drawer from the right instead of using a column. `persist-key` saves its state too.
  *
  * With `aside-resizable` the user drags the inner edge of the docked aside to change its width,
  * between `--bk-app-aside-min` and `--bk-app-aside-max`. The edge is a `role="separator"`: ←/→
  * move it (Shift: larger steps), Home/End go to the limits, Escape cancels a drag, a double click
- * or Enter goes back to the default width (`--bk-width-panel`). `aside-width` holds the width in px.
+ * or Enter resets the width to the default (`--bk-width-panel`). `aside-width` is the width in px.
  * A click or tap on the edge (no movement), or the ContextMenu key on it, opens a menu: Wider, Narrower, Reset size.
- * So no drag is needed. The edge has `aria-controls` for the aside.
+ * The user needs no drag. The edge has `aria-controls` for the aside.
  *
  * **Focus stays visible.** While the shell is connected it sets `scroll-padding-top` (the header) and
- * `scroll-padding-bottom` (status bar and bottom bar) on the document, so a focused element scrolls clear of
- * the sticky bars (WCAG 2.2 SC 2.4.11). The shell writes them in a stylesheet of the document, not in the
- * `style` attribute of `<html>`. When the shell leaves, it removes the stylesheet.
+ * `scroll-padding-bottom` (status bar and bottom bar) on the document, so the sticky bars do not hide a focused element
+ * (WCAG 2.2 SC 2.4.11). The shell writes them in a stylesheet of the document, not in the
+ * `style` attribute of `<html>`. When the shell disconnects, it removes the stylesheet.
  *
- * **State.** With `persist-key` the shell keeps `sidebar-collapsed`, `aside-open` and `aside-width`
+ * **State.** With `persist-key` the shell saves `sidebar-collapsed`, `aside-open` and `aside-width`
  * in the app state, entries `app-shell:<key>`, `app-shell:<key>.aside` and `app-shell:<key>.aside-width` (see `<bk-app-state>`; localStorage by
- * default). Changing those entries elsewhere (the app, another tab) applies right away.
+ * default). A change of those entries elsewhere (the app, another tab) applies at once.
  *
  * **Search in the header.** A search field in the `header` or `header-end` slot (`<bk-input-search>`,
- * `<bk-input-text type="search">`, `<bk-combobox type="search">` or an element with `data-header-search`) takes the width
+ * `<bk-input-text type="search">`, `<bk-combobox type="search">` or an element with `data-header-search`) has the width
  * of a panel (`--bk-width-panel`). While the header has no room, it gets narrower down to `--bk-measure-min`. The slot
- * chooses the place: in `header` the field stands after the brand, in `header-end` before the end controls. Mark the
- * search field (or the element that holds it) with `data-header-search`. Below `breakpoint` (the `narrow` state) the field
+ * chooses the place: in `header` the field is after the brand, in `header-end` before the end controls. Mark the
+ * search field (or the element that contains it) with `data-header-search`. Below `breakpoint` (the `narrow` state) the field
  * leaves the header and the shell shows an icon button in its place: after the brand, or first in the end region. A click
  * opens the field across the whole header row, with focus in it and a "Cancel" button. Cancel clears the field (it
- * fires `input`), closes it and returns focus to the icon button; Esc does the same. Elements in the `search-scopes` slot
+ * fires `input`), closes it and returns the focus to the icon button. Esc does the same. Elements in the `search-scopes` slot
  * (a `<bk-chip-group>` of "All", "Mine") show in a row under the header while the search is open. `search-open` is
  * reflected and can be set from code. Nothing in the header overlaps.
  *
  * **Search shortcut.** While the header has a `data-header-search` element, the shell binds `search-shortcut` (default
- * `Mod+K`: ⌘K on a Mac, Ctrl+K elsewhere). The keys move the focus into the field; on a narrow screen they open the
+ * `Mod+K`: ⌘K on a Mac, Ctrl+K on other systems). The keys move the focus into the field. On a narrow screen they open the
  * search first. The shell registers the shortcut with the id `header-search` (label: i18n `searchShortcut`), so
  * `<bk-kbd-shortcuts>` lists it. Show the keys in the field with `<bk-kbd slot="end" shortcut="header-search">`: the
  * hint shows nothing while the shortcut is off. `search-shortcut="none"` turns it off, for example when a
- * `<bk-command-palette>` keeps `Mod+K`.
+ * `<bk-command-palette>` uses `Mod+K`.
  *
  * **Large title that collapses.** A `<bk-page-header snap>` in the page tells the shell when it scrolls out of view:
- * the shell then shows its heading in the header, after the brand, with a fade (no fade with reduced motion). The
- * the shell reserves space for it, so nothing moves. Part `title`.
+ * the shell then shows its heading in the header, after the brand, with a fade (no fade with reduced motion).
+ * The shell reserves space for it, so nothing moves. Part `title`.
  *
  * **Page transitions.** With `transitions` the content region has `view-transition-name: bk-content`. Call
  * `transition(() => …)` (exported by the package) around the change of page: the content cross-fades and the shell
- * stands still. Without the View Transitions API, or with reduced motion, the change is immediate.
+ * does not move. Without the View Transitions API, or with reduced motion, the change is immediate.
  *
- * **Safe areas.** The header, sidebar, aside, status bar, footer and bottom bar keep clear of the notch, the rounded
+ * **Safe areas.** The header, sidebar, aside, status bar, footer and bottom bar avoid the notch, the rounded
  * corners and the home bar of a phone through `--bk-safe-top|bottom|start|end` (set `viewport-fit=cover` in the viewport
  * meta tag; without it they are 0). A region draws its background under the unsafe zone and pads its content.
  *
- * **Other regions.** `banner` above everything takes an element that brings its own look; the
+ * **Other regions.** `banner` above everything is for an element that has its own look; the
  * shell only places it. That is a notice (`<bk-alert banner>`) or a row of links to the other sites
- * of an organisation (`<bk-shell-sites>`). `footer` closes the main content, `statusbar`
+ * of an organisation (`<bk-shell-sites>`). `footer` is the end of the main content, `statusbar`
  * runs along the bottom (sticky in a page, fixed in a workspace). Breadcrumbs or a tab row belong
  * to the page: the `header` of a `<bk-pane>` or the top of the page stack.
  *
- * **Surfaces.** One flat surface: every region sits on the app background (`--bk-app-bg`), with a
+ * **Surfaces.** One flat surface: every region is on the app background (`--bk-app-bg`), with a
  * line between regions (`--bk-app-header-border`, `--bk-app-sidebar-border`, `--bk-app-aside-border`,
  * `--bk-app-statusbar-border`, `--bk-app-footer-border`). The shell draws no card around the page: a
  * surface inside it is a `<bk-card>` or `<bk-surface>` of the page. The drawers are `<bk-drawer>`s on
@@ -248,25 +248,25 @@ const SEARCH_SHORTCUT = "header-search";
  * Landmarks: header = banner, `<main>`, aside = complementary, footer = contentinfo; navigation
  * landmarks come from `<bk-nav>`. A "Skip to content" link is the first focusable element.
  *
- * Print shows the page only: the banner, the header, the sidebar, the aside, the status bar and the bottom navigation
- * stay on screen. The shell also gives its page the page base of the tokens (no body margin, the background of the app).
+ * Print shows the page only. The banner, the header, the sidebar, the aside, the status bar and the bottom navigation
+ * show on screen only. The shell also sets the page base of the tokens on its page (no body margin, the background of the app).
  *
  * i18n keys: `collapseSidebar`, `expandSidebar`, `openNavigation`, `closeNavigation`,
  * `skipToContent`, `mainNavigation` (drawer name), `sidePanel` (aside name), `closePanel`,
  * `resizePanel` (the aside edge), `openSearch` and `cancel` (the search of a narrow header), `searchShortcut` (the label of
- * the search shortcut). `skip-label`, `aside-label` and `aside-resize-label` win.
+ * the search shortcut). `skip-label`, `aside-label` and `aside-resize-label` override them.
  *
  * @slot - Main content, rendered inside `<main>`.
  * @slot banner - Full-width row above the header, an element with its own look: a notice (`<bk-alert banner>`) or the links to other sites (`<bk-shell-sites>`).
  * @slot header - Start of the header: `<bk-brand>`, search. Grows unless there is a `nav`.
  * @slot nav - Horizontal navigation in the header (for example `<bk-nav orientation="horizontal">`); moves into the drawer below the breakpoint.
  * @slot header-end - End of the header: actions, account.
- * @slot sidebar-header - Top of the sidebar (`<bk-brand>` or a brand row, optionally more rows such as a search under it); also the top of the drawer. A first row of control height (`--bk-control-md`) sits centred in the header band.
+ * @slot sidebar-header - Top of the sidebar (`<bk-brand>` or a brand row, optionally more rows such as a search under it); also the top of the drawer. A first row of control height (`--bk-control-md`) is centred in the header band.
  * @slot sidebar - Sidebar navigation, usually a `<bk-nav>`. Scrolls on its own.
- * @slot sidebar-footer - Bottom of the sidebar (pinned items such as Settings, account).
+ * @slot sidebar-footer - Bottom of the sidebar (fixed items such as Settings, account).
  * @slot drawer - Extra content only shown in the narrow-screen drawer.
  * @slot aside - Right panel (complementary), shown while `aside-open`.
- * @slot footer - Footer under the main content; without a sidebar it runs across the window. Put a `<bk-page-footer>` (the footer of a site) or `<bk-page-section>`s in it, one per band (links, a legal row): each gets the footer line and spacing and holds its content in its width.
+ * @slot footer - Footer under the main content; without a sidebar it runs across the window. Put a `<bk-page-footer>` (the footer of a site) or `<bk-page-section>`s in it, one per band (links, a legal row): each has the footer line and spacing and limits its content to its width.
  * @slot search-scopes - Chips that narrow the search (All, Mine); shown under the header while the search is open on a narrow shell.
  * @slot statusbar - Full-width bar along the bottom (player, editor status).
  * @csspart skip-link - The skip link.
@@ -279,7 +279,7 @@ const SEARCH_SHORTCUT = "header-search";
  * @csspart toggle - The header button: collapse toggle (wide) or menu button (narrow).
  * @csspart sidebar-toggle - The shell's own collapse entry at the bottom of the sidebar (no header, no `data-sidebar-toggle`).
  * @csspart sidebar - The sidebar column.
- * @csspart content - The column holding `<main>` and the footer.
+ * @csspart content - The column that contains `<main>` and the footer.
  * @csspart main - The `<main>` element.
  * @csspart aside - The docked right column.
  * @csspart aside-resize - The drag edge of a resizable aside (the separator).
@@ -298,17 +298,16 @@ const SEARCH_SHORTCUT = "header-search";
  * `--bk-app-region-padding`, `--bk-app-frame-width`, `--bk-app-header-width`, `--bk-app-viewport-height`, `--bk-app-rail-width`,
  * the optional knob `--bk-app-nav-align`: `start` or `center`, see "Centred nav")
  * and the layout sizes `--bk-width-sidebar`, `--bk-width-panel`, `--bk-width-page`, `--bk-height-header`.
- * Below the breakpoint the header takes the optional `--bk-height-header-narrow`. A site can then give the
- * header more height on wide screens than on a phone. The nav row of `nav-placement="below"` takes the optional
+ * Below the breakpoint the header uses the optional `--bk-height-header-narrow`. A site can then set a larger header height on wide screens than on a phone. The nav row of `nav-placement="below"` uses the optional
  * `--bk-height-header-nav`. The shell sets no public token on its host: an app sets these tokens in `:root` of its
  * bridge file, or on any element around the shell.
- * It has no tokens of its own: the frame exists once per app. The bottom bar reads these `--bk-app-bottom-nav-*`
+ * The shell has no tokens of its own: the frame exists once per app. The bottom bar reads the `--bk-app-bottom-nav-*`
  * names with a fallback to the status bar and nav tokens: `-bg`, `-border`, `-fg`, `-current-fg`, `-hover`, `-pressed`, `-height`,
  * `-icon-size`, `-font-size`, `-gap`.
- * @fires {ShellAppToggleEvent} toggle - A `ToggleEvent` (`oldState`/`newState`) after the user collapsed or expanded the sidebar, or opened or closed the aside. `event.region` is `sidebar` or `aside`. Does not bubble, like the native `toggle`.
+ * @fires {ShellAppToggleEvent} toggle - A `ToggleEvent` (`oldState`/`newState`) after the user collapses or expands the sidebar, or opens or closes the aside. `event.region` is `sidebar` or `aside`. Does not bubble, like the native `toggle`.
  * @fires {CustomEvent<ShellAppResizeDetail>} resize - While the user drags the edge of the aside (once per frame) or moves it by keyboard. `detail.sizes` is `[main, aside]` as fractions of the room the two share (adding up to 1), like `<bk-split>`. Bubbles, composed.
- * @fires {Event} open - After the navigation drawer opened. Does not bubble.
- * @fires {Event} close - After the navigation drawer closed. Does not bubble.
+ * @fires {Event} open - After the navigation drawer opens. Does not bubble.
+ * @fires {Event} close - After the navigation drawer closes. Does not bubble.
  *
  * @tag bk-shell-app
  * @keyboard ←, → - On the divider of the aside: change its width (with Shift: larger steps); the arrows follow the writing direction.
@@ -349,7 +348,7 @@ export class BkShellApp extends LitElement {
 
   /** Sidebar shows as a narrow icon rail. */
   declare sidebarCollapsed: boolean;
-  /** Keeps `sidebar-collapsed`, `aside-open` and `aside-width` in the app state (entries `app-shell:<key>`, `app-shell:<key>.aside`, `app-shell:<key>.aside-width`, see `<bk-app-state>`). Unset: the shell stores nothing. */
+  /** Saves `sidebar-collapsed`, `aside-open` and `aside-width` in the app state (entries `app-shell:<key>`, `app-shell:<key>.aside`, `app-shell:<key>.aside-width`, see `<bk-app-state>`). Unset: the shell stores nothing. */
   declare persistKey: string | undefined;
   /** Shell width in px below which the navigation becomes a drawer (default 900). */
   declare breakpoint: number;
@@ -359,7 +358,7 @@ export class BkShellApp extends LitElement {
   declare asideOpen: boolean;
   /** The user can drag the inner edge of the docked aside to change its width. */
   declare asideResizable: boolean;
-  /** Width of the aside in px, kept between `--bk-app-aside-min` and `--bk-app-aside-max`. Unset: `--bk-width-panel`. */
+  /** Width of the aside in px, limited to the range from `--bk-app-aside-min` to `--bk-app-aside-max`. Unset: `--bk-width-panel`. */
   declare asideWidth: number | undefined;
   /** The navigation drawer is open (narrow only). Use `showNavigation()` / `hideNavigation()`. */
   declare navigationOpen: boolean;
@@ -369,7 +368,7 @@ export class BkShellApp extends LitElement {
   declare asideOverlay: boolean;
   /** True while the main content fills the shell (a `<bk-pane>`, `<bk-split>` or `<bk-columns>` directly in it): the shell fills the viewport. CSS selects it with `:state(workspace)`. Read-only. */
   declare workspace: boolean;
-  /** True while the main content is only `<bk-page-section>`s and `<bk-page-hero>`s: the sections hold the page, `<main>` adds no padding. CSS selects it with `:state(sections)`. Read-only. */
+  /** True while the main content is only `<bk-page-section>`s and `<bk-page-hero>`s: the sections are the page, `<main>` adds no padding. CSS selects it with `:state(sections)`. Read-only. */
   get sections(): boolean {
     return this.internals.states.has("sections");
   }
@@ -381,7 +380,7 @@ export class BkShellApp extends LitElement {
   declare asideLabel: string | undefined;
   /** Accessible name of the aside's drag edge (default: i18n `resizePanel`). */
   declare asideResizeLabel: string | undefined;
-  /** The content region is named for view transitions (`transition()` cross-fades it; the shell stands still). */
+  /** The content region is named for view transitions (`transition()` cross-fades it; the shell does not move). */
   declare transitions: boolean;
   /** The search of a narrow header is open across the header row (see "Search in the header"). */
   declare searchOpen: boolean;
@@ -1234,7 +1233,7 @@ export class BkShellApp extends LitElement {
     if (overlay !== this.asideOverlay) this.asideOverlay = overlay;
   }
 
-  /** Collapses or expands the sidebar rail (like the toggle button, incl. the `toggle` event); `force` sets the state. */
+  /** Collapses or expands the sidebar rail (like the toggle button, including the `toggle` event); `force` sets the state. */
   toggleSidebar(force?: boolean) {
     const next = force ?? !this.sidebarCollapsed;
     if (next === this.sidebarCollapsed) return;

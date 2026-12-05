@@ -28,17 +28,17 @@ const length = (v: string | undefined) => (v && /^\d+(\.\d+)?$/.test(v.trim()) ?
  * </bk-columns>
  * ```
  *
- * The layout follows the element's own width, not the viewport:
- * - from `split-above` (default 1024px) every column fills the element's height and scrolls on
- *   its own (`mode="split"`). Give the element a height: it fills its container with
+ * The layout follows the width of the element, not the viewport:
+ * - from `split-above` (default 1024px) every column fills the height of the element and scrolls on its own
+ *   (`mode="split"`). Give the element a height: it fills its container with
  *   `block-size: 100%` (for example the main area of a workspace `<bk-shell-app>`);
  * - from `stack-above` (default 768px) the columns stack and scroll together in one area of the
- *   element's height (`mode="stack"`);
+ *   height of the element (`mode="stack"`);
  * - below that they stack in the normal document flow, and the page scrolls (`mode="flow"`).
  *
- * With `scroll-key` every column keeps its scroll position per key in the app state (entry
- * `columns:<key>`, session scope, see `<bk-app-state>`; for example the router's history key): a key seen before
- * restores its positions, a new one starts at the top.
+ * With `scroll-key` the element saves the scroll position of every column per key in the app state (entry
+ * `columns:<key>`, session scope, see `<bk-app-state>`; for example the history key of the router).
+ * A key that the element saw before restores its positions. A new key starts at the top.
  *
  * A `<bk-panel>` as start or end column fills it edge to edge (no column padding) and scrolls its own
  * body; when it collapses, its column shrinks to the strip.
@@ -46,7 +46,7 @@ const length = (v: string | undefined) => (v && /^\d+(\.\d+)?$/.test(v.trim()) ?
  * The columns are `<section>` elements (so a `<header>` inside one is not the page banner). While a
  * column (or the shared area in `stack`) overflows, it is focusable and named (a region) so
  * keyboard users can scroll it. i18n keys for their names: `options` (start), `content` (main),
- * `details` (end); override per instance with `start-label`, `main-label`, `end-label`.
+ * `details` (end). Override them per instance with `start-label`, `main-label`, `end-label`.
  *
  * @slot - The content column.
  * @slot start - The options / form column (left in LTR).
@@ -56,17 +56,17 @@ const length = (v: string | undefined) => (v && /^\d+(\.\d+)?$/.test(v.trim()) ?
  * @csspart main - The content column.
  * @csspart content - The max-width box inside the content column.
  * @csspart end - The end column.
- * @cssprop --bk-columns-start-width - Width of the start column (default 360px; the `start-width` attribute wins).
- * @cssprop --bk-columns-end-width - Width of the end column (default 320px; the `end-width` attribute wins).
+ * @cssprop --bk-columns-start-width - Width of the start column (default 360px; the `start-width` attribute has priority).
+ * @cssprop --bk-columns-end-width - Width of the end column (default 320px; the `end-width` attribute has priority).
  * @cssprop --bk-columns-padding - Padding inside every column (default --bk-space-6; --bk-space-4 in `flow`).
  * @cssprop --bk-columns-gap - Space between the blocks inside a column and between stacked columns (default --bk-space-6).
  * @cssprop --bk-columns-divider - Line between split columns (default 1px solid --bk-line).
  * @cssprop --bk-columns-side-bg - Background of the start and end columns (default transparent).
  * @cssprop --bk-columns-content-max-width - Max width of the content, centred (default none).
- * @fires {Event} scroll - A column scrolled; fired again on the element (it does not bubble) so window capture listeners such as popover anchoring see it.
+ * @fires {Event} scroll - A column scrolled. The element fires it again on itself (it does not bubble), so window capture listeners such as popover anchoring receive it.
  *
  * @tag bk-columns
- * @a11y Each column is a `section`, so a `header` inside it is not the page banner. While a column overflows, it is a focusable region with a name (i18n `options`, `content`, `details`; `start-label`, `main-label` and `end-label` win).
+ * @a11y Each column is a `section`, so a `header` inside it is not the page banner. While a column overflows, it is a focusable region with a name (i18n `options`, `content`, `details`; `start-label`, `main-label` and `end-label` override them).
  */
 export class BkColumns extends LitElement {
   static properties = {
@@ -84,7 +84,7 @@ export class BkColumns extends LitElement {
     panelSides: { state: true },
   };
 
-  /** Width of the start column: px number or any CSS length (wins over --bk-columns-start-width). */
+  /** Width of the start column: px number or any CSS length (has priority over --bk-columns-start-width). */
   declare startWidth: string | undefined;
   /** Width of the end column: px number or any CSS length. */
   declare endWidth: string | undefined;
@@ -92,7 +92,7 @@ export class BkColumns extends LitElement {
   declare splitAbove: number;
   /** Element width in px from which the columns stack in one scroll area (default 768). Below: document flow. */
   declare stackAbove: number;
-  /** Key the component keeps the scroll positions under; changing it saves the old and restores the new. */
+  /** Key for the scroll positions; when it changes, the component saves the positions of the old key and restores those of the new key. */
   declare scrollKey: string | undefined;
   /** Name of the start column while it is a scrollable region (default: i18n `options`). */
   declare startLabel: string | undefined;

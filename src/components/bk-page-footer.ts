@@ -24,17 +24,17 @@ import type { PageSectionWidth } from "./bk-page-section.js";
  * ```
  *
  * The footer is a band in the widths of `<bk-page-section>` (`width`, the tokens
- * `--bk-page-section-width-*` and `--bk-page-section-padding-inline`), so its content lines up with
- * the sections and the hero above it. In the footer of `<bk-shell-app>` it gets the footer line above it.
+ * `--bk-page-section-width-*` and `--bk-page-section-padding-inline`), so its content aligns with
+ * the sections and the hero above it. In the footer of `<bk-shell-app>` the footer has the footer line above it.
  *
- * The brand column stands at the start, and the link columns share the rest of the row. The legal
- * row stands below them, under a hairline: the copyright at the start, the notes after it, the legal
+ * The brand column is at the start, and the link columns share the rest of the row. The legal
+ * row is below them, under a hairline: the copyright at the start, the notes after it, the legal
  * links at the end. The gaps separate the items. Do not put separator characters between them.
  *
- * Below a content width of 40rem, the brand column takes the full width and the link columns follow
- * below it. The link columns stand side by side while each gets `--bk-page-footer-column-min`: two on a
+ * Below a content width of 40rem, the brand column uses the full width and the link columns follow
+ * below it. The link columns are side by side while each has at least `--bk-page-footer-column-min`: two on a
  * phone, one on a very narrow screen. The legal row stacks: the copyright, the notes, then the legal links.
- * The links always stay visible.
+ * The links are always visible.
  *
  * i18n keys: footerLegal (name of the navigation of the legal links; `legal-label` overrides).
  *
@@ -59,7 +59,7 @@ import type { PageSectionWidth } from "./bk-page-section.js";
  * @cssprop --bk-page-footer-padding-block - Space above and below the brand and the link columns (default --bk-space-12).
  * @cssprop --bk-page-footer-legal-padding-block - Space above and below the legal row (default --bk-space-6).
  * @cssprop --bk-page-footer-gap - Space between the brand column and the link columns (default --bk-space-12; stacked: --bk-space-8).
- * @cssprop --bk-page-footer-brand-width - Width of the brand column, a grid track size (default 2fr; the link columns take 3fr).
+ * @cssprop --bk-page-footer-brand-width - Width of the brand column, a grid track size (default 2fr; the link columns use 3fr).
  * @cssprop --bk-page-footer-brand-gap - Space between the items of the brand column (default --bk-space-flow).
  * @cssprop --bk-page-footer-column-min - Narrowest width of a link column (default 8rem).
  * @cssprop --bk-page-footer-columns-gap - Space between the link columns side by side (default --bk-space-components).
@@ -78,7 +78,7 @@ export class BkPageFooter extends LitElement {
 
   /** Width of the content, as in `<bk-page-section>`: `narrow`, `default`, `wide`, `full`. */
   declare width: PageSectionWidth;
-  /** Background from an elevation layer; unset: transparent, the page shows through. */
+  /** Background from an elevation layer; unset: transparent, the page is visible through it. */
   declare layer: "base" | "sunken" | "raised" | undefined;
   /** Name of the navigation of the legal links (default: i18n `footerLegal`). */
   declare legalLabel: string;

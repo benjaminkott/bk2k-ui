@@ -15,8 +15,8 @@ export type ToastTone = MessageTone;
 /**
  * One notification: icon, optional heading, message, actions and a dismiss button.
  *
- * Content, not a container: it draws no surface, so it sits in whatever frames it. `<bk-toast-group>` (and so
- * `toast()`) puts each one on an overlay surface in the corner of the screen; inline it can sit in
+ * Content, not a container: it draws no surface, so the element that contains it supplies the frame. `<bk-toast-group>` (and so
+ * `toast()`) shows each toast on an overlay surface in the corner of the screen. Inline it can be in
  * a `<bk-surface>`, a notification list or a side panel.
  *
  * ```html
@@ -33,7 +33,7 @@ export type ToastTone = MessageTone;
  *
  * The toast itself is static (not a live region): `<bk-toast-group>` announces its toasts through its
  * own live regions. Dismissing fires a cancelable `cancel`, then hides the element and fires
- * `close` (like `<bk-alert>`); a host can cancel `cancel` to run its own exit animation.
+ * `close` (like `<bk-alert>`). A host can cancel `cancel` to run its own exit animation.
  *
  * i18n keys: `dismiss` (name of the dismiss button; `dismiss-label` overrides it).
  *
@@ -52,7 +52,7 @@ export type ToastTone = MessageTone;
  * @cssprop --bk-toast-icon-color - Icon colour (default --bk-{tone}-text; neutral --bk-text-muted).
  * @cssprop --bk-toast-gap - Space between icon, text and actions (default --bk-space-3).
  * @cssprop --bk-toast-content-gap - Space between heading and message (default --bk-space-0).
- * @fires {Event} cancel - Before dismissing; cancelable to keep it (or to animate it out yourself). Does not bubble.
+ * @fires {Event} cancel - Before the toast is dismissed. Cancel it to keep the toast (or to animate it out yourself). Does not bubble.
  * @fires {Event} close - After the toast hides. Does not bubble.
  * @a11y Static content, not a live region: the `<bk-toast-group>` announces its toasts. `heading` is a heading of `level`. The dismiss button has a name.
  */

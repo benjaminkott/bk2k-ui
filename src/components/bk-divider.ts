@@ -3,7 +3,7 @@ import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 import { mutationObserver, lightDom } from "../internal/server.js";
 
-/** Parents whose gap spaces their children: a divider in them takes no margin of its own. */
+/** Parents whose gap spaces their children: a divider in them has no margin of its own. */
 const SPACED_PARENTS = new Set(["bk-stack", "bk-cluster", "bk-grid", "bk-bar", "bk-toolbar"]);
 
 /**
@@ -18,8 +18,8 @@ const SPACED_PARENTS = new Set(["bk-stack", "bk-cluster", "bk-grid", "bk-bar", "
  *
  * Horizontal by default. In a `<bk-toolbar>` it runs across the toolbar (vertical in a horizontal
  * toolbar) unless `orientation` is set. In a layout primitive (`bk-stack`, `bk-cluster`,
- * `bk-grid`, `bk-bar`) the gap of the parent spaces it; a `<bk-toolbar>` adds
- * `--bk-toolbar-divider-spacing` to its gap; elsewhere it takes `--bk-divider-spacing` on both sides.
+ * `bk-grid`, `bk-bar`) the gap of the parent spaces it. A `<bk-toolbar>` adds
+ * `--bk-toolbar-divider-spacing` to its gap. Elsewhere the divider has `--bk-divider-spacing` on both sides.
  *
  * The element is a `separator` with the matching `aria-orientation`; a text label is its name.
  *
@@ -29,7 +29,7 @@ const SPACED_PARENTS = new Set(["bk-stack", "bk-cluster", "bk-grid", "bk-bar", "
  * @cssprop --bk-divider-color - Line colour (default --bk-line).
  * @cssprop --bk-divider-width - Line thickness (default --bk-border-width).
  * @cssprop --bk-divider-spacing - Space on both sides outside a layout primitive (default --bk-space-flow; vertical: --bk-space-inline).
- * @cssprop --bk-divider-inset - Space the vertical line keeps from the ends of its row (default --bk-space-1).
+ * @cssprop --bk-divider-inset - Space between the vertical line and the ends of its row (default --bk-space-1).
  * @cssprop --bk-divider-gap - Space between the label and the lines (default --bk-space-inline).
  * @cssprop --bk-divider-label-fg - Label colour (default --bk-text-muted).
  * @cssprop --bk-divider-label-size - Label size (default --bk-type-small).

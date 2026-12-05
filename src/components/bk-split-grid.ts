@@ -48,9 +48,9 @@ const trackEnd = (fr: number[], k: number, count = fr.length) => at(sum(fr, k + 
 const gapMiddle = (fr: number[], k: number) => at(sum(fr, k + 1), k + 0.5, fr.length);
 
 /**
- * Split grid: panes of the same rank side by side in columns and rows that fill the element, as a
+ * Split grid: panes of the same rank, side by side in columns and rows that fill the element, as a
  * tiling window manager shows windows (several conversations, documents or logs at once). Each pane
- * scrolls inside; the user drags the dividers between the columns. The two-dimensional sibling of
+ * scrolls inside. The user drags the dividers between the columns. It is the two-dimensional version of
  * `<bk-split>`.
  *
  * A layout: it draws no surface. Put a container in each pane (`<bk-surface layered padding="0">`).
@@ -64,26 +64,26 @@ const gapMiddle = (fr: number[], k: number) => at(sum(fr, k + 1), k + 0.5, fr.le
  * </bk-split-grid>
  * ```
  *
- * - **Columns.** By default a row holds as many panes as fit at `min` px, the others move down into
- *   the next row, and all rows share the height. `cols` fixes the number of columns, `rows` the
- *   number of rows that share the height (more rows scroll). A short last row leaves its rest empty.
+ * - **Columns.** By default a row contains as many panes as fit at `min` px, the other panes move into
+ *   the next row, and all rows share the height. `cols` sets the number of columns, `rows` the
+ *   number of rows that share the height (more rows scroll). A short last row leaves the rest of the row empty.
  * - **Areas.** `areas` arranges the panes by a template, one row of letters per row, rows
- *   separated by commas (`"a b, a c"`: the first pane spans two rows on the left). The panes take
- *   the letters in the order they first appear. A template with more columns than fit, or with
- *   another number of letters than panes, falls back to the rows above. To offer layouts, the app
+ *   separated by commas (`"a b, a c"`: the first pane spans two rows on the left). The letters match
+ *   the panes in the order of their first appearance. A template with more columns than fit, or with a different number
+ *   of letters than panes, is not used: the layout of rows above applies instead. To offer layouts, the app
  *   sets `areas` (or `cols`) from a `bk-segmented`.
  * - **Sizes.** The gap between two panes is a divider, between columns and between rows. It runs only
  *   where two panes meet: in `"a a, b c"` the line between the columns stops at `a`. Drag it, or
  *   focus it and use the arrow keys (Shift: 10 %), Home and End. A double click resets the
- *   columns to `default-sizes` and the rows to `default-row-sizes` (equal sizes without). `sizes`
- *   and `row-sizes` hold the current sizes as fractions; set them to restore them (the grid ignores a list of
- *   another length). Every column keeps `min` px and every row `min-row` px: when the
+ *   columns to `default-sizes` and the rows to `default-row-sizes` (equal sizes without them). `sizes`
+ *   and `row-sizes` contain the current sizes as fractions. Set them to restore sizes (the grid ignores a list of
+ *   another length). Every column is at least `min` px wide and every row at least `min-row` px high. When the
  *   sizes do not allow that, the panes scroll. Rows are resizable while they share the height
- *   (no `rows`, or `rows` equal to the number of rows). `persist-key` keeps the sizes in the app
+ *   (no `rows`, or `rows` equal to the number of rows). `persist-key` saves the sizes in the app
  *   state, one entry per layout (`split-grid:<persist-key>:<areas or column count>`, `…:rows:<rows>`).
- * - **Zoom.** A pane with `data-zoomed` fills the element; the others hide until it loses it.
- * - **Motion.** Panes glide to their new place when the layout or the panes change, a new pane
- *   grows in. `leave(panes)` fades panes out before the app removes them. No motion with reduced motion.
+ * - **Zoom.** A pane with `data-zoomed` fills the element. The other panes are hidden until the pane loses `data-zoomed`.
+ * - **Motion.** Panes move to their new place when the layout or the panes change. A new pane
+ *   grows in. `leave(panes)` fades panes out before the app removes them. With reduced motion there is no motion.
  * - Below `stack-below` px of width the panes stack in one column, each at least
  *   `--bk-split-grid-stack-min` high, and scroll.
  *
@@ -99,7 +99,7 @@ const gapMiddle = (fr: number[], k: number) => at(sum(fr, k + 1), k + 0.5, fr.le
  * @csspart scroller - The scroll area around the panes.
  * @csspart cell - The box of one pane (moves and animates).
  * @csspart divider - Each divider between two columns or two rows (the focusable separator).
- * @cssprop --bk-split-grid-gap - Space between panes (default --bk-space-components). The dividers lie in it.
+ * @cssprop --bk-split-grid-gap - Space between panes (default --bk-space-components). The dividers are in it.
  * @cssprop --bk-split-grid-inset - Space inside the edge, so the panes' shadows and rings are not cut off (default --bk-space-1).
  * @cssprop --bk-split-grid-stack-min - Smallest height of a pane while the panes stack (default 480px).
  * @cssprop --bk-split-grid-divider-color - Line of a hovered divider (default --bk-line-hover).
@@ -107,7 +107,7 @@ const gapMiddle = (fr: number[], k: number) => at(sum(fr, k + 1), k + 0.5, fr.le
  * @cssprop --bk-split-grid-divider-width - Thickness of the line (default 3px).
  * @cssprop --bk-split-grid-divider-inset - Distance of the line from the ends of its divider (default --bk-space-5).
  * @fires {CustomEvent<SplitGridResizeDetail>} resize - When the user moves a divider (once per frame) and when the number of columns that fit changes; `detail` `{ sizes, rowSizes }` (fractions of the available space).
- * @fires {CustomEvent<SplitGridResizeDetail>} change - When the user finished resizing or reset the columns or the rows; `detail` `{ sizes, rowSizes }` (fractions of the available space).
+ * @fires {CustomEvent<SplitGridResizeDetail>} change - When the user finishes resizing or resets the columns or the rows; `detail` `{ sizes, rowSizes }` (fractions of the available space).
  *
  * @keyboard ←, → - On a divider between columns: move it by 1 % (with Shift: 10 %), in the writing direction.
  * @keyboard ↑, ↓ - On a divider between rows: move it by 1 % (with Shift: 10 %).
@@ -140,7 +140,7 @@ export class BkSplitGrid extends LitElement {
     rfr: { state: true },
   };
 
-  /** Narrowest a column gets, in px. Default 320. */
+  /** Smallest width of a column, in px. Default 320. */
   declare min: number;
   /** Number of columns; 0 (default) fits as many as `min` allows. */
   declare cols: number;
@@ -156,7 +156,7 @@ export class BkSplitGrid extends LitElement {
   declare rowSizes: number[] | undefined;
   /** The heights a double click on a divider between rows goes back to (default equal heights). */
   declare defaultRowSizes: number[] | undefined;
-  /** Lowest a row gets while the rows share the height, in px. Default 160. */
+  /** Smallest height of a row while the rows share the height, in px. Default 160. */
   declare minRow: number;
   /** Below this width in px the panes stack in one column. Default 0 (never). */
   declare stackBelow: number;
@@ -424,8 +424,8 @@ export class BkSplitGrid extends LitElement {
   }
 
   /**
-   * Fades the given panes out. Await it before you remove them, so they leave with motion; resolves
-   * at once with reduced motion. Should a pane stay after all, it shows again after a moment.
+   * Fades the given panes out. Await it before you remove the panes, so they leave with motion. It resolves
+   * at once with reduced motion. If a pane stays, it shows again after a moment.
    */
   async leave(panes: Element[]): Promise<void> {
     if (calm()) return;

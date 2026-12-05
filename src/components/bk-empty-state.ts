@@ -6,14 +6,14 @@ import { base, headingType } from "../internal/styles.js";
 import "./bk-icon-tile.js";
 
 /**
- * Placeholder for an empty list, a search without results or a first-run screen: icon, heading,
- * a short explanation and the actions that get the user going.
+ * Placeholder for an empty list, a search without results or a first-run screen. It shows an icon, a heading,
+ * a short explanation and the first actions for the user.
  *
  * `size` scales the whole state: `sm` for a panel or a narrow column, `md` (default) for a list or a
  * pane, `lg` for a page that is only this state (an error page, a first-run screen).
  *
- * In a flex column that is taller than it (a pane, the body of a panel, a view that fills the
- * window) it sits in the middle. Do not centre it with a margin of your own.
+ * In a flex column that is taller than the element (a pane, the body of a panel, a view that fills the
+ * window) it is in the middle. Do not centre it with a margin of your own.
  *
  * @slot - Explanation text.
  * @slot icon - Custom visual instead of `icon` (illustration, `<bk-spinner>`, ...).

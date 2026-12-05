@@ -18,19 +18,19 @@ import "../icons/set/warning.js";
  * <bk-alert-offline slot="banner"></bk-alert-offline>
  * ```
  *
- * It is a `<bk-alert banner>`: a warning while offline, then a short "Back online" notice (3 seconds) in success. Both are
- * announced politely (a live alert); focus does not move. It follows `navigator.onLine` through the `online` and `offline`
- * events (`OnlineController`, also exported for your own components). The band says "no network"; a failed save still needs
- * its own error.
+ * It is a `<bk-alert banner>`. While offline, it shows a warning. Then it shows a short "Back online" notice in the success tone for 3 seconds.
+ * A screen reader announces both politely (a live alert). The focus does not move.
+ * The band follows `navigator.onLine` through the `online` and `offline` events (`OnlineController`, also exported for your own components).
+ * The band says "no network". A failed save still needs its own error.
  *
  * i18n keys: `offline`, `backOnline` (`offline-label` and `online-label` override them).
  *
  * @csspart alert - The `<bk-alert>`.
  * @cssprop --bk-alert-* - The tokens of `<bk-alert>`.
- * @cssprop --bk-alert-offline-notice - How long "Back online" stays (default 3s; a time).
+ * @cssprop --bk-alert-offline-notice - How long the "Back online" notice shows (default 3s; a time).
  *
  * @tag bk-alert-offline
- * @a11y A live alert: a screen reader hears the change of the connection politely. The focus does not move.
+ * @a11y A live alert: a screen reader announces the change of the connection politely. The focus does not move.
  */
 export class BkAlertOffline extends LitElement {
   static properties = {
@@ -65,7 +65,7 @@ export class BkAlertOffline extends LitElement {
     clearTimeout(this.timer);
   }
 
-  /** How long the notice stays: `--bk-alert-offline-notice`, read through a probe (a custom property stays a string). */
+  /** How long the notice shows: `--bk-alert-offline-notice`, read through a probe (a custom property is always a string). */
   private noticeMs() {
     const probe = document.createElement("span");
     probe.style.cssText = "position: absolute; visibility: hidden";

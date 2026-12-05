@@ -9,27 +9,27 @@ export type PageSectionBand = "ink" | "canvas" | "accent" | "accent-2" | "accent
 export type PageSectionSize = "sm" | "md" | "lg";
 
 /**
- * A band of a page: it runs edge to edge (background, a line above it) and holds its content in one
+ * A band of a page: it runs edge to edge (background, a line above it) and limits its content to one
  * of the shared widths.
  *
- * Pages are sections one after another: a hero, a feature row, a page head on its own background;
- * the footer of `<bk-shell-app>` is sections too (links, legal row).
+ * A page is a row of sections: a hero, a feature row, a page head on its own background.
+ * The footer of `<bk-shell-app>` also has sections (links, legal row).
  *
  * ```html
  * <bk-page-section width="wide" layer="sunken">…hero…</bk-page-section>
  * <bk-page-section>…content in the page width…</bk-page-section>
  * ```
  *
- * `width="prose"` is a reading width: the column is `--bk-measure-prose` long, measured at the body font size, the same
- * length as the lines of `<bk-prose>`. Use it for a legal page or an article. The head, a notice (`bk-alert`) and the text
+ * `width="prose"` is a reading width: the column is `--bk-measure-prose` wide, measured at the body font size, the same
+ * width as the lines of `<bk-prose>`. Use it for a legal page or an article. The head, a notice (`bk-alert`) and the text
  * then share one column and its edges.
  *
- * The widths are global tokens, so sections of the same width line up with each other on every
- * page; a section that is wider or narrower says so with `width`. In the footer of
- * `<bk-shell-app>` every section gets the footer's line and spacing.
+ * The widths are global tokens, so sections of the same width align with each other on every
+ * page. A section that is wider or narrower uses `width`. In the footer of
+ * `<bk-shell-app>` every section has the line and the spacing of the footer.
  *
  * A section can have a head over its content: an eyebrow, a heading and a lead text, with actions
- * at the end of the row. The head keeps a readable line length and stands off from the content.
+ * at the end of the row. The head has a readable line length and a space to the content.
  *
  * ```html
  * <bk-page-section heading="Everything between a push and production." description="One pipeline for the whole way.">
@@ -41,9 +41,9 @@ export type PageSectionSize = "sm" | "md" | "lg";
  *
  * `layout="split"` puts the head (eyebrow, heading, description, actions) in a column at the start, about one third of
  * the width, and the content in a column at the end. Use it for a feature list or questions beside a short introduction.
- * Where the width of the section is less than `--bk-page-section-split-breakpoint`, the head goes above the content as
- * in the default `layout="stack"`. The heading stays the heading of the section. An `aside` stands beside the content
- * in the end column. With `align="center"` the head of a split section stays at the start, and only the content centres.
+ * When the width of the section is less than `--bk-page-section-split-breakpoint`, the head is above the content, as
+ * in the default `layout="stack"`. The heading stays the heading of the section. An `aside` is beside the content
+ * in the end column. With `align="center"` the head of a split section stays at the start, and only the content is centred.
  *
  * ```html
  * <bk-page-section layout="split" heading="Why teams switch" description="Three reasons from the people who use it.">
@@ -66,40 +66,40 @@ export type PageSectionSize = "sm" | "md" | "lg";
  * another background does. The two bands then read as two bands. `--bk-page-section-joined-space` sets a smaller space. A section with the `hidden`
  * attribute (a view that the app switched off) does not count: the section after it joins the one before it. Only the
  * attribute counts; a section that CSS hides (`display: none`) still joins. A `sticky`
- * section, or one with a `--bk-page-section-bg`, `--bk-page-section-border` or
+ * section, or a section with a `--bk-page-section-bg`, `--bk-page-section-border` or
  * `--bk-page-section-padding-block` (its own, or one that a container sets, like the footer of
- * `<bk-shell-app>`), stands apart: a flush picture keeps the full space on both sides.
+ * `<bk-shell-app>`), is separate: a flush picture keeps the full space on both sides.
  *
  * `band` makes the section a band in a colour of the palette (see applyPalette): the section
- * becomes a scope, and everything in it (text, cards, buttons, fields) takes colours that read on
+ * becomes a scope, and everything in it (text, cards, buttons, fields) uses colours that have enough contrast on
  * the band, in both themes.
  *
  * - `ink`: a dark band in the ink colour (the dark page). `canvas`: a light band (the light page).
  * - `accent`, `accent-2`, `accent-3`: a deep band in that colour (`variant="solid"`, the default),
  *   or a tint of it that follows the theme (`variant="soft"`: pale in light, dark in dark). `ink`
- *   takes `variant="soft"` too: a tint of the ink.
+ *   also has `variant="soft"`: a tint of the ink.
  *
  * ```html
  * <bk-page-section band="ink">…a dark band…</bk-page-section>
  * <bk-page-section band="accent-2" variant="soft">…a pale band…</bk-page-section>
  * ```
  *
- * The `breadcrumbs` slot puts the trail of the page at the top of the section. The trail always
- * sits in the page width with the same space above it, whatever the width and the padding of the
- * section, so it has the same place on every page. Give it to the first section of a page.
+ * The `breadcrumbs` slot shows the trail of the page at the top of the section. The trail is always
+ * in the page width with the same space above it, whatever the width and the padding of the
+ * section, so it is in the same place on every page. Use it in the first section of a page.
  *
  * `sticky` keeps the section at the top while the page scrolls under it, right below the header
- * of `<bk-shell-app>`: a band of tabs or a toolbar for the page. It gets an opaque background in the
+ * of `<bk-shell-app>`: a band of tabs or a toolbar for the page. It has an opaque background in the
  * colour of the page (`--bk-app-bg`; with `layer`, the layer's), a line below and less space above and below.
  *
  * `divider` draws a hairline below the band, over the full width of the band: the line between the head band of a
  * page and its content. `--bk-page-section-divider` sets its colour. A `sticky` band keeps the line while it sticks.
- * `--bk-page-section-border` is a different line: it stands above the section.
+ * `--bk-page-section-border` is a different line: it is above the section.
  *
- * An `aside` stands beside the content and stays in view while the content scrolls past: the
- * parts of an article, filters of a long list. The aside stands at the start (`aside-position="end"`:
- * at the end, for example a table of contents beside a docs article). Where both do not fit side by
- * side, the aside goes above the content and does not stick.
+ * An `aside` is beside the content and stays in view while the content scrolls past: the
+ * parts of an article, filters of a long list. The aside is at the start (`aside-position="end"`:
+ * at the end, for example a table of contents beside a docs article). When both do not fit side by
+ * side, the aside is above the content and does not stick.
  *
  * ```html
  * <bk-page-section width="narrow">
@@ -108,9 +108,9 @@ export type PageSectionSize = "sm" | "md" | "lg";
  * </bk-page-section>
  * ```
  *
- * By default the content keeps the section's width, and the aside reaches past it. A tool page in a
- * row of bands keeps the edges of the other bands: `--bk-page-section-aside-outset: 0px` puts the
- * aside inside the width. The content gets the rest, and the head starts at the same edge as the
+ * By default the content has the width of the section, and the aside extends past it. A tool page in a
+ * row of bands has the same edges as the other bands when `--bk-page-section-aside-outset: 0px` puts the
+ * aside inside the width. The content uses the rest of the width, and the head starts at the same edge as in the
  * other bands.
  *
  * ```css
@@ -120,7 +120,7 @@ export type PageSectionSize = "sm" | "md" | "lg";
  * `align="center"` centres the band: the head (eyebrow, heading, description, actions) and the content. Text is
  * centred, every wrapped row of a `bk-cluster` is centred, and the items of a `bk-stack` are centred. A `bk-stat` centres
  * its value, label and change; a `bk-testimonial` centres its mark, quote and person. A block that
- * is not in a stack (a table, a grid of cards) keeps the full width. Use it for a row of category links or buttons
+ * is not in a stack (a table, a grid of cards) uses the full width. Use it for a row of category links or buttons
  * below a hero, or an introduction under a centred heading. The default is `start`.
  *
  * ```html
@@ -158,7 +158,7 @@ export type PageSectionSize = "sm" | "md" | "lg";
  * @cssprop --bk-page-section-split-head-width - Width of the head column of `layout="split"` (default one third of the width, less the gap).
  * @cssprop --bk-page-section-split-gap - Space between the head column and the content column of `layout="split"` (default --bk-page-section-gap).
  * @cssprop --bk-page-section-split-breakpoint - Narrowest content width of `layout="split"` with two columns; below it the head goes above the content (default --bk-width-narrow).
- * @cssprop --bk-page-section-measure - Longest line of the head, a length (default none: the heading and the lead text keep their own measures).
+ * @cssprop --bk-page-section-measure - Longest line of the head, a length (default none: the heading and the lead text use their own measures).
  * @cssprop --bk-page-section-heading-measure - Longest line of the heading, in ch of the heading size (default --bk-measure-heading, 36ch).
  * @cssprop --bk-page-section-description-measure - Longest line of the lead text, in ch of its size (default --bk-measure-lead, 56ch).
  * @cssprop --bk-page-section-heading-size - Heading size (default --bk-type-h2; `level="1"`: --bk-type-h1).
@@ -167,11 +167,11 @@ export type PageSectionSize = "sm" | "md" | "lg";
  * @cssprop --bk-page-section-description-fg - Colour of the lead text (default --bk-text-muted).
  * @cssprop --bk-page-section-aside-width - Width of the aside (default --bk-width-sidebar).
  * @cssprop --bk-page-section-aside-gap - Space between the aside and the content (default --bk-space-section).
- * @cssprop --bk-page-section-aside-outset - How far the aside reaches past the width of the section (default the width of the aside plus the gap: the content keeps the width; 0px: the aside and the content share the width).
+ * @cssprop --bk-page-section-aside-outset - How far the aside extends past the width of the section (default the width of the aside plus the gap: the content has the width of the section; 0px: the aside and the content share the width).
  * @cssprop --bk-page-section-aside-top - Space above the aside while it sticks (default --bk-space-6, below the app shell header).
  * @cssprop --bk-page-section-breadcrumbs-top - Space above the trail (default --bk-space-6).
  * @cssprop --bk-page-section-breadcrumbs-gap - Space between the trail and the content (default --bk-space-8).
- * @cssprop --bk-page-section-band-lightness - Lightness (OKLCH L) of a solid accent band (default 0.4; the text in it keeps its contrast up to 0.45).
+ * @cssprop --bk-page-section-band-lightness - Lightness (OKLCH L) of a solid accent band (default 0.4; the text in it has enough contrast up to 0.45).
  * @cssprop --bk-page-section-band-soft-lightness - Lightness of a soft band in the light theme (default 0.95).
  * @cssprop --bk-page-section-band-soft-dark-lightness - Lightness of a soft band in the dark theme (default 0.22).
  * @cssprop --bk-page-section-band-soft-chroma - Share of the colour's chroma in a soft band, in both themes (default 0.2).
@@ -421,7 +421,7 @@ export class BkPageSection extends LitElement {
   private nextSection: BkPageSection | null = null;
 
   /**
-   * What the background of the section depends on, or null when it stands apart (sticky, an own
+   * What the background of the section depends on, or null when it is separate (sticky, an own
    * background or line). Sections with the same key in a row read as one area.
    */
   private get surfaceKey(): string | null {

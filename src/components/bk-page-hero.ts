@@ -6,7 +6,7 @@ import { base, displayType, headingRule } from "../internal/styles.js";
 
 /**
  * The opening band of a page: an eyebrow, a large heading, a lead text, the main actions and an
- * optional visual. Like `<bk-page-section>` it runs edge to edge and holds its content in the page width.
+ * optional visual. Like `<bk-page-section>` it runs edge to edge and limits its content to the page width.
  *
  * ```html
  * <bk-page-hero heading="Parametric models, configured visually.">
@@ -17,13 +17,13 @@ import { base, displayType, headingRule } from "../internal/styles.js";
  * ```
  *
  * The hero renders the heading (`heading`, level from `level`, default 1). For rich markup (a line
- * break, a gradient word) put inline content in the `heading` slot: the hero keeps the heading role.
+ * break, a gradient word), put inline content in the `heading` slot. The hero keeps the heading role.
  *
- * `align="center"` (default) centres everything; the `media` region goes below the actions. The media region
- * takes the content width (at most `--bk-page-hero-media-max-width`). A block in it fills this width: a product preview
- * in a `<bk-card>`, a `<bk-picture>`. An element with a width of its own centres: an `<img>`, a `<bk-picture>` with a
+ * `align="center"` (default) centres everything. The `media` region is below the actions. The media region
+ * uses the content width (at most `--bk-page-hero-media-max-width`). A block in it fills this width: a product preview
+ * in a `<bk-card>`, a `<bk-picture>`. An element with a width of its own is centred: an `<img>`, a `<bk-picture>` with a
  * `--bk-picture-width`.
- * `align="start"` puts the text at the start; the `media` region goes beside it when the hero is
+ * `align="start"` puts the text at the start. The `media` region is beside it when the hero is
  * wide enough, and below it on narrow screens. The background is `--bk-page-hero-bg`: a colour, an image
  * or gradients (a glow behind the heading).
  *
@@ -31,7 +31,7 @@ import { base, displayType, headingRule } from "../internal/styles.js";
  * @slot heading - Inline content of the heading, instead of the `heading` attribute.
  * @slot - The lead text.
  * @slot actions - The main buttons, in a row that wraps.
- * @slot proof - Small proof points under the actions ("No credit card", "Free for teams of five"). Each element is one point: a small `<bk-icon>` and a short text. The points stand in a row that wraps, with the alignment of the hero.
+ * @slot proof - Small proof points under the actions ("No credit card", "Free for teams of five"). Each element is one point: a small `<bk-icon>` and a short text. The points are in a row that wraps, with the alignment of the hero.
  * @slot media - A visual (image, illustration, preview).
  * @csspart inner - The box in the content width.
  * @csspart copy - The text column: eyebrow, heading, lead, actions and proof points.
@@ -82,7 +82,7 @@ export class BkPageHero extends LitElement {
   declare level: 1 | 2 | 3 | 4 | 5 | 6;
   /** `center` (default): everything centred, media below. `start`: text at the start, media beside it. */
   declare align: "center" | "start";
-  /** The width of the content, the same widths as `<bk-page-section>`, so the hero lines up with the bands under it:
+  /** The width of the content, the same widths as `<bk-page-section>`, so the hero aligns with the bands under it:
       `narrow`, `default` (the page width), `wide`, `prose` (a reading column of `--bk-measure-prose`, see
       `<bk-page-section>`), `full`. */
   declare width: "narrow" | "default" | "wide" | "prose" | "full";

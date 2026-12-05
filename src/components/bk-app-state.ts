@@ -5,8 +5,8 @@ import { storeOf, type StateAdapter, type StateHandle, type StateScope } from ".
 export type { StateChangeDetail } from "../internal/state.js";
 
 /**
- * The root of an app: holds its state. Invisible (`display: contents`); put it around everything,
- * usually around the `<bk-shell-app>`.
+ * The root of an app. It stores the state of the app. It is invisible (`display: contents`).
+ * Put it around everything, usually around the `<bk-shell-app>`.
  *
  * ```html
  * <bk-app-state storage-key="studio">
@@ -14,33 +14,28 @@ export type { StateChangeDetail } from "../internal/state.js";
  * </bk-app-state>
  * ```
  *
- * **One place for state.** Library components below keep their UI state here: the shell's sidebar
- * and aside, `<bk-split>` sizes, the chosen tab, collapsed panels and nav groups (each under its
- * `persist-key`), `<bk-columns>` scroll positions (`scroll-key`, session) and command-menu recents.
- * The app keeps its own data in the same store: `app.state.set("filters", …)` from anywhere, or a
- * `StateController` in a Lit element. Elements below get read/write access only; adapters, reset
- * and snapshot belong to the root.
+ * **One place for state.** Library components below it store their UI state here: the sidebar and aside of the shell, the sizes of `<bk-split>`, the chosen tab,
+ * collapsed panels and nav groups (each under its `persist-key`), the scroll positions of `<bk-columns>` (`scroll-key`, session) and the recent entries of the command menu.
+ * The app stores its own data in the same store: `app.state.set("filters", …)` from anywhere, or a `StateController` in a Lit element.
+ * Elements below it get read and write access only. Only the root has adapters, reset and snapshot.
  *
  * **Entries.** Keys of library components are `<component>:<persist-key>` (`app-shell:shell`,
  * `app-shell:shell.aside`, `split:ide`, `tabs:…`, `panel:…`, `nav-group:…`, `columns:…`,
  * `command-menu:…`). Each entry has a scope: `local` (persisted, the default), `session`, `memory` or `url`.
  *
- * **Persistence.** By default `local` entries go to localStorage and `session` entries to
- * sessionStorage, each as its own item `bk:<storage-key>:<key>`; other tabs stay in sync.
- * `useAdapter()` plugs in another backend (a server, IndexedDB): synchronous `read`, or `load()`
- * that delivers everything up front (`ready` resolves after it; components show their defaults
- * until then). Elements outside any `<bk-app-state>` use a default store under `bk:<key>`.
+ * **Persistence.** By default, `local` entries go to localStorage and `session` entries to sessionStorage, each as its own item `bk:<storage-key>:<key>`. Other tabs stay in sync.
+ * `useAdapter()` connects another backend (a server, IndexedDB): a synchronous `read`, or `load()`, which delivers everything up front
+ * (`ready` resolves after it; components show their defaults until then). Elements outside any `<bk-app-state>` use a default store under `bk:<key>`.
  *
- * **State in the URL.** `persist-scope="url"` on an element with `persist-key` (a tab, a split, a panel) keeps its entry in the
- * query string: `<bk-tabs persist-key="tab" persist-scope="url">` writes `?tab=paid`. A shared link or a reload restores it, and Back
- * and Forward step through it. The parameter is the `persist-key` (without the component prefix). `useAdapter(urlAdapter({ keys: […] }))`
- * puts chosen keys of another scope (for example your own `page` and `filters`) into the URL; `history: "push"` makes each change a
- * history entry. Other parameters of the address stay.
+ * **State in the URL.** `persist-scope="url"` on an element with `persist-key` (a tab, a split, a panel) stores its entry in the query string:
+ * `<bk-tabs persist-key="tab" persist-scope="url">` writes `?tab=paid`. A shared link or a reload restores it, and Back and Forward step through it.
+ * The parameter is the `persist-key` (without the component prefix). `useAdapter(urlAdapter({ keys: […] }))` puts chosen keys of another scope
+ * (for example your own `page` and `filters`) into the URL. `history: "push"` makes each change a history entry. The other parameters of the address stay.
  *
- * Nested `<bk-app-state>`s each have their own store; an element uses the closest one.
+ * Nested `<bk-app-state>`s each have their own store. An element uses the closest one.
  *
  * @slot - The app.
- * @fires {CustomEvent<StateChangeDetail>} change - After an entry changed, whoever changed it (an element, the app, another tab, a load); `detail` is `{ key, value, scope }`. Bubbles.
+ * @fires {CustomEvent<StateChangeDetail>} change - After an entry changes, whoever changes it (an element, the app, another tab, a load). `detail` is `{ key, value, scope }`. Bubbles.
  *
  * @tag bk-app-state
  */
@@ -49,7 +44,7 @@ export class BkAppState extends LitElement {
     storageKey: { attribute: "storage-key", reflect: true },
   };
 
-  /** Namespace of the persisted entries (`bk:<storage-key>:<key>`). Read when the store is first used; set it in the markup. */
+  /** The namespace of the persisted entries (`bk:<storage-key>:<key>`). The store reads it when it is first used. Set it in the markup. */
   declare storageKey: string | undefined;
 
   static styles = css`:host { display: contents; }`;
@@ -59,7 +54,7 @@ export class BkAppState extends LitElement {
     return storeOf(this).handle;
   }
 
-  /** Resolves once the entries of an asynchronous adapter (`load()`) are in. */
+  /** Resolves when the entries of an asynchronous adapter (`load()`) are loaded. */
   get ready(): Promise<void> {
     return storeOf(this).ready;
   }

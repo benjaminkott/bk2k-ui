@@ -18,9 +18,9 @@ import { base, headingType } from "../internal/styles.js";
  * ```
  *
  * With `variant="card"` (the default) the box is a surface on the raised layer. `variant="plain"` has
- * no background, border or shadow: the CTA stands on the canvas or in a tinted `bk-page-section`
- * band and takes its colours. For rich markup in the heading (a gradient word) put
- * inline content in the `heading` slot: the box keeps the heading role.
+ * no background, border or shadow: the CTA is on the canvas or in a tinted `bk-page-section`
+ * band and uses the colours of the band. For rich markup in the heading (a gradient word), put
+ * inline content in the `heading` slot. The box keeps the heading role.
  *
  * @slot heading - Inline content of the heading, instead of the `heading` attribute.
  * @slot - The text.

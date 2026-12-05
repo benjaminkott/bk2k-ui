@@ -16,11 +16,11 @@ import { base } from "../internal/styles.js";
  * ```
  *
  * The links are plain `<a>` elements. Mark the site that the user is on with `aria-current="page"`.
- * Links in the `end` slot stand at the end of the row: tools and the account. The row keeps the width
+ * Links in the `end` slot are at the end of the row: tools and the account. The row has the width
  * and the padding of the header of the app (`--bk-app-header-width`, `--bk-app-region-padding`), so the
- * text of its links lines up with the brand in the header.
+ * text of its links aligns with the brand in the header.
  *
- * The row is always one line. Where the links do not fit (a phone), the row scrolls sideways, and
+ * The row is always one line. When the links do not fit (a phone), the row scrolls sideways, and
  * the links fade out at its edges. The row is a scope in the dark colours of the palette (the ink), in both themes.
  *
  * i18n keys: sites (landmark name; `label` overrides).
@@ -29,7 +29,7 @@ import { base } from "../internal/styles.js";
  * @slot - Links to the sites, at the start of the row.
  * @slot end - Links at the end of the row: tools, the account.
  * @csspart base - The navigation landmark.
- * @csspart row - The row that holds the links and scrolls.
+ * @csspart row - The row that contains the links and scrolls.
  * @cssprop --bk-shell-sites-bg - Background (default --bk-bg of the dark scope: the ink).
  * @cssprop --bk-shell-sites-fg - Link colour (default --bk-text-muted).
  * @cssprop --bk-shell-sites-fg-hover - Link colour on hover (default --bk-text).

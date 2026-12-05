@@ -4,12 +4,10 @@ import { SlotController } from "../internal/slots.js";
 import { resizeObserver } from "../internal/server.js";
 
 /**
- * A row with a start and an end: its content sits at the start, anything in the `end` slot at the
- * end, and both wrap onto the next line when there is no room.
+ * A row with a start and an end. Its content is at the start, anything in the `end` slot is at the end, and both wrap onto the next line when there is no room.
  *
- * For section headers (title left, actions right), toolbars and split action rows. Container regions
- * (`header`, `actions`, `footer`) already lay out their content; use a bar where there is no such
- * region, or inside a footer that needs something at its start.
+ * Use it for section headers (title at the start, actions at the end), toolbars and split action rows. Container regions
+ * (`header`, `actions`, `footer`) already lay out their content. Use a bar where there is no such region, or inside a footer that needs something at its start.
  *
  * ```html
  * <bk-bar>
@@ -18,19 +16,14 @@ import { resizeObserver } from "../internal/server.js";
  * </bk-bar>
  * ```
  *
- * **Priority.** Nothing in a bar has to wrap while something else can give way. Elements in the
- * bar with `data-bar-priority` give way before the end wraps under the start: the bar sets
- * `hidden` on them, the lowest number first (no value counts as 1; among equals the last one
- * first), and removes it again when there is room. The attribute works at any depth (the label of
- * a chip, the words beside an icon). Make what gives way reachable another way, for example in a menu.
- * An element whose CSS sets a `display` needs `[hidden] { display: none }` beside it, or `hidden`
- * does not hide it.
- * An element that the app hid itself stays hidden. The start gives way to its minimum first
- * (--bk-bar-start-min), so a title that ends with an ellipsis keeps that much room.
+ * **Priority.** Nothing in a bar has to wrap while another element can hide. Elements in the bar with `data-bar-priority` hide before the end wraps under the start:
+ * the bar sets `hidden` on them, the lowest number first (no value counts as 1; among equals the last one first), and removes it again when there is room.
+ * The attribute works at any depth (the label of a chip, the words beside an icon). Make the hidden element reachable another way, for example in a menu.
+ * An element whose CSS sets a `display` needs `[hidden] { display: none }` beside it, or `hidden` does not hide it.
+ * An element that the app hid itself stays hidden. The start shrinks to its minimum first (--bk-bar-start-min), so a title that ends with an ellipsis keeps that much room.
  *
- * Text that must stay whole while anything can give way gets `data-bar-uncut`: as long as it
- * has to end in an ellipsis (its content is wider than its box), the priority items give way as
- * if the bar wrapped. A name in a row whose path can be cut, for example.
+ * Text that must stay whole gets `data-bar-uncut`. While it must end in an ellipsis (its content is wider than its box), the priority items hide as if the bar wrapped.
+ * An example is a name in a row whose path can be cut.
  *
  * ```html
  * <bk-bar>
@@ -41,11 +34,11 @@ import { resizeObserver } from "../internal/server.js";
  * ```
  *
  * @slot - Start content.
- * @slot end - Trailing content, pushed to the end.
+ * @slot end - Trailing content, at the end.
  * @csspart start - Wrapper of the start content.
  * @csspart end - Wrapper of the trailing content.
  * @cssprop --bk-bar-gap - Gap between items and between start and end (default --bk-space-cluster).
- * @cssprop --bk-bar-start-min - Narrowest the start gets before the end wraps below it (default --bk-measure-min).
+ * @cssprop --bk-bar-start-min - Narrowest width of the start before the end wraps below it (default --bk-measure-min).
  *
  * @tag bk-bar
  */

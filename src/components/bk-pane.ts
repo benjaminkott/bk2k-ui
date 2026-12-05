@@ -10,8 +10,8 @@ import { resizeObserver } from "../internal/server.js";
 const FILLING = new Set(["bk-split", "bk-columns", "bk-pane", "bk-split-grid", "bk-message-list"]);
 
 /**
- * Vertical layout that fills its container: a `header` and a `footer` region keep their height, the
- * content between them takes the rest and scrolls on its own.
+ * Vertical layout that fills its container: a `header` and a `footer` region keep their height, and the
+ * content between them uses the rest of the height and scrolls on its own.
  *
  * The surface-less counterpart of `<bk-panel>`, for a view whose head stays put while its body
  * scrolls or fills: a page in a workspace shell, a conversation log above its composer, a preview
@@ -38,13 +38,13 @@ const FILLING = new Set(["bk-split", "bk-columns", "bk-pane", "bk-split-grid", "
  * `<bk-pane>`, `<bk-split>`, `<bk-columns>`, `<bk-tabs>` (whose selected panel then has the height
  * for a pane of its own), your own scroll area. A `<bk-split-grid>` and a `<bk-message-list>` fill it
  * without CSS of their own. Other content keeps its height and scrolls. Wrap
- * running text in one element, for example a `<bk-stack>`: flex items don't collapse margins. While it
+ * running text in one element, for example a `<bk-stack>`: flex items do not collapse margins. While it
  * overflows, the content area is focusable and named (a region, `label`), so the keyboard can
  * scroll it.
  *
  * @slot - The content: scrolls, or fills the pane.
  * @slot header - Region above the content that stays in view: a page header, a toolbar, tabs.
- * @slot footer - Region under the content that stays in view: actions sit at the end; block
+ * @slot footer - Region under the content that stays in view: actions are at the end; block
  *   content (`div`, `p`, `bk-stack`, `bk-bar`, `bk-composer`) fills the row.
  * @csspart header - The header region.
  * @csspart body - The content area (the scroll container).
@@ -53,8 +53,8 @@ const FILLING = new Set(["bk-split", "bk-columns", "bk-pane", "bk-split-grid", "
  * @cssprop --bk-pane-gap - Space between header, content and footer (default --bk-space-flow;
  *   --bk-app-page-gap for the page pane of a workspace shell).
  * @cssprop --bk-pane-padding - Space between the pane's edges and its header, content and footer
- *   (default 0; the page padding for the page pane of a workspace shell). It lies inside the scroll
- *   area, so the scroll bar of the content sits at the pane's edge.
+ *   (default 0; the page padding for the page pane of a workspace shell). It is inside the scroll
+ *   area, so the scroll bar of the content is at the pane's edge.
  * @cssprop --bk-pane-stack-gap - Gap of a `<bk-stack>` directly in the content (default the stack's
  *   own; --bk-app-page-gap for the page pane of a workspace shell, like a stack in a page).
  * @cssprop --bk-pane-header-divider - Line under the header region, edge to edge (a border value; default none).
@@ -62,12 +62,12 @@ const FILLING = new Set(["bk-split", "bk-columns", "bk-pane", "bk-split-grid", "
  *   composer under its log.
  * @cssprop --bk-pane-header-padding - Space inside the header region, on top of the pane padding (default 0).
  * @cssprop --bk-pane-footer-padding - Space inside the footer region, on top of the pane padding (default 0).
- * @cssprop --bk-pane-content-width - Widest the header, the content and the footer get; they stay in
+ * @cssprop --bk-pane-content-width - Greatest width of the header, the content and the footer; they are in
  *   the middle (default none; --bk-width-page for the page pane of a workspace shell). Content that
  *   fills the pane (`<bk-split>`, `<bk-columns>`, `<bk-pane>`, `<bk-split-grid>`, `<bk-message-list>`, or any child with `flex: 1`: a tool
  *   view, a preview) runs edge to edge, and so do the header and footer beside it.
- * @cssprop --bk-pane-region-width - Widest the content of the header and the footer gets beside content that fills
- *   the pane, in the middle; their padding comes on top (default none: edge to edge). For a log that centres its own
+ * @cssprop --bk-pane-region-width - Greatest width of the content of the header and the footer beside content that fills
+ *   the pane; it is in the middle. Their padding is added (default none: edge to edge). Use it for a log that centres its own
  *   column (`--bk-message-list-max-width`): the composer under it stays in that column.
  * @cssprop --bk-busy-bg - Veil of a `busy` pane (default --bk-layer-base-bg at 60 %).
  * @cssprop --bk-busy-fg - Spinner colour of the veil (default --bk-text-muted).
@@ -85,7 +85,7 @@ export class BkPane extends LitElement {
 
   /** Accessible name of the content area while it scrolls (default: i18n `content`). */
   declare label: string | undefined;
-  /** The content reloads: a veil with a spinner covers the pane and it is inert. The veil waits for `--bk-loading-delay` (200ms) and stays `--bk-loading-min` (400ms). The component sets `aria-busy` at once. */
+  /** The content reloads: a veil with a spinner covers the pane, and the pane is inert. The veil waits for `--bk-loading-delay` (200ms) and shows for at least `--bk-loading-min` (400ms). The component sets `aria-busy` at once. */
   declare busy: boolean;
   /** Text announced when the veil shows (default: i18n `loading`). */
   declare busyLabel: string | undefined;

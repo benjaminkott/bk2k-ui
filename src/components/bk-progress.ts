@@ -11,22 +11,22 @@ import { formatPercent } from "../charts/format.js";
  * Progress of a task: a bar or a ring with a known `value`, or an indeterminate animation without one.
  *
  * `variant="ring"` draws a circle for tight places (a button row, a card corner, a file row): the
- * label sits beside it and `show-value` puts the percentage in its centre.
+ * label is beside it and `show-value` shows the percentage in its centre.
  *
- * `unit` shows the amount instead of the percentage: "42 of 120 MB". It is a unit of `Intl.NumberFormat`
- * (`megabyte`, `second`, `kilometer`, …), formatted in the locale. A count of things that are not a unit
- * (files, records) goes into the default slot as a plural message of the app.
+ * `unit` shows the amount instead of the percentage: "42 of 120 MB". Its value is a unit of `Intl.NumberFormat`
+ * (`megabyte`, `second`, `kilometer`, …). The component formats the amount in the locale. For a count of things that are not a unit
+ * (files, records), the app puts a plural message in the default slot.
  *
  * ```html
  * <bk-progress label="Export" value="42" max="120" unit="megabyte" show-value>Packing the attachments.</bk-progress>
  * ```
  *
- * `eta` estimates the time left from the speed so far, from the first value that the bar got on: "About 20 seconds
- * left". The estimate shows once the bar has moved by 1 % and for at least a second; a value that goes back starts the
+ * `eta` estimates the time left from the speed since the first value of the bar: "About 20 seconds
+ * left". The estimate shows after the bar has moved by 1 % and at least one second has passed. A value that goes back starts the
  * count again.
  *
- * Announced as a progressbar named by `label`. With `hide-label` the label names the bar but does
- * not show: for a bar whose context already says what it is (a row in a job list, a card).
+ * A screen reader announces it as a progressbar with the name from `label`. With `hide-label` the label names the bar but is not visible.
+ * Use it for a bar whose context already says what it is (a row in a job list, a card).
  *
  * @tag bk-progress
  * @slot - Extra text under the bar (for example "12 of 40 files").
@@ -71,7 +71,7 @@ export class BkProgress extends LitElement {
   declare unit: string | undefined;
   /** Shows the value next to the label: the percentage, or the amount with `unit`. */
   declare showValue: boolean;
-  /** Keeps `label` as the accessible name but does not show it. */
+  /** Uses `label` as the accessible name but does not show it. */
   declare hideLabel: boolean;
   /** `accent` (default), `neutral`, `info`, `success`, `warning`, `danger`, `attention`. */
   declare tone: "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention";

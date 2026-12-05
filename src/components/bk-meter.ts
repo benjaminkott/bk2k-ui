@@ -10,10 +10,10 @@ import { formatPercent } from "../charts/format.js";
 export type MeterTone = "info" | "success" | "warning" | "danger" | "attention";
 
 /**
- * Tone of a value inside a range, following the native `<meter>`: `low`/`high` split the range
- * into regions and `optimum` says which region is good. The optimum region is `success`, the
- * neighbouring one `warning`, the far side `danger` (with optimum in the middle both outer
- * regions are `warning`).
+ * Tone of a value inside a range, as the native `<meter>` does: `low` and `high` split the range
+ * into regions, and `optimum` shows which region is good. The optimum region is `success`, the
+ * neighbouring region is `warning`, and the far region is `danger`. With the optimum in the middle, both outer
+ * regions are `warning`.
  */
 export function meterTone(o: { value: number; min?: number; max?: number; low?: number; high?: number; optimum?: number }): MeterTone {
   const min = o.min ?? 0;
@@ -31,8 +31,8 @@ export function meterTone(o: { value: number; min?: number; max?: number; low?: 
  * A gauge for a value within a known range (disk usage, quota, password strength), like the
  * native `<meter>`.
  *
- * `value`, `min`, `max`, `low`, `high` and `optimum` work the same way and pick
- * the colour (`success`, `warning`, `danger`) automatically. Set `tone` to choose it yourself.
+ * `value`, `min`, `max`, `low`, `high` and `optimum` work as on the native element and select
+ * the colour (`success`, `warning`, `danger`) automatically. Set `tone` to choose the colour yourself.
  *
  * For the progress of a task use `<bk-progress>` instead. Without a visible `label`, name it with
  * `aria-label` on the element.
@@ -42,8 +42,8 @@ export function meterTone(o: { value: number; min?: number; max?: number; low?: 
  * ```
  *
  * `variant="ring"` draws the gauge as a small ring in the line of text (a context window in a
- * toolbar): the label names it for screen readers only, `show-value` puts the value after the ring
- * in the tone's text colour, the default slot follows it.
+ * toolbar). The label names it for screen readers only. `show-value` shows the value after the ring
+ * in the text colour of the tone. The default slot follows the value.
  *
  * @tag bk-meter
  * @slot - Extra text under the bar ("8.2 of 10 GB").
@@ -60,7 +60,7 @@ export function meterTone(o: { value: number; min?: number; max?: number; low?: 
  * @cssprop --bk-meter-{tone}-text - Value colour per tone in the ring (default --bk-{tone}-text; neutral --bk-text-muted).
  * @cssprop --bk-meter-ring-size - Diameter of the ring (default --bk-icon-sm; sm --bk-icon-xs, lg --bk-icon-md).
  * @cssprop --bk-meter-ring-width - Thickness of the ring (default a fifth of its size).
- * @a11y The track is a `meter` with `aria-valuenow`, the bounds and `aria-valuetext`. `label` names it, else `aria-label` on the element. The tone never carries the meaning alone: the value is in the text.
+ * @a11y The track is a `meter` with `aria-valuenow`, the bounds and `aria-valuetext`. `label` names it, else `aria-label` on the element. The tone never conveys the meaning alone: the value is in the text.
  */
 export class BkMeter extends LitElement {
   static properties = {
@@ -88,7 +88,7 @@ export class BkMeter extends LitElement {
   declare low: number | undefined;
   /** Lower end of the high region. */
   declare high: number | undefined;
-  /** The ideal value; decides which region counts as good (default: the middle). */
+  /** The ideal value; it decides which region is good (default: the middle). */
   declare optimum: number | undefined;
   /** Fixed colour instead of the automatic one: `success`, `warning`, `danger`, `attention`, or `accent`/`neutral`. */
   declare tone: MeterTone | "accent" | "neutral" | undefined;

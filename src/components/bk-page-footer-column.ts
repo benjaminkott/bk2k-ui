@@ -12,9 +12,9 @@ import { base } from "../internal/styles.js";
  * </bk-page-footer-column>
  * ```
  *
- * Use quiet links (`<bk-link variant="quiet">`) or plain `<a>` elements. The column gives the
- * links one rhythm: each link is at least `--bk-space-6` tall, with `--bk-page-footer-link-gap`
- * between them. The heading is a small label above the links, with a fixed space below it.
+ * Use quiet links (`<bk-link variant="quiet">`) or plain `<a>` elements. The column sets one rhythm for the
+ * links: each link is at least `--bk-space-6` high, with `--bk-page-footer-link-gap`
+ * between the links. The heading is a small label above the links, with a fixed space below it.
  *
  * @tag bk-page-footer-column
  * @slot - The links.

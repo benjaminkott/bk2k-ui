@@ -2,19 +2,15 @@ import { LitElement, css, html } from "lit";
 import { define } from "../internal/define.js";
 
 /**
- * Horizontal layout: children in a row that wraps, with even gaps, from the start. For button groups
- * and chip lists.
+ * Horizontal layout: the children are in a row that wraps, with even gaps, from the start. Use it for button groups and chip lists.
  *
- * A row with something at the end is a `<bk-bar>`; container regions (`header`/`actions`/`footer`)
- * place their content themselves.
+ * A row with something at the end is a `<bk-bar>`. Container regions (`header`, `actions`, `footer`) place their content themselves.
  *
- * With `nowrap` the row stays one line. A text in it that can be cut (`<bk-text overflow="ellipsis">`) gives
- * way and ends in an ellipsis; everything else keeps its width. A `truncate` text with
- * `data-bar-uncut` (a name beside a path) is cut last.
+ * With `nowrap` the row stays one line. A text in it that can be cut (`<bk-text overflow="ellipsis">`) shrinks and ends in an ellipsis.
+ * All other children keep their width. A `truncate` text with `data-bar-uncut` (a name beside a path) is cut last.
  *
  * @slot - The clustered children.
- * @cssprop --bk-cluster-gap - Gap between children (default --bk-space-cluster). Spacing is global:
- *   there is no per-element gap; retheme the role token or this one in CSS.
+ * @cssprop --bk-cluster-gap - Gap between children (default --bk-space-cluster). Spacing is global: there is no gap for one element. Change the role token or this token in CSS.
  *
  * @tag bk-cluster
  */

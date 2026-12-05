@@ -16,34 +16,31 @@ export type AlertTone = MessageTone;
 const TONE_KEYS = { neutral: "alertInfo", accent: "alertInfo", info: "alertInfo", success: "alertSuccess", warning: "alertWarning", danger: "alertDanger", attention: "alertAttention" } as const;
 
 /**
- * An inline message about the page or a section: maintenance notices, quota warnings, errors
- * that need action. For results of a user action use `toast()`; for decisions use `<bk-dialog>`.
+ * An inline message about the page or a section: maintenance notices, quota warnings, errors that need action.
+ * For the results of a user action use `toast()`. For decisions use `<bk-dialog>`.
  *
- * Static by default (read in document order). Set `live` when the alert is inserted or changed
- * at runtime and needs an announcement. A live alert has no live role: a role that appears together
- * with its content is often not read. Instead the alert sends its text (tone, heading, message) once
- * to the shared live region (`announce()`) when it connects and when its text changes. That region
- * also works while a modal dialog is open.
+ * Static by default (a screen reader reads it in document order). Set `live` when the app inserts or changes the alert at runtime and the alert needs an announcement.
+ * A live alert has no live role, because a screen reader often does not read a role that appears together with its content.
+ * Instead, the alert sends its text (tone, heading, message) once to the shared live region (`announce()`) when it connects and when its text changes.
+ * That region also works while a modal dialog is open.
  *
- * `variant="soft"` tints the whole box in the tone (background and border), for a message that must
- * stand out from the content around it (an error in a conversation). The default box is the raised
- * layer; there the tone shows in the icon.
+ * `variant="soft"` tints the whole box in the tone (background and border). Use it for a message that must stand out from the content around it (an error in a conversation).
+ * The default box is the raised layer; there the tone shows in the icon.
  *
- * `variant="inline"` draws no box: the icon and the text in the tone, in the line of the content. It is the short status
- * next to a button after an action ("Saved.", "Cannot save."). Add `live` when the app sets the text at runtime: the
- * alert then announces it. For a result that must not move the layout, use `toast()`.
+ * `variant="inline"` draws no box: the icon and the text show in the tone, in the line of the content.
+ * It is the short status next to a button after an action ("Saved.", "Cannot save."). Add `live` when the app sets the text at runtime: the alert then announces it.
+ * For a result that must not move the layout, use `toast()`.
  *
  * `banner` makes a strip across the page without corners and side borders: an announcement in the `banner`
  * slot of `<bk-shell-app>`, above the header. With `dismissible` and `persist-key` a dismissed announcement
  * stays hidden on the next pages and visits. Use a new key for a new announcement.
  *
- * The heading is plain bold text by default, since most alerts sit inside content whose outline
- * they shouldn't change; set `level` (1-6) to expose it as a heading of that level.
+ * The heading is plain bold text by default, because most alerts are in content whose outline they must not change.
+ * Set `level` (1-6) to expose it as a heading of that level.
  *
- * `autofocus` (the native attribute) is for a message that follows a redirect ("Saved" at the top of the new page): a
- * live region does not announce on a page load. The alert takes focus once when it is first rendered, becomes a named
- * region (the name is the heading) and scrolls into view. Keyboard and screen reader users start at the message. It
- * takes no tab stop: the focus ends on the next click or Tab.
+ * `autofocus` (the native attribute) is for a message that follows a redirect ("Saved" at the top of the new page), because a live region does not announce on a page load.
+ * The alert takes focus once when it first renders, becomes a named region (the name is the heading) and scrolls into view.
+ * Keyboard and screen reader users start at the message. It has no tab stop: the focus ends on the next click or Tab.
  *
  * i18n keys: dismiss, alertInfo, alertSuccess, alertWarning, alertDanger (screen-reader prefix).
  *
@@ -65,8 +62,8 @@ const TONE_KEYS = { neutral: "alertInfo", accent: "alertInfo", info: "alertInfo"
  * @cssprop --bk-alert-border - Border colour (default --bk-layer-border; soft: the tone's text colour at 30%).
  * @cssprop --bk-alert-fg - Text colour (default --bk-text; inline: --bk-{tone}-text).
  * @cssprop --bk-alert-icon-color - Icon colour (default --bk-{tone}-text).
- * @fires {Event} close - After it was dismissed (the element hides itself). Does not bubble. Cancelable via `cancel`.
- * @fires {Event} cancel - Before dismissing; cancelable to keep it. Does not bubble.
+ * @fires {Event} close - After the alert is dismissed (the element hides itself). Does not bubble. The `cancel` event, which fires first, is cancelable.
+ * @fires {Event} cancel - Before the alert is dismissed. Cancel it to keep the alert. Does not bubble.
  * @a11y Static content by default. A `live` alert sends its text to the shared live region when it connects and when its text changes. An alert with `autofocus` takes the focus once and is a `region` with the heading as its name. `heading` is a heading of `level`. The close button has a name.
  */
 export class BkAlert extends LitElement {
@@ -97,11 +94,11 @@ export class BkAlert extends LitElement {
   declare dismissible: boolean;
   /** Full-width strip without radius and side borders (top of the page or a card). */
   declare banner: boolean;
-  /** Announce when inserted/changed at runtime. */
+  /** Announces the text when the app inserts or changes the alert at runtime. */
   declare live: boolean;
   /** Accessible name of the close button (default: i18n `dismiss`). */
   declare dismissLabel: string;
-  /** Keeps a dismissal in the app state (entry `alert:<key>`): the alert stays hidden on the next pages and visits. */
+  /** Saves a dismissal in the app state (entry `alert:<key>`): the alert stays hidden on the next pages and visits. */
   declare persistKey: string | undefined;
 
   private i18n = new LocalizeController(this);
@@ -217,7 +214,7 @@ export class BkAlert extends LitElement {
     if (this.live && (changed.has("live") || changed.has("heading") || changed.has("tone"))) this.queueAnnounce();
   }
 
-  /** Dismisses like the close button: `cancel` (cancelable), then hides and fires `close`. */
+  /** Dismisses the alert like the close button: fires `cancel` (cancelable), then hides the alert and fires `close`. */
   dismiss() {
     dismissMessage(this);
     if (this.hidden && this.persistKey) this.dismissed.set(true);

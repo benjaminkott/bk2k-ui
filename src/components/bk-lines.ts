@@ -3,7 +3,7 @@ import { define } from "../internal/define.js";
 
 /**
  * Vertical layout for lines that belong together: a caption over its content, an eyebrow over a
- * text, the notes under a report. The lines sit close, closer than the parts of a `<bk-stack>`.
+ * text, the notes under a report. The lines are close together, closer than the parts of a `<bk-stack>`.
  *
  * ```html
  * <bk-lines>
@@ -15,8 +15,7 @@ import { define } from "../internal/define.js";
  * Use a `<bk-stack>` for the parts of a page or a form. Use `<bk-lines>` inside one part.
  *
  * @slot - The lines.
- * @cssprop --bk-lines-gap - Gap between the lines (default --bk-space-lines). Spacing is global:
- *   there is no per-element gap; retheme the role token or this one in CSS.
+ * @cssprop --bk-lines-gap - Gap between the lines (default --bk-space-lines). Spacing is global: there is no gap for one element. Change the role token or this token in CSS.
  *
  * @tag bk-lines
  */

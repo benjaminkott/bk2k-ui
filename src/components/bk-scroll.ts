@@ -5,17 +5,17 @@ import { base } from "../internal/styles.js";
 import { resizeObserver } from "../internal/server.js";
 
 /**
- * A box that scrolls and shows that it has more: a soft shadow lies on each edge that hides content and goes away when
- * the user reaches the edge. For lists, menus, code blocks and any content that has a fixed height or width. The shadows come
- * from CSS scroll-driven animations: no scroll listeners. A browser without them shows no shadow; the area still scrolls.
+ * A box that scrolls and shows that it has more content: a soft shadow is on each edge that hides content and disappears when
+ * the user scrolls to the edge. Use it for lists, menus, code blocks and any content that has a fixed height or width. The shadows come
+ * from CSS scroll-driven animations: there are no scroll listeners. A browser without them shows no shadow, and the area still scrolls.
  *
  * ```html
  * <bk-scroll axis="block" label="Recent files"><bk-menu-list>…</bk-menu-list></bk-scroll>
  * ```
  *
  * Give the element a height (`max-block-size`) or, for `axis="inline"`, let its container limit the width. While the
- * content overflows, the scroll area is a named region that the keyboard reaches (Tab) and scrolls (arrow keys, Page Up and
- * Down). It works in right-to-left text: the inline shadows sit at the inline start and end. In forced colours a hairline
+ * content overflows, the scroll area is a named region. The user can focus it with Tab and scroll it with the arrow keys, Page Up and
+ * Page Down. It works in right-to-left text: the inline shadows are at the inline start and end. In forced colours a hairline
  * replaces each shadow.
  *
  * Content, not a container: it draws no surface. Put it in a card or panel for one.

@@ -7,13 +7,13 @@ import { base, headingType } from "../internal/styles.js";
 
 /**
  * Top of a page or view: optional breadcrumbs and eyebrow, the page heading, a description,
- * badges and meta next to or under it, and actions on the right. Empty slots take no space;
- * on narrow containers the actions wrap under the heading.
+ * badges and meta next to or under it, and actions on the right. Empty slots take no space.
+ * In narrow containers the actions wrap under the heading.
  *
- * **Large title that collapses (`snap`).** With `snap` the header watches itself: when it scrolls out of view
- * (an `IntersectionObserver`, no scroll listener) it sets `collapsed` and fires `toggle` (a `ToggleEvent`; `newState` is
- * `closed` when collapsed, `open` when in view again; it does not bubble). A `<bk-shell-app>` hears it and shows the
- * heading in its own header with a fade, so the reader keeps the context. The header itself never becomes sticky and
+ * **Large title that collapses (`snap`).** With `snap` the header watches itself. When it scrolls out of view
+ * (an `IntersectionObserver`, no scroll listener), it sets `collapsed` and fires `toggle` (a `ToggleEvent`; `newState` is
+ * `closed` when collapsed and `open` when in view again; it does not bubble). A `<bk-shell-app>` receives the event and shows the
+ * heading in its own header with a fade, so the reader sees the context. The header itself is never sticky and
  * nothing in it moves: the page height does not change. With reduced motion the title appears without the fade.
  *
  * ```html
@@ -21,8 +21,8 @@ import { base, headingType } from "../internal/styles.js";
  * ```
  *
  * @tag bk-page-header
- * @fires {ToggleEvent} toggle - With `snap`: the header left the view (`newState` "closed") or came back ("open"). A `ToggleEvent`; does not bubble.
- * @slot breadcrumbs - Navigation above the heading; put a `<bk-breadcrumbs>` here (it brings its own nav landmark).
+ * @fires {ToggleEvent} toggle - With `snap`: the header leaves the view (`newState` "closed") or returns ("open"). A `ToggleEvent`; does not bubble.
+ * @slot breadcrumbs - Navigation above the heading; put a `<bk-breadcrumbs>` here (it has its own nav landmark).
  * @slot start - Leading visual beside heading and description: an icon tile, an avatar.
  * @slot heading - Rich heading instead of the `heading` attribute.
  * @slot badges - Chips next to the heading.
@@ -37,12 +37,12 @@ import { base, headingType } from "../internal/styles.js";
  * @cssprop --bk-page-header-gap - Space between rows (default --bk-space-2).
  * @cssprop --bk-page-header-heading-size - Heading size (default by `level`: --bk-type-page, --bk-type-h3 from level 2).
  * @cssprop --bk-page-header-measure - Maximum line length of the description (default --bk-measure-subtitle).
- * @cssprop --bk-page-header-min-measure - Shortest line the description keeps beside the actions; with less room the actions move below the titles (default 40ch).
+ * @cssprop --bk-page-header-min-measure - Shortest line of the description beside the actions; with less room the actions move below the titles (default 40ch).
  * @cssprop --bk-page-header-heading-weight - Heading weight (default --bk-weight-semibold).
  * @cssprop --bk-page-header-padding - Padding around everything (default 0).
  * @cssprop --bk-page-header-border - Bottom border (default none; `divider` sets 1px --bk-line).
  * @cssprop --bk-page-header-divider-gap - Space above the divider line (default --bk-space-5).
- * @a11y The heading is a `heading` of `level` (default 1). A native heading in the `heading` slot replaces it. A `<bk-breadcrumbs>` in the `breadcrumbs` slot brings its own `navigation` landmark.
+ * @a11y The heading is a `heading` of `level` (default 1). A native heading in the `heading` slot replaces it. A `<bk-breadcrumbs>` in the `breadcrumbs` slot has its own `navigation` landmark.
  */
 export class BkPageHeader extends LitElement {
   static properties = {

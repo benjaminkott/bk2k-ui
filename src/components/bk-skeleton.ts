@@ -17,22 +17,22 @@ import { base } from "../internal/styles.js";
  * ```
  *
  * - `variant="text"` (default) draws `lines` lines (default 1) at the line height of the text
- *   around it; with more than one line, the last one is shorter. `size` picks the text size
+ *   around it; with more than one line, the last one is shorter. `size` sets the text size
  *   (`sm`, `md`, `lg`); without it the lines follow the inherited font size.
  * - `variant="block"` fills the width; `size` sets the height: `sm` a control, `md` (default) a
  *   thumbnail or chart, `lg` a media area.
  * - `variant="circle"` is as big as a `<bk-avatar>` of the same `size` (default `md`).
  *
- * A skeleton that is gone before `--bk-loading-delay` (200ms) never shows: it keeps its room but stays
+ * A skeleton that the app removes before `--bk-loading-delay` (200ms) never shows. It keeps its room but is
  * invisible until then, so a fast answer does not flash. Set the token to 0 to show it at once.
  *
- * Width and height come from `--bk-skeleton-width` and `--bk-skeleton-height`; a block can also
- * keep the aspect ratio of the media it stands for (`--bk-skeleton-aspect-ratio`).
+ * Width and height come from `--bk-skeleton-width` and `--bk-skeleton-height`. A block can also
+ * keep the aspect ratio of the media that it represents (`--bk-skeleton-aspect-ratio`).
  *
- * Accessibility: a skeleton is decorative and hidden from assistive tech. The region that loads
- * says so: give it `aria-busy="true"` while it loads, and put one status text in it (a visually
+ * Accessibility: a skeleton is decorative and hidden from assistive technology. The region that loads
+ * must say so: set `aria-busy="true"` on it while it loads, and put one status text in it (a visually
  * hidden `role="status"` element with "Loading…", or a `<bk-spinner label>`). Remove `aria-busy`
- * and the status when the content is there. Never announce each skeleton.
+ * and the status when the content loads. Never announce each skeleton.
  *
  * @csspart line - One line (`text`), or the shape (`block`, `circle`).
  * @cssprop --bk-skeleton-bg - Colour of the shape (default --bk-track).

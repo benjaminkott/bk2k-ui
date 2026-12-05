@@ -48,9 +48,9 @@ export interface ToastHandle {
 export interface ToastPromiseMessages<T> {
   /** Shown while the promise is pending (with a spinner). */
   loading: string;
-  /** Shown when it resolves. A function gets the result. */
+  /** Shown when it resolves. A function receives the result. */
   success: string | ((result: T) => string);
-  /** Shown when it rejects. A function gets the error. */
+  /** Shown when it rejects. A function receives the error. */
   error: string | ((error: unknown) => string);
 }
 
@@ -63,29 +63,29 @@ interface ToastItem extends ToastOptions {
 let nextId = 1;
 
 /**
- * Shows toasts. Usually you never write this element: `toast()` creates one on first use.
- * Place your own `<bk-toast-group>` to pick the position; `toast()` then uses it.
+ * Shows toasts. Usually you do not write this element: `toast()` creates one on first use.
+ * Add your own `<bk-toast-group>` to choose the position. `toast()` then uses it.
  *
  * The toaster is the behaviour: a live region in the top layer (popover, so toasts stay visible
- * above open dialogs), timers that pause while the pointer or focus is on the toasts, and one
- * overlay surface per toast. While a modal dialog is open, everything outside it is inert. Then the
- * toaster moves into the dialog and returns to its place when the dialog closes, so toasts stay
- * operable and announced. The content of each is a `<bk-toast>`, which you can also use inline.
+ * above open dialogs), timers that pause while the pointer or the focus is on the toasts, and one
+ * overlay surface per toast. While a modal dialog is open, everything outside it is inert. The
+ * toaster then moves into the dialog and returns to its place when the dialog closes, so toasts stay
+ * operable and announced. The content of each toast is a `<bk-toast>`, which you can also use inline.
  *
- * A toast can change after it showed: `toast()` returns a handle whose `update()` swaps message, tone
- * and heading in place (a pending save turns into "Saved"). The toaster announces each update once, politely
- * (danger: assertively). `toast.promise()` does this for a promise.
+ * A toast can change after it shows: `toast()` returns a handle whose `update()` replaces the message, the tone
+ * and the heading in place (a pending save turns into "Saved"). The toaster announces each update once, politely
+ * (danger: assertively). `toast.promise()` handles a promise in this way.
  *
- * `stacked` folds several toasts into a deck: the newest is in front, older ones peek out behind it. The deck opens
+ * `stacked` folds several toasts into a deck: the newest is in front, and older toasts show a little behind it. The deck opens
  * while the pointer or the focus is on it (so each toast is reachable and the timers wait). On a touch screen a swipe
  * toward the edge dismisses a toast; the close button stays as the alternative. Timers also wait while the tab is hidden.
  * Each toast that closes fires `close` on its `<bk-toast>` (does not bubble).
  *
- * The group keeps off the screen edge, the notch and the on-screen keyboard (`--bk-safe-*`, `--bk-keyboard-inset`).
+ * The group avoids the screen edge, the notch and the on-screen keyboard (`--bk-safe-*`, `--bk-keyboard-inset`).
  *
- * `max` (default 5) limits the toasts that show at the same time. When a new toast goes over the limit, the group
+ * `max` (default 5) limits the toasts that show at the same time. When a new toast exceeds the limit, the group
  * dismisses the oldest toasts that hide on a timer. A toast that waits for the user (an action, `loading`,
- * `duration` 0) is not dismissed: the oldest of them wait behind a line "N more notifications", and each moves in
+ * `duration` 0) is not dismissed: the oldest of them wait behind a line "N more notifications", and each appears
  * when a toast before it closes.
  *
  * i18n keys: `notifications` (region name), `toastsMore` (the line of the toasts that wait), plus `dismiss` of `<bk-toast>`.
@@ -130,7 +130,7 @@ export class BkToastGroup extends LitElement {
   private home?: { parent: Node; next: Node | null };
   private i18n = new LocalizeController(this);
   /** The region name that the group set (not the app): it follows the language. */
-  /** The role and the name of the region: an `aria-label` of the app wins over it. */
+  /** The role and the name of the region: an `aria-label` of the app has priority over it. */
   private internals = this.attachInternals();
 
   constructor() {

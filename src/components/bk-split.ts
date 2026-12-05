@@ -56,7 +56,7 @@ export function parseSizes(value: string | null): number[] {
 }
 
 /**
- * Resizable panes: the children of `<bk-split>` sit side by side (or stacked with
+ * Resizable panes: the children of `<bk-split>` are side by side (or stacked with
  * `orientation="vertical"`), with a draggable divider between each pair.
  *
  * ```html
@@ -69,42 +69,42 @@ export function parseSizes(value: string | null): number[] {
  *
  * - **Sizes** are fractions of the room the panes share. Set them with `sizes` (attribute: any
  *   numbers, `%` or `fr`; only the ratio counts) or the `sizes` property (an array). After the
- *   user resizes, `sizes` holds the current fractions (adding up to 1).
+ *   user resizes, `sizes` contains the current fractions (adding up to 1).
  * - **Minimum size** per pane: `data-min` in px (`"180"`, `"180px"`) or percent (`"20%"`).
  *   Dragging only moves the border between the two neighbouring panes; all others keep their size.
  * - **Maximum size** per pane: `data-max`, in px or percent like `data-min`.
  * - **Panes that keep their size** (`data-keep-size`): while the split grows or shrinks, the pane
- *   keeps its size in px and the other panes take the change (a sidebar or a terminal beside a
- *   conversation). With `persist-key` the split keeps its size in px too, one for each direction.
- *   `data-size` (px) is the size it starts at while none is known yet.
+ *   keeps its size in px and the other panes absorb the change (a sidebar or a terminal beside a
+ *   conversation). With `persist-key` the split saves its size in px too, one for each direction.
+ *   `data-size` (px) is the start size while no size is known.
  * - **Collapsible** panes (`data-collapsible`) snap to 0 when dragged below half their minimum;
- *   double-click or Enter on the divider restores them. A collapsed pane gets `inert` and
- *   `data-collapsed` (hook for your own styles).
+ *   double-click or Enter on the divider restores them. A collapsed pane has `inert` and
+ *   `data-collapsed` (a hook for your own styles).
  *   `toggle(pane)` does the same from a button (a side pane that a header button shows or hides).
  *   With `data-collapsible="toggle"` a collapsed pane at an end opens only through `toggle()`:
- *   its divider goes away while it is closed, so nothing is left at the edge.
- * - **Snap points**: a dragged divider jumps to where it started out (`sizes`) and to half and half
- *   when it comes near (12px); hold Alt to place it freely.
+ *   its divider is hidden while the pane is closed, so nothing remains at the edge.
+ * - **Snap points**: a dragged divider jumps to its start position (`sizes`) and to half and half
+ *   when it is within 12px; hold Alt to place it freely.
  * - **Double-click** a divider to restore a collapsed neighbour, otherwise to reset all panes to
  *   `sizes` (animated unless the user prefers reduced motion).
  * - **Keyboard** (WAI-ARIA window splitter): dividers are focusable `role="separator"` with
- *   `aria-valuenow` = the size of the pane before them in percent, `aria-controls` that pane. ←/→ (↑/↓ when vertical) move by
+ *   `aria-valuenow` (the size of the pane before them in percent) and `aria-controls` (that pane). ←/→ (↑/↓ when vertical) move by
  *   1%, with Shift by 10%. Home/End move to the minimum/maximum. Enter collapses or restores a
  *   collapsible neighbour. Escape cancels a drag.
  * - **Menu (no dragging needed).** A click or tap on a divider (no movement, one click: a double click still resets),
  *   or the ContextMenu key or Shift+F10 on a focused divider, opens a menu. It offers 25 %,
  *   50 % or 75 % of the room of the two panes for the pane before the divider, Collapse or Restore (when a pane
- *   beside it is collapsible), and Reset size. The component disables sizes that the minimums or maximums do not allow. The choice persists like a drag.
- * - `persist-key` keeps the sizes in the app state (entry `split:<persist-key>`, see `<bk-app-state>`;
- *   localStorage by default); sizes stored there from elsewhere apply right away.
+ *   beside it is collapsible), and Reset size. The component disables sizes that the minimums or maximums do not allow. The component saves the choice like a drag.
+ * - `persist-key` saves the sizes in the app state (entry `split:<persist-key>`, see `<bk-app-state>`;
+ *   localStorage by default). A change of the stored sizes from elsewhere applies at once.
  * - Below `stack-below` px of width the panes stack in one column without dividers.
  * - **One pane at a time (list and detail)**: with `show="list"` or `show="detail"`, the stacked split shows only
  *   the first pane (the list) or the last one (the detail) instead of all of them. A "Back" button above the
- *   detail goes to the list: it sets `show="list"`, fires `change` (`detail.show`) and moves focus to the list.
- *   The app sets `show="detail"` when the user opens an entry (and focus moves to the detail). Wide, both panes
- *   show and `show` changes nothing. With `persist-key`, the split keeps `show` too.
+ *   detail shows the list: it sets `show="list"`, fires `change` (`detail.show`) and moves the focus to the list.
+ *   The app sets `show="detail"` when the user opens an entry (and the focus moves to the detail). When the split is wide, both panes
+ *   show and `show` changes nothing. With `persist-key`, the split saves `show` too.
  *   The shown pane fills the height of the split and scrolls inside, like the panes side by side: in a workspace
- *   of `<bk-shell-app>` it fills the screen. A split without a fixed height takes the height of the pane.
+ *   of `<bk-shell-app>` it fills the screen. A split without a fixed height has the height of the pane.
  *
  *   ```html
  *   <bk-split stack-below="640" show="detail">
@@ -112,22 +112,22 @@ export function parseSizes(value: string | null): number[] {
  *     <article>…detail…</article>
  *   </bk-split>
  *   ```
- * - `orientation="auto"` puts the panes side by side or on top of each other, whichever gives the
- *   panes after the first the larger area while every pane keeps its minimum: a terminal beside a
- *   conversation in a wide pane, under it in a tall one. Give the minimums per direction with
- *   `data-min-inline` and `data-min-block` (px; `data-min` for both). The property `axis` tells the
+ * - `orientation="auto"` puts the panes side by side or on top of each other, whichever leaves more
+ *   area for the panes after the first while every pane keeps its minimum: a terminal beside a
+ *   conversation in a wide pane, under it in a tall one. Set the minimums per direction with
+ *   `data-min-inline` and `data-min-block` (px; `data-min` for both). The property `axis` shows the
  *   direction in use. The split sets the attribute `axis="vertical"` when the panes are on top of each other.
  * - Below `float-below` px of width (side by side only) a collapsible pane at either end floats:
- *   it gives its room to its neighbour and lies over it at the edge, like the aside of an app
+ *   it releases its room to its neighbour and is over the neighbour at the edge, like the aside of an app
  *   shell (a details column beside a conversation). It starts closed there and opens again as a
- *   column, unless the user opened or closed it with `toggle()`: then it keeps that state
- *   (`release(pane)` lets it follow the width again). An open floating pane closes on Escape and
- *   on a press in the rest of the split, like an overlay; if the focus was in it, the focus goes
- *   back to the element that opened it with `toggle()`.
+ *   column when the split is wide again, unless the user opened or closed it with `toggle()`: then it keeps that state
+ *   (`release(pane)` makes it follow the width again). An open floating pane closes on Escape and
+ *   on a press in the rest of the split, like an overlay. If the focus was in it, the focus returns
+ *   to the element that opened it with `toggle()`.
  *
  * Panes scroll (`overflow: auto`) and can shrink to 0 by default; style them as you like. A pane
- * that scrolls but holds nothing focusable needs `tabindex="0"` and a name (`role="region"`
- * `aria-label="…"`) so keyboard users can scroll it; it then gets the focus ring inside its edge.
+ * that scrolls but contains nothing focusable needs `tabindex="0"` and a name (`role="region"`
+ * `aria-label="…"`) so keyboard users can scroll it; it then shows the focus ring inside its edge.
  *
  * i18n keys: `resizePane` (divider name, `{index}` = number of the pane before it); override per
  * instance with `resize-label`. `splitBack` (name of the back button; `back-label` overrides it).
@@ -135,13 +135,13 @@ export function parseSizes(value: string | null): number[] {
  * @slot - The panes: two or more elements (assigned automatically, no `slot` attribute needed).
  * @csspart divider - Each divider (the focusable separator).
  * @csspart back - The back button above the detail pane of a stacked split with `show`.
- * @csspart back-row - The row that holds the back button.
+ * @csspart back-row - The row that contains the back button.
  * @cssprop --bk-split-divider-size - Grab area of a divider, across it (default 8px; it overlaps the panes). The keyboard focus ring outlines it.
  * @cssprop --bk-split-divider-width - Thickness of the visible line (default 1px).
  * @cssprop --bk-split-divider-active-width - Thickness of the line while hovered, focused or dragged (default 3px).
  * @cssprop --bk-split-divider-color - Line colour (default --bk-line).
  * @cssprop --bk-split-divider-hover - Line colour while hovered, focused or dragged (default --bk-accent-solid).
- * @cssprop --bk-split-gap - Space between two panes; the line sits in its middle (default 0, at least the line).
+ * @cssprop --bk-split-gap - Space between two panes; the line is in its middle (default 0, at least the line).
  * @cssprop --bk-split-stack-gap - Space between the panes when stacked below `stack-below` (default --bk-space-4).
  * @cssprop --bk-split-back-padding - Space above the back button of a stacked split with `show` (default --bk-space-2).
  * @cssprop --bk-split-float-width - Width of a floating pane (default --bk-width-panel; at most the split minus --bk-split-float-gap).
@@ -151,7 +151,7 @@ export function parseSizes(value: string | null): number[] {
  * @cssprop --bk-split-float-shadow - Shadow of a floating pane (default --bk-layer-overlay-shadow).
  * @fires {CustomEvent<SplitEventDetail>} resize - While the user drags a divider (once per frame) or moves it by keyboard, and when the split
  *   starts or stops floating (a pane can close or open by itself then); `detail.sizes`.
- * @fires {CustomEvent<SplitEventDetail>} change - When the user finished resizing, collapsing, restoring or resetting (`detail.sizes`), and when the back button shows the list (`detail.show`).
+ * @fires {CustomEvent<SplitEventDetail>} change - When the user finishes resizing, collapsing, restoring or resetting (`detail.sizes`), and when the back button shows the list (`detail.show`).
  *
  * @tag bk-split
  * @keyboard ←, → - On a divider: move it by 1% (with Shift: 10%); ↑ and ↓ in a vertical split. The arrows follow the writing direction.
@@ -178,9 +178,9 @@ export class BkSplit extends LitElement {
 
   /** `horizontal` (default: panes side by side), `vertical` (panes on top of each other) or `auto` (the one with more room). */
   declare orientation: SplitOrientation;
-  /** Pane sizes as fractions. The attribute takes any ratio ("30 70", "1fr 2fr"); missing → equal sizes. */
+  /** Pane sizes as fractions. The attribute takes any ratio ("30 70", "1fr 2fr"). Missing: equal sizes. */
   declare sizes: number[];
-  /** Keeps the sizes in the app state (entry `split:<persist-key>`, see `<bk-app-state>`) and restores them. */
+  /** Saves the sizes in the app state (entry `split:<persist-key>`, see `<bk-app-state>`) and restores them. */
   declare persistKey: string | undefined;
   /** Container width in px below which the panes stack in one column without dividers. */
   declare stackBelow: number | undefined;
@@ -993,7 +993,7 @@ export class BkSplit extends LitElement {
 
   /**
    * Forgets that `toggle()` opened or closed the pane: it follows the width again (open as a column, closed while it
-   * floats), as if nobody had toggled it. Fires no `change`: it is not the user's doing.
+   * floats), as if nobody had toggled it. Fires no `change`, because the user did not do it.
    */
   release(pane: Element) {
     const k = this.panes.indexOf(pane as HTMLElement);
