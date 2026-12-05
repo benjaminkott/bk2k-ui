@@ -127,4 +127,18 @@ describe("bk-stat", () => {
     const el = await mount<BkStat>(`<bk-stat label="Users" value="10"></bk-stat>`, "bk-stat");
     expect(Math.abs(q(el, ".figure")!.getBoundingClientRect().left - el.getBoundingClientRect().left)).toBeLessThanOrEqual(1);
   });
+
+  it("shows value-text and delta-text as they are, and the numbers still set the direction", async () => {
+    const el = await mount<BkStat>(`<bk-stat label="Models" value="345867" value-text="345.867" delta="-12" delta-text="12,0 Prozent" inverted></bk-stat>`, "bk-stat");
+    expect(q(el, ".value")!.textContent).toBe("345.867");
+    const change = q(el, ".change")!;
+    expect(change.textContent!.replace(/\s+/g, " ").trim()).toBe("Down 12,0 Prozent");
+    expect(change.classList.contains("good")).toBe(true);
+    expect(q(el, "bk-icon")!.getAttribute("name")).toBe("trending-down");
+  });
+
+  it("still formats a plain numeric string in value", async () => {
+    const el = await mount<BkStat>(`<bk-stat label="Models" value="345867"></bk-stat>`, "bk-stat");
+    expect(q(el, ".value")!.textContent).toBe("345,867");
+  });
 });

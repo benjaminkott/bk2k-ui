@@ -29,6 +29,11 @@ import { deltaDirection, deltaTone, formatDelta, formatFigure, shortens, type De
  * `tiers` sets the colour of the new rank to the colour of its tier. `tiers="3 10 50"` makes the top 3, the top 10
  * and the top 50 three tiers.
  *
+ * `value-text` shows ready text instead of the formatted change, for a change that the app has already formatted
+ * ("1.234"). The text is shown as it is, and screen readers read it ("Up 1.234"). `value` still gives the direction, the
+ * tone and the mark. It applies to `change` and `count`. It does not apply to `variant="rank"`, where the element
+ * builds the text from the two ranks, nor to `new`.
+ *
  * `notation="compact"` shortens a change from 10,000 (12.3K). The exact value is the name for
  * screen readers and the text of the tooltip.
  *
@@ -59,6 +64,7 @@ import { deltaDirection, deltaTone, formatDelta, formatFigure, shortens, type De
 export class BkDelta extends LitElement {
   static properties = {
     value: { type: Number },
+    valueText: { attribute: "value-text" },
     previous: { type: Number },
     variant: { reflect: true, useDefault: true },
     notation: { reflect: true, useDefault: true },
@@ -71,6 +77,8 @@ export class BkDelta extends LitElement {
 
   /** The change (`change`, `count`) or the new rank (`rank`). */
   declare value: number | undefined;
+  /** Ready text for the change, shown as it is instead of the formatted `value` (like `aria-valuetext`). `value` still sets the direction and the tone. Not used in `variant="rank"`. */
+  declare valueText: string | undefined;
   /** The previous rank (`variant="rank"`). Without it, the rank is new. */
   declare previous: number | undefined;
   /** `change` (default): a change with a mark. `count`: a figure that only grows ("+12"). `rank`: a move between ranks. */
@@ -153,18 +161,19 @@ export class BkDelta extends LitElement {
     const v = this.value;
     if (v === undefined || v === null || !Number.isFinite(v)) return nothing;
     const dir = deltaDirection(v);
-    if (dir === "flat") return this.pair(html`<span class="change flat" part="change">–</span>`, this.i18n.t("statFlat"));
+    const given = this.valueText || undefined;
+    if (dir === "flat") return this.pair(html`<span class="change flat" part="change">${given ?? "–"}</span>`, this.i18n.t("statFlat"));
     const short = shortens(v, this.notation === "compact");
     const opts = short ? { notation: "compact" as const, maximumFractionDigits: 1, ...this.format } : this.format;
-    const exact = formatDelta(locale, v, this.format);
+    const exact = given ?? formatDelta(locale, v, this.format);
     if (this.variant === "count") {
-      return this.pair(html`<span class="change count" part="change">${formatDelta(locale, v, opts)}</span>`, exact, short ? exact : undefined);
+      return this.pair(html`<span class="change count" part="change">${given ?? formatDelta(locale, v, opts)}</span>`, exact, short && !given ? exact : undefined);
     }
-    const shown = formatDelta(locale, Math.abs(v), opts, "never");
-    const spoken = this.i18n.t(dir === "up" ? "deltaUp" : "deltaDown", { value: formatDelta(locale, Math.abs(v), this.format, "never") });
+    const shown = given ?? formatDelta(locale, Math.abs(v), opts, "never");
+    const spoken = this.i18n.t(dir === "up" ? "deltaUp" : "deltaDown", { value: given ?? formatDelta(locale, Math.abs(v), this.format, "never") });
     return this.pair(
       html`<span class="change ${deltaTone(dir, this.inverted)}" part="change">${this.mark(dir)}${shown}</span>`,
-      spoken, short ? exact : undefined,
+      spoken, short && !given ? exact : undefined,
     );
   }
 

@@ -47,6 +47,20 @@ export const Variants: Story = {
   </table>`,
 };
 
+/** `value-text` shows a change that the app has already formatted. `value` still sets the direction and the tone. */
+export const ReadyText: Story = {
+  name: "Ready text",
+  parameters: { width: "md" },
+  render: () => html`<table class="demo-table">
+    <thead><tr><th scope="col">Case</th><th scope="col">Delta</th></tr></thead>
+    <tbody>
+      <tr><td>Change up</td><td><bk-delta value="1234" value-text="1.234"></bk-delta></td></tr>
+      <tr><td>Change down, inverted</td><td><bk-delta value="-1234" value-text="1.234" inverted></bk-delta></td></tr>
+      <tr><td>Count</td><td><bk-delta variant="count" value="1234" value-text="+1.234" label="since midnight"></bk-delta></td></tr>
+    </tbody>
+  </table>`,
+};
+
 /** In a sentence the change takes the size of the text around it. */
 export const InText: Story = {
   name: "In running text",

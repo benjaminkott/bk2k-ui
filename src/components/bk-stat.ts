@@ -27,6 +27,11 @@ adoptChartTokens();
  *   delta-label="vs September"><bk-chart-sparkline slot="chart" label="Monthly active users" .values=${trend}></bk-chart-sparkline></bk-stat>
  * ```
  *
+ * `value-text` shows ready text instead of the formatted `value`, for a figure that the app has already formatted
+ * ("345.867"). A plain numeric string in `value` is still a number, and the stat formats it. `delta-text` does the same
+ * for the change. The text is shown as it is, and screen readers read it. `value` and `delta` still give the number,
+ * the direction and the tone.
+ *
  * The colour of the delta shows whether the change is good. Up is good by default. Set `inverted` for
  * measures where down is good (costs, latency, error rate). Status colours show that meaning only
  * here, always with the icon and a word for screen readers, never with colour alone. `variant="chip"`
@@ -78,12 +83,14 @@ export class BkStat extends LitElement {
   static properties = {
     label: {},
     value: {},
+    valueText: { attribute: "value-text" },
     unit: {},
     valueFormat: { attribute: "value-format", type: Object },
     notation: { reflect: true, useDefault: true },
     variant: { reflect: true, useDefault: true },
     delta: { type: Number },
     deltaFormat: { attribute: "delta-format", type: Object },
+    deltaText: { attribute: "delta-text" },
     deltaLabel: { attribute: "delta-label" },
     inverted: { type: Boolean, reflect: true },
     note: {},
@@ -96,6 +103,8 @@ export class BkStat extends LitElement {
   declare label: string;
   /** The value: a number (formatted in full in the locale) or ready text. */
   declare value: number | string | undefined;
+  /** Ready text for the value, shown as it is instead of the formatted `value` (like `aria-valuetext`). Use it for a figure that the app has formatted. */
+  declare valueText: string | undefined;
   /** Unit after the value ("ms", "GB"); for currencies and percent use `value-format`. */
   declare unit: string | undefined;
   /** Intl.NumberFormat options for the value (`{"minimumFractionDigits":2}` shows 13.10). */
@@ -108,6 +117,8 @@ export class BkStat extends LitElement {
   declare delta: number | undefined;
   /** Intl.NumberFormat options for the delta (`{"style":"percent"}` reads 0.084 as +8.4 %). */
   declare deltaFormat: Intl.NumberFormatOptions | undefined;
+  /** Ready text for the change, shown as it is instead of the formatted `delta`. The sign of `delta` still sets the direction and the tone. */
+  declare deltaText: string | undefined;
   /** The comparison period ("vs last month"). */
   declare deltaLabel: string | undefined;
   /** Down is good (costs, latency, error rate). */
@@ -182,6 +193,7 @@ export class BkStat extends LitElement {
   `];
 
   private formattedValue(): string {
+    if (this.valueText) return this.valueText;
     const v = this.value;
     if (v === undefined || v === null || v === "") return "–";
     const n = typeof v === "number" ? v : Number(v);
@@ -195,7 +207,7 @@ export class BkStat extends LitElement {
     const locale = this.i18n.locale;
     const dir = deltaDirection(d);
     const tone = deltaTone(dir, this.inverted);
-    const text = formatDelta(locale, d, this.deltaFormat);
+    const text = this.deltaText || formatDelta(locale, d, this.deltaFormat);
     const word = chartT(locale, dir === "up" ? "statUp" : dir === "down" ? "statDown" : "statFlat");
     const icon = dir === "up" ? "trending-up" : "trending-down";
     return html`<div class="delta" part="delta">

@@ -83,6 +83,16 @@ export const NotationAndChip: Story = {
   </bk-grid>`,
 };
 
+/** `value-text` and `delta-text` show text that the app has already formatted. The numbers still set the direction and the tone. */
+export const ReadyText: Story = {
+  name: "Ready text",
+  parameters: { width: "2xl" },
+  render: () => html`<bk-grid min="200px">
+    <bk-stat label="Models" value="345867" value-text="345.867" delta="1240" delta-text="+1.240" delta-label="24 h"></bk-stat>
+    <bk-stat label="Latency" value="0.42" value-text="0,42" unit="s" delta="-0.08" delta-text="−0,08" delta-label="24 h" inverted></bk-stat>
+  </bk-grid>`,
+};
+
 /** `order` moves the figure or the change to the top, `tone` colours a value, the `start` slot takes an icon tile. */
 export const StartAndOrder: Story = {
   name: "Start slot and order",

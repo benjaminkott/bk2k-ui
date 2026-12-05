@@ -120,4 +120,17 @@ describe("bk-delta", () => {
     expect(spoken(await wrap(`<bk-delta variant="rank" value="5" previous="12" tiers="3 10 50"></bk-delta>`)))
       .toBe("Platz 5, 7 Plätze höher als Platz 12, unter den besten 10");
   });
+
+  it("shows value-text as it is, says it to screen readers, and takes direction and tone from value", async () => {
+    const down = await delta(`<bk-delta value="-1234" value-text="1.234" inverted></bk-delta>`);
+    expect(shown(down)).toBe("1.234");
+    expect(spoken(down)).toBe("Down 1.234");
+    expect(q(down, ".mark.down")).not.toBeNull();
+    expect(q(down, ".change")!.classList.contains("good")).toBe(true);
+    const count = await delta(`<bk-delta variant="count" value="1234" value-text="+1.234"></bk-delta>`);
+    expect(shown(count)).toBe("+1.234");
+    expect(spoken(count)).toBe("+1.234");
+    const rank = await delta(`<bk-delta variant="rank" value="5" previous="12" value-text="x"></bk-delta>`);
+    expect(shown(rank)).not.toContain("x");
+  });
 });
