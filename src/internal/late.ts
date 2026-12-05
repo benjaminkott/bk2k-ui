@@ -1,5 +1,5 @@
 import { isServer } from "lit";
-import { warnedTags } from "./define.js";
+import { lateTags, warnedTags } from "./define.js";
 
 // Late loading of optional parts.
 //
@@ -29,6 +29,8 @@ export class LateLoad {
 
   constructor(private parts: LateParts, ...tags: string[]) {
     this.tags = tags;
+    // The check of define() shows no warning for an element that this load can supply. With `bk-static` no loader exists.
+    for (const tag of tags) if (parts[tag]) lateTags.add(tag);
   }
 
   start(): Promise<void> | undefined {

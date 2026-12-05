@@ -6,6 +6,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### Fixes
 
+- The warning for an element that no code defines skips a part that a component of the library loads late by itself.
+  Before, a wide page with `bk-shell-app` warned about `bk-drawer`, which the shell loads only on a narrow screen.
 - `bk-combobox`: the status dot of an option (`status`, `data-status`) is a small dot again. Before, the style of the
   loading and empty rows also matched the dot and made it a tall pill.
 

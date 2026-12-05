@@ -31,6 +31,12 @@ const CHECK_DELAY = 2000;
 /** The tags that showed a warning. Each tag shows one warning (also the warning of internal/late.ts). */
 export const warnedTags = new Set<string>();
 
+/**
+ * The tags that a component of the library loads late by itself (internal/late.ts, a loader exists). In a shadow root of
+ * the library such a tag stays undefined until its feature is in use: the check shows no warning for it.
+ */
+export const lateTags = new Set<string>();
+
 let known: Set<string> | undefined;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let queued = false;
@@ -59,7 +65,8 @@ function queueCheck() {
 
 /**
  * Shows a warning for each element of the library in `root` that no code defines. It also looks into the open
- * shadow root of each defined element of the library: a part that a component renders but that did not load.
+ * shadow root of each defined element of the library: a part that a component renders but that did not load. There it
+ * skips a tag that the component loads late by itself (`lateTags`): the component loads it when its feature is in use.
  * Internal: define() calls it when the browser is idle. Tests call it directly.
  */
 export function reportUndefinedElements(root: Document | ShadowRoot = document): void {
@@ -68,7 +75,7 @@ export function reportUndefinedElements(root: Document | ShadowRoot = document):
     const tag = el.localName;
     if (!tag.startsWith("bk-") || !known.has(tag)) continue;
     if (!customElements.get(tag)) {
-      if (warnedTags.has(tag)) continue;
+      if (warnedTags.has(tag) || (root !== document && lateTags.has(tag))) continue;
       warnedTags.add(tag);
       console.warn(`@bk2k/ui: <${tag}> is in the page, but no code defines it. Add: import "@bk2k/ui/${tag}.js";`);
     } else if (el.shadowRoot) reportUndefinedElements(el.shadowRoot);
