@@ -36,7 +36,7 @@ const meta = {
     // Only stacked columns name their series beside the plot: the Stacked story shows it.
     seriesLabels: { control: false },
     // Without a compared period, a range selection or a replacement text these do nothing in the Playground: the Compare, Selectable and Summary stories show them.
-    compareLabel: { control: false }, selectable: { control: false }, summary: { control: false },
+    tooltipFields: { control: false }, compareLabel: { control: false }, selectable: { control: false }, summary: { control: false },
     // Links and buttons of the categories change behaviour, not the look: the Clickable days story shows them.
     href: { control: false }, target: { control: false }, rel: { control: false }, clickable: { control: false }, current: { control: false },
     // The quarters have no second label: the Links story shows it.
@@ -119,6 +119,19 @@ export const Compare: Story = {
   name: "Compare with the previous period",
   render: () => html`<bk-chart-bar heading="Views per day" description="This week against last week" x="day" x-label="Day" compare-label="Last week" show-summary
     .data=${week} .compare=${week.map((w, i) => ({ views: Math.round(w.views * (0.7 + (i % 3) * 0.17)) }))} .series=${[{ key: "views", label: "Views" }]}></bk-chart-bar>`,
+};
+
+/**
+ * `tooltip-fields` lists more fields of the row in the tooltip, in the data table and in the name of each bar. The chart does not draw them.
+ * Give `{ key, label, format }` objects to name a field and to set its number format.
+ */
+export const TooltipFields: Story = {
+  name: "Tooltip fields",
+  render: () => html`<bk-chart-bar heading="Downloads per day" description="Hover a bar for the other counts" x="day" x-label="Day"
+    .data=${week.map((w, i) => ({ ...w, downloads: w.views, prints: Math.round(w.views / 9), collections: 12 + i * 3, likes: 1_200 + i * 310, rate: 0.31 + i * 0.02 }))}
+    .series=${[{ key: "downloads", label: "Downloads" }]}
+    .tooltipFields=${[{ key: "prints", label: "Prints" }, { key: "collections", label: "Collections" }, { key: "likes", label: "Likes" }, { key: "rate", label: "Print rate", format: { style: "percent" } }]}></bk-chart-bar>`,
+  parameters: { width: "lg" },
 };
 
 /** `selectable`: drag over the bars, click twice, or press Shift + arrow keys and Enter; the chart zooms to the categories and "Reset zoom" brings the rest back. */

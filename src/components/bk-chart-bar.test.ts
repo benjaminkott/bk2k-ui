@@ -24,6 +24,26 @@ const $$ = (el: Element, sel: string) => [...el.shadowRoot!.querySelectorAll(sel
 afterEach(() => (document.body.innerHTML = ""));
 
 describe("bk-chart-bar", () => {
+  it("lists tooltip-fields in the tooltip, the table and the name of a bar, formatted in the locale", async () => {
+    const d = [{ q: "Q1", web: 4200, likes: 1234.5, rate: 0.5 }, { q: "Q2", web: 4650, likes: 99, rate: 0.25 }];
+    const el = await chart("", d, [{ key: "web", label: "Web" }]);
+    el.tooltipFields = [{ key: "likes", label: "Likes" }, { key: "rate", label: "Rate", format: { style: "percent" } }];
+    await el.updateComplete;
+    const hit = await until(() => $$(el, ".hit").find((h) => h.getAttribute("aria-label")?.includes("Rate")));
+    expect(hit.getAttribute("aria-label")).toContain("Likes 1,234.5, Rate 50%");
+    (hit as SVGElement).dispatchEvent(new FocusEvent("focus"));
+    const tip = await until(() => { const t = el.shadowRoot!.querySelector(".tip")!.textContent!; return t.includes("Likes") ? t : null; });
+    expect(tip).toMatch(/1,234\.5\s*Likes/);
+    expect(tip).toMatch(/50%\s*Rate/);
+    expect($$(el, "table thead th").map((t) => t.textContent!.trim())).toEqual(["Category", "Web", "Likes", "Rate"]);
+    expect($$(el, "table tbody tr")[1].textContent!.replace(/\s+/g, " ")).toContain("99");
+  });
+
+  it("reads tooltip-fields from the attribute as a list of keys", async () => {
+    const el = await chart(`tooltip-fields="a  b"`);
+    expect(el.tooltipFields).toEqual([{ key: "a" }, { key: "b" }]);
+  });
+
   it("draws with a percent value-format that asks for more fraction digits than the ticks have", async () => {
     const d = [{ q: "2017", real: 0.01 }, { q: "2022", real: -0.04 }, { q: "2023", real: 0.001 }];
     const el = await chart(`labels value-format='{"style":"percent","minimumFractionDigits":1,"signDisplay":"exceptZero"}'`, d, [{ key: "real", label: "Real wages" }]);

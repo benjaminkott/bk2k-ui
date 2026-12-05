@@ -6,6 +6,7 @@ import { base } from "../internal/styles.js";
 import { emitDetail } from "../internal/events.js";
 import { adoptChartTokens } from "../charts/chart-tokens.js";
 import { chartT } from "../charts/i18n.js";
+import { resolveFields, fieldLabel, fieldValue, tooltipFieldsConverter, type ChartField } from "../charts/fields.js";
 import { axisFormatter, formatPercent, formatTime, formatValue, timeTickFormatter } from "../charts/format.js";
 import { linearScale, nearestIndex, niceTicks, ticksFrom, timeTicks } from "../charts/scale.js";
 import { Brush } from "../charts/brush.js";
@@ -183,6 +184,7 @@ export class BkChartLine extends LitElement {
     table: { type: Boolean, reflect: true },
     bare: { type: Boolean, reflect: true },
     valueFormat: { attribute: "value-format", type: Object },
+    tooltipFields: { attribute: "tooltip-fields", converter: tooltipFieldsConverter },
     yDirection: { attribute: "y-direction", reflect: true, useDefault: true },
     min: { type: Number },
     toggleable: { type: Boolean, reflect: true },
@@ -233,6 +235,12 @@ export class BkChartLine extends LitElement {
   declare bare: boolean;
   /** Intl.NumberFormat options for values. */
   declare valueFormat: Intl.NumberFormatOptions | undefined;
+  /**
+   * Fields of the row that the tooltip, the data table and the name of each point list without drawing them.
+   * The attribute lists the keys (`tooltip-fields="prints likes"`). The property takes keys or
+   * `{ key, label, format }` objects, where `label` names the field and `format` are `Intl.NumberFormat` options.
+   */
+  declare tooltipFields: (string | ChartField)[] | undefined;
   /** `up` (default): larger values are higher. `down`: the value axis runs down. The smallest value is at the top and is the best (a rank). Lines only. */
   declare yDirection: "up" | "down";
   /** The start of the value axis, for example `1` for ranks. Default: a round value below the data (zero with `zero`). With `y-direction="down"` and whole numbers, the default is the smallest value. */
@@ -597,7 +605,8 @@ export class BkChartLine extends LitElement {
     const row = this.data[this.view[idx]];
     const shown = new Set(this.visibleKeys);
     const parts = this.effectiveSeries.filter((se) => shown.has(se.key)).map((se) => `${se.label} ${this.fmt(num(row[se.key]))}`);
-    return `${this.xText(row)}: ${parts.join(", ")}`;
+    const extra = resolveFields(this.tooltipFields).map((f) => `${fieldLabel(f)} ${fieldValue(this.i18n.locale, row, f)}`);
+    return `${this.xText(row)}: ${parts.concat(extra).join(", ")}`;
   }
 
   private tooltipAt(idx: number, L: ReturnType<BkChartLine["layout"]>) {
@@ -622,6 +631,7 @@ export class BkChartLine extends LitElement {
       }
     });
     if (L.stack !== "none" && series.length > 1) rows.push({ label: chartT(locale, "chartTotal"), value: this.fmt(L.totals[idx]) });
+    for (const f of resolveFields(this.tooltipFields)) rows.push({ label: fieldLabel(f), value: fieldValue(locale, row, f) });
     return { title: this.xText(row), rows, x: L.xScale(L.xs[idx]), y: L.y0, placement: "beside" as const };
   }
 
@@ -802,6 +812,8 @@ export class BkChartLine extends LitElement {
       if (withCmp) columns.push(`${se.label} · ${cmpLabel}`, `${se.label} · ${chartT(locale, "chartChange")}`);
     }
     if (stacked) columns.push(chartT(locale, "chartTotal"));
+    const extra = resolveFields(this.tooltipFields);
+    for (const f of extra) columns.push(fieldLabel(f));
     const rows = this.order.map((i, p) => {
       const cells = [this.xText(this.data[i])];
       series.forEach((se, j) => {
@@ -813,6 +825,7 @@ export class BkChartLine extends LitElement {
         }
       });
       if (stacked) cells.push(this.fmt(series.reduce((a, se) => a + Math.max(0, num(this.data[i][se.key]) ?? 0), 0)));
+      for (const f of extra) cells.push(fieldValue(locale, this.data[i], f));
       return cells;
     });
     return { caption: this.heading || chartT(locale, "chartData"), columns, rows };

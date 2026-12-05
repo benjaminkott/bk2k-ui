@@ -20,6 +20,15 @@ async function chart(attrs = "", d: unknown[] = data, s: unknown[] = series) {
 afterEach(() => (document.body.innerHTML = ""));
 
 describe("bk-chart-line", () => {
+  it("lists tooltip-fields in the table and in the name of a point", async () => {
+    const d = data.map((r, i) => ({ ...r, likes: 1000 + i }));
+    const el = await chart(`tooltip-fields="likes"`, d);
+    expect(el.tooltipFields).toEqual([{ key: "likes" }]);
+    const band = el.shadowRoot!.querySelector(".band")!;
+    expect(band.getAttribute("aria-label")).toContain("likes 1,000");
+    expect([...el.shadowRoot!.querySelectorAll("table thead th")].map((t) => t.textContent!.trim())).toContain("likes");
+  });
+
   it("detects time on x and draws one line per series, broken at gaps", async () => {
     const el = await chart();
     expect(el.effectiveXType).toBe("time");

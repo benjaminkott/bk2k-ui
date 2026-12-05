@@ -8,6 +8,7 @@ import { emitDetail } from "../internal/events.js";
 import { LinkController } from "../internal/link.js";
 import { adoptChartTokens } from "../charts/chart-tokens.js";
 import { chartT } from "../charts/i18n.js";
+import { resolveFields, fieldLabel, fieldValue, tooltipFieldsConverter, type ChartField } from "../charts/fields.js";
 import { axisFormatter, formatPercent, formatTime, formatValue } from "../charts/format.js";
 import { bandScale, linearScale, niceTicks } from "../charts/scale.js";
 import { Brush } from "../charts/brush.js";
@@ -190,6 +191,7 @@ export class BkChartBar extends LitElement {
     bare: { type: Boolean, reflect: true },
     variant: { reflect: true, useDefault: true },
     valueFormat: { attribute: "value-format", type: Object },
+    tooltipFields: { attribute: "tooltip-fields", converter: tooltipFieldsConverter },
   };
 
   /** Rows, one per category. */
@@ -261,6 +263,12 @@ export class BkChartBar extends LitElement {
   declare variant: "default" | "minimal";
   /** Intl.NumberFormat options for values (`{"style":"currency","currency":"EUR"}`). */
   declare valueFormat: Intl.NumberFormatOptions | undefined;
+  /**
+   * Fields of the row that the tooltip, the data table and the name of each bar list without drawing them.
+   * The attribute lists the keys (`tooltip-fields="prints likes"`). The property takes keys or
+   * `{ key, label, format }` objects, where `label` names the field and `format` are `Intl.NumberFormat` options.
+   */
+  declare tooltipFields: (string | ChartField)[] | undefined;
 
   private i18n = new LocalizeController(this);
   private chart = new ChartController(this);
@@ -388,7 +396,8 @@ export class BkChartBar extends LitElement {
   /** The name of the link or button of a category: the category and its values. */
   private categoryLabel(i: number): string {
     const bars = this.layoutCache?.bars.filter((b) => b.i === i) ?? [];
-    return bars.map((b) => this.markLabel(b)).join("; ");
+    const text = bars.map((b) => this.markLabel(b, false)).join("; ");
+    return this.extraFields.length && bars.length ? `${text}; ${this.extraText(this.viewRows[i])}` : text;
   }
 
   static styles = [base, ...chartStyles, css`
@@ -618,12 +627,23 @@ export class BkChartBar extends LitElement {
 
   /* ---------------------------------------------------------------- interaction */
 
-  private markLabel(b: Bar) {
+  private markLabel(b: Bar, extras = true) {
     const se = this.effectiveSeries[b.j];
     const cat = this.categoryName(this.viewRows[b.i]);
     const value = b.value === null ? chartT(this.i18n.locale, "chartNoValue")
       : this.mode === "percent" ? `${formatPercent(this.i18n.locale, b.share, 1)} (${this.fmt(b.value)})` : this.fmt(b.value);
-    return chartT(this.i18n.locale, "chartMark", { category: cat, series: se?.label ?? "", value });
+    const text = chartT(this.i18n.locale, "chartMark", { category: cat, series: se?.label ?? "", value });
+    return extras && this.extraFields.length ? `${text}; ${this.extraText(this.viewRows[b.i])}` : text;
+  }
+
+  /** The extra fields of the tooltip (`tooltip-fields`). */
+  private get extraFields(): ChartField[] {
+    return resolveFields(this.tooltipFields);
+  }
+
+  /** The extra fields of a row as one text: "Prints 12, Likes 3". */
+  private extraText(row: ChartRow): string {
+    return this.extraFields.map((f) => `${fieldLabel(f)} ${fieldValue(this.i18n.locale, row, f)}`).join(", ");
   }
 
   private tooltipFor(b: Bar): TooltipModel {
@@ -646,6 +666,7 @@ export class BkChartBar extends LitElement {
       });
     }
     if (this.mode !== "grouped" && series.length > 1) rows.push({ label: chartT(locale, "chartTotal"), value: this.fmt(total), color: "", marker: "rect", active: false });
+    for (const f of this.extraFields) rows.push({ label: fieldLabel(f), value: fieldValue(locale, row, f), color: "", marker: "rect", active: false });
     return { title: this.categoryName(row), rows, x: b.ax, y: b.ay };
   }
 
@@ -777,6 +798,8 @@ export class BkChartBar extends LitElement {
     if (this.detail) columns.push(this.detailLabel || chartT(locale, "chartDetail"));
     for (const se of series) columns.push(se.label, ...(cmp ? [`${se.label} · ${cmpLabel}`, `${se.label} · ${chartT(locale, "chartChange")}`] : []));
     if (stacked) columns.push(chartT(locale, "chartTotal"));
+    const extra = this.extraFields;
+    for (const f of extra) columns.push(fieldLabel(f));
     const rows = (this.data ?? []).map((r, i) => {
       const vs = series.map((s) => num(r[s.key]));
       const cells = [this.category(r)];
@@ -789,6 +812,7 @@ export class BkChartBar extends LitElement {
         }
       });
       if (stacked) cells.push(this.fmt(vs.reduce<number>((a, v) => a + (v ?? 0), 0)));
+      for (const f of extra) cells.push(fieldValue(locale, r, f));
       return cells;
     });
     return { caption: this.heading || chartT(locale, "chartData"), columns, rows };

@@ -1025,6 +1025,10 @@ More charts: `bk-chart-area` (stacked layers over time, `variant="percent"` for 
   The link resolver resolves each address. A plain click fires `navigate`. `clickable` makes each category a button
   that fires a cancelable `select` `{ category, index }`. `current` marks the chosen category: a bold label and a mark
   under it. The other bars use `--bk-chart-bar-rest`.
+- `tooltip-fields="prints likes"` on `bk-chart-bar` and `bk-chart-line` (also `bk-chart-area`) lists more fields of the row in
+  the tooltip, in the data table and in the screen-reader name of each mark, without drawing them. The property
+  `tooltipFields` also takes `{ key, label, format }` objects: `label` names the field, and `format` are
+  `Intl.NumberFormat` options (the default is the plain number format of the locale).
 - `detail="<field>"` on `bk-chart-bar` shows a second label under each category (a date, for example).
   `detail-label` names its column in the data table.
 - A null value on `bk-chart-bar` draws no bar, only a short outline at the baseline. A category without any value
