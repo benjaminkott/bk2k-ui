@@ -1,10 +1,11 @@
-import { brandIcons } from "./brands.js";
+import { brandIcons } from "#bk/icons/brands.js";
 
 /**
  * Icon registry. Icons are SVG strings keyed by name; <bk-icon name="..."> looks them up here.
  * Each icon of the core set is a module of its own (`@bk2k/ui/icons/<name>.js`) that registers it: a component
  * imports the icons that it draws, an app the icons that its markup names, or `@bk2k/ui/icons/core.js` for all of
- * them. The brand marks (src/icons/brands.ts: `windows`, `linux`) are always registered. Apps add their own icons, for
+ * them. The brand marks (src/icons/brands.ts: `windows`, `linux`) are always registered, except in a bundle with the
+ * condition `bk-static` (USAGE.md): there an app registers the marks that it uses. Apps add their own icons, for
  * example straight from Material Symbols:
  *
  *   import rocket from "@material-symbols/svg-400/rounded/rocket_launch.svg?raw";

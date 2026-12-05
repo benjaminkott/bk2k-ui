@@ -105,7 +105,8 @@ function filesUsingKeys(text, keys) {
 }
 
 /**
- * Local imports of every source file (`import type` left out: it brings no code). `names` has the
+ * Local imports of every source file (`import type` left out: it brings no code), with the subpath
+ * imports (`#bk/…`). `names` has the
  * names each file imports from each module: a set, or null for all (`import * as`, a default
  * import, a side-effect import, `export *`).
  */
@@ -116,8 +117,10 @@ function sourceGraph() {
   for (const [f, t] of text) {
     const deps = [];
     const from = new Map();
-    for (const m of t.matchAll(/^\s*(?:import|export)\s+(?!type\b)(?:([^"';]*?)\sfrom\s+)?["'](\.[^"']+)["']/gm)) {
-      const dep = normalize(join(dirname(f), m[2].replace(/\?.*$/, ""))).replace(/\.js$/, ".ts");
+    // A subpath import of package.json (`#bk/icons/load.js`) is the module at the same path in src/.
+    for (const m of t.matchAll(/^\s*(?:import|export)\s+(?!type\b)(?:([^"';]*?)\sfrom\s+)?["'](\.[^"']+|#bk\/[^"']+)["']/gm)) {
+      const path = m[2].replace(/\?.*$/, "");
+      const dep = (path.startsWith("#bk/") ? join("src", path.slice(4)) : normalize(join(dirname(f), path))).replace(/\.js$/, ".ts");
       deps.push(dep);
       // A side-effect import (`import "./bk-x.js"`) gives an empty set.
       const list = m[1] === undefined ? "" : m[1].trim().match(/^\{([^}]*)\}$/)?.[1];

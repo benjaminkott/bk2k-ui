@@ -2,6 +2,8 @@ import { defineConfig } from "vitest/config";
 import { playwright } from "@vitest/browser-playwright";
 
 export default defineConfig({
+  // The subpath imports of package.json (`#bk/…`) point to dist/. The tests use the sources.
+  resolve: { alias: [{ find: /^#bk\/(.*)\.js$/, replacement: `${decodeURIComponent(new URL("./src/", import.meta.url).pathname)}$1.ts` }] },
   test: {
     include: ["src/**/*.test.ts"],
     setupFiles: ["src/test-setup.ts"],

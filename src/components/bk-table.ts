@@ -15,6 +15,7 @@ import { copyText } from "../internal/clipboard.js";
 import { LocalizeController } from "../i18n.js";
 import { base, gripRules, srOnlyRules } from "../internal/styles.js";
 import { LateLoad, lateLoads } from "../internal/late.js";
+import { lateParts as late } from "#bk/internal/late/bk-table.js";
 import "./bk-button.js";
 import "./bk-icon.js";
 import type { BkMenuContext } from "./bk-menu-context.js";
@@ -23,13 +24,12 @@ import type { FilterBarItem, FilterBarRemoveDetail } from "./bk-filter-bar.js";
 import { mutationObserver, resizeObserver, lightDom } from "../internal/server.js";
 
 // The elements of the optional features load when a table uses the feature (see internal/late.ts).
-const selectParts = new LateLoad(() => import("./bk-checkbox.js"));
-const filterParts = new LateLoad(() => Promise.all([import("./bk-filter-bar.js"), import("./bk-popover.js")]));
-const menuParts = new LateLoad(() => Promise.all([
-  import("./bk-menu-context.js"), import("./bk-menu-item.js"), import("./bk-menu-divider.js"), import("./bk-menu-label.js"),
-]));
-const editParts = new LateLoad(() => Promise.all([import("./bk-input-number.js"), import("./bk-input-text.js")]));
-const skeletonParts = new LateLoad(() => import("./bk-skeleton.js"));
+const selectParts = new LateLoad(late, "bk-checkbox");
+const filterParts = new LateLoad(late, "bk-filter-bar", "bk-popover");
+const menuParts = new LateLoad(late, "bk-menu-context", "bk-menu-item", "bk-menu-divider", "bk-menu-label");
+const editParts = new LateLoad(late, "bk-input-number", "bk-input-text");
+const skeletonParts = new LateLoad(late, "bk-skeleton");
+const cardSortParts = new LateLoad(late, "bk-select");
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/add.js";
 import "../icons/set/arrow-back.js";
@@ -2920,7 +2920,7 @@ export class BkTable extends LitElement {
       this.syncAll();
       this.requestUpdate();
       // The select of the card sort loads only when a sortable table shows cards.
-      if (cards && this.sortable) void import("./bk-select.js");
+      if (cards && this.sortable) void cardSortParts.start();
     }
     const head = this.headRow;
     if (head && head.querySelector("[data-pin]")) this.syncPins(head);

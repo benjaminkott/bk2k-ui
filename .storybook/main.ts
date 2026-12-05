@@ -1,4 +1,9 @@
 import type { StorybookConfig } from "@storybook/web-components-vite";
+import type { Alias, AliasOptions } from "vite";
+
+/** The aliases of a Vite config as a list (Vite accepts a list or an object). */
+const aliasList = (alias: AliasOptions | undefined): Alias[] =>
+  !alias ? [] : Array.isArray(alias) ? [...alias] : Object.entries(alias).map(([find, replacement]) => ({ find, replacement: String(replacement) }));
 
 const config: StorybookConfig = {
   framework: "@storybook/web-components-vite",
@@ -24,7 +29,12 @@ const config: StorybookConfig = {
   // sources, which loads it twice.
   viteFinal: (config) => ({
     ...config,
-    resolve: { ...config.resolve, dedupe: ["lit", "lit-html", "lit-element", "@lit/reactive-element"] },
+    resolve: {
+      ...config.resolve,
+      dedupe: ["lit", "lit-html", "lit-element", "@lit/reactive-element"],
+      // The subpath imports of package.json (`#bk/…`) point to dist/. Storybook uses the sources.
+      alias: [...aliasList(config.resolve?.alias), { find: /^#bk\/(.*)\.js$/, replacement: `${decodeURIComponent(new URL("../src/", import.meta.url).pathname)}$1.ts` }],
+    },
     optimizeDeps: {
       ...config.optimizeDeps,
       include: [...(config.optimizeDeps?.include ?? []), "lit", "lit/directive-helpers.js", "lit/directives/if-defined.js", "lit/directives/unsafe-svg.js", "lit/directives/live.js", "lit/directives/repeat.js"],

@@ -1,13 +1,10 @@
 import { css, html, nothing, type LitElement } from "lit";
 import { LateLoad } from "./late.js";
+import { lateParts } from "#bk/internal/late/handle-menu.js";
 import type { BkMenuContext } from "../components/bk-menu-context.js";
 
 /** The elements of the menu: a host loads them when it renders the menu, not with its own code. */
-const menuParts = new LateLoad(() => Promise.all([
-  import("../components/bk-menu-context.js"),
-  import("../components/bk-menu-item.js"),
-  import("../components/bk-menu-divider.js"),
-]));
+const menuParts = new LateLoad(lateParts, "bk-menu-context", "bk-menu-item", "bk-menu-divider");
 
 /** One entry of a handle menu: a move or a size step that also exists for the keyboard. */
 export interface HandleAction {

@@ -9,7 +9,7 @@ RUN := scripts/run.sh
 # Browser checks take ARGS, e.g. `make a11y ARGS=--changed` or `ARGS=--filter=forms-select`.
 ARGS ?=
 
-.PHONY: wt-new wt-merge wt-remove release verify verify-all help install start stop restart status logs dev check typecheck test build build-storybook a11y controls states bars spacing ssr visual icons size outdated clean
+.PHONY: wt-new wt-merge wt-remove release verify verify-all help install start stop restart status logs dev check typecheck test build build-storybook a11y controls states bars spacing ssr visual icons size bundle-size outdated clean
 
 wt-new: ## A temporary worktree for parallel work (NAME=<task>)
 	@node scripts/worktree.mjs new $(NAME)
@@ -94,6 +94,9 @@ build-storybook: ## Build static Storybook into storybook-static/
 
 size: ## What each element costs an app: minified and gzip, with all it imports (after a build; ARGS="--filter=bk-chart")
 	@node scripts/size.mjs $(ARGS)
+
+bundle-size: ## Two example pages as single-file bundles without code splitting, with and without the condition bk-static (after a build)
+	@node scripts/bundle-size.mjs $(ARGS)
 
 icons: ## Regenerate the icons (src/icons/set/, src/icons/core.ts) from Material Symbols and the icon imports of the modules
 	node scripts/icons.mjs

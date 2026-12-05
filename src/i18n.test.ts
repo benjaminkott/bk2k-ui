@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { localeOf, pluralCategory, registerTranslations, translate } from "./i18n.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { localeOf, pluralCategory, registerTranslations, translate, type MessageKey } from "./i18n.js";
 import "./components/bk-dialog.js";
 import "./components/bk-chip.js";
 import "./components/bk-progress.js";
@@ -119,5 +119,15 @@ describe("plural messages", () => {
     expect(translate("de", "notifications")).toBe("Mitteilungen");
     expect(translate("de", "close")).toBe(close);
     expect(translate("de", "removeItem", { item: "Tag" })).toBe("Tag entfernen");
+  });
+
+  // A bundle with the condition `bk-static` has no built-in English: a text that no loaded catalog contains shows its key.
+  it("a text that no catalog contains shows its key and warns once", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const key = "noSuchText" as MessageKey;
+    expect(translate("fr", key)).toBe("noSuchText");
+    expect(translate("fr", key)).toBe("noSuchText");
+    expect(warn.mock.calls.filter((c) => String(c[0]).includes('"noSuchText"'))).toHaveLength(1);
+    warn.mockRestore();
   });
 });

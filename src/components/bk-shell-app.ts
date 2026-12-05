@@ -11,13 +11,14 @@ import { StateController } from "../internal/state.js";
 import { onShortcut, registerShortcuts } from "../shortcuts.js";
 import { base, countBadge, grip, interactive } from "../internal/styles.js";
 import { LateLoad } from "../internal/late.js";
+import { lateParts } from "#bk/internal/late/bk-shell-app.js";
 import "./bk-icon.js";
 import "./bk-button.js";
 import "./bk-nav-item.js";
 import { mutationObserver, lightDom } from "../internal/server.js";
 
 /** The drawers load when the shell is narrow or the aside is an overlay: a wide screen never shows them. */
-const drawerParts = new LateLoad(() => import("./bk-drawer.js"));
+const drawerParts = new LateLoad(lateParts, "bk-drawer");
 import { ownText } from "../internal/own-text.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/close.js";

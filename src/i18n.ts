@@ -1,5 +1,6 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
 import { isServer } from "lit";
+import { builtInEnglish } from "#bk/internal/english.js";
 
 /**
  * Translations for every text the components render themselves (button names, announcements,
@@ -8,7 +9,8 @@ import { isServer } from "lit";
  * - The locale of a component is the `lang` of its closest ancestor (crossing shadow roots),
  *   else `<html lang>`, else "en". Lookup: exact tag ("de-AT"), then language ("de"), then English.
  * - English is built in. German ships as a module of its own: an app in German imports it once,
- *   and an app in English does not load it.
+ *   and an app in English does not load it. In a bundle with the condition `bk-static` (USAGE.md), English is a
+ *   module of its own too (`@bk2k/ui/i18n/en.js`), and a text that no loaded catalog contains shows its key.
  *
  *     import "@bk2k/ui/i18n/de.js";
  *
@@ -40,7 +42,8 @@ export type PluralMessage = { [K in Intl.LDMLPluralRule | `=${number}`]?: string
 type Params = Record<string, string | number>;
 export type Message = string | PluralMessage | ((params: Params) => string | PluralMessage);
 
-const en = {
+/** The English texts. They are built in, except in a bundle with the condition `bk-static` (USAGE.md). */
+export const en = {
   // generic
   // text (expandable), countdown, offline, QR code, media facade, image crop
   showMore: "Show more",
@@ -761,7 +764,10 @@ export type MessageKey = keyof typeof en;
 export type Messages = Record<MessageKey, Message>;
 
 
-const catalogs = new Map<string, Partial<Messages>>([["en", en]]);
+const catalogs = new Map<string, Partial<Messages>>();
+// With the condition `bk-static`, builtInEnglish() returns nothing and the bundle does not contain `en`.
+const english = builtInEnglish();
+if (english) catalogs.set("en", english);
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((fn) => fn());
 
@@ -809,11 +815,11 @@ function pluralText(msg: PluralMessage, locale: string, params: Params): string 
   return msg[`=${n}`] ?? msg[pluralCategory(locale, n)] ?? msg.other;
 }
 
-/** Translates `key` for `locale`, filling {placeholders} from `params`. Plural messages pick their form in the language of their catalog. */
-/** The languages that ship as a module of their own (`@bk2k/ui/i18n/<lang>.js`). */
-const SHIPPED = new Set(["de"]);
+/** The languages that ship as a module of their own (`@bk2k/ui/i18n/<lang>.js`). English is one in a bundle with the condition `bk-static`. */
+const SHIPPED = new Set(["de", "en"]);
 const warned = new Set<string>();
 
+/** Translates `key` for `locale`, filling {placeholders} from `params`. Plural messages pick their form in the language of their catalog. */
 export function translate(locale: string, key: MessageKey, params: Params = {}): string {
   const tag = locale.toLowerCase();
   const lang = tag.split("-")[0];
@@ -822,8 +828,17 @@ export function translate(locale: string, key: MessageKey, params: Params = {}):
     warned.add(lang);
     console.warn(`@bk2k/ui: the page is in "${lang}", but its texts are not loaded. Add: import "@bk2k/ui/i18n/${lang}.js";`);
   }
-  const [msg, from] = ([[catalogs.get(tag)?.[key], tag], [catalogs.get(lang)?.[key], lang], [en[key] as Message, "en"]] as [Message | undefined, string][])
-    .find(([m]) => m !== undefined)!;
+  // The exact tag, then the language, then English.
+  const found = [tag, lang, "en"].map((from): [Message | undefined, string] => [catalogs.get(from)?.[key], from]).find(([m]) => m !== undefined);
+  // No catalog has the text (a bundle without English, and a page in a language that it does not contain): show the key.
+  if (!found) {
+    if (!warned.has(`text:${key}`)) {
+      warned.add(`text:${key}`);
+      console.warn(`@bk2k/ui: no loaded catalog contains the text "${key}" for "${locale}". Import a catalog, for example: import "@bk2k/ui/i18n/en.js";`);
+    }
+    return key;
+  }
+  const [msg, from] = found;
   const resolved = typeof msg === "function" ? msg(params) : msg!;
   const text = typeof resolved === "string" ? resolved : pluralText(resolved, from, params);
   return text.replace(/\{(\w+)\}/g, (_, p) => String(params[p] ?? `{${p}}`));

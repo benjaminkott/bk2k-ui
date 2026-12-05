@@ -12,13 +12,14 @@
 // same element that the browser renders on its own. The run takes the check lock.
 
 import { createServer } from "node:http";
-import { createReadStream, existsSync, readdirSync, statSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import { lockChecks } from "./lock.mjs";
 import { parseArgs, pool } from "./storybook.mjs";
 
 const args = parseArgs();
 const root = resolve(import.meta.dirname, "..");
+const packageImports = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).imports;
 const dist = join(root, "dist", "components");
 if (!existsSync(dist)) {
   console.log("✗ no build in dist/: run make build first");
@@ -65,6 +66,8 @@ const importMap = {
     "@lit/reactive-element": `${modules("@lit/reactive-element")}reactive-element.js`,
     "@lit/reactive-element/": modules("@lit/reactive-element"),
     "@lit-labs/ssr-client/": modules("@lit-labs/ssr-client"),
+    // The subpath imports of package.json without a condition (a bundler or Node reads them from package.json).
+    ...Object.fromEntries(Object.entries(packageImports).map(([name, { default: path }]) => [name.split("*")[0], path.replace(/^\.\//, "/").split("*")[0]])),
   },
 };
 // The page is German and the server renders in English: the language must follow the page after the upgrade.

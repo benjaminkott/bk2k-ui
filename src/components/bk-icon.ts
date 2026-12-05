@@ -2,7 +2,7 @@ import { LitElement, css, isServer, nothing, type PropertyValues, type TemplateR
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 import { getIcon, onIconsChanged } from "../icons/registry.js";
-import { iconLoaders } from "../icons/load.js";
+import { iconLoaders } from "#bk/icons/load.js";
 // icon-imports: none (the element draws the icons that others name; its tones are no icons)
 
 export type IconTone = "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention";
@@ -124,7 +124,10 @@ const asked = new Set<string>();
 /** The icons of the core set that a page loaded late, when an element named them (the tests read this list). */
 export const lateIcons = new Set<string>();
 
-/** Loads an icon of the core set that no code imported, once. A name outside the set shows a warning, once. */
+/**
+ * Loads an icon of the core set that no code imported, once. A name without a loader shows a warning, once: a name
+ * outside the set, or any name in a bundle with the condition `bk-static` (it has no loaders, see icons/load-static.ts).
+ */
 function loadIcon(name: string): void {
   if (asked.has(name)) return;
   asked.add(name);
@@ -134,7 +137,7 @@ function loadIcon(name: string): void {
     load().catch(() => console.warn(`<bk-icon>: cannot load the icon "${name}".`));
     return;
   }
-  console.warn(`<bk-icon>: unknown icon "${name}". Register it with registerIcons(): it is not in the core set of @bk2k/ui.`);
+  console.warn(`<bk-icon>: no code loaded the icon "${name}". For an icon of the core set, add: import "@bk2k/ui/icons/${name}.js"; for another icon, register it with registerIcons().`);
 }
 
 /**

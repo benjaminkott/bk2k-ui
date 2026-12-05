@@ -233,9 +233,15 @@ a role or a rule changes. Library-only rules:
 - Nothing defines an element that a module loads only with `import type`. Load it with a side-effect
   import (`import "./bk-x.js"`) next to the type import.
 - A component loads an element that only an optional feature needs (a filter popover, a selection checkbox, a drawer
-  on a phone) late. Use `LateLoad` (internal/late.ts) with a dynamic `import()`, and start it when the feature is in use.
+  on a phone) late. Use `LateLoad` (internal/late.ts), and start it when the feature is in use.
   `updateComplete` includes the load, so `settled()` waits for it. Hide the element until it is defined
   (`bk-drawer:not(:defined) { display: none }`). Icons stay static imports.
+- Put the dynamic `import()` of a late element in `src/internal/late/<component>.ts` (a map from tag to loader).
+  The component imports it as `#bk/internal/late/<component>.js`: `new LateLoad(lateParts, "bk-checkbox")`.
+  The condition `bk-static` (a bundle without code splitting) resolves every such module to `internal/late/static.ts`,
+  which loads nothing. Never write `import()` of an element in a component. The `imports` of package.json list the
+  modules that the condition replaces. `tsconfig.json` (`paths`), `vitest.config.ts` and `.storybook/main.ts` map
+  `#bk/…` to `src/`. `make bundle-size` measures two pages with and without the condition.
 - A private `--_x` variable has a name that only its component uses (`--_bk-text-c`, not `--_c`).
   Private variables inherit into slotted content and into nested components. A variable that shared
   styles read has the name of the shared module (`--_bk-popup-bg`, `--_bk-interactive-hover`). A

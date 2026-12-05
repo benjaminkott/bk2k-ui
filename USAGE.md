@@ -23,11 +23,31 @@ import "@bk2k/ui/i18n/de.js";    // the German texts, for an app in German
   `import "@bk2k/ui"` (the whole library) still contains every icon.
 - **German.** A page in German without `@bk2k/ui/i18n/de.js` shows English texts and logs a warning with the line to
   add. `import "@bk2k/ui"` still contains German.
-- **A bundle without code splitting** (one file, for example on a device with little storage) contains every icon,
-  because the bundler inlines each late loader. Replace the module `dist/icons/load.js` with a module that contains
-  `export const iconLoaders = {};` (an esbuild plugin with `onResolve` for `/icons\/load\.js$/`). Then import each icon
-  that the markup names (`import "@bk2k/ui/icons/home.js"`). The icons of the elements stay, because the elements
-  import them. A name without an import logs a warning and shows no icon.
+- **A bundle without code splitting** (one file for each page, for example an embedded web UI on a device with little
+  storage). Such a bundler puts each late load into the file: every icon, the elements of all optional features, and
+  the English texts. Build with the condition `bk-static` to remove them:
+
+  ```sh
+  esbuild page.js --bundle --minify --format=esm --conditions=bk-static
+  ```
+
+  Vite: `resolve: { conditions: ["bk-static", ...defaultClientConditions] }` (import `defaultClientConditions` from
+  `vite`). Rollup: `nodeResolve({ exportConditions: ["bk-static"] })`. webpack: `resolve.conditionNames`. The condition
+  selects other modules in the `imports` of the package. Without the condition, nothing changes. With it, the app
+  imports what the package does not load:
+
+  ```ts
+  import "@bk2k/ui/icons/home.js";     // each icon that the markup names
+  import "@bk2k/ui/bk-checkbox.js";    // each element of a feature in use (here: <bk-table selection="multiple">)
+  import "@bk2k/ui/i18n/de.js";        // each language of the app, English too ("@bk2k/ui/i18n/en.js")
+  ```
+
+  - A name without an icon import logs a warning and shows no icon. The icons that an element draws itself stay.
+  - A feature whose element no code defines logs a warning with the line to add, and the feature does not show. For
+    example, `bk-table` needs `bk-checkbox` for `selection`, and `bk-shell-app` needs `bk-drawer` on a narrow screen.
+  - English is not built in. A text that no loaded catalog contains shows its key and logs a warning.
+  - The brand marks (`github`, `linux`, …) are not registered. Register the marks that the page uses:
+    `registerIcons({ github: brandIcons.github })`, with `brandIcons` from `@bk2k/ui/icons/brands.js`.
 - **Pages without a bundler** load `icons.js` and `i18n-de.js` from `dist/standalone/` the same way.
 - **Use 0.6.1 or later.** In 0.6.0 a bundler (Vite, Rollup, webpack) removes the icons of the elements and the German
   texts.

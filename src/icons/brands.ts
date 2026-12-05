@@ -1,6 +1,8 @@
 // Brand marks that Material Symbols does not have: operating systems, social networks and feeds.
 // The library draws them on a 24 grid (the marks of social networks and the feed come from Simple Icons, CC0), in one colour (`currentColor`), so they follow the text and the
-// tone like every other icon. The registry always registers them, next to the core set.
+// tone like every other icon. The registry always registers them, next to the core set. In a bundle with the condition
+// `bk-static` the registry does not register them: the app imports this module (`@bk2k/ui/icons/brands.js`) and
+// registers the marks that it uses.
 const mark = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${body}</svg>`;
 
 export const brandIcons = {

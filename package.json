@@ -57,6 +57,10 @@
       "types": "./dist/icons/core.d.ts",
       "default": "./dist/icons/core.js"
     },
+    "./icons/brands.js": {
+      "types": "./dist/icons/brands.d.ts",
+      "default": "./dist/icons/brands.js"
+    },
     "./icons/*.js": {
       "types": "./dist/icons/set/*.d.ts",
       "default": "./dist/icons/set/*.js"
@@ -134,6 +138,24 @@
     "./testing.js": {
       "types": "./dist/testing.d.ts",
       "default": "./dist/testing.js"
+    }
+  },
+  "imports": {
+    "#bk/icons/load.js": {
+      "bk-static": "./dist/icons/load-static.js",
+      "default": "./dist/icons/load.js"
+    },
+    "#bk/icons/brands.js": {
+      "bk-static": "./dist/icons/brands-static.js",
+      "default": "./dist/icons/brands.js"
+    },
+    "#bk/internal/english.js": {
+      "bk-static": "./dist/internal/english-static.js",
+      "default": "./dist/internal/english.js"
+    },
+    "#bk/internal/late/*.js": {
+      "bk-static": "./dist/internal/late/static.js",
+      "default": "./dist/internal/late/*.js"
     }
   },
   "sideEffects": [

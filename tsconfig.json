@@ -9,6 +9,7 @@
     "noUnusedParameters": true,
     "skipLibCheck": true,
     "resolveJsonModule": true,
+    "paths": { "#bk/*": ["./src/*"] },
     "types": ["vite/client"]
   },
   "include": ["src", ".storybook", "vitest.config.ts"]
