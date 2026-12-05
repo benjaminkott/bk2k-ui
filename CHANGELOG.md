@@ -11,12 +11,17 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   `data-bk-overflow` or `data-dots` any more: the role and the state are on an inner element of the item, so the
   server HTML of an app stays the same after the elements connect. A test that reads `role="tab"` on the item host
   reads the inner element or uses `getByRole("tab")`.
+- **A backdrop click closes a dialog only when the press also starts on the backdrop.** This applies to `bk-dialog`,
+  `bk-drawer`, `bk-lightbox` and `bk-command-palette`. A drag from the content to the backdrop no longer closes the
+  dialog. An app test that closes a dialog with a dispatched `click` on the backdrop sends a `pointerdown` there first.
 
 ### New
 
+- `confirmDialog({ action })`: the dialog stays open while the async action runs. The confirm button shows `loading`,
+  and Cancel, Escape and the backdrop do nothing. If the action fails, the dialog shows the error and the user can try
+  again or cancel.
 - `@bk2k/ui/reset.css`: an app with a global CSS reset (for example the preflight of Tailwind) imports it after the
   reset. The reset removes the margin, padding and border that elements set on their host, and this file gives them back.
-
 - `bk-tabs overflow="scroll"`: the row of tabs scrolls sideways instead of moving tabs into the "More" menu. The
   selected tab scrolls into view.
 - `bk-chip variant="text"`: a status label with only the colour of its tone (no fill, no border, no padding).
