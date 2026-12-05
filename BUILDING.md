@@ -653,6 +653,43 @@ Rules:
   markup, so on a phone it stands above its text. Do not change the order of the markup for the look.
 - `reversed` changes only the look. The reading order and the focus order are the markup order.
 
+### Use-case page
+
+**Job:** a visitor from one industry sees the problem, the flows of the product and a proof from a customer.
+**Story:** `Examples/Solution`.
+
+```html
+<!-- The flows: one tab for each flow, each panel a row of picture and text. -->
+<bk-page-section heading="One platform for every party you pay" description="…">
+  <bk-tabs value="carriers">
+    <bk-tabs-item value="carriers">Carriers</bk-tabs-item>…
+    <bk-tabs-panel value="carriers">
+      <bk-grid ratio="1:1" min="320px" align="center">
+        <bk-surface layer="raised" padding="5">…library components that show the flow…</bk-surface>
+        <bk-stack>…eyebrow, heading, lead, link…</bk-stack>
+      </bk-grid>
+    </bk-tabs-panel>…
+  </bk-tabs>
+</bk-page-section>
+
+<!-- The case story: one large number, a line, and the quote with its source. -->
+<bk-page-section layer="sunken" layout="split" heading="A freight network pays 1,200 carriers each week" description="…">
+  <bk-stack>
+    <bk-stat size="xl" order="value-first" value="0.94" value-format='{"style":"percent"}' label="…"></bk-stat>
+    <bk-divider></bk-divider>
+    <bk-text variant="h3">“…”</bk-text>
+    <bk-cluster><bk-avatar name="Alex Rivera" decorative></bk-avatar><bk-lines>…name, role…</bk-lines></bk-cluster>
+  </bk-stack>
+</bk-page-section>
+```
+
+Rules:
+- The bands use the reading ramp and the space of the "Marketing page".
+- Most bands are split: the head stands in the start column, the content beside it.
+- The labels of the tabs are short nouns without icons, so three tabs fit on a phone.
+- The picture of a flow is made of library components in a `bk-surface`: a list, steps, a bar list.
+- Number the points of the problem with a muted `bk-text variant="h2"` in the `media` slot of each `bk-feature`.
+
 ## Look of an app
 
 - Apps share the components. Apps do not share one look.
