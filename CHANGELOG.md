@@ -31,6 +31,10 @@ An app installs a release by its tag: `"@bk2k/ui": "git+https://github.com/benja
 - **A reading ramp for marketing bands:** the knob `--bk-type-fluid: 1` lets display, h1 and h2 grow with the width.
   With `data-bk-scope` and `--bk-text-scale: 1.143` on each band, every text in it (also cards, stats and steps) follows
   one ramp. See the recipe "Marketing page" in BUILDING.md.
+- **Vertical `bk-tabs`:** the dot stands in a column of its own before the label, so all labels start at one edge, and
+  the counts line up at the end of the row.
+- **Three new marketing examples:** "Examples/Launch" (a centred showcase), "Examples/Household" (a bold page for a
+  consumer app) and "Examples/Solution" (a quiet use-case page), and the recipe "Use-case page" in BUILDING.md.
 - **`bk-steps orientation="horizontal"`** shows its steps in a column in a container narrower than 32rem.
 - **The rhythm of a marketing page:** a `--bk-section-scale` above 1 grows with the width, and a phone keeps the base
   step. New `--bk-page-section-titles-gap` (eyebrow, heading, description) and `--bk-grid-ratio-gap` (a picture beside its
