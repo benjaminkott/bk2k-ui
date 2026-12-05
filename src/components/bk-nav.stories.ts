@@ -239,7 +239,7 @@ export const Hints: Story = {
   name: "Hints and new tabs",
   argTypes: { collapsed: { control: false } },
   render: () => html`<bk-cluster align="start">
-    ${[false, true].map((collapsed) => frame(html`<bk-nav label="Tools" ?collapsed=${collapsed}>
+    ${[false, true].map((collapsed) => frame(html`<bk-nav label=${collapsed ? "Tools in the rail" : "Tools"} ?collapsed=${collapsed}>
       <bk-nav-item href="#" icon="image" hint="Text to image" current>Create</bk-nav-item>
       <bk-nav-item href="#" icon="edit" hint="Image to image">Edit</bk-nav-item>
       <bk-nav-item href="#" icon="photo-library" hint="All your images">Library</bk-nav-item>
