@@ -3,8 +3,8 @@ import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 
 /**
- * A wall of logos: the marks of customers or partners in a row that wraps. Each row stands in the centre, with an
- * even space between the marks. The marks stand back behind the content of the page: they are muted and grey.
+ * A wall of logos: the marks of customers or partners in a row that wraps. Each row is in the centre, with an
+ * even space between the marks. The marks are muted and grey, so they do not compete with the content of the page.
  *
  * ```html
  * <bk-logo-wall>
@@ -14,10 +14,10 @@ import { base } from "../internal/styles.js";
  * ```
  *
  * The items can be `<bk-brand>` (a mark with its name), `<bk-logo>`, an `img` or an `svg` of a wordmark. A `<bk-brand>`
- * takes the muted colour and the size of the lead text. An `img` or an `svg` takes the height of a mark and keeps its
- * ratio. Give each image the name of the company as its `alt`.
+ * uses the muted colour and the size of the lead text. An `img` or an `svg` has the height of a mark and keeps its
+ * ratio. Set the name of the company as the `alt` of each image.
  *
- * Layout, no surface: put it in a `<bk-page-section>`. A short text above it can say what the marks prove.
+ * It is a layout and has no surface. Put it in a `<bk-page-section>`. A short text above it can say what the marks prove.
  *
  * @tag bk-logo-wall
  * @slot - The logos.
@@ -25,7 +25,7 @@ import { base } from "../internal/styles.js";
  * @cssprop --bk-logo-wall-fg - Colour of the names and of the marks in `currentColor` (default --bk-text-muted).
  * @cssprop --bk-logo-wall-font-size - Font size of the name of a `bk-brand` (default --bk-type-lead).
  * @cssprop --bk-logo-wall-mark-size - Height of a mark, an `img` or an `svg` (default --bk-icon-xl).
- * @cssprop --bk-logo-wall-filter - Filter on each logo (default `grayscale(1)`; `none` keeps the colours).
+ * @cssprop --bk-logo-wall-filter - Filter on each logo (default `grayscale(1)`; `none` shows the colours).
  */
 export class BkLogoWall extends LitElement {
   static styles = [base, css`

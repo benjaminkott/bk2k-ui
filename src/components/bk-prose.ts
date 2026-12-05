@@ -7,7 +7,7 @@ import "./bk-message-citation.js";
 
 /**
  * Splits Markdown into its blocks: a blank line outside a code fence ends a block. The text of each
- * block keeps its lines as they are.
+ * block has its lines unchanged.
  */
 export function markdownBlocks(md: string): string[] {
   const blocks: string[] = [];
@@ -27,7 +27,7 @@ export function markdownBlocks(md: string): string[] {
   return blocks;
 }
 
-/** A block whose code fence is still open gets its closing fence, so it renders as code while it grows. */
+/** Adds a closing fence to a block whose code fence is still open, so the block renders as code while it grows. */
 function closeFence(block: string) {
   let fence = "";
   for (const line of block.split("\n")) {
@@ -38,15 +38,15 @@ function closeFence(block: string) {
 }
 
 /**
- * Formatted text from Markdown or a CMS: a reply in a chat, a help page, release notes. It takes
- * the HTML (`html`) and shows it in the type registers of the library: paragraphs, headings, lists,
+ * Formatted text from Markdown or a CMS: a reply in a chat, a help page, release notes. It shows
+ * the HTML (`html`) in the type registers of the library: paragraphs, headings, lists,
  * links, inline code, tables, quotes, rules and images.
  *
  * ```js
  * prose.html = DOMPurify.sanitize(marked.parse(text));
  * ```
  *
- * The component does not clean `html`: give it sanitized HTML only (DOMPurify, or HTML that the app made).
+ * The component does not clean `html`. Set sanitized HTML only (DOMPurify, or HTML that the app made).
  *
  * **Text in the markup**: without `html` and `markdown`, the children of the element are the text.
  * The element shows a copy of them in its shadow root and copies them again when they change, so a
@@ -56,20 +56,20 @@ function closeFence(block: string) {
  * <bk-prose><h2 id="setup">Setup</h2><p>…</p></bk-prose>
  * ```
  *
- * - A heading without an `id` gets one from its text ("Getting started" → `getting-started`),
+ * - The component sets an `id` from the text on a heading without one ("Getting started" → `getting-started`),
  *   unique in the text. `bk-nav-toc` lists the headings of a `bk-prose`.
  *
- * - Each code block (`<pre>`) becomes a `<bk-code copyable>` (code that a highlighter marked with
- *   highlight.js class names keeps its colours): the copy button, its announcement
- *   and its label come from `bk-code`. The component keeps a `language-*` class on the `<code>` as
- *   `data-language` on the block; it shows no label.
+ * - The component turns each code block (`<pre>`) into a `<bk-code copyable>`. Code that a highlighter marked with
+ *   highlight.js class names keeps its colours. The copy button, its announcement
+ *   and its label come from `bk-code`. The component copies a `language-*` class of the `<code>` to
+ *   `data-language` on the block. It shows no label.
  * - A definition list (`dl`) stacks: the term (`dt`) in semibold, the definition (`dd`) under it in body text without an indent,
  *   and the space of a paragraph between two entries.
- * - Prose keeps a readable line length (`--bk-prose-measure`); code blocks and tables take the
+ * - Prose has a readable line length (`--bk-prose-measure`). Code blocks and tables use the
  *   full width and scroll sideways.
- * - Links and images stay as they are. `images` lists the images, for a viewer that opens on a
+ * - The component does not change links and images. `images` lists the images, for a viewer that opens on a
  *   click (`event.composedPath()[0]` is the image that the user clicked). An image with `data-zoom`
- *   shows the zoom cursor: say so in the HTML for the images that open in a viewer.
+ *   shows the zoom cursor. Set it in the HTML for the images that open in a viewer.
  *
  * - `<mark>` is text marked as with a highlighter (the place a comment is about). An element with
  *   `data-mention` is a person named in the text ("@Mina Okafor"): a `<span>`, or an `<a>` that
@@ -82,17 +82,17 @@ function closeFence(block: string) {
  *   <figure><blockquote><p>The export runs in the background now.</p></blockquote>
  *   <figcaption><cite>Alex Rivera</cite>, Product lead</figcaption></figure>
  *   ```
- * - A link with `data-citation="1"` is a citation: it becomes a `<bk-message-citation>` marker
+ * - A link with `data-citation="1"` is a citation. The component turns it into a `<bk-message-citation>` marker
  *   with that number, the `href` of the link and its `title` as the name of the source.
  *
  * **Markdown that streams in**: set `parse` to the app's Markdown parser (it returns sanitized
  * HTML), then `markdown` to the text, or call `append(chunk)` for each chunk of a reply. While
- * `streaming` is set, the component parses only the last block (after the last blank line) again on each
- * chunk: the blocks before it keep their DOM nodes, so the text does not jump and a selection
- * stays. A code fence that is still open renders as code. A caret shows at the end (decorative,
+ * `streaming` is set, the component parses again only the last block (after the last blank line) on each
+ * chunk. The blocks before it keep their DOM nodes, so the text does not jump and the selection
+ * does not change. A code fence that is still open renders as code. A caret shows at the end (decorative,
  * no blink with reduced motion). When `streaming` ends, the component parses the whole text once more, so
- * structures across blank lines (a loose list) come out right. Screen readers hear the reply once,
- * complete: `<bk-message status="streaming">` marks it busy.
+ * structures across blank lines (a loose list) are correct. Screen readers read the reply once,
+ * when it is complete. `<bk-message status="streaming">` marks it busy.
  *
  * ```js
  * prose.parse = (md) => DOMPurify.sanitize(marked.parse(md));
@@ -101,15 +101,15 @@ function closeFence(block: string) {
  * prose.streaming = false;
  * ```
  *
- * Content, not a container: no background, border or padding of its own.
+ * It is content, not a container, and has no background, border or padding of its own.
  *
- * @csspart content - The element that holds the HTML.
+ * @csspart content - The element that contains the HTML.
  * @csspart caret - The caret at the end of the text while `streaming`.
  * @cssprop --bk-prose-fg - Text colour (default inherited).
  * @cssprop --bk-prose-font-size - Font size of the text (default --bk-type-body).
  * @cssprop --bk-prose-line-height - Line height (default --bk-line-height-body).
  * @cssprop --bk-prose-gap - Space after paragraphs, lists, code blocks and tables (default --bk-space-3).
- * @cssprop --bk-prose-measure - Widest a paragraph, list, quote or heading gets (default --bk-measure-prose).
+ * @cssprop --bk-prose-measure - Maximum width of a paragraph, list, quote or heading (default --bk-measure-prose).
  * @cssprop --bk-prose-term-fg - Colour of the term of a definition list (`dt`; default --bk-prose-fg, else --bk-text).
  * @cssprop --bk-prose-muted - Colour of list markers and quotes (default --bk-text-muted).
  * @cssprop --bk-prose-link - Link colour (default --bk-accent-text).
@@ -124,7 +124,7 @@ function closeFence(block: string) {
  * @cssprop --bk-prose-mention-bg - Background of a mention (default --bk-accent-soft).
  * @cssprop --bk-prose-mention-fg - Colour of a mention (default --bk-accent-text).
  * @cssprop --bk-prose-table-border - Cell borders of a table (default --bk-line-mid).
- * @cssprop --bk-prose-image-max-height - Highest an image gets (default none).
+ * @cssprop --bk-prose-image-max-height - Maximum height of an image (default none).
  * @cssprop --bk-prose-scroll-margin - Space above a heading with an id when a link scrolls to it (default the header height plus --bk-space-4).
  * @cssprop --bk-prose-radius - Corner radius of quotes and images (default --bk-radius-md).
  * @cssprop --bk-prose-caret-color - Colour of the caret of `streaming` (default --bk-accent-solid).
@@ -142,7 +142,7 @@ export class BkProse extends LitElement {
 
   /** The formatted text as HTML. Not sanitized here. */
   declare html: string;
-  /** The text as Markdown, turned into HTML by `parse`. Takes the place of `html` when set. */
+  /** The text as Markdown, turned into HTML by `parse`. Replaces `html` when set. */
   declare markdown: string;
   /** The app's Markdown parser: Markdown in, sanitized HTML out. Without it, each block shows as a plain paragraph. */
   declare parse: ((markdown: string) => string) | undefined;

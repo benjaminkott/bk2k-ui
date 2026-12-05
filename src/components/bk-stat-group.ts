@@ -3,12 +3,12 @@ import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 
 /**
- * A row of stats (KPI strip). The stats share the row; when the row is too narrow, they wrap.
+ * A row of stats (KPI strip). The stats share the row. When the row is too narrow, the stats wrap.
  *
  * Each stat is at least `min` wide.
  *
  * With `divided`, hairlines separate the stats, also across wrapped rows: a line between
- * neighbours and between rows, never on the outer edges. Each stat then gets padding around it.
+ * neighbours and between rows, never on the outer edges. Each stat then has padding around it.
  *
  * ```html
  * <bk-card><bk-stat-group divided>
@@ -17,7 +17,7 @@ import { base } from "../internal/styles.js";
  * </bk-stat-group></bk-card>
  * ```
  *
- * Layout, no surface: put it in a `<bk-card>` or `<bk-surface>` for a frame. The items can be
+ * It is a layout and has no surface. For a frame, put it in a `<bk-card>` or `<bk-surface>`. The items can be
  * any element, normally `<bk-stat>`.
  *
  * @tag bk-stat-group

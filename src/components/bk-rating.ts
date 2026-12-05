@@ -10,13 +10,13 @@ import "../icons/set/star.js";
 
 /**
  * A rating to read: a row of stars that shows a value, for example the average of the reviews in a row of proof
- * points. It is a display, not a field: it has no label and no form value, and it takes no focus.
+ * points. It is a display, not a field: it has no label and no form value, and it cannot receive focus.
  *
  * ```html
  * <span slot="proof"><bk-rating value="4.8" size="sm"></bk-rating>4.8 from 9,400 reviews</span>
  * ```
  *
- * The stars show the exact value: 4.8 fills the fifth star to 80 percent. The element stands in the line of the
+ * The stars show the exact value: 4.8 fills the fifth star to 80 percent. The element is inline with the
  * text around it. Write the number in the text beside it when the reader needs the number.
  *
  * To let the user choose a rating, use `<bk-input-rating>`.
@@ -31,7 +31,7 @@ import "../icons/set/star.js";
  * @cssprop --bk-rating-fill - Colour of the filled part (default --bk-warning-solid).
  *
  * @tag bk-rating
- * @a11y The stars are one image. Its name says the value in words ("Rated 4.8 out of 5"). The element takes no focus.
+ * @a11y The stars are one image. Its name says the value in words ("Rated 4.8 out of 5"). The element cannot receive focus.
  */
 export class BkRating extends LitElement {
   static properties = {

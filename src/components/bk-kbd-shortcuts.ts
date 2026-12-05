@@ -6,8 +6,8 @@ import "./bk-kbd.js";
 
 /**
  * An overview of every registered keyboard shortcut (see `registerShortcuts` in
- * `src/shortcuts.ts`), grouped by `group`, each with its keys as `<bk-kbd>`. It follows the
- * registry live.
+ * `src/shortcuts.ts`). It groups the shortcuts by `group` and shows the keys of each as `<bk-kbd>`.
+ * It follows the registry live.
  *
  * It renders inline (a settings page, a card). For the usual "Show keyboard shortcuts" command,
  * put it in a `<bk-dialog>`:
@@ -18,7 +18,7 @@ import "./bk-kbd.js";
  * onShortcut("help", () => document.querySelector("#keys").show());
  * ```
  *
- * The list leaves out shortcuts marked `hidden`; set `shortcuts` to list your own array instead.
+ * The list leaves out shortcuts marked `hidden`. To list your own array instead, set `shortcuts`.
  *
  * @csspart group - One group (a `<section>`).
  * @csspart group-heading - A group heading.

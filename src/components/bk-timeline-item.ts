@@ -25,15 +25,18 @@ const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
  * </bk-timeline-item>
  * ```
  *
- * `time` takes an ISO date or date-time and shows it in the page locale (`Intl`) in a `<time>`
- * element; the `end` slot replaces it, for example with a `<bk-time-relative>`. The marker is a dot in
- * the colour of `tone`; the `marker` slot replaces it with an avatar, an icon or an icon tile
- * (keep them the size of --bk-timeline-marker-size so the line stays straight). `current` marks
- * the item that is live now: the dot gets a halo and the item is `aria-current`.
+ * `time` is an ISO date or date-time. The element shows it in the page locale (`Intl`) in a `<time>`
+ * element. The `end` slot replaces it, for example with a `<bk-time-relative>`. The marker is a dot in
+ * the colour of `tone`. The `marker` slot replaces it with an avatar, an icon or an icon tile
+ * (make them the size of --bk-timeline-marker-size so the line stays straight). `current` marks
+ * the item that is live now: the dot has a halo and the item has `aria-current`.
  *
- * A card per event: leave out `heading`, `description` and `time` and put a `<bk-card>` in the
- * default slot. The card then starts at the top of the marker, and the card of the `current`
- * item takes the colour of the tone as its border (--bk-timeline-card-border).
+ * `time-zone` (an IANA zone such as `Europe/Berlin`) shows a date-time in that zone, with its name
+ * ("CET"). A date without a time stays a calendar day.
+ *
+ * For a card per event, leave out `heading`, `description` and `time`, and put a `<bk-card>` in the
+ * default slot. The card then starts at the top of the marker. The card of the `current`
+ * item uses the colour of the tone as its border (--bk-timeline-card-border).
  *
  * ```html
  * <bk-timeline-item tone="success" current>
@@ -44,9 +47,6 @@ const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
  * @slot - Content below the title and description.
  * @slot heading - Rich title instead of `heading`.
  * @slot description - Rich secondary line instead of `description`.
- * `time-zone` (an IANA zone such as `Europe/Berlin`) writes a date-time in that zone, with its name
- * ("CET"); a date without a time stays a calendar day.
- *
  * @slot end - Trailing meta instead of the formatted `time`.
  * @slot marker - Marker instead of the dot.
  * @csspart base - The item.
@@ -87,13 +87,13 @@ export class BkTimelineItem extends LitElement {
     level: { type: Number },
   };
 
-  /** The title (the `heading` slot takes rich markup instead). */
+  /** The title (for rich markup, use the `heading` slot). */
   declare heading: string;
   /** Secondary line under the title. */
   declare description: string;
   /** ISO date or date-time of the event, shown in the page locale. */
   declare time: string;
-  /** IANA time zone the date-time is written in (`Europe/Berlin`, `UTC`). Default: the zone of the browser. */
+  /** IANA time zone for the date-time (`Europe/Berlin`, `UTC`). Default: the zone of the browser. */
   declare timeZone: string | undefined;
   /** Colour of the dot: `neutral` (default), `accent`, `info`, `success`, `warning`, `danger`, `attention`. */
   declare tone: TimelineTone;

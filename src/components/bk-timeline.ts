@@ -7,8 +7,8 @@ import "./bk-timeline-item.js";
  * A vertical list of events in time order: the revisions of a document, the activity of a workspace,
  * the history of an order.
  *
- * Each `<bk-timeline-item>` has a marker on a line that joins the items. Content without a surface:
- * put it in a `<bk-card>` or a `<bk-surface>` for a frame; an item can hold a card of its own.
+ * Each `<bk-timeline-item>` has a marker on a line that joins the items. It is content and has no surface.
+ * For a frame, put it in a `<bk-card>` or a `<bk-surface>`. An item can contain a card of its own.
  *
  * ```html
  * <bk-timeline label="History">
@@ -17,10 +17,10 @@ import "./bk-timeline-item.js";
  * </bk-timeline>
  * ```
  *
- * The time stays at the end of the title's line; a title in a truncating
+ * The time stays at the end of the line of the title. A title in a truncating
  * `<bk-text slot="heading" overflow="ellipsis">` ends in an ellipsis.
  *
- * The timeline is a list for assistive tech; name it with `label` (or `aria-label`).
+ * The timeline is a list for assistive technology. Name it with `label` (or `aria-label`).
  *
  * @slot - `<bk-timeline-item>` elements.
  * @csspart base - The list.

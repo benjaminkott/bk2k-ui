@@ -30,7 +30,7 @@ const KEYS: Record<TasksItemState, MessageKey> = {
 
 /**
  * One task of a `<bk-tasks>` list: a job in a history, a step of a job, a background task of an app. A row shows the
- * state, the title, a description and a detail at its end (the duration). The row opens to what the task wrote.
+ * state, the title, a description and a detail at its end (the duration). The row opens to show the output of the task.
  *
  * ```html
  * <bk-tasks-item state="done" heading="Install packages">
@@ -40,18 +40,18 @@ const KEYS: Record<TasksItemState, MessageKey> = {
  * ```
  *
  * - `state`: `pending` (queued), `running` (a spinner), `waiting` (for the user, for example a review), `done`, `error`,
- *   `skipped` or `cancelled`. Each state has its own symbol. Screen readers hear the state after the title (i18n
+ *   `skipped` or `cancelled`. Each state has its own symbol. Screen readers read the state after the title (i18n
  *   `taskPending` … `taskCancelled`); `state-text` replaces it.
  * - The content (the default slot) is what the row opens to: the output as a `<bk-code variant="plain">`, or a
- *   `<bk-tasks>` with the steps of a job. A row without content does not open. It keeps the room of the chevron, so
- *   the details at the end stand in one column.
+ *   `<bk-tasks>` with the steps of a job. A row without content does not open. It keeps the space of the chevron, so
+ *   the details at the end are in one column.
  * - It is a disclosure (WAI-ARIA APG): the title is a button with `aria-expanded`. Click, Enter or Space toggles it.
  *   The app sets `open`, for example on the running step. The open row has a tint.
  * - `level` makes the title a heading of that level.
  *
- * Content, no surface: a row of a list.
+ * It is content and has no surface: a row of a list.
  *
- * @slot - What the task wrote, or its steps. The row opens to it.
+ * @slot - The output of the task, or its steps. The row opens to show it.
  * @slot description - Rich second line instead of `description`.
  * @slot end - A detail at the end of the row: a duration, a time, a chip.
  * @csspart row - The row: the symbol, the text, the end and the chevron.
@@ -104,7 +104,7 @@ export class BkTasksItem extends LitElement {
   declare level: 1 | 2 | 3 | 4 | 5 | 6 | undefined;
   /** Shows the content. */
   declare open: boolean;
-  /** Replaces the state word that screen readers hear after the title. */
+  /** Replaces the state word that screen readers read after the title. */
   declare stateText: string;
 
   private i18n = new LocalizeController(this);
@@ -186,7 +186,7 @@ export class BkTasksItem extends LitElement {
     else this.internals.states.delete("expandable");
   }
 
-  /** Opens or closes the task (default: flips it) as the user would: fires `toggle`. */
+  /** Opens or closes the task (default: toggles it) as the user does. Fires `toggle`. */
   toggle(open = !this.open) {
     if (open === this.open) return;
     this.open = open;

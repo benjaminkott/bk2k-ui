@@ -90,11 +90,11 @@ const DRAG_THRESHOLD = 3;
 const PAGE_ROWS = 10;
 /** Cells the element adds to every row. */
 const GENERATED = "[data-bk-select], [data-bk-handle]";
-/** Elements in a cell that take focus (cell navigation makes them part of the grid). */
+/** Elements in a cell that can receive focus (cell navigation makes them part of the grid). */
 const WIDGETS = "button, a[href], input, select, textarea, bk-checkbox, bk-button, bk-switch, bk-link, bk-select, .bk-table-resize, [tabindex]:not(td, th, tr)";
 /** Controls in a row with a row link (`a[data-row-link]`) that keep their own click: they stay on top of its hit area. */
 const ROW_ACTIONS = "button, a[href], input, select, textarea, label, summary, [contenteditable], [role='button'], [tabindex]:not(td, th, tr), [data-row-action], bk-button, bk-button-copy, bk-button-share, bk-checkbox, bk-switch, bk-link, bk-select, bk-menu, bk-input-inline, bk-input-rating";
-/** Rows of the own table that hold data or headers (not the rows the element adds). */
+/** Rows of the own table that contain data or headers (not the rows the element adds). */
 const OWN_ROWS = ":scope > table > :is(thead, tbody:not([data-bk-state]), tfoot) > tr:not([data-bk-spacer])";
 
 const squash = (s: string | null | undefined) => (s ?? "").replace(/\s+/g, " ").trim();
@@ -102,12 +102,12 @@ const squash = (s: string | null | undefined) => (s ?? "").replace(/\s+/g, " ").
 const YES = new Set(["true", "yes"]);
 const NO = new Set(["false", "no", ""]);
 const isEmptyValue = (v: unknown) => v === undefined || v === null || v === "" || v === false || (Array.isArray(v) && v.length === 0);
-/** One field of RFC 4180: quoted when it holds the delimiter, a quote or a line break. */
+/** One field of RFC 4180: quoted when it contains the delimiter, a quote or a line break. */
 const csvField = (s: string, delimiter: string) => (s.includes(delimiter) || /["\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
 
 /**
- * Styles of the slotted native table, adopted into the root the element lives in. Its cells are
- * light DOM, out of reach of the shadow styles; the layer lets any app CSS win.
+ * Styles of the slotted native table, adopted into the root that contains the element. Its cells are
+ * light DOM, out of reach of the shadow styles. The layer gives any app CSS priority.
  */
 const tableStyles = css`
   @layer bk.components {
@@ -442,8 +442,8 @@ const tableStyles = css`
 `;
 
 /**
- * A data table: wraps a native `<table>` and styles it, so the semantics, the markup and the
- * accessibility of the platform stay (`<caption>`, `<th scope>`, `<thead>`/`<tbody>`/`<tfoot>`).
+ * A data table. It wraps a native `<table>` and styles it. The semantics, the markup and the
+ * accessibility of the platform do not change (`<caption>`, `<th scope>`, `<thead>`/`<tbody>`/`<tfoot>`).
  *
  * ```html
  * <bk-table>
@@ -457,56 +457,56 @@ const tableStyles = css`
  *
  * - `data-type="number"` on a cell aligns it to the end with tabular figures.
  * - `data-type="check"` on a header cell (the whole column) or on one cell shows a yes/no value as a mark. The
- *   value is `data-value`, else the text of the cell: `true` and `yes` show a check mark, `false`, `no` and
- *   an empty cell a quiet dash (the case does not matter, and the words of the catalog count too). A number such as `1` or `0` stays text. A hidden text "Yes" or "No" (i18n `tableYes`, `tableNo`) names the mark, and the
+ *   value is `data-value`, else the text of the cell: `true` and `yes` show a check mark. `false`, `no` and
+ *   an empty cell show a quiet dash. The case does not matter, and the words of the catalog count too. A number such as `1` or `0` stays text. A hidden text "Yes" or "No" (i18n `tableYes`, `tableNo`) names the mark, and the
  *   element hides the value of the app. Other values of the column ("Unlimited", a price) stay text, centred like the marks.
  * - `data-highlight` on a header cell marks its column, for example the recommended plan of a comparison: a tint
  *   and a frame from the header to the last row. A hidden note in the header cell names it: the value of
  *   `data-highlight`, else "Recommended" (i18n `tableRecommended`).
  * - `data-pin="start"` on the first header cell keeps the row names in view while a wide table scrolls sideways
  *   (a comparison on a phone).
- * - `data-selected` on a body row shows it selected (`aria-selected` is not valid on the rows of
- *   a table; the look still follows it for older markup).
+ * - `data-selected` on a body row shows it as selected. `aria-selected` is not valid on the rows of
+ *   a table, but the look still follows it for older markup.
  * - `variant`: `line` (default, a hairline under each row), `striped` (alternating rows), `grid`
  *   (hairlines between columns too).
  * - A wide table scrolls sideways inside the element. While it overflows, the element is a
  *   focusable, named region (from `label`, else the caption), so the keyboard can scroll it.
- * - `sticky-header` keeps the header row in view while the table scrolls vertically, `sticky-footer`
- *   the footer row (a total); give the element a height (`max-block-size`, or fill a `<bk-pane>`).
- *   The scroller keeps a scroll padding as high as the header and the footer, so a focused cell never
+ * - `sticky-header` keeps the header row in view while the table scrolls vertically. `sticky-footer`
+ *   does the same for the footer row (a total). Set a height on the element (`max-block-size`, or fill a `<bk-pane>`).
+ *   The scroller has a scroll padding as high as the header and the footer, so a focused cell never
  *   hides under them.
- * - `flush` removes the edge padding of the first and last cell, so the text lines up with a heading above (a card). Tints still span the full row.
- * - `surface` gives the table a surface of its own (background, border, radius, clipped corners): a table as a card.
- *   In card mode (`responsive="cards"`) the surface falls away: the row cards stand free.
+ * - `flush` removes the edge padding of the first and last cell, so the text is in line with a heading above (a card). Tints still span the full row.
+ * - `surface` sets a surface of its own on the table (background, border, radius, clipped corners): a table as a card.
+ *   In card mode (`responsive="cards"`) the table has no surface, and each row card has its own.
  * - `hover-rows` shows the row under the pointer (for rows that open or select something).
  *
  * **Row links.** A link with `data-row-link` in a cell makes its whole row a link (the stretched-link pattern). Its hit
- * area covers the row, so a click, a middle click and Ctrl or ⌘ + click anywhere in the row reach the real `<a>`.
- * Buttons, other links and form controls in the row stay on top and keep their own click. Give another control of the
- * row `data-row-action` to keep it on top too. The keyboard reaches the row
- * through the link (one tab stop per row), and its focus ring goes around the row. The text of the link names the row:
+ * area covers the row, so a click, a middle click and Ctrl or ⌘ + click anywhere in the row activate the real `<a>`.
+ * Buttons, other links and form controls in the row stay on top and keep their own click. To keep another control of the
+ * row on top too, set `data-row-action` on it. The keyboard can focus the row
+ * through the link (one tab stop per row), and the focus ring goes around the row. The text of the link names the row:
  * put the link on the name (the title of the row), not on "Open". Add `hover-rows` to show the row under the pointer.
  * A plain click on the row (or Enter on the link) fires `navigate` on the link, with the same rule as the elements
- * with `href`: `preventDefault()` stops the browser. A modified or a middle click stays with the browser. The app
- * writes the raw path: the element resolves the `href` with the link resolver (`setLinkResolver()` in
+ * with `href`. `preventDefault()` stops the browser. A modified or a middle click stays with the browser. The app
+ * writes the raw path. The element resolves the `href` with the link resolver (`setLinkResolver()` in
  * `@bk2k/ui/links.js`), also for rows of `renderRow`. The raw value stays in `data-bk-href`.
  *
  * ```html
  * <tr><td><a data-row-link href="/models/42">Desk organiser</a></td><td>Draft</td><td><bk-button-copy …></bk-button-copy></td></tr>
  * ```
  *
- * The app owns the data: the element never sorts, filters, moves or edits rows itself. It fires an
+ * The app controls the data: the element never sorts, filters, moves or edits rows itself. It fires an
  * event (`sort`, `filter`, `reorder`, `edit`), and the app changes its data and renders the rows again.
  *
  * **Sorting.** With `sortable`, every header cell with `data-sort="<key>"` becomes a sort button
  * (the WAI-ARIA APG sortable table): the element puts the cell content into a native `<button>`
  * (or uses a `<button>` the cell already has) and adds an arrow icon. `sort-key` and `sort-dir`
- * (`asc`, `desc`) hold the state; only the sorted column gets `aria-sort`. An app with its own server rendering
+ * (`asc`, `desc`) store the state. Only the sorted column has `aria-sort`. An app with its own server rendering
  * renders the button, the icon and `aria-sort` in its markup: then the element changes nothing when it connects
  * (see USAGE.md, "Frameworks with their own server rendering"). A click (or Enter, Space)
- * fires a cancelable `sort` event with `detail` `{ key, dir }`: the same key flips the direction,
- * a new key starts with `data-sort-dir` of the cell (default `asc`). Unless cancelled, `sort-key`
- * and `sort-dir` take the new values.
+ * fires a cancelable `sort` event with `detail` `{ key, dir }`: the same key reverses the direction.
+ * A new key starts with `data-sort-dir` of the cell (default `asc`). Unless cancelled, the element sets `sort-key`
+ * and `sort-dir` to the new values.
  *
  * ```html
  * <bk-table sortable sort-key="name">
@@ -517,14 +517,14 @@ const tableStyles = css`
  * </bk-table>
  * ```
  *
- * **Filters.** `th[data-filter="<key>"]` gets a filter button after its label. It opens a popover
- * with the fields of the element's child with `slot="filter-<key>"` (a `bk-listbox`, a
- * `bk-input-text`, a `bk-chip-group selection`), and Apply and Clear filter buttons. Apply reads the
+ * **Filters.** `th[data-filter="<key>"]` has a filter button after its label. The button opens a popover
+ * with the fields of the child of the element with `slot="filter-<key>"` (a `bk-listbox`, a
+ * `bk-input-text`, a `bk-chip-group selection`), and the buttons Apply and Clear filter. Apply reads the
  * value of the field (`values` of a `multiple` field, else `value`) and fires a cancelable `filter`
- * event with `detail` `{ filters }` (all filters after the change). Unless cancelled, `filters`
- * takes it. Active filters show as removable chips in a `bk-filter-bar` above the table; removing one
+ * event with `detail` `{ filters }` (all filters after the change). Unless cancelled, the element
+ * sets `filters` to it. Active filters show as removable chips in a `bk-filter-bar` above the table. Removing one
  * fires `filter` too. The chip text is the column name and the text of the chosen options. The button of
- * an active filter has the accent colour; Esc closes the popover and the focus returns to the button.
+ * an active filter has the accent colour. Esc closes the popover, and the focus returns to the button.
  *
  * ```html
  * <bk-table @filter=${(e) => load(e.detail.filters)}>
@@ -533,43 +533,43 @@ const tableStyles = css`
  * </bk-table>
  * ```
  *
- * **Column menu.** `column-menu` gives every header cell a menu button (on a device with a pointer it
+ * **Column menu.** `column-menu` adds a menu button to every header cell (on a device with a pointer it
  * shows on hover and focus). The menu has the actions that apply to the column: Sort ascending and
  * descending (`data-sort`), Pin to start, Pin to end, Unpin, Move left and Move right
  * (`th[data-reorderable]`), Hide column (`th[data-hideable]`), a checkbox item for every hideable column,
  * and Reset columns. The last visible column cannot be hidden. A change fires a cancelable `columns`
- * event with `detail` `{ hidden, pinned, widths }` (`widths`: px by column key); `hiddenColumns` holds the keys of the hidden columns.
+ * event with `detail` `{ hidden, pinned, widths }` (`widths`: px by column key); `hiddenColumns` contains the keys of the hidden columns.
  * The key of a column is its `data-key`, else `data-sort`, else `data-filter`, else its position.
  *
  * **Selection.** With `selection="multiple"` (or `single`) every body row with `data-key="<key>"` gets a
  * checkbox cell, and the header gets a select-all checkbox (indeterminate while some rows are selected).
  * A click on a checkbox (or Space on it), or Shift+click (a range from the last choice) asks for a
- * change: the cancelable `select` event has `detail` `{ keys }` (the keys after the change). Unless
- * cancelled, `selectedKeys` takes the keys, the rows get `data-selected` and the selected look. Arrow Up
+ * change. The cancelable `select` event has `detail` `{ keys }` (the keys after the change). Unless
+ * cancelled, the element sets `selectedKeys` to the keys, sets `data-selected` on the rows and shows the selected look. Arrow Up
  * and Down move between the checkboxes of the rows.
  *
  * The table stays a native table (role `table`, with its row and column headers): the checkbox of a
- * row is its only state and its only focus stop. A table row has no `aria-selected` state, and a
+ * row is its only state and its only focus stop. A table row has no `aria-selected` state. A
  * `grid` role would turn every cell into a widget and replace the reading keys of a screen reader. Set `selectedKeys` (an array of keys) from the app, for example after it
- * loads another page. The app owns the rows: it acts on the keys, as it does for `sort`.
+ * loads another page. The app controls the rows: it acts on the keys, as it does for `sort`.
  *
  * **Copy and export.** Ctrl+C (⌘C) with the focus in the table copies the selected rows as tab
  * separated text, for a spreadsheet (without a selection: the focused cell in cell navigation), and
  * announces it. The browser copies a text that the user selected as usual. `toCSV({ selectedOnly, delimiter })`
  * returns the rows as CSV (RFC 4180): the header row first, without the checkbox, handle and hidden
- * columns; the text of each cell, or its `data-value` (put the raw number there, so the file is not
- * formatted for one locale).
+ * columns. Each field is the text of the cell, or its `data-value`. Put the raw number there, so the file is not
+ * formatted for one locale.
  *
- * **Columns.** `th[data-resizable]` gets a drag handle: a focusable separator with the width as its
+ * **Columns.** `th[data-resizable]` has a drag handle: a focusable separator with the width as its
  * value (`aria-valuenow`, `aria-valuemin`, `aria-valuemax`, `aria-valuetext` "240 pixels"). Arrow Left and
- * Right change the width, with Shift in larger steps, Home resets it. A click on the handle (no drag) opens a
- * menu with Wider, Narrower and Reset width, so one pointer without a drag can resize too. With `persist-key` the widths stay in the app state
+ * Right change the width, with Shift in larger steps. Home resets it. A click on the handle (no drag) opens a
+ * menu with Wider, Narrower and Reset width, so a pointer user can resize without a drag. With `persist-key` the element stores the widths in the app state
  * (entry `table:<persist-key>:widths`, by the column key). `th[data-pin="start"]` keeps that column at the inline start
  * while the table scrolls sideways, `th[data-pin="end"]` at the inline end (an actions column).
  *
  * **Reordering.** `reorderable` adds a handle cell to every body row (the WAI-ARIA pattern of `bk-sortable`):
- * Space or Enter lifts the row, Arrow Up and Down (Home, End) move it, Space or Enter drops it, Esc cancels;
- * the table announces each step. A drag with the pointer does the same, and a click on the handle (no drag) opens a menu
+ * Space or Enter lifts the row. Arrow Up and Down (Home, End) move it. Space or Enter drops it. Esc cancels.
+ * The table announces each step. A drag with the pointer does the same, and a click on the handle (no drag) opens a menu
  * with Move up, Move down, Move to top and Move to bottom. A drop fires a cancelable `reorder` event with
  * `detail` `{ type: "row", key, from, to }`; the app moves the row. Columns with `th[data-reorderable]`
  * move with Move left and Move right in the column menu: `reorder` has `{ type: "column", key, from, to, order }`
@@ -578,13 +578,13 @@ const tableStyles = css`
  *
  * **Expandable rows.** A `tr[data-expandable]` followed by a `tr[data-detail]` gets a disclosure button in
  * its first cell (`aria-expanded`, `aria-controls`). The state is the `data-expanded` attribute of the row;
- * the detail row is hidden until then. The row fires a `toggle` event (`ToggleEvent`, no bubbling). Let
- * the detail cell span the table (`colspan`).
+ * the detail row is hidden until then. The row fires a `toggle` event (`ToggleEvent`, no bubbling). Set
+ * the detail cell to span the table (`colspan`).
  *
  * **Groups and tree rows.** `tr[data-level="<n>"]` nests a row (0 is the top level, the default) and
  * `tr[data-group]` marks a group row (a sum, a month). A row followed by rows of a higher level is a parent:
  * it opens and closes them (state `data-expanded`, a `toggle` event). Then the table is a WAI-ARIA
- * `treegrid`: the rows take the focus (one Tab stop), with `aria-level`, `aria-setsize`, `aria-posinset` and
+ * `treegrid`: the rows receive focus (one Tab stop), with `aria-level`, `aria-setsize`, `aria-posinset` and
  * `aria-expanded`. Arrow Down and Up move between the visible rows. Arrow Right opens a closed row (or goes to
  * the first cell in cell navigation). Arrow Left closes an open row or goes to the parent. Home and End go to
  * the first and the last row. Enter opens and closes. Space selects. The first cell moves in by
@@ -593,8 +593,8 @@ const tableStyles = css`
  * **Cell navigation and editing.** `navigation="cell"` makes the table a WAI-ARIA `grid` with one Tab stop. The
  * arrow keys move between the cells. Home and End go to the first and the last cell of the row. Ctrl+Home and
  * Ctrl+End go to the first and the last cell of the table. Page Up and Page Down move by the rows in view. A cell with one
- * control (a checkbox, a button) gives the focus to that control; in a cell with more controls Enter or F2 goes
- * into them and Esc back to the cell. A `td[data-editable]` (with `data-field="number"` for a number) opens a field
+ * control (a checkbox, a button) moves the focus to that control. In a cell with more controls, Enter or F2 moves
+ * the focus into them and Esc moves it back to the cell. A `td[data-editable]` (with `data-field="number"` for a number) opens a field
  * on Enter, F2 or a double click: Enter or leaving the cell saves, Esc cancels and the focus returns to the cell.
  * Saving fires a cancelable `edit` event with `detail` `{ key, column, value, oldValue }` (`key`: `data-key` of the
  * row, `column`: the column key); the app stores the value and renders the row again. Cancel it to keep the old
@@ -609,22 +609,23 @@ const tableStyles = css`
  * **Cards.** `responsive="cards"` shows every row as a card of label and value pairs when the element is
  * narrower than `--bk-table-cards-below` (default 1.5 × --bk-width-panel). The label of a value is the text of
  * its header cell. `th[data-card="title"]` marks the column that is the title of a card (default: the row headers,
- * `th` in the body), `th[data-card="hidden"]` leaves a column out. `th[data-card="meta"]` puts a short value (a position, a change, the
- * disclosure button of an expandable row) in the head of the card, next to the title, without its label. A text value stands at the end beside its label
- * while it fits. A longer text wraps under its label, starts at the start edge and takes the full width of the card. A
+ * `th` in the body), `th[data-card="hidden"]` leaves a column out. `th[data-card="meta"]` shows a short value (a
+ * position, a change, the disclosure button of an expandable row) in the head of the card, next to the title, without
+ * its label. A text value is at the end beside its label while it fits. A longer text wraps under its label, starts at
+ * the start edge and uses the full width of the card. A
  * number (`data-type="number"` on the header cell or the cell) and a yes/no mark always stay at the end beside their label.
  * `th[data-card="block"]` puts the value of a column under its label in every card. The header row stays as a row of its
  * controls (sort buttons, select-all, filters). The table keeps its roles (set explicitly while it shows cards).
- * The element has the custom state `cards` while it shows cards (`bk-table:state(cards)`). It writes the labels, the
- * marks and the roles into the cells only in that time, so a wide table keeps the markup of the server.
+ * The element has the custom state `cards` while it shows cards (`bk-table:state(cards)`). It sets the labels, the
+ * marks and the roles on the cells only while it shows cards, so a wide table keeps the markup of the server.
  *
  * **Virtual rows.** For long lists, `virtual` with the properties `rows` (the data) and `renderRow` (a function
  * that returns the `<tr>` template of one item) renders only the rows in view into the first `<tbody>` (leave it
  * empty). All rows have one height, `--bk-table-row-height` (default --bk-control-lg); the cells do not wrap. The
- * table has `aria-rowcount`, the rows `aria-rowindex`. The keyboard reaches every row (cell navigation,
- * selection), selection keys stay valid for rows out of the DOM (`rowKey` gives select-all the keys of all
- * rows). Near the end the element fires `loadmore` (as `bk-listbox`); set `busy` while the app fetches. Give the
- * element a height. The search of the browser finds only the rows in the DOM.
+ * table has `aria-rowcount`, the rows `aria-rowindex`. The keyboard can reach every row (cell navigation,
+ * selection). Selection keys stay valid for rows out of the DOM (`rowKey` returns the keys of all
+ * rows for select-all). Near the end, the element fires `loadmore` (as `bk-listbox`). Set `busy` while the app fetches. Set a
+ * height on the element. The search of the browser finds only the rows in the DOM.
  *
  * **Announcements.** After a sort, a selection change, a filter, a column change or a move the user chose, a polite
  * live region announces the new state ("Sorted by Name, ascending", "3 selected").
@@ -638,7 +639,7 @@ const tableStyles = css`
  * `tableColumnPinned`, `tableColumnUnpinned`, `tableColumnsReset`, `tableOrder`, `tableCopiedRows`, `copied`,
  * `tableCellChanged`, `loading`, the `sortable*` keys (moving rows).
  *
- * Content without a surface: put it in a `<bk-card>` or `<bk-surface>` for a frame.
+ * It is content and has no surface. For a frame, put it in a `<bk-card>` or `<bk-surface>`.
  *
  * @slot - The native `<table>`.
  * @slot empty - Shown under the header when the body has no rows, for example a `bk-empty-state`.
@@ -674,7 +675,7 @@ const tableStyles = css`
  * @cssprop --bk-table-row-link-fg - Colour of a row link, `a[data-row-link]` (default: the colour of the cell).
  * @cssprop --bk-table-row-link-weight - Weight of a row link (default: the weight of the cell).
  * @cssprop --bk-table-sort-gap - Space between a sort label and its icon (default --bk-space-1).
- * @cssprop --bk-table-sort-pad - Inline padding of a sort button, given back by a negative margin (default --bk-space-1).
+ * @cssprop --bk-table-sort-pad - Inline padding of a sort button, offset by a negative margin (default --bk-space-1).
  * @cssprop --bk-table-sort-radius - Corner radius of a sort button (default --bk-radius-xs).
  * @cssprop --bk-table-sort-hover - Sort button background on hover (default --bk-hover).
  * @cssprop --bk-table-sort-active-fg - Text colour of the sorted column and of a hovered sort button (default --bk-text).
@@ -710,7 +711,7 @@ const tableStyles = css`
  * @cssprop --bk-table-pin-bg - Background of pinned columns (default --bk-layer-base-bg; the header cells --bk-layer-sticky-bg).
  * @cssprop --bk-table-pin-border - Line at the inner edge of the pinned columns (default --bk-line-strong).
  * @cssprop --bk-table-lifted-bg - Background of a row that the user moves (default --bk-layer-raised-bg).
- * @cssprop --bk-table-drop-line - Colour of the line where a moved row lands (default --bk-accent-solid).
+ * @cssprop --bk-table-drop-line - Colour of the line where a moved row is dropped (default --bk-accent-solid).
  * @cssprop --bk-table-edit-bg - Background of the field of a cell in edit mode (default --bk-layer-base-bg).
  * @cssprop --bk-table-edit-pad - Inline padding around the field of a cell in edit mode (default --bk-space-1).
  * @cssprop --bk-table-state-padding - Padding of the empty and the error slot (default --bk-space-4).
@@ -736,14 +737,14 @@ const tableStyles = css`
  * @cssprop --bk-table-card-meta-fg - Colour of a `th[data-card="meta"]` value in a card (default --bk-text-muted).
  * @cssprop --bk-busy-bg - Veil of a `busy` table (default --bk-layer-base-bg at 60 %).
  * @cssprop --bk-busy-fg - Spinner colour of the veil (default --bk-text-muted).
- * @fires navigate - A plain click on a row link (`detail.href`). Bubbles, composed, cancelable: `preventDefault()` stops the browser.
- * @fires {CustomEvent<TableSelectDetail>} select - The user changed the selection; `detail` is `{ keys }`. Bubbles, composed, cancelable: `preventDefault()` keeps `selectedKeys`.
- * @fires {CustomEvent<TableSortDetail>} sort - A sortable header was activated; `detail` is `{ key, dir }`. Bubbles, composed, cancelable: `preventDefault()` keeps `sort-key` and `sort-dir`.
- * @fires {CustomEvent<TableFilterDetail>} filter - The user applied or removed a filter; `detail` is `{ filters }`. Bubbles, composed, cancelable: `preventDefault()` keeps `filters`.
- * @fires {CustomEvent<TableColumnsDetail>} columns - The user hid, showed, pinned or unpinned a column, or resized one (a resize is final, so not cancelable); `detail` is `{ hidden, pinned, widths }`, `widths` in px by column key. Bubbles, composed.
- * @fires {CustomEvent<TableReorderDetail>} reorder - The user moved a row or a column; `detail` is `{ type, key, from, to, order }`. Bubbles, composed, cancelable.
- * @fires {CustomEvent<TableEditDetail>} edit - The user saved a cell; `detail` is `{ key, column, value, oldValue }`. Bubbles, composed, cancelable.
- * @fires {CustomEvent<LoadMoreDetail>} loadmore - With `virtual`: the end of the rows came into view; `detail` is `{ count }`. Bubbles, composed, cancelable.
+ * @fires navigate - Fires on a plain click on a row link (`detail.href`). Bubbles, composed, cancelable. `preventDefault()` stops the browser.
+ * @fires {CustomEvent<TableSelectDetail>} select - Fires when the user changes the selection. `detail` is `{ keys }`. Bubbles, composed, cancelable. `preventDefault()` leaves `selectedKeys` unchanged.
+ * @fires {CustomEvent<TableSortDetail>} sort - Fires when the user activates a sortable header. `detail` is `{ key, dir }`. Bubbles, composed, cancelable. `preventDefault()` leaves `sort-key` and `sort-dir` unchanged.
+ * @fires {CustomEvent<TableFilterDetail>} filter - Fires when the user applies or removes a filter. `detail` is `{ filters }`. Bubbles, composed, cancelable. `preventDefault()` leaves `filters` unchanged.
+ * @fires {CustomEvent<TableColumnsDetail>} columns - Fires when the user hides, shows, pins or unpins a column, or resizes one (a resize is final, so not cancelable). `detail` is `{ hidden, pinned, widths }`, `widths` in px by column key. Bubbles, composed.
+ * @fires {CustomEvent<TableReorderDetail>} reorder - Fires when the user moves a row or a column. `detail` is `{ type, key, from, to, order }`. Bubbles, composed, cancelable.
+ * @fires {CustomEvent<TableEditDetail>} edit - Fires when the user saves a cell. `detail` is `{ key, column, value, oldValue }`. Bubbles, composed, cancelable.
+ * @fires {CustomEvent<LoadMoreDetail>} loadmore - With `virtual`: fires when the end of the rows comes into view. `detail` is `{ count }`. Bubbles, composed, cancelable.
  *
  * @tag bk-table
  * @keyboard Space - On a row checkbox: select the row (with Shift: a range from the last choice).
@@ -757,7 +758,7 @@ const tableStyles = css`
  * @keyboard Home, End - With `navigation="cell"`: the first or last cell of the row (with Ctrl: of the table).
  * @keyboard PageUp, PageDown - With `navigation="cell"`: move by the rows in view.
  * @keyboard Enter, F2 - With `navigation="cell"`: edit the cell, or move into its controls. Enter saves, Escape cancels.
- * @a11y A native `<table>`: the element adds behaviour and keeps the roles of the table. A sortable header holds a native button and the sorted column has `aria-sort`. A table that scrolls is a focusable `region` with a name. `navigation="cell"` makes it a `grid` with one stop in the tab order.
+ * @a11y A native `<table>`: the element adds behaviour and keeps the roles of the table. A sortable header contains a native button and the sorted column has `aria-sort`. A table that scrolls is a focusable `region` with a name. `navigation="cell"` makes it a `grid` with one stop in the tab order.
  */
 export class BkTable extends LitElement {
   static properties = {
@@ -800,7 +801,7 @@ export class BkTable extends LitElement {
   declare stickyFooter: boolean;
   /** Shows a hover background on body rows. */
   declare hoverRows: boolean;
-  /** The table carries a surface: background, border, radius and clipping. In card mode the surface falls away. */
+  /** The table has a surface: background, border, radius and clipping. In card mode the surface falls away. */
   declare surface: boolean;
   /** Removes the edge padding of the first and last cell: their text lines up with the content edge of the container. Row tints still span the full row. */
   declare flush: boolean;
@@ -832,13 +833,13 @@ export class BkTable extends LitElement {
   declare rows: unknown[] | undefined;
   /** With `virtual`: returns the `<tr>` template of one item. */
   declare renderRow: ((row: any, index: number) => TemplateResult) | undefined;
-  /** With `virtual`: returns the key (`data-key`) of one item, so select-all and ranges reach rows out of the DOM. */
+  /** With `virtual`: returns the key (`data-key`) of one item, so select-all and ranges work for rows out of the DOM. */
   declare rowKey: ((row: any, index: number) => string) | undefined;
   /** The active filters by column key (`data-filter`). Set it from the app; the user changes it through the `filter` event. */
   declare filters: TableFilters;
   /** The keys of the hidden columns. Set it from the app; the user changes it through the column menu (`columns` event). */
   declare hiddenColumns: string[];
-  /** Keeps column widths (`table:<persist-key>:widths`), hidden and pinned columns and the column order (`table:<persist-key>:columns`) and the open rows (`table:<persist-key>:expanded`) in the app state. */
+  /** Stores the column widths (`table:<persist-key>:widths`), the hidden and pinned columns and the column order (`table:<persist-key>:columns`), and the open rows (`table:<persist-key>:expanded`) in the app state. */
   declare persistKey: string | undefined;
   /** Name of the scroll region while the table overflows (default: the caption, else i18n `table`). */
   declare label: string | undefined;
@@ -943,7 +944,7 @@ export class BkTable extends LitElement {
     this.requestUpdate("selectedKeys");
   }
 
-  /** The column keys in the order the user chose (`reorder`), else in the order of the header. Kept with `persist-key`. */
+  /** The column keys in the order the user chose (`reorder`), else in the order of the header. Stored with `persist-key`. */
   get columnOrder(): string[] {
     const head = this.headRow;
     const now = head ? this.appCells(head).map((c) => this.columnKey(c)) : [];
@@ -1026,7 +1027,7 @@ export class BkTable extends LitElement {
     if (changed.has("stickyHeader") || changed.has("stickyFooter") || changed.has("responsive")) this.measure();
   }
 
-  /** Writes the resolved `href` into the row links (`a[data-row-link]`). */
+  /** Sets the resolved `href` on the row links (`a[data-row-link]`). */
   private resolveRowLinks() {
     if (!this.table) return;
     const own = [...this.table.querySelectorAll<HTMLAnchorElement>("a[data-row-link]")].filter((a) => a.closest("bk-table") === this);
@@ -1156,7 +1157,7 @@ export class BkTable extends LitElement {
     return this.headRow?.cells[cell.cellIndex] ?? null;
   }
 
-  /** Adds (once) the cell the element owns at the start of a row: the handle first, then the checkbox. */
+  /** Adds (once) the cell that the element controls at the start of a row: the handle first, then the checkbox. */
   private leadCell(row: HTMLTableRowElement, kind: "select" | "handle", tag: "th" | "td") {
     let cell = row.querySelector<HTMLTableCellElement>(`:scope > [data-bk-${kind}]`);
     if (cell) return cell;
@@ -1238,7 +1239,7 @@ export class BkTable extends LitElement {
 
   /**
    * A click in a row with a row link that misses the hit area of the link (a pinned cell paints over it): the element
-   * gives the click to the link, with the same button and modifier keys. A click on a control of the row stays there.
+   * passes the click to the link, with the same button and modifier keys. A click on a control of the row stays there.
    */
   private onRowLink = (e: MouseEvent) => {
     if (e.defaultPrevented || (e.type === "auxclick" && e.button !== 1)) return;
@@ -1258,7 +1259,7 @@ export class BkTable extends LitElement {
     }));
   };
 
-  /** A plain click on a row link (direct, or given to it by `onRowLink`) fires `navigate` on the link. */
+  /** A plain click on a row link (direct, or passed to it by `onRowLink`) fires `navigate` on the link. */
   private onRowLinkNavigate = (e: MouseEvent) => {
     const a = anchorOf(e);
     if (a?.hasAttribute("data-row-link") && a.closest("bk-table") === this) navigateAnchor(a, e);
@@ -1744,7 +1745,7 @@ export class BkTable extends LitElement {
     return out;
   }
 
-  /** Asks for a new column state (hidden, pinned); applies and keeps it unless the app cancels. */
+  /** Asks for a new column state (hidden, pinned); applies and stores it unless the app cancels. */
   private changeColumns(hidden: string[], pins: Record<string, "start" | "end" | "none">, message: string) {
     const head = this.headRow;
     if (!head) return false;
@@ -1813,7 +1814,7 @@ export class BkTable extends LitElement {
     return pin(cells[to]) === pin(cells[from]);
   }
 
-  /** The widest a column can get: the visible width of the table (read on a key, a click or a drag start). */
+  /** The maximum width of a column: the visible width of the table (read on a key, a click or a drag start). */
   private maxWidth() {
     return Math.max(MIN_COLUMN * 2, this.clientWidth);
   }
@@ -1822,7 +1823,7 @@ export class BkTable extends LitElement {
     return Math.round(Math.min(max, Math.max(MIN_COLUMN, width)));
   }
 
-  /** Writes the value of the separator: now, min, max and a spoken text in pixels. */
+  /** Sets the value of the separator: now, min, max and a spoken text in pixels. */
   private setValue(th: HTMLTableCellElement, width: number, max = this.maxWidth()) {
     const handle = th.querySelector<HTMLElement>(":scope > .bk-table-resize");
     if (!handle) return;
@@ -1859,7 +1860,7 @@ export class BkTable extends LitElement {
     if (this.persistKey) this.widths.set({ ...this.widths.value, [this.columnKey(th)]: Math.round(width) });
   }
 
-  /** Sets a width the user chose (keys, menu) and keeps it. */
+  /** Sets a width the user chose (keys, menu) and stores it. */
   private resizeTo(th: HTMLTableCellElement, width: number) {
     const next = this.clampWidth(width);
     this.setWidth(th, next);
@@ -1867,7 +1868,7 @@ export class BkTable extends LitElement {
     this.syncPins(th.parentElement as HTMLTableRowElement);
   }
 
-  /** Gives the column its natural width back and forgets the stored one. */
+  /** Restores the natural width of the column and removes the stored width. */
   private resetWidth(th: HTMLTableCellElement) {
     th.style.removeProperty("inline-size");
     th.style.removeProperty("min-inline-size");
@@ -1928,7 +1929,7 @@ export class BkTable extends LitElement {
     this.syncPins(head);
   }
 
-  /** Marks the cells of the pinned columns and gives each its offset from its edge. */
+  /** Marks the cells of the pinned columns and sets the offset of each from its edge. */
   private syncPins(head: HTMLTableRowElement) {
     const cells = [...head.cells];
     const visible = (c: HTMLTableCellElement) => !c.hasAttribute("data-bk-hidden");
@@ -2303,7 +2304,7 @@ export class BkTable extends LitElement {
     return this.internals.states.has("cards");
   }
 
-  /** Sets a role the element owns (and takes it away again); app roles stay. */
+  /** Sets a role that the element controls (and removes it again). Roles of the app stay. */
   private setRole(el: Element, role: string | null) {
     const own = el.hasAttribute("data-bk-role");
     if (!role) {
@@ -2338,7 +2339,7 @@ export class BkTable extends LitElement {
     } else if (table.hasAttribute("aria-rowcount")) table.removeAttribute("aria-rowcount");
   }
 
-  /** Sets a tabindex the element owns; the first call keeps the app's own value to give it back. */
+  /** Sets a tabindex that the element controls. The first call stores the own value of the app, to restore it. */
   private setTab(el: HTMLElement, value: number | null) {
     if (value === null) {
       if (!el.hasAttribute("data-bk-tabindex")) return;
@@ -2351,7 +2352,7 @@ export class BkTable extends LitElement {
     if (el.getAttribute("tabindex") !== String(value)) el.setAttribute("tabindex", String(value));
   }
 
-  /** The controls in a cell that take focus. */
+  /** The controls in a cell that can receive focus. */
   private widgets(cell: Element) {
     return [...cell.querySelectorAll<HTMLElement>(WIDGETS)].filter((w) => !w.closest(".bk-table-editor") && !w.closest(".bk-table-sr") && w.closest("td, th") === cell);
   }
@@ -2658,7 +2659,7 @@ export class BkTable extends LitElement {
 
   /**
    * While the rows lay out as cards: the labels of the values and the marks of the columns with `data-card`. The
-   * element writes them only in card mode, so a table keeps the markup of the server. CSS selects a row header (the
+   * element sets them only in card mode, so a table keeps the markup of the server. CSS selects a row header (the
    * title of a card) and a cell with its own `data-type="number"` without a mark.
    */
   private syncCards() {
@@ -2721,7 +2722,7 @@ export class BkTable extends LitElement {
   }
 
   /**
-   * Shows the value of a yes/no cell as a mark with a hidden text; keeps the content of the app in a hidden wrapper.
+   * Shows the value of a yes/no cell as a mark with a hidden text; puts the content of the app in a hidden wrapper.
    * A value that is not yes or no (a text such as "5 GB") stays as it is.
    */
   private syncCheck(cell: HTMLTableCellElement, want: boolean) {

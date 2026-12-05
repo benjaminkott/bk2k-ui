@@ -17,14 +17,14 @@ export type StatusDotTone = "neutral" | "accent" | "success" | "warning" | "dang
  * <bk-status-dot tone="warning" pulse label="Needs your answer"></bk-status-dot>
  * ```
  *
- * `icon` puts a small symbol in the dot, in the colour that reads on the tone (`--bk-on-{tone}`). A
- * symbol tells states apart without colour (an avatar shows a check for online, a clock for away).
- * Give the dot room for it: `--bk-status-dot-size` of at least `--bk-space-3`. `variant="ring"` draws
+ * `icon` shows a small symbol in the dot, in the colour that has contrast on the tone (`--bk-on-{tone}`). A
+ * symbol lets the user tell states apart without colour (an avatar shows a check for online, a clock for away).
+ * Make the dot large enough for it: set `--bk-status-dot-size` to at least `--bk-space-3`. `variant="ring"` draws
  * a hollow ring instead of a filled dot (offline, not started).
  *
- * `pulse` sends sonar rings out from the dot to draw attention; the dot leaves them out under
- * reduced motion. With `label` the dot is an image with that accessible name; without, it is
- * decorative (pair it with visible text).
+ * `pulse` shows sonar rings around the dot to draw attention. The dot hides the rings under
+ * reduced motion. With `label` the dot is an image with that accessible name. Without `label`, it is
+ * decorative: put visible text next to it.
  *
  * @csspart dot - The dot.
  * @cssprop --bk-status-dot-size - Diameter (default --bk-space-2).
@@ -32,7 +32,7 @@ export type StatusDotTone = "neutral" | "accent" | "success" | "warning" | "dang
  * @cssprop --bk-status-dot-{tone} - Colour per tone (neutral: --bk-text-faint, accent/success/warning/danger/attention/info: --bk-X-solid).
  * @cssprop --bk-status-dot-ring-width - Width of the pulse rings (default 1.5px).
  * @cssprop --bk-status-dot-outline-width - Thickness of the line of `variant="ring"`, as a part of the radius (default 40%).
- * @cssprop --bk-status-dot-fill - Inside of `variant="ring"` (default transparent).
+ * @cssprop --bk-status-dot-fill - Fill of the inside of `variant="ring"` (default transparent).
  * @cssprop --bk-status-dot-pulse-duration - Length of one pulse (default 1.8s).
  *
  * @tag bk-status-dot

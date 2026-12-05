@@ -5,11 +5,11 @@ import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
 import { hue, hueColors } from "../internal/hue.js";
 
-/** What each image turned out to be, so a list asks once and does not flicker when it renders again. */
+/** The result for each image. A list that renders again uses it, so the image loads once and the list does not flicker. */
 const known = new Map<string, "ok" | "none">();
 
 /**
- * Up to two initials of a name: the first letters of its words. A name of one word counts its
+ * Up to two initials of a name: the first letters of its words. For a name of one word, the function uses its
  * camel-case parts: "example-hosting" → "EH", "HTML5Kit-Reference-Docs" → "HR", "myApp" → "MA",
  * "backoffice" → "B".
  */
@@ -22,7 +22,7 @@ export function logoInitials(name: string) {
 
 /**
  * The mark of a project, an organisation or a service: its logo, or else up to two initials on a
- * colour from `name`. The image always shows whole (`object-fit: contain`). The logo never crops it.
+ * colour from `name`. The logo shows the whole image (`object-fit: contain`) and never crops it.
  *
  * Use `bk-avatar` for people and `bk-brand` for the name of the app itself.
  *
@@ -31,9 +31,9 @@ export function logoInitials(name: string) {
  * ```
  *
  * The tile stays empty while the image loads. If the image fails, has no size (a 204 answer) or
- * `src` is empty, the initials show. The logo keeps the result per `src`, so a list that renders again
- * does not flicker. `name` gives the name for assistive tech; set `decorative` when the page writes the name
- * next to it. Fires no events.
+ * `src` is empty, the initials show. The logo stores the result for each `src`, so a list that renders again
+ * does not flicker. `name` sets the name for assistive technology. Set `decorative` when the page shows the name
+ * next to the logo. The element fires no events.
  *
  * @tag bk-logo
  * @csspart image - The `<img>`.
@@ -53,17 +53,17 @@ export class BkLogo extends LitElement {
     state: { state: true },
   };
 
-  /** The name of the thing; gives the initials, the colour and the accessible name. */
+  /** The name of the thing. The element makes the initials, the colour and the accessible name from it. */
   declare name: string;
-  /** The image URL; the initials show if it is empty or fails to load. */
+  /** The image URL. The initials show if it is empty or fails to load. */
   declare src: string;
   /** `sm`, `md` (default) or `lg`. */
   declare size: "sm" | "md" | "lg";
-  /** Hide from assistive tech (the name is shown next to it anyway). */
+  /** Hides the logo from assistive technology. Use it when the page shows the name next to the logo. */
   declare decorative: boolean;
   private declare state: "loading" | "ok" | "none";
 
-  /** The role and the name: the host keeps only the attributes of the app. */
+  /** Sets the role and the name. The host has only the attributes of the app. */
   private internals = this.attachInternals();
 
   constructor() {

@@ -8,17 +8,17 @@ import { base, srOnly } from "../internal/styles.js";
 const QUIET = 4;
 
 /**
- * A QR code for a pairing link, a share link or a two-factor secret. An own encoder makes the code in the browser
- * (no library, no service that sees the data). The component draws it as one SVG path.
+ * A QR code for a pairing link, a share link or a two-factor secret. An encoder in the component makes the code in the browser.
+ * It uses no library and no service that sees the data. The component draws the code as one SVG path.
  *
  * ```html
  * <bk-qr-code value="https://example.com/pair/8f3k" label="Pairing code"></bk-qr-code>
  * ```
  *
- * The code is always dark on light, in both themes, with a quiet zone: a scanner needs that contrast (`--bk-qr-code-fg` and
- * `--bk-qr-code-bg` change the colours; keep the contrast high). It prints as it is. The SVG is a named image
- * (`label`, default i18n `qrCode`), and the value is in the page as text for screen readers, since a person who cannot scan
- * needs it. `toSVG()` returns a standalone SVG for download. A value that is too long for a QR code at the chosen level
+ * The code is always dark on light, in both themes, with a quiet zone. A scanner needs that contrast.
+ * `--bk-qr-code-fg` and `--bk-qr-code-bg` change the colours: keep the contrast high. The code prints as it is.
+ * The SVG is a named image (`label`, default i18n `qrCode`). The page also has the value as text for screen readers,
+ * because a person who cannot scan needs it. `toSVG()` returns a standalone SVG for download. A value that is too long for a QR code at the chosen level
  * shows nothing and sets the `invalid` attribute.
  *
  * i18n keys: `qrCode` (default `label`).

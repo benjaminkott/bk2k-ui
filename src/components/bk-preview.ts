@@ -11,8 +11,8 @@ import "../icons/set/play-arrow-fill.js";
 // end of icons
 
 /**
- * A page shown small: an `<iframe>` that lays the page out at a fixed width (`viewport`) and is
- * scaled to the room it has. The page looks as on a screen of that width, however small the box is.
+ * A page shown small: an `<iframe>` that lays the page out at a fixed width (`viewport`) and scales
+ * to the space of its box. The page looks as on a screen of that width, however small the box is.
  *
  * ```html
  * <bk-card href="/projects/site">
@@ -21,29 +21,29 @@ import "../icons/set/play-arrow-fill.js";
  * <bk-preview src="https://view.example.com/site/" viewport="390" interactive label="The site on a phone"></bk-preview>
  * ```
  *
- * - Without `interactive` it is a picture of the page: it fills its box, takes no pointer and no
- *   focus, has no scroll bar, and loads when it comes near the screen. With `label` it is an image
- *   with that name, without one it is decorative.
+ * - Without `interactive` it is a picture of the page. It fills its box, ignores the pointer, cannot receive
+ *   focus, has no scroll bar, and loads when it is near the screen. With `label` it is an image
+ *   with that name. Without `label` it is decorative.
  * - With `interactive` it is a stage: the page can be used and scrolled. It is as wide as
- *   `viewport` and gets smaller only when the box is narrower; in a wider box it stands in the
- *   middle. `label` is the title of the frame.
+ *   `viewport`. It gets smaller only when the box is narrower. In a wider box it is in the
+ *   centre. `label` is the title of the frame.
  * - `src` is the address of the page, `srcdoc` its markup (a page the app made itself). `poster`
- *   is a picture that shows until the page is there. Without `src` and `srcdoc` only the picture
- *   shows: a screenshot costs less than a live page in a long list.
+ *   is a picture that shows until the page has loaded. Without `src` and `srcdoc` only the picture
+ *   shows: a screenshot needs fewer resources than a live page in a long list.
  * - The box needs a height: it has the ratio `--bk-preview-ratio` (16 / 10) by default. For a
- *   stage that fills its place, give the element a `block-size` and set the ratio to `auto`.
- * - `sandbox` and `referrerpolicy` go to the frame as they are. The element shows a page of
- *   another origin as the browser does: what the page may do is the frame's business.
+ *   stage that fills its space, set a `block-size` on the element and set the ratio to `auto`.
+ * - The element sets `sandbox` and `referrerpolicy` on the frame as they are. The element shows a page of
+ *   another origin as the browser does. The frame decides what the page may do.
  *
  * - With `facade` the box shows the `poster` and a real play button (named "Play: label") and loads nothing else. The
- *   page, usually a video player of another origin, is created only when the user activates the button: it then gets the focus
- *   and is a stage (`interactive`). A heavy player does not cost anything before a click. Nothing plays by itself.
- *   Audio does not need this element: a native `<audio controls>` with a `<bk-disclosure>` for its transcript (pattern
- *   story "Patterns/Media").
+ *   element creates the page, usually a video player of another origin, only when the user activates the button. The page
+ *   then receives focus and is a stage (`interactive`). A heavy player uses no resources before a click. Nothing plays by
+ *   itself. Audio does not need this element. Use a native `<audio controls>` with a `<bk-disclosure>` for its transcript
+ *   (pattern story "Patterns/Media").
  *
  * i18n keys: `play`, `playMedia` (name of the facade button).
  *
- * Content, no surface: it draws no border, no shadow and no device around the page. Put it in the
+ * It is content and has no surface: it draws no border, no shadow and no device around the page. Put it in the
  * `media` slot of a `<bk-card>` or in a `<bk-surface>`.
  *
  * @csspart frame - The `<iframe>`.
@@ -54,10 +54,10 @@ import "../icons/set/play-arrow-fill.js";
  * @cssprop --bk-preview-bg - Background behind the page and while it loads (default --bk-layer-sunken-bg).
  * @cssprop --bk-preview-poster-radius - Corner radius of the box and its poster (default 0: a card clips it).
  * @cssprop --bk-preview-play-size - Size of the play mark of a `facade` (default --bk-control-lg).
- * @fires {Event} load - The page in the frame is there. Does not bubble, like the `load` of an `<iframe>`.
+ * @fires {Event} load - The page in the frame has loaded. Does not bubble, like the `load` of an `<iframe>`.
  *
  * @tag bk-preview
- * @a11y A still preview with `label` is an image with that name; without `label` it is decoration. A page that loads on demand shows a native button first and takes the focus after the user activates it.
+ * @a11y A still preview with `label` is an image with that name; without `label` it is decoration. A page that loads on demand shows a native button first and receives focus after the user activates it.
  */
 export class BkPreview extends LitElement {
   static properties = {
@@ -78,15 +78,15 @@ export class BkPreview extends LitElement {
   declare src: string | undefined;
   /** Markup of the page, instead of `src`. */
   declare srcdoc: string | undefined;
-  /** The width in px that the page is laid out at (default 1280). */
+  /** The width in px for the layout of the page (default 1280). */
   declare viewport: number;
   /** A stage: the page can be used and scrolled, and is never larger than `viewport`. */
   declare interactive: boolean;
   /** Accessible name: of the picture, or the title of the frame with `interactive`. */
   declare label: string;
-  /** Address of a picture that shows until the page is there. Without `src` and `srcdoc` only the picture shows. */
+  /** Address of a picture that shows until the page has loaded. Without `src` and `srcdoc` only the picture shows. */
   declare poster: string | undefined;
-  /** The box shows the `poster` and a play button; the page loads when the user activates the button (a video player that costs nothing before a click). */
+  /** The box shows the `poster` and a play button; the page loads when the user activates the button (a video player that uses no resources before a click). */
   declare facade: boolean;
   /** The `sandbox` of the frame, as on an `<iframe>`. */
   declare sandbox: string | undefined;

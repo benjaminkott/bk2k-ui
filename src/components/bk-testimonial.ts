@@ -10,7 +10,7 @@ import "../icons/set/person.js";
 
 /**
  * A quote of a person: a customer in a feature section, a review on a product page, a pull quote
- * in a page band. It writes the quote, the name and the byline (the role and the company) with
+ * in a page band. It shows the quote, the name and the byline (the role and the company) with
  * the semantics of a quote: a `<figure>` with a `<blockquote>` and a `<figcaption>`.
  *
  * ```html
@@ -22,18 +22,18 @@ import "../icons/set/person.js";
  *
  * - The default slot is the quote, as text or as paragraphs. Do not write quotation marks: the
  *   element shows a quote mark.
- * - `name` and `byline` stand below the quote. The `avatar` slot holds a `<bk-avatar>` or a
- *   picture, the `logo` slot the logo of the company at the end of that row.
+ * - `name` and `byline` are below the quote. The `avatar` slot contains a `<bk-avatar>` or a
+ *   picture. The `logo` slot contains the logo of the company at the end of that row.
  * - `size`: `sm` for a dense grid, `md` (default) for a card, `lg` for a pull quote in a page band. With `lg` the
- *   quote takes the heading register: the size of `--bk-type-h2`, the font, weight, tracking and colour of headings.
- * - The ink of the quote mark starts on the edge of the content, so the mark, the quote and the person share one edge
+ *   quote uses the heading register: the size of `--bk-type-h2`, the font, weight, tracking and colour of headings.
+ * - The ink of the quote mark starts at the edge of the content, so the mark, the quote and the person have one edge
  *   in a band.
- * - `cite` is the address of the source (a review, an interview); it goes to the `<blockquote>`.
+ * - `cite` is the address of the source (a review, an interview); the element sets it on the `<blockquote>`.
  *
  * In a centred band (`<bk-page-section align="center">`) the testimonial centres the quote mark, the quote and the
  * row of the person (the avatar, the name and the logo).
  *
- * Content, not a container: no surface of its own. Put it in a `<bk-card>` for a card look.
+ * It is content, not a container, and has no surface of its own. For a card look, put it in a `<bk-card>`.
  *
  * @slot - The quote.
  * @slot avatar - A picture of the person, for example a `<bk-avatar decorative>`.
@@ -71,7 +71,7 @@ export class BkTestimonial extends LitElement {
   declare name: string;
   /** The role and the company of the person ("Staff engineer, Mossgate"). */
   declare byline: string;
-  /** Address of the source of the quote; it goes to the `cite` of the `<blockquote>`. */
+  /** Address of the source of the quote; the element sets it as the `cite` of the `<blockquote>`. */
   declare cite: string | undefined;
   /** `sm` for a dense grid, `md` (default) for a card, `lg` for a pull quote. */
   declare size: "sm" | "md" | "lg";

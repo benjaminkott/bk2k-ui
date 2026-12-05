@@ -19,40 +19,40 @@ import "../icons/set/refresh.js";
 
 /**
  * A picture in a layout: a hero image, a product photo, a portrait, a picture in an article. It
- * fills the width of its column, keeps an aspect ratio, takes the corners of the containers and
+ * fills the width of its column and keeps an aspect ratio. It uses the corner radius of the containers and
  * shows a calm placeholder until the image loads.
  *
  * ```html
  * <bk-picture src="/oak.jpg" alt="A table top of five oak boards" ratio="16/9"></bk-picture>
  * ```
  *
- * - `ratio` fixes the aspect ratio (`16/9`, `1`, `3/2`); the image covers the box (`fit="contain"`
+ * - `ratio` sets the aspect ratio (`16/9`, `1`, `3/2`). The image covers the box (`fit="contain"`
  *   shows all of it). Without `ratio` the image keeps its own ratio. `4:3` is the same as `4/3`.
  *   `--bk-picture-ratio` does the same from a stylesheet: the image covers the box too.
- * - `--bk-picture-width` gives the picture a fixed width instead of the width of its column: a
+ * - `--bk-picture-width` sets a fixed width for the picture instead of the width of its column: a
  *   thumbnail in a row of pictures or in a table row. Set it in a class of the app.
- * - The image loads lazily; `loading="eager"` for the first picture of a page.
- * - `srcset` and `sizes` pass to the image. For a video or an image with its own attributes, put an
+ * - The image loads lazily. Use `loading="eager"` for the first picture of a page.
+ * - The element sets `srcset` and `sizes` on the image. For a video or an image with its own attributes, put an
  *   `<img>` or a `<video>` in the default slot instead of `src`.
- * - A `caption` slot makes it a figure: the caption stands below the picture.
+ * - A `caption` slot makes it a figure: the caption is below the picture.
  * - `alt=""` marks a decorative picture.
  * - The image fades in when it has loaded. An image from the cache shows at once.
- * - A new `src` keeps the old image in view until the new one has loaded: a gallery or a preview
+ * - A new `src` shows the old image until the new one has loaded: a gallery or a preview
  *   that changes its picture does not flash the placeholder.
- * - An image that cannot load shows a message and a button that loads it again (`error-label`,
- *   `retry-label` change their texts). A picture narrower than `--bk-picture-error-min-width` (a
+ * - An image that cannot load shows a message and a button that loads it again (`error-label` and
+ *   `retry-label` change the texts). A picture narrower than `--bk-picture-error-min-width` (a
  *   thumbnail in a list row) shows only the error icon, with the message as its name and tooltip.
  * - A picture without `src` and without content in the default slot shows an empty frame: the
- *   placeholder ground, the corners, the ratio and a quiet image icon. The `empty` slot replaces
- *   the icon. Without `ratio`, an empty frame takes the ratio 4/3.
- * - A loaded image has no ground behind it. `--bk-picture-loaded-bg` keeps a ground behind a
+ *   placeholder background, the corners, the ratio and a quiet image icon. The `empty` slot replaces
+ *   the icon. Without `ratio`, an empty frame has the ratio 4/3.
+ * - A loaded image has no background behind it. `--bk-picture-loaded-bg` sets one behind a
  *   transparent image (a PNG thumbnail).
  *
- * - `href` makes the picture a link: a link covers the frame, so a click anywhere opens it. `alt`
- *   names the link, so give it a text. `target`, `rel` and `download` pass to the link. The frame
+ * - `href` makes the picture a link. The link covers the frame, so a click anywhere opens it. `alt`
+ *   names the link, so set a text. The element sets `target`, `rel` and `download` on the link. The frame
  *   shows the hover and pressed tint of the library and the focus ring of the keyboard.
  *
- * Content, not a container: no border, shadow or padding.
+ * It is content, not a container: it has no border, shadow or padding.
  *
  * @slot - Your own `<img>`, `<video>` or inline `<svg>` (an illustration in the colours of the palette), instead of `src`. An `<svg>` covers a fixed `ratio` with `preserveAspectRatio="xMidYMid slice"`.
  * @slot caption - The caption under the picture (the picture becomes a `<figure>`).
@@ -78,12 +78,12 @@ import "../icons/set/refresh.js";
  * @cssprop --bk-picture-pressed-bg - Tint over a picture with `href` while it is pressed (default --bk-pressed).
  * @cssprop --bk-picture-error-fg - Colour of the message of an image that cannot load (default --bk-text-muted).
  *
- * @a11y The image takes `alt`; `alt=""` hides it from assistive technology. With `href` the picture is a
+ * @a11y The image uses `alt`. `alt=""` hides it from assistive technology. With `href` the picture is a
  *   native link named by `alt`, and the image itself is decoration. With a caption the
  *   element renders a `<figure>` with a `<figcaption>`. The message of an image that cannot load is
- *   visible text; the retry button is a native button. In a small picture the error icon is an image
+ *   visible text. The retry button is a native button. In a small picture the error icon is an image
  *   with the message as its name and tooltip. The icon of an empty frame is decoration.
- * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
+ * @fires {CustomEvent<NavigateDetail>} navigate - Fires on a plain click on the link (primary button, no modifier key, no other `target`, no `download`). `detail.href` is the resolved address. It bubbles, is composed and is cancelable. `preventDefault()` stops the browser, and the router of the app handles the navigation.
  * @tag bk-picture
  */
 export class BkPicture extends LitElement {
@@ -124,11 +124,11 @@ export class BkPicture extends LitElement {
   declare loading: "lazy" | "eager";
   /** Makes the picture a link. */
   declare href: string | undefined;
-  /** Link target. The picture passes it to the link when `href` is set. */
+  /** Link target. The picture sets it on the link when `href` is set. */
   declare target: string | undefined;
   /** Link relation. Default `noopener noreferrer` with `target="_blank"`. */
   declare rel: string | undefined;
-  /** File name for a download. The picture passes it to the link when `href` is set. */
+  /** File name for a download. The picture sets it on the link when `href` is set. */
   declare download: string | undefined;
   /** The message of an image that cannot load (default: i18n `imageError`). */
   declare errorLabel: string;

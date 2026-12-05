@@ -64,8 +64,8 @@ function typeOf(item: ModelViewerItem): ModelType {
 let paint: CanvasRenderingContext2D | null | undefined;
 
 /**
- * A computed colour as bytes. A computed colour can stay `oklch(…)` or `color(…)`, which three does
- * not read: one painted pixel turns it into sRGB.
+ * A computed colour as bytes. A computed colour can stay `oklch(…)` or `color(…)`. three does
+ * not read these. One painted pixel converts the colour to sRGB.
  */
 function bytes(colour: string): [number, number, number, number] {
   paint ??= document.createElement("canvas").getContext("2d", { willReadFrequently: true });
@@ -80,7 +80,7 @@ function bytes(colour: string): [number, number, number, number] {
 
 const hex = ([r, g, b]: number[]) => (r << 16) | (g << 8) | b;
 
-/** The key in `userData` of a mesh that keeps the materials of the file: its own colours. */
+/** The key in `userData` of a mesh that has the materials of the file: its own colours. */
 const OWN = "bkOwnMaterial";
 
 /** Frees the geometries and materials of an object of the scene, also the kept materials of the file. */
@@ -95,7 +95,7 @@ function dispose(object: Three.Object3D | Three.BufferGeometry | undefined) {
 }
 
 /**
- * True when a material of a parsed file carries colours of its own: vertex colours, a texture, or a
+ * True when a material of a parsed file has colours of its own: vertex colours, a texture, or a
  * material of a 3MF file (its `displaycolor`). OBJ without its MTL file has only vertex colours.
  */
 function ownColour(material: Three.Material, type: ModelType, fallback: string): boolean {
@@ -116,40 +116,40 @@ function ownColour(material: Three.Material, type: ModelType, fallback: string):
  *   `three` and `three/addons/` in its import map. The viewer loads three only when it shows a model.
  * - `src` is the address of a binary or ASCII STL file, a 3MF file or an OBJ file. The extension of
  *   the address selects the format. `type` sets it for an address without one (a blob, an API).
- * - The viewer stands the part on the bed: centred on the grid, its lowest point at z = 0. Z points
+ * - The viewer places the part on the bed, centred on the grid, with its lowest point at z = 0. Z points
  *   up. The camera looks at the part from the front right, from above.
- * - Drag turns and tilts the part, the wheel or a pinch zooms, a drag with the right button moves it.
+ * - A drag turns and tilts the part. The wheel or a pinch zooms. A drag with the right button moves the part.
  *   The keys and the buttons under the view do the same: each move has a button, so no move needs a drag.
- *   The left and right arrow keys follow the writing direction. The view moves on with a small inertia, and without
- *   it when the user asks for reduced motion.
+ *   The left and right arrow keys follow the writing direction. The view continues to move with a small inertia. With
+ *   reduced motion it has no inertia.
  * - The colours come from the tokens: the background, the grid and the part. They follow the theme
- *   at once. `color` (or `color` of an item) gives the part its own colour: the colour of a filament.
+ *   at once. `color` (or `color` of an item) sets the colour of the part: the colour of a filament.
  * - A 3MF file can have its own colours (materials, colour groups, textures), and an OBJ file can have
- *   vertex colours. The viewer keeps them. The part colour fills the meshes without colours. An
+ *   vertex colours. The viewer uses them. The part colour fills the meshes without colours. An
  *   explicit `color` replaces all colours of the file.
- * - `items` holds several models. The previous and next buttons, and Page Up and Page Down, step
- *   through them. The viewer fires `change` with the new `index`: the app keeps its address in sync.
+ * - `items` sets several models. The previous and next buttons, and Page Up and Page Down, step
+ *   through them. The viewer fires `change` with the new `index`, so the app can keep its address in sync.
  *   The status line shows the position and the name: "2 of 9 · Wall bracket".
- * - The `details` slot stands beside the view: the parameters or the description of the model.
- *   Below `--bk-model-viewer-stack-below` (the width of the viewer) it stands under the view.
+ * - The `details` slot is beside the view: the parameters or the description of the model.
+ *   Below `--bk-model-viewer-stack-below` (the width of the viewer) it is under the view.
  * - While a model loads, a quiet spinner shows after `--bk-loading-delay`. A model that cannot load
  *   shows a message and a button that loads it again.
  * - The viewer draws only when something changes. It frees the renderer, the geometries and the
  *   materials when it leaves the page, and the old model when `src` changes.
  *
- * Content, not a container: the view has the sunken ground and round corners, no border or shadow.
+ * It is content, not a container: the view has the sunken background and round corners, and no border or shadow.
  *
  * @slot details - Content beside the view (under it in a narrow viewer): the parameters, a description, a download.
  * @csspart base - The layout of the view and the details.
- * @csspart stage - The box of the view: the ground, the corners and the ratio.
- * @csspart view - The focusable area that holds the canvas and takes the gestures and keys.
+ * @csspart stage - The box of the view: the background, the corners and the ratio.
+ * @csspart view - The focusable area that contains the canvas and receives the gestures and keys.
  * @csspart bar - The row under the view: the status line and the buttons.
  * @csspart status - The status line: the position and the name of the model.
  * @csspart tools - The buttons that turn, tilt, zoom and reset the view.
  * @csspart nav - The previous and next buttons (with more than one item).
  * @csspart message - The message of a model that cannot load, with its retry button.
  * @csspart details - The area of the `details` slot.
- * @cssprop --bk-model-viewer-bg - Ground of the view, also the clear colour of the canvas (default --bk-layer-sunken-bg).
+ * @cssprop --bk-model-viewer-bg - Background of the view, also the clear colour of the canvas (default --bk-layer-sunken-bg).
  * @cssprop --bk-model-viewer-grid - Colour of the grid of the bed (default --bk-line).
  * @cssprop --bk-model-viewer-part-color - Colour of the part when it has no `color` (default --bk-model-part).
  * @cssprop --bk-model-viewer-radius - Corner radius of the view (default --bk-radius-container, else --bk-radius-lg).
@@ -159,10 +159,10 @@ function ownColour(material: Three.Material, type: ModelType, fallback: string):
  * @cssprop --bk-model-viewer-bar-gap - Space between the view and the row under it (default --bk-space-2).
  * @cssprop --bk-model-viewer-tools-gap - Space between the buttons under the view (default --bk-space-1).
  * @cssprop --bk-model-viewer-details-width - Width of the details beside the view (default 20rem).
- * @cssprop --bk-model-viewer-stack-below - Below this width of the viewer, the details stand under the view (default 56rem).
+ * @cssprop --bk-model-viewer-stack-below - Below this width of the viewer, the details are under the view (default 56rem).
  * @cssprop --bk-model-viewer-status-fg - Colour of the status line (default --bk-text-muted).
  * @cssprop --bk-model-viewer-message-fg - Colour of the message of a model that cannot load (default --bk-text-muted).
- * @fires {CustomEvent<ModelViewerChangeDetail>} change - The user moved to another model; `event.detail.index` is the new index. Bubbles, composed.
+ * @fires {CustomEvent<ModelViewerChangeDetail>} change - Fires when the user moves to another model. `event.detail.index` is the new index. Bubbles, composed.
  * @tag bk-model-viewer
  * @keyboard ←, → - Turn the part around the vertical axis. In right-to-left text the keys swap: → turns as ← does in left-to-right text.
  * @keyboard ↑, ↓ - Tilt the view up or down.
@@ -209,7 +209,7 @@ export class BkModelViewer extends LitElement {
   /** The text of the retry button (default: i18n `pictureRetry`). */
   declare retryLabel: string;
   declare private state: ViewState;
-  /** The viewer is narrower than `--bk-model-viewer-stack-below`: the details stand under the view. */
+  /** The viewer is narrower than `--bk-model-viewer-stack-below`: the details are under the view. */
   declare private stacked: boolean;
   /** Counts the retries: a new count loads the model again. */
   declare private attempt: number;
@@ -232,7 +232,7 @@ export class BkModelViewer extends LitElement {
   /** Counts the loads: only the last one shows its model. */
   private ticket = 0;
   private abort?: AbortController;
-  /** The source of the model in the scene (or on its way). */
+  /** The source of the model in the scene (or loading). */
   private shown = "";
   private motion?: MediaQueryList;
 
@@ -494,7 +494,7 @@ export class BkModelViewer extends LitElement {
     this.resize();
   }
 
-  /** Reads the colours of the tokens through the probe and gives them to the scene. */
+  /** Reads the colours of the tokens through the probe and sets them on the scene. */
   private applyColours = () => {
     const probe = this.renderRoot.querySelector<HTMLElement>(".probe");
     if (!probe || !this.renderer) return;

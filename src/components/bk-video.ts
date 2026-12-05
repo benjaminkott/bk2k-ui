@@ -46,19 +46,19 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  *
  * - Put a `<video>` with its sources and tracks in the default slot. For a plain file, `src` and
  *   `poster` are enough. The element turns off the native controls of the video.
- * - `ratio` fixes the aspect ratio (`16/9`); the video covers the box. Without it the video keeps its own ratio.
- * - Before the first play a large play button stands over the poster. A click on the picture plays or pauses.
+ * - `ratio` sets the aspect ratio (`16/9`). The video covers the box. Without `ratio` the video keeps its own ratio.
+ * - Before the first play a large play button is over the poster. A click on the picture plays or pauses.
  * - While the video plays, the controls hide after a moment without a pointer move. They show
  *   again on a pointer move and while a control has the focus.
  * - The captions button shows when the video has a `captions` or `subtitles` track. The element
- *   writes the captions itself, above the controls, so the controls never cover them. It prefers
+ *   draws the captions itself, above the controls, so the controls never cover them. It prefers
  *   the track in the language of the page.
  * - `ambient` is for a background video (`<video autoplay muted loop playsinline>`): no controls,
  *   only a pause button in the corner, so the user can stop the motion. With reduced motion the
  *   video does not start on its own.
  * - Listen to the events of your `<video>` (`play`, `ended`, `timeupdate`) for app logic.
  *
- * Content, not a container: no border, shadow or padding. The controls are dark in both themes
+ * It is content, not a container: it has no border, shadow or padding. The controls are dark in both themes
  * (`--bk-media-*`), as in `bk-image-viewer`.
  *
  * i18n keys: `video` (name of the player), `play`, `pause`, `videoSeek`, `videoTime`, `mute`,
@@ -100,7 +100,7 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @keyboard M - Mute or unmute.
  * @keyboard C - Show or hide the captions.
  * @keyboard F - Full screen on or off.
- * @a11y The player is a `group` named by `label` (else "Video"). Every control is a button with a name; mute and captions are toggle buttons (`aria-pressed`). The position is a `slider` whose value text says the time ("1 minute, 5 seconds of 3 minutes"). The controls stay visible while one has the focus. `ambient` keeps a pause button (WCAG 2.2.2) and respects reduced motion.
+ * @a11y The player is a `group` named by `label` (else "Video"). Every control is a button with a name; mute and captions are toggle buttons (`aria-pressed`). The position is a `slider` whose value text shows the time ("1 minute, 5 seconds of 3 minutes"). The controls stay visible while one has the focus. `ambient` has a pause button (WCAG 2.2.2) and respects reduced motion.
  * @tag bk-video
  */
 export class BkVideo extends LitElement {

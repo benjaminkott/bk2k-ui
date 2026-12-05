@@ -5,7 +5,7 @@ import { BkTasksItem } from "./bk-tasks-item.js";
 
 /**
  * A list of tasks with their state: the history of the jobs of an app, the steps of one job, the background tasks of
- * an app. Each `<bk-tasks-item>` is a row that opens to what the task wrote. Content without a surface.
+ * an app. Each `<bk-tasks-item>` is a row that opens to show the output of the task. It is content and has no surface.
  *
  * ```html
  * <bk-tasks label="Jobs" divided>
@@ -22,12 +22,12 @@ import { BkTasksItem } from "./bk-tasks-item.js";
  * </bk-tasks>
  * ```
  *
- * `divided` draws a hairline between the rows (a history). Without it the rows follow each other without a line
+ * `divided` draws a hairline between the rows (a history). Without it the rows have no line between them
  * (the steps of one job). A list in the content of a row starts under the title of the row. Its symbols, details
- * and chevrons line up with the row's.
+ * and chevrons are in line with those of the row.
  *
- * The list is a list for assistive technology. Arrow Down and Arrow Up move between the rows that open, Home and
- * End go to the first and the last one. The app decides which rows stand open.
+ * The element is a list for assistive technology. Arrow Down and Arrow Up move between the rows that open. Home and
+ * End move to the first and the last row. The app decides which rows are open.
  *
  * @slot - `<bk-tasks-item>` elements.
  * @cssprop --bk-tasks-divider - Hairline between the rows with `divided` (default --bk-line).
@@ -35,8 +35,8 @@ import { BkTasksItem } from "./bk-tasks-item.js";
  * @keyboard ArrowDown, ArrowUp - Move to the next or previous row that opens.
  * @keyboard Home, End - Move to the first or last row that opens.
  * @keyboard Enter, Space - Open or close the row.
- * @a11y The list has the role `list` and each task `listitem`. The title of a task with content is a button with
- * `aria-expanded`; screen readers hear the state after the title.
+ * @a11y The list has the role `list` and each task has the role `listitem`. The title of a task with content is a button with
+ * `aria-expanded`. Screen readers read the state after the title.
  *
  * @tag bk-tasks
  */

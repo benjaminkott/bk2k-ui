@@ -7,8 +7,8 @@ import { paletteVars, palettes, type BaseColors, type PaletteName } from "../pal
 
 /**
  * A small picture of a palette: a page with a sidebar, a card with text lines, an accent button and
- * a status dot, in the palette's colours and the scheme around it. Decoration: it has no role; name
- * the choice next to it.
+ * a status dot. It uses the colours of the palette and the scheme around it. It is decoration and has no role.
+ * Name the choice next to it.
  *
  * ```html
  * <bk-swatch-palette palette="ocean"></bk-swatch-palette>
@@ -29,10 +29,10 @@ export class BkSwatchPalette extends LitElement {
 
   /** A palette of palettes.ts. */
   declare palette: PaletteName | undefined;
-  /** Base colours of your own (win over `palette`). */
+  /** Base colours of your own. They have priority over `palette`. */
   declare colors: Partial<BaseColors> | undefined;
 
-  /** Decoration: hidden through the internals, so the host keeps only the attributes of the app. */
+  /** Decoration: the element hides itself through the internals, so the host has only the attributes of the app. */
   private internals = this.attachInternals();
 
   constructor() {

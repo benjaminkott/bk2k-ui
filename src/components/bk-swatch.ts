@@ -11,14 +11,14 @@ import { base } from "../internal/styles.js";
  * <bk-swatch color="#ffffff" color2="#111111" shape="circle"></bk-swatch>
  * ```
  *
- * `variant` draws what a part of a whole is, as a chart legend needs it: `solid` (default) fills the
- * swatch, `hatched` stripes it in the colour (a reserve, a buffer), `outline` leaves it empty (free
- * room) and `dashed` gives it a dashed ring (something outside the whole, loaded on demand). They
+ * `variant` shows what a part of a whole is, as a chart legend needs it. `solid` (default) fills the
+ * swatch. `hatched` stripes it in the colour (a reserve, a buffer). `outline` leaves it empty (free
+ * room). `dashed` draws a dashed ring (something outside the whole, loaded on demand). The variants
  * match the parts of a `<bk-chart-stacked-bar>` with the same `pattern`.
  *
  * A hairline ring (`--bk-line-strong`) frames the colour, so white swatches show on a light page
  * and black swatches on a dark one. With `label` the swatch is an image with that accessible name;
- * without, it is decorative (pair it with visible text).
+ * without `label`, it is decorative: put visible text next to it.
  *
  * @csspart swatch - The coloured box.
  * @cssprop --bk-swatch-size-{xs|sm|md|lg} - Width and height per size (default --bk-space-2-5 / --bk-icon-md / --bk-avatar-size-sm / --bk-avatar-size-md: fixed steps, not tied to the control height). `xs` is the size of a chart legend's marks.

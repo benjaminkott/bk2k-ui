@@ -15,8 +15,8 @@ import "../icons/set/trending-up.js";
 adoptChartTokens();
 
 /**
- * A KPI: the stat-tile / hero-number form of the dataviz references, for a single current value
- * where a chart would be a one-bar bar chart.
+ * A KPI for a single current value, where a chart would be a bar chart with one bar. It is the stat tile or
+ * hero number of the dataviz references.
  *
  * Label (sentence case, no colon), value (proportional figures in full: 242,118;
  * `notation="compact"` shortens to 242.1K), optional unit, a signed delta against a named period
@@ -27,23 +27,23 @@ adoptChartTokens();
  *   delta-label="vs September"><bk-chart-sparkline slot="chart" label="Monthly active users" .values=${trend}></bk-chart-sparkline></bk-stat>
  * ```
  *
- * The delta's colour says whether the change is good: up is good by default, `inverted` for
- * measures where down is good (costs, latency, error rate). Status colours carry that meaning only
- * here, always with the icon and a word for screen readers, never colour alone. `variant="chip"`
- * puts the change on a soft tone pill, for dense tiles where it has to stand out. `size="lg"` is
- * the hero figure (≥ 48px); use exactly one per view. `size="xl"` is the highlight figure of a marketing page:
+ * The colour of the delta shows whether the change is good. Up is good by default. Set `inverted` for
+ * measures where down is good (costs, latency, error rate). Status colours show that meaning only
+ * here, always with the icon and a word for screen readers, never with colour alone. `variant="chip"`
+ * shows the change on a soft tone pill, for dense tiles where the change must stand out. `size="lg"` is
+ * the hero figure (≥ 48px). Use exactly one per view. `size="xl"` is the highlight figure of a marketing page:
  * a huge value beside a picture, with one sentence under it in the lead register
  * (`<bk-stat size="xl" order="value-first" value="39 %" label="fewer support tickets in the first month.">`).
  *
  * `order="value-first"` puts the figure above the label (a big number with its name under it);
  * `order="delta-first"` puts the change on top, then the figure, then the label.
  * `tone` colours the value (a figure that needs attention), always with words that say why.
- * The `start` slot takes a visual before the figures, such as a `<bk-icon-tile>`.
+ * The `start` slot is for a visual before the figures, such as a `<bk-icon-tile>`.
  *
  * In a centred band (`<bk-page-section align="center">`) the stat centres all its rows: the value, the unit, the
  * label, the change and the note. The chart keeps the full width.
  *
- * Content, no surface: put tiles in a `<bk-surface>` or `<bk-card>`, rows of them in
+ * It is content and has no surface. Put tiles in a `<bk-surface>` or `<bk-card>`, and rows of tiles in
  * `<bk-stat-group>` or `<bk-grid>`.
  *
  * @tag bk-stat
@@ -63,7 +63,7 @@ adoptChartTokens();
  * @cssprop --bk-stat-label-color - Label colour (default --bk-text-muted).
  * @cssprop --bk-stat-label-size - Label size (default --bk-type-small; xl --bk-type-lead).
  * @cssprop --bk-stat-value-color - Value colour (default --bk-text; with `tone` --bk-{tone}-text).
- * @cssprop --bk-stat-value-size - Value size (default sm --bk-type-h3, md --bk-type-h2, lg --bk-chart-hero-size, xl twice --bk-type-display, at most 8/3 of --bk-text-3xl, 80px by default: a fluid display does not grow it).
+ * @cssprop --bk-stat-value-size - Value size (default sm --bk-type-h3, md --bk-type-h2, lg --bk-chart-hero-size, xl twice --bk-type-display, at most 8/3 of --bk-text-3xl, 80px by default: a fluid display size does not make it larger).
  * @cssprop --bk-stat-value-weight - Value weight (default --bk-weight-semibold).
  * @cssprop --bk-stat-good - Colour of a good change (default --bk-success-text).
  * @cssprop --bk-stat-bad - Colour of a bad change (default --bk-danger-text).
@@ -98,15 +98,15 @@ export class BkStat extends LitElement {
   declare value: number | string | undefined;
   /** Unit after the value ("ms", "GB"); for currencies and percent use `value-format`. */
   declare unit: string | undefined;
-  /** Intl.NumberFormat options for the value (`{"minimumFractionDigits":2}` keeps 13.10). */
+  /** Intl.NumberFormat options for the value (`{"minimumFractionDigits":2}` shows 13.10). */
   declare valueFormat: Intl.NumberFormatOptions | undefined;
-  /** `standard` (default) prints the full number; `compact` shortens from 10,000 (12.9K). */
+  /** `standard` (default) shows the full number; `compact` shortens from 10,000 (12.9K). */
   declare notation: "standard" | "compact";
   /** `default` (the change as coloured text) or `chip` (the change on a soft tone pill). */
   declare variant: "default" | "chip";
   /** Change against the comparison period; its sign sets the direction. */
   declare delta: number | undefined;
-  /** Intl.NumberFormat options for the delta (`{"style":"percent"}` takes 0.084 as +8.4 %). */
+  /** Intl.NumberFormat options for the delta (`{"style":"percent"}` reads 0.084 as +8.4 %). */
   declare deltaFormat: Intl.NumberFormatOptions | undefined;
   /** The comparison period ("vs last month"). */
   declare deltaLabel: string | undefined;

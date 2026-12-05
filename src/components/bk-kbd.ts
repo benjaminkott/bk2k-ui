@@ -5,7 +5,7 @@ import { base, srOnly } from "../internal/styles.js";
 import { describeKeys, formatKeys, getShortcut, subscribeShortcuts } from "../shortcuts.js";
 
 /**
- * Keycaps for a keyboard shortcut, named the way the user's platform does:
+ * Keycaps for a keyboard shortcut, The names of the keys follow the platform of the user:
  *
  * ```html
  * <bk-kbd keys="Mod+Shift+P"></bk-kbd>   ⌘ ⇧ P on a Mac, Ctrl Shift P elsewhere (Strg Umschalt P in German)
@@ -13,11 +13,11 @@ import { describeKeys, formatKeys, getShortcut, subscribeShortcuts } from "../sh
  * <bk-kbd>Esc</bk-kbd>                   one keycap with literal text
  * ```
  *
- * A `shortcut` that is not registered (or not any more) shows nothing, and the element takes no space. So a hint
- * disappears when the app or an element turns its shortcut off.
+ * A `shortcut` that is not registered (or not registered any more) shows nothing, and the element uses no space.
+ * So a hint disappears when the app or an element turns its shortcut off.
  *
- * See `src/shortcuts.ts` for the key syntax. The component hides the symbols from screen readers, which
- * read the keys spelled out instead ("Command Shift P").
+ * See `src/shortcuts.ts` for the key syntax. The component hides the symbols from screen readers. The screen
+ * readers read the keys as words instead ("Command Shift P").
  *
  * @slot - Literal key text, used when neither `keys` nor `shortcut` is set.
  * @csspart key - Each keycap (`<kbd>`).
@@ -28,7 +28,7 @@ import { describeKeys, formatKeys, getShortcut, subscribeShortcuts } from "../sh
  * @cssprop --bk-kbd-font - Keycap font (default --bk-font).
  * @cssprop --bk-kbd-font-size - Text size (default --bk-text-xs; --bk-text-2xs at size sm, --bk-text-sm at size lg).
  * @cssprop --bk-kbd-font-weight - Text weight (default --bk-weight-medium).
- * @cssprop --bk-kbd-height - Keycap height (default 1.75em, so it follows the size's text size and sits inside a control of the same size).
+ * @cssprop --bk-kbd-height - Keycap height (default 1.75em: it follows the text size of the `size` and fits inside a control of the same size).
  * @cssprop --bk-kbd-padding - Inline padding (default --bk-space-1).
  * @cssprop --bk-kbd-gap - Space between keycaps (default --bk-space-0).
  *
@@ -43,7 +43,7 @@ export class BkKbd extends LitElement {
 
   /** Key combination, for example `Mod+K`, `Shift+Enter`. */
   declare keys: string | undefined;
-  /** Id of a registered shortcut whose keys to show (wins over `keys`). An id that is not registered shows nothing. */
+  /** Id of a registered shortcut. The element shows its keys. It has priority over `keys`. An id that is not registered shows nothing. */
   declare shortcut: string | undefined;
   /** `sm` for menus and tight rows, `md` (default), `lg` next to large controls. */
   declare size: "sm" | "md" | "lg";

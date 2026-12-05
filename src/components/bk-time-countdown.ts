@@ -6,7 +6,7 @@ import { LocalizeController } from "../i18n.js";
 import { base, srOnly } from "../internal/styles.js";
 import { formatDuration, toDate, type DateInput } from "../format.js";
 
-/** The seconds left at which a countdown says so, once each (a screen reader never hears a tick). */
+/** The seconds left at which a countdown says so, once each (a screen reader never reads a tick). */
 const ANNOUNCE_AT = [60, 10];
 /** The last stretch that shows as `urgent`. */
 const URGENT = 60;
@@ -20,11 +20,11 @@ const URGENT = 60;
  * <bk-time-countdown from="2026-11-28T12:00:00Z" format="text"></bk-time-countdown>
  * ```
  *
- * It renders a `<time>` element with the duration. The component hides the ticking digits from assistive technology and no live
- * region speaks every second; the element carries the remaining time as text for a screen reader that reads it. A
- * countdown says "1 minute left" and "10 seconds left" once each, and `timerEnded` at the end, politely (`silent` turns
- * that off, for many countdowns on one page). It reads the clock on every tick, so it does not drift; it sleeps while
- * the tab is hidden and shows the right time when the tab returns. `end` fires once at zero.
+ * It renders a `<time>` element with the duration. The component hides the ticking digits from assistive technology, and no live
+ * region speaks every second. The element has the remaining time as text for a screen reader that reads it. A
+ * countdown announces "1 minute left" and "10 seconds left" once each, and `timerEnded` at the end, politely.
+ * `silent` turns that off, for many countdowns on one page. It reads the clock on every tick, so it does not drift.
+ * It pauses while the tab is hidden and shows the right time when the tab is visible again. `end` fires once at zero.
  *
  * `urgent` (a state attribute) marks the last minute of a countdown, for a different colour.
  *
@@ -34,7 +34,7 @@ const URGENT = 60;
  * @cssprop --bk-time-countdown-fg - Text colour (default the text around it).
  * @cssprop --bk-time-countdown-font-size - Size (default the text around it).
  * @cssprop --bk-time-countdown-urgent-fg - Colour in the last minute (default --bk-warning-text).
- * @fires {Event} end - The countdown reached zero (once). Bubbles.
+ * @fires {Event} end - Fires once when the countdown reaches zero. Bubbles.
  *
  * @tag bk-time-countdown
  */
@@ -113,7 +113,7 @@ export class BkTimeCountdown extends LitElement {
     return from ? Math.max(0, Date.now() - from.getTime()) : 0;
   }
 
-  /** Shows the time now and wakes up at the next full second. Checks the end and the announcement steps. */
+  /** Shows the time now and runs again at the next full second. Checks the end and the announcement steps. */
   private tick() {
     clearTimeout(this.timer);
     this.requestUpdate();
