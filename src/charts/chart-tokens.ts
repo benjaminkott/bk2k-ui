@@ -83,7 +83,7 @@ export const chartTokensCss = String.raw`
     --bk-chart-label-size: var(--bk-text-xs);  /* axis ticks, direct labels */
   }
 
-  :root, [data-theme], [data-bk-scope] {
+  :root, [data-theme], [data-bk-scope], :is(:state(bk-scope)) {
     /* Single series: no identity to tell apart, so the app's accent (the palette's colour) */
     --bk-chart-single: var(--bk-accent-solid);
 

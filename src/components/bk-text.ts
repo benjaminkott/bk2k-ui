@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
+import { setHostVars } from "../internal/host-vars.js";
 import { LocalizeController } from "../i18n.js";
 import { emitToggle } from "../internal/events.js";
 import { base, headingType, displayType } from "../internal/styles.js";
@@ -329,7 +330,7 @@ export class BkText extends LitElement {
 
   protected updated(changed: PropertyValues) {
     if (changed.has("level")) this.syncHeading();
-    if (changed.has("lines")) this.lines ? this.style.setProperty("--_bk-text-lines", String(this.lines)) : this.style.removeProperty("--_bk-text-lines");
+    if (changed.has("lines")) setHostVars(this, { "--_bk-text-lines": this.lines ? String(this.lines) : "" });
     if (changed.has("overflow") || changed.has("expandable") || changed.has("lines") || changed.has("highlight")) this.observeClamp();
   }
 

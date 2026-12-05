@@ -121,3 +121,22 @@ describe("bk-facts rows label column", () => {
     expect(getComputedStyle(values[0]).textAlign).toBe("end");
   });
 });
+
+describe("bk-facts min", () => {
+  it("the min attribute wins over the token of the app, and writes no style attribute", async () => {
+    const style = document.createElement("style");
+    style.textContent = "bk-facts { --bk-facts-min: 100px; }";
+    document.head.append(style);
+    const items = `<bk-facts-item label="A">1</bk-facts-item><bk-facts-item label="B">2</bk-facts-item><bk-facts-item label="C">3</bk-facts-item>`;
+    const host = await mount(`<bk-facts min="250px">${items}</bk-facts><bk-facts>${items}</bk-facts>`, "600px");
+    const [own, app] = [...host.querySelectorAll("bk-facts")];
+    // The number of items in the first row.
+    const top = (c: Element) => Math.round(c.getBoundingClientRect().top);
+    const columns = (el: Element) => [...el.children].filter((c) => top(c) === top(el.children[0])).length;
+    expect(columns(own)).toBe(2);
+    expect(columns(app)).toBe(3);
+    expect(own.hasAttribute("style")).toBe(false);
+    style.remove();
+    host.remove();
+  });
+});

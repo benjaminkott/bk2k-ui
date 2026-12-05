@@ -138,13 +138,6 @@ export class BkTabsItem extends ChoiceItem {
     return this.internals.states.has("overflow");
   }
 
-  /** Focuses the tab: its inner box (its link in link mode). */
-  focus(options?: FocusOptions) {
-    const box = !this.href ? this.renderRoot?.querySelector<HTMLElement>("span.item") : null;
-    if (box) box.focus(options);
-    else super.focus(options);
-  }
-
   protected get labelOnHost() {
     return false;
   }
@@ -266,9 +259,6 @@ export class BkTabsItem extends ChoiceItem {
       transition: opacity var(--bk-duration) var(--bk-ease), scale var(--bk-duration) var(--bk-ease);
     }
     .item.current::after { opacity: 1; scale: 1; }
-    /* The inner box takes the focus: the ring only for keyboard focus, inside the tab (the row clips). */
-    span.item:focus { outline: none; }
-    span.item:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     @media (forced-colors: active) {
       .item::after { background: Highlight; }
       .item.current { outline: var(--bk-border-width) solid Highlight; }

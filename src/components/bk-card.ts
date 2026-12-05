@@ -187,7 +187,8 @@ export class BkCard extends LitElement {
 
   private slots = new SlotController(this);
   private i18n = new LocalizeController(this);
-  private busyState = new BusyController(this, this.i18n);
+  private internals = this.attachInternals();
+  private busyState = new BusyController(this, this.i18n, this.internals);
 
   private links = new LinkController(this);
 

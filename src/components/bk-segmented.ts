@@ -260,17 +260,9 @@ export class BkSegmented extends FormControl {
     const entry = selected && !selected.disabled ? selected : this.segments.find((s) => !s.disabled);
     const link = this.linkMode;
     for (const seg of this.segments) {
+      // The segment shows the state on its inner box: the group writes no attributes on the app's elements.
       seg.checked = seg === selected;
-      if (link) {
-        // Links are focusable themselves and carry aria-current; the host is no radio.
-        for (const a of ["role", "aria-checked", "tabindex", "aria-disabled"]) seg.removeAttribute(a);
-        continue;
-      }
-      seg.setAttribute("role", "radio");
-      seg.setAttribute("aria-checked", String(seg === selected));
-      seg.tabIndex = !disabled && seg === entry ? 0 : -1;
-      if (disabled || seg.disabled) seg.setAttribute("aria-disabled", "true");
-      else seg.removeAttribute("aria-disabled");
+      seg.setGroupState({ radio: !link, tabStop: !disabled && seg === entry, disabled });
     }
     // Segments render in the same frame; measure once they have.
     Promise.all(this.segments.map((s) => s.updateComplete)).then(() => this.placeThumb());
@@ -352,7 +344,7 @@ export class BkSegmented extends FormControl {
     if (!enabled.length) return;
     const at = enabled.indexOf(seg);
     const target = enabled[(at + dir + enabled.length) % enabled.length];
-    for (const s of this.segments) s.tabIndex = s === target ? 0 : -1;
+    for (const s of this.segments) s.setGroupState({ radio: true, tabStop: s === target, disabled: false });
     target.focus();
     this.pick(target);
   };

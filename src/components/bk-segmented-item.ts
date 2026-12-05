@@ -1,5 +1,6 @@
-import { css } from "lit";
+import { css, html, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
+import { ifDefined } from "lit/directives/if-defined.js";
 import { ChoiceItem, choiceItemStyles } from "../internal/choice-item.js";
 import { collapseRules, visuallyHidden } from "../internal/styles.js";
 import "./bk-icon.js";
@@ -9,7 +10,9 @@ export type { NavigateDetail } from "../internal/link.js";
 
 /**
  * One option of a `<bk-segmented>`. Use it only as a direct child of `<bk-segmented>`. The group
- * sets its role="radio", `aria-checked`, roving `tabindex` and `checked` state.
+ * sets its `checked` state and its tab stop. The segment shows them on its inner box: the box is the
+ * role="radio" with `aria-checked` and the roving `tabindex`. The group writes no attributes on the
+ * segment, so the server HTML of an app stays as the app wrote it.
  *
  * For an icon-only segment set `icon` and `label` (the accessible name and tooltip) and leave the
  * content empty. `count` adds a small number badge after the label.
@@ -29,7 +32,7 @@ export type { NavigateDetail } from "../internal/link.js";
  * @slot - Label.
  * @slot start - Leading content. The `icon` attribute is a shorthand for a `<bk-icon>` here.
  * @slot end - Trailing content. The `count` attribute is a shorthand for a count badge here.
- * @csspart base - The segment box (a `<span>`, or an `<a>` with `href`).
+ * @csspart base - The segment box (a `<span>` with role="radio", or an `<a>` with `href`).
  * @csspart count - The count badge.
  *
  * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. The event bubbles and is composed. It is cancelable: `preventDefault()` stops the browser, and the router of the app handles the navigation.
@@ -38,23 +41,55 @@ export type { NavigateDetail } from "../internal/link.js";
 export class BkSegmentedItem extends ChoiceItem {
   static properties = {
     ...ChoiceItem.properties,
-    checked: { type: Boolean, reflect: true },
+    checked: { type: Boolean, attribute: false },
     collapse: { reflect: true },
   };
 
   /** Fold to icon and count when the nearest size container is narrow: `""`/`md` (640px), `sm` (480px), `lg` (960px). */
   declare collapse: "" | "sm" | "md" | "lg" | null | undefined;
 
-  /** `<bk-segmented>` sets it on the chosen segment. Do not set it yourself. */
+  /** `<bk-segmented>` sets it on the chosen segment (the state `:state(checked)`). Do not set it yourself. */
   declare checked: boolean;
+
+  private internals = this.attachInternals();
+  private group: { radio: boolean; tabStop: boolean; disabled: boolean } = { radio: false, tabStop: false, disabled: false };
 
   constructor() {
     super();
     this.checked = false;
   }
 
+  /**
+   * `<bk-segmented>` calls this method: `radio` makes the inner box a radio, `tabStop` makes it the tab stop of the
+   * group, `disabled` is the disabled state of the group.
+   */
+  setGroupState(o: { radio: boolean; tabStop: boolean; disabled: boolean }) {
+    const g = this.group;
+    if (g.radio === o.radio && g.tabStop === o.tabStop && g.disabled === o.disabled) return;
+    this.group = { ...o };
+    this.requestUpdate();
+  }
+
   protected get current() {
     return this.checked;
+  }
+
+  protected get labelOnHost() {
+    return false;
+  }
+
+  /** The inner box is the radio: it has the role, the ARIA state, the name and the roving tabindex. */
+  protected renderBox(cls: string, inner: unknown) {
+    const g = this.group;
+    if (!g.radio || this.href) return super.renderBox(cls, inner);
+    return html`<span class=${cls} part="base" title=${ifDefined(this.tip)} role="radio" aria-checked=${this.checked ? "true" : "false"}
+      aria-disabled=${ifDefined(this.disabled || g.disabled ? "true" : undefined)} aria-label=${ifDefined(this.label || undefined)}
+      tabindex=${g.tabStop ? "0" : "-1"}>${inner}</span>`;
+  }
+
+  protected willUpdate(changed: PropertyValues) {
+    super.willUpdate(changed);
+    if (changed.has("checked")) this.checked ? this.internals.states.add("checked") : this.internals.states.delete("checked");
   }
 
   protected get tip() {
@@ -88,12 +123,12 @@ export class BkSegmentedItem extends ChoiceItem {
       --_bk-ci-count-selected-fg: var(--bk-segmented-count-selected-fg, var(--bk-count-selected-fg));
     }
     /* The thumb behind the chosen segment is its surface: no hover or pressed fill on top. */
-    :host([checked]) { --_bk-ci-hover-fg: var(--_bk-ci-selected-fg); --_bk-ci-hover-bg: transparent; --_bk-ci-pressed-bg: transparent; }
+    :host(:state(checked)) { --_bk-ci-hover-fg: var(--_bk-ci-selected-fg); --_bk-ci-hover-bg: transparent; --_bk-ci-pressed-bg: transparent; }
     .item { block-size: var(--_bk-ci-height); }
     /* Keep the hit area at least 24px tall in the small size (WCAG 2.5.8) */
     .item::before { content: ""; position: absolute; inset: calc(-1 * var(--_bk-seg-pad, var(--bk-space-0))) 0; }
     @media (forced-colors: active) {
-      :host([checked]) .item { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+      :host(:state(checked)) .item { forced-color-adjust: none; background: Highlight; color: HighlightText; }
     }
   `, collapseRules((host) => `${host} .label { ${visuallyHidden} }`)];
 }

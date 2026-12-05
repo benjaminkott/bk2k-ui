@@ -302,7 +302,7 @@ export class BkPageSection extends LitElement {
     :host([layer="base"]) { --_bk-page-section-bg: var(--bk-layer-base-bg); }
     :host([layer="sunken"]) { --_bk-page-section-bg: var(--bk-layer-sunken-bg); }
     :host([layer="raised"]) { --_bk-page-section-bg: var(--bk-layer-raised-bg); }
-    /* Bands: the section is a scope (data-bk-scope), so the section derives the colours below again inside it. */
+    /* Bands: the section is a scope (the state bk-scope), so the section derives the colours below again inside it. */
     :host([band]) { --_bk-page-section-bg: var(--bk-bg); color: var(--bk-text); }
     /* The ink band is a dark band: the dark canvas of the palette, a step above the dark page, with its full chroma. */
     :host([band="ink"]:not([variant="soft"])) { color-scheme: dark; --bk-bg-dark: var(--bk-ink-lightness, 0.22); --bk-dark-true: 1; }
@@ -411,7 +411,7 @@ export class BkPageSection extends LitElement {
   `];
 
   /** The section is a scope while it is a band, so the section derives the colours of the band in it. */
-  private scoped = false;
+  private internals = this.attachInternals();
   /**
    * The band before it on the same background (`sm`, `md`, `lg` of a section, or `hero`), or null:
    * no space above (see `.joined`).
@@ -502,13 +502,8 @@ export class BkPageSection extends LitElement {
   protected willUpdate(changed: PropertyValues<this>) {
     this.joined = this.joinsPrevious();
     if (!changed.has("band")) return;
-    if (this.band && !this.hasAttribute("data-bk-scope")) {
-      this.setAttribute("data-bk-scope", "");
-      this.scoped = true;
-    } else if (!this.band && this.scoped) {
-      this.removeAttribute("data-bk-scope");
-      this.scoped = false;
-    }
+    // A band is a scope root: the scope block of the tokens selects the state, the host gets no attribute.
+    this.band ? this.internals.states.add("bk-scope") : this.internals.states.delete("bk-scope");
   }
 
   render() {

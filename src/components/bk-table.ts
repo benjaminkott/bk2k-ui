@@ -881,8 +881,8 @@ export class BkTable extends LitElement {
   private i18n = new LocalizeController(this);
   /** Custom states (cards). */
   private internals = this.attachInternals();
+  private busyState = new BusyController(this, this.i18n, this.internals);
   private slots = new SlotController(this);
-  private busyState = new BusyController(this, this.i18n);
   private keys = new Set<string>();
   private anchor: string | undefined;
   private shift = false;

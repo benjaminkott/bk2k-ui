@@ -47,12 +47,13 @@ export interface DialogCloseDetail {
  * </bk-dialog>
  * ```
  *
- * A dialog that needs an answer (a destructive confirmation, an error that blocks) uses `role="alert"`
- * (or `alert`). The native dialog gets `role="alertdialog"` and the body is its description. The first
+ * A dialog that needs an answer (a destructive confirmation, an error that blocks) uses `alert`. The
+ * native dialog gets `role="alertdialog"` and the body is its description. The first
  * focus is on the least destructive action: the `[autofocus]` element, else the button with
  * `value="cancel"`, else the first `data-close` button. A click on the backdrop does not close it.
  * Esc and the close button still close it. Add `dismissible="false"` to disable them too.
- * The dialog reads `role` once and removes it from the host, so the host itself does not announce as an alert.
+ * The dialog also accepts `role="alert"`. It reads `role` once, removes it from the host and sets `alert`, so the host
+ * itself does not announce as an alert. Use `alert` in server HTML: the dialog then changes no attribute.
  *
  * A `<form method="dialog">` in the content closes the dialog on submit, like in a native `<dialog>`. The `value`
  * of the submit button is the return value.
@@ -128,7 +129,7 @@ export interface DialogCloseDetail {
  * @keyboard Escape - Close the dialog (fires a cancelable `cancel`; not with `dismissible="false"`).
  * @keyboard Tab, Shift + Tab - Move the focus inside the dialog. It does not leave the dialog (not with `floating`).
  * @keyboard Arrow keys - On the move button or the resize handle of a floating dialog: move or resize it (Shift: larger steps).
- * @a11y A native modal `<dialog>` in the top layer: the page behind is inert. It gets its name from `heading`. The first focus is on the `[autofocus]` element, else the first field. An alert dialog (`role="alert"`) is an `alertdialog` and focuses the least destructive action. When the dialog closes, the focus returns to the element that opened it.
+ * @a11y A native modal `<dialog>` in the top layer: the page behind is inert. It gets its name from `heading`. The first focus is on the `[autofocus]` element, else the first field. An alert dialog (`alert`) is an `alertdialog` and focuses the least destructive action. When the dialog closes, the focus returns to the element that opened it.
  * @tag bk-dialog
  */
 export class BkDialog extends LitElement {
@@ -164,7 +165,7 @@ export class BkDialog extends LitElement {
   declare size: "sm" | "md" | "lg" | "full";
   /** Esc, a click on the backdrop and the close button dismiss the dialog (default true). Set `dismissible="false"` or the property to false for choices that the user must make. */
   declare dismissible: boolean;
-  /** Alert dialog: `role="alertdialog"`, the first focus is on the least destructive action, no light dismiss. `role="alert"` on the element sets it. */
+  /** Alert dialog: `role="alertdialog"`, the first focus is on the least destructive action, no light dismiss. `role="alert"` on the element sets it too. */
   declare alert: boolean;
   /** Accessible name of the close button (default: i18n `close`). */
   declare closeLabel: string;

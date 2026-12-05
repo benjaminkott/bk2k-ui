@@ -1,7 +1,7 @@
 import { unsafeCSS } from "lit";
 import { tokensCss } from "../tokens.js";
 
-const SCOPE = ":root, [data-theme], [data-bk-scope] {";
+const SCOPE = ":root, [data-theme], [data-bk-scope], :is(:state(bk-scope)) {";
 
 /** The block of tokens.ts that derives every colour (and scaled size) from the base colours and knobs. */
 function scopeBlock() {

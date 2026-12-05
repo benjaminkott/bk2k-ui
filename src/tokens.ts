@@ -450,7 +450,7 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
    * properties where they are declared, so overriding a base colour on a subtree (data-theme or
    * data-bk-scope) re-derives everything inside it. Override any derived token directly if needed.
    */
-  :root, [data-theme], [data-bk-scope] {
+  :root, [data-theme], [data-bk-scope], :is(:state(bk-scope)) {
     /*
      * Sizes that scale with --bk-text-scale or --bk-radius-scale, and the tokens made from them. They are
      * declared here only, on every theme and scope root, so the knobs work on a subtree. To change one of
@@ -777,7 +777,7 @@ ${hues()}
 
   /* Also on the scope roots: they compute the durations again from --bk-motion. */
   @media (prefers-reduced-motion: reduce) {
-    :root, [data-theme], [data-bk-scope] { --bk-duration-fast: 0ms; --bk-duration: 0ms; --bk-duration-slow: 0ms; }
+    :root, [data-theme], [data-bk-scope], :is(:state(bk-scope)) { --bk-duration-fast: 0ms; --bk-duration: 0ms; --bk-duration-slow: 0ms; }
   }
 
   /* More contrast: the knob, so every derived colour follows (an app can also set it). */

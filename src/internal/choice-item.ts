@@ -32,8 +32,9 @@ export const choiceItemStyles = [base, countBadge, css`
     :host(:not([disabled])) .item:hover { color: var(--_bk-ci-hover-fg); background: var(--_bk-ci-hover-bg); }
   }
   :host(:not([disabled])) .item:active { color: var(--_bk-ci-hover-fg); background: var(--_bk-ci-pressed-bg); }
-  a.item:focus { outline: none; }
-  :host(:focus-visible) .item, a.item:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
+  /* The link or the inner box takes the focus: the ring only for keyboard focus, inside the item (the row clips). */
+  .item:focus { outline: none; }
+  :host(:focus-visible) .item, .item:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
   :host([disabled]) .item { opacity: var(--bk-disabled-opacity); cursor: not-allowed; background: transparent; }
   .icon-only { padding: 0; }
   .icon-only .label { display: none; }
@@ -51,8 +52,9 @@ export const choiceItemStyles = [base, countBadge, css`
 /**
  * Base of one option in a row of choices: `<bk-tabs-item>` (role tab, state `selected`) and
  * `<bk-segmented-item>` (role radio, state `checked`). The subclass declares the state property and returns
- * it from `current`. `<bk-segmented>` sets the role, the ARIA state and the roving `tabindex` on the host.
- * `<bk-tabs-item>` renders them on its inner box (`renderBox`), so `<bk-tabs>` writes no attributes on it.
+ * it from `current`. The parent gives each item its state through a method of the item (`setTabState()`,
+ * `setGroupState()`). The item renders the role, the ARIA state, the name and the roving `tabindex` on its inner box
+ * (`renderBox`, `labelOnHost` false), so the parent writes no attributes on the element of the app.
  *
  * With `href` the item renders a real link; the current link gets `aria-current="page"`.
  */
@@ -108,7 +110,7 @@ export abstract class ChoiceItem extends LitElement {
 
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
-    // `label` names the option: on the host (the radio), or on the inner <a> in link mode.
+    // `label` names the option: on the host, or on the inner <a> in link mode.
     if (!changed.has("label") && !changed.has("href")) return;
     if (this.label && !this.href && this.labelOnHost) {
       this.setAttribute("aria-label", this.label);
@@ -119,10 +121,11 @@ export abstract class ChoiceItem extends LitElement {
     }
   }
 
-  /** Focuses the option (its link in link mode). */
+  /** Focuses the option: its link in link mode, its inner box when the box has the role (`labelOnHost` false). */
   focus(options?: FocusOptions) {
-    const link = this.href ? this.renderRoot?.querySelector<HTMLElement>("a") : null;
-    if (link) link.focus(options);
+    const inner = this.href ? this.renderRoot?.querySelector<HTMLElement>("a")
+      : !this.labelOnHost ? this.renderRoot?.querySelector<HTMLElement>("span.item") : null;
+    if (inner) inner.focus(options);
     else super.focus(options);
   }
 

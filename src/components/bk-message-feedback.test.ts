@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import "./bk-message-feedback.js";
 import "./bk-message-branches.js";
+import "./bk-message.js";
 import type { BkMessageFeedback } from "./bk-message-feedback.js";
 import type { BkMessageBranches } from "./bk-message-branches.js";
 
@@ -18,6 +19,16 @@ async function mount<T extends HTMLElement>(markup: string): Promise<T> {
 afterEach(() => (document.body.innerHTML = ""));
 
 describe("bk-message-feedback", () => {
+  it("a rating stays in view in the actions of a message, without an attribute on the host", async () => {
+    const msg = await mount<HTMLElement>(`<bk-message from="assistant">Answer
+      <bk-message-feedback slot="actions" value="up"></bk-message-feedback><bk-message-feedback slot="actions"></bk-message-feedback></bk-message>`);
+    const [rated, open] = [...msg.querySelectorAll<BkMessageFeedback>("bk-message-feedback")];
+    await rated.updateComplete;
+    expect(rated.getAttributeNames()).toEqual(["slot", "value"]);
+    expect(getComputedStyle(rated).opacity).toBe("1");
+    if (matchMedia("(hover: hover)").matches) expect(getComputedStyle(open).opacity).toBe("0");
+  });
+
   it("toggles and fires change; arrow keys move and choose; a second click takes it back", async () => {
     const el = await mount<BkMessageFeedback>(`<bk-message-feedback></bk-message-feedback>`);
     let changes = 0;
@@ -31,7 +42,8 @@ describe("bk-message-feedback", () => {
     await el.updateComplete;
     expect(el.value).toBe("up");
     expect(good.getAttribute("aria-checked")).toBe("true");
-    expect(el.dataset.reveal).toBe("false");
+    expect((el as unknown as { internals: ElementInternals }).internals.states.has("rated")).toBe(true);
+    expect(el.hasAttribute("data-reveal")).toBe(false);
     good.focus();
     await userEvent.keyboard("{ArrowRight}");
     await el.updateComplete;

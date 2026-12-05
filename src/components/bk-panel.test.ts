@@ -20,6 +20,7 @@ async function mount<T extends Element>(markup: string, selector: string, style 
   await frame();
   return el as T;
 }
+const states = (el: Element) => (el as unknown as { internals: ElementInternals }).internals.states;
 const part = (el: Element, name: string) => el.shadowRoot!.querySelector<HTMLElement>(`[part~="${name}"]`)!;
 const tall = `<div style="height:2000px">tall</div>`;
 
@@ -39,7 +40,7 @@ describe("bk-panel", () => {
   it("lets a split fill the body edge to edge, without padding or a scrollbar gutter", async () => {
     const el = await mount<BkPanel>(`<bk-panel heading="Session"><bk-split><div>a</div><div>b</div></bk-split></bk-panel>`, "bk-panel");
     const body = part(el, "body"), split = el.querySelector("bk-split")!;
-    expect(el.hasAttribute("data-fills")).toBe(true);
+    expect(states(el).has("fills")).toBe(true);
     expect(getComputedStyle(body).paddingTop).toBe("0px");
     expect(getComputedStyle(body).scrollbarGutter).toBe("auto");
     expect(Math.round(split.getBoundingClientRect().height)).toBe(Math.round(body.getBoundingClientRect().height));
@@ -48,7 +49,7 @@ describe("bk-panel", () => {
 
   it("keeps padding for content that scrolls, and reserves no gutter", async () => {
     const el = await mount<BkPanel>(`<bk-panel heading="Files">${tall}</bk-panel>`, "bk-panel");
-    expect(el.hasAttribute("data-fills")).toBe(false);
+    expect(states(el).has("fills")).toBe(false);
     expect(getComputedStyle(part(el, "body")).scrollbarGutter).toBe("auto");
   });
 

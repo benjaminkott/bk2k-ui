@@ -93,7 +93,8 @@ export class BkPane extends LitElement {
 
   private i18n = new LocalizeController(this);
   private slots = new SlotController(this);
-  private busyState = new BusyController(this, this.i18n);
+  private internals = this.attachInternals();
+  private busyState = new BusyController(this, this.i18n, this.internals);
   private observed: Element[] = [];
   /** The content area and the slotted content: either changing size can start or end overflow. */
   private sizes = resizeObserver(() => this.measure());
@@ -129,15 +130,15 @@ export class BkPane extends LitElement {
     .region.top { border-block-end: var(--bk-pane-header-divider, none); }
     .region.bottom { border-block-start: var(--bk-pane-footer-divider, none); }
     /* The content width: header, content and footer in the middle; fillers run edge to edge. */
-    :host(:not([data-fills])) .header, :host(:not([data-fills])) .footer {
+    :host(:not(:state(fills))) .header, :host(:not(:state(fills))) .footer {
       box-sizing: border-box; inline-size: 100%; max-inline-size: var(--bk-pane-content-width, none); margin-inline: auto;
     }
     /* Beside content that fills, header and footer keep their content in the region width (a log that centres its own
        column, and the composer under it in the same column); their padding comes on top. */
-    :host([data-fills]) .header, :host([data-fills]) .footer {
+    :host(:state(fills)) .header, :host(:state(fills)) .footer {
       box-sizing: content-box; max-inline-size: var(--bk-pane-region-width, none); margin-inline: auto;
     }
-    :host(:not([data-fills])) .body ::slotted(*) {
+    :host(:not(:state(fills))) .body ::slotted(*) {
       box-sizing: border-box; inline-size: 100%; max-inline-size: var(--bk-pane-content-width, none); margin-inline: auto;
     }
     /* A flex column, like a workspace main: a child with flex: 1 takes the rest. Also the containing
@@ -180,7 +181,8 @@ export class BkPane extends LitElement {
     if (!body || !slot) return;
     const children = slot.assignedElements();
     // A filler (split, columns, pane, or a child with flex: 1) runs edge to edge: no content width.
-    this.toggleAttribute("data-fills", children.some((el) => FILLING.has(el.localName) || Number.parseFloat(getComputedStyle(el).flexGrow) > 0));
+    const fills = children.some((el) => FILLING.has(el.localName) || Number.parseFloat(getComputedStyle(el).flexGrow) > 0);
+    fills ? this.internals.states.add("fills") : this.internals.states.delete("fills");
     const next = [body, ...children];
     for (const el of this.observed) if (!next.includes(el)) this.sizes.unobserve(el);
     for (const el of next) if (!this.observed.includes(el)) this.sizes.observe(el);

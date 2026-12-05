@@ -41,6 +41,11 @@ describe("bk-error-summary", () => {
     expect(s.entries).toEqual([]);
   });
 
+  it("writes no attributes on its host when it connects (server rendering)", async () => {
+    const host = await mount(markup);
+    expect(host.querySelector("bk-error-summary")!.getAttributeNames()).toEqual([]);
+  });
+
   it("lists every invalid field after a failed submit and takes focus", async () => {
     const host = await mount(markup);
     const form = host.querySelector("form")!;
@@ -53,6 +58,8 @@ describe("bk-error-summary", () => {
     expect(links(s)[0].getAttribute("href")).toBe("#name");
     expect(document.activeElement).toBe(s);
     expect((s as unknown as { internals: ElementInternals }).internals.ariaLabel).toBe("There is a problem");
+    s.blur();
+    expect(s.hasAttribute("tabindex")).toBe(false);
     expect(s.shadowRoot!.querySelector("bk-alert")!.getAttribute("tone")).toBe("danger");
   });
 

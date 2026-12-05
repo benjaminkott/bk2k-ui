@@ -87,9 +87,10 @@ describe("bk-avatar-group", () => {
   it("shows at most max avatars and follows later changes of max", async () => {
     const group = await mount<BkAvatarGroup>(`<bk-avatar-group max="2"><bk-avatar name="A"></bk-avatar><bk-avatar name="B"></bk-avatar><bk-avatar name="C"></bk-avatar></bk-avatar-group>`);
     await group.updateComplete;
-    const visible = () => [...group.querySelectorAll("bk-avatar")].filter((a) => !a.hidden).length;
+    const visible = () => [...group.querySelectorAll("bk-avatar")].filter((a) => !a.groupHidden && a.getBoundingClientRect().width > 0).length;
     const more = () => group.shadowRoot!.querySelector(".more")?.textContent;
     expect([visible(), more()]).toEqual([2, "+1"]);
+    expect([...group.querySelectorAll("bk-avatar")].map((a) => a.getAttributeNames().join(" "))).toEqual(["name", "name", "name"]);
     group.max = 3;
     await group.updateComplete;
     expect([visible(), more()]).toEqual([3, undefined]);

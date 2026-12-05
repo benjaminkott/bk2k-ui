@@ -40,6 +40,12 @@ describe("bk-dialog alert", () => {
     expect(native(plain).hasAttribute("role")).toBe(false);
   });
 
+  it("alert renders an alertdialog and changes no attribute of the host (server rendering)", async () => {
+    const el = await mount(`<bk-dialog alert heading="Delete?">This cannot be undone.</bk-dialog>`);
+    expect(native(el).getAttribute("role")).toBe("alertdialog");
+    expect(el.getAttributeNames()).toEqual(["alert", "heading"]);
+  });
+
   it("first focus goes to the cancel button, not the last one", async () => {
     const el = await mount(alertMarkup);
     el.show();

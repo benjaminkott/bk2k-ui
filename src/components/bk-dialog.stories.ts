@@ -90,10 +90,10 @@ export const Choose: Story = {
   }}>Start fresh</bk-button>`,
 };
 
-/** `role="alert"` makes it an alert dialog: `role="alertdialog"`, first focus on Cancel (the least destructive action), and a click on the backdrop does not close it. `confirmDialog({ danger: true })` does the same. */
+/** `alert` makes it an alert dialog: `role="alertdialog"`, first focus on Cancel (the least destructive action), and a click on the backdrop does not close it. `confirmDialog({ danger: true })` does the same. */
 export const Alert: Story = {
   render: () => html`<bk-button variant="solid" tone="danger" @click=${open}>Delete account</bk-button>
-    <bk-dialog role="alert" size="sm" heading="Delete account?">
+    <bk-dialog alert size="sm" heading="Delete account?">
       This removes your account and all its data. This cannot be undone.
       <bk-button slot="footer" data-close value="cancel">Cancel</bk-button>
       <bk-button slot="footer" data-close value="delete" variant="solid" tone="danger">Delete</bk-button>

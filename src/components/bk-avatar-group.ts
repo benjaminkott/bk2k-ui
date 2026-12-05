@@ -3,6 +3,7 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
+import { setHostVars } from "../internal/host-vars.js";
 import type { BkAvatar } from "./bk-avatar.js";
 import "./bk-avatar.js";
 import "./bk-item.js";
@@ -108,18 +109,15 @@ export class BkAvatarGroup extends LitElement {
   private layout() {
     const { avatars } = this;
     const max = this.max ?? Infinity;
-    avatars.forEach((a, i) => {
-      a.hidden = i >= max;
-      a.style.zIndex = String(avatars.length - i);
-    });
+    avatars.forEach((a, i) => a.setGroupPlace?.({ hidden: i >= max, layer: avatars.length - i }));
     this.hiddenCount = Math.max(0, avatars.length - max);
     // The "+N" takes the size of the avatars.
-    this.style.setProperty("--_bk-avatar-group-size", `var(--bk-avatar-size-${avatars[0]?.getAttribute("size") || "md"})`);
+    setHostVars(this, { "--_bk-avatar-group-size": `var(--bk-avatar-size-${avatars[0]?.getAttribute("size") || "md"})` });
     this.requestUpdate();
   }
 
   render() {
-    const hidden = this.avatars.filter((a) => a.hidden);
+    const hidden = this.avatars.filter((a) => a.groupHidden);
     return html`<slot @slotchange=${this.onSlot}></slot>${this.hiddenCount
       ? html`<bk-popover label=${this.i18n.t("morePeople")}>
           <button slot="trigger" class="more" part="more" type="button"

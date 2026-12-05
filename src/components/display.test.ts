@@ -37,7 +37,8 @@ describe("bk-avatar", () => {
     const g = await mount(`<bk-avatar-group max="2"><bk-avatar name="A"></bk-avatar><bk-avatar name="B"></bk-avatar><bk-avatar name="C"></bk-avatar></bk-avatar-group>`);
     await (g as unknown as { updateComplete: Promise<unknown> }).updateComplete;
     expect(g.shadowRoot!.querySelector(".more")!.textContent).toBe("+1");
-    expect((g.children[2] as HTMLElement).hidden).toBe(true);
+    expect((g.children[2] as HTMLElement & { groupHidden: boolean }).groupHidden).toBe(true);
+    expect((g.children[2] as HTMLElement).getBoundingClientRect().width).toBe(0);
   });
 });
 

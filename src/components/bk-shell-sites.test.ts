@@ -17,7 +17,8 @@ describe("bk-shell-sites", () => {
     const el = await render(`<bk-shell-sites><a href="#a" aria-current="page">A</a></bk-shell-sites>`);
     const nav = el.shadowRoot!.querySelector("nav")!;
     expect(nav.getAttribute("aria-label")).toBe("Sites");
-    expect(el.hasAttribute("data-bk-scope")).toBe(true);
+    expect((el as unknown as { internals: ElementInternals }).internals.states.has("bk-scope")).toBe(true);
+    expect(el.hasAttribute("data-bk-scope")).toBe(false);
     el.label = "Our sites";
     await el.updateComplete;
     expect(nav.getAttribute("aria-label")).toBe("Our sites");

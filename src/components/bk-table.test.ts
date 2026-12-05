@@ -467,7 +467,7 @@ describe("bk-table loading, empty and error", () => {
   it("busy on a first load: skeleton rows, aria-busy, the loading text once", async () => {
     const t = await mount(empty(`busy skeleton-rows="3"`));
     await t.updateComplete;
-    expect(t.getAttribute("aria-busy")).toBe("true");
+    expect((t as unknown as { internals: ElementInternals }).internals.ariaBusy).toBe("true");
     const state = t.querySelector("tbody[data-bk-state]")!;
     expect(state.getAttribute("aria-hidden")).toBe("true");
     expect(state.querySelectorAll("tr")).toHaveLength(3);
@@ -477,7 +477,7 @@ describe("bk-table loading, empty and error", () => {
     t.busy = false;
     await t.updateComplete;
     expect(t.querySelector("tbody[data-bk-state]")).toBeNull();
-    expect(t.hasAttribute("aria-busy")).toBe(false);
+    expect((t as unknown as { internals: ElementInternals }).internals.ariaBusy).toBeNull();
   });
 
   it("an empty body shows the empty slot under the header; rows hide it", async () => {

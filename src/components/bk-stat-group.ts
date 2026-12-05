@@ -1,5 +1,6 @@
 import { LitElement, css, html, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
+import { setHostVars } from "../internal/host-vars.js";
 import { base } from "../internal/styles.js";
 
 /**
@@ -76,7 +77,7 @@ export class BkStatGroup extends LitElement {
   `];
 
   protected willUpdate(changed: PropertyValues<this>) {
-    if (changed.has("min")) this.min ? this.style.setProperty("--_bk-stat-group-min", this.min) : this.style.removeProperty("--_bk-stat-group-min");
+    if (changed.has("min")) setHostVars(this, { "--_bk-stat-group-min": this.min || "" });
   }
 
   render() {

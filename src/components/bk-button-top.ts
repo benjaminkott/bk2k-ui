@@ -1,6 +1,7 @@
 import { LitElement, css, html, type PropertyValues } from "lit";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
+import { setHostVars } from "../internal/host-vars.js";
 import { base } from "../internal/styles.js";
 import "./bk-button.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
@@ -141,7 +142,7 @@ export class BkButtonTop extends LitElement {
     if (shown === this.shown) return;
     this.shown = shown;
     // The bars of an app shell that the button stays above: the shell sets them as scroll padding.
-    if (shown) this.style.setProperty("--_bk-button-top-bar", `${parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0}px`);
+    if (shown) setHostVars(this, { "--_bk-button-top-bar": `${parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0}px` });
   }
 
   /** Scrolls to the top and moves focus to the start of the page or list. */

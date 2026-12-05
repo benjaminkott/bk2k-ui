@@ -23,6 +23,8 @@ async function mount(markup: string) {
 }
 const inner = (el: Element) => el.shadowRoot!.querySelector(".inner")!.getBoundingClientRect();
 
+const scoped = (el: Element) => (el as unknown as { internals: ElementInternals }).internals.states.has("bk-scope");
+
 describe("bk-page-section", () => {
   afterEach(() => (document.body.innerHTML = ""));
 
@@ -239,7 +241,7 @@ describe("bk-page-section", () => {
             if (palette) applyPalette(palette, root);
             const el = host.querySelector("bk-page-section")!;
             await el.updateComplete;
-            expect(el.hasAttribute("data-bk-scope")).toBe(true);
+            expect(scoped(el)).toBe(true);
             const bg = rgba(getComputedStyle(el).backgroundColor);
             for (const cls of ["t", "m", "l"]) {
               const ratio = contrast(rgba(getComputedStyle(host.querySelector(`.${cls}`)!).color), bg);
@@ -253,10 +255,11 @@ describe("bk-page-section", () => {
   it("removes the scope it added when the band goes", async () => {
     const host = await mount(`<bk-page-section band="ink"></bk-page-section>`);
     const el = host.querySelector("bk-page-section")!;
-    expect(el.hasAttribute("data-bk-scope")).toBe(true);
+    expect(scoped(el)).toBe(true);
+    expect(el.getAttributeNames()).toEqual(["band"]);
     el.band = undefined;
     await el.updateComplete;
-    expect(el.hasAttribute("data-bk-scope")).toBe(false);
+    expect(scoped(el)).toBe(false);
   });
 
   it("drops the space above a section that follows one on the same background", async () => {

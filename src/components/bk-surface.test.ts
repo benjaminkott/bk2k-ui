@@ -55,10 +55,13 @@ describe("bk-surface layered", () => {
   it("becomes a scope root and leaves one it did not make", async () => {
     const host = await mount(`<bk-surface layered></bk-surface><bk-surface data-bk-scope></bk-surface>`);
     const [a, b] = host.querySelectorAll<BkSurface>("bk-surface");
-    expect(a.hasAttribute("data-bk-scope")).toBe(true);
+    const scoped = (el: Element) => (el as unknown as { internals: ElementInternals }).internals.states.has("bk-scope");
+    expect(scoped(a)).toBe(true);
+    expect(a.getAttributeNames()).toEqual(["layered"]);
     expect(b.hasAttribute("data-bk-scope")).toBe(true);
     a.layered = false;
     await a.updateComplete;
-    expect(a.hasAttribute("data-bk-scope")).toBe(false);
+    expect(scoped(a)).toBe(false);
+    expect(b.hasAttribute("data-bk-scope")).toBe(true);
   });
 });

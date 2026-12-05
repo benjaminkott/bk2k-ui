@@ -126,7 +126,7 @@ export class BkErrorSummary extends LitElement {
   static styles = [base, css`
     :host { display: block; outline: none; }
     :host(:state(empty)) { display: none; }
-    :host(:focus-visible[data-keyboard]) bk-alert::part(base) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    :host(:focus-visible:state(key-focus)) bk-alert::part(base) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
     ul { display: grid; gap: var(--bk-error-summary-gap, var(--bk-space-1)); margin: 0; padding-inline-start: var(--bk-space-4); }
     ul:empty { display: none; }
     a {
@@ -148,7 +148,6 @@ export class BkErrorSummary extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    if (!this.hasAttribute("tabindex")) this.tabIndex = -1;
     trackInput();
     this.watch();
     // The parser possibly has not reached a form after the summary yet.
@@ -182,13 +181,25 @@ export class BkErrorSummary extends LitElement {
     empty ? this.internals.states.add("empty") : this.internals.states.delete("empty");
   }
 
+  /**
+   * Focuses the summary. The summary gets `tabindex="-1"` only for this focus and removes it when the focus leaves:
+   * the element has no attribute that the app did not write until the summary opens.
+   */
+  focus(options?: FocusOptions) {
+    if (!this.hasAttribute("tabindex")) {
+      this.setAttribute("tabindex", "-1");
+      this.addEventListener("blur", () => this.removeAttribute("tabindex"), { once: true });
+    }
+    super.focus(options);
+  }
+
   protected updated() {
     if (this.focusPending) {
       this.focusPending = false;
       if (this.entries.length) {
         // A key press (Enter in a field) shows the focus ring. A click or a check of the page on load does not:
         // the summary is already the most prominent element of the page.
-        this.toggleAttribute("data-keyboard", keyboardInput);
+        keyboardInput ? this.internals.states.add("key-focus") : this.internals.states.delete("key-focus");
         this.focus({ preventScroll: true, focusVisible: keyboardInput } as FocusOptions);
         this.scrollIntoView({ block: "nearest" });
       }

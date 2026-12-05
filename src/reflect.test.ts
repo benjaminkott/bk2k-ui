@@ -9,17 +9,14 @@ import { settled } from "./test-utils.js";
 
 /**
  * Attributes that an element still writes on its own host, by tag. None of them is a reflected default. Roles, names,
- * ARIA states and looks go through `ElementInternals` (`internals.role`, `internals.ariaLabel`, a custom state);
+ * ARIA states, scopes and looks go through `ElementInternals` (`internals.role`, `internals.ariaLabel`, a custom state);
  * computed variables go into a `:host` rule of the shadow root (`setHostVars`).
- * - `tabindex="-1"`: the host is the target of focus. The summary takes the focus from code, a tree item takes the
- *   roving focus. Only an attribute makes a host focusable.
- * - `data-bk-scope`: the token scope block of `tokens.ts` and the scope lookups select the attribute.
+ * - `tabindex="-1"`: the host is the target of the roving focus of a tree. Only an attribute makes a host focusable.
  * - `popover`: the toasts lie in the top layer. Only the attribute makes an element a popover.
  * An app that renders on a server writes these attributes in its markup: the element then keeps them.
+ * BUILDING.md ("Server rendering") lists them, with the attributes on the children of the app.
  */
 const allowed: Record<string, string[]> = {
-  "bk-error-summary": ["tabindex"],
-  "bk-shell-sites": ["data-bk-scope"],
   "bk-toast-group": ["popover"],
   "bk-tree-item": ["tabindex"],
 };
@@ -68,7 +65,21 @@ test("an element with the attributes of an app writes no attribute of its own on
       <bk-nav-group label="G"><bk-nav-item href="#b">B</bk-nav-item><bk-nav-group label="H"><bk-nav-item href="#c">C</bk-nav-item></bk-nav-group></bk-nav-group></bk-nav>
     <bk-nav collapsed label="Rail"><bk-nav-item href="#d" icon="home">D</bk-nav-item></bk-nav>
     <bk-tree aria-label="Files" selection="multiple"><bk-tree-item label="src" expanded><bk-tree-item label="a.ts"></bk-tree-item></bk-tree-item></bk-tree>
-    <bk-shell-app><span slot="header">Brand</span><p>x</p></bk-shell-app>`;
+    <bk-shell-app><span slot="header">Brand</span><p>x</p></bk-shell-app>
+    <bk-segmented value="b" label="Mode"><bk-segmented-item value="a" icon="edit" label="Edit"></bk-segmented-item><bk-segmented-item value="b">B</bk-segmented-item></bk-segmented>
+    <bk-dialog alert heading="Delete?">Body</bk-dialog>
+    <form><bk-error-summary></bk-error-summary><input required aria-label="Name"></form>
+    <bk-menu><bk-button slot="trigger">Menu</bk-button><bk-menu-item description="Second line">Item</bk-menu-item></bk-menu>
+    <bk-message-feedback value="up"></bk-message-feedback>
+    <bk-avatar-group max="1"><bk-avatar name="A B"></bk-avatar><bk-avatar name="C D"></bk-avatar></bk-avatar-group>
+    <bk-page-section band="ink" heading="Band"><p>x</p></bk-page-section><bk-surface layered padding="2"><p>x</p></bk-surface>
+    <bk-shell-sites><a href="#s" aria-current="page">Site</a></bk-shell-sites>
+    <bk-text overflow="lines" lines="3">Text</bk-text><bk-facts min="200px"><bk-facts-item label="A">1</bk-facts-item></bk-facts>
+    <bk-stat-group min="120px"><bk-stat label="A" value="1"></bk-stat></bk-stat-group>
+    <bk-steps><bk-steps-item>One</bk-steps-item><bk-steps-item>Two</bk-steps-item></bk-steps>
+    <div style="height:200px"><bk-panel heading="Panel" busy><bk-split><div>a</div><div>b</div></bk-split></bk-panel></div>
+    <div style="height:200px"><bk-pane busy><bk-split><div>a</div><div>b</div></bk-split></bk-pane></div>
+    <bk-card busy heading="Card">Body</bk-card>`;
   const given = new Map([...host.querySelectorAll("*")].map((el) => [el, el.getAttributeNames()]));
   document.body.append(host);
   await settled(host);

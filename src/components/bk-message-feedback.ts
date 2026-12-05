@@ -1,4 +1,4 @@
-import { LitElement, css, html, nothing } from "lit";
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
@@ -34,7 +34,7 @@ export type MessageFeedbackValue = "up" | "down" | "";
  * - The `comment` slot shows after a rating, for example a field or a button that asks for more.
  *
  * Content, no surface. In the `actions` of a `bk-message`, it shows with the other actions on
- * hover or focus. With a rating, it stays visible (the component sets `data-reveal="false"` while it has a value).
+ * hover or focus. With a rating, it stays visible (the component has the state `:state(rated)` while it has a value).
  *
  * @slot comment - Shows after a rating, for example a button "Tell us more".
  * @csspart group - The radio group.
@@ -73,6 +73,7 @@ export class BkMessageFeedback extends LitElement {
 
   private i18n = new LocalizeController(this);
   private slots = new SlotController(this);
+  private internals = this.attachInternals();
 
   constructor() {
     super();
@@ -82,6 +83,9 @@ export class BkMessageFeedback extends LitElement {
 
   static styles = [base, interactive, css`
     :host { display: inline-flex; align-items: center; gap: var(--bk-space-1); min-width: 0; }
+    /* A rating stays in view in the actions row of a bk-message, which hides its actions until hover. The important
+       declaration of the own shadow root wins over the ::slotted rule of the message. */
+    :host(:state(rated)) { opacity: 1 !important; }
     .group { display: inline-flex; gap: var(--bk-space-0); }
     button {
       display: inline-grid; place-items: center; margin: 0; padding: 0; border: 0; background: transparent; font: inherit;
@@ -115,10 +119,10 @@ export class BkMessageFeedback extends LitElement {
     this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>(`[data-value="${next}"]`)?.focus());
   }
 
-  protected updated() {
-    // A rating stays in view in the actions row of a message.
-    if (this.value) this.dataset.reveal = "false";
-    else delete this.dataset.reveal;
+  protected willUpdate(changed: PropertyValues) {
+    super.willUpdate(changed);
+    // A rating stays in view in the actions row of a message (see the styles).
+    this.value ? this.internals.states.add("rated") : this.internals.states.delete("rated");
   }
 
   private renderButton(value: "up" | "down") {

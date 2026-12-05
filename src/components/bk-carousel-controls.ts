@@ -49,6 +49,8 @@ export class BkCarouselControls extends LitElement {
   declare size: "sm" | "md" | "lg";
 
   private readonly i18n = new LocalizeController(this);
+  /** The state `linked`: the controls are connected to a carousel with more than one page. */
+  private readonly internals = this.attachInternals();
 
   constructor() {
     super();
@@ -57,7 +59,7 @@ export class BkCarouselControls extends LitElement {
 
   static styles = [base, css`
     :host { display: inline-flex; align-items: center; gap: var(--bk-carousel-controls-spacing, var(--bk-space-1)); }
-    :host(:not([data-linked])) { display: none; }
+    :host(:not(:state(linked))) { display: none; }
   `];
 
   connectedCallback() {
@@ -82,7 +84,7 @@ export class BkCarouselControls extends LitElement {
     super.willUpdate(changed);
     if (changed.has("htmlFor") && changed.get("htmlFor") !== undefined) this.link();
     const linked = carouselOf(this);
-    this.toggleAttribute("data-linked", !!linked && linked.link.state().multiple);
+    !!linked && linked.link.state().multiple ? this.internals.states.add("linked") : this.internals.states.delete("linked");
   }
 
   protected updated(changed: PropertyValues) {

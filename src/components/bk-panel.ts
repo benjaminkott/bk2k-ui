@@ -156,7 +156,6 @@ export class BkPanel extends LitElement {
 
   private i18n = new LocalizeController(this);
   private slots = new SlotController(this);
-  private busyState = new BusyController(this, this.i18n);
   /** The `collapsed` value that the markup sets. The panel goes back to it when the stored entry is removed. */
   private authored?: boolean;
   private stored = new StateController<boolean>(this, () => this.persistKey && `panel:${this.persistKey}`, {
@@ -166,6 +165,7 @@ export class BkPanel extends LitElement {
     },
   });
   private internals = this.attachInternals();
+  private busyState = new BusyController(this, this.i18n, this.internals);
   private split: BkSplit | null = null;
   /** Fraction that the panel had in the split before collapsing, and the data-min that it had. */
   private restoreFr = 0;
@@ -253,9 +253,9 @@ export class BkPanel extends LitElement {
     }
     .body:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     /* A filler runs edge to edge and scrolls inside: the body is a flex column with the content as its rest. */
-    :host([data-fills]) .body { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
-    :host([data-fills]) .content { display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; }
-    :host([data-fills]) .content ::slotted(:is(bk-split, bk-columns, bk-pane, bk-split-grid, bk-message-list)) { flex: 1; min-height: 0; min-width: 0; }
+    :host(:state(fills)) .body { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+    :host(:state(fills)) .content { display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; }
+    :host(:state(fills)) .content ::slotted(:is(bk-split, bk-columns, bk-pane, bk-split-grid, bk-message-list)) { flex: 1; min-height: 0; min-width: 0; }
     /* A conversation fills the body but keeps the padding of the body inside its scroller: the messages do not touch the edges. */
     .content ::slotted(bk-message-list) { --bk-message-list-padding: var(--_bk-panel-pad); }
     :host([tone="neutral"]) { --_bk-panel-tone: var(--bk-neutral-soft); }
@@ -391,7 +391,8 @@ export class BkPanel extends LitElement {
   private checkFill = () => {
     const slot = this.renderRoot.querySelector<HTMLSlotElement>(".content slot");
     const children = slot?.assignedElements() ?? [];
-    this.toggleAttribute("data-fills", children.some((el) => FILLING.has(el.localName) || Number.parseFloat(getComputedStyle(el).flexGrow) > 0));
+    const fills = children.some((el) => FILLING.has(el.localName) || Number.parseFloat(getComputedStyle(el).flexGrow) > 0);
+    fills ? this.internals.states.add("fills") : this.internals.states.delete("fills");
   };
 
   protected updated(changed: PropertyValues<this>) {

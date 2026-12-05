@@ -149,6 +149,48 @@ class AppCodeField extends FormControl {
 customElements.define("app-code-field", AppCodeField);
 ```
 
+## Server rendering and hydration
+
+A framework that hydrates (React 19) compares the attributes of the server HTML with its own render. Most elements
+write no attribute on their host or on the children of the app when they connect. Roles, ARIA states and looks go
+through `ElementInternals` and custom states (`bk-segmented-item:state(checked)`). A group gives the state to the
+items of its own family, and each item shows it in its shadow root.
+
+Some elements still write attributes. The table lists the writes when the element connects and after its first
+layout. Writes after an action of the user are not in it. Prevent a mismatch in one of two ways:
+
+- Write the same attributes in the server HTML. The element then changes nothing.
+- Put `suppressHydrationWarning` on the element that gets the attribute. It covers only the attributes of that
+  element, not of its children.
+
+| Element | Writes on | Attributes | When |
+|---|---|---|---|
+| `bk-alert` | host | `tabindex="-1"` | with `autofocus`, until the focus leaves |
+| `bk-dialog` | host | removes `role`, adds `alert` | with `role="alert"`; write `alert` instead |
+| `bk-text` | host | `role="heading"`, `aria-level` | with `level`: tools that read only the DOM then find the heading |
+| `bk-toast-group` | host | `popover="manual"` | always |
+| `bk-tree` | each `bk-tree-item` | `tabindex` (roving focus) | always |
+| `bk-radio-group` | each `bk-radio` | `checked`, `tabindex` (roving focus) | always |
+| `bk-item-group` | each `bk-item` and its controls | `tabindex` | with selection or navigation |
+| `bk-toolbar`, `bk-menu-bar` | each control | `tabindex`; `bk-menu-bar` also `role="menuitem"` and `role="none"` | always |
+| `bk-button-group` | each `bk-button` | `pressed`, `tabindex`, `disabled` | in toggle mode |
+| `bk-chip-group` | each chip | `role`, `aria-selected` or `aria-pressed`, `tabindex`, `data-bk-collapsed` | always; `data-bk-collapsed` with `max` |
+| `bk-breadcrumbs` | the last crumb | `aria-current="page"` | when no crumb has `aria-current` |
+| `bk-fieldset`, `bk-input-group` | each control | `disabled` | while the group is disabled |
+| `bk-form-steps` | each step; each `bk-steps-item` in `progress` | `hidden`, `inert`, `disabled`; `hidden`, `state` | always |
+| `bk-tabs` | host | `value` | when the app leaves it out: render `value` in the server HTML |
+| `bk-tabs-panel` | host | `hidden="until-found"` on a closed panel (find in page and `beforematch` need it); `tabindex="0"` | always; `tabindex` only when the panel has none: write it in the server HTML |
+| `bk-carousel` | each `bk-carousel-item` | `inert` | on the items out of view |
+| `bk-split` | host and each pane | host: `axis`, `stacked`, `floating`; panes: `inert`, `data-collapsed`, `data-floating`, `data-unshown` | after the first layout, by the width and the sizes |
+| `bk-panel` | host | `data-min`, `data-min-inline`, `data-min-block` | while it is collapsed in a `bk-split` |
+| `bk-bar`, `bk-overflow` | children | `hidden` | on the children that do not fit |
+| `bk-menu`, `bk-popover`, `bk-tooltip` | a native trigger | `aria-haspopup`, `aria-expanded`; `bk-tooltip`: `aria-description`, `aria-keyshortcuts`, removes `title` | always; a `bk-button` or `bk-link` trigger gets none |
+| `bk-lightbox` | the images and links | `role="button"`, `tabindex="0"`, `aria-haspopup="dialog"` | always |
+| `bk-sortable` | the items or their handles | `data-sortable-grip`, `tabindex`, `role`, `aria-label`, `aria-description` | always |
+| `bk-prose` | its content | `id` on the headings; it replaces `pre` and `a[data-citation]` | always |
+| `bk-shell-app`, `bk-table` | their light DOM | see "Attributes that change the server HTML" in USAGE.md | by feature |
+| `bk-breadcrumbs`, `bk-table` with a link resolver (`@bk2k/ui/links.js`) | `a` elements | the resolved `href`, `data-bk-href` | always; resolve the links on the server too |
+
 ## Recipes
 
 Each recipe lists the job, a skeleton, the rules and the mistakes that agents made with it.
@@ -675,7 +717,10 @@ Rules:
   18px, section heading (`--bk-type-h2`) 37px and 40px, display 59px. The header, the navigation and the footer
   keep the ramp of the app.
 - A scope root declares the tokens of the library again. Set the own tokens of the app (for example
-  `--bk-chart-1`) on `:root, [data-bk-scope]`, not on `:root` only. Otherwise a band shows the default values.
+  `--bk-chart-1`) on `:root, [data-bk-scope], :is(:state(bk-scope))`, not on `:root` only. Otherwise a band shows
+  the default values. A band (`bk-page-section band`) and a layered `bk-surface` are scope roots through the custom
+  state `bk-scope`, not through an attribute. Keep `:state()` inside `:is()`: a browser without `:state()` then drops
+  only that selector, not the whole rule.
 - A card in a band reads from the start: its footer actions start where its text starts
   (`--bk-card-footer-justify: flex-start` on the scope root of the band). An app keeps them at the end.
 - The heading of a section uses `--bk-measure-heading` (36ch in the size of the heading), the lead text
@@ -833,10 +878,11 @@ Rules:
 - Do not set a derived token by hand (surfaces, text colours, lines, radius steps, type steps).
   If the knobs cannot make the look, ask for a knob in the library.
 - The knobs and the type registers take effect on a scope root: `:root`, an element with `data-bk-scope` or
-  `data-theme`, a `bk-page-section` with `band`. The scope root computes the ramp (`--bk-text-*`, `--bk-type-*`)
+  `data-theme`, a `bk-page-section` with `band`, a `bk-surface` with `layered` (the state `bk-scope`). The scope root computes the ramp (`--bk-text-*`, `--bk-type-*`)
   from the knobs. Set a knob on a scope root, or the ramp does not change. A value of an ancestor does not pass
   a scope root below it: the scope root computes the ramp again. This also applies to a token that the app sets
-  on `:root` (for example `--bk-chart-1`): set it on `:root, [data-bk-scope]`.
+  on `:root` (for example `--bk-chart-1`): set it on `:root, [data-bk-scope], :is(:state(bk-scope))` (the rules of
+  "Marketing page" explain the `:is()`).
 - A site reads, an app works. Set the reading ramp on the scope roots of the bands of a site:
   `--bk-text-scale: 1.143` (body text 16px) and `--bk-type-fluid: 1` (the display, h1 and h2 sizes grow with the
   width). Then every part in the band follows the ramp: a card, a stat, a field. Do not set single font sizes

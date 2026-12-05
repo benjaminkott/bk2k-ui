@@ -1,5 +1,6 @@
 import { LitElement, css, html, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
+import { setHostVars } from "../internal/host-vars.js";
 import { base } from "../internal/styles.js";
 import "./bk-steps-item.js";
 
@@ -78,7 +79,7 @@ export class BkSteps extends LitElement {
     let count = 0;
     for (const el of this.children) if (el.localName === "bk-steps-item") { count++; (el as LitElement).requestUpdate(); }
     // The steps of a row read their number: the last one takes at most one share of the row.
-    this.style.setProperty("--_bk-steps-count", String(Math.max(count, 1)));
+    setHostVars(this, { "--_bk-steps-count": String(Math.max(count, 1)) });
   }
 
   render() {

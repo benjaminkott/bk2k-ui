@@ -49,10 +49,13 @@ export class BkShellSites extends LitElement {
   declare label: string;
 
   private i18n = new LocalizeController(this);
+  /** The state `bk-scope`: the scope block of the tokens derives the dark colours inside the row (see :host). */
+  private internals = this.attachInternals();
 
   constructor() {
     super();
     this.label = "";
+    this.internals.states.add("bk-scope");
   }
 
   static styles = [base, css`
@@ -97,12 +100,6 @@ export class BkShellSites extends LitElement {
       ::slotted(a[aria-current]:not([aria-current="false"])) { text-decoration: underline; }
     }
   `];
-
-  connectedCallback() {
-    super.connectedCallback();
-    // The scope block derives the dark colours inside the row (see :host).
-    if (!this.hasAttribute("data-bk-scope")) this.setAttribute("data-bk-scope", "");
-  }
 
   render() {
     return html`<nav part="base" aria-label=${this.label || this.i18n.t("sites")}>

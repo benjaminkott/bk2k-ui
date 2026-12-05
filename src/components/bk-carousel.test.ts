@@ -16,6 +16,7 @@ async function mount(attrs = "", n = 3) {
   await settled(host);
   return host.querySelector("bk-carousel") as BkCarousel;
 }
+const states = (el: Element) => (el as unknown as { internals: ElementInternals }).internals.states;
 const root = (el: BkCarousel) => el.shadowRoot!;
 const dots = (el: BkCarousel) => [...root(el).querySelectorAll<HTMLElement>(".dot")];
 const btn = (el: BkCarousel, part: string) => root(el).querySelector<HTMLElement>(`bk-button[part=${part}]`)!;
@@ -252,7 +253,7 @@ describe("bk-carousel-controls", () => {
   it("takes the place of the own controls of the carousel, in the actions of a section", async () => {
     const { el, controls } = await section();
     expect(root(el).querySelector(".controls")).toBeNull();
-    expect(controls.hasAttribute("data-linked")).toBe(true);
+    expect(states(controls).has("linked")).toBe(true);
     expect(controls.assignedSlot?.name).toBe("actions");
     expect(part(controls, "previous")).not.toBeNull();
   });
@@ -302,7 +303,7 @@ describe("bk-carousel-controls", () => {
     lone.setAttribute("for", "missing");
     document.body.append(lone);
     await lone.updateComplete;
-    expect(lone.hasAttribute("data-linked")).toBe(false);
+    expect(states(lone).has("linked")).toBe(false);
     expect(getComputedStyle(lone).display).toBe("none");
   });
 });

@@ -127,6 +127,8 @@ export class BkMenu extends PopoverBase {
   declare filterLabel: string | undefined;
   private declare query: string;
   private slots = new SlotController(this);
+  /** The state `described`: an item has a second line. */
+  protected readonly internals = this.attachInternals();
   /** Items that the filter hid, so it shows exactly those again. */
   private filtered = new Set<HTMLElement>();
 
@@ -166,7 +168,7 @@ export class BkMenu extends PopoverBase {
       --_bk-menu-bleed: var(--bk-menu-padding, var(--bk-space-1));
     }
     /* Items with a second line can grow wider before they wrap (the panel stays as wide as its content). */
-    :host([data-described]) .panel {
+    :host(:state(described)) .panel {
       --_bk-popup-max-width: var(--bk-menu-max-width, var(--bk-popup-width-xl));
     }
     /* Tiles take the width their row needs; the viewport still bounds it. */
@@ -323,7 +325,8 @@ export class BkMenu extends PopoverBase {
     // A search field is no menu item: with it the panel is a dialog that holds the field and the menu.
     if (changed.has("filter")) this.popupRole = this.filter ? "dialog" : "menu";
     // Items with a second line make the panel wider (checked on each update, so also when it opens).
-    this.toggleAttribute("data-described", this.items.some((i) => !!i.description || !!i.querySelector(':scope > [slot="description"]')));
+    const described = this.items.some((i) => !!i.description || !!i.querySelector(':scope > [slot="description"]'));
+    described ? this.internals.states.add("described") : this.internals.states.delete("described");
   }
 
   /** The menu handles Esc and Tab. The list handles every other key (the menu forwards them while the panel itself has the focus). */

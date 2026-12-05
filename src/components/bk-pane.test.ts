@@ -21,6 +21,7 @@ async function mount(markup: string, style = "height:300px;width:400px"): Promis
   await frame();
   return host;
 }
+const states = (el: Element) => (el as unknown as { internals: ElementInternals }).internals.states;
 const part = (el: Element, name: string) => el.shadowRoot!.querySelector<HTMLElement>(`[part~="${name}"]`)!;
 const height = (el: Element) => Math.round(el.getBoundingClientRect().height);
 const tall = `<div style="height:2000px">tall</div>`;
@@ -137,7 +138,7 @@ describe("bk-pane: content width", () => {
     const fill = await mount(`<bk-pane style="--bk-pane-content-width: 200px"><div slot="header">Head</div><bk-split></bk-split></bk-pane>`, "height:300px;width:600px");
     const p2 = fill.querySelector<BkPane>("bk-pane")!;
     await settle();
-    expect(p2.hasAttribute("data-fills")).toBe(true);
+    expect(states(p2).has("fills")).toBe(true);
     expect(Math.round(part(p2, "header").getBoundingClientRect().width)).toBe(600);
   });
 
@@ -146,7 +147,7 @@ describe("bk-pane: content width", () => {
       <div slot="header" id="h">Head</div><div style="flex: 1">Log</div><div slot="footer" id="f">Composer</div></bk-pane>`, "height:300px;width:600px");
     const pane = host.querySelector<BkPane>("bk-pane")!;
     await settle();
-    expect(pane.hasAttribute("data-fills")).toBe(true);
+    expect(states(pane).has("fills")).toBe(true);
     const left = pane.getBoundingClientRect().left;
     const head = host.querySelector("#h")!.getBoundingClientRect();
     const foot = host.querySelector("#f")!.closest("bk-pane")!.shadowRoot!.querySelector(".footer")!.getBoundingClientRect();
@@ -196,7 +197,7 @@ describe("bk-pane: a flex: 1 child fills", () => {
     const host = await mount(`<bk-pane style="--bk-pane-content-width: 200px"><div id="tool" style="flex: 1">Preview</div></bk-pane>`, "height:300px;width:600px");
     const pane = host.querySelector<BkPane>("bk-pane")!;
     await settle();
-    expect(pane.hasAttribute("data-fills")).toBe(true);
+    expect(states(pane).has("fills")).toBe(true);
     expect(Math.round(host.querySelector("#tool")!.getBoundingClientRect().width)).toBe(600);
   });
 });

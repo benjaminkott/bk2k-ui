@@ -2,6 +2,7 @@ import { LitElement, css, html, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 import { space } from "../internal/space.js";
+import { setHostVars } from "../internal/host-vars.js";
 
 /**
  * The container primitive: a surface on one elevation layer. Everything that needs a background,
@@ -64,6 +65,9 @@ export class BkSurface extends LitElement {
   /** Tints the surface: soft background and tone border. Unset (default): no tint. */
   declare tone: "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention" | undefined;
 
+  /** The state `bk-scope` of a layered surface. */
+  private internals = this.attachInternals();
+
   constructor() {
     super();
     this.layer = "raised";
@@ -122,8 +126,9 @@ export class BkSurface extends LitElement {
   `];
 
   protected willUpdate(changed: PropertyValues<this>) {
-    if (changed.has("padding")) this.style?.setProperty("--_bk-surface-pad", space(this.padding, "var(--bk-space-4)"));
-    if (changed.has("layered") && (this.layered || changed.get("layered"))) this.toggleAttribute("data-bk-scope", this.layered);
+    if (changed.has("padding")) setHostVars(this, { "--_bk-surface-pad": space(this.padding, "var(--bk-space-4)") });
+    // A layered surface is a scope root: the scope block of the tokens selects the state, the host gets no attribute.
+    if (changed.has("layered")) this.layered ? this.internals.states.add("bk-scope") : this.internals.states.delete("bk-scope");
   }
 
   render() {

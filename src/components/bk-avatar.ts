@@ -139,11 +139,30 @@ export class BkAvatar extends LitElement {
       box-shadow: var(--_bk-avatar-active-shadow);
     }
     :host { transition: box-shadow var(--bk-duration-fast); }
+    /* The place in a <bk-avatar-group> (setGroupPlace): above the next avatar, or hidden beyond max. */
+    :host(:state(group-layer)) { z-index: var(--_bk-avatar-layer); }
+    :host(:state(group-hidden)) { display: none; }
     @media (prefers-reduced-motion: reduce) { :host { transition: none; } }
     @media (forced-colors: active) { :host { border: var(--bk-border-width) solid CanvasText; } :host([active]) { outline: var(--bk-space-0) solid Highlight; outline-offset: var(--bk-space-0); } }
   `];
 
   private i18n = new LocalizeController(this);
+
+  /**
+   * `<bk-avatar-group>` calls this method: `hidden` hides an avatar beyond `max`, `layer` puts earlier avatars on top.
+   * The avatar shows its place through its own states: the group writes no attributes on the avatars of the app.
+   */
+  setGroupPlace(o: { hidden: boolean; layer: number }) {
+    const s = this.internals.states;
+    o.hidden ? s.add("group-hidden") : s.delete("group-hidden");
+    s.add("group-layer");
+    setHostVars(this, { "--_bk-avatar-layer": String(o.layer) });
+  }
+
+  /** True while a `<bk-avatar-group>` hides the avatar beyond its `max`. */
+  get groupHidden() {
+    return this.internals.states.has("group-hidden");
+  }
 
   protected willUpdate(changed: PropertyValues) {
     if (changed.has("src")) this.failed = false;

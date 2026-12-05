@@ -18,6 +18,7 @@ async function mount(tag: string): Promise<Region> {
   await el.updateComplete;
   return el;
 }
+const busy = (el: Region) => (el as unknown as { internals: ElementInternals }).internals.ariaBusy;
 const inerts = (el: Region) => [...el.shadowRoot!.querySelectorAll("[inert]")];
 const veil = (el: Region) => el.shadowRoot!.querySelector(".busy");
 
@@ -32,7 +33,8 @@ describe.each(["bk-card", "bk-panel", "bk-pane"])("%s busy", (tag) => {
     const el = await mount(tag);
     el.busy = true;
     await el.updateComplete;
-    expect(el.getAttribute("aria-busy")).toBe("true");
+    expect(busy(el)).toBe("true");
+    expect(el.hasAttribute("aria-busy")).toBe(false);
     expect(veil(el)).toBeNull(); // before the delay
     expect(inerts(el)).toHaveLength(0);
     await wait(260);
@@ -41,7 +43,7 @@ describe.each(["bk-card", "bk-panel", "bk-pane"])("%s busy", (tag) => {
     expect(inerts(el).length).toBeGreaterThan(0);
     el.busy = false;
     await el.updateComplete;
-    expect(el.hasAttribute("aria-busy")).toBe(false);
+    expect(busy(el)).toBeNull();
     expect(veil(el)).not.toBeNull(); // the minimum time
     await wait(500);
     await el.updateComplete;

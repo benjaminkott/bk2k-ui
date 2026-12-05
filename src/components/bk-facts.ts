@@ -1,5 +1,6 @@
 import { LitElement, css, html } from "lit";
 import { define } from "../internal/define.js";
+import { setHostVars } from "../internal/host-vars.js";
 import { base } from "../internal/styles.js";
 
 /**
@@ -58,7 +59,7 @@ export class BkFacts extends LitElement {
     :host {
       display: grid; min-width: 0;
       gap: var(--bk-facts-gap-block, var(--bk-space-4)) var(--bk-facts-gap-inline, var(--bk-space-5));
-      grid-template-columns: repeat(auto-fit, minmax(min(var(--bk-facts-min, 160px), 100%), 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(var(--_bk-facts-min, var(--bk-facts-min, 160px)), 100%), 1fr));
     }
     /* One grid for all rows: the label column is as wide as the widest label, up to --bk-facts-label-width, and never
        leaves less than --bk-facts-rows-min for the value. Each item spans the columns as a subgrid: label, value, actions. */
@@ -85,7 +86,7 @@ export class BkFacts extends LitElement {
   `];
 
   protected updated() {
-    this.min ? this.style.setProperty("--bk-facts-min", this.min) : this.style.removeProperty("--bk-facts-min");
+    setHostVars(this, { "--_bk-facts-min": this.min || "" });
   }
 
   render() {

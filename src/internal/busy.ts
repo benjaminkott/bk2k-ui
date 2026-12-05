@@ -11,7 +11,7 @@ export type BusyHost = ReactiveControllerHost & HTMLElement & { busy: boolean; b
  * `busy` on a region (card, panel, pane): the content stays, but a veil and a spinner cover it and the user cannot use it
  * while it reloads. Shared by `bk-card`, `bk-panel` and `bk-pane`.
  *
- * - `aria-busy="true"` follows `busy` at once.
+ * - `aria-busy` (through the ElementInternals of the host) follows `busy` at once. The host gets no attribute.
  * - The veil, the inert content and the announcement follow after `--bk-loading-delay` and stay
  *   `--bk-loading-min` (see `LoadingController`), so a fast reload does not flash.
  * - Focus inside the region moves to the region itself when the content turns inert.
@@ -24,7 +24,7 @@ export class BusyController implements ReactiveController {
   private wasVisible = false;
   private ownTabindex = false;
 
-  constructor(private host: BusyHost, private i18n: LocalizeController) {
+  constructor(private host: BusyHost, private i18n: LocalizeController, private internals: ElementInternals) {
     this.loader = new LoadingController(host);
     host.addController(this);
   }
@@ -37,8 +37,7 @@ export class BusyController implements ReactiveController {
   hostUpdate() {
     const { host } = this;
     this.loader.set(host.busy);
-    if (host.busy) host.setAttribute("aria-busy", "true");
-    else if (host.getAttribute("aria-busy") === "true") host.removeAttribute("aria-busy");
+    this.internals.ariaBusy = host.busy ? "true" : null;
     const visible = this.loader.visible;
     if (visible && !this.wasVisible) {
       // Before the content turns inert: focus inside would be lost.

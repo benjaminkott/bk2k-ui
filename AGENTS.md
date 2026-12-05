@@ -19,7 +19,7 @@ file tells how to change the library itself.
    `<style>` in `<head>`, so any CSS of an app has priority over them. Colours: six base colours (`--bk-accent`,
    `--bk-neutral`, `--bk-success|warning|danger|info`) plus two optional ones that default to the
    accent: the second accent `--bk-accent-2` and `--bk-attention` (the tone `attention`). The
-   `:root, [data-theme], [data-bk-scope]` block derives all other colours from them with
+   `:root, [data-theme], [data-bk-scope], :is(:state(bk-scope))` block (the state marks a band or a layered surface) derives all other colours from them with
    OKLCH relative colours + `light-dark()`.
    Components use derived tokens only (`--bk-accent-solid`, `--bk-on-accent`, `--bk-X-soft`, …),
    never a base colour directly. A need for a new colour → a new derived token, not a literal.
@@ -179,6 +179,11 @@ a role or a rule changes. Library-only rules:
   `resizeObserver()` or `mutationObserver()`, and reads its light DOM in `willUpdate` or `render` through
   `lightDom(this)` (all in `internal/server.ts`). It reads the layout, `window` and `document` only after it is
   connected. In the browser a component renders over the HTML of the server; it does not hydrate it.
+  A framework that hydrates (React) compares the attributes of its HTML. So an element writes no attribute on its host
+  or on the children of the app when it connects. It sets roles and ARIA states through `ElementInternals`, looks
+  through custom states (`:state(x)`) and values through `setHostVars`. A group asks each item of its family to show
+  its state (`setGroupState()`). It does not write on the item. BUILDING.md ("Server rendering and hydration") lists
+  each write that stays. `src/reflect.test.ts` checks the hosts.
 - **Names put the family first, then the kind.** A field that accepts a value is `bk-input-<kind>`
   (`bk-input-text`, `bk-input-number`, `bk-input-date`). An item uses the name of its family
   (`bk-tabs-item`, `bk-steps-item`). A family with several kinds puts the family first
@@ -255,8 +260,10 @@ a role or a rule changes. Library-only rules:
   The part name `trigger` is not enough: `bk-select` in a panel has this part too.
 - No `style` attributes in templates: a strict CSP blocks them. Use `styleMap` or the CSSOM.
   Import `styleMap` from `internal/style-map.ts`: Lit's own `styleMap` writes the attribute on the first render.
-- Do not use `:host(:has(...))`: it does not match in Chromium. Set a host attribute in
-  `willUpdate` and select it (`bk-menu` sets `data-described`).
+- Do not use `:state()` inside `::slotted()`: the test runs crashed Chromium with it. A slotted element of the
+  family shows its own state in its own styles (an `!important` rule of its shadow root wins over `::slotted`).
+- Do not use `:host(:has(...))`: it does not match in Chromium. Set a custom state in
+  `willUpdate` and select it (`bk-menu` sets `:state(described)`).
 - **Whole pixels.** A box on a fraction of a pixel paints blurred edges, and a part inside it can
   be one pixel off centre (the knob of a switch, the dot of a slider). Avoid fractions:
   - Place a part that stays in one place with `inset-*` or a size, not with `translate`. A transform
