@@ -7,6 +7,7 @@ import { CounterState } from "../internal/counter.js";
 import { emit } from "../internal/events.js";
 import { maskCaret, maskFormat, maskIsNumeric, maskLength, maskRaw } from "../internal/mask.js";
 import { TextField } from "../internal/text-field.js";
+import { ariaKeyShortcuts, subscribeShortcuts } from "../shortcuts.js";
 import "./bk-icon.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/search.js";
@@ -143,6 +144,7 @@ export class BkInputText extends TextField {
     pattern: {},
     mask: {},
     enterKeyHint: { attribute: "enterkeyhint" },
+    shortcut: {},
     autofocus: { type: Boolean },
     revealLabel: { attribute: "reveal-label" },
     counter: { type: Boolean, reflect: true },
@@ -185,6 +187,13 @@ export class BkInputText extends TextField {
    * `previous`, `search` or `send`.
    */
   declare enterKeyHint: string;
+  /**
+   * The keyboard shortcut that moves the focus into the field: the id of a shortcut in the registry
+   * (`registerShortcuts`) or a key combination (`Mod+K`). The field sets `aria-keyshortcuts` on its native control, so a
+   * screen reader says the keys. The field does not bind the keys: bind them with `onShortcut`. Show the keys with
+   * `<bk-kbd slot="end" shortcut="…">`.
+   */
+  declare shortcut: string | undefined;
   /** Input mask, see the class description: `9` digit, `a` letter, `*` any character, the rest is fixed text. */
   declare mask: string | undefined;
   /** Focuses the field when it connects. */
@@ -217,9 +226,18 @@ export class BkInputText extends TextField {
     this.revealed = false;
   }
 
+  /** Follows the registry: a shortcut can get other keys, or register after the field. */
+  private unsubscribeShortcuts?: () => void;
+
   connectedCallback() {
     super.connectedCallback();
     if (!this.defaultValue) this.defaultValue = this.getAttribute("value") ?? "";
+    this.unsubscribeShortcuts = subscribeShortcuts(() => { if (this.shortcut) this.requestUpdate(); });
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.unsubscribeShortcuts?.();
   }
 
   static styles = [TextField.styles, css`
@@ -441,6 +459,7 @@ export class BkInputText extends TextField {
     const rows = this.autogrow ? { "--_bk-input-text-rows": String(this.rows ?? 2), "--_bk-input-text-max-rows": this.maxRows ? String(this.maxRows) : "none" } : {};
     const disabled = this.isDisabled;
     const invalid = this.showInvalid ? "true" : "false";
+    const keys = this.shortcut ? ariaKeyShortcuts(this.shortcut) || undefined : undefined;
     const control = this.multiline
       ? html`<textarea part="input" id="control" .value=${live(this.value)} name=${ifDefined(this.name || undefined)}
           placeholder=${ifDefined(this.placeholder)} rows=${ifDefined(this.rows)} style=${styleMap(rows)} ?disabled=${disabled}
@@ -448,13 +467,13 @@ export class BkInputText extends TextField {
           minlength=${ifDefined(this.minlength)} maxlength=${ifDefined(this.maxlength)}
           autocomplete=${ifDefined(this.autocomplete)} aria-invalid=${invalid}
           aria-describedby=${ifDefined(desc)} aria-label=${ifDefined(ariaLabel)} enterkeyhint=${ifDefined(this.enterKeyHint || undefined)}
-          @input=${this.onInput} @change=${this.onChange}></textarea>`
+          aria-keyshortcuts=${ifDefined(keys)} @input=${this.onInput} @change=${this.onChange}></textarea>`
       : html`<input part="input" id="control" .value=${live(this.formattedValue)} type=${type}
           placeholder=${ifDefined(this.placeholder)} ?disabled=${disabled} ?readonly=${this.readonly}
           ?required=${this.required} ?autofocus=${this.autofocus} minlength=${ifDefined(this.minlength)}
           maxlength=${ifDefined(this.mask ? undefined : this.maxlength)} pattern=${ifDefined(this.pattern)} autocomplete=${ifDefined(this.autocomplete)}
           inputmode=${ifDefined(this.inputmode ?? this.maskInputmode)} enterkeyhint=${ifDefined(this.enterKeyHint || undefined)} aria-invalid=${invalid}
-          aria-describedby=${ifDefined(desc)} aria-label=${ifDefined(ariaLabel)}
+          aria-describedby=${ifDefined(desc)} aria-label=${ifDefined(ariaLabel)} aria-keyshortcuts=${ifDefined(keys)}
           @input=${this.onInput} @change=${this.onChange} @keydown=${this.onKeydown} />`;
 
     return this.renderField(html`<div class=${this.boxClass} part="box">

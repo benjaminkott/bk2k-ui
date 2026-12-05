@@ -4,6 +4,7 @@ import { userEvent } from "vitest/browser";
 import "../icons/core.js";
 import "./bk-input-text.js";
 import "./bk-input-slider.js";
+import { registerShortcuts } from "../shortcuts.js";
 
 async function mount(markup: string) {
   const host = document.createElement("div");
@@ -593,4 +594,21 @@ describe("bk-input-text label-position", () => {
       }
     });
   }
+});
+
+describe("bk-input-text shortcut", () => {
+  it("sets aria-keyshortcuts on the native input from the registry, and follows a change of the keys", async () => {
+    const off = registerShortcuts([{ id: "find-field", keys: "Alt+K", label: "Search" }]);
+    const host = await mount(`<bk-input-text type="search" label="Search" shortcut="find-field"></bk-input-text>`);
+    const el = host.querySelector("bk-input-text")!;
+    const input = field(el);
+    expect(input.getAttribute("aria-keyshortcuts")).toBe("Alt+K");
+    registerShortcuts([{ id: "find-field", keys: "Alt+Shift+F", label: "Search" }]);
+    await el.updateComplete;
+    expect(input.getAttribute("aria-keyshortcuts")).toBe("Alt+Shift+F");
+    off();
+    el.shortcut = undefined;
+    await el.updateComplete;
+    expect(input.hasAttribute("aria-keyshortcuts")).toBe(false);
+  });
 });

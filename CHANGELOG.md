@@ -4,6 +4,12 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ## 0.6.9
 
+### New
+
+- `bk-input-text shortcut`: the id of a shortcut in the registry (or keys such as `Mod+K`). The field sets
+  `aria-keyshortcuts` on its native control, so a screen reader says which keys lead to the field. The field follows a
+  change of the registry. Bind the keys with `onShortcut`, and show them with `<bk-kbd slot="end" shortcut="…">`.
+
 ### Fixes
 
 - `bk-alert live` announces no marker comments of a template library. Before, an alert with content from Lit announced

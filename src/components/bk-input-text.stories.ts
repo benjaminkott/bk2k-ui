@@ -10,13 +10,15 @@ import "./bk-cluster.js";
 import "./bk-stack.js";
 import "./bk-grid.js";
 
-type Args = { label: string; hint: string; error: string; placeholder: string; value: string; type: string; size: string; icon?: string; required: boolean; disabled: boolean; readonly: boolean; multiline: boolean; mono: boolean; clearable?: boolean; autogrow?: boolean; maxRows?: number; rows?: number; mask?: string; enterKeyHint?: string };
+type Args = { label: string; hint: string; error: string; placeholder: string; value: string; type: string; size: string; icon?: string; required: boolean; disabled: boolean; readonly: boolean; multiline: boolean; mono: boolean; clearable?: boolean; autogrow?: boolean; maxRows?: number; rows?: number; mask?: string; enterKeyHint?: string; shortcut?: string };
 
 const meta = {
   title: "Forms/Input Text",
   component: "bk-input-text",
   args: { label: "Project name", hint: "Shown in the sidebar and in shared links.", error: "", placeholder: "My project", value: "", type: "text", size: "md", required: false, disabled: false, readonly: false, multiline: false, mono: false },
   argTypes: {
+    // shortcut sets aria-keyshortcuts on the input: no visible change.
+    shortcut: { control: false },
     rows: { control: false },
     mask: { control: "text" },
     enterKeyHint: { control: "select", options: ["", "enter", "done", "go", "next", "previous", "search", "send"] },
