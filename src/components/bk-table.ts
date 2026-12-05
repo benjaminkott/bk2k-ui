@@ -99,8 +99,8 @@ const OWN_ROWS = ":scope > table > :is(thead, tbody:not([data-bk-state]), tfoot)
 
 const squash = (s: string | null | undefined) => (s ?? "").replace(/\s+/g, " ").trim();
 /** The values of a yes/no cell (`data-type="check"`). */
-const YES = new Set(["true", "yes", "1"]);
-const NO = new Set(["false", "no", "0", ""]);
+const YES = new Set(["true", "yes"]);
+const NO = new Set(["false", "no", ""]);
 const isEmptyValue = (v: unknown) => v === undefined || v === null || v === "" || v === false || (Array.isArray(v) && v.length === 0);
 /** One field of RFC 4180: quoted when it holds the delimiter, a quote or a line break. */
 const csvField = (s: string, delimiter: string) => (s.includes(delimiter) || /["\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
@@ -427,8 +427,8 @@ const tableStyles = css`
  *
  * - `data-type="number"` on a cell aligns it to the end with tabular figures.
  * - `data-type="check"` on a header cell (the whole column) or on one cell shows a yes/no value as a mark. The
- *   value is `data-value`, else the text of the cell: `true`, `yes` and `1` show a check mark, `false`, `no`, `0` and
- *   an empty cell a quiet dash. A hidden text "Yes" or "No" (i18n `tableYes`, `tableNo`) names the mark, and the
+ *   value is `data-value`, else the text of the cell: `true` and `yes` show a check mark, `false`, `no` and
+ *   an empty cell a quiet dash (the case does not matter, and the words of the catalog count too). A number such as `1` or `0` stays text. A hidden text "Yes" or "No" (i18n `tableYes`, `tableNo`) names the mark, and the
  *   element hides the value of the app. Other values of the column ("Unlimited", a price) stay text, centred like the marks.
  * - `data-highlight` on a header cell marks its column, for example the recommended plan of a comparison: a tint
  *   and a frame from the header to the last row. A hidden note in the header cell names it: the value of
@@ -2666,8 +2666,9 @@ export class BkTable extends LitElement {
     // A comment (the markers of a template library such as Lit) is not part of the value.
     const raw = want ? (cell.dataset.value ?? [...cell.childNodes].filter((n) => n !== mark && n.nodeType !== Node.COMMENT_NODE).map((n) => n.textContent).join("")) : "";
     const value = raw.trim().toLowerCase();
-    const yes = YES.has(value);
-    const on = want && (yes || NO.has(value));
+    const words = [this.i18n.t("tableYes"), this.i18n.t("tableNo")].map((w) => w.toLowerCase());
+    const yes = YES.has(value) || value === words[0];
+    const on = want && (yes || NO.has(value) || value === words[1]);
     if (!on) {
       if (!mark) return;
       mark.remove();

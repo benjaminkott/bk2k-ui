@@ -12,7 +12,7 @@ import "../../../index.js";
  * its text. `bk-grid ratio="1:1"` puts both side by side where each half has room for `min`.
  * Each row is a section of its own: the sections join, so one section space stands between two rows.
  */
-const mediaRow = (r: (typeof rows)[number]) => html`<bk-grid ratio="1:1" min="320px" align="center">
+const mediaRow = (r: (typeof rows)[number], reversed = false) => html`<bk-grid ratio="1:1" min="320px" align="center" ?reversed=${reversed}>
   <bk-picture ratio="3/2">${scene(r.scene)}</bk-picture>
   <bk-stack>
     <bk-lines>
@@ -63,7 +63,7 @@ export const homePage = () => html`
   <bk-page-section heading="Made for teams that grow" description="Start with a team of five. Add people and countries when you need them.">
     ${mediaRow(rows[0])}
   </bk-page-section>
-  ${rows.slice(1).map((r) => html`<bk-page-section>${mediaRow(r)}</bk-page-section>`)}
+  ${rows.slice(1).map((r, i) => html`<bk-page-section>${mediaRow(r, i % 2 === 0)}</bk-page-section>`)}
 
   <bk-page-section layer="sunken" heading="Compare the plans" description="The price is per employee and month. Each plan starts with a free trial of 30 days.">
     <bk-button slot="actions" href="#">See all features</bk-button>

@@ -606,15 +606,16 @@ Rules:
     </bk-stack>
   </bk-grid>
 </bk-page-section>
-<bk-page-section><bk-grid ratio="1:1" min="320px" align="center">…the next row…</bk-grid></bk-page-section>
+<bk-page-section><bk-grid ratio="1:1" min="320px" align="center" reversed>…the next row: the picture first in the markup…</bk-grid></bk-page-section>
 ```
 
 Rules:
 - Each row is a section of its own. The sections join, so one section space stands between two rows.
 - The picture comes first in the markup. On a phone the row stacks, and the picture stands above its text.
 - `align="center"` centres the text beside the picture.
-- The rows do not alternate the side of the picture yet: `bk-grid` has no option that changes the visual order of a
-  row. Do not change the order of the markup for it: the picture of that row then stands below its text on a phone.
+- Every second row has `reversed`: side by side, the picture stands on the other side. The picture stays first in the
+  markup, so on a phone it stands above its text. Do not change the order of the markup for the look.
+- `reversed` changes only the look. The reading order and the focus order are the markup order.
 
 ## Look of an app
 

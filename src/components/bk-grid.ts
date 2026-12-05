@@ -11,6 +11,11 @@ import { resizeObserver } from "../internal/server.js";
  * narrower one (a chart beside its breakdown). The narrowest column is at least `min` wide; when the
  * row has no room for that, the items stack and each takes the whole width. No media query needed.
  *
+ * `reversed` shows the items of a ratio row in reverse order while they stand side by side (`row-reverse` follows the
+ * writing direction): the second item stands on the start side. When the items stack, the markup order stays, so a picture that comes first stands
+ * above its text on a phone. The reading order and the focus order are always the markup order: use `reversed` only
+ * for a change of the look, never to put the content in a different order.
+ *
  * `variant="masonry"` packs items of different heights in columns with no gaps beneath short ones (mixed-ratio
  * images, cards of different length). It uses `display: grid-lanes` where the browser has it and CSS columns elsewhere
  * (the items then run down each column in order). No script lays it out. `fit`, `ratio` and `align` do not apply.
@@ -42,6 +47,7 @@ export class BkGrid extends LitElement {
     ratio: { reflect: true },
     variant: { reflect: true },
     align: { reflect: true },
+    reversed: { type: Boolean, reflect: true },
   };
 
   /** Minimum column width for auto-fit, any CSS length. Default `240px`. */
@@ -56,6 +62,9 @@ export class BkGrid extends LitElement {
   declare variant: "masonry" | undefined;
   /** Cross-axis alignment of the items of a row: `stretch` (default: equal heights), `start`, `center`, `end`. */
   declare align: "stretch" | "start" | "center" | "end" | undefined;
+
+  /** The items stand in reverse order while they are side by side. The reading order stays the markup order. */
+  declare reversed: boolean;
 
   static styles = css`
     /* The min attribute sets --_bk-grid-min on the host (setHostVars). Without it, the token applies. */
@@ -99,6 +108,9 @@ export class BkGrid extends LitElement {
     :host([ratio]) ::slotted(:nth-child(2)) { --_bk-grid-share: var(--_bk-grid-s2, 1); }
     :host([ratio]) ::slotted(:nth-child(3)) { --_bk-grid-share: var(--_bk-grid-s3, 1); }
     :host([ratio]) ::slotted(:nth-child(4)) { --_bk-grid-share: var(--_bk-grid-s4, 1); }
+    /* Reversed: a flex row reverses; wrapped (stacked) items stay in markup order, one on each line. A grid row reverses with the
+       direction, and the items keep the direction of the page (the state rtl marks a right to left page). */
+    :host([reversed][ratio]) { flex-direction: row-reverse; }
     /* A sticky item stays in view beside a long neighbour; stacked in one column it scrolls with the others. */
     :host(:not(:state(one-column))) ::slotted([data-sticky]) {
       position: sticky; align-self: start;

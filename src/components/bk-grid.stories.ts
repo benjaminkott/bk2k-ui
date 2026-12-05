@@ -36,6 +36,18 @@ export const Ratio: StoryObj<Args> = {
 };
 
 /**
+ * `reversed`: side by side, the second item stands on the start side. In the narrow grid the items stack in the
+ * order of the markup. The reading order and the focus order are always the markup order.
+ */
+export const Reversed: StoryObj<Args> = {
+  argTypes: { min: { control: false }, cols: { control: false } },
+  render: () => html`<bk-grid cols="1">
+    <bk-grid ratio="1:1" min="200px" reversed>${[1, 2].map(box)}</bk-grid>
+    <div class="demo-w-sm"><bk-grid ratio="1:1" min="200px" reversed>${[1, 2].map(box)}</bk-grid></div>
+  </bk-grid>`,
+};
+
+/**
  * `data-sticky` keeps an item in view while the page scrolls beside it: here the inputs of a calculator beside a long
  * column of results. Scroll the page. In one column the item scrolls with the others.
  */

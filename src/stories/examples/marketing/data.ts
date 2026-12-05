@@ -127,7 +127,7 @@ export const prices = ["$6", "$9", "$14"];
 /** The comparison of the plans: "yes" and "no" show as marks. */
 export const comparison: [string, string, string, string][] = [
   ["Employees", "Up to 10", "Up to 250", "Unlimited"],
-  ["Pay runs per month", "One", "Unlimited", "Unlimited"],
+  ["Pay runs per month", "1", "Unlimited", "Unlimited"],
   ["Tax reports", "yes", "yes", "yes"],
   ["Employee app", "yes", "yes", "yes"],
   ["Time off and expenses", "no", "yes", "yes"],

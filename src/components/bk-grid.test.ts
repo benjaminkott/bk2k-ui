@@ -88,3 +88,25 @@ describe("bk-grid masonry", () => {
     expect(el.getAttribute("style")).not.toContain("--bk-grid-min");
   });
 });
+
+describe("bk-grid reversed", () => {
+  async function pair(width: number, attrs: string) {
+    document.body.innerHTML = `<div style="width:${width}px"><bk-grid ${attrs} reversed style="--bk-grid-gap:10px"><div>a</div><div>b</div></bk-grid></div>`;
+    await settled();
+    await frames(2);
+    return [...document.querySelectorAll("bk-grid > div")].map((d) => d.getBoundingClientRect());
+  }
+
+  it("a ratio row shows the second item on the start side", async () => {
+    const [a, b] = await pair(400, 'ratio="1:1" min="100px"');
+    expect(b.left).toBeLessThan(a.left);
+  });
+
+  it("stacked items keep the markup order", async () => {
+    for (const attrs of ['ratio="1:1" min="300px"', 'min="300px"']) {
+      const [a, b] = await pair(320, attrs);
+      expect(b.top).toBeGreaterThan(a.top);
+      expect(Math.abs(a.left - b.left)).toBeLessThan(1);
+    }
+  });
+});

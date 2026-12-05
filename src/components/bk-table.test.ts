@@ -1157,7 +1157,7 @@ describe("bk-table comparison", () => {
     <tbody>
       <tr><th scope="row">Price</th><td>$0</td><td>$12</td></tr>
       <tr><th scope="row">Domain</th><td>no</td><td>yes</td></tr>
-      <tr><th scope="row">Log</th><td data-value="false"></td><td>1</td></tr>
+      <tr><th scope="row">Log</th><td data-value="false"></td><td>Yes</td></tr>
     </tbody></table></bk-table>`;
 
   it("shows yes and no as a mark with a hidden text, and keeps other values as text", async () => {
@@ -1176,6 +1176,11 @@ describe("bk-table comparison", () => {
     expect((yes.querySelector("[data-bk-check-value]") as HTMLElement).hidden).toBe(true);
     expect(log.querySelectorAll("td")[0].getAttribute("data-bk-check")).toBe("no");
     expect(log.querySelectorAll("td")[1].getAttribute("data-bk-check")).toBe("yes");
+    // a number stays text
+    const count = await mount(compare().replace("<td>Yes</td>", "<td>1</td>"));
+    const one = count.querySelector("tbody tr:last-child td:last-child")!;
+    expect(one.hasAttribute("data-bk-check")).toBe(false);
+    expect(one.textContent).toBe("1");
     const price = t.querySelector("tbody tr td")!;
     expect(price.hasAttribute("data-bk-check")).toBe(false);
     expect(price.textContent).toBe("$0");
