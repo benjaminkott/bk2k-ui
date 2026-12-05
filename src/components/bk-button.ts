@@ -12,6 +12,7 @@ import "./bk-icon.js";
 import "./bk-spinner.js";
 import "./bk-tooltip.js";
 import { lightDom } from "../internal/server.js";
+import { SUBMIT_BUTTON, listenForImplicitSubmission, type CustomSubmitButton } from "../internal/submit.js";
 export type { NavigateDetail } from "../internal/link.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/label.js";
@@ -21,22 +22,39 @@ export type ButtonVariant = "solid" | "soft" | "outline" | "ghost" | "quiet";
 export type ButtonTone = "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention";
 export type ButtonSize = "sm" | "md" | "lg";
 
-/** Elements that are a picture, not text: a default slot with only these makes an icon-only button. */
 /** The click of the hidden file input does not leave the button: the host already received the click of the user. */
 const stopClick = (e: Event) => e.stopPropagation();
 
+/** Elements that are a picture, not text: a default slot with only these makes an icon-only button. */
 const VISUAL = new Set(["bk-icon", "svg", "img", "bk-avatar"]);
+
+/**
+ * `pressed` as an attribute, like `aria-pressed`: absent or `"false"` is off, any other value is on. The property
+ * `false` writes no attribute. Without an attribute and without a set, the property stays `undefined`: no toggle.
+ */
+const pressedConverter = {
+  fromAttribute: (value: string | null) => value !== null && value !== "false",
+  toAttribute: (value: boolean | undefined) => (value ? "" : null),
+};
 
 /**
  * A button, or a link styled as one when `href` is set.
  *
  * Style and meaning are separate. `variant` is the visual weight (`solid`, `soft`, `outline` (default),
  * `ghost`, `quiet`). `tone` is the colour of meaning (`neutral` (default), `accent`, `info`, `success`,
- * `warning`, `danger`). Every combination works. The main action of a view is
+ * `warning`, `danger`, `attention`). Every combination works. The main action of a view is
  * `variant="solid" tone="accent"`. A destructive action is `tone="danger"` (solid to confirm, ghost in rows).
  *
  * Form-associated: `type="submit"` and `type="reset"` act on the surrounding `<form>` like a native
- * button. The default slot contains the content. The `start` and `end` slots contain icons. As a shorthand,
+ * button. A disabled ancestor `<fieldset>` disables the button, as a native button (a link button stays a link).
+ *
+ * **Default button**: the first submit button of a form in tree order is its default button, a native one or a
+ * `bk-button type="submit"`. Enter in a single-line field of the form (native or of the library) clicks it. A
+ * disabled default button (also `loading` or `disabled-reason`) blocks Enter, as natively. The browser does not know
+ * a custom default button: a document listener does this for native fields. It writes nothing into the DOM. The
+ * native Enter does not fire `change` on the field before the submission then.
+ *
+ * The default slot contains the content. The `start` and `end` slots contain icons. As a shorthand,
  * use the `icon` and `icon-end` attributes.
  *
  * **Choose files**: `type="file"` opens the file dialog of the system, like a native
@@ -117,8 +135,8 @@ const VISUAL = new Set(["bk-icon", "svg", "img", "bk-avatar"]);
  * @cssprop --bk-button-solid-shadow - Shadow of `solid` (default a glow in the fill colour, scaled by --bk-glow-strength, 0 = none).
  * @cssprop --bk-button-hover - Hover overlay of `outline`, `soft` and `quiet` (default --bk-hover).
  * @cssprop --bk-button-quiet-fg - Text colour of neutral `quiet` at rest (default --bk-text-muted).
- * @cssprop --bk-button-pressed-bg - Background while `pressed` (default --bk-accent-soft).
- * @cssprop --bk-button-pressed-fg - Text colour while `pressed` (default --bk-accent-text).
+ * @cssprop --bk-button-pressed-bg - Background while `pressed` or current (default: the soft background of the tone, --bk-button-{tone}-soft; neutral --bk-accent-soft).
+ * @cssprop --bk-button-pressed-fg - Text colour while `pressed` or current (default: the text colour of the tone, --bk-button-{tone}-text; neutral --bk-accent-text).
  * @cssprop --bk-button-pressed-border - Border colour while `pressed` (default transparent).
  * @cssprop --bk-button-floating-bg - Background of `floating` (default --bk-layer-overlay-bg).
  * @cssprop --bk-button-floating-fg - Text colour of `floating` (default: the tone's text colour).
@@ -148,7 +166,7 @@ const VISUAL = new Set(["bk-icon", "svg", "img", "bk-avatar"]);
  * @fires {CustomEvent<NavigateDetail>} navigate - The user makes a plain click on the link (primary button, no modifier key, no other `target`, no `download`). `detail.href` is the resolved address. Bubbles, composed, cancelable: `preventDefault()` stops the browser, and the router of the app handles the navigation.
  * @tag bk-button
  */
-export class BkButton extends LitElement implements AriaForwarding {
+export class BkButton extends LitElement implements AriaForwarding, CustomSubmitButton {
   static formAssociated = true;
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 
@@ -176,7 +194,7 @@ export class BkButton extends LitElement implements AriaForwarding {
     hideTooltip: { attribute: "hide-tooltip", type: Boolean, reflect: true },
     block: { type: Boolean, reflect: true },
     align: { reflect: true },
-    pressed: { type: Boolean, reflect: true },
+    pressed: { reflect: true, converter: pressedConverter },
     floating: { type: Boolean, reflect: true },
     collapse: { reflect: true },
     current: { attribute: "aria-current" },
@@ -222,7 +240,7 @@ export class BkButton extends LitElement implements AriaForwarding {
   declare iconEnd: string | undefined;
   /** Accessible name and tooltip; needed when the button shows only an icon. */
   declare label: string | undefined;
-  /** Disables the button: no focus, no clicks, no form submit. */
+  /** Disables the button: no focus, no clicks, no form submit. A disabled ancestor `<fieldset>` disables it too (not a link button). */
   declare disabled: boolean;
   /** Turns the button off and says why: a tooltip and the accessible description. The button stays focusable. */
   declare disabledReason: string | undefined;
@@ -235,8 +253,9 @@ export class BkButton extends LitElement implements AriaForwarding {
   /** Position of the content of a `block` button: `center` (default), or `start` for a list of answers. A long label of a `block` button wraps, and the button grows with it. */
   declare align: "center" | "start" | undefined;
   /**
-   * Toggle state; sets aria-pressed and the pressed style. When unset (the default), the button is not a toggle.
-   * Any value, `false` too, makes it a toggle, so an unpressed toggle announces `aria-pressed="false"`.
+   * Toggle state; sets `aria-pressed` and the pressed look. When unset (the default), the button is not a toggle.
+   * The property `false` makes an unpressed toggle that announces `aria-pressed="false"`. In markup, write
+   * `pressed="false"` for it. The attribute `pressed` (or any other value) is a pressed toggle.
    */
   declare pressed: boolean | undefined;
   /** Pill on a floating surface with a level-2 shadow, for controls laid over content. */
@@ -333,8 +352,24 @@ export class BkButton extends LitElement implements AriaForwarding {
     emitLifecycle(this, "cancel");
   };
 
-  /** Whether the button takes no action: `disabled`, `disabled-reason` or `loading`. */
-  get inactive() { return this.disabled || this.loading || !!this.disabledReason; }
+  /** A disabled ancestor `<fieldset>` disables the button, as a native button. A link button stays a link. */
+  private fieldsetDisabled = false;
+
+  /** The button is disabled: `disabled`, or a disabled ancestor `<fieldset>` (not a link button). */
+  private get isDisabled() { return this.disabled || (this.fieldsetDisabled && !this.href); }
+
+  /** Whether the button takes no action: `disabled` (also from a `<fieldset>`), `disabled-reason` or `loading`. */
+  get inactive() { return this.isDisabled || this.loading || !!this.disabledReason; }
+
+  formDisabledCallback(disabled: boolean) {
+    this.fieldsetDisabled = disabled;
+    this.requestUpdate();
+  }
+
+  /** For the default button of the form (internal/submit.ts): null when not a submit button, else whether it is off. */
+  [SUBMIT_BUTTON]() {
+    return this.type === "submit" && !this.href ? this.inactive : null;
+  }
 
   /** Trigger ARIA set by popovers, menus and tooltips; rendered onto the inner control. */
   private forwarded: { haspopup: string | null; expanded: boolean | null; controls: Element | readonly Element[] | null; description: string | null; hideTitle: boolean } =
@@ -469,14 +504,14 @@ export class BkButton extends LitElement implements AriaForwarding {
       --_bk-button-shadow: var(--bk-button-solid-shadow, 0 var(--bk-space-1) var(--bk-space-4) calc(-1 * var(--bk-space-1)) oklch(from var(--_bk-button-solid) l c h / calc(0.5 * var(--bk-glow-strength))));
     }
     @media (hover: hover) {
-      :host([variant="solid"]:not([disabled]):not([pressed])) .control:hover:not([aria-disabled="true"]) { background: var(--_bk-button-fill-hover, var(--_bk-button-solid-hover)); }
+      :host([variant="solid"]:not([disabled], :disabled, [pressed]:not([pressed="false"]))) .control:hover:not([aria-disabled="true"]) { background: var(--_bk-button-fill-hover, var(--_bk-button-solid-hover)); }
     }
     :host([variant="soft"]) { --_bk-button-bg: var(--_bk-button-soft); --_bk-button-bd: transparent; --_bk-button-shadow: none; }
     :host([variant="ghost"]) { --_bk-button-bg: var(--bk-button-ghost-bg, transparent); --_bk-button-bd: transparent; --_bk-button-hover: var(--_bk-button-tint); --_bk-button-shadow: none; }
     :host([variant="quiet"]) { --_bk-button-bg: transparent; --_bk-button-bd: transparent; --_bk-button-shadow: none; }
     :host([variant="quiet"]:is([tone="neutral"], :not([tone]))) { --_bk-button-fg: var(--bk-button-quiet-fg, var(--bk-text-muted)); }
     @media (hover: hover) {
-      :host([variant="quiet"]:not([disabled])) .control:hover:not([aria-disabled="true"]) { color: var(--_bk-button-text); border-color: var(--_bk-button-frame); }
+      :host([variant="quiet"]:not([disabled], :disabled)) .control:hover:not([aria-disabled="true"]) { color: var(--_bk-button-text); border-color: var(--_bk-button-frame); }
     }
     :host([floating]) { --_bk-button-shadow: var(--bk-button-floating-shadow, var(--bk-layer-overlay-shadow)); }
     :host([floating]:not([variant="solid"])) {
@@ -485,9 +520,12 @@ export class BkButton extends LitElement implements AriaForwarding {
       --_bk-button-bd: var(--bk-button-floating-border, var(--bk-layer-overlay-border));
     }
     :host([floating]) .control { border-radius: var(--bk-button-floating-radius, var(--bk-radius-full)); }
-    :host([pressed]), :host([aria-current]:not([aria-current="false"])) {
-      --_bk-button-bg: var(--bk-button-pressed-bg, var(--bk-accent-soft));
-      --_bk-button-fg: var(--bk-button-pressed-fg, var(--bk-accent-text));
+    /* The pressed look follows the tone: its soft background and its text. Neutral (the default) uses the accent, the colour of a selection. */
+    :host { --_bk-button-pressed-bg: var(--bk-accent-soft); --_bk-button-pressed-fg: var(--bk-accent-text); }
+    :host([tone]:not([tone="neutral"])) { --_bk-button-pressed-bg: var(--_bk-button-soft); --_bk-button-pressed-fg: var(--_bk-button-text); }
+    :host([pressed]:not([pressed="false"])), :host([aria-current]:not([aria-current="false"])) {
+      --_bk-button-bg: var(--bk-button-pressed-bg, var(--_bk-button-pressed-bg));
+      --_bk-button-fg: var(--bk-button-pressed-fg, var(--_bk-button-pressed-fg));
       --_bk-button-bd: var(--bk-button-pressed-border, transparent);
       --_bk-button-shadow: none;
     }
@@ -509,8 +547,9 @@ export class BkButton extends LitElement implements AriaForwarding {
     .control:focus { outline: none; }
     .control:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-button-focus-offset, var(--bk-focus-offset)); }
 
-    :host([disabled]) .control, :host([disabled-reason]:not([disabled-reason=""])) .control { opacity: var(--bk-disabled-opacity); cursor: not-allowed; }
-    :host([disabled]) .control::after, :host([disabled-reason]:not([disabled-reason=""])) .control::after { display: none; }
+    /* :disabled is also a disabled ancestor fieldset. A link button stays a link there. */
+    :host(:is([disabled], :disabled:not([href]))) .control, :host([disabled-reason]:not([disabled-reason=""])) .control { opacity: var(--bk-disabled-opacity); cursor: not-allowed; }
+    :host(:is([disabled], :disabled:not([href]))) .control::after, :host([disabled-reason]:not([disabled-reason=""])) .control::after { display: none; }
     /* The tooltip that says why the button is off wraps the control and fills the host like it. */
     .reason { display: flex; flex: 1; min-width: 0; }
     .reason::part(anchor) { flex: 1; min-width: 0; }
@@ -521,7 +560,7 @@ export class BkButton extends LitElement implements AriaForwarding {
     /* The content has no box of its own (display: contents), so each part hides. Not visibility: the label stays the accessible name. */
     .spinning .label, .spinning .content bk-icon, .spinning .content ::slotted(*) { opacity: 0; }
     .spinner { position: absolute; inset: 0; display: grid; place-items: center; }
-    @media (forced-colors: active) { .control { border-color: ButtonText; } :host([pressed]) .control, :host([aria-current]:not([aria-current="false"])) .control { outline: 2px solid Highlight; } }
+    @media (forced-colors: active) { .control { border-color: ButtonText; } :host([pressed]:not([pressed="false"])) .control, :host([aria-current]:not([aria-current="false"])) .control { outline: 2px solid Highlight; } }
 
     .content { display: contents; }
     /* An icon's glyph carries its own inner space: the padding on its side gives that back. */
@@ -635,6 +674,12 @@ export class BkButton extends LitElement implements AriaForwarding {
     if (changed.has("loading")) this.loader.set(this.loading);
   }
 
+  protected updated(changed: PropertyValues) {
+    super.updated(changed);
+    // Enter in a native field of the form clicks this button when it is the default button (internal/submit.ts).
+    if (changed.has("type") && this.type === "submit") listenForImplicitSubmission();
+  }
+
   protected renderContent() {
     return html`
       <slot name="start">${this.icon ? html`<bk-icon name=${this.icon}></bk-icon>` : nothing}</slot>
@@ -674,13 +719,13 @@ export class BkButton extends LitElement implements AriaForwarding {
         download=${ifDefined(this.download)} aria-label=${ifDefined(name)} title=${ifDefined(title)}
         aria-haspopup=${popup} aria-expanded=${expanded} .ariaControlsElements=${controls} aria-description=${description} aria-current=${current}
         aria-disabled=${ifDefined(inactive ? "true" : undefined)} role=${ifDefined(inactive ? "link" : undefined)}
-        tabindex=${ifDefined(reason ? "0" : this.disabled ? "-1" : undefined)}>${inner}</a>`);
+        tabindex=${ifDefined(reason ? "0" : this.isDisabled ? "-1" : undefined)}>${inner}</a>`);
     }
     // While loading the button keeps focus (aria-disabled, not disabled), so keyboard users
     // aren't thrown back to <body> mid-action.
     return this.withReason(reason, name, labelTip, html`<button part="control" class=${cls} type="button"
       command=${ifDefined(this.command)} @click=${this.onControlClick}
-      ?disabled=${this.disabled && !reason} aria-disabled=${ifDefined(off ? "true" : undefined)}
+      ?disabled=${this.isDisabled && !reason} aria-disabled=${ifDefined(off ? "true" : undefined)}
       aria-busy=${ifDefined(this.loading ? "true" : undefined)}
       aria-pressed=${ifDefined(this.pressed === undefined ? undefined : String(this.pressed))}
       aria-label=${ifDefined(name)} title=${ifDefined(title)}

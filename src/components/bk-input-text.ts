@@ -9,6 +9,7 @@ import { maskCaret, maskFormat, maskIsNumeric, maskLength, maskRaw } from "../in
 import { TextField } from "../internal/text-field.js";
 import { ariaKeyShortcuts, subscribeShortcuts } from "../shortcuts.js";
 import "./bk-icon.js";
+import { submitImplicitly } from "../internal/submit.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/search.js";
 import "../icons/set/visibility.js";
@@ -443,7 +444,7 @@ export class BkInputText extends TextField {
     const form = this.internals.form;
     if (!form) return;
     // Deferred so the browser's own change-on-Enter fires before submit, as with native inputs.
-    setTimeout(() => form.requestSubmit());
+    setTimeout(() => submitImplicitly(form));
   }
 
   private onChange() {

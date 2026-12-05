@@ -9,6 +9,7 @@ import { edgeOption, matchRanges, sameText, type ListboxOption } from "../intern
 import "./bk-chip.js";
 import "./bk-icon.js";
 import "./bk-spinner.js";
+import { submitImplicitly } from "../internal/submit.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/add.js";
 import "../icons/set/chevron-down.js";
@@ -608,7 +609,7 @@ export class BkCombobox extends ChoiceField {
         }
         // Implicit submission, like a native single-line input.
         const form = this.internals.form;
-        if (form) setTimeout(() => form.requestSubmit());
+        if (form) setTimeout(() => submitImplicitly(form));
         return;
       }
       case ",":

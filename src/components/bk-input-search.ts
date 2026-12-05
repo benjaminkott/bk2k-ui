@@ -8,6 +8,7 @@ import { edgeOption, matchesText, type ListboxOption } from "../internal/options
 import "./bk-chip.js";
 import "./bk-icon.js";
 import "./bk-spinner.js";
+import { submitImplicitly } from "../internal/submit.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/search.js";
 // end of icons
@@ -445,7 +446,7 @@ export class BkInputSearch extends ChoiceField {
     this.commit();
     const go = emitDetail(this, "search", detail, true);
     const form = this.internals.form;
-    if (go && form) setTimeout(() => form.requestSubmit());
+    if (go && form) setTimeout(() => submitImplicitly(form));
   }
 
   /* ---------- events ---------- */

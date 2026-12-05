@@ -7,6 +7,7 @@ import { emit } from "../internal/events.js";
 import { asciiDigits } from "../internal/date-field.js";
 import { TextField } from "../internal/text-field.js";
 import "./bk-icon.js";
+import { submitImplicitly } from "../internal/submit.js";
 
 type Segment = "hour" | "minute" | "second" | "dayPeriod";
 type Cycle = "h11" | "h12" | "h23";
@@ -428,7 +429,7 @@ export class BkInputTime extends TextField {
     if (e.key === "Enter") {
       e.preventDefault();
       const form = this.internals.form;
-      if (form) setTimeout(() => form.requestSubmit());
+      if (form) setTimeout(() => submitImplicitly(form));
       return;
     }
     const editable = !this.readonly && !this.isDisabled;

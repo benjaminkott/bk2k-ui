@@ -10,6 +10,7 @@ import "./bk-menu.js";
 import "./bk-menu-item.js";
 import "./bk-menu-label.js";
 import "./bk-menu-divider.js";
+import "./bk-input-text.js";
 import "./bk-stack.js";
 import "./bk-text.js";
 
@@ -59,13 +60,16 @@ export const Variants: Story = {
   </bk-cluster>`,
 };
 
-/** `variant` (visual weight) and `tone` (meaning) combine freely. */
+/** `variant` (visual weight) and `tone` (meaning) combine freely. The last row is `pressed`: the pressed look follows the tone (neutral uses the accent). */
 export const VariantsAndTones: Story = {
   name: "Variants × tones",
   render: () => html`<bk-stack>
     ${VARIANTS.map((v) => html`<bk-cluster>
       ${TONES.map((t) => html`<bk-button variant=${v} tone=${t}>${v} ${t}</bk-button>`)}
     </bk-cluster>`)}
+    <bk-cluster>
+      ${TONES.map((t) => html`<bk-button tone=${t} pressed>pressed ${t}</bk-button>`)}
+    </bk-cluster>
   </bk-stack>`,
 };
 
@@ -235,7 +239,7 @@ export const ChooseFiles: Story = {
   },
 };
 
-/** Rest, hover, pressed, focus, disabled, loading and pressed (toggle) states. */
+/** Rest, hover, pressed, focus, disabled, loading and pressed (toggle) states. The last row shows the pressed toggle in each tone, and an unpressed toggle (`pressed="false"`). */
 export const States: Story = {
   render: () => html`<bk-stack>
   <bk-cluster>
@@ -262,17 +266,30 @@ export const States: Story = {
     <bk-button variant="ghost" data-state="hover"><bk-avatar name="Alex Rivera"></bk-avatar></bk-button>
     <bk-button variant="ghost" data-state="focus"><bk-avatar name="Alex Rivera"></bk-avatar></bk-button>
   </bk-cluster>
+  <bk-cluster>
+    <bk-button pressed="false" icon="star">Not starred</bk-button>
+    ${TONES.map((t) => html`<bk-button tone=${t} pressed icon="star">${t}</bk-button>`)}
+    <bk-button tone="danger" variant="ghost" icon="star" label="Starred" pressed></bk-button>
+  </bk-cluster>
   </bk-stack>`,
 };
 
-/** A submit button and a reset button in a form. */
+/**
+ * A submit button and a reset button in a form. The first submit button is the default button of the form: Enter in a
+ * field clicks it. While it is disabled, Enter does not submit.
+ */
 export const InAForm: Story = {
   name: "In a form",
+  parameters: { width: "md" },
   render: () => html`<form @submit=${(e: SubmitEvent) => { e.preventDefault(); alert(`submitted by ${(e.submitter as HTMLButtonElement)?.value || "button"}`); }}>
+    <bk-stack>
+    <bk-input-text name="title" label="Title"></bk-input-text>
+    <bk-input-text name="summary" label="Summary"></bk-input-text>
     <bk-cluster>
       <bk-button type="submit" variant="solid" tone="accent" name="action" value="publish">Publish</bk-button>
       <bk-button type="submit" name="action" value="draft">Save draft</bk-button>
       <bk-button type="reset" variant="ghost">Reset</bk-button>
     </bk-cluster>
+    </bk-stack>
   </form>`,
 };

@@ -2,6 +2,7 @@ import { css, html, nothing } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { live } from "lit/directives/live.js";
 import { styleMap } from "./style-map.js";
+import { submitImplicitly } from "./submit.js";
 
 /**
  * Shared parts of bk-input-slider and bk-input-slider-range: the styles of row, track, rail, fill, thumb and
@@ -310,7 +311,7 @@ export function inputTemplate(o: {
     o.onChange();
   };
   const onKeydown = (e: KeyboardEvent) => {
-    if (e.key === "Enter" && !e.isComposing && o.form) setTimeout(() => o.form?.requestSubmit());
+    if (e.key === "Enter" && !e.isComposing && o.form) setTimeout(() => submitImplicitly(o.form));
   };
   return html`<bk-input-number class="input" part=${o.part} size=${o.size} .value=${live(String(o.value))}
     .min=${o.min} .max=${o.max} step=${o.step > 0 ? String(o.step) : "any"} .formatOptions=${o.formatOptions}

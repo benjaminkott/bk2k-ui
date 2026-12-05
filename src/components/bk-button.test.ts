@@ -6,6 +6,7 @@ import "./bk-button.js";
 import type { BkButton } from "./bk-button.js";
 import "./bk-dialog.js";
 import type { BkDialog } from "./bk-dialog.js";
+import "./bk-input-text.js";
 const internals = (el: Element) => (el as unknown as { internals: ElementInternals }).internals;
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
@@ -216,6 +217,34 @@ describe("bk-button: pressed", () => {
     expect(control(on).getAttribute("aria-pressed")).toBe("false");
     expect(control(off).getAttribute("aria-pressed")).toBe("true");
     expect(off.hasAttribute("pressed")).toBe(true);
+  });
+
+  it("pressed=\"false\" in markup is an unpressed toggle, as aria-pressed; the property false writes no attribute", async () => {
+    const host = await mount(`<bk-button id="off" pressed="false">Bold</bk-button><bk-button id="on" pressed="true">Italic</bk-button><bk-button id="plain">Save</bk-button>`);
+    const off = host.querySelector<BkButton>("#off")!, on = host.querySelector<BkButton>("#on")!, plain = host.querySelector<BkButton>("#plain")!;
+    expect([off.pressed, on.pressed, plain.pressed]).toEqual([false, true, undefined]);
+    expect(control(off).getAttribute("aria-pressed")).toBe("false");
+    expect(control(on).getAttribute("aria-pressed")).toBe("true");
+    // The unpressed toggle has the look of a plain button.
+    expect(getComputedStyle(control(off)).backgroundColor).toBe(getComputedStyle(control(plain)).backgroundColor);
+    expect(getComputedStyle(control(on)).backgroundColor).not.toBe(getComputedStyle(control(plain)).backgroundColor);
+    on.pressed = false;
+    await on.updateComplete;
+    expect(on.hasAttribute("pressed")).toBe(false);
+    expect(control(on).getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("the pressed look follows the tone: the soft background and the text of the tone; neutral uses the accent", async () => {
+    const tones = ["neutral", "accent", "info", "success", "warning", "danger", "attention"];
+    const host = await mount(tones.map((t) => `<bk-button tone="${t}" pressed>On</bk-button><bk-button tone="${t}" variant="soft">Soft</bk-button>`).join("")
+      + `<bk-button tone="accent" variant="soft">Accent</bk-button><bk-button tone="danger" pressed style="--bk-button-pressed-bg: rgb(1, 2, 3)">Token</bk-button>`);
+    const buttons = [...host.querySelectorAll<BkButton>("bk-button")];
+    const look = (b: BkButton) => { const cs = getComputedStyle(control(b)); return [cs.backgroundColor, cs.color]; };
+    const accentSoft = look(buttons[tones.length * 2]);
+    tones.forEach((t, i) => {
+      expect(look(buttons[i * 2]), t).toEqual(t === "neutral" ? accentSoft : look(buttons[i * 2 + 1]));
+    });
+    expect(getComputedStyle(control(buttons.at(-1)!)).backgroundColor).toBe("rgb(1, 2, 3)");
   });
 
   it("loading shows only the spinner: the label, the icons and slotted content hide, the name and the size stay", async () => {
@@ -485,5 +514,109 @@ describe("bk-button collapse with only an end icon", () => {
     expect(icon(both, "start").width).toBeGreaterThan(0);
     expect(icon(both, "end").width).toBe(0);
     host.remove();
+  });
+});
+
+describe("bk-button: the default button of a form", () => {
+  /** A form that counts its submissions and keeps the entries of the last one. */
+  async function form(markup: string) {
+    const host = await mount(`<form>${markup}</form>`);
+    const f = host.querySelector("form")!;
+    const sent: { entries: [string, FormDataEntryValue][] }[] = [];
+    f.addEventListener("submit", (e) => {
+      e.preventDefault();
+      sent.push({ entries: [...new FormData(f, (e as SubmitEvent).submitter).entries()] });
+    });
+    return { f, sent };
+  }
+  const enterIn = async (el: HTMLElement) => {
+    el.focus();
+    await userEvent.keyboard("{Enter}");
+    await new Promise((r) => setTimeout(r, 20));
+  };
+
+  it("Enter in a native field of a form with two fields clicks the submit bk-button", async () => {
+    const { f, sent } = await form(`<input name="a" value="1"><input name="b"><bk-button type="submit" name="action" value="save">Save</bk-button>`);
+    await enterIn(f.querySelector<HTMLInputElement>("[name=a]")!);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].entries).toEqual([["a", "1"], ["b", ""], ["action", "save"]]);
+  });
+
+  it("a disabled, loading or off submit bk-button blocks Enter, as a disabled default button", async () => {
+    for (const state of ["disabled", "loading", `disabled-reason="Fill in the form"`]) {
+      const { f, sent } = await form(`<input name="a"><input name="b"><bk-button type="submit" ${state}>Save</bk-button>`);
+      await enterIn(f.querySelector<HTMLInputElement>("[name=a]")!);
+      expect(sent, state).toHaveLength(0);
+      document.body.innerHTML = "";
+    }
+    // Also with one field, where the browser submits without a default button.
+    const { f, sent } = await form(`<input name="a"><bk-button type="submit" disabled>Save</bk-button>`);
+    await enterIn(f.querySelector<HTMLInputElement>("[name=a]")!);
+    expect(sent).toHaveLength(0);
+  });
+
+  it("the first submit button in tree order is the default button: a native one before it stays the default", async () => {
+    const { f, sent } = await form(`<input name="a"><input name="b"><button type="submit" name="native" value="1" disabled>Native</button><bk-button type="submit">Save</bk-button>`);
+    await enterIn(f.querySelector<HTMLInputElement>("[name=a]")!);
+    expect(sent).toHaveLength(0);
+    f.querySelector("button")!.disabled = false;
+    await enterIn(f.querySelector<HTMLInputElement>("[name=a]")!);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].entries).toContainEqual(["native", "1"]);
+  });
+
+  it("Enter in bk-input-text clicks the default button and respects a disabled one", async () => {
+    const { f, sent } = await form(`<bk-input-text name="a" label="A" value="x"></bk-input-text><bk-input-text name="b" label="B"></bk-input-text>
+      <bk-button type="submit" name="action" value="send">Send</bk-button>`);
+    const [a] = [...f.querySelectorAll<HTMLElement>("bk-input-text")];
+    const button = f.querySelector<BkButton>("bk-button")!;
+    await enterIn(a);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].entries).toContainEqual(["action", "send"]);
+    button.disabled = true;
+    await button.updateComplete;
+    await enterIn(a);
+    expect(sent).toHaveLength(1);
+    // A disabled native default button blocks it too.
+    button.remove();
+    f.insertAdjacentHTML("beforeend", `<button type="submit" disabled>Send</button>`);
+    await enterIn(a);
+    expect(sent).toHaveLength(1);
+    f.querySelector("button")!.disabled = false;
+    await enterIn(a);
+    expect(sent).toHaveLength(2);
+  });
+
+  it("a button that is not a submit button is not the default button", async () => {
+    const { f, sent } = await form(`<bk-input-text name="a" label="A"></bk-input-text><bk-button type="button" disabled>Other</bk-button>`);
+    await enterIn(f.querySelector<HTMLElement>("bk-input-text")!);
+    expect(sent).toHaveLength(1);
+  });
+});
+
+describe("bk-button: a disabled fieldset", () => {
+  it("disables the button like a native button and enables it again", async () => {
+    const host = await mount(`<form><fieldset disabled><bk-button type="submit">Save</bk-button><bk-button href="#top">Link</bk-button></fieldset></form>`);
+    const f = host.querySelector("form")!, fieldset = host.querySelector("fieldset")!;
+    const [b, link] = [...host.querySelectorAll<BkButton>("bk-button")];
+    let sent = 0;
+    f.addEventListener("submit", (e) => { e.preventDefault(); sent++; });
+    await b.updateComplete;
+    expect((control(b) as HTMLButtonElement).disabled).toBe(true);
+    expect(b.inactive).toBe(true);
+    expect(b.matches(":disabled")).toBe(true);
+    expect(getComputedStyle(control(b)).opacity).not.toBe("1");
+    b.click();
+    await userEvent.click(b, { force: true }).catch(() => {});
+    expect(sent).toBe(0);
+    // A link button stays a link, as an <a> in a fieldset.
+    expect(link.inactive).toBe(false);
+    expect(control(link).getAttribute("href")).toBe("#top");
+    fieldset.disabled = false;
+    await b.updateComplete;
+    expect((control(b) as HTMLButtonElement).disabled).toBe(false);
+    expect(getComputedStyle(control(b)).opacity).toBe("1");
+    b.click();
+    expect(sent).toBe(1);
   });
 });

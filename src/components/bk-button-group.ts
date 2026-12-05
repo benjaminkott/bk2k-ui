@@ -119,7 +119,7 @@ export class BkButtonGroup extends FormControl {
     ::slotted(:not(:first-child)) { margin-inline-start: calc(-1 * var(--_bk-button-group-overlap)); }
     :host([orientation="vertical"]) ::slotted(:not(:first-child)) { margin-inline-start: 0; margin-block-start: calc(-1 * var(--_bk-button-group-overlap)); }
     /* The border of the hovered, focused or pressed button lies over its neighbours. */
-    ::slotted(:hover), ::slotted(:focus-within), ::slotted([pressed]) { z-index: 1; }
+    ::slotted(:hover), ::slotted(:focus-within), ::slotted([pressed]:not([pressed="false"])) { z-index: 1; }
     :host([disabled]) .group { opacity: var(--bk-disabled-opacity); }
   `];
 

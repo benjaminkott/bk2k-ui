@@ -535,9 +535,9 @@ export class BkVideo extends LitElement {
       </div>
       <span class="time" part="time" aria-hidden="true">${this.clock(this.duration)}</span>
       <bk-button class="mute" variant="ghost" size="sm" icon=${this.muted ? "volume-off" : "volume-up"} label=${this.i18n.t("mute")}
-        ?pressed=${this.muted} @click=${this.toggleMute}></bk-button>
+        .pressed=${this.muted} @click=${this.toggleMute}></bk-button>
       ${this.hasCaptions ? html`<bk-button class="cc" variant="ghost" size="sm" icon=${this.captions ? "closed-caption-fill" : "closed-caption"}
-        label=${this.i18n.t("captions")} ?pressed=${this.captions} @click=${this.toggleCaptions}></bk-button>` : nothing}
+        label=${this.i18n.t("captions")} .pressed=${this.captions} @click=${this.toggleCaptions}></bk-button>` : nothing}
       ${this.canFullscreen ? html`<bk-button class="fs" variant="ghost" size="sm" icon=${this.fullscreen ? "fullscreen-exit" : "fullscreen"}
         label=${this.fullscreen ? this.i18n.t("exitFullscreen") : this.i18n.t("fullscreen")} @click=${this.toggleFullscreen}></bk-button>` : nothing}
     </div>`;

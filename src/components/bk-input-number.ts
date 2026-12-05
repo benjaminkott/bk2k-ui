@@ -6,6 +6,7 @@ import { emit } from "../internal/events.js";
 import { parseNumber, snapToStep, stepDecimals, stepFormat } from "../internal/number.js";
 import { TextField } from "../internal/text-field.js";
 import "./bk-icon.js";
+import { submitImplicitly } from "../internal/submit.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/add.js";
 import "../icons/set/remove.js";
@@ -394,7 +395,7 @@ export class BkInputNumber extends TextField {
         break;
       case "Enter":
         this.commitText(true);
-        if (this.internals.form) setTimeout(() => this.internals.form?.requestSubmit());
+        if (this.internals.form) setTimeout(() => submitImplicitly(this.internals.form));
         return;
       default: return;
     }
