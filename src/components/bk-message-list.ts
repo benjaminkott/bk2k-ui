@@ -119,9 +119,10 @@ export class BkMessageList extends LitElement {
     .messages {
       display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--bk-message-list-gap, var(--bk-space-flow));
       max-inline-size: var(--bk-message-list-max-width, none); margin-inline: auto;
+      /* A message with a header starts a turn: bk-message reads this gap (no :state() inside ::slotted()). */
+      --_bk-message-turn-gap: var(--bk-message-list-turn-gap, var(--bk-space-3));
     }
     /* A message with a header starts a turn: it gets more room above than the next message of the same author. */
-    ::slotted(bk-message:state(headed):not(:first-child)) { margin-block-start: var(--bk-message-list-turn-gap, var(--bk-space-3)); }
     .sentinel { block-size: 1px; margin-block-start: -1px; }
     .jump { position: absolute; inset-block-end: var(--bk-space-3); inset-inline-start: 50%; translate: -50% 0; z-index: 1; }
     :host(:dir(rtl)) .jump { translate: 50% 0; }

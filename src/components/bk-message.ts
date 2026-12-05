@@ -144,6 +144,8 @@ export class BkMessage extends LitElement {
   }
 
   static styles = [base, css`
+    /* In a bk-message-list, a message with a header starts a turn: it gets more room above it. */
+    :host(:state(headed):not(:first-child)) { margin-block-start: var(--_bk-message-turn-gap, 0px); }
     :host {
       display: block; min-width: 0;
       --_bk-message-bubble-bg: var(--bk-message-bubble-bg, var(--bk-layer-sunken-bg));

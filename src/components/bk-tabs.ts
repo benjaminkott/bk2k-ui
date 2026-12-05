@@ -278,7 +278,6 @@ export class BkTabs extends LitElement {
       position: relative; overflow-x: hidden;
     }
     /* A tab that does not fit leaves the row but keeps its size, so the row can measure it. */
-    ::slotted(:state(overflow)) { position: absolute; inset-block-start: 0; inset-inline-start: 0; visibility: hidden; pointer-events: none; }
     /* overflow="scroll": the row scrolls sideways, without a visible scroll bar. */
     :host([overflow="scroll"]:not([orientation="vertical"])) .list {
       overflow-x: auto; scrollbar-width: none; overscroll-behavior-inline: contain; scroll-snap-type: inline proximity;

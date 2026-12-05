@@ -194,6 +194,12 @@ export class BkTabsItem extends ChoiceItem {
 
   // Size- and variant-dependent values come as private --_bk-tab-* variables from <bk-tabs>.
   static styles = [...choiceItemStyles, srOnly, css`
+    /* A tab in the "More" menu keeps its box for the measurement but takes no space. The rule is in the item:
+       Chromium crashes with :state() inside ::slotted() of the tabs. */
+    :host(:state(overflow)) {
+      position: absolute !important; inset-block-start: 0 !important; inset-inline-start: 0 !important;
+      visibility: hidden !important; pointer-events: none !important;
+    }
     :host {
       flex: none;
       --_bk-ci-height: var(--_bk-tab-h, var(--bk-control-md));
