@@ -6,6 +6,9 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### New
 
+- `bk-image-compare immersive` (with `zoomable`): the zoom keys work from anywhere in the surrounding dialog, the plain
+  wheel zooms, and a click steps the zoom (2×, 4×, then the whole picture), as in `bk-image-viewer immersive`.
+- `bk-image-viewer` and `bk-lightbox`: `position` and `total` fill the counter for a list of the page (`pageable`).
 - `bk-input-file` fires the cancelable event `add` before it adds files. `detail.files` are the files of this action, and
   `detail.source` says where they come from: `drop`, `paste`, `browse` or `api`. `addFiles(files, source?)` takes a source.
   `input` and `change` stay as before.
@@ -14,6 +17,12 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   `--bk-button-shadow-hover`.
 - `bk-chip`: `--bk-chip-transform-{sm|md|lg}` and `--bk-chip-tracking-{sm|md|lg}` set the case of one size. They fall back to
   `--bk-chip-transform` and `--bk-chip-tracking`.
+
+### Fixes
+
+- `bk-image-compare shaped` keeps the last shape while the next pair loads. Before, the box showed 4 / 3 until the load.
+- `bk-image-viewer` and `bk-image-compare` leave a zoom key that changes nothing (`0` or `−` at the whole picture) to the
+  page: no `preventDefault`.
 
 ## 0.7.1
 
