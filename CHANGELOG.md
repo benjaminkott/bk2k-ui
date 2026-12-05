@@ -74,6 +74,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - `bk-menu` has a `header` slot above the items, for example for the name and the email address of the signed-in user.
   It stays in view while the items scroll, and the keyboard skips it.
 - Icon `save-as` in the core set.
+- `bk-image-compare` has `before` and `after` slots: the slider compares any content, for example two cards of figures
+  ("then" and "today"). Both sides share one box at the size of the larger side, and each side is a group with its label.
 - `bk-input-text shortcut`: the id of a shortcut in the registry (or keys such as `Mod+K`). The field sets
   `aria-keyshortcuts` on its native control, so a screen reader says which keys lead to the field. The field follows a
   change of the registry. Bind the keys with `onShortcut`, and show them with `<bk-kbd slot="end" shortcut="…">`.
