@@ -13,6 +13,7 @@ import { LoadingController } from "../internal/loading.js";
 import { setHostVars } from "../internal/host-vars.js";
 import { resizeObserver } from "../internal/server.js";
 import { PanZoom, capture } from "../internal/pan-zoom.js";
+import { DialogKeys, nextClickZoom } from "../internal/immersive.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/actual-size.js";
 import "../icons/set/chevron-down.js";
@@ -84,11 +85,6 @@ const DOUBLE_TAP_ZOOM = 2.5;
 const SWIPE_DISTANCE = 48;
 const TAP_SLOP = 8;
 const DOUBLE_TAP_MS = 300;
-/** The zoom levels of a click in an `immersive` viewer (factors of the fitted size). After the last one, a click fits the image. */
-const CLICK_STEPS = [2, 4];
-/** The roles and elements that use the keys of the viewer themselves: the keys of a surrounding dialog skip them. */
-const OWN_KEYS = "input, textarea, select, [contenteditable]:not([contenteditable=false]), [role~=textbox], [role~=searchbox], [role~=combobox], [role~=spinbutton], [role~=slider], [role~=listbox], [role~=menu], [role~=menubar], [role~=radiogroup], [role~=tablist], [role~=tree], [role~=grid], [role~=treegrid]";
-
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
 /**
@@ -132,7 +128,9 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * next buttons then show also for one item, and the viewer fires `page` when the user asks for the previous or next
  * picture: with the buttons, the arrow keys or a swipe. The app then sets `items` to the other picture. Set `first`
  * and `last` at the ends of the list: they turn off the previous or the next button. With several items, the viewer
- * pages its own items first and fires `page` at their ends (not with `loop`).
+ * pages its own items first and fires `page` at their ends (not with `loop`). Set `position` (from 1) and `total` to
+ * show the place of the picture in the list of the app in the counter ("3 / 12"). When the viewer has several items
+ * itself, the counter shows the place among its own items, and `position` and `total` have no effect.
  *
  * ```js
  * viewer.addEventListener("page", (e) => show(position + (e.detail.direction === "next" ? 1 : -1)));
@@ -144,6 +142,9 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * gesture of touch. The keys of the viewer also work while the focus is anywhere in the surrounding dialog (`<dialog>`,
  * `<bk-dialog>` or `role="dialog"`). A field or a widget that uses the key itself (a text field, a slider, a listbox,
  * tabs) keeps it, and so does a key that a handler already used (`preventDefault()`).
+ *
+ * A zoom key that changes nothing (0 at the fitted size, Minus at the minimum, Plus at the maximum, 1 at the actual
+ * size) stays with the page: the viewer does not use it.
  *
  * **Mirror two viewers.** `view` is the zoom and the visible part in fractions of the image, so it does not depend on
  * the resolution. The viewer fires `viewchange` when the user changes the view. Set `view` of the other viewer in
@@ -210,7 +211,7 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @keyboard Plus, Minus - Zoom in or out.
  * @keyboard 0 - Fit the image to the view.
  * @keyboard 1 - Show the image at its actual size.
- * @a11y The viewer is a focusable `region` with a name (`label`, otherwise the text of the library). A polite live region announces the position ("2 of 5"). Every pointer gesture has a button and a key. Without `loop`, the previous button is off on the first image and the next button on the last (with `pageable`: with `first` and `last`); the region gets the focus of an off button. With `immersive` the keys also work from the other controls of the surrounding dialog, except from fields and widgets that use the key.
+ * @a11y The viewer is a focusable `region` with a name (`label`, otherwise the text of the library). A polite live region announces the position ("2 of 5"). Every pointer gesture has a button and a key. Without `loop`, the previous button is off on the first image and the next button on the last (with `pageable`: with `first` and `last`); the region gets the focus of an off button. With `immersive` the keys also work from the other controls of the surrounding dialog, except from fields and widgets that use the key. A zoom key that changes nothing (0 at the fitted size, Minus at the minimum, Plus at the maximum, 1 at the actual size) stays with the page. With `position` and `total` the counter and its live region announce the place in the list of the app.
  */
 export class BkImageViewer extends LitElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
@@ -225,6 +226,8 @@ export class BkImageViewer extends LitElement {
     pageable: { type: Boolean, reflect: true },
     first: { type: Boolean, reflect: true },
     last: { type: Boolean, reflect: true },
+    position: { type: Number, reflect: true, useDefault: true },
+    total: { type: Number, reflect: true, useDefault: true },
     label: {},
     prevLabel: { attribute: "prev-label" },
     nextLabel: { attribute: "next-label" },
@@ -269,6 +272,13 @@ export class BkImageViewer extends LitElement {
   declare first: boolean;
   /** With `pageable`: the shown picture is the last of the list of the app. The next button is off. */
   declare last: boolean;
+  /**
+   * The place of the shown picture in the list of the app, from 1 (default 0: none). With `total` it fills the counter
+   * while the viewer has one item. With several items of the viewer, its own index wins.
+   */
+  declare position: number;
+  /** The number of pictures in the list of the app (default 0: none). See `position`. */
+  declare total: number;
   /** Accessible name of the viewer region (default: i18n `imageViewer`). */
   declare label: string;
   /** Accessible name of the previous button (default from i18n). */
@@ -312,8 +322,8 @@ export class BkImageViewer extends LitElement {
   private pendingView: ImageViewerView | null = null;
   /** The image of the last `load` event (index and URL). */
   private loadedKey = "";
-  /** The surrounding dialog whose keys the viewer handles (`immersive`). */
-  private keyScope: HTMLElement | null = null;
+  /** The keys of the surrounding dialog (`immersive`). */
+  private dialogKeys = new DialogKeys(this, () => this.immersive, (e) => this.onKey(e));
   private swipeX = 0;
   private smooth = false;
   private raf = 0;
@@ -353,6 +363,8 @@ export class BkImageViewer extends LitElement {
     this.pageable = false;
     this.first = false;
     this.last = false;
+    this.position = 0;
+    this.total = 0;
     this.label = "";
     this.prevLabel = "";
     this.nextLabel = "";
@@ -611,14 +623,8 @@ export class BkImageViewer extends LitElement {
     return this.natural.w && this.fit.w ? this.natural.w / this.fit.w : 1;
   }
 
-  connectedCallback() {
-    super.connectedCallback();
-    if (this.hasUpdated) this.bindKeyScope();
-  }
-
   disconnectedCallback() {
     super.disconnectedCallback();
-    this.unbindKeyScope();
     this.resizer.disconnect();
     this.observed = null;
     this.pointers.clear();
@@ -682,7 +688,7 @@ export class BkImageViewer extends LitElement {
       if (frame) this.resizer.observe(frame);
       this.observed = frame;
     }
-    if (changed.has("immersive")) this.bindKeyScope();
+    if (changed.has("immersive")) this.dialogKeys.bind();
     if (changed.has("index") || changed.has("items")) {
       // A cached image can be complete before its load listener runs. willUpdate set the state already;
       // if it did not, the state changes after this update (a change in `updated()` schedules a second update).
@@ -728,39 +734,6 @@ export class BkImageViewer extends LitElement {
     // The shape of the image is known: the view is final.
     if (this.ratio) this.pendingView = null;
   }
-
-  // ---- the keys of a surrounding dialog (`immersive`) ----
-
-  private bindKeyScope() {
-    this.unbindKeyScope();
-    if (!this.immersive || !this.isConnected) return;
-    // The nearest dialog around the viewer, also across shadow roots.
-    for (let el: Element | null = this; el; el = el.parentElement ?? ((el.getRootNode() as ShadowRoot).host ?? null)) {
-      if (el !== this && (el.localName === "dialog" || el.localName === "bk-dialog" || el.getAttribute("role") === "dialog")) {
-        this.keyScope = el as HTMLElement;
-        el.addEventListener("keydown", this.onScopeKey);
-        return;
-      }
-    }
-  }
-
-  private unbindKeyScope() {
-    this.keyScope?.removeEventListener("keydown", this.onScopeKey);
-    this.keyScope = null;
-  }
-
-  /** A key in the dialog outside the viewer. A field or a widget that uses the key itself keeps it. */
-  private onScopeKey = (event: Event) => {
-    const e = event as KeyboardEvent;
-    if (e.defaultPrevented) return;
-    const path = e.composedPath();
-    if (path.includes(this)) return;
-    for (const node of path) {
-      if (node === this.keyScope) break;
-      if (node instanceof Element && (node.matches(OWN_KEYS) || (node as HTMLElement).isContentEditable)) return;
-    }
-    this.onKey(e);
-  };
 
   /**
    * Reads the size of the full image as soon as the browser knows it (from the file header, long
@@ -849,12 +822,22 @@ export class BkImageViewer extends LitElement {
     Object.assign(keys, {
       Home: () => this.go(0),
       End: () => this.go(this.items.length - 1),
+    });
+    // A zoom key that changes nothing (0 at the fitted size, Minus at the minimum, Plus at the maximum) stays with the page.
+    const zoom: Record<string, () => void> = {
       "+": () => this.zoomTo(this.pz.zoom * ZOOM_STEP),
       "=": () => this.zoomTo(this.pz.zoom * ZOOM_STEP),
       "-": () => this.zoomTo(this.pz.zoom / ZOOM_STEP),
       "0": () => this.zoomFit(),
       "1": () => this.zoomActual(),
-    });
+    };
+    if (zoom[e.key]) {
+      const was = this.pz.get();
+      zoom[e.key]();
+      const now = this.pz.get();
+      if (now.zoom !== was.zoom || now.x !== was.x || now.y !== was.y) e.preventDefault();
+      return;
+    }
     const act = keys[e.key];
     if (!act) return;
     e.preventDefault();
@@ -1031,7 +1014,7 @@ export class BkImageViewer extends LitElement {
         emit(this, "dismiss");
         return;
       }
-      const step = CLICK_STEPS.find((s) => this.pz.zoom < s - 0.01);
+      const step = nextClickZoom(this.pz.zoom);
       if (step) this.zoomTo(step, e.clientX, e.clientY);
       else this.zoomFit();
       return;
@@ -1086,6 +1069,14 @@ export class BkImageViewer extends LitElement {
     this.failed = true;
   }
 
+  /** The place in the counter: among the own items, else `position` of `total` of the list of the app. Null for none. */
+  private counter(n: number) {
+    if (n > 1) return { index: this.index + 1, total: n };
+    const total = Math.trunc(Number(this.total)) || 0;
+    const index = Math.trunc(Number(this.position)) || 0;
+    return index >= 1 && total >= index ? { index, total } : null;
+  }
+
   render() {
     const item = this.items[this.index];
     return item ? this.renderViewer(item) : html`<div class="empty" part="base"></div>`;
@@ -1098,10 +1089,11 @@ export class BkImageViewer extends LitElement {
     const shot = this.shot ?? { key: `${this.index}|${item.full || item.src}`, src: item.full || item.src, thumb: item.src, alt: item.alt };
     const shots = this.previousShot ? [this.previousShot, shot] : [shot];
     const swap = !!this.previousShot && this.loading;
+    const count = this.counter(n);
     return html`<div class="viewer" part="base" role="region" tabindex="0"
         aria-label=${this.label || this.i18n.t("imageViewer")} @keydown=${this.onKey}>
       <div class="bar" part="toolbar">
-        <span class="counter" part="counter" aria-live="polite" aria-atomic="true">${many ? html`<span aria-hidden="true">${this.index + 1} / ${n}</span><span class="sr-only">${this.i18n.t("imageCounter", { index: this.index + 1, total: n })}</span>` : nothing}</span>
+        <span class="counter" part="counter" aria-live="polite" aria-atomic="true">${count ? html`<span aria-hidden="true">${count.index} / ${count.total}</span><span class="sr-only">${this.i18n.t("imageCounter", count)}</span>` : nothing}</span>
         <span class="tools">
           <bk-button variant="ghost" class="control" size="lg" label=${this.zoomOutLabel || this.i18n.t("zoomOut")} icon="zoom-out" @click=${() => this.zoomTo(this.pz.zoom / ZOOM_STEP)}></bk-button>
           <output class="level" part="zoom-level" aria-live="off" aria-label=${this.i18n.t("zoomLevel")}></output>

@@ -135,17 +135,17 @@ export const Shaped: Story = {
 function pageApp(e: CustomEvent<ImageViewerPageDetail>) {
   const viewer = e.currentTarget as BkImageViewer;
   const at = items.indexOf(viewer.items[0]) + (e.detail.direction === "next" ? 1 : -1);
-  Object.assign(viewer, { items: [items[at]], first: at === 0, last: at === items.length - 1 });
+  Object.assign(viewer, { items: [items[at]], first: at === 0, last: at === items.length - 1, position: at + 1 });
 }
 
 /**
  * `pageable`: the app shows one picture at a time and has the list itself. The previous and next buttons, the arrow
- * keys and a swipe fire `page`. `first` and `last` turn off a button at the ends of the list. While the next picture
- * loads, the last one stays in view.
+ * keys and a swipe fire `page`. `first` and `last` turn off a button at the ends of the list. `position` and `total`
+ * show the place in the list of the app in the counter. While the next picture loads, the last one stays in view.
  */
 export const Pageable: Story = {
   parameters: { width: "lg" },
-  render: () => html`<bk-image-viewer label="Trip photos" shaped pageable first style="--bk-image-viewer-max-height: 22.5rem"
+  render: () => html`<bk-image-viewer label="Trip photos" shaped pageable first position="1" total=${items.length} style="--bk-image-viewer-max-height: 22.5rem"
     .items=${items.slice(0, 1)} @page=${pageApp}></bk-image-viewer>`,
 };
 

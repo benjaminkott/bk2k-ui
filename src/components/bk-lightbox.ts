@@ -83,7 +83,8 @@ export type LightboxPageDetail = ImageViewerPageDetail;
  *
  * When the app has the list of pictures and shows one at a time, set `pageable` (and `first` or `last` at the ends of
  * the list). The viewer then shows the previous and next buttons and fires `page`. Set `items` to the other picture in
- * the handler. While it loads, the last picture stays in view.
+ * the handler. While it loads, the last picture stays in view. Set `position` (from 1) and `total` to show the place of
+ * the picture in the list of the app in the counter.
  *
  * @slot - The gallery: images, or links, buttons or figures that contain an image.
  * @slot actions - Extra buttons in the toolbar of the viewer, before the close button. They get the look of the controls of the viewer.
@@ -128,6 +129,8 @@ export class BkLightbox extends LitElement {
     pageable: { type: Boolean, reflect: true },
     first: { type: Boolean, reflect: true },
     last: { type: Boolean, reflect: true },
+    position: { type: Number, reflect: true, useDefault: true },
+    total: { type: Number, reflect: true, useDefault: true },
     variant: { reflect: true, useDefault: true },
     label: {},
     closeLabel: { attribute: "close-label" },
@@ -157,6 +160,10 @@ export class BkLightbox extends LitElement {
   declare first: boolean;
   /** With `pageable`: the shown picture is the last of the list of the app. The next button is off. */
   declare last: boolean;
+  /** The place of the shown picture in the list of the app, from 1 (default 0: none). See `<bk-image-viewer>`. */
+  declare position: number;
+  /** The number of pictures in the list of the app (default 0: none). See `<bk-image-viewer>`. */
+  declare total: number;
   /** `grid`: square thumbnails that fill the width. `strip`: a wrapping row of thumbnails at one height. */
   declare variant: "grid" | "strip";
   /** Accessible name of the viewer (default from i18n). */
@@ -192,6 +199,8 @@ export class BkLightbox extends LitElement {
     this.pageable = false;
     this.first = false;
     this.last = false;
+    this.position = 0;
+    this.total = 0;
     this.variant = "grid";
     this.label = "";
     this.closeLabel = "";
@@ -429,7 +438,7 @@ export class BkLightbox extends LitElement {
       <bk-dialog bare exportparts="dialog" heading=${this.label || this.i18n.t("imageViewer")} .open=${this.open}
           @open=${this.onDialogOpen} @close=${this.onDialogClose}>
         <bk-image-viewer part="viewer" autofocus immersive .items=${this.view} .index=${this.index} ?filmstrip=${this.filmstrip} ?loop=${this.loop}
-            ?pageable=${this.pageable} ?first=${this.first} ?last=${this.last}
+            ?pageable=${this.pageable} ?first=${this.first} ?last=${this.last} .position=${this.position} .total=${this.total}
             label=${this.label || this.i18n.t("imageViewer")} prev-label=${this.prevLabel} next-label=${this.nextLabel}
             zoom-in-label=${this.zoomInLabel} zoom-out-label=${this.zoomOutLabel} fit-label=${this.fitLabel}
             actual-size-label=${this.actualSizeLabel} error-label=${this.errorLabel}

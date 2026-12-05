@@ -513,6 +513,50 @@ describe("bk-image-viewer", () => {
     await el.updateComplete;
     expect(sr(el).querySelector(".nav")).toBeNull();
   });
+
+  it("position and total fill the counter for the list of the app; the own items win", async () => {
+    const el = await mount({ items: items.slice(0, 1), pageable: true });
+    const counter = () => sr(el).querySelector(".counter")!;
+    expect(counter().textContent).toBe("");
+    Object.assign(el, { position: 3, total: 12 });
+    await el.updateComplete;
+    expect(el.getAttribute("position")).toBe("3");
+    expect(el.getAttribute("total")).toBe("12");
+    expect(counter().querySelector("[aria-hidden]")!.textContent).toBe("3 / 12");
+    expect(counter().querySelector(".sr-only")!.textContent).toBe("3 of 12");
+    // A position outside the list shows no counter.
+    el.position = 13;
+    await el.updateComplete;
+    expect(counter().textContent).toBe("");
+    // Several own items: the own index wins.
+    Object.assign(el, { items, index: 1, position: 3 });
+    await el.updateComplete;
+    expect(counter().querySelector("[aria-hidden]")!.textContent).toBe("2 / 3");
+  });
+
+  it("a zoom key that changes nothing stays with the page", async () => {
+    const el = await mount();
+    await loaded(el);
+    const region = sr(el).querySelector(".viewer")!;
+    const press = (k: string) => {
+      const e = new KeyboardEvent("keydown", { key: k, bubbles: true, composed: true, cancelable: true });
+      region.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    // At the fitted size, 0 changes nothing.
+    expect(press("0")).toBe(false);
+    // At the minimum (the actual size of this small image), Minus changes nothing.
+    for (let i = 0; i < 40; i++) press("-");
+    expect(press("-")).toBe(false);
+    expect(press("0")).toBe(true);
+    expect(press("+")).toBe(true);
+    expect(press("0")).toBe(true);
+    // At the maximum, Plus changes nothing.
+    for (let i = 0; i < 40; i++) press("+");
+    expect(press("+")).toBe(false);
+    expect(press("=")).toBe(false);
+    expect(press("-")).toBe(true);
+  });
 });
 
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));

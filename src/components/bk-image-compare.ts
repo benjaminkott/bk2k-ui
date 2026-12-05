@@ -5,6 +5,7 @@ import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { emit, emitDetail } from "../internal/events.js";
 import { PanZoom, capture, type PanZoomView } from "../internal/pan-zoom.js";
+import { DialogKeys, usesKeys } from "../internal/immersive.js";
 import { base, srOnly } from "../internal/styles.js";
 import { SlotController } from "../internal/slots.js";
 import { setHostVars } from "../internal/host-vars.js";
@@ -59,7 +60,18 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * Minus and 0, and a compact `<bk-zoom>` with a button that fits the picture, do the same. The arrow keys pan. `view` reads and
  * sets the zoom and the visible part. `resetZoom()` shows the whole picture again.
  *
- * The box uses the shape of the after picture when it loads (4 / 3 before). The pictures are on the
+ * **Immersive.** Set `immersive` together with `zoomable` when the pictures are the main content of the screen or of a
+ * dialog. Then the plain wheel always zooms, because there is no page to scroll. A click (mouse or pen) steps the zoom
+ * at the pointer: 2×, 4×, then back to the whole picture. A double tap stays the zoom gesture of touch. The zoom keys
+ * also work while the focus is anywhere in the surrounding dialog (`<dialog>`, `<bk-dialog>` or `role="dialog"`). A
+ * field or a widget that uses the key itself (a text field, the divider, a slider, tabs) keeps it, and so does a key
+ * that a handler already used (`preventDefault()`). This is the behaviour of `<bk-image-viewer immersive>`.
+ *
+ * A zoom key that changes nothing (0 on the whole picture, Minus at the minimum, Plus at the maximum) stays with the
+ * page: the element does not use it.
+ *
+ * The box uses the shape of the after picture when it loads (4 / 3 before the first one). When `after-src` or
+ * `before-src` changes, the box keeps the last shape until the new picture has loaded. The pictures are on the
  * dark media backdrop in both themes, as in `<bk-image-viewer>`. `--bk-image-compare-max-height` caps the height
  * of the box. The box then keeps the full width, and the backdrop shows at the sides of the pictures.
  *
@@ -87,7 +99,7 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  *
  * @slot before - Content for the before side. It replaces the before picture.
  * @slot after - Content for the after side. It replaces the after picture.
- * @csspart view - The box of the pictures. It handles the zoom keys with `zoomable`.
+ * @csspart view - The box of the pictures. It handles the zoom keys with `zoomable` (with `immersive` also the keys of its controls).
  * @csspart stage - The box of the pictures (`side`: the box of one picture).
  * @csspart before - The box of the before side (a picture or the slot), with the corners of the pictures. Style a ring with `outline` and a negative `outline-offset`, or an inset `box-shadow`. With `slider` the divider cuts it.
  * @csspart after - The box of the after side, as `before`.
@@ -135,10 +147,10 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @keyboard ↑, ↓ - On the divider: move it.
  * @keyboard PageUp, PageDown - On the divider: move it in large steps.
  * @keyboard Home, End - On the divider: show only the after picture or only the before picture.
- * @keyboard Plus, Minus - In the pictures (`zoomable`): zoom in or out.
- * @keyboard 0 - In the pictures (`zoomable`): show the whole picture.
- * @keyboard ←, →, ↑, ↓ - In a zoomed picture: pan.
- * @a11y The component is a named `group`. Each picture has its label as its text alternative. The divider is a `slider` with the part of the before picture as its value. With `zoomable` the box of the pictures can have focus and describes its keys. Every gesture has a key and a button.
+ * @keyboard Plus, Minus - In the pictures (`zoomable`): zoom in or out. With `immersive`: from anywhere in the surrounding dialog.
+ * @keyboard 0 - In the pictures (`zoomable`): show the whole picture. With `immersive`: from anywhere in the surrounding dialog.
+ * @keyboard ←, →, ↑, ↓ - In a zoomed picture: pan. With `immersive`: from anywhere in the surrounding dialog.
+ * @a11y The component is a named `group`. Each picture has its label as its text alternative. The divider is a `slider` with the part of the before picture as its value. With `zoomable` the box of the pictures can have focus and describes its keys. Every gesture has a key and a button. With `immersive` the keys also work from the other controls of the surrounding dialog, except from fields and widgets that use the key. A zoom key that changes nothing stays with the page.
  */
 export class BkImageCompare extends LitElement {
   static properties = {
@@ -151,6 +163,7 @@ export class BkImageCompare extends LitElement {
     position: { type: Number },
     show: { reflect: true, useDefault: true },
     zoomable: { type: Boolean, reflect: true },
+    immersive: { type: Boolean, reflect: true },
     shaped: { type: Boolean, reflect: true },
     ratio: { state: true },
     naturalSize: { state: true },
@@ -176,6 +189,11 @@ export class BkImageCompare extends LitElement {
   /** The user can zoom and pan. Both pictures show the same part. */
   declare zoomable: boolean;
   /**
+   * With `zoomable`: the pictures are the main content of the screen or of a dialog. The plain wheel zooms, a click
+   * steps the zoom, and the zoom keys work while the focus is anywhere in the surrounding dialog.
+   */
+  declare immersive: boolean;
+  /**
    * The box takes the shape of the pictures: under `--bk-image-compare-max-height` the width follows the ratio. The box
    * is never wider than its container and never larger than the natural size of the pictures.
    */
@@ -193,6 +211,8 @@ export class BkImageCompare extends LitElement {
   private viewChanged = false;
   private internals = this.attachInternals();
   private slots = new SlotController(this);
+  /** The keys of the surrounding dialog (`immersive`). */
+  private dialogKeys = new DialogKeys(this, () => this.immersive && this.zoomable, (e) => this.pz.key(e));
 
   constructor() {
     super();
@@ -205,6 +225,7 @@ export class BkImageCompare extends LitElement {
     this.position = 50;
     this.show = "after";
     this.zoomable = false;
+    this.immersive = false;
     this.shaped = false;
     this.ratio = 0;
     this.naturalSize = 0;
@@ -236,8 +257,9 @@ export class BkImageCompare extends LitElement {
     .view:focus { outline: none; }
     .view:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
     .view.zoomable { touch-action: pan-x pan-y; }
-    .view.zoomed { touch-action: none; cursor: grab; }
-    .view.zoomed:active { cursor: grabbing; }
+    .view.steps .stage { cursor: zoom-in; }
+    .view.zoomed, .view.zoomed .stage { touch-action: none; cursor: grab; }
+    .view.zoomed:active, .view.zoomed:active .stage { cursor: grabbing; }
     /* One rounded box cuts all its pictures: the edge is drawn once, with one smooth curve. */
     .stage {
       position: relative; grid-row: 1; grid-column: 1; overflow: hidden; isolation: isolate;
@@ -377,7 +399,8 @@ export class BkImageCompare extends LitElement {
     if (!this.quiet) this.viewChanged = true;
   }
 
-  protected updated() {
+  protected updated(changed: PropertyValues<this>) {
+    if (changed.has("immersive") || changed.has("zoomable")) this.dialogKeys.bind();
     if (!this.viewChanged) return;
     this.viewChanged = false;
     emitDetail<ImageCompareView>(this, "viewchange", this.view);
@@ -385,11 +408,9 @@ export class BkImageCompare extends LitElement {
 
   protected willUpdate(changed: PropertyValues<this>) {
     if (changed.has("position")) this.position = clamp(Number(this.position) || 0, 0, 100);
-    if (changed.has("afterSrc") || changed.has("beforeSrc")) {
-      this.ratio = 0;
-      this.naturalSize = 0;
-    }
+    // A new picture keeps the last shape until it has loaded (`onLoad`): the box does not jump to 4 / 3 in between.
     const zoom = this.zoomable && !this.content;
+    this.pz.immersive = zoom && this.immersive;
     if (this.pz.enabled !== zoom) {
       this.pz.enabled = zoom;
       if (!zoom) this.silently(() => this.pz.set({ zoom: 1 }));
@@ -478,7 +499,8 @@ export class BkImageCompare extends LitElement {
   // ---- zoom ----
 
   private onViewKey(e: KeyboardEvent) {
-    if (e.target !== e.currentTarget) return;
+    // A key on a control in the box (the zoom buttons) zooms only with `immersive`. A widget that uses the key keeps it.
+    if (e.target !== e.currentTarget && (!this.immersive || e.defaultPrevented || usesKeys(e.composedPath(), e.currentTarget))) return;
     this.pz.key(e);
   }
 
@@ -545,7 +567,7 @@ export class BkImageCompare extends LitElement {
         @click=${() => this.pz.set({ zoom: 1 })}></bk-button>
     </bk-zoom></span>` : nothing;
     return html`<div class="compare">
-      <div class="view ${mode} ${content ? "has-content" : ""} ${zoomable ? "zoomable" : ""} ${zoomed ? "zoomed" : ""}" part="view"
+      <div class="view ${mode} ${content ? "has-content" : ""} ${zoomable ? "zoomable" : ""} ${zoomable && this.immersive ? "steps" : ""} ${zoomed ? "zoomed" : ""}" part="view"
         style=${styleMap({ "--_bk-image-compare-pos": `${this.position}%` })}
         tabindex=${ifDefined(zoomable ? "0" : undefined)} role=${ifDefined(zoomable ? "group" : undefined)}
         aria-label=${ifDefined(zoomable ? this.label || this.i18n.t("imageCompare") : undefined)}

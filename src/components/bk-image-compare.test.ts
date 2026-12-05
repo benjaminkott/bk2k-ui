@@ -422,4 +422,121 @@ describe("bk-image-compare with content", () => {
     expect(a.style.transform).toBe(b.style.transform);
     expect(a.style.transform).toContain("scale(2)");
   });
+
+  it("immersive: the plain wheel zooms at rest; a click steps the zoom 2×, 4×, back to the whole picture", async () => {
+    const el = await mount(`zoomable immersive`);
+    await imagesLoaded(el);
+    expect(el.hasAttribute("immersive")).toBe(true);
+    const root = el.shadowRoot!;
+    const stage = root.querySelector<HTMLElement>(".stage")!;
+    expect(getComputedStyle(stage).cursor).toBe("zoom-in");
+    const wheel = new WheelEvent("wheel", { deltaY: -100, bubbles: true, cancelable: true });
+    stage.querySelector("img")!.dispatchEvent(wheel);
+    expect(wheel.defaultPrevented).toBe(true);
+    expect(el.view.zoom).toBeGreaterThan(1);
+    el.resetZoom();
+    const img = root.querySelector<HTMLElement>(".layer.after img")!;
+    const r = stage.getBoundingClientRect();
+    const click = (target: Element, pointerType = "mouse") => {
+      for (const type of ["pointerdown", "pointerup"]) {
+        target.dispatchEvent(new PointerEvent(type, { clientX: r.left + r.width / 4, clientY: r.top + r.height / 2, pointerId: 7, pointerType, button: 0, bubbles: true, composed: true }));
+      }
+    };
+    click(img);
+    expect(el.view.zoom).toBe(2);
+    // The point under the pointer stays in place: the view moves towards it.
+    expect(el.view.x).toBeLessThan(0.5);
+    click(img);
+    expect(el.view.zoom).toBe(4);
+    click(img);
+    expect(el.view.zoom).toBe(1);
+    // Touch keeps the double tap; a press on the divider or the zoom control does not step.
+    click(img, "touch");
+    click(root.querySelector(".divider")!);
+    click(root.querySelector("bk-zoom")!);
+    expect(el.view.zoom).toBe(1);
+    // A double click of the mouse does not zoom: the clicks step.
+    click(img);
+    img.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, composed: true }));
+    expect(el.view.zoom).toBe(2);
+    // A drag pans and does not step.
+    img.dispatchEvent(new PointerEvent("pointerdown", { clientX: r.left + 100, clientY: r.top + 50, pointerId: 8, pointerType: "mouse", button: 0, bubbles: true, composed: true }));
+    img.dispatchEvent(new PointerEvent("pointermove", { clientX: r.left + 140, clientY: r.top + 50, pointerId: 8, pointerType: "mouse", bubbles: true, composed: true }));
+    img.dispatchEvent(new PointerEvent("pointerup", { clientX: r.left + 140, clientY: r.top + 50, pointerId: 8, pointerType: "mouse", bubbles: true, composed: true }));
+    expect(el.view.zoom).toBe(2);
+  });
+
+  it("immersive: the zoom keys work from anywhere in the surrounding dialog, but not from a field or the divider", async () => {
+    const dialog = document.createElement("dialog");
+    dialog.innerHTML = `<button>Info</button><input aria-label="Note"><bk-image-compare zoomable immersive before-src="${png(400, 200)}" after-src="${png(400, 200)}"></bk-image-compare>`;
+    document.body.append(dialog);
+    dialog.showModal();
+    const el = dialog.querySelector("bk-image-compare")!;
+    await el.updateComplete;
+    const [button, input] = [dialog.querySelector("button")!, dialog.querySelector("input")!];
+    key(button, "+");
+    expect(el.view.zoom).toBe(1.5);
+    key(button, "ArrowRight");
+    expect(el.view.x).toBeGreaterThan(0.5);
+    key(button, "0");
+    expect(el.view.zoom).toBe(1);
+    key(input, "+");
+    key(el.shadowRoot!.querySelector(".divider")!, "+");
+    expect(el.view.zoom).toBe(1);
+    // A key on a button in the box zooms too.
+    await el.updateComplete;
+    key(el.shadowRoot!.querySelector("bk-button")!, "+");
+    expect(el.view.zoom).toBe(1.5);
+    el.resetZoom();
+    // A key that a handler used already stays with it.
+    button.addEventListener("keydown", (e) => e.preventDefault(), { once: true });
+    key(button, "+");
+    expect(el.view.zoom).toBe(1);
+    // Without immersive the dialog keeps its keys.
+    el.immersive = false;
+    await el.updateComplete;
+    key(button, "+");
+    expect(el.view.zoom).toBe(1);
+    dialog.close();
+  });
+
+  it("a zoom key that changes nothing stays with the page", async () => {
+    const el = await mount(`zoomable`);
+    const view = el.shadowRoot!.querySelector<HTMLElement>(".view")!;
+    const press = (k: string) => {
+      const e = new KeyboardEvent("keydown", { key: k, bubbles: true, composed: true, cancelable: true });
+      view.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    expect(press("0")).toBe(false);
+    expect(press("-")).toBe(false);
+    expect(press("+")).toBe(true);
+    expect(press("0")).toBe(true);
+    el.view = { zoom: 8 };
+    expect(press("+")).toBe(false);
+    expect(press("=")).toBe(false);
+    expect(press("-")).toBe(true);
+  });
+
+  it("shaped: the box keeps the last shape while the next pair loads", async () => {
+    const el = await mount(`shaped`);
+    await imagesLoaded(el);
+    await settle();
+    await el.updateComplete;
+    const stage = el.shadowRoot!.querySelector<HTMLElement>(".stage")!;
+    const before = stage.getBoundingClientRect();
+    expect(before.width / before.height).toBeCloseTo(2, 1);
+    el.beforeSrc = png(300, 300);
+    el.afterSrc = png(300, 300);
+    await el.updateComplete;
+    // The new pictures have not loaded yet: the box keeps its size (not the 4 / 3 of the start).
+    const loading = stage.getBoundingClientRect();
+    expect(loading.width).toBeCloseTo(before.width, 0);
+    expect(loading.height).toBeCloseTo(before.height, 0);
+    await imagesLoaded(el);
+    await settle();
+    await el.updateComplete;
+    const after = stage.getBoundingClientRect();
+    expect(after.width / after.height).toBeCloseTo(1, 1);
+  });
 });

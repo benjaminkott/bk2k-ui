@@ -8,8 +8,11 @@ import "./bk-stack.js";
 import "./bk-card.js";
 import "./bk-stat.js";
 import "./bk-grid.js";
+import "./bk-button.js";
+import "./bk-dialog.js";
+import type { BkDialog } from "./bk-dialog.js";
 
-type Args = { label?: string; variant: "slider" | "side" | "toggle"; position: number; zoomable: boolean; beforeLabel: string; afterLabel: string };
+type Args = { label?: string; variant: "slider" | "side" | "toggle"; position: number; zoomable: boolean; immersive: boolean; beforeLabel: string; afterLabel: string };
 
 /** A landscape as an SVG picture, 1200 × 800. `muted` gives the before picture: grey and flat. */
 const scene = (muted: boolean) => {
@@ -33,11 +36,11 @@ const after = scene(false);
 const meta = {
   title: "Display/Image Compare",
   component: "bk-image-compare",
-  args: { variant: "slider", position: 50, zoomable: false, beforeLabel: "Original", afterLabel: "Edited" },
+  args: { variant: "slider", position: 50, zoomable: false, immersive: false, beforeLabel: "Original", afterLabel: "Edited" },
   argTypes: { label: { control: false }, variant: { control: "inline-radio", options: ["slider", "side", "toggle"] }, position: { control: { type: "range", min: 0, max: 100 } } },
   parameters: { width: "lg" },
   render: (a) => html`<bk-image-compare before-src=${before} after-src=${after} before-label=${a.beforeLabel} after-label=${a.afterLabel}
-    variant=${a.variant} position=${a.position} ?zoomable=${a.zoomable}></bk-image-compare>`,
+    variant=${a.variant} position=${a.position} ?zoomable=${a.zoomable} ?immersive=${a.immersive}></bk-image-compare>`,
 } satisfies Meta<Args>;
 export default meta;
 type Story = StoryObj<Args>;
@@ -64,6 +67,20 @@ export const Zoomable: Story = {
     <bk-image-compare zoomable before-src=${before} after-src=${after} before-label="Original" after-label="Edited"></bk-image-compare>
     <bk-image-compare zoomable variant="side" before-src=${before} after-src=${after} before-label="Original" after-label="Edited"></bk-image-compare>
   </bk-stack>`,
+};
+
+/**
+ * `immersive` with `zoomable`: the pictures are the main content of a dialog. The plain wheel zooms, and a click steps
+ * the zoom: 2×, 4×, then back to the whole picture. The zoom keys (+ − 0 and the arrows in a zoomed picture) also work
+ * while a button of the dialog has the focus.
+ */
+export const Immersive: Story = {
+  render: () => html`<bk-button @click=${(e: Event) => ((e.target as HTMLElement).nextElementSibling as BkDialog).show()}>Compare the pictures</bk-button>
+    <bk-dialog heading="Original and edit" size="lg">
+      <bk-image-compare zoomable immersive before-src=${before} after-src=${after} before-label="Original" after-label="Edited"></bk-image-compare>
+      <bk-button slot="footer" data-close>Close</bk-button>
+      <bk-button slot="footer" variant="solid" tone="accent" data-close>Use the edit</bk-button>
+    </bk-dialog>`,
 };
 
 /** Without `before-src` the component shows the after picture alone, for example while the edit is not there yet. */

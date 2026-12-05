@@ -328,5 +328,19 @@ describe("bk-lightbox", () => {
     key(lb, "ArrowLeft");
     expect(pages).toEqual(["next", "previous"]);
   });
-});
 
+  it("position and total pass to the viewer and fill its counter", async () => {
+    const lb = await mount(`<bk-lightbox pageable position="4" total="9"></bk-lightbox>`);
+    lb.items = items.slice(0, 1);
+    lb.show(0);
+    await lb.updateComplete;
+    await lb.viewer!.updateComplete;
+    expect(lb.viewer!.position).toBe(4);
+    expect(lb.viewer!.total).toBe(9);
+    expect(text(lb, ".counter [aria-hidden]")).toBe("4 / 9");
+    lb.position = 5;
+    await lb.updateComplete;
+    await lb.viewer!.updateComplete;
+    expect(text(lb, ".counter [aria-hidden]")).toBe("5 / 9");
+  });
+});

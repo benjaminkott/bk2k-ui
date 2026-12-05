@@ -104,16 +104,16 @@ export const Actions: Story = {
 
 /**
  * `pageable`: the app has the list and shows one picture at a time. The handler of `page` sets the other picture.
- * `first` and `last` turn off a button at the ends of the list.
+ * `first` and `last` turn off a button at the ends of the list. `position` and `total` fill the counter.
  */
 export const Pageable: Story = {
   render: () => {
     const show = () => {
       const box = openLightbox([items[0]]);
-      Object.assign(box, { pageable: true, first: true });
+      Object.assign(box, { pageable: true, first: true, position: 1, total: items.length });
       box.addEventListener("page", (e) => {
         const at = items.indexOf(box.items[0]) + ((e as CustomEvent<LightboxPageDetail>).detail.direction === "next" ? 1 : -1);
-        Object.assign(box, { items: [items[at]], first: at === 0, last: at === items.length - 1 });
+        Object.assign(box, { items: [items[at]], first: at === 0, last: at === items.length - 1, position: at + 1 });
       });
     };
     return html`<bk-button icon="image" @click=${show}>Show photos one at a time</bk-button>`;
