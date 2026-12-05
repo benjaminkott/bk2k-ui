@@ -38,7 +38,8 @@ const pressedConverter = {
 };
 
 /**
- * A button, or a link styled as one when `href` is set.
+ * A button, or a link styled as one when `href` is set. A link with `target="_blank"` has the description "(opens in a
+ * new tab)". To show it, give the button `icon-end="external"`.
  *
  * Style and meaning are separate. `variant` is the visual weight (`solid`, `soft`, `outline` (default),
  * `ghost`, `quiet`). `tone` is the colour of meaning (`neutral` (default), `accent`, `info`, `success`,
@@ -708,7 +709,8 @@ export class BkButton extends LitElement implements AriaForwarding, CustomSubmit
     const title = f.hideTitle || this.hideTooltip || reason || labelTip ? undefined : name;
     const popup = ifDefined(f.haspopup ?? undefined);
     const expanded = ifDefined(f.expanded === null ? (this.hostExpanded ?? undefined) : String(f.expanded));
-    const description = ifDefined(reason ? undefined : [f.description, this.badgeDescription].filter(Boolean).join(". ") || undefined);
+    const newTab = this.href && this.target === "_blank" ? this.i18n.t("opensInNewTab") : undefined;
+    const description = ifDefined(reason ? undefined : [f.description, this.badgeDescription, newTab].filter(Boolean).join(". ") || undefined);
     const current = ifDefined(this.current ?? undefined);
     const controls = controlsList(f.controls ?? this.hostControlled());
 

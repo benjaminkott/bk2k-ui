@@ -620,3 +620,12 @@ describe("bk-button: a disabled fieldset", () => {
     expect(sent).toBe(1);
   });
 });
+
+describe("bk-button: a link to a new tab", () => {
+  it("has the description that it opens a new tab", async () => {
+    const host = await mount(`<bk-button href="https://example.com" target="_blank" icon-end="external">Docs</bk-button><bk-button href="#a">Here</bk-button>`);
+    const [blank, same] = [...host.querySelectorAll<BkButton>("bk-button")].map((b) => b.shadowRoot!.querySelector("a")!);
+    expect(blank.getAttribute("aria-description")).toBe("(opens in a new tab)");
+    expect(same.hasAttribute("aria-description")).toBe(false);
+  });
+});

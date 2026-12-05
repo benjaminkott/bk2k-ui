@@ -68,6 +68,9 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - `bk-menu-item removable`: a remove button at the end of the row, for example for each entry of a history. A click on
   it or Delete fires `remove` with `{ value, item }` and does not choose the item. The app removes the item, and the
   list first moves the focus to the next item.
+- `bk-link target="_blank"` shows the `external` icon after its text, and a screen reader hears "(opens in a new tab)".
+  `bk-link::part(new-tab)` hides the icon. A `bk-button` link with `target="_blank"` has the same text as its
+  description; give it `icon-end="external"` to show it.
 - `bk-input-text shortcut`: the id of a shortcut in the registry (or keys such as `Mod+K`). The field sets
   `aria-keyshortcuts` on its native control, so a screen reader says which keys lead to the field. The field follows a
   change of the registry. Bind the keys with `onShortcut`, and show them with `<bk-kbd slot="end" shortcut="…">`.

@@ -1,9 +1,14 @@
-import { LitElement, css, html } from "lit";
+import { LitElement, css, html, nothing } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { controlsList, type AriaForwarding, type TriggerAria } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
 import { LinkController } from "../internal/link.js";
-import { base } from "../internal/styles.js";
+import { base, srOnly } from "../internal/styles.js";
+import { LocalizeController } from "../i18n.js";
+import "./bk-icon.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/external.js";
+// end of icons
 
 export type { NavigateDetail } from "../internal/link.js";
 
@@ -30,10 +35,13 @@ export type { NavigateDetail } from "../internal/link.js";
  *   underline on hover. Put it in the heading: `<bk-text variant="h3" level="3"><bk-link variant="title">`.
  *
  * It uses the font size of the text around it and does not wrap (a `title` link wraps). With `target="_blank"` it
- * sets `rel="noopener noreferrer"` unless `rel` is set. Keyboard focus shows the focus ring.
+ * sets `rel="noopener noreferrer"` unless `rel` is set. It also shows the `external` icon after the text, and a screen
+ * reader hears "(opens in a new tab)". To hide the icon, set `bk-link::part(new-tab) { display: none }`; the text stays.
+ * Keyboard focus shows the focus ring.
  *
  * @slot - The link text.
  * @csspart link - The `<a>`.
+ * @csspart new-tab - The icon after the text of a link with `target="_blank"`.
  * @cssprop --bk-link-fg - Colour of a standalone link (default --bk-accent-text).
  * @cssprop --bk-link-hover-fg - Colour of a standalone link on hover (default --bk-link-fg).
  * @cssprop --bk-link-inline-fg - Colour of an inline link (default the colour of the text around it).
@@ -44,6 +52,8 @@ export type { NavigateDetail } from "../internal/link.js";
  * @cssprop --bk-link-underline - Underline colour of a standalone link at rest (default the link colour at 35 %).
  * @cssprop --bk-link-underline-offset - Space between the text and its underline (default 0.15em).
  * @cssprop --bk-link-radius - Corner radius of the focus ring (default --bk-radius-sm).
+ * @cssprop --bk-link-new-tab-gap - Space between the text and the icon of a link with `target="_blank"` (default --bk-space-1).
+ * @cssprop --bk-link-new-tab-size - Size of that icon (default --bk-icon-xs).
  *
  * @fires {CustomEvent<NavigateDetail>} navigate - The user makes a plain click on the link (primary button, no modifier key, no other `target`, no `download`). `detail.href` is the resolved address. Bubbles, composed, cancelable: `preventDefault()` stops the browser, and the router of the app handles the navigation.
  * @tag bk-link
@@ -78,6 +88,7 @@ export class BkLink extends LitElement implements AriaForwarding {
     { haspopup: null, expanded: null, description: null };
 
   private links = new LinkController(this);
+  private i18n = new LocalizeController(this);
 
   constructor() {
     super();
@@ -96,7 +107,7 @@ export class BkLink extends LitElement implements AriaForwarding {
     this.requestUpdate();
   }
 
-  static styles = [base, css`
+  static styles = [base, srOnly, css`
     :host { display: inline; white-space: nowrap; }
     a {
       color: var(--bk-link-fg, var(--bk-accent-text));
@@ -123,6 +134,12 @@ export class BkLink extends LitElement implements AriaForwarding {
     @media (hover: hover) {
       :host([variant="title"]) a:hover { color: var(--bk-link-title-hover-fg, inherit); text-decoration-color: currentColor; }
     }
+    /* A link that opens a new tab: the icon after the text, on the baseline side of the line, without an underline. */
+    .new-tab {
+      display: inline-block; vertical-align: baseline; margin-inline-start: var(--bk-link-new-tab-gap, var(--bk-space-1));
+      --bk-icon-size: var(--bk-link-new-tab-size, var(--bk-icon-xs)); color: inherit;
+    }
+    :host(:dir(rtl)) .new-tab { scale: -1 1; }
     a:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
     @media (forced-colors: active) { a { color: LinkText; } a:focus-visible { outline-color: Highlight; } }
   `];
@@ -133,7 +150,9 @@ export class BkLink extends LitElement implements AriaForwarding {
       rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))}
       download=${ifDefined(this.download)} aria-haspopup=${ifDefined(f.haspopup ?? undefined)}
       aria-expanded=${ifDefined(f.expanded === null ? undefined : String(f.expanded))}
-      .ariaControlsElements=${controlsList(f.controls)} aria-description=${ifDefined(f.description ?? undefined)}><slot></slot></a>`;
+      .ariaControlsElements=${controlsList(f.controls)} aria-description=${ifDefined(f.description ?? undefined)}><slot></slot>${this.target === "_blank"
+        ? html`<bk-icon class="new-tab" part="new-tab" name="external"></bk-icon><span class="sr-only">${this.i18n.t("opensInNewTab")}</span>`
+        : nothing}</a>`;
   }
 }
 

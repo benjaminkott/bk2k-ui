@@ -50,6 +50,19 @@ export const Variants: Story = {
 };
 
 /**
+ * `target="_blank"`: the link shows the `external` icon after its text, and a screen reader hears "(opens in a new
+ * tab)". A source link of a figure is a typical case.
+ */
+export const NewTab: Story = {
+  parameters: { width: "sm" },
+  argTypes: { variant: { control: false }, text: { control: false } },
+  render: () => html`<bk-stack>
+    <bk-text variant="small" muted>Prices rose 2.3 % in a year. Source: <bk-link variant="inline" href="https://example.com/prices" target="_blank">Statistics office, consumer prices</bk-link></bk-text>
+    <bk-link href="https://example.com/report" target="_blank">Read the full report</bk-link>
+  </bk-stack>`,
+};
+
+/**
  * Interaction states: hover makes the underline of a standalone link full, gives a quiet link the
  * text colour and its underline, and underlines a title link. Keyboard focus shows the ring.
  */

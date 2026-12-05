@@ -18,11 +18,28 @@ describe("bk-link", () => {
 
   it("is a real link named by its text; a new tab gets rel noopener", async () => {
     const host = await mount(`<bk-link href="#usage" target="_blank">See all usage</bk-link><bk-link href="#b" rel="me">B</bk-link>`);
-    await expect.element(page.getByRole("link", { name: "See all usage" })).toBeInTheDocument();
+    await expect.element(page.getByRole("link", { name: "See all usage (opens in a new tab)" })).toBeInTheDocument();
     const [one, two] = [...host.querySelectorAll("bk-link")];
     expect(a(one).getAttribute("href")).toBe("#usage");
     expect(a(one).rel).toBe("noopener noreferrer");
     expect(a(two).rel).toBe("me");
+  });
+
+  it("a link to a new tab shows the external icon after the text and says that it opens a new tab", async () => {
+    const host = await mount(`<p><bk-link href="https://example.com" target="_blank">Source</bk-link> <bk-link href="#b">Same tab</bk-link></p>`);
+    const [blank, same] = [...host.querySelectorAll("bk-link")];
+    await expect.element(page.getByRole("link", { name: "Source (opens in a new tab)", exact: true })).toBeInTheDocument();
+    const icon = blank.shadowRoot!.querySelector<HTMLElement>("[part=new-tab]")!;
+    expect(icon.getAttribute("name")).toBe("external");
+    // After the text, on its line, at the size of an extra-small icon.
+    const text = document.createRange();
+    text.selectNodeContents(blank);
+    const t = text.getBoundingClientRect(), i = icon.getBoundingClientRect();
+    expect(i.left).toBeGreaterThan(t.right);
+    expect(i.width).toBeGreaterThan(0);
+    expect(i.bottom).toBeLessThanOrEqual(a(blank).getBoundingClientRect().bottom + 1);
+    expect(same.shadowRoot!.querySelector("[part=new-tab]")).toBeNull();
+    expect(same.shadowRoot!.querySelector(".sr-only")).toBeNull();
   });
 
   it("standalone is in the accent colour with a faint underline; inline takes the text's colour, fully underlined", async () => {
