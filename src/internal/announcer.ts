@@ -47,9 +47,16 @@ export function topModal(): HTMLDialogElement | undefined {
 export interface AnnounceOptions {
   /** Use the assertive region: the text interrupts the screen reader (errors, danger). */
   assertive?: boolean;
+  /**
+   * The sender. In one short window a new message replaces the pending message of the same sender. Messages of
+   * different senders are read together (two alerts that connect in one update). Messages without a sender replace
+   * each other (a count that changes quickly).
+   */
+  source?: object;
 }
 
-const regions: Record<"polite" | "assertive", { el?: HTMLElement; timer?: ReturnType<typeof setTimeout> }> = { polite: {}, assertive: {} };
+const regions: Record<"polite" | "assertive", { el?: HTMLElement; timer?: ReturnType<typeof setTimeout>; pending: { text: string; source?: object }[] }> =
+  { polite: { pending: [] }, assertive: { pending: [] } };
 
 export function announce(text: string, options: AnnounceOptions = {}) {
   if (!text || typeof document === "undefined") return;
@@ -66,8 +73,16 @@ export function announce(text: string, options: AnnounceOptions = {}) {
   const live = slot.el;
   const home: ParentNode = topModal() ?? document.body;
   if (live.parentNode !== home) home.append(live);
+  // The messages of different senders in one short window are read together, each as its own line, in the order of
+  // the calls: two alerts that connect in one update do not drop each other.
+  const at = slot.pending.findIndex((m) => m.source === options.source);
+  if (at >= 0) slot.pending.splice(at, 1);
+  slot.pending.push({ text, source: options.source });
   live.textContent = "";
   clearTimeout(slot.timer);
   // A short pause after clearing makes the same text count as a new message.
-  slot.timer = setTimeout(() => { live.textContent = text; }, 50);
+  slot.timer = setTimeout(() => {
+    live.replaceChildren(...slot.pending.map((m) => Object.assign(document.createElement("div"), { textContent: m.text })));
+    slot.pending = [];
+  }, 50);
 }

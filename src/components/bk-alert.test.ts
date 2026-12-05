@@ -49,6 +49,16 @@ describe("bk-alert live", () => {
     await vi.waitFor(() => expect(region().textContent).toContain("Still failing."));
   });
 
+  it("two live alerts that connect in one update are both announced, in their order", async () => {
+    const host = document.createElement("div");
+    host.innerHTML = `<bk-alert live tone="info">Published v1.0.1.</bk-alert><bk-alert live tone="warning">This version removed the width.</bk-alert>`;
+    document.body.append(host);
+    const region = () => document.querySelector("[data-bk-announcer='']")!;
+    await vi.waitFor(() => expect(region().children.length).toBe(2));
+    expect(region().children[0].textContent).toContain("Published v1.0.1.");
+    expect(region().children[1].textContent).toContain("This version removed the width.");
+  });
+
   it("announces no marker comments of a template library (Lit renders its content)", async () => {
     const el = await mount(`<bk-alert live tone="warning"><!--?lit$074186629$-->This version removed the width.<!----></bk-alert>`);
     const region = () => document.querySelector("[data-bk-announcer='']")!;

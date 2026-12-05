@@ -180,7 +180,7 @@ export class BkAlert extends LitElement {
       if (!text) this.lastText = "";
       if (text === this.lastText) return;
       this.lastText = text;
-      announce(text, { assertive: this.tone === "danger" });
+      announce(text, { assertive: this.tone === "danger", source: this });
     }, 100);
   }
 
