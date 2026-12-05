@@ -999,7 +999,7 @@ The library translates every text that a component renders on its own (close and
 announcements, validation messages, calendar and lightbox controls). English is built in; German ships as a module
 of its own: an app in German imports it once (`import "@bk2k/ui/i18n/de.js"`).
 The library has one German catalog, in the formal form ("Sie"). The tone of an app is the voice of the app: the app
-changes it (see "Change the tone or wording"). `@bk2k/ui/i18n/de-du.js` is deprecated and goes in the next release.
+changes it (see "Change the tone or wording").
 
 - The language is the closest `lang` attribute (also through shadow roots), else `<html lang>`.
   Set `<html lang="de">` and everything is German; change it at runtime and components re-render.

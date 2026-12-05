@@ -2,6 +2,13 @@
 
 An app installs a release by its tag: `"@bk2k/ui": "git+https://github.com/benjaminkott/bk2k-ui.git#v<version>"`.
 
+## 0.6.6
+
+### Changes that need a line in the app
+
+- **`@bk2k/ui/i18n/de-du.js` is removed**, and so is its standalone file. Import `de.js` and override the texts with
+  `registerTranslations("de", { … })`. USAGE.md lists every key that addresses the user, in both forms.
+
 ## 0.6.5
 
 ### Changes that need a line in the app

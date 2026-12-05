@@ -53,7 +53,7 @@ file is for changing the library itself.
    text size). The app composes a generic control (`bk-segmented`, `bk-radio-group variant="card"`,
    a `bk-menu` of radio items) and applies the choice in `change`.
 10. **Every built-in text is translatable and overridable.** No hard-coded user-facing string:
-   add a key to `src/i18n.ts` (English) and to `src/i18n/de.ts` (German; the library has one German catalog, `src/i18n/de-du.ts` is deprecated and gets no new keys), render it with
+   add a key to `src/i18n.ts` (English) and to `src/i18n/de.ts` (German, the only German catalog), render it with
    `private i18n = new LocalizeController(this)` → `this.i18n.t("key")`, and offer a per-instance
    attribute (`close-label`, …) for strings a page may want to change locally. Format numbers and
    dates with `Intl` in `this.i18n.locale`. A text that depends on a number is a plural message
