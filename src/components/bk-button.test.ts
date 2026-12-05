@@ -629,3 +629,24 @@ describe("bk-button: a link to a new tab", () => {
     expect(same.hasAttribute("aria-description")).toBe(false);
   });
 });
+
+describe("bk-button: the tooltip in an overlay", () => {
+  it("shows no built-in tooltip in a dialog, also inside the shadow root of another element", async () => {
+    if (!customElements.get("x-inner-tool")) {
+      customElements.define("x-inner-tool", class extends HTMLElement {
+        connectedCallback() {
+          if (this.shadowRoot) return;
+          this.attachShadow({ mode: "open" }).innerHTML = `<bk-button icon="close" label="Next"></bk-button>`;
+        }
+      });
+    }
+    const host = await mount(`<bk-dialog><x-inner-tool></x-inner-tool></bk-dialog><x-inner-tool id="outside"></x-inner-tool>`);
+    const inner = (el: Element) => el.shadowRoot!.querySelector<BkButton>("bk-button")!;
+    const [inDialog, outside] = [...host.querySelectorAll("x-inner-tool")].map(inner);
+    await inDialog.updateComplete;
+    await outside.updateComplete;
+    expect(inDialog.shadowRoot!.querySelector("bk-tooltip")).toBeNull();
+    expect(outside.shadowRoot!.querySelector("bk-tooltip")).not.toBeNull();
+  });
+});
+

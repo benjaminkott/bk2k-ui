@@ -100,10 +100,10 @@ const pressedConverter = {
  * not open from a trigger that is off.
  *
  * An icon-only button shows its name in a built-in tooltip (hover and keyboard focus, not touch; not
- * on an open popup trigger, not inside a dialog, drawer or popover). `hide-tooltip` turns it off,
- * and the native `title` with it, for a button that is in a tooltip of the app. The name stays
- * the `aria-label`. An open tooltip takes the first Esc (WCAG 1.4.13): in a `bk-dialog` set `hide-tooltip` on a floating icon button,
- * so that one Esc closes the dialog.
+ * on an open popup trigger, not inside a dialog, drawer, lightbox or popover). The button finds the overlay also through
+ * the shadow roots of other elements. An open tooltip takes the first Esc (WCAG 1.4.13), so without the tooltip one Esc
+ * closes the overlay. `hide-tooltip` turns the tooltip off, and the native `title` with it, for a button that is in a
+ * tooltip of the app. The name stays the `aria-label`.
  *
  * @slot - Label. Or only an icon or a `<bk-avatar>` (an icon-only button).
  * @slot start - Leading content, usually a `<bk-icon>`.
@@ -618,8 +618,13 @@ export class BkButton extends LitElement implements AriaForwarding, CustomSubmit
 
   connectedCallback() {
     super.connectedCallback();
-    const root = this.getRootNode();
-    this.inOverlay = !!this.closest("dialog, bk-dialog, bk-drawer, [popover]") || (root instanceof ShadowRoot && !!root.host.matches("bk-dialog, bk-drawer"));
+    // Also through shadow roots: a button inside an element of the app that a dialog contains is in the dialog.
+    this.inOverlay = false;
+    for (let node: Element | null = this; node; ) {
+      if (node.closest("dialog, bk-dialog, bk-drawer, bk-lightbox, bk-command-palette, [popover]")) { this.inOverlay = true; break; }
+      const root = node.getRootNode();
+      node = root instanceof ShadowRoot ? root.host : null;
+    }
     if (this.collapsible && !this.icon && !this.iconEnd && !this.querySelector(":scope > :is([slot=start], [slot=end])")) {
       console.warn("<bk-button collapse> needs an icon (icon, icon-end, or the start or end slot): it is all that stays visible.", this);
     }

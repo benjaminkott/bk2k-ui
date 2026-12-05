@@ -61,8 +61,8 @@ export interface DialogCloseDetail {
  * Esc closes the dialog. The dialog calls `preventDefault()` on that `keydown`, so the Esc handler of an app can
  * check `defaultPrevented`.
  *
- * An open tooltip takes the first Esc (WCAG 1.4.13), so a button under the resting pointer needs two presses to close the dialog.
- * Set `hide-tooltip` on a floating icon button in a dialog to avoid this.
+ * An open tooltip takes the first Esc (WCAG 1.4.13). The built-in tooltip of `bk-button` does not show in a dialog, so one
+ * Esc closes the dialog. A `bk-tooltip` of the app in the dialog takes the first Esc, and the second Esc closes the dialog.
  *
  * For a one-line yes/no question, use `confirmDialog()` from the same module.
  *
