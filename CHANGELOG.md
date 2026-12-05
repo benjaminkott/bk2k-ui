@@ -2,6 +2,12 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.1
+
+### Fixes
+
+- The ghost of a `bk-split-grid` pane stays inside the viewport during a drag. Before, a drag to the edge of the window cut it.
+
 ## 0.7.0
 
 ### Changes that need a line in the app

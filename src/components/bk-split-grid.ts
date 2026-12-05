@@ -67,6 +67,9 @@ interface PaneDrag {
   /** The offset of the ghost from the pointer. */
   offX: number;
   offY: number;
+  /** The size of the ghost, measured once at the start: the ghost stays inside the viewport. */
+  ghostW?: number;
+  ghostH?: number;
   raf: number;
   /** The boxes of the cells (null: hidden), and of the visible area of the grid. Measured at the start and after a scroll. */
   rects: (DOMRect | null)[] | null;
@@ -647,6 +650,8 @@ export class BkSplitGrid extends LitElement {
     const g = ghost.getBoundingClientRect();
     d.offX = Math.min(Math.max(d.x0 - h.left, 0), g.width);
     d.offY = Math.min(Math.max(d.y0 - h.top, 0), g.height);
+    d.ghostW = g.width;
+    d.ghostH = g.height;
   }
 
   /** The boxes of the cells and of the visible area: once at the start and after a scroll, never per move. */
@@ -678,7 +683,12 @@ export class BkSplitGrid extends LitElement {
     if (this.drag !== d) return;
     if (!d.rects) this.measureDrag(d);
     const ghost = this.renderRoot.querySelector<HTMLElement>(".ghost");
-    if (ghost) ghost.style.transform = `translate(${Math.round(d.x - d.offX)}px, ${Math.round(d.y - d.offY)}px)`;
+    if (ghost) {
+      // The ghost stays inside the viewport: at an edge it stops, and the pointer moves on over it.
+      const x = Math.min(Math.max(d.x - d.offX, 0), Math.max(0, window.innerWidth - (d.ghostW ?? 0)));
+      const y = Math.min(Math.max(d.y - d.offY, 0), Math.max(0, window.innerHeight - (d.ghostH ?? 0)));
+      ghost.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+    }
     const b = d.box!;
     const inside = d.x >= b.left && d.x <= b.right && d.y >= b.top && d.y <= b.bottom;
     if (!inside) {

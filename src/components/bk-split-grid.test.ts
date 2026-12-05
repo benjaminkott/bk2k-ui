@@ -323,6 +323,27 @@ describe("bk-split-grid", () => {
       expect(ghost(el).matches(":popover-open")).toBe(false);
     });
 
+    it("the ghost stays inside the viewport at each edge", async () => {
+      const el = await mount(`<bk-split-grid min="300">${handled(3)}</bk-split-grid>`);
+      const h = heads(el)[1];
+      const at = h.getBoundingClientRect();
+      const x0 = at.right - 4, y0 = at.top + at.height / 2;
+      press(h, "pointerdown", x0, y0);
+      press(h, "pointermove", x0 - 10, y0);
+      await frame();
+      press(document.body, "pointermove", 1, 1);
+      await frame();
+      let g = ghost(el).getBoundingClientRect();
+      expect(g.left).toBe(0);
+      expect(g.top).toBe(0);
+      press(document.body, "pointermove", innerWidth - 1, innerHeight - 1);
+      await frame();
+      g = ghost(el).getBoundingClientRect();
+      expect(Math.round(g.right)).toBeLessThanOrEqual(innerWidth);
+      expect(Math.round(g.bottom)).toBeLessThanOrEqual(innerHeight);
+      press(document.body, "pointerup", innerWidth - 1, innerHeight - 1);
+    });
+
     it("ignores a press on a control inside the handle", async () => {
       const el = await mount(`<bk-split-grid min="300">${handled(3)}</bk-split-grid>`);
       const button = heads(el)[0].querySelector("button")!;
