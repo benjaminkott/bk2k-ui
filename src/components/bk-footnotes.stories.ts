@@ -42,7 +42,7 @@ export const SourcesAndDates: Story = {
   </bk-footnotes>`,
 };
 
-/** A note with several markers has a back link to each of them, with the letters a, b, c. The list shows the notes in the order of their numbers. */
+/** A note with several markers shows an arrow and then a back link to each of them, with the letters a, b, c. The list shows the notes in the order of their numbers. */
 export const SeveralReferences: Story = {
   argTypes: { label: { control: false } },
   render: () => html`<bk-stack>

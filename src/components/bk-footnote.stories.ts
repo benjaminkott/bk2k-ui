@@ -36,7 +36,7 @@ type Story = StoryObj<Args>;
 /** A marker in a line of text. The number comes from the page: the notes count in the order of their first marker. `pg-missing` has no note, and the marker shows nothing. */
 export const Playground: Story = {};
 
-/** Several markers can refer to one note. They show the same number, and the note has a back link to each of them (a, b). */
+/** Several markers can refer to one note. They show the same number, and the note shows an arrow and a back link to each of them (a, b). */
 export const SharedNote: Story = {
   argTypes: { note: { control: false } },
   render: () => html`<bk-stack>

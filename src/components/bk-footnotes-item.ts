@@ -37,8 +37,8 @@ function formatNoteDate(value: string, locale: string): string {
  *
  * - The number comes from the first marker of the note on the page. The list shows the notes in the order of their
  *   numbers.
- * - After the text, the note shows a back link to each marker: one arrow for one marker, the letters a, b, … for
- *   several markers. A back link moves the focus to its marker.
+ * - After the text, the note shows a back link to each marker. One marker: the arrow is the back link. Several
+ *   markers: an arrow and then the letters a, b, …, and each letter is a back link. A back link moves the focus to its marker.
  * - `href` adds a link to the source. Its text is the host of the address ("example.com"). Write a link with
  *   another text in the content.
  * - `date` is the date of the data, as `YYYY`, `YYYY-MM` or `YYYY-MM-DD`. The note shows "As of {date}" (i18n
