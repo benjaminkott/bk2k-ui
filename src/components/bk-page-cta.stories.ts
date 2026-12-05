@@ -54,3 +54,11 @@ export const Glow: Story = {
     <bk-button slot="actions" variant="solid" tone="accent" href="#">Browse models</bk-button>
   </bk-page-cta>`,
 };
+
+/** `--bk-page-cta-ring` draws an image, for example a gradient, as the ring of the box. */
+export const Ring: Story = {
+  render: (a) => html`<bk-page-cta heading=${a.heading} style="--bk-page-cta-ring: linear-gradient(135deg, var(--bk-accent-solid), var(--bk-info-solid))">
+    ${a.text}
+    <bk-button slot="actions" variant="solid" tone="accent" href="#">Get started</bk-button>
+  </bk-page-cta>`,
+};

@@ -137,6 +137,19 @@ describe("bk-card", () => {
     expect(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)).not.toBe(arrow);
   });
 
+  it("--bk-card-ring shows a ring at rest; a selected card shows its own ring instead", async () => {
+    const el = await mount<BkCard>(`<bk-card heading="Ring" style="--bk-card-ring: linear-gradient(red, blue)">Body</bk-card>`, "bk-card");
+    const ring = getComputedStyle(el, "::before");
+    expect(ring.backgroundImage).toContain("linear-gradient");
+    expect(ring.borderRadius).toBe(getComputedStyle(el).borderRadius);
+    expect(getComputedStyle(el, "::after").content).toBe("none");
+    el.selected = true;
+    await el.updateComplete;
+    expect(getComputedStyle(el, "::before").display).toBe("none");
+    const plain = await mount<BkCard>(`<bk-card heading="Plain">Body</bk-card>`, "bk-card");
+    expect(getComputedStyle(plain, "::before").backgroundImage).toBe("none");
+  });
+
   it("a link card moves up and shows a gradient ring on hover; the tokens change or switch off both; a selected card does neither", async () => {
     const el = await mount<BkCard>(`<bk-card href="#open" heading="Lift" style="--bk-duration: 0ms; --bk-card-lift-hover: 2px;
       --bk-card-ring-hover: linear-gradient(red, blue)">Body</bk-card>`, "bk-card");

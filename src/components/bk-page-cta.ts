@@ -34,6 +34,8 @@ import { base, headingType } from "../internal/styles.js";
  * @cssprop --bk-page-cta-fg - Text colour (default --bk-text; `plain`: the colour of the band).
  * @cssprop --bk-page-cta-border - Border colour (default --bk-layer-raised-border; `plain`: transparent).
  * @cssprop --bk-page-cta-shadow - Shadow (default --bk-layer-raised-shadow; `plain`: none).
+ * @cssprop --bk-page-cta-ring - An image (for example a gradient) that the box shows as its ring, over the border, in its radius
+ *   (default none).
  * @cssprop --bk-page-cta-radius - Corner radius (default --bk-radius-xl).
  * @cssprop --bk-page-cta-padding-block - Space above and below the content (default --bk-space-10).
  * @cssprop --bk-page-cta-padding-inline - Space beside the content (default --bk-space-8).
@@ -84,6 +86,13 @@ export class BkPageCta extends LitElement {
       background: var(--bk-page-cta-bg, var(--bk-layer-raised-bg)); color: var(--bk-page-cta-fg, var(--bk-text));
       border: var(--bk-border-width) solid var(--bk-page-cta-border, var(--bk-layer-raised-border));
       border-radius: var(--bk-page-cta-radius, var(--bk-radius-xl)); box-shadow: var(--bk-page-cta-shadow, var(--bk-layer-raised-shadow));
+      position: relative;
+    }
+    /* The ring: an image over the border, cut to a ring in the radius of the box. */
+    .box::after {
+      content: ""; position: absolute; inset: calc(-1 * var(--bk-border-width)); pointer-events: none; border-radius: inherit;
+      padding: var(--bk-border-width); background: var(--bk-page-cta-ring, none);
+      mask: linear-gradient(currentColor 0 0) content-box exclude, linear-gradient(currentColor 0 0);
     }
     /* The border stays transparent, so the content keeps its place when the variant changes. */
     :host([variant="plain"]) .box {
@@ -101,7 +110,7 @@ export class BkPageCta extends LitElement {
       color: var(--bk-page-cta-body-fg, var(--bk-text-muted)); font-size: var(--bk-type-body); line-height: var(--bk-line-height-body);
     }
     .actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--bk-space-cluster); margin-block-start: var(--bk-space-2); }
-    @media (forced-colors: active) { :host(:not([variant="plain"])) .box { border-color: CanvasText; } }
+    @media (forced-colors: active) { :host(:not([variant="plain"])) .box { border-color: CanvasText; } .box::after { display: none; } }
   `];
 
   render() {

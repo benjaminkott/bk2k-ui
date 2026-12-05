@@ -102,6 +102,8 @@ export type { NavigateDetail } from "../internal/link.js";
  * @cssprop --bk-card-border-hover - Border colour of a card with `href` on hover (default --bk-line-mid).
  * @cssprop --bk-card-lift-hover - How far a card with `href` moves up on hover (default --bk-space-0, 2px, in whole pixels). Use whole pixels. `0`
  *   switches it off. With reduced motion the card stays in place.
+ * @cssprop --bk-card-ring - An image (for example a gradient) that the card shows as its ring at rest, over the border, in its radius
+ *   (default none). A `selected` card shows its own ring.
  * @cssprop --bk-card-ring-hover - An image that a card with `href` shows as its ring on hover, over the border, in its radius (default a
  *   gradient from --bk-accent-solid to --bk-info-solid). `none` switches it off. A `selected` card shows its own ring.
  * @cssprop --bk-card-padding - Inner padding of `padding="md"`, the default (default --bk-space-5).
@@ -248,15 +250,18 @@ export class BkCard extends LitElement {
       border-radius: var(--bk-card-radius, var(--bk-radius-container, var(--bk-radius-lg))); box-shadow: var(--bk-card-shadow, var(--bk-layer-raised-shadow));
       text-decoration: none; transition: box-shadow var(--bk-duration), border-color var(--bk-duration), translate var(--bk-duration) var(--bk-ease);
     }
-    /* The ring of a card with href on hover: an image over the border, cut to a ring in the radius of the card. The card
-       clips its content, so the ring is on the host. */
-    :host([href]) { position: relative; }
-    :host([href])::after {
+    /* The rings: an image over the border, cut to a ring in the radius of the card. ::before is the ring at rest,
+       ::after the ring of a card with href on hover. The card clips its content, so the rings are on the host. */
+    :host { position: relative; }
+    :host::before, :host([href])::after {
       content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit;
-      padding: var(--bk-card-border-width, var(--bk-border-width)); background: var(--bk-card-ring-hover, linear-gradient(135deg, var(--bk-accent-solid), var(--bk-info-solid)));
+      padding: var(--bk-card-border-width, var(--bk-border-width));
       mask: linear-gradient(currentColor 0 0) content-box exclude, linear-gradient(currentColor 0 0);
-      opacity: 0; transition: opacity var(--bk-duration), translate var(--bk-duration) var(--bk-ease);
+      transition: opacity var(--bk-duration), translate var(--bk-duration) var(--bk-ease);
     }
+    :host::before { background: var(--bk-card-ring, none); }
+    :host([selected])::before { display: none; }
+    :host([href])::after { background: var(--bk-card-ring-hover, linear-gradient(135deg, var(--bk-accent-solid), var(--bk-info-solid))); opacity: 0; }
     :host([variant="elevated"]) .card { border-color: transparent; box-shadow: var(--bk-card-shadow, var(--bk-layer-overlay-shadow)); }
     :host([variant="flat"]) .card { border-color: transparent; box-shadow: none; background: var(--bk-card-bg, var(--bk-layer-sunken-bg)); --bk-ground: var(--bk-card-bg, var(--bk-layer-sunken-bg)); }
     /* Tone: the tint lies over the layer background, so --bk-card-bg stays the base. */
@@ -276,12 +281,12 @@ export class BkCard extends LitElement {
     @media (hover: hover) {
       :host([href]) .card:hover { box-shadow: var(--bk-card-shadow-hover, var(--bk-layer-overlay-shadow)); border-color: var(--bk-card-border-hover, var(--bk-line-mid)); }
       :host([href]:not([selected]):hover)::after { opacity: 1; }
-      :host([href]:not([selected]):hover) .card, :host([href]:not([selected]):hover)::after {
+      :host([href]:not([selected]):hover) .card, :host([href]:not([selected]):hover)::before, :host([href]:not([selected]):hover)::after {
         translate: 0 calc(-1 * var(--bk-card-lift-hover, round(var(--bk-space-0), 1px)));
       }
     }
-    @media (prefers-reduced-motion: reduce) { :host([href]:hover) .card, :host([href]:hover)::after { translate: none; } }
-    @media (forced-colors: active) { :host([href])::after { display: none; } }
+    @media (prefers-reduced-motion: reduce) { :host([href]:hover) .card, :host([href]:hover)::before, :host([href]:hover)::after { translate: none; } }
+    @media (forced-colors: active) { :host::before, :host([href])::after { display: none; } }
     .card:has(> .cover:active) { box-shadow: var(--bk-card-shadow, var(--bk-layer-raised-shadow)); background-image: linear-gradient(var(--bk-pressed), var(--bk-pressed)); }
     :host([tone]) .card:has(> .cover:active) { background-image: linear-gradient(var(--bk-pressed), var(--bk-pressed)), linear-gradient(var(--_bk-card-tint), var(--_bk-card-tint)); }
     /* Selected after hover: the choice stays visible under the pointer. */

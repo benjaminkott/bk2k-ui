@@ -10,6 +10,11 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   default. Set `--bk-card-lift-hover: 0` and `--bk-card-ring-hover: none` to keep the 0.7.0 hover. A `selected` card does
   neither. With reduced motion the card stays in place, and forced colours show no ring.
 
+### New
+
+- `--bk-card-ring` and `--bk-page-cta-ring`: an image, for example a gradient, as the ring of a card or of a call to action at
+  rest, over the border, in its radius. The default is none.
+
 ### Fixes
 
 - The ghost of a `bk-split-grid` pane stays inside the viewport during a drag. Before, a drag to the edge of the window cut it.

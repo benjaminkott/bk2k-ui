@@ -247,6 +247,17 @@ export const LinkedHover: Story = {
   </bk-grid>`,
 };
 
+/** `--bk-card-ring` draws an image, for example a gradient, as the ring of the card at rest. */
+export const Ring: Story = {
+  parameters: { width: "lg" },
+  render: () => html`<bk-grid min="260px">
+    <bk-card heading="Ring" style="--bk-card-ring: linear-gradient(135deg, var(--bk-accent-solid), var(--bk-info-solid))">
+      The ring shows at rest.</bk-card>
+    <bk-card href="#ring" heading="Ring and link" style="--bk-card-ring: linear-gradient(135deg, var(--bk-accent-solid), var(--bk-info-solid))">
+      On hover the card lifts, and the hover ring covers the ring.</bk-card>
+  </bk-grid>`,
+};
+
 /** `selected` marks the chosen card in a grid: an accent border and a ring. Give the state to assistive technology too. */
 export const Selected: Story = {
   parameters: { width: "xl" },
