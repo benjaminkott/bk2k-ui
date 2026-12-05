@@ -257,7 +257,9 @@ export class BkModelViewer extends LitElement {
     .layout.side { grid-template-columns: minmax(0, 1fr) var(--bk-model-viewer-details-width, 20rem); }
     .main { display: grid; gap: var(--bk-model-viewer-bar-gap, var(--bk-space-2)); min-inline-size: 0; }
     .stage {
-      position: relative; overflow: hidden;
+      /* The stage fills its column. With a height, the ratio does not apply: a grid item with a ratio and a height
+         takes its width from the height, not from the column. */
+      position: relative; overflow: hidden; inline-size: 100%;
       aspect-ratio: var(--bk-model-viewer-ratio, 4/3); block-size: var(--bk-model-viewer-height, auto);
       border-radius: var(--bk-model-viewer-radius, var(--bk-radius-container, var(--bk-radius-lg)));
       background: var(--bk-model-viewer-bg, var(--bk-layer-sunken-bg));

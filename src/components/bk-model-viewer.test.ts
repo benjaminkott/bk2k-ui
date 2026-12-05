@@ -108,6 +108,28 @@ describe("bk-model-viewer", () => {
     expect(details.top).toBeGreaterThanOrEqual(view.bottom);
   });
 
+  it("fills its column with --bk-model-viewer-height, also beside the details and after a resize", async () => {
+    const el = await mount(`<bk-model-viewer src="${DEMO_BRACKET}" style="--bk-model-viewer-height: 600px"><p slot="details">Details</p></bk-model-viewer>`, "1200px");
+    await until(() => x(el).state === "ready" && part(el, "base")!.classList.contains("side"));
+    const fits = async () => {
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const main = part(el, "stage")!.parentElement!.getBoundingClientRect();
+      const stage = part(el, "stage")!.getBoundingClientRect();
+      const canvas = part(el, "view")!.querySelector("canvas")!;
+      expect(stage.width).toBeCloseTo(main.width, 0);
+      expect(stage.height).toBeCloseTo(600, 0);
+      expect(canvas.getBoundingClientRect().right).toBeLessThanOrEqual(part(el, "details")!.getBoundingClientRect().left);
+      expect(canvas.width / devicePixelRatio).toBeCloseTo(stage.width, 0);
+    };
+    await fits();
+    el.style.setProperty("--bk-model-viewer-height", "300px");
+    el.parentElement!.style.width = "1100px";
+    await new Promise((r) => setTimeout(r, 100));
+    const stage = part(el, "stage")!.getBoundingClientRect();
+    expect(stage.height).toBeCloseTo(300, 0);
+    expect(stage.width).toBeCloseTo(part(el, "stage")!.parentElement!.getBoundingClientRect().width, 0);
+  });
+
   it("frees the renderer, the geometry and the material when it leaves the page", async () => {
     const el = await mount(`<bk-model-viewer src="${DEMO_BRACKET}"></bk-model-viewer>`);
     await until(() => x(el).state === "ready");
