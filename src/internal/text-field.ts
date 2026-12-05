@@ -3,6 +3,7 @@ import { LocalizeController } from "../i18n.js";
 import { emit } from "./events.js";
 import { describedBy, fieldTemplate } from "./field.js";
 import { FormControl } from "./form-control.js";
+import { lightDom } from "./server.js";
 import { base, controlBox, controlIcon, fieldStyles, fieldWidth, interactive } from "./styles.js";
 import "../components/bk-icon.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
@@ -196,6 +197,13 @@ export abstract class TextField extends FormControl {
   };
 
   private onClear = () => this.clear();
+
+  /** Content comes before the value in the box: an icon, the `start` slot or a prefix. */
+  protected get hasLead() {
+    if (this.leadIcon || (this.showAffixes && this.prefixText)) return true;
+    const host = lightDom(this);
+    return !!host && [...host.children].some((c) => c.slot === "start");
+  }
 
   protected renderStart() {
     const icon = this.leadIcon;

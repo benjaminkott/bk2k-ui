@@ -36,8 +36,16 @@ export function tagFieldStyles(prefix: string) {
   return css`
     .box { cursor: text; }
     .values { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(${p}-tag-gap, var(--bk-space-1)); }
-    .box.has-tags { padding-block: var(${p}-tags-padding, var(--bk-space-1)); }
-    :host([size="sm"]) .box.has-tags { padding-block: var(${p}-tags-padding, var(--bk-space-0)); }
+    /*
+     * The chips sit in the box as its buttons do: the same gap above, below and at the start (the inset of the
+     * control box), the height of a button and a concentric corner. One row of chips keeps the height of the field.
+     */
+    .box.has-tags { padding-block: var(${p}-tags-padding, var(--_bk-control-box-inset)); }
+    :host .box.tags-first { padding-inline-start: var(${p}-tags-padding, var(--_bk-control-box-inset)); }
+    .has-tags bk-chip, .has-tags ::slotted(bk-chip) {
+      --bk-chip-height: var(--_bk-control-box-button-size);
+      --bk-chip-radius: var(--_bk-control-box-button-radius);
+    }
     .tags { display: contents; }
     bk-chip, ::slotted(bk-chip) { max-width: 100%; }
     input { text-overflow: ellipsis; }
