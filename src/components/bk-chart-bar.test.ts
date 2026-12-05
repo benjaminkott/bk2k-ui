@@ -141,6 +141,15 @@ describe("bk-chart-bar", () => {
     expect(tip.matches(":popover-open")).toBe(false);
   });
 
+  it("ends the scale of a minimal chart at the data, so the longest bar fills the plot", async () => {
+    const d = [7, 22, 18, 5, 6].map((web, i) => ({ q: `B${i}`, web }));
+    const el = await chart('variant="minimal"', d, [{ key: "web", label: "Web" }]);
+    const svg = el.shadowRoot!.querySelector("svg")!;
+    const tops = [...svg.querySelectorAll<SVGPathElement>("path.mark")].map((p) => p.getBBox().y);
+    // The top of the plot is half a line of text below the top of the chart; a rounded scale (0 to 40) leaves half the plot empty.
+    expect(Math.min(...tops)).toBeLessThan(12);
+  });
+
   it("keeps the hidden data table out of the layout on a narrow screen", async () => {
     const long = data.map((r, i) => ({ ...r, q: `A very long category name that does not wrap ${i}` }));
     const el = await chart("", long);

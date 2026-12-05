@@ -547,6 +547,8 @@ export class BkChartBar extends LitElement {
       }
     }
 
+    // A minimal chart draws no value axis: the scale ends at the data, so the longest bar fills the plot.
+    if (this.variant === "minimal" && !percent && hi > lo) ticks = { ...ticks, min: Math.min(0, lo), max: Math.max(0, hi) };
     const valueScale = horizontal ? linearScale([ticks.min, ticks.max], [x0, x1]) : linearScale([ticks.min, ticks.max], [y1, y0]);
     const bands = horizontal ? bandScale(n, [y0, y1]) : bandScale(n, [x0, x1]);
     const { t, groupW } = groupThick(bands.width);
