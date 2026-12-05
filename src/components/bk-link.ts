@@ -17,19 +17,19 @@ export type { NavigateDetail } from "../internal/link.js";
  * ```
  *
  * - `variant="standalone"` (default): in the accent text colour with a faint underline that is
- *   full on hover. For a link that stands on its own, at the end of a row or under a block. The
- *   underline marks it as a link also where the accent has no hue.
+ *   full on hover. For a link that is alone, at the end of a row or under a block. The
+ *   underline shows that it is a link also where the accent has no hue.
  * - `variant="inline"`: in the colour of the text around it, always underlined. For a link inside
- *   a sentence, where the underline marks it.
- * - `variant="quiet"`: in the muted text colour without an underline; hover gives it the text
- *   colour and the underline. For a list of links whose place marks them as links (the link
+ *   a sentence, where the underline shows that it is a link.
+ * - `variant="quiet"`: in the muted text colour without an underline; hover sets the text
+ *   colour and the underline. For a list of links whose position shows that they are links (the link
  *   columns of a footer, a sitemap). Each link is at least `--bk-space-6` tall, and its hit area is at least `--bk-target-min`. Do not use it
  *   inside a sentence.
  * - `variant="title"`: the text of a heading is the link (a teaser, an entry of a list of articles).
- *   It takes the colour, the size and the weight of the heading, wraps like it and shows the
+ *   It uses the colour, the size and the weight of the heading, wraps like the heading and shows the
  *   underline on hover. Put it in the heading: `<bk-text variant="h3" level="3"><bk-link variant="title">`.
  *
- * It takes the font size of the text around it and does not wrap inside (a `title` link wraps). With `target="_blank"` it
+ * It uses the font size of the text around it and does not wrap (a `title` link wraps). With `target="_blank"` it
  * sets `rel="noopener noreferrer"` unless `rel` is set. Keyboard focus shows the focus ring.
  *
  * @slot - The link text.
@@ -45,9 +45,9 @@ export type { NavigateDetail } from "../internal/link.js";
  * @cssprop --bk-link-underline-offset - Space between the text and its underline (default 0.15em).
  * @cssprop --bk-link-radius - Corner radius of the focus ring (default --bk-radius-sm).
  *
- * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
+ * @fires {CustomEvent<NavigateDetail>} navigate - The user makes a plain click on the link (primary button, no modifier key, no other `target`, no `download`). `detail.href` is the resolved address. Bubbles, composed, cancelable: `preventDefault()` stops the browser, and the router of the app handles the navigation.
  * @tag bk-link
- * @a11y A native `<a>`: it keeps the keyboard and the context menu of a link. A link that opens a popup takes `aria-haspopup`, `aria-expanded` and `aria-controls` through `setTriggerAria()`.
+ * @a11y A native `<a>` with the keyboard and the context menu of a link. A link that opens a popup has `aria-haspopup`, `aria-expanded` and `aria-controls` through `setTriggerAria()`.
  */
 export class BkLink extends LitElement implements AriaForwarding {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
@@ -60,7 +60,7 @@ export class BkLink extends LitElement implements AriaForwarding {
     download: {},
   };
 
-  /** Where the link goes. */
+  /** The address that the link opens. */
   declare href: string | undefined;
   /**
    * `standalone` (default): accent colour, faint underline, full on hover. `inline`: the text's colour, underlined.

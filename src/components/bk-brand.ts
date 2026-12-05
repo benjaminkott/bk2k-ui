@@ -14,44 +14,44 @@ export type { NavigateDetail } from "../internal/link.js";
  * <bk-brand slot="sidebar-header" href="/"><img slot="start" src="/logo.svg" alt="" />Gallery</bk-brand>
  * ```
  *
- * A logo of its own goes in `start`: an `img` or an inline `svg` with a `viewBox`. It takes the mark
+ * Put a logo of your own in `start`: an `img` or an inline `svg` with a `viewBox`. The logo uses the mark
  * size as its height and keeps its ratio, so a wide logo stays wide. An svg in `currentColor` follows
- * the text colour in both themes. A wordmark (a logo that holds the name) needs no text: give it the
+ * the text colour in both themes. A wordmark (a logo that contains the name) needs no text. Set the
  * name as its `alt` (or `aria-label`) and leave the default slot empty.
  *
  * ```html
  * <bk-brand href="/"><img slot="start" src="/wordmark.svg" alt="Northwind" /></bk-brand>
  * ```
  *
- * In the `sidebar-header` of a collapsed `<bk-shell-app>` the shell sets `collapsed`: the mark stays
- * where it is, over the rail icons, and the name is only hidden visually, so it still names the link. Give the
- * mark an empty `alt` or `aria-hidden`: the name is the brand's accessible name.
+ * In the `sidebar-header` of a collapsed `<bk-shell-app>`, the shell sets `collapsed`. The mark stays
+ * in its place, over the rail icons. Only the visual name is hidden, so the name still names the link.
+ * Set an empty `alt` or `aria-hidden` on the mark: the name is the accessible name of the brand.
  *
  * A page translator must not translate a brand name. The slotted name is content of the page, so
- * write `translate="no"` on the brand (or on the name). The brand does not set the attribute itself:
- * the server HTML and the hydration of a framework see only the attributes of the app.
+ * set `translate="no"` on the brand (or on the name). The brand does not set the attribute itself,
+ * because the server HTML and the hydration of a framework see only the attributes of the app.
  *
  * ```html
  * <bk-brand href="/" translate="no">Northwind</bk-brand>
  * ```
  *
- * @slot - The name. Can hold more than text (a muted suffix).
+ * @slot - The name. Can contain more than text (a muted suffix).
  * @slot start - The mark: logo image, svg or icon.
  * @csspart brand - The `<a>`, or the `<span>` without `href`.
  * @cssprop --bk-brand-gap - Space between mark and name (default --bk-space-2).
  * @cssprop --bk-brand-fg - Text colour (default --bk-text).
  * @cssprop --bk-brand-font-size - Font size of the name (default --bk-text-md).
  * @cssprop --bk-brand-font-weight - Font weight of the name (default --bk-weight-semibold).
- * @cssprop --bk-brand-mark-box - Width of the box the mark is centred in (default: the mark's own width; `<bk-shell-app>` sets it in the sidebar, so marks of any size sit over the nav icons).
+ * @cssprop --bk-brand-mark-box - Width of the box that centres the mark (default: the width of the mark; `<bk-shell-app>` sets it in the sidebar, so marks of any size are over the nav icons).
  * @cssprop --bk-brand-mark-size - Height of a slotted `img` or `svg` (the width follows its ratio), size of a slotted `bk-icon` (default --bk-icon-lg).
- * @cssprop --bk-brand-padding - Room around a link for its hover background and focus ring; it takes no space in the layout (default --bk-space-1).
+ * @cssprop --bk-brand-padding - Space around a link for its hover background and focus ring; it needs no space in the layout (default --bk-space-1).
  * @cssprop --bk-brand-radius - Corners of the hover background and focus ring (default --bk-radius-sm).
  * @cssprop --bk-brand-hover-bg - Background of a hovered link (default --bk-hover).
  * @cssprop --bk-brand-active-bg - Background of a pressed link (default --bk-pressed).
  *
- * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
+ * @fires {CustomEvent<NavigateDetail>} navigate - The user makes a plain click on the link (primary button, no modifier key, no other `target`, no `download`). `detail.href` is the resolved address. Bubbles, composed, cancelable: `preventDefault()` stops the browser, and the router of the app handles the navigation.
  * @tag bk-brand
- * @a11y With `href` a native `<a>`, else plain text. A collapsed brand hides the name on screen and keeps it for assistive technology.
+ * @a11y With `href` it is a native `<a>`, else plain text. A collapsed brand hides the name on screen and keeps it available to assistive technology.
  */
 export class BkBrand extends LitElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
@@ -107,7 +107,7 @@ export class BkBrand extends LitElement {
     }
   `];
 
-  /** Read-only: the name does not fit and ends with an ellipsis. `<bk-shell-app>` reads it to let header items give way first. */
+  /** Read-only: the name does not fit and ends with an ellipsis. `<bk-shell-app>` reads it so that the header items shrink first. */
   get truncated() {
     const name = this.renderRoot?.querySelector<HTMLElement>(".name");
     return !!name && !this.collapsed && name.scrollWidth > name.clientWidth + 1;

@@ -50,41 +50,41 @@ const keyOf = (el: BkTabsItem | BkTabsPanel, i: number) => el.value || String(i)
  * </bk-tabs>
  * ```
  *
- * The `<bk-tabs-item>` children go into the tab list, the `<bk-tabs-panel>` children below it; a tab and a
- * panel belong together by `value` (or by position when values are missing). Ids,
- * `aria-controls`/`aria-labelledby`, `aria-selected` and the roving `tabindex`: the component wires them up for
- * you. Keyboard: ←/→ (↑/↓ when vertical) move between tabs and wrap, Home/End jump to the ends,
- * the keys skip disabled tabs. With `activation="automatic"` (default) moving selects; with
- * `"manual"` Enter or Space selects.
+ * The `<bk-tabs-item>` children are in the tab list, and the `<bk-tabs-panel>` children are below it. A tab and a
+ * panel match by `value` (or by position when values are missing). The component sets the ids,
+ * `aria-controls`/`aria-labelledby`, `aria-selected` and the roving `tabindex`.
+ * Keyboard: ←/→ (↑/↓ when vertical) move between tabs and wrap. Home/End move to the first and last tab.
+ * The keys skip disabled tabs. With `activation="automatic"` (default), moving selects the tab. With
+ * `"manual"`, Enter or Space selects it.
  *
- * With `orientation="vertical"` the tabs fill the width of the list. Each tab is a grid: a `dot` stands
- * first, then the icon, then the label. When one tab has a `dot`, every tab of the list reserves the column of the dot, so all labels start at one x. The `count` stands at the end of the row, so the counts line up in one column.
+ * With `orientation="vertical"` the tabs fill the width of the list. Each tab is a grid: a `dot` is
+ * first, then the icon, then the label. When one tab has a `dot`, every tab of the list reserves the column of the dot, so all labels start at the same position. The `count` is at the end of the row, so the counts are in one column.
  *
  * **Events of a switch.** When the user selects another tab (a click, the keys, the More menu), the tabs fire `select`
- * first. It is cancelable: `preventDefault()` keeps the current tab, for example while a form has unsaved changes.
+ * first. It is cancelable: `preventDefault()` leaves the current tab selected, for example while a form has unsaved changes.
  * Then the tabs switch and fire `change`, which is not cancelable. Setting `value` from code fires neither event.
  *
- * With `persist-key` the tabs keep the tab that the user chose in the app state (entry `tabs:<key>`, see
- * `<bk-app-state>`; persisted in localStorage by default) and selected again on load (not for link tabs, whose route decides).
+ * With `persist-key` the tabs store the tab that the user chooses in the app state (entry `tabs:<key>`, see
+ * `<bk-app-state>`; persisted in localStorage by default) and select it again on load (not for link tabs, whose route decides).
  *
- * Router-driven tabs: give the tabs an `href` and leave out the panels. The list then renders as
- * a `<nav>` of real links (Tab key moves between them, the selected one gets
- * `aria-current="page"`); set `value` from your route.
+ * Router-driven tabs: set an `href` on the tabs and leave out the panels. The list then renders as
+ * a `<nav>` of real links (the Tab key moves between them, and the selected one has
+ * `aria-current="page"`). Set `value` from the route of the app.
  *
  * **Overflow**: tabs that do not fit the row (horizontal tabs) move into a "More" menu at the end of the row,
- * in order. Choosing one selects it and it takes its place in the row. The selected tab always stays in the row.
- * Arrow keys move along the tabs in the row; the More button is the next Tab stop. i18n key: `more`.
+ * in order. Choosing one selects it, and it moves into the row. The selected tab always stays in the row.
+ * Arrow keys move along the tabs in the row. The More button is the next Tab stop. i18n key: `more`.
  *
  * **Closable tabs**: a `<bk-tabs-item removable>` shows a close button and fires `remove` (also on Delete). Unless a
  * listener cancels it, the tabs remove the tab and its panel and select the next tab.
  *
  * **Add button**: `addable` shows a plus button at the end of the tab bar. It fires `add` (bubbles, composed) and
  * does nothing else: the app asks for a name (a dialog), then appends a `<bk-tabs-item>` and selects it. Use it for
- * saved views of a list or documents the user opens. The button is named by `add-label` (i18n `tabAdd`).
+ * saved views of a list or documents the user opens. The button has the name from `add-label` (i18n `tabAdd`).
  *
  * @slot - `<bk-tabs-item>` and `<bk-tabs-panel>` elements (assigned automatically; no `slot` attribute needed).
  * @slot end - Content at the end of the tab bar, for example a button (set `slot="end"`).
- * @csspart bar - The bar holding the tab list and the end slot.
+ * @csspart bar - The bar that contains the tab list and the end slot.
  * @csspart tablist - The element with role="tablist" (a `<nav>` for link tabs).
  * @csspart more - The "More" menu of the tabs that do not fit.
  * @csspart panels - Wrapper of the panels.
@@ -120,9 +120,9 @@ const keyOf = (el: BkTabsItem | BkTabsPanel, i: number) => el.value || String(i)
  * @cssprop --bk-tabs-count-selected-bg - Count badge background on the selected tab (default --bk-count-selected-bg).
  * @cssprop --bk-tabs-count-selected-fg - Count badge text colour on the selected tab (default --bk-count-selected-fg).
  * @cssprop --bk-tabs-panel-padding - Panel padding (default --bk-space-4 on the side facing the tabs).
- * @fires {CustomEvent<TabSelectDetail>} select - Before the user selects another tab (click or keys); `detail` is `{ value, previous }`. Bubbles, composed, cancelable: `preventDefault()` keeps the current tab, for example to confirm unsaved changes first.
- * @fires {Event} change - After the user selected another tab (or the selected tab is removed and a neighbour takes over); read `event.target.value`. Not cancelable: cancel `select` to keep the tab.
- * @fires {Event} add - The user pressed the add button of `addable` tabs. Bubbles, composed.
+ * @fires {CustomEvent<TabSelectDetail>} select - Before the user selects another tab (click or keys); `detail` is `{ value, previous }`. Bubbles, composed, cancelable: `preventDefault()` leaves the current tab selected, for example to confirm unsaved changes first.
+ * @fires {Event} change - After the user selects another tab (or the selected tab is removed and a neighbour becomes selected); read `event.target.value`. Not cancelable: cancel `select` to leave the current tab selected.
+ * @fires {Event} add - The user presses the add button of `addable` tabs. Bubbles, composed.
  * @fires {CustomEvent<TabRemoveDetail>} remove - From a `removable` tab, see `<bk-tabs-item>`. Bubbles, composed, cancelable.
  *
  * @keyboard ←, → - Move to the previous or next tab (↑, ↓ when vertical); wraps.
@@ -161,7 +161,7 @@ export class BkTabs extends LitElement {
   declare activation: "automatic" | "manual";
   /** Accessible name of the tab list (or of the `<nav>` for link tabs). */
   declare label: string | undefined;
-  /** Remembers the selected tab in the app state (entry `tabs:<persist-key>`, see `<bk-app-state>`). */
+  /** Stores the selected tab in the app state (entry `tabs:<persist-key>`, see `<bk-app-state>`). */
   declare persistKey: string | undefined;
 
   /** Shows an add button at the end of the tab bar that fires `add`. */
@@ -178,7 +178,7 @@ export class BkTabs extends LitElement {
   private readonly key = `bk-tabs-${++uid}`;
   /** persist-key whose stored value was already applied. */
   private restored: string | undefined;
-  /** The `value` that the markup sets ("" = the first tab): the tabs go back to it when the stored entry goes away. */
+  /** The `value` that the markup sets ("" = the first tab): the tabs return to it when the stored entry is removed. */
   private authored?: string;
   private stored = new StateController<string>(this, () => !this.linkMode && this.persistKey && `tabs:${this.persistKey}`, {
     onChange: (v) => {
@@ -416,7 +416,7 @@ export class BkTabs extends LitElement {
     return true;
   }
 
-  /** Find-in-page or a #fragment reached text in a closed panel: the component selects its tab (fires `change`). */
+  /** Find-in-page or a #fragment found text in a closed panel: the component selects its tab (fires `change`). */
   private onFound = (e: Event) => {
     const panel = e.target;
     if (!(panel instanceof BkTabsPanel) || panel.parentElement !== this) return;
@@ -539,7 +539,7 @@ export class BkTabs extends LitElement {
     });
   };
 
-  /** Removes a tab and its panel; a removed selected tab hands over to its neighbour. */
+  /** Removes a tab and its panel. When the removed tab was selected, its neighbour becomes selected. */
   private removeTab(tab: BkTabsItem) {
     const i = this.tabs.indexOf(tab);
     if (i < 0) return;

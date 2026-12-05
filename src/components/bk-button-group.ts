@@ -21,19 +21,19 @@ export type ButtonGroupSelection = "none" | "single" | "multiple";
  * </bk-button-group>
  * ```
  *
- * Its children are `<bk-button>`s and `<bk-menu>`s whose trigger is a `<bk-button>`. A split button
+ * Its children are `<bk-button>` elements and `<bk-menu>` elements whose trigger is a `<bk-button>`. A split button
  * is a `<bk-button>` followed by a `<bk-menu>` with an icon-only trigger.
  * `orientation="vertical"` stacks them.
  *
  * **Toggle group**: `selection="single"` (one button is pressed, and one stays pressed) or
- * `selection="multiple"` makes the direct `<bk-button>` children toggles. Each gets `aria-pressed`,
- * and the group has `role="group"` with the name from `label`. The group has one Tab stop (roving
- * tabindex): the arrow keys along `orientation` move focus (wrapping, flipped in RTL), Home and End
- * jump to the ends, Space and Enter toggle. A `<bk-menu>` in a toggle group is no toggle.
+ * `selection="multiple"` makes the direct `<bk-button>` children toggles. Each has `aria-pressed`.
+ * The group has `role="group"` with the name from `label`. The group has one Tab stop (roving
+ * tabindex). The arrow keys along `orientation` move focus (wrapping, reversed in RTL). Home and End
+ * move focus to the first and last button. Space and Enter toggle. A `<bk-menu>` in a toggle group is not a toggle.
  *
  * Form-associated: `name` submits the `value` of each pressed button (the `value` of the button, or
- * its label text). `value` is the pressed value of a single group; `values` the list of a multiple
- * group. `required` needs one pressed button. Form reset restores the buttons that were pressed at load.
+ * its label text). `value` is the pressed value of a single group. `values` is the list of a multiple
+ * group. `required` needs one pressed button. A form reset restores the buttons that were pressed at load.
  *
  * @slot - `<bk-button>` and `<bk-menu>` elements.
  * @csspart group - The element with `role="group"`.
@@ -72,7 +72,7 @@ export class BkButtonGroup extends FormControl {
 
   /** Pressed values at load, restored on form reset. */
   private defaults: string[] | undefined;
-  /** Buttons the group disabled, so it enables exactly those again. */
+  /** The buttons that the group disabled. The group enables only these again. */
   private disabledByGroup = new Set<BkButton>();
   private observer = mutationObserver(() => this.requestUpdate());
 
@@ -204,7 +204,7 @@ export class BkButtonGroup extends FormControl {
     this.syncButtons();
   }
 
-  /** Hands pressed state, the Tab stop and the disabled state to the buttons. */
+  /** Sets the pressed state, the Tab stop and the disabled state on the buttons. */
   private syncButtons() {
     const group = this.control;
     if (group) {

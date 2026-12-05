@@ -22,7 +22,7 @@ export type ButtonTone = "neutral" | "accent" | "info" | "success" | "warning" |
 export type ButtonSize = "sm" | "md" | "lg";
 
 /** Elements that are a picture, not text: a default slot with only these makes an icon-only button. */
-/** The click of the hidden file input stays inside: the host already had the click of the user. */
+/** The click of the hidden file input does not leave the button: the host already received the click of the user. */
 const stopClick = (e: Event) => e.stopPropagation();
 
 const VISUAL = new Set(["bk-icon", "svg", "img", "bk-avatar"]);
@@ -30,56 +30,56 @@ const VISUAL = new Set(["bk-icon", "svg", "img", "bk-avatar"]);
 /**
  * A button, or a link styled as one when `href` is set.
  *
- * Style and meaning are separate: `variant` is the visual weight (`solid`, `soft`, `outline` (default),
- * `ghost`, `quiet`), `tone` the colour of meaning (`neutral` (default), `accent`, `info`, `success`,
- * `warning`, `danger`); every combination works. The main action of a view is
- * `variant="solid" tone="accent"`, a destructive one `tone="danger"` (solid to confirm, ghost in rows).
+ * Style and meaning are separate. `variant` is the visual weight (`solid`, `soft`, `outline` (default),
+ * `ghost`, `quiet`). `tone` is the colour of meaning (`neutral` (default), `accent`, `info`, `success`,
+ * `warning`, `danger`). Every combination works. The main action of a view is
+ * `variant="solid" tone="accent"`. A destructive action is `tone="danger"` (solid to confirm, ghost in rows).
  *
  * Form-associated: `type="submit"` and `type="reset"` act on the surrounding `<form>` like a native
- * button. Content goes in the default slot; icons go in the `start`/`end` slots or, as a shorthand,
- * the `icon`/`icon-end` attributes.
+ * button. The default slot contains the content. The `start` and `end` slots contain icons. As a shorthand,
+ * use the `icon` and `icon-end` attributes.
  *
  * **Choose files**: `type="file"` opens the file dialog of the system, like a native
- * `<input type="file">` without its unstyled box: an attach button in a toolbar or a composer.
- * `accept` and `multiple` work as on the input. After a choice `files` holds the chosen files and
- * the button fires `change`; a closed dialog fires `cancel`. The button does not submit the files
+ * `<input type="file">` without its unstyled box. Use it for an attach button in a toolbar or a composer.
+ * `accept` and `multiple` work as on the input. After a choice, `files` contains the chosen files and
+ * the button fires `change`. A closed dialog fires `cancel`. The button does not submit the files
  * with a form: the app sends them. The next choice of the same file fires `change` again.
  *
  * **Icon only**: a button with an icon and no text is a square, for example
  * `<bk-button icon="x" label="Close" variant="ghost">`. `label` is then its accessible name and
- * tooltip, and it is required. The usual look in toolbars and card actions is `ghost`; next to
- * labelled buttons give it their variant, usually `outline`.
+ * tooltip, and it is required. Toolbars and card actions usually use `ghost`. Next to
+ * labelled buttons, use their variant, usually `outline`.
  *
  * **Avatar**: a `<bk-avatar>` alone in the default slot fills the button, and a round avatar makes
- * the button round. This is the trigger of an account menu. The avatar names the button: leave
- * `label` out and do not make the avatar `decorative`.
+ * the button round. This is the trigger of an account menu. The avatar gives the button its name: do not set
+ * `label`, and do not make the avatar `decorative`.
  *
- * **Count and dot**: an icon-only button can carry a `count` (a badge at its corner, capped at `99+`; 0 or unset
- * shows none) or a `dot` (new activity, for example an unread bell). Both join the accessible description ("3 new").
+ * **Count and dot**: an icon-only button can have a `count` (a badge at its corner, capped at `99+`; 0 or unset
+ * shows none) or a `dot` (new activity, for example an unread bell). Both are part of the accessible description ("3 new").
  *
- * Placement options, so no parent has to restyle the inside:
- * - `block` stretches the button to the width of its container. `block align="start"` is one of a
- *   list of answers: the label starts at the start, and a long label wraps.
- * - `floating` lifts the button over content as a pill on a level-2 surface (jump to latest, a
+ * Placement options, so that no parent must restyle the inside:
+ * - `block` stretches the button to the width of its container. `block align="start"` is for one answer
+ *   in a list of answers: the label starts at the start, and a long label wraps.
+ * - `floating` shows the button over content as a pill on a level-2 surface (jump to latest, a
  *   control over an image or map).
- * - `collapse` shows only the icon when the nearest size container is narrow: give a toolbar or
- *   header `container-type: inline-size` and the button collapses below 640px of it
+ * - `collapse` shows only the icon when the nearest size container is narrow. Set
+ *   `container-type: inline-size` on a toolbar or header, and the button collapses below 640px of its width
  *   (`collapse="sm"`: 480px, `collapse="lg"`: 960px). The label stays the accessible name and
- *   becomes the tooltip. It needs an icon, and does nothing without a container ancestor.
+ *   becomes the tooltip. The button needs an icon, and `collapse` has no effect without a container ancestor.
  *
- * `aria-current` on the host (a page in a pager, the current step) goes to the inner control and
- * gives the button the `pressed` look.
+ * The element passes `aria-current` on the host (a page in a pager, the current step) to the inner control and
+ * sets the `pressed` look on the button.
  *
- * `disabled-reason` turns the button off and says why ("A group holds at most 4 items"). Unlike
- * `disabled`, the button stays focusable (`aria-disabled`), so keyboard and screen reader users
- * find it and hear the reason: it shows as a tooltip on hover and keyboard focus and is the
- * button's accessible description. A button with a `label` shows the label before the reason. The
- * tooltip is built in: don't wrap such a button in another `<bk-tooltip>`. A menu or popover does
+ * `disabled-reason` turns the button off and says why ("A group has at most 4 items"). Unlike
+ * `disabled`, the button stays focusable (`aria-disabled`), so keyboard and screen reader users can
+ * find it and hear the reason. The reason shows as a tooltip on hover and keyboard focus. It is also the
+ * accessible description of the button. A button with a `label` shows the label before the reason. The
+ * tooltip is built in: do not wrap such a button in another `<bk-tooltip>`. A menu or popover does
  * not open from a trigger that is off.
  *
  * An icon-only button shows its name in a built-in tooltip (hover and keyboard focus, not touch; not
- * on an open popup trigger, not inside a dialog, drawer or popover). `hide-tooltip` switches it off,
- * and the native `title` with it, for a button that stands in an app's own tooltip. The name stays
+ * on an open popup trigger, not inside a dialog, drawer or popover). `hide-tooltip` turns it off,
+ * and the native `title` with it, for a button that is in a tooltip of the app. The name stays
  * the `aria-label`.
  *
  * @slot - Label. Or only an icon or a `<bk-avatar>` (an icon-only button).
@@ -105,7 +105,7 @@ const VISUAL = new Set(["bk-icon", "svg", "img", "bk-avatar"]);
  * @cssprop --bk-button-{tone}-text - Text colour of `soft`, `outline`, `ghost` and `quiet` (default --bk-{tone}-text; neutral --bk-text).
  * @cssprop --bk-button-{tone}-border - Frame of `outline` (default --bk-{tone}-solid; neutral --bk-line-strong, the border of a field, so that buttons and fields in one row match).
  * @cssprop --bk-button-{tone}-tint - Hover overlay of `ghost` (default --bk-{tone}-soft; neutral --bk-hover).
- * @cssprop --bk-button-ghost-bg - Background of `ghost` at rest (default transparent; controls over media give it a scrim).
+ * @cssprop --bk-button-ghost-bg - Background of `ghost` at rest (default transparent; controls over media set a scrim).
  * @cssprop --bk-button-outline-bg - Background of `outline` (default --bk-surface).
  * @cssprop --bk-button-outline-shadow - Shadow of `outline` (default --bk-shadow-control).
  * @cssprop --bk-button-accent-fill - Background of the solid accent button, any background value (default the accent fill: flat, or a gradient to --bk-accent-2 with the gradient knob).
@@ -122,8 +122,8 @@ const VISUAL = new Set(["bk-icon", "svg", "img", "bk-avatar"]);
  * @cssprop --bk-button-floating-border - Border colour of `floating` (default --bk-layer-overlay-border).
  * @cssprop --bk-button-floating-shadow - Shadow of `floating` (default --bk-layer-overlay-shadow).
  * @cssprop --bk-button-focus-offset - Offset of the keyboard focus ring (default --bk-focus-offset; use --bk-focus-offset-inset inside clipping containers).
- * @cssprop --bk-button-justify - Where the content of a `block` button sits (default from `align`: `center`, or `start`).
- * @cssprop --bk-button-text-wrap - `nowrap` keeps the label of a `block` button on one line (default `wrap`: a long label wraps and the button grows with it, text spacing SC 1.4.12).
+ * @cssprop --bk-button-justify - Position of the content of a `block` button (default from `align`: `center`, or `start`).
+ * @cssprop --bk-button-text-wrap - `nowrap` puts the label of a `block` button on one line (default `wrap`: a long label wraps and the button grows with it, text spacing SC 1.4.12).
  * @cssprop --bk-button-padding-block - Block padding of a `block` button whose label wraps (default --bk-space-1-5).
  * @cssprop --bk-button-floating-radius - Corner radius of `floating` (default --bk-radius-full).
  * @cssprop --bk-button-icon-size - Icon size of an icon-only button (default: the icon size of `size`).
@@ -131,18 +131,18 @@ const VISUAL = new Set(["bk-icon", "svg", "img", "bk-avatar"]);
  * @cssprop --bk-button-count-bg - Background of the count badge (default --bk-count-bg).
  * @cssprop --bk-button-count-fg - Text colour of the count badge (default --bk-count-fg).
  * @cssprop --bk-button-count-ring - Ring that separates the badge and the dot from the button (default --bk-surface).
- * @cssprop --bk-button-count-offset - How far the badge and the dot sit outside the corner of the button (default --bk-space-1).
+ * @cssprop --bk-button-count-offset - Distance of the badge and the dot outside the corner of the button (default --bk-space-1).
  * @cssprop --bk-button-dot-bg - Colour of the dot (default --bk-attention-solid).
  * @cssprop --bk-button-dot-size - Size of the dot (default --bk-space-2).
  * @csspart count - The count badge or the dot.
  * @fires {MouseEvent} click - Native click; not fired while disabled or loading.
- * @fires {Event} change - `type="file"`: the user chose files; read them from `files`.
- * @fires {Event} cancel - `type="file"`: the user closed the file dialog without a choice (does not bubble).
+ * @fires {Event} change - `type="file"`: the user chooses files. Read them from `files`.
+ * @fires {Event} cancel - `type="file"`: the user closes the file dialog without a choice (does not bubble).
  *
  * @keyboard Enter, Space - Activate the button (a link button: Enter follows the link).
  * @keyboard Tab - Move focus to the button, also when it is disabled with a `disabled-reason`.
- * @a11y A native `<button>` (or `<a>` with `href`) inside. An icon-only button takes its accessible name from `label`. A disabled button with `disabled-reason` stays focusable (`aria-disabled`) and has the reason as its description. `aria-*` on the host goes to the inner control.
- * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
+ * @a11y A native `<button>` (or `<a>` with `href`) inside. An icon-only button uses `label` as its accessible name. A disabled button with `disabled-reason` stays focusable (`aria-disabled`) and has the reason as its description. `aria-*` on the host goes to the inner control.
+ * @fires {CustomEvent<NavigateDetail>} navigate - The user makes a plain click on the link (primary button, no modifier key, no other `target`, no `download`). `detail.href` is the resolved address. Bubbles, composed, cancelable: `preventDefault()` stops the browser, and the router of the app handles the navigation.
  * @tag bk-button
  */
 export class BkButton extends LitElement implements AriaForwarding {
@@ -221,17 +221,17 @@ export class BkButton extends LitElement implements AriaForwarding {
   declare disabled: boolean;
   /** Turns the button off and says why: a tooltip and the accessible description. The button stays focusable. */
   declare disabledReason: string | undefined;
-  /** Blocks clicks at once and shows a spinner, keeping the button's width. The spinner shows after `--bk-loading-delay` (200ms) and stays at least `--bk-loading-min` (400ms), so a fast answer does not flash. */
+  /** Blocks clicks at once and shows a spinner. The button keeps its width. The spinner shows after `--bk-loading-delay` (200ms) and stays for at least `--bk-loading-min` (400ms), so a fast answer does not make it flash. */
   declare loading: boolean;
   /** Switches off the built-in tooltip of an icon-only button, and the native `title`. The name stays the `aria-label`. */
   declare hideTooltip: boolean;
   /** Stretches to the container's full width. */
   declare block: boolean;
-  /** Where the content of a `block` button sits: `center` (default), or `start` for a list of answers. A long label of a `block` button wraps and the button grows with it. */
+  /** Position of the content of a `block` button: `center` (default), or `start` for a list of answers. A long label of a `block` button wraps, and the button grows with it. */
   declare align: "center" | "start" | undefined;
   /**
-   * Toggle state; sets aria-pressed and the pressed style. Unset (the default) the button is no toggle;
-   * any value, `false` too, makes it one, so an unpressed toggle announces `aria-pressed="false"`.
+   * Toggle state; sets aria-pressed and the pressed style. When unset (the default), the button is not a toggle.
+   * Any value, `false` too, makes it a toggle, so an unpressed toggle announces `aria-pressed="false"`.
    */
   declare pressed: boolean | undefined;
   /** Pill on a floating surface with a level-2 shadow, for controls laid over content. */
@@ -239,8 +239,8 @@ export class BkButton extends LitElement implements AriaForwarding {
   /** Icon only below a container width: `""`/`md` 640px, `sm` 480px, `lg` 960px (see class docs). */
   declare collapse: "" | "sm" | "md" | "lg" | null | undefined;
   /**
-   * The current item of a set (`aria-current` attribute: `page`, `step`, `true`, ...): the inner
-   * control gets `aria-current` and the button the `pressed` look. Use it for a page number in a
+   * The current item of a set (`aria-current` attribute: `page`, `step`, `true`, ...). The inner
+   * control receives `aria-current`, and the button has the `pressed` look. Use it for a page number in a
    * pager or the current step; a toggle uses `pressed`.
    */
   declare current: string | undefined;
@@ -251,10 +251,10 @@ export class BkButton extends LitElement implements AriaForwarding {
 
   protected readonly internals: ElementInternals;
   private slots = new SlotController(this);
-  /** The spinner shows after `--bk-loading-delay` and stays `--bk-loading-min`; `loading` itself (busy, no click) is immediate. */
+  /** The spinner shows after `--bk-loading-delay` and stays for `--bk-loading-min`; `loading` itself (busy, no click) is immediate. */
   private loader = new LoadingController(this);
   private i18n = new LocalizeController(this);
-  /** The default slot holds only icons or an avatar, no text. */
+  /** The default slot contains only icons or an avatar, no text. */
   private visualOnly = false;
 
   private links = new LinkController(this);
@@ -554,7 +554,7 @@ export class BkButton extends LitElement implements AriaForwarding {
     return this.collapse !== null && this.collapse !== undefined;
   }
 
-  /** The button sits in a dialog, drawer or popover (its own, or one it is slotted into). Read once, on connect. */
+  /** The button is in a dialog, drawer or popover (its own, or one it is slotted into). Read once, on connect. */
   private inOverlay = false;
 
   connectedCallback() {
@@ -576,7 +576,7 @@ export class BkButton extends LitElement implements AriaForwarding {
     return !!this.icon || this.slots.has("start");
   }
 
-  /** Checks what the default slot holds: text, or only icons and an avatar. A round avatar makes the button round. */
+  /** Checks what the default slot contains: text, or only icons and an avatar. A round avatar makes the button round. */
   private onDefaultSlot(e: Event) {
     const nodes = (e.target as HTMLSlotElement).assignedNodes({ flatten: true });
     const elements = nodes.filter((n): n is Element => n.nodeType === Node.ELEMENT_NODE);
@@ -605,7 +605,7 @@ export class BkButton extends LitElement implements AriaForwarding {
     return this.count && this.count > 0 ? (this.count > 99 ? "99+" : String(this.count)) : "";
   }
 
-  /** What count and dot say to assistive tech ("3 new"), for the description. */
+  /** What count and dot announce to assistive technology ("3 new"), for the description. */
   private get badgeDescription() {
     if (!this.iconOnly) return undefined;
     if (this.count && this.count > 0) return this.i18n.t("buttonCount", { count: new Intl.NumberFormat(this.i18n.locale).format(this.count) });
@@ -672,8 +672,8 @@ export class BkButton extends LitElement implements AriaForwarding {
   }
 
   /**
-   * Invoker commands: `commandfor` is an id in the tree of the host, but the inner button sits in a shadow root.
-   * Before the native activation runs, the inner button gets the element as `commandForElement`.
+   * Invoker commands: `commandfor` is an id in the tree of the host, but the inner button is in a shadow root.
+   * Before the native activation runs, the inner button receives the element as `commandForElement`.
    * Browsers without invoker commands ignore this.
    */
   private onControlClick = (e: Event) => {

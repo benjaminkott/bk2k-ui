@@ -21,8 +21,8 @@ export interface CopyFailedDetail {
 }
 
 /**
- * A button that copies text to the clipboard. The icon turns into a check for two seconds and
- * screen readers hear "Copied".
+ * A button that copies text to the clipboard. The icon changes to a check for two seconds, and
+ * screen readers announce "Copied".
  *
  * ```html
  * <bk-button-copy value="npm install @bk2k/ui"></bk-button-copy>
@@ -32,22 +32,22 @@ export interface CopyFailedDetail {
  * </bk-input-text>
  * ```
  *
- * What it copies, in this order: `value`; else the element with the id in `for` (its `value`
- * when it has one, such as an input or a `<bk-input-text>`, else its text); else the `value` of the
- * parent element, so a copy button in the `end` slot of a `<bk-input-text>` copies the field.
+ * The button copies the first of these, in this order: `value`; the element with the id in `for` (its `value`
+ * when it has one, such as an input or a `<bk-input-text>`, else its text); the `value` of the
+ * parent element. So a copy button in the `end` slot of a `<bk-input-text>` copies the field.
  *
- * By default it is an icon button (`variant="ghost"`), named by `label`. With content in the
- * default slot it is a labelled button (`variant="outline"`): the content is the label, and it
- * shows the "copied" text while the check shows. `variant`, `tone` and `size` work as on `<bk-button>`: with
- * `variant="solid" tone="accent"` the copy is the main action of a region.
+ * By default it is an icon button (`variant="ghost"`) with the name from `label`. With content in the
+ * default slot it is a labelled button (`variant="outline"`). The content is the label, and the button
+ * shows the "copied" text while the check shows. `variant`, `tone` and `size` work as on `<bk-button>`.
+ * With `variant="solid" tone="accent"`, the copy is the main action of a region.
  *
- * Copying uses the async Clipboard API, with a fallback for insecure contexts. Before it copies, a
- * native `copy` `ClipboardEvent` bubbles from the button, with an empty `clipboardData`. Like the
- * platform's own `copy` event: `preventDefault()` cancels the copy, and a listener that calls
+ * Copying uses the async Clipboard API, with a fallback for insecure contexts. Before the copy, the
+ * button fires a native `copy` `ClipboardEvent` that bubbles, with an empty `clipboardData`. It works like
+ * the `copy` event of the platform. `preventDefault()` cancels the copy. A listener that calls
  * `preventDefault()` and `clipboardData.setData("text/plain", …)` copies its own text instead.
  *
- * When the copy fails (the browser refuses it), the icon turns into an error mark in the danger tone for two seconds and a
- * polite live region says "Cannot copy." The element fires `copyfailed` with `detail.error`.
+ * When the copy fails (the browser refuses it), the icon changes to an error mark in the danger tone for two seconds, and a
+ * polite live region announces "Cannot copy." The element fires `copyfailed` with `detail.error`.
  *
  * i18n keys: `copy` (name of the icon button), `copied` (text and announcement after a copy), `copyFailed` (after a failed copy).
  * `label`, `copied-label` and `failed-label` override them.
@@ -60,7 +60,7 @@ export interface CopyFailedDetail {
  * @fires {ClipboardEvent} copy - A native `ClipboardEvent` before the copy. Bubbles, composed, cancelable: `preventDefault()` cancels it or, with `clipboardData.setData()`, replaces the text.
  *
  * @tag bk-button-copy
- * @a11y A `<bk-button>` with its keyboard. An icon button takes its name from `label`. After a copy a polite live region says the new state ("Copied").
+ * @a11y A `<bk-button>` with its keyboard. An icon button uses `label` as its name. After a copy a polite live region announces the new state ("Copied").
  */
 export class BkButtonCopy extends LitElement implements AriaForwarding {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
@@ -78,7 +78,7 @@ export class BkButtonCopy extends LitElement implements AriaForwarding {
     labelText: { state: true },
   };
 
-  /** The text to copy. Wins over `for`. */
+  /** The text to copy. Has priority over `for`. */
   declare value: string | undefined;
   /** Id of an element (same document or shadow root) whose value or text the button copies. */
   declare htmlFor: string | undefined;

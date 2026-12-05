@@ -18,25 +18,25 @@ export interface TabRemoveDetail {
 }
 
 /**
- * One tab of a `<bk-tabs>`. Only meaningful as a direct child of `<bk-tabs>`, which wires up its
+ * One tab of a `<bk-tabs>`. Use it only as a direct child of `<bk-tabs>`. The tabs element sets its
  * role, `aria-selected`, `aria-controls`, roving `tabindex` and `selected` state.
  *
  * With `href` the tab renders a real link (router-driven tabs): no tab panel is needed, the
- * selected link gets `aria-current="page"`.
+ * selected link has `aria-current="page"`.
  *
- * `removable` adds a close button. It fires a `remove` event that bubbles, is composed and cancelable; the
- * Delete key on the focused tab fires it too. Unless an `remove` listener calls `preventDefault()`, the tabs
- * remove the tab and its panel and select a neighbour. The button is a pointer target only (a tab cannot hold a control): the keyboard has Delete.
- * The tab says so: `aria-keyshortcuts="Delete"` and the description "Press Delete to close".
+ * `removable` adds a close button. A click on it fires a `remove` event that bubbles, is composed and cancelable.
+ * The Delete key on the focused tab fires it too. Unless a `remove` listener calls `preventDefault()`, the tabs
+ * remove the tab and its panel and select a neighbour. The button is a pointer target only (a tab cannot contain a control): the keyboard uses Delete.
+ * The tab announces this with `aria-keyshortcuts="Delete"` and the description "Press Delete to close".
  *
  * Styled by the `--bk-tabs-*` tokens documented on `<bk-tabs>`.
  *
  * `dot` shows a small attention mark: something new in the tab, without a number. Screen
- * readers read the text of `tabDot` ("New activity"); `dot-label` overrides it.
+ * readers announce the text of `tabDot` ("New activity"); `dot-label` overrides it.
  *
  * In a horizontal list the dot and the count follow the label. In a vertical list the tab fills the width
- * and has a grid: the dot stands first (when one tab has a dot, every tab reserves its column, so the labels start at one x), then the start content, then the label, and the count stands at the
- * end of the row, so the counts of all tabs line up in one column (the dot before the icon). The layout
+ * and has a grid. The dot is first (when one tab has a dot, every tab reserves its column, so the labels start at the same position). Then come the start content and the label. The count is at the
+ * end of the row, so the counts of all tabs are in one column. The layout
  * follows the writing direction.
  *
  * i18n keys: `tabClose` (name of the close button; `close-label` overrides it), `tabCloseHint`
@@ -55,9 +55,9 @@ export interface TabRemoveDetail {
  * @cssprop --bk-tabs-close-fg - Colour of the close icon (default --bk-text-muted).
  * @cssprop --bk-tabs-close-hover-bg - Background of the close button on hover (default --bk-hover).
  * @cssprop --bk-tabs-close-radius - Corner radius of the close button (default --bk-radius-sm).
- * @fires {CustomEvent<TabRemoveDetail>} remove - When the user closes the tab (close button or Delete). Bubbles, composed, cancelable; `detail` is `{ value }`.
+ * @fires {CustomEvent<TabRemoveDetail>} remove - The user closes the tab (close button or Delete). Bubbles, composed, cancelable; `detail` is `{ value }`.
  *
- * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
+ * @fires {CustomEvent<NavigateDetail>} navigate - The user makes a plain click on the link (primary button, no modifier key, no other `target`, no `download`). `detail.href` is the resolved address. Bubbles, composed, cancelable: `preventDefault()` stops the browser, and the router of the app handles the navigation.
  * @tag bk-tabs-item
  */
 export class BkTabsItem extends ChoiceItem {
@@ -70,7 +70,7 @@ export class BkTabsItem extends ChoiceItem {
     dotLabel: { attribute: "dot-label" },
   };
 
-  /** Set by `<bk-tabs>` on the selected tab; don't set it yourself. */
+  /** Set by `<bk-tabs>` on the selected tab; do not set it yourself. */
   declare selected: boolean;
   /** Shows a close button; the tab fires a cancelable `remove` event on it and on Delete. */
   declare removable: boolean;
@@ -79,7 +79,7 @@ export class BkTabsItem extends ChoiceItem {
 
   /** An attention mark after the label: something new, without a number. */
   declare dot: boolean;
-  /** What the dot says to a screen reader (default: i18n `tabDot`). */
+  /** What a screen reader announces for the dot (default: i18n `tabDot`). */
   declare dotLabel: string | undefined;
 
   private i18n = new LocalizeController(this);

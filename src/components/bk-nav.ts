@@ -19,10 +19,10 @@ import "./bk-nav-divider.js";
  * </bk-nav>
  * ```
  *
- * Renders a `<nav>` landmark holding a list of links. Following the APG, a site navigation is a
- * list of links, not a menu: Tab moves from link to link, there is no arrow-key model.
+ * The element renders a `<nav>` landmark that contains a list of links. In the APG, a site navigation is a
+ * list of links, not a menu: Tab moves from link to link, and there is no arrow-key model.
  * Put `<bk-nav-item>` and `<bk-nav-group>` elements directly inside (they become the list items).
- * A `<bk-nav-divider>` draws a hairline between zones; it is decoration and stays out of the list.
+ * A `<bk-nav-divider>` draws a hairline between zones. It is decoration and is not part of the list.
  *
  * `orientation="horizontal"` makes it a tab row (for example in the `nav` slot of `<bk-shell-app>`): each
  * `<bk-nav-group>` becomes a dropdown (a disclosure button with a panel of links, the APG "disclosure
@@ -40,7 +40,7 @@ import "./bk-nav-divider.js";
  *
  * i18n keys: `mainNavigation` (landmark name when `label` is not set).
  *
- * Landmarks need different names: with two or more navs on a page, give each its own `label`
+ * Landmarks need different names: with two or more navs on a page, set a different `label` on each nav
  * ("Main navigation", "Account", "Footer"). The nav warns in the console when another `<bk-nav>`
  * of the document has the same name.
  *
@@ -82,8 +82,8 @@ import "./bk-nav-divider.js";
  * @cssprop --bk-nav-group-guide - Tree guide line and rail divider colour (default --bk-line).
  * @cssprop --bk-nav-group-bg - Surface of a nested collapsible group (default transparent: a plain menu group).
  * @cssprop --bk-nav-group-shadow - Shadow of a nested collapsible group (default none).
- * @cssprop --bk-nav-group-padding - Padding around the rows of a nested collapsible group (default 0px). It comes off the indent of its rows.
- * @cssprop --bk-nav-group-inset - Inset of a nested collapsible group from the start of the nav (default 0px). It comes off the indent of its rows.
+ * @cssprop --bk-nav-group-padding - Padding around the rows of a nested collapsible group (default 0px). The value reduces the indent of its rows.
+ * @cssprop --bk-nav-group-inset - Inset of a nested collapsible group from the start of the nav (default 0px). The value reduces the indent of its rows.
  * @cssprop --bk-nav-group-spacing - Space below an open nested collapsible group (default 0px).
  * @cssprop --bk-nav-count-bg - Count badge background (default --bk-count-bg).
  * @cssprop --bk-nav-count-fg - Count badge text colour (default --bk-count-fg).
@@ -94,13 +94,13 @@ import "./bk-nav-divider.js";
  * @cssprop --bk-nav-count-dot-ring - Ring colour around the count dot (default --bk-app-sidebar-bg, else the --bk-ring-separator ring).
  * @cssprop --bk-nav-tooltip-count-bg - Count badge background inside a rail tooltip (default --bk-surface).
  * @cssprop --bk-nav-tooltip-count-fg - Count badge text colour inside a rail tooltip (default --bk-text).
- * @cssprop --bk-nav-rail-size - Width of the box the items are centred in while collapsed (default 100%; `<bk-shell-app>` sets it so they don't move during the transition).
+ * @cssprop --bk-nav-rail-size - Width of the box that centres the items while collapsed (default 100%; `<bk-shell-app>` sets it so that they do not move during the transition).
  * @cssprop --bk-nav-horizontal-gap - Space between items in a horizontal nav (default --bk-space-2).
  * @cssprop --bk-nav-horizontal-item-height - Height of an item and a group button in a horizontal nav (default --bk-control-md).
  * @cssprop --bk-nav-horizontal-item-padding - Inline padding of an item and a group button in a horizontal nav (default --bk-space-3).
  * @cssprop --bk-nav-horizontal-indicator - Underline colour of the current item in a horizontal nav (default --bk-accent-solid).
  * @cssprop --bk-nav-horizontal-indicator-width - Underline thickness (default --bk-indicator-width).
- * @cssprop --bk-nav-horizontal-indicator-offset - Distance of the underline below the item (default --bk-space-3, the header's bottom edge).
+ * @cssprop --bk-nav-horizontal-indicator-offset - Distance of the underline below the item (default --bk-space-3, the bottom edge of the header).
  * @cssprop --bk-nav-horizontal-current-bg - Current item background in a horizontal nav with the underline variant (default transparent).
  * @cssprop --bk-nav-pill-bg - Current item background in the pills variant (default --bk-accent-soft).
  * @cssprop --bk-nav-pill-fg - Current item text colour in the pills variant (default --bk-accent-text).
@@ -119,7 +119,7 @@ import "./bk-nav-divider.js";
  * @cssprop --bk-nav-flyout-offset - Gap between button and flyout, read on open (default --bk-space-2 in the rail, --bk-space-1-5 in a horizontal nav).
  *
  * @tag bk-nav
- * @a11y A `<nav>` landmark with a name (`label`, else "Main navigation") that holds a list. The item of the current page has `aria-current="page"`. Each item is a link or a button in the tab order; a collapsed nav names its items with their label.
+ * @a11y A `<nav>` landmark with a name (`label`, else "Main navigation") that contains a list. The item of the current page has `aria-current="page"`. Each item is a link or a button in the tab order; a collapsed nav names its items with their label.
  */
 export class BkNav extends LitElement {
   static properties = {
@@ -138,7 +138,7 @@ export class BkNav extends LitElement {
   declare orientation: "vertical" | "horizontal";
   /** Mark of the current item in a horizontal nav: `underline` (default), `pills`, `solid` or `text`. A vertical nav ignores it. */
   declare variant: NavVariant;
-  /** Set by `<bk-shell-app>` while the nav sits in its drawer: always vertical with full labels. CSS selects it with `:state(drawer)`. */
+  /** Set by `<bk-shell-app>` while the nav is in its drawer: always vertical with full labels. CSS selects it with `:state(drawer)`. */
   declare drawer: boolean;
 
   /** Effective tab-row layout: horizontal and not in a drawer. */
@@ -152,7 +152,7 @@ export class BkNav extends LitElement {
   }
 
   private i18n = new LocalizeController(this);
-  /** The states `collapsed` and `drawer`: the host keeps only the attributes of the app. */
+  /** The states `collapsed` and `drawer`: the host has only the attributes of the app. */
   private internals = this.attachInternals();
   private checkTimer: ReturnType<typeof setTimeout> | undefined;
   private iconTimer: ReturnType<typeof setTimeout> | undefined;
@@ -247,7 +247,7 @@ export class BkNav extends LitElement {
     }, 100);
   }
 
-  /** Hands rail / horizontal state to every item, group and divider (also ones nested in groups, see navLook). */
+  /** Sets the rail and horizontal state on every item, group and divider (also ones nested in groups, see navLook). */
   private syncLook() {
     for (const el of this.querySelectorAll<HTMLElement & { collapsed: boolean; horizontal: boolean }>("bk-nav-item, bk-nav-group, bk-nav-divider")) {
       if (el.localName === "bk-nav-divider") Object.assign(el, { horizontal: this.horizontal });

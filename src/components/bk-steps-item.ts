@@ -43,15 +43,15 @@ const STATE_TEXT: Record<StepsItemState, MessageKey> = {
  *
  * The marker shows the state: a check (`done`), a spinner (`current`), the number of the step
  * (`pending`) or a cross (`error`). The `marker` slot replaces it, for example with an icon for a step
- * of a form. A line joins the marker to the next step. The current step is `aria-current="step"`,
+ * of a form. A line joins the marker to the next step. The current step has `aria-current="step"`,
  * and every step announces its state after the title ("completed", "current", "pending",
  * "failed").
  *
- * A step of a job (a deployment, an import, a check) shows what it wrote in the `output` slot, usually a
- * `<bk-code live>`. The title then opens and closes the output. The output stands open while the step is not
- * `done`; a press of the user wins over that and stays. `open` sets it from the app. `skipped` and `cancelled`
- * are the states of steps that did not run to their end. A run is a `bk-panel` around `bk-steps`: its
- * heading names the run, a chip in `actions` says its result (see Patterns/Jobs).
+ * A step of a job (a deployment, an import, a check) shows the output that the job wrote in the `output` slot, usually a
+ * `<bk-code live>`. The title then opens and closes the output. The output is open while the step is not
+ * `done`. A press of the user has priority over that and stays. `open` sets the state from the app. `skipped` and `cancelled`
+ * are the states of steps that did not run to their end. A run is a `bk-panel` around `bk-steps`. Its
+ * heading names the run, and a chip in `actions` shows its result (see Patterns/Jobs).
  *
  * ```html
  * <bk-steps-item state="current" heading="Run migrations" description="Waiting for the database lock">
@@ -60,9 +60,9 @@ const STATE_TEXT: Record<StepsItemState, MessageKey> = {
  * ```
  *
  * A step the user can open: `href` makes the title a real link (the whole row is the hit area), `selectable`
- * makes it a button. Both fire a cancelable `select` event on click; a handler that calls `preventDefault()`
- * stops the jump (the app blocks a step while a form is invalid), and a link keeps its native behaviour
- * otherwise. `disabled` dims the step and takes it out of the tab order: a step that waits.
+ * makes it a button. Both fire a cancelable `select` event on click. A handler that calls `preventDefault()`
+ * stops the jump (the app blocks a step while a form is invalid). Otherwise a link uses its native behaviour.
+ * `disabled` dims the step and removes it from the tab order: a step that waits.
  *
  * ```html
  * <bk-steps-item state="done" heading="Account" href="#account"></bk-steps-item>
@@ -70,13 +70,13 @@ const STATE_TEXT: Record<StepsItemState, MessageKey> = {
  * <bk-steps-item heading="Review" selectable disabled></bk-steps-item>
  * ```
  *
- * The times line up in one column. When a step of the same list has an output, a step without one keeps the room of
+ * The times are in one column. When a step of the same list has an output, a step without an output reserves the space of
  * the chevron.
  *
- * Tokens tune the look without new options: --bk-steps-item-current-row-bg highlights the row of the
- * current step (with --bk-steps-item-row-padding-* and --bk-steps-item-row-radius on every row, so the rows
- * stay aligned); transparent --bk-steps-item-current-bg and --bk-steps-item-current-border show the bare
- * spinner; --bk-steps-item-done-title-fg quiets the titles of the finished steps.
+ * Tokens change the look without new options. --bk-steps-item-current-row-bg highlights the row of the
+ * current step (set --bk-steps-item-row-padding-* and --bk-steps-item-row-radius on every row, so that the rows
+ * stay aligned). Transparent --bk-steps-item-current-bg and --bk-steps-item-current-border show the bare
+ * spinner. --bk-steps-item-done-title-fg mutes the titles of the finished steps.
  *
  * @fires {ToggleEvent} toggle - The user opens or closes the output. A `ToggleEvent` (`oldState`, `newState`); does not bubble.
  * @fires {CustomEvent<StepsItemSelectDetail>} select - The user activates a step with `href` or `selectable`. Bubbles, composed, cancelable. `detail: { position }` (from 1).
@@ -84,7 +84,7 @@ const STATE_TEXT: Record<StepsItemState, MessageKey> = {
  * @slot description - Rich secondary line instead of `description`.
  * @slot end - Trailing meta: a time, a duration, a chip.
  * @slot marker - Content of the marker instead of the state symbol.
- * @slot output - What the step wrote (a `<bk-code live>`). The title opens and closes it. Vertical steps only.
+ * @slot output - The output that the step wrote (a `<bk-code live>`). The title opens and closes it. Vertical steps only.
  * @csspart base - The step.
  * @csspart marker - The round marker.
  * @csspart line - The line to the next step.
@@ -112,7 +112,7 @@ const STATE_TEXT: Record<StepsItemState, MessageKey> = {
  * @cssprop --bk-steps-item-current-fg - Spinner colour (default --bk-accent-text).
  * @cssprop --bk-steps-item-current-row-bg - Background of the row of the current step (default transparent).
  * @cssprop --bk-steps-item-row-padding-block - Block padding of every row (default 0).
- * @cssprop --bk-steps-item-row-padding-inline - Inline padding of every row (default 0; --bk-space-2 on a vertical step with `href` or `selectable`, offset by a negative margin so the marker keeps its place and the hover tint and focus ring do not touch it).
+ * @cssprop --bk-steps-item-row-padding-inline - Inline padding of every row (default 0; --bk-space-2 on a vertical step with `href` or `selectable`, a negative margin offsets it so the marker stays in its place and the hover tint and focus ring do not touch it).
  * @cssprop --bk-steps-item-row-radius - Corner radius of a row (default --bk-radius-sm).
  * @cssprop --bk-steps-item-pending-border - Marker ring of a pending step (default --bk-line-strong).
  * @cssprop --bk-steps-item-pending-fg - Number colour of a pending step (default --bk-text-muted).
@@ -126,11 +126,11 @@ const STATE_TEXT: Record<StepsItemState, MessageKey> = {
  * @cssprop --bk-steps-item-hover-bg - Row background under the pointer of a step with `href` or `selectable` (default --bk-hover).
  * @cssprop --bk-steps-item-pressed-bg - Row background while pressed (default --bk-pressed).
  * @cssprop --bk-steps-item-description-size - Description size (default --bk-type-small).
- * @cssprop --bk-steps-item-summary-padding-inline - Inline padding of the title and description of a step whose title opens its output; the tint reaches this far into the gap before the title (default --bk-space-1-5).
+ * @cssprop --bk-steps-item-summary-padding-inline - Inline padding of the title and description of a step whose title opens its output; the tint extends this far into the gap before the title (default --bk-space-1-5).
  * @cssprop --bk-steps-item-output-gap - Space between the text and the output (default --bk-space-2).
  * @cssprop --bk-steps-item-ended-fg - Symbol colour of a skipped or cancelled step (default --bk-text-muted).
  *
- * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
+ * @fires {CustomEvent<NavigateDetail>} navigate - The user makes a plain click on the link (primary button, no modifier key, no other `target`, no `download`). `detail.href` is the resolved address. Bubbles, composed, cancelable: `preventDefault()` stops the browser, and the router of the app handles the navigation.
  * @tag bk-steps-item
  */
 export class BkStepsItem extends LitElement {
@@ -150,7 +150,7 @@ export class BkStepsItem extends LitElement {
 
   /** `done`, `current`, `pending` (default), `error`, `skipped` or `cancelled`. */
   declare state: StepsItemState;
-  /** The title (the default slot takes rich markup instead). */
+  /** The title (the default slot accepts rich markup instead). */
   declare heading: string;
   /** Secondary line under the title. */
   declare description: string;
@@ -168,7 +168,7 @@ export class BkStepsItem extends LitElement {
   declare selectable: boolean;
   /** The step waits: dimmed, not focusable, `select` does not fire. */
   declare disabled: boolean;
-  /** Whether the output stands open. Unset (default): open while the step is not `done`. */
+  /** Whether the output is open. Unset (default): open while the step is not `done`. */
   declare open: boolean | undefined;
 
   private i18n = new LocalizeController(this);
@@ -383,7 +383,7 @@ export class BkStepsItem extends LitElement {
     this.internals.ariaDisabled = this.disabled ? "true" : null;
   }
 
-  /** The output stands open: the app's or the user's choice, else while the step is not done. */
+  /** The output is open: the choice of the app or the user, else while the step is not done. */
   private get isOpen() {
     return this.open ?? this.state !== "done";
   }

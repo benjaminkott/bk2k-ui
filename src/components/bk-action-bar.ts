@@ -19,17 +19,17 @@ import "../icons/set/close.js";
  * </bk-action-bar>
  * ```
  *
- * Role: content with a floating surface, like `<bk-toolbar variant="floating">`: it floats over a
- * collection (a table, a list), so it has no container to sit in and draws its own small surface on
- * the overlay layer (--bk-layer-overlay-*). Place it with your layout (a positioned stage, a sticky
- * footer); the bar does not position itself. The app owns the selection: it sets `count` and acts
- * on `close`.
+ * Role: content with a floating surface, like `<bk-toolbar variant="floating">`. It floats over a
+ * collection (a table, a list) and has no container. It draws its own small surface on the
+ * overlay layer (--bk-layer-overlay-*). Place it with the layout of the app (a positioned stage, a
+ * sticky footer). The bar does not position itself. The app manages the selection: it sets `count`
+ * and listens for `close`.
  *
  * - The clear button fires `close` (a lifecycle event: no bubbling). The app clears its selection and
  *   sets `count` to 0. The bar does not change `count` itself.
  * - The text "{count} selected" comes from i18n `selectedCount`, with the count formatted by `Intl` in the
- *   element's language. The text is no live region: `<bk-table selection>` announces the change.
- * - Enter and exit use a short transition that is off with reduced motion (--bk-duration-fast is 0 then).
+ *   element's language. The text is not a live region: `<bk-table selection>` announces the change.
+ * - The bar uses a short transition to enter and exit. Reduced motion turns it off (--bk-duration-fast is 0 then).
  *
  * i18n keys: `selectedCount`, `clearSelection` (name of the clear button), `selectionActions` (name of the group).
  *
@@ -47,7 +47,7 @@ import "../icons/set/close.js";
  * @cssprop --bk-action-bar-font-size - Font size of the count (default --bk-type-small).
  * @cssprop --bk-action-bar-backdrop - Backdrop filter, for example var(--bk-glass) with a translucent --bk-action-bar-bg (default none).
  * @cssprop --bk-action-bar-offset - Distance the bar travels while it enters and exits (default --bk-space-2).
- * @fires {Event} close - The user pressed the clear button. Does not bubble. Clear your selection and set `count` to 0.
+ * @fires {Event} close - The user presses the clear button. Does not bubble. The app clears its selection and sets `count` to 0.
  *
  * @tag bk-action-bar
  * @a11y A `group` with a name (`label`, else the text of the library). It shows the number of selected items as text. The clear button is an icon button with a name.
@@ -68,7 +68,7 @@ export class BkActionBar extends LitElement {
 
   private i18n = new LocalizeController(this);
   private internals = this.attachInternals();
-  /** The last count above 0: the bar keeps its text while it fades out. */
+  /** The last count above 0. The bar shows this text while it fades out. */
   private last = 0;
 
   constructor() {

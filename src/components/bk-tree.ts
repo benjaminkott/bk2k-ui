@@ -20,7 +20,7 @@ export interface TreeSelectDetail {
 
 /**
  * A tree view: nested `<bk-tree-item>` nodes that open and close, for example files and folders, a page
- * tree or a nested navigation. Follows the WAI-ARIA tree view pattern.
+ * tree or a nested navigation. It follows the WAI-ARIA tree view pattern.
  *
  * ```html
  * <bk-tree aria-label="Files">
@@ -31,31 +31,31 @@ export interface TreeSelectDetail {
  * </bk-tree>
  * ```
  *
- * Keyboard: Tab enters at the selected node (else the first) and leaves the tree. Up and Down
- * move between the visible nodes; Right opens a closed branch, then moves to its first child;
- * Left closes an open branch, else moves to the parent; Home and End go to the first and last
- * node; `*` opens all branches beside the focused one; typing a letter moves to the next node
+ * Keyboard: Tab moves focus to the selected node (else the first node) and then out of the tree. Up and Down
+ * move between the visible nodes. Right opens a closed branch, then moves to its first child.
+ * Left closes an open branch, else moves to the parent. Home and End move to the first and last
+ * node. `*` opens all branches beside the focused one. Typing a letter moves to the next node
  * that starts with it. Enter acts as a click (follows a link, else selects the node and opens or
- * closes a branch); Space selects.
+ * closes a branch). Space selects.
  *
  * Selection: a click, Enter or Space fires a cancelable `select` with the node in
- * `event.detail.item`. Unless cancelled, the tree marks that node `selected` (one at a time). For a
- * navigation tree, set `current` on the node of the page from your route instead.
+ * `event.detail.item`. Unless the app cancels the event, the tree marks that node `selected` (one at a time). For a
+ * navigation tree, set `current` on the node of the current page from the route of the app instead.
  *
- * `selection="multiple"` gives every row a check box (`aria-checked`). A click or Space checks or
- * unchecks an item and all items below it; Enter acts as a click. A branch is checked when all
- * items below it are, mixed (a dash, `aria-checked="mixed"`) when some are. Set `selected` on the
- * leaves; the tree also checks children that arrive under a checked branch. `select` carries the
- * changed item and all `selectedItems` (`event.detail.items`); cancel it to keep the state.
+ * `selection="multiple"` shows a check box on every row (`aria-checked`). A click or Space checks or
+ * unchecks an item and all items below it. Enter acts as a click. A branch is checked when all
+ * items below it are checked, and mixed (a dash, `aria-checked="mixed"`) when some are checked. Set `selected` on the
+ * leaves. The tree also checks children that arrive under a checked branch. `select` contains the
+ * changed item and all `selectedItems` (`event.detail.items`). Cancel it to leave the state unchanged.
  *
  * Lazy children: an item with `has-children` shows the expander before it has children. Opening it
  * fires its `toggle`; append the children then, and set `loading` on the item while they load.
  *
  * Load more: when the end of the tree comes into view, the tree fires a cancelable `loadmore`
- * (`{ count }`: the number of items). Set `loading` on the tree while you append items: a skeleton
- * row at the end and `aria-busy`. Cancel the event when there is nothing more.
+ * (`{ count }` is the number of items). Set `loading` on the tree while you append items. This shows a skeleton
+ * row at the end and sets `aria-busy`. Cancel the event when there is nothing more.
  *
- * Persistence: with `persist-key` the tree keeps the branches the user opened in the app state
+ * Persistence: with `persist-key` the tree stores the branches the user opened in the app state
  * (entry `tree:<persist-key>`, see `<bk-app-state>`). It stores the key of each open branch: its `value`,
  * else its `id`, else its `href`, else the path of labels from the top. Give the items a `value` when
  * labels can repeat or change.
@@ -85,11 +85,11 @@ export interface TreeSelectDetail {
  * @cssprop --bk-tree-item-chevron-size - Chevron size (default --bk-icon-sm).
  * @cssprop --bk-tree-item-chevron-color - Chevron colour (default --bk-text-faint).
  * @cssprop --bk-tree-item-end-color - Colour of the end slot, for example counts (default --bk-text-muted).
- * @cssprop --bk-tree-item-checkbox-size - Size of the check box with `selection="multiple"` (default --bk-checkbox-size-sm). The box reads the --bk-checkbox-* colours.
+ * @cssprop --bk-tree-item-checkbox-size - Size of the check box with `selection="multiple"` (default --bk-checkbox-size-sm). The box uses the --bk-checkbox-* colours.
  * @cssprop --bk-tree-item-loading-color - Text colour of the loading row of an item with `loading` (default --bk-text-muted).
  * @cssprop --bk-tree-loading-width - Width of the skeleton in the loading row at the end (default 60%).
  * @cssprop --bk-tree-loadmore-distance - How near the end the tree fires `loadmore` (default --bk-space-16).
- * @fires {CustomEvent<TreeSelectDetail>} select - `CustomEvent<{ item, items }>` when the user selects a node (click, Enter, Space). Cancelable: cancel it to keep the selection (a link still opens unless you cancel it too, which cancels the navigation).
+ * @fires {CustomEvent<TreeSelectDetail>} select - `CustomEvent<{ item, items }>` when the user selects a node (click, Enter, Space). Cancelable: cancel it to keep the selection. A cancelled `select` also stops the link of the item.
  * @fires {CustomEvent<LoadMoreDetail>} loadmore - `CustomEvent<{ count }>` when the end of the tree comes into view. Cancelable: cancel it when there is nothing more to load.
  *
  * @keyboard ↑, ↓ - Move between the visible nodes.
@@ -112,9 +112,9 @@ export class BkTree extends LitElement {
 
   /** `single` (default): one selected item. `multiple`: a check box per item, branches tri-state. */
   declare selection: "single" | "multiple";
-  /** More items are on the way: a skeleton row at the end, `aria-busy`. */
+  /** More items are loading: a skeleton row at the end, `aria-busy`. */
   declare loading: boolean;
-  /** Remembers the open branches in the app state (entry `tree:<persist-key>`, see `<bk-app-state>`). */
+  /** Stores the open branches in the app state (entry `tree:<persist-key>`, see `<bk-app-state>`). */
   declare persistKey: string | undefined;
 
   private active: BkTreeItem | null = null;
@@ -128,9 +128,9 @@ export class BkTree extends LitElement {
   });
   /** Items the tree has seen: the tree checks a new item under a checked branch too. */
   private known = new WeakSet<BkTreeItem>();
-  /** `expanded` as the markup set it: back to it when the stored entry is removed. */
+  /** `expanded` as the markup sets it. The item returns to it when the stored entry is removed. */
   private authored = new WeakMap<BkTreeItem, boolean>();
-  /** Items that have the stored state already; new items get it when they arrive. */
+  /** Items that already have the stored state. New items receive it when they arrive. */
   private restored = new WeakSet<BkTreeItem>();
   private stored = new StateController<string[]>(this, () => this.persistKey && `tree:${this.persistKey}`, {
     onChange: () => {
@@ -139,7 +139,7 @@ export class BkTree extends LitElement {
     },
   });
 
-  /** The role and the ARIA state: the host keeps only the attributes of the app. */
+  /** The role and the ARIA state: the host has only the attributes of the app. */
   private internals = this.attachInternals();
 
   constructor() {
@@ -311,7 +311,7 @@ export class BkTree extends LitElement {
     this.stored.set(this.items.filter((i) => i.isBranch && i.expanded).map((i) => i.persistId));
   };
 
-  /** Keeps exactly one item in the Tab order: the focused one, else the selected one, else the first. */
+  /** Sets exactly one item in the Tab order: the focused one, else the selected one, else the first. */
   private syncFocus() {
     const visible = this.visibleItems.filter((i) => !i.disabled);
     if (this.active && !visible.includes(this.active)) {

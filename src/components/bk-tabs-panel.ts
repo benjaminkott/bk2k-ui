@@ -3,8 +3,8 @@ import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 
 /**
- * The content shown for one tab of a `<bk-tabs>`. Only meaningful as a direct child of `<bk-tabs>`,
- * which sets its role, `id`, `aria-labelledby`, `tabindex` and hides it while its tab is not
+ * The content for one tab of a `<bk-tabs>`. Use it only as a direct child of `<bk-tabs>`. The tabs element
+ * sets its role, `id`, `aria-labelledby` and `tabindex`, and hides it while its tab is not
  * selected.
  *
  * A closed panel has `hidden="until-found"`: Ctrl+F and `#fragment` links find text in it, and the tabs select its tab.

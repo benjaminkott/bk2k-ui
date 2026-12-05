@@ -13,7 +13,7 @@ import "../icons/set/more-horiz.js";
 // end of icons
 
 /**
- * A row of items that gives way: the items that do not fit the width move into a "More" menu, in order.
+ * A row of items that adapts to the width: the items that do not fit move into a "More" menu, in order.
  * A toolbar, a row of filter chips, the actions in a card header. Layout and behaviour only, no surface.
  *
  * ```html
@@ -24,14 +24,14 @@ import "../icons/set/more-horiz.js";
  * </bk-overflow>
  * ```
  *
- * - **Items.** Every direct child is an item. Items that do not fit get `hidden` and appear in the menu with
+ * - **Items.** Every direct child is an item. Items that do not fit receive `hidden` and appear in the menu with
  *   their name (`aria-label`, `label` or the text) and `icon`. Choosing a menu entry acts on the original
- *   item: it gets a `click` (a link item opens its `href`). Items keep their order. A disabled item shows disabled.
- * - **Priority.** `data-overflow-priority="2"` on an item keeps it in the row longer (higher number, longer; no
- *   value counts as 1). Equal items give way from the end of the row.
+ *   item: the item receives a `click` (a link item opens its `href`). Items stay in their order. A disabled item shows as disabled.
+ * - **Priority.** `data-overflow-priority="2"` on an item makes it stay in the row longer (a higher number stays longer; no
+ *   value counts as 1). Items with equal priority move into the menu from the end of the row.
  * - **Measuring.** A `ResizeObserver` measures once per change of size, in a frame, never in `render()`. The
- *   items measure at their natural width; widen the row and they return.
- * - **Focus.** If the focused item moves into the menu, focus goes to the "More" button.
+ *   items have their natural width when measured. When the row becomes wider, the items return.
+ * - **Focus.** If the focused item moves into the menu, focus moves to the "More" button.
  *
  * i18n key: `more` (name of the button; `more-label` overrides it).
  *

@@ -13,8 +13,8 @@ import "../icons/set/arrow-forward.js";
 export type { NavigateDetail } from "../internal/link.js";
 
 /**
- * The way on from a page that is read in order: a link to the page before and a link to the page after.
- * For the foot of a documentation page or the chapters of a guide. Numbered pages of a result list are
+ * Navigation from a page that the user reads in order: a link to the previous page and a link to the next page.
+ * For the foot of a documentation page or the chapters of a guide. Numbered pages of a result list use
  * `bk-pagination`.
  *
  * ```html
@@ -24,8 +24,8 @@ export type { NavigateDetail } from "../internal/link.js";
  * ```
  *
  * Each side is a real `<a>` with `rel="prev"` or `rel="next"`. It shows its direction ("Previous", "Next")
- * and, with `previous-label` or `next-label`, the title of the page under it. A side without `href` takes no
- * space, and the other side keeps its place: the next page always stands at the end. The arrows follow the
+ * and, with `previous-label` or `next-label`, the title of the page under it. A side without `href` needs no
+ * space, and the other side stays in its place: the next page is always at the end. The arrows follow the
  * writing direction.
  *
  * @slot previous - Rich content for the title of the previous page, instead of `previous-label`.
@@ -44,8 +44,8 @@ export type { NavigateDetail } from "../internal/link.js";
  * @cssprop --bk-page-pager-title-weight - Weight of the title (default --bk-weight-medium).
  * @cssprop --bk-page-pager-radius - Corner radius of the focus ring (default --bk-radius-sm).
  *
- * @a11y A `navigation` landmark named "More pages" (`label`). Each link is named by its direction and the title of its page; the arrow is hidden.
- * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
+ * @a11y A `navigation` landmark named "More pages" (`label`). Each link has its direction and the title of its page as its name; the arrow is hidden.
+ * @fires {CustomEvent<NavigateDetail>} navigate - The user makes a plain click on the link (primary button, no modifier key, no other `target`, no `download`). `detail.href` is the resolved address. Bubbles, composed, cancelable: `preventDefault()` stops the browser, and the router of the app handles the navigation.
  * @tag bk-page-pager
  */
 export class BkPagePager extends LitElement {

@@ -5,7 +5,7 @@ import "./bk-divider.js";
 import { mutationObserver } from "../internal/server.js";
 
 const NATIVE_FOCUSABLE = "button, a[href], input, select, textarea, [tabindex]:not(slot), [contenteditable]:not([contenteditable=false])";
-/** Fields where the arrow keys, Home and End move the caret: the toolbar leaves them alone there. */
+/** Fields where the arrow keys, Home and End move the caret: the toolbar does not handle these keys there. */
 const TEXT_ENTRY = /^(?:text|search|url|tel|email|password|number|date|time|datetime-local|month|week)$/;
 
 /**
@@ -21,27 +21,27 @@ const TEXT_ENTRY = /^(?:text|search|url|tel|email|password|number|date|time|date
  * </bk-toolbar>
  * ```
  *
- * Keyboard: Tab enters the toolbar at the control used last, the arrow keys (Left/Right, or
- * Up/Down with `orientation="vertical"`) move between the controls and wrap, Home and End go to
+ * Keyboard: Tab moves focus to the control used last. The arrow keys (Left/Right, or
+ * Up/Down with `orientation="vertical"`) move between the controls and wrap. Home and End move to
  * the first and the last control. The controls are the focusable children, also inside wrappers
  * such as `<bk-tooltip>`. The toolbar skips hidden controls and controls with `disabled`. A control that
  * is off but focusable (`aria-disabled="true"`, a `<bk-button disabled-reason>`) stays in the
- * order, as the APG toolbar asks: keyboard and screen reader users find it and hear why it is off.
- * In a text field the keys move the caret as usual; a control with its own arrow keys (a
- * `<bk-segmented>`) keeps them.
+ * order, as the APG toolbar requires, so keyboard and screen reader users can find it and hear why it is off.
+ * In a text field the keys move the caret as usual. A control with its own arrow keys (a
+ * `<bk-segmented>`) uses them itself.
  *
- * Name the toolbar with `label` (or `aria-label`). `<bk-divider>`s between groups run across the
- * toolbar and keep --bk-toolbar-divider-spacing on both sides, on top of the gap.
+ * Name the toolbar with `label` (or `aria-label`). `<bk-divider>` elements between groups run across the
+ * toolbar and have --bk-toolbar-divider-spacing on both sides, in addition to the gap.
  *
- * Layout and behaviour only, no surface. `variant="floating"` is the exception on purpose: a
- * toolbar that floats over media (a 3D view, an image, a document) has no container to sit in,
+ * Layout and behaviour only, no surface. `variant="floating"` is the intended exception: a
+ * toolbar that floats over media (a 3D view, an image, a document) has no container,
  * so it draws its own small surface on the overlay layer (--bk-layer-overlay-*). Place it with
- * your layout (a positioned stage); the toolbar does not position itself.
+ * the layout of the app (a positioned stage). The toolbar does not position itself.
  *
  * @slot - The controls: buttons, icon buttons, selects, segmented controls, dividers.
  * @csspart base - The row of controls.
  * @cssprop --bk-toolbar-gap - Space between the controls (default --bk-space-1).
- * @cssprop --bk-toolbar-divider-spacing - Extra space on both sides of a divider, on top of the gap (default --bk-space-1).
+ * @cssprop --bk-toolbar-divider-spacing - Extra space on both sides of a divider, in addition to the gap (default --bk-space-1).
  * @cssprop --bk-toolbar-bg - Background of the floating variant (default --bk-layer-overlay-bg).
  * @cssprop --bk-toolbar-border - Border colour of the floating variant (default --bk-layer-overlay-border).
  * @cssprop --bk-toolbar-shadow - Shadow of the floating variant (default --bk-layer-overlay-shadow).
@@ -70,7 +70,7 @@ export class BkToolbar extends LitElement {
   declare variant: "plain" | "floating";
 
   private internals = this.attachInternals();
-  /** The control the user focused last; it keeps the Tab stop while it is a control. */
+  /** The control the user focused last; it has the Tab stop while it is a control. */
   private active: HTMLElement | null = null;
   private observer = mutationObserver(() => this.syncItems());
 
@@ -144,7 +144,7 @@ export class BkToolbar extends LitElement {
     return found;
   }
 
-  /** Gives Tab focus to one control and takes it from the others (roving tabindex). */
+  /** Sets Tab focus on one control and removes it from the others (roving tabindex). */
   private syncItems(chosen?: HTMLElement) {
     if (chosen) this.active = chosen;
     const items = this.items;
@@ -198,12 +198,12 @@ export class BkToolbar extends LitElement {
   }
 }
 
-/** A control of its own: a native focusable element or a component that delegates focus inside. */
+/** A single control: a native focusable element or a component that delegates focus inside. */
 function isControl(el: HTMLElement) {
   return !!el.shadowRoot?.delegatesFocus || el.matches(NATIVE_FOCUSABLE);
 }
 
-/** Off and out of the focus order. `aria-disabled` and `disabled-reason` keep a control focusable. */
+/** Off and out of the focus order. A control with `aria-disabled` or `disabled-reason` stays focusable. */
 function isDisabled(el: HTMLElement) {
   if (el.matches(":disabled")) return true;
   return (el as HTMLElement & { disabled?: boolean }).disabled === true && !el.getAttribute("disabled-reason");

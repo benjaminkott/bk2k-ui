@@ -29,20 +29,20 @@ export type { NavigateDetail } from "../internal/link.js";
  * </bk-tree-item>
  * ```
  *
- * `label` is the text; the accessible name is the text of the row (label and `end` content). The
- * default slot holds the children, not the text. With `href` the row is a real link: a click follows it, and Enter does too. `selected`
- * marks the chosen node of the tree (`aria-selected`); `current` marks the page you are on in a
+ * `label` is the text. The accessible name is the text of the row (label and `end` content). The
+ * default slot contains the children, not the text. With `href`, the row is a real link: a click follows it, and Enter does too. `selected`
+ * marks the chosen node of the tree (`aria-selected`). `current` marks the current page in a
  * navigation tree (`aria-current="page"`). Both look the same.
  *
  * Lazy children: `has-children` shows the expander while the item has no child items yet. Opening
- * it fires `toggle`; the app then appends the children. Set `loading` while they load: a loading
- * row shows under the item and the item is `aria-busy`. Remove `has-children` when the item turns
- * out to have none.
+ * it fires `toggle`, and the app then appends the children. Set `loading` while they load. A loading
+ * row shows under the item, and the item has `aria-busy`. Remove `has-children` when the item has
+ * no children.
  *
  * In a `<bk-tree selection="multiple">` the row shows a check box: checked, mixed (some of the
  * items below are checked) or unchecked (`aria-checked`).
  *
- * Only meaningful inside a `<bk-tree>`, which handles the keyboard, the roving focus and the
+ * Use it only inside a `<bk-tree>`. The tree handles the keyboard, the roving focus and the
  * selection. Styled by the `--bk-tree-*` tokens documented on `<bk-tree>`.
  *
  * i18n keys: `loading`.
@@ -58,7 +58,7 @@ export type { NavigateDetail } from "../internal/link.js";
  * @csspart group - The children.
  * @fires {ToggleEvent} toggle - A `ToggleEvent` (`oldState` / `newState`: "open" | "closed") when the user opens or closes the item. Does not bubble, like the native `toggle` of `<details>`.
  *
- * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
+ * @fires {CustomEvent<NavigateDetail>} navigate - The user makes a plain click on the link (primary button, no modifier key, no other `target`, no `download`). `detail.href` is the resolved address. Bubbles, composed, cancelable: `preventDefault()` stops the browser, and the router of the app handles the navigation.
  * @tag bk-tree-item
  */
 export class BkTreeItem extends LitElement {
@@ -90,9 +90,9 @@ export class BkTreeItem extends LitElement {
   declare expanded: boolean;
   /** The chosen node of the tree (`aria-selected`). `<bk-tree>` sets it when the user selects. */
   declare selected: boolean;
-  /** The page you are on (`aria-current="page"`); set it from your route. */
+  /** The current page (`aria-current="page"`); set it from the route of the app. */
   declare current: boolean;
-  /** The user can't select or open it; the arrow keys skip it. */
+  /** The user cannot select or open it; the arrow keys skip it. */
   declare disabled: boolean;
   /** Shows the expander before the children are there (lazy children): opening fires `toggle`, the app appends them. */
   declare hasChildren: boolean;
@@ -119,7 +119,7 @@ export class BkTreeItem extends LitElement {
   private i18n = new LocalizeController(this);
 
   private links = new LinkController(this);
-  /** The role and the ARIA state: the host keeps only the attributes of the app (and `tabindex` for the roving focus). */
+  /** The role and the ARIA state: the host has only the attributes of the app (and `tabindex` for the roving focus). */
   private internals = this.attachInternals();
 
   constructor() {
@@ -184,7 +184,7 @@ export class BkTreeItem extends LitElement {
     this.internals.ariaSetSize = String(size);
   }
 
-  /** Opens or closes the item (default: flips it) as the user would: fires `toggle`. */
+  /** Opens or closes the item (default: toggles it) as the user would: fires `toggle`. */
   toggle(open = !this.expanded) {
     if (!this.isBranch || this.disabled || open === this.expanded) return;
     // Focus inside a closing branch moves to the branch, as it would otherwise vanish.

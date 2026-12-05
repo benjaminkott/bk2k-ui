@@ -21,7 +21,7 @@ const levelOf = (el: HTMLElement) => {
 
 /**
  * A table of contents for a long page ("On this page"): links to the headings of a container, with the
- * entry of the section in view marked. Content without a surface.
+ * entry of the section in view marked. Role: content without a surface.
  *
  * ```html
  * <bk-nav-toc for="article" selector="h2, h3"></bk-nav-toc>
@@ -31,13 +31,15 @@ const levelOf = (el: HTMLElement) => {
  * - **Entries.** One link for each heading that matches `selector` (default `h2, h3`) inside the container named
  *   by `for` (an id; default: the nearest `<main>`, else the document). The component skips headings without an `id`. The
  *   level sets the indent. The component builds the list again when the content changes (headings added, removed or renamed).
- *   The headings of a `bk-prose` count too (in its shadow root; `bk-prose` gives each heading an id), also when
- *   the container is the `bk-prose` itself.
- * - **Scrollspy.** An `IntersectionObserver` tells when a heading crosses the line, and the position of the headings picks the entry; it gets `aria-current="location"`.
- *   There is no scroll listener. The entry of the last heading above the line at a third of the viewport stays marked; at the top of the page, the first entry.
- * - **Click.** Scrolls to the heading (smooth only without reduced motion), writes the address hash (`history`: `push` by default, `replace`, or `none` to leave the address alone, for an app with hash routing) and moves
- *   focus to the heading, so the keyboard and a screen reader continue there. A modified click (new tab) keeps the
- *   native link behaviour. Inside `<bk-shell-app>` the heading stops below the sticky header.
+ *   The component also lists the headings of a `bk-prose` (in its shadow root; `bk-prose` sets an id on each heading),
+ *   including when the container is the `bk-prose` itself.
+ * - **Scrollspy.** An `IntersectionObserver` reports when a heading crosses the line, and the position of the headings selects the entry.
+ *   That entry has `aria-current="location"`. There is no scroll listener. The entry of the last heading above the line at a third of the viewport stays marked.
+ *   At the top of the page, the first entry is marked.
+ * - **Click.** A click scrolls to the heading (smooth only without reduced motion). It writes the address hash (`history`: `push` by default,
+ *   `replace`, or `none` to leave the address alone, for an app with hash routing). It moves
+ *   focus to the heading, so the keyboard and a screen reader continue there. A modified click (new tab) uses the
+ *   native link behaviour. Inside `<bk-shell-app>`, the heading stops below the sticky header.
  *
  * i18n key: `tableOfContents` (the name of the list; `label` overrides it).
  *
@@ -166,8 +168,8 @@ export class BkNavToc extends LitElement {
   }
 
   /**
-   * The headings in `root`, in order. A `bk-prose` shows its text in its shadow root: its headings
-   * come from there, and the component skips the children it copies from.
+   * The headings in `root`, in order. A `bk-prose` shows its text in its shadow root. Its headings
+   * come from there, and the component skips the children that the `bk-prose` copies from.
    */
   private headings(root: ParentNode, selector: string): HTMLElement[] {
     const found: HTMLElement[] = [];
@@ -201,7 +203,7 @@ export class BkNavToc extends LitElement {
     }
   }
 
-  /** The scroll position marks the entry; an observer tells when a heading crosses the line, so there is no scroll listener. */
+  /** The scroll position marks the entry; an observer reports when a heading crosses the line, so there is no scroll listener. */
   private observeHeadings(entries: TocEntry[]) {
     this.spy?.disconnect();
     if (typeof IntersectionObserver === "undefined") return;

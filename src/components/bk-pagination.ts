@@ -53,22 +53,22 @@ const numberFormat = (locale: string) => {
  * - **Choosing** a page fires a cancelable `select` (`detail.page`, the chosen page). If no
  *   listener cancels it, `page` becomes that page and `change` fires (`detail.page`, the new page).
  *   A link then navigates. Cancel `select` to route links in the app.
- * - `show-summary` adds the range of items, for example "21–40 of 312" (needs `total`). It stands
- *   at the start and the buttons at the end, across the width of the element. Numbers are
- *   formatted with `Intl` in the element's language.
+ * - `show-summary` adds the range of items, for example "21–40 of 312" (needs `total`). The summary is
+ *   at the start and the buttons are at the end, across the width of the element. The element formats
+ *   numbers with `Intl` in its language.
  * - The previous/next buttons at the first/last page stay focusable with `aria-disabled`, so the
- *   keyboard focus never drops to the page.
+ *   keyboard focus is not lost to the page.
  * - With one page there is nothing to choose: only the summary shows (or nothing without it).
- * - **Narrow places**: the buttons stay in one row. While the row has no room for them, it gives
- *   way in two steps. First previous and next lose their text and show only their arrows (the text
+ * - **Narrow places**: the buttons stay in one row. While the row is too narrow for them, it changes
+ *   in two steps. First previous and next lose their text and show only their arrows (the text
  *   stays their name). Then the compact form shows: the arrows and "Page 5 of 12" between them.
- *   Each step goes back when the row has room again.
+ *   Each step reverses when the row is wide enough again.
  * - **Items per page** is not an option of this element: put a `<bk-select>` beside it in a
  *   `<bk-bar>` and set `page-size` in its `change`.
  *
- * Content without a surface: put it in a card footer or a `<bk-bar>` beside other controls.
+ * Role: content without a surface. Put it in a card footer or a `<bk-bar>` beside other controls.
  *
- * After the user chose a page, a polite live region announces "Page 3 of 12" (i18n `pageOf`).
+ * After the user chooses a page, a polite live region announces "Page 3 of 12" (i18n `pageOf`).
  *
  * i18n keys: `pagination` (name of the landmark), `previousPage`, `nextPage`, `pageNumber`,
  * `pageOf` (the compact form), `paginationSummary`, `paginationEmpty`.
@@ -95,10 +95,10 @@ const numberFormat = (locale: string) => {
  * @cssprop --bk-pagination-summary-fg - Colour of the summary (default --bk-text-muted).
  * @cssprop --bk-pagination-summary-size - Font size of the summary (default --bk-text-sm).
  * @cssprop --bk-pagination-summary-gap - Space between the summary and the buttons (default --bk-space-3).
- * @fires {CustomEvent<PaginationSelectDetail>} select - A page was chosen; `detail.page`. Bubbles, composed, cancelable: `preventDefault()` keeps `page` and stops the link.
- * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
- * @fires {CustomEvent<PaginationChangeDetail>} change - `page` changed by a choice; `detail.page` is the new page. Bubbles, composed.
- * @a11y A `<nav>` landmark with a name (`label`, else "Pagination"). The current page has `aria-current="page"`. Previous and next stay focusable with `aria-disabled` on the first and the last page. A live region says the new page after a choice.
+ * @fires {CustomEvent<PaginationSelectDetail>} select - The user chooses a page; `detail.page`. Bubbles, composed, cancelable: `preventDefault()` leaves `page` unchanged and stops the link.
+ * @fires {CustomEvent<NavigateDetail>} navigate - The user makes a plain click on the link (primary button, no modifier key, no other `target`, no `download`). `detail.href` is the resolved address. Bubbles, composed, cancelable: `preventDefault()` stops the browser, and the router of the app handles the navigation.
+ * @fires {CustomEvent<PaginationChangeDetail>} change - `page` changes after a choice; `detail.page` is the new page. Bubbles, composed.
+ * @a11y A `<nav>` landmark with a name (`label`, else "Pagination"). The current page has `aria-current="page"`. Previous and next stay focusable with `aria-disabled` on the first and the last page. A live region announces the new page after a choice.
  */
 export class BkPagination extends LitElement {
   static properties = {
@@ -118,11 +118,11 @@ export class BkPagination extends LitElement {
 
   /** The current page, 1-based. */
   declare page: number;
-  /** Number of items; with `page-size` it gives the number of pages and the summary. */
+  /** Number of items; with `page-size` it determines the number of pages and the summary. */
   declare total: number | undefined;
   /** Items per page (default 10). */
   declare pageSize: number;
-  /** Number of pages; wins over `total` / `page-size`. */
+  /** Number of pages; has priority over `total` / `page-size`. */
   declare pages: number | undefined;
   /** Pages shown on each side of the current one (default 1). */
   declare siblings: number;
@@ -305,7 +305,7 @@ export class BkPagination extends LitElement {
   /**
    * The largest form that fits: one step smaller while the shown row overflows, one step larger
    * while the next larger form (the probe out of view) fits. A change renders again, and the
-   * observer measures the new rows, until the form holds.
+   * observer measures the new rows, until the form is stable.
    */
   private measure() {
     const shown = this.renderRoot.querySelector<HTMLElement>("nav > .row");

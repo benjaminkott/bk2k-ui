@@ -37,13 +37,13 @@ export interface ShareDetail {
  * <bk-button-share url="https://example.com/reports/42">Share</bk-button-share>
  * ```
  *
- * `heading` is the title and `text` the description that the share sheet gets; `url` is the link (default
- * the address of the page). Where `navigator.share()` is missing, or refuses the data, the button
- * copies the URL like `<bk-button-copy>`: its icon and name change to "Copy link", and after the copy
- * to "Link copied", which screen readers hear. If the user closes the share sheet, nothing happens and
- * no event fires; any other failure of the sheet falls back to copying.
+ * `heading` is the title and `text` is the description for the share sheet. `url` is the link (default:
+ * the address of the page). Where `navigator.share()` is missing or refuses the data, the button
+ * copies the URL like `<bk-button-copy>`. Its icon and name change to "Copy link", and after the copy
+ * to "Link copied". Screen readers announce this text. If the user closes the share sheet, nothing happens and
+ * no event fires. Any other failure of the sheet makes the button copy the link.
  *
- * By default it is an icon button (`variant="ghost"`), named by `label`. With text in the default
+ * By default it is an icon button (`variant="ghost"`) with the name from `label`. With text in the default
  * slot it is a labelled button (`variant="outline"`); the button replaces the text with "Copy link" where the
  * browser cannot share. `variant` and `size` work as on `<bk-button>`.
  *
@@ -53,10 +53,10 @@ export interface ShareDetail {
  * @csspart button - The inner `<bk-button>`.
  * @cssprop --bk-button-share-copied-color - Colour of the check after a copy (default --bk-success-text).
  * @cssprop --bk-button-* - Button tokens, see `<bk-button>`.
- * @fires {CustomEvent<ShareDetail>} share - After the link was shared or copied; `detail` is `{ method, url }`. Bubbles, composed.
+ * @fires {CustomEvent<ShareDetail>} share - The link is shared or copied; `detail` is `{ method, url }`. Bubbles, composed.
  *
  * @tag bk-button-share
- * @a11y A `<bk-button>` with its keyboard. An icon button takes its name from `label`. Where the button copies the link, a polite live region says the new state ("Link copied").
+ * @a11y A `<bk-button>` with its keyboard. An icon button uses `label` as its name. Where the button copies the link, a polite live region announces the new state ("Link copied").
  */
 export class BkButtonShare extends LitElement implements AriaForwarding {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
@@ -74,9 +74,9 @@ export class BkButtonShare extends LitElement implements AriaForwarding {
     labelText: { state: true },
   };
 
-  /** Title that the share sheet gets. */
+  /** Title for the share sheet. */
   declare heading: string | undefined;
-  /** Description that the share sheet gets. */
+  /** Description for the share sheet. */
   declare text: string | undefined;
   /** The link to share (default: the address of the page). */
   declare url: string | undefined;

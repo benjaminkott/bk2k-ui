@@ -7,8 +7,8 @@ import "./bk-menu.js";
 import { mutationObserver } from "../internal/server.js";
 
 /**
- * A row of menus, the menubar of a desktop-style app (File, Edit, View), following the WAI-ARIA APG
- * "Menubar" pattern. Layout and behaviour only: each child is a normal `<bk-menu>`, which keeps its
+ * A row of menus, the menubar of a desktop-style app (File, Edit, View). It follows the WAI-ARIA APG
+ * "Menubar" pattern. It has layout and behaviour only: each child is a normal `<bk-menu>` with its
  * own panel, items, submenus and `select` event.
  *
  * ```html
@@ -24,15 +24,15 @@ import { mutationObserver } from "../internal/server.js";
  * </bk-menu-bar>
  * ```
  *
- * Keyboard: the bar is one Tab stop (roving tabindex; Tab enters at the title used last). ←/→ move
- * between the titles (wrapping), Home and End go to the first and the last title. ↓, ↑, Enter and Space
+ * Keyboard: the bar is one Tab stop (roving tabindex; Tab moves focus to the title used last). ←/→ move
+ * between the titles (wrapping). Home and End move to the first and the last title. ↓, ↑, Enter and Space
  * open a menu (see `<bk-menu>`). While a menu is open, ← and → inside it close it and open the
- * neighbour menu (an item with a submenu keeps → for the submenu). Esc closes the menu and returns focus
- * to its title. Hover: once one menu is open, moving the pointer to another title opens that one; with
- * no menu open, hover does nothing.
+ * neighbour menu (an item with a submenu uses → for the submenu). Esc closes the menu and returns focus
+ * to its title. Hover: when one menu is open, moving the pointer to another title opens that menu.
+ * When no menu is open, hover has no effect.
  *
  * The titles are the `trigger` elements of the child menus. Use `<bk-button variant="ghost">` for them:
- * they take the button's hover, pressed and focus states, and an open title shows `--bk-hover`.
+ * they have the hover, pressed and focus states of the button, and an open title shows `--bk-hover`.
  *
  * i18n keys: `menuBar` (name when there is no `label`).
  *
@@ -40,7 +40,7 @@ import { mutationObserver } from "../internal/server.js";
  * @csspart base - The row of titles.
  * @cssprop --bk-menu-bar-gap - Space between the titles (default --bk-space-1).
  * @keyboard ←, → - Move between the titles (and between open menus).
- * @keyboard Home, End - First and last title.
+ * @keyboard Home, End - Move to the first or last title.
  * @keyboard ↓, ↑, Enter, Space - Open the menu of the title.
  * @keyboard Escape - Close the menu and return focus to its title.
  * @a11y WAI-ARIA APG menubar: the bar is `role="menubar"`, each title is a `menuitem` with `aria-haspopup="menu"` and `aria-expanded`.
@@ -56,7 +56,7 @@ export class BkMenuBar extends LitElement {
 
   private i18n = new LocalizeController(this);
   private internals = this.attachInternals();
-  /** The title the user focused last; it keeps the Tab stop. */
+  /** The title the user focused last; it has the Tab stop. */
   private active: HTMLElement | null = null;
   private observer = mutationObserver(() => this.syncItems());
 
@@ -156,7 +156,7 @@ export class BkMenuBar extends LitElement {
     setTimeout(() => { this.armed = !!this.openMenu; }, 0);
   };
 
-  /** Closes the open menu and opens `target`; `focusMenu` puts focus on its first item, else on its title. */
+  /** Closes the open menu and opens `target`; `focusMenu` moves focus to its first item, else to its title. */
   private switchTo(target: BkMenu, focusMenu: boolean) {
     const title = this.titleOf(target);
     const current = this.openMenu;

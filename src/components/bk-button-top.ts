@@ -8,8 +8,8 @@ import "../icons/set/arrow-up.js";
 // end of icons
 
 /**
- * A button that takes the user back to the top of a long page or list. It floats at the end edge
- * and shows after the user has scrolled past `threshold` px.
+ * A button that scrolls a long page or list back to the top. It floats at the end edge
+ * and shows after the user scrolls past `threshold` px.
  *
  * ```html
  * <bk-button-top></bk-button-top>
@@ -18,9 +18,9 @@ import "../icons/set/arrow-up.js";
  *
  * It scrolls the document, or the element with the id in `for`. The scroll listener is passive and reads
  * the offset once for each frame. A click scrolls to the top (at once when the user prefers reduced
- * motion) and moves focus to the first focusable element of the page or list, so focus does not stay on a button
- * that hides. It keeps clear of the safe area, the on-screen keyboard and, in `<bk-shell-app>`, the status bar and
- * the bottom navigation (it reads the `scroll-padding-bottom` that the shell sets on the document).
+ * motion). It then moves focus to the first focusable element of the page or list, so focus does not stay on a button
+ * that hides. The button stays outside the safe area and the on-screen keyboard. In `<bk-shell-app>`, it also stays
+ * outside the status bar and the bottom navigation (it reads the `scroll-padding-bottom` that the shell sets on the document).
  *
  * The button is hidden while it does not show: it is not focusable and screen readers do not read it.
  *
@@ -33,7 +33,7 @@ import "../icons/set/arrow-up.js";
  * @cssprop --bk-button-* - Button tokens, see `<bk-button>`.
  *
  * @tag bk-button-top
- * @a11y A `<bk-button>` with a name (`label`, else "Back to top"). While it does not show it is not focusable and hidden from assistive technology. After the scroll the focus moves to the first focusable element of the page or the list.
+ * @a11y A `<bk-button>` with a name (`label`, else "Back to top"). While it does not show, it is not focusable and is hidden from assistive technology. After the scroll, the focus moves to the first focusable element of the page or the list.
  */
 export class BkButtonTop extends LitElement {
   static properties = {
@@ -144,7 +144,7 @@ export class BkButtonTop extends LitElement {
     if (shown) this.style.setProperty("--_bk-button-top-bar", `${parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0}px`);
   }
 
-  /** Scrolls to the top and puts focus at the start of the page or list. */
+  /** Scrolls to the top and moves focus to the start of the page or list. */
   toTop() {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const scope: HTMLElement = this.target ?? document.body;

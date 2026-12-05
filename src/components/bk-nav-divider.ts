@@ -13,11 +13,11 @@ import { base } from "../internal/styles.js";
  * </bk-nav>
  * ```
  *
- * The nav is a list of links, and a list can only own list items. So the divider is decoration
- * only: it has no role (`role="none"`) and is hidden from assistive technology. When the zones
- * need names for screen reader users too, use `<bk-nav-group>` with a `label`.
+ * The nav is a list of links, and a list can only contain list items. So the divider is only
+ * decoration. It has no role (`role="none"`) and is hidden from assistive technology. When screen
+ * reader users also need names for the zones, use `<bk-nav-group>` with a `label`.
  *
- * In a vertical nav and in the rail the line runs across; in a horizontal nav it stands upright
+ * In a vertical nav and in the rail the line is horizontal. In a horizontal nav it is upright
  * between the items. Put it directly inside `<bk-nav>`.
  *
  * @cssprop --bk-nav-divider-color - Line colour (default --bk-nav-group-guide, then --bk-line).
@@ -32,10 +32,10 @@ export class BkNavDivider extends LitElement {
     horizontal: { type: Boolean },
   };
 
-  /** Upright line in a horizontal nav. Set by `<bk-nav>`; don't set it yourself. */
+  /** Upright line in a horizontal nav. Set by `<bk-nav>`; do not set it yourself. */
   declare horizontal: boolean;
 
-  /** The role, the hidden state and the state `horizontal`: the host keeps only the attributes of the app. */
+  /** The role, the hidden state and the state `horizontal`: the host has only the attributes of the app. */
   private internals = this.attachInternals();
 
   constructor() {

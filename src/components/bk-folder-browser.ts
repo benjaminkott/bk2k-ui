@@ -35,7 +35,7 @@ export interface FolderBrowserNavigateDetail {
 
 /**
  * The steps of a path, each with the path up to it. A path with a backslash is a Windows path
- * (`C:\Users\me` → `C:\`, `C:\Users`, `C:\Users\me`); any other one starts at `/`.
+ * (`C:\Users\me` → `C:\`, `C:\Users`, `C:\Users\me`); any other path starts at `/`.
  */
 export function pathSteps(path: string): { name: string; path: string }[] {
   const parts = path.split(/[\\/]/).filter(Boolean);
@@ -47,22 +47,22 @@ export function pathSteps(path: string): { name: string; path: string }[] {
 const lastStep = (path: string) => path.split(/[\\/]/).filter(Boolean).at(-1) ?? path;
 
 /**
- * Walks a folder tree: the trail of the current folder, places to jump to (home folders,
+ * Navigates a folder tree: the trail of the current folder, places to jump to (home folders,
  * drives) and the subfolders of the current folder. Content: it draws no surface and calls no
- * server. Put it in a container with a height (a `<bk-surface>` in a dialog); the list scrolls in it.
+ * server. Put it in a container with a height (a `<bk-surface>` in a dialog). The list scrolls in the container.
  *
  * ```html
  * <bk-folder-browser path="/home/me/projects" .folders=${dirs} .places=${[{ path: "/home/me", icon: "home" }]}
  *   @navigate=${(e) => load(e.detail.path)}></bk-folder-browser>
  * ```
  *
- * - **The app owns the tree.** A press on a step of the trail, a place or a subfolder fires a
- *   cancelable `navigate` with `{ path }`. The element changes nothing itself: the app loads that
+ * - **The app manages the tree.** A press on a step of the trail, a place or a subfolder fires a
+ *   cancelable `navigate` with `{ path }`. The element changes nothing itself. The app loads that
  *   folder and sets `path` and `folders`.
- * - The trail is a `<bk-breadcrumbs>` of buttons; the current folder is its last step. Paths with a
- *   backslash are Windows paths (`C:\Users`), others start at `/` (see `pathSteps()`).
- * - The subfolders are a `<bk-menu-list>`: ↑/↓ move, Enter opens. Without subfolders the
- *   `empty` slot shows (default: the i18n `folderBrowserEmpty`).
+ * - The trail is a `<bk-breadcrumbs>` of buttons. The current folder is its last step. Paths with a
+ *   backslash are Windows paths (`C:\Users`), other paths start at `/` (see `pathSteps()`).
+ * - The subfolders are a `<bk-menu-list>`: ↑/↓ move to the previous or next subfolder, Enter opens it. When there are no
+ *   subfolders, the `empty` slot shows (default: the i18n `folderBrowserEmpty`).
  * - A place whose path is the current folder is disabled.
  *
  * i18n keys: `folderBrowserTrail`, `folderBrowserPlaces`, `folderBrowserGoTo`, `folderBrowserList`,
@@ -77,10 +77,10 @@ const lastStep = (path: string) => path.split(/[\\/]/).filter(Boolean).at(-1) ??
  * @cssprop --bk-folder-browser-divider - Line between the header and the list (default --bk-line).
  * @cssprop --bk-folder-browser-header-padding - Space under the header, above its line (default --bk-space-2).
  * @cssprop --bk-folder-browser-muted - Colour of the "Go to" label and the empty text (default --bk-text-muted).
- * @fires {CustomEvent<FolderBrowserNavigateDetail>} navigate - The user opens a folder (a step of the trail, a place, a subfolder); `detail` `{ path }`. Cancelable, bubbles.
+ * @fires {CustomEvent<FolderBrowserNavigateDetail>} navigate - The user opens a folder (a step of the trail, a place, a subfolder); `detail` is `{ path }`. Cancelable, bubbles.
  *
  * @tag bk-folder-browser
- * @a11y The path is a `<bk-breadcrumbs>` of buttons with a name. The folders are a `<bk-menu-list>` with the keyboard of that element; its name says the folder that shows.
+ * @a11y The path is a `<bk-breadcrumbs>` of buttons with a name. The folders are a `<bk-menu-list>` with the keyboard of that element; its name states the folder that shows.
  */
 export class BkFolderBrowser extends LitElement {
   static properties = {

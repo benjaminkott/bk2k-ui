@@ -26,9 +26,9 @@ const tidy = (n: number) => Math.round(n * 1e6) / 1e6;
  * <bk-zoom orientation="vertical"></bk-zoom>
  * ```
  *
- * **The value** is a factor: `1` is 100 %. The slider moves in `step`, counted from `min`. The buttons go to the next multiple of
- * `increment` (from 1.1 the zoom-in button goes to 1.25, not to 1.35). The component clamps the value to
- * `min` and `max`. At a limit, the button for that direction is off but stays focusable and says why.
+ * **The value** is a factor: `1` is 100 %. The slider moves in `step`, counted from `min`. The buttons set the next multiple of
+ * `increment` (from 1.1 the zoom-in button sets 1.25, not 1.35). The component clamps the value to
+ * `min` and `max`. At a limit, the button for that direction is off but stays focusable and shows the reason.
  *
  * **Orientation.** `horizontal` (default) puts the controls in a row: zoom out, slider, zoom in, level.
  * `vertical` puts them in a column, as on a map: zoom in at the top, the slider (low at the bottom), zoom out
@@ -40,18 +40,18 @@ const tidy = (n: number) => Math.round(n * 1e6) / 1e6;
  * invalid until the user types again or presses Escape. The value does not change, and the zoom fires no event.
  * Empty text restores the level.
  *
- * **A value that is not a factor.** When the app keeps another number (a camera distance as a position from 0 to 1),
+ * **A value that is not a factor.** When the app stores another number (a camera distance as a position from 0 to 1),
  * `toLevel` turns the value into the zoom factor and `fromLevel` turns a factor back into the value. The level, the
  * text of the slider and the field show the factor in percent; `value`, `min`, `max`, `step` and `increment` stay in
- * the units of the app. `toLevel` must grow with the value.
+ * the units of the app. `toLevel` must increase when the value increases.
  *
  * ```js
  * zoom.toLevel = (t) => 0.4 * 10 ** t;          // 0 → 40 %, 1 → 400 %
  * zoom.fromLevel = (level) => Math.log10(level / 0.4);
  * ```
  *
- * **Compact.** `variant="compact"` leaves the slider out: zoom out, the level and zoom in, for a small floating bar over a
- * picture. The level then is a polite live region. The `end` slot takes more controls after them, for example a button
+ * **Compact.** `variant="compact"` has no slider: zoom out, the level and zoom in, for a small floating bar over a
+ * picture. The level is then a polite live region. The `end` slot contains more controls after them, for example a button
  * that fits the picture.
  *
  * The control has no surface. Over a map or a canvas, put it in a `<bk-toolbar variant="floating">` or in a
@@ -70,7 +70,7 @@ const tidy = (n: number) => Math.round(n * 1e6) / 1e6;
  * @cssprop --bk-zoom-length - Length of the slider (default 4 × the control height of `size`).
  * @cssprop --bk-zoom-value-color - Colour of the zoom level (default --bk-text-muted).
  * @cssprop --bk-zoom-value-size - Font size of the zoom level (default --bk-type-small).
- * @cssprop --bk-zoom-value-min-width - Smallest width of the zoom level, so that the row does not jump (default 5ch).
+ * @cssprop --bk-zoom-value-min-width - Smallest width of the zoom level, so that the row does not change its width (default 5ch).
  * @cssprop --bk-zoom-input-width - Width of the field of `editable` (default the control height of `size` plus 4ch).
  * @fires {Event} input - While the value changes: on a drag of the slider, on a key, on a button, on a commit of the field.
  * @fires {Event} change - When a change is committed: on release of a drag, on a key, on a button, on Enter or blur in the field.
@@ -244,7 +244,7 @@ export class BkZoom extends LitElement {
     emit(this, "change");
   }
 
-  /** The slider's own events stop here; the zoom sends its own. */
+  /** The events of the slider stop here; the zoom element fires its own. */
   private onSlider(e: Event, type: "input" | "change") {
     e.stopPropagation();
     const v = this.clamp((e.target as BkInputSlider).value);

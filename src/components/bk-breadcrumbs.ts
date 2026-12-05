@@ -18,20 +18,20 @@ import "../icons/set/chevron-right.js";
  * ```
  *
  * The crumbs are links of the app. The element resolves their `href` with the link resolver (`setLinkResolver()` in
- * `@bk2k/ui/links.js`) and keeps the raw value in `data-bk-href`, so the app writes a raw path. A plain
- * click (or Enter) on a crumb fires `navigate` on its `<a>`, with the same rule as the elements with `href`.
+ * `@bk2k/ui/links.js`) and stores the raw value in `data-bk-href`, so the app writes a raw path. A plain
+ * click (or Enter) on a crumb fires `navigate` on its `<a>`, with the same rule as the other elements with `href`.
  *
- * A trail that moves inside the page (a folder browser) takes `<button type="button">`s instead of
- * links: they look and behave the same.
+ * A trail that moves inside the page (a folder browser) uses `<button type="button">` elements instead of
+ * links. They look and behave the same.
  *
- * Renders an ordered list inside a navigation landmark, separators between items, and marks the
- * last item `aria-current="page"` unless you set it elsewhere.
+ * The element renders an ordered list inside a navigation landmark, with separators between the items.
+ * It sets `aria-current="page"` on the last item, unless you set it on another item.
  *
  * i18n keys: breadcrumb (landmark name; `label` overrides).
  *
  * @tag bk-breadcrumbs
- * @slot - Links / items, one per crumb.
- * @fires navigate - A plain click on a crumb link (`detail.href`). Bubbles, composed, cancelable: `preventDefault()` stops the browser.
+ * @slot - Links or items, one for each crumb.
+ * @fires navigate - The user makes a plain click on a crumb link (`detail.href`). Bubbles, composed, cancelable: `preventDefault()` stops the browser.
  * @csspart list - The `<ol>`.
  * @csspart separator - Each separator.
  * @cssprop --bk-breadcrumbs-gap - Space around separators (default --bk-space-1).
@@ -40,7 +40,7 @@ import "../icons/set/chevron-right.js";
  * @cssprop --bk-breadcrumbs-current-fg - Current item colour (default --bk-text).
  * @cssprop --bk-breadcrumbs-separator-color - Separator colour (default --bk-text-faint).
  * @cssprop --bk-breadcrumbs-font-size - Text size (default --bk-text-sm).
- * @a11y WAI-ARIA APG breadcrumb: a `<nav>` landmark with a name (`label`, else "Breadcrumb") that holds an ordered list. The last crumb has `aria-current="page"`. The separators are decoration.
+ * @a11y WAI-ARIA APG breadcrumb: a `<nav>` landmark with a name (`label`, else "Breadcrumb") that contains an ordered list. The last crumb has `aria-current="page"`. The separators are decoration.
  */
 export class BkBreadcrumbs extends LitElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, slotAssignment: "manual" };
@@ -54,9 +54,9 @@ export class BkBreadcrumbs extends LitElement {
 
   private i18n = new LocalizeController(this);
   private observer = mutationObserver(() => this.readItems());
-  /** An app that writes a new `href` on a crumb: the crumb resolves again. */
+  /** When an app writes a new `href` on a crumb, the element resolves the crumb again. */
   private hrefs = mutationObserver(() => this.resolveCrumbs());
-  /** The crumb we marked `aria-current="page"` (not one the page marked itself). */
+  /** The crumb that the element marked `aria-current="page"` (not one that the page marked itself). */
   private marked?: Element;
 
   constructor() {
