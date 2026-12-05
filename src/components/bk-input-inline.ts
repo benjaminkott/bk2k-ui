@@ -38,9 +38,10 @@ export interface InputInlineSaveDetail {
  * With a mouse the pencil overlays the row after the text. It needs no room, so content after the
  * element keeps the normal gap and does not move when the pencil shows. On a touch screen the pencil is in the row.
  * A field rendered open from the start (`editing` in the markup) waits for the user. On hover the text shows a tint where
- * the frame of the open field is. The check button replaces the pencil. Enter or the check saves.
- * Esc or a click outside cancels. Tab out keeps the field open. Esc never reaches a surrounding dialog.
- * Focus returns to the pencil afterwards.
+ * the frame of the open field is. The check button replaces the pencil.
+ * Enter, the check, Tab out of the element and a click outside save, as in a cell of a spreadsheet. Only Esc and the
+ * cancel button of an `edit` control cancel. Esc never reaches a surrounding dialog. After Enter, the check or Esc, the
+ * focus returns to the pencil. The first Tab reaches the check. The next Tab saves and moves the focus on.
  *
  * Editing does not change the look of the line. The field uses the font, weight, colour and line
  * height of the text. The text stays where it is, and the field is as wide as its text. The frame
@@ -52,7 +53,9 @@ export interface InputInlineSaveDetail {
  * Saving fires `save` with `{ value, done }`. For a server round trip call `preventDefault()`,
  * then `done()` on success or `done("Name already taken")` to keep the field open with that
  * error (shown under the field and announced as an alert); the field is busy until then. Without `preventDefault()` the field
- * accepts the new value right away. An unchanged value closes the field like cancel.
+ * accepts the new value right away. An unchanged value closes the field like cancel. An empty value also fires `save`
+ * (without `required`), so the app can put a default name in its place. An error keeps the field open and takes the focus
+ * back, also after Tab or a click outside.
  *
  * **Any field.** Put a form control in the `edit` slot to edit more than text: a select, a date, a text area, a
  * combobox. Put the read view in the `display` slot (a badge, a formatted date, a link); without it the view shows
@@ -90,11 +93,12 @@ export interface InputInlineSaveDetail {
  * @cssprop --bk-input-inline-error-bg - Background of the error under the field (default --bk-layer-overlay-bg).
  * @cssprop --bk-input-inline-error-shadow - Shadow of the error under the field (default --bk-layer-overlay-shadow).
  * @fires {CustomEvent<InputInlineSaveDetail>} save - The user confirms a changed value; `event.detail` is `{ value, done }`.
- * @fires {Event} cancel - The field closes without saving: Esc or a click outside (does not bubble, so dialogs around it stay open).
+ * @fires {Event} cancel - The field closes without saving: Esc, the cancel button or an unchanged value (does not bubble, so dialogs around it stay open).
  *
  * @tag bk-input-inline
  * @keyboard Enter, Space - On the edit button: open the field.
  * @keyboard Enter - In the field: save. A multiline field and a list in the `edit` slot keep their own Enter.
+ * @keyboard Tab, Shift+Tab - Out of the element: save and move the focus on. Inside it, Tab reaches the check first.
  * @keyboard Escape - Cancel and show the old value. A dialog around the field stays open.
  * @a11y The read view is text with an edit button that names what it edits. The open field receives the focus and names the Escape key in its description. After save or cancel the focus returns to the edit button. An error is an alert.
  */
@@ -149,6 +153,7 @@ export class BkInputInline extends LitElement {
     this.editing = false;
     this.busy = false;
     this.error = "";
+    this.addEventListener("focusout", this.onFocusOut);
   }
 
   static styles = [base, srOnly, css`
@@ -417,10 +422,23 @@ export class BkInputInline extends LitElement {
     this.edit();
   };
 
-  /** A press outside the element cancels; a save in progress stays. Tab out keeps the field open. */
+  /** A press outside the element saves; a save in progress stays. */
   private onOutside = (e: PointerEvent) => {
     if (this.busy || e.composedPath().includes(this)) return;
-    this.cancel();
+    this.save();
+  };
+
+  /**
+   * Focus that leaves the element (Tab, Shift+Tab) saves. Focus that moves inside it (the check, the popup of a control)
+   * does not. Without a new target (the window loses the focus) the field stays open.
+   */
+  private onFocusOut = (e: FocusEvent) => {
+    if (!this.editing || this.busy) return;
+    const next = e.relatedTarget as Node | null;
+    if (!next || next === this || this.contains(next) || this.renderRoot?.contains(next)) return;
+    this.save();
+    // The focus goes on to the next element, not back to the pencil.
+    this.restoreFocus = false;
   };
 
   disconnectedCallback() {

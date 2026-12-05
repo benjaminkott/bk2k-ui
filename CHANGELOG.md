@@ -32,6 +32,9 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - **Enter in a form clicks the default `bk-button type="submit"`**, as with a native default button: the first submit
   button of the form. A disabled one blocks Enter. Before, Enter in a native input did not submit a form with two or
   more fields.
+- **`bk-input-inline` saves when the user leaves it.** Tab out of the element and a click outside fire `save`, as in a
+  cell of a spreadsheet. Before, a click outside cancelled, and Tab kept the field open. Only Esc and the cancel button
+  cancel. An app that relied on the cancel at a click outside listens for `save` there too.
 - **The JSX types have no `prefix` prop.** `prefix` is a read-only member of every element, and React 19 throws an
   error when it sets it. Replace `prefix="€"` in JSX with `prefixText="€"`. HTML and Lit templates keep the attribute.
 - **A `disabled` `bk-drop-target` refuses an accepted drag.** The browser does not open a dropped file in the tab. An

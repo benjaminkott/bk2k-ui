@@ -207,16 +207,51 @@ describe("bk-input-inline: the line", () => {
     expect(getComputedStyle($(el, ".pencil")).pointerEvents).toBe("none");
   });
 
-  it("a click outside cancels", async () => {
+  it("a click outside saves, as in a cell of a spreadsheet", async () => {
     const el = await mount(`<bk-input-inline value="a" label="Name"></bk-input-inline>`);
+    const saved: string[] = [];
     let cancelled = 0;
+    el.addEventListener("save", (e) => saved.push((e as CustomEvent<{ value: string }>).detail.value));
     el.addEventListener("cancel", () => cancelled++);
     await open(el);
     await type(el, "changed");
     document.body.insertAdjacentHTML("beforeend", `<button id="outside">x</button>`);
     await userEvent.click(document.getElementById("outside")!);
     await el.updateComplete;
-    expect([el.editing, el.value, cancelled]).toEqual([false, "a", 1]);
+    expect([el.editing, el.value, saved, cancelled]).toEqual([false, "changed", ["changed"], 0]);
+  });
+
+  it("Tab out of the element saves and moves the focus on; an empty value also fires save", async () => {
+    const el = await mount(`<bk-input-inline value="Report" label="Title"></bk-input-inline>`);
+    el.insertAdjacentHTML("afterend", `<button id="next">Next</button>`);
+    const saved: string[] = [];
+    el.addEventListener("save", (e) => saved.push((e as CustomEvent<{ value: string }>).detail.value));
+    await open(el);
+    await type(el, "Draft");
+    // The first Tab reaches the check, which is inside the element: the field stays open.
+    await userEvent.keyboard("{Tab}");
+    expect(el.editing).toBe(true);
+    await userEvent.keyboard("{Tab}");
+    await settled(el.shadowRoot!);
+    expect([el.editing, el.value]).toEqual([false, "Draft"]);
+    expect(document.activeElement?.id).toBe("next");
+    await open(el);
+    await type(el, "");
+    await userEvent.keyboard("{Tab}{Tab}");
+    await settled(el.shadowRoot!);
+    expect(saved).toEqual(["Draft", ""]);
+  });
+
+  it("a click outside with an error keeps the field open", async () => {
+    const el = await mount(`<bk-input-inline value="a" label="Name"></bk-input-inline>`);
+    el.addEventListener("save", (e) => { e.preventDefault(); (e as CustomEvent<{ done: (m?: string) => void }>).detail.done("Name already taken"); });
+    await open(el);
+    await type(el, "taken");
+    document.body.insertAdjacentHTML("beforeend", `<button id="outside">x</button>`);
+    await userEvent.click(document.getElementById("outside")!);
+    await settled(el.shadowRoot!);
+    expect([el.editing, el.value]).toEqual([true, "a"]);
+    expect(el.shadowRoot!.activeElement?.localName).toBe("input");
   });
 
   it("rendered open takes no focus, so the page does not scroll to it; opened later it does", async () => {
