@@ -222,6 +222,14 @@ Serve the folder (`node_modules/@bk2k/ui/dist/standalone`) and add the loader to
 </bk-shell-centered>
 ```
 
+- A page without a server of its own loads the folder from a CDN that mirrors npm. Give the exact version:
+
+  ```html
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@bk2k/ui@0.6.7/dist/standalone/tokens.css" data-bk-tokens>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@bk2k/ui@0.6.7/dist/standalone/fonts.css">
+  <script type="module" src="https://cdn.jsdelivr.net/npm/@bk2k/ui@0.6.7/dist/standalone/auto.js"></script>
+  ```
+
 - `auto.js` loads the file of each `bk-*` element that stands in the page, and of those that come
   later. A page can also load single files itself (`bk-button.js`). `all.js` is the whole library
   with its functions.

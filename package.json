@@ -27,6 +27,7 @@
   "files": [
     "bin",
     "dist",
+    "!dist/**/*.map",
     "custom-elements.json",
     "USAGE.md",
     "CHANGELOG.md",
@@ -144,7 +145,7 @@
   "customElements": "custom-elements.json",
   "scripts": {
     "storybook": "cem analyze && storybook dev -p ${STORYBOOK_PORT:-6020} --no-open",
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && node scripts/strip-css-comments.mjs && node scripts/fonts.mjs && node scripts/tokens-css.mjs && node scripts/standalone.mjs && cem analyze && node scripts/jsx-types.mjs",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node scripts/strip-css-comments.mjs && node scripts/fonts.mjs && node scripts/tokens-css.mjs && node scripts/standalone.mjs && cem analyze && node scripts/jsx-types.mjs && node scripts/slim-dist.mjs",
     "build-storybook": "cem analyze && storybook build",
     "analyze": "cem analyze",
     "typecheck": "cem analyze && tsc --noEmit",
@@ -180,6 +181,7 @@
     "@types/three": "^0.187.0",
     "@vitest/browser-playwright": "^5.1.2",
     "axe-core": "^4.14.1",
+    "esbuild": "^0.28.2",
     "lit": "^3.3.3",
     "playwright": "^1.65.2",
     "storybook": "^11.0.2",
