@@ -31,8 +31,13 @@ export interface TabRemoveDetail {
  *
  * Styled by the `--bk-tabs-*` tokens documented on `<bk-tabs>`.
  *
- * `dot` shows a small attention mark after the label: something new in the tab, without a number. Screen
+ * `dot` shows a small attention mark: something new in the tab, without a number. Screen
  * readers read the text of `tabDot` ("New activity"); `dot-label` overrides it.
+ *
+ * In a horizontal list the dot and the count follow the label. In a vertical list the tab fills the width
+ * and has a grid: the dot stands first (when one tab has a dot, every tab reserves its column, so the labels start at one x), then the start content, then the label, and the count stands at the
+ * end of the row, so the counts of all tabs line up in one column (the dot before the icon). The layout
+ * follows the writing direction.
  *
  * i18n keys: `tabClose` (name of the close button; `close-label` overrides it), `tabCloseHint`
  * (description of a removable tab), `tabDot` (what the dot says).
@@ -41,9 +46,9 @@ export interface TabRemoveDetail {
  * @slot start - Leading content; the `icon` attribute is a shorthand for a `<bk-icon>` here.
  * @slot end - Trailing content; the `count` attribute is a shorthand for a count badge here.
  * @csspart base - The tab box (a `<span>`, or an `<a>` with `href`).
- * @csspart count - The count badge.
+ * @csspart count - The count badge (at the end of the row in a vertical list).
  * @csspart close - The close button of a `removable` tab.
- * @csspart dot - The attention mark of a `dot` tab.
+ * @csspart dot - The attention mark of a `dot` tab (before the start content in a vertical list).
  * @cssprop --bk-tabs-dot-bg - Colour of the dot (default --bk-attention-solid).
  * @cssprop --bk-tabs-dot-size - Size of the dot (default --bk-space-2).
  * @cssprop --bk-tabs-close-size - Size of the close button (default --bk-space-6).
@@ -161,6 +166,15 @@ export class BkTabsItem extends ChoiceItem {
       border-start-end-radius: var(--_bk-tab-radius-se, var(--_bk-ci-radius));
     }
     .icon-only { inline-size: var(--_bk-ci-height); }
+    /* Vertical list (bk-tabs sets the variables): a grid of mark, start, label and end; the end column lines up. */
+    .item { display: var(--_bk-tab-display, inline-flex); grid-template-columns: var(--_bk-tab-columns, none); column-gap: 0; }
+    .dot { grid-row: var(--_bk-tab-row, auto); grid-column: var(--_bk-tab-col-mark, auto); }
+    .label { grid-row: var(--_bk-tab-row, auto); grid-column: var(--_bk-tab-col-label, auto); }
+    slot[name="start"] > bk-icon, ::slotted([slot="start"]) { grid-row: var(--_bk-tab-row, auto); grid-column: var(--_bk-tab-col-start, auto); }
+    .count, ::slotted([slot="end"]) { grid-row: var(--_bk-tab-row, auto); grid-column: var(--_bk-tab-col-end, auto); }
+    .dot { margin-inline-end: var(--_bk-tab-dot-gap, var(--_bk-tab-mark-gap, 0)); justify-self: center; }
+    slot[name="start"] > bk-icon, ::slotted([slot="start"]) { margin-inline-end: var(--_bk-tab-mark-gap, 0); }
+    .count, ::slotted([slot="end"]) { margin-inline-start: var(--_bk-tab-mark-gap, 0); }
     /* The close button sits at the end of the tab; the label leaves room for it. */
     :host([removable]) .item { padding-inline-end: calc(var(--bk-tabs-close-size, var(--bk-space-6)) + var(--bk-space-2)); }
     .close {

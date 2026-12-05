@@ -507,3 +507,51 @@ describe("bk-tabs-item dot", () => {
     expect(a.shadowRoot!.querySelector(".dot")).toBeNull();
   });
 });
+
+describe("bk-tabs-item marks", () => {
+  const list = (attrs: string) => `<div ${attrs}><bk-tabs label="L" value="a">
+    <bk-tabs-item value="a" count="1" dot>Short</bk-tabs-item>
+    <bk-tabs-item value="b" count="22">A much longer label</bk-tabs-item>
+    <bk-tabs-item value="c" count="333">Medium one</bk-tabs-item>
+  </bk-tabs></div>`;
+  const box = (item: BkTabsItem, sel: string) => item.shadowRoot!.querySelector(sel)!.getBoundingClientRect();
+  async function marks(orientation: string, dir: string) {
+    const el = await mount(list(`dir="${dir}"`).replace("<bk-tabs ", `<bk-tabs orientation="${orientation}" `));
+    await settle();
+    return all(el).tabs;
+  }
+
+  it("vertical: the counts line up at the end, the dot stands before the label (LTR)", async () => {
+    const tabs = await marks("vertical", "ltr");
+    const rights = tabs.map((t) => box(t, ".count").right);
+    expect(Math.abs(rights[0] - rights[1])).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(rights[1] - rights[2])).toBeLessThanOrEqual(0.5);
+    expect(box(tabs[0], ".dot").left).toBeLessThan(box(tabs[0], ".label").left);
+  });
+
+  it("vertical: mirrors in right to left", async () => {
+    const tabs = await marks("vertical", "rtl");
+    const lefts = tabs.map((t) => box(t, ".count").left);
+    expect(Math.abs(lefts[0] - lefts[1])).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(lefts[1] - lefts[2])).toBeLessThanOrEqual(0.5);
+    expect(box(tabs[0], ".dot").left).toBeGreaterThan(box(tabs[0], ".label").left);
+  });
+
+  it("horizontal: the dot and the count follow the label", async () => {
+    const tabs = await marks("horizontal", "ltr");
+    const label = box(tabs[0], ".label");
+    expect(box(tabs[0], ".dot").left).toBeGreaterThanOrEqual(label.right - 0.5);
+    expect(box(tabs[0], ".count").left).toBeGreaterThanOrEqual(box(tabs[0], ".dot").right - 0.5);
+  });
+
+  it("vertical: labels of a dotted and an undotted tab start at one x; without dots the label keeps its place", async () => {
+    const tabs = await marks("vertical", "ltr");
+    expect(Math.abs(box(tabs[0], ".label").left - box(tabs[1], ".label").left)).toBeLessThanOrEqual(0.5);
+    const el = await mount(`<bk-tabs orientation="vertical" label="L"><bk-tabs-item value="a">One</bk-tabs-item><bk-tabs-item value="b">Two</bk-tabs-item></bk-tabs>`);
+    const [a] = all(el).tabs;
+    expect(box(a, ".label").left - a.getBoundingClientRect().left).toBeCloseTo(12, 0);
+    el.querySelector("bk-tabs-item")!.toggleAttribute("dot", true);
+    await settle(); await el.updateComplete; await settle();
+    expect(box(a, ".label").left - a.getBoundingClientRect().left).toBeGreaterThan(12);
+  });
+});

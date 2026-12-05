@@ -57,6 +57,9 @@ const keyOf = (el: BkTabsItem | BkTabsPanel, i: number) => el.value || String(i)
  * the keys skip disabled tabs. With `activation="automatic"` (default) moving selects; with
  * `"manual"` Enter or Space selects.
  *
+ * With `orientation="vertical"` the tabs fill the width of the list. Each tab is a grid: a `dot` stands
+ * first, then the icon, then the label. When one tab has a `dot`, every tab of the list reserves the column of the dot, so all labels start at one x. The `count` stands at the end of the row, so the counts line up in one column.
+ *
  * **Events of a switch.** When the user selects another tab (a click, the keys, the More menu), the tabs fire `select`
  * first. It is cancelable: `preventDefault()` keeps the current tab, for example while a form has unsaved changes.
  * Then the tabs switch and fire `change`, which is not cancelable. Setting `value` from code fires neither event.
@@ -206,7 +209,7 @@ export class BkTabs extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    this.observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ["value", "href", "disabled", "slot"] });
+    this.observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ["value", "href", "disabled", "slot", "dot"] });
     this.requestUpdate();
   }
 
@@ -278,6 +281,19 @@ export class BkTabs extends LitElement {
       --_bk-tab-indicator-inline: var(--bk-tabs-indicator-width, var(--bk-indicator-width));
       --_bk-tab-indicator-scale: 1 0.4;
       --_bk-tab-justify: flex-start;
+      /* The tab is a grid: mark, start, label, end. The end column lines up in the list. */
+      --_bk-tab-display: grid;
+      --_bk-tab-columns: auto auto minmax(0, 1fr) auto;
+      --_bk-tab-row: 1;
+      --_bk-tab-col-mark: 1;
+      --_bk-tab-col-start: 2;
+      --_bk-tab-col-label: 3;
+      --_bk-tab-col-end: 4;
+      --_bk-tab-mark-gap: var(--bk-tabs-tab-gap, var(--bk-space-2));
+    }
+    :host([orientation="vertical"][data-dots]) {
+      --_bk-tab-columns: calc(var(--bk-tabs-dot-size, var(--bk-space-2)) + var(--bk-tabs-tab-gap, var(--bk-space-2))) auto minmax(0, 1fr) auto;
+      --_bk-tab-dot-gap: 0;
     }
     :host([orientation="vertical"]:dir(rtl)) { --_bk-tabs-panel-padding: 0 var(--bk-space-5) 0 0; --_bk-tab-indicator-inset: 0 auto 0 0; }
     :host(:not([variant="pills"])) { --_bk-tab-radius-es: 0; --_bk-tab-radius-ee: 0; }
@@ -317,6 +333,8 @@ export class BkTabs extends LitElement {
       else if (el instanceof BkTabsPanel) this.panels.push(el);
       else this.others.push(el);
     }
+    // A vertical list with a dotted tab reserves the column of the dot in every tab (labels start at one x).
+    this.toggleAttribute("data-dots", this.tabs.some((t) => t.dot || t.hasAttribute("dot")));
     const enabled = this.tabs.filter((t) => !t.disabled);
     if (this.persistKey && this.persistKey !== this.restored && this.tabs.length && !this.linkMode) {
       this.restored = this.persistKey;

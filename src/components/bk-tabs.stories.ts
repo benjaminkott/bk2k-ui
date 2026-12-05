@@ -99,6 +99,21 @@ export const Vertical: Story = {
   </bk-tabs>`,
 };
 
+/** In a vertical list the dot stands before the label and the counts line up at the end of the row. */
+export const VerticalMarks: Story = {
+  name: "Vertical marks",
+  render: () => html`<bk-tabs value="images" orientation="vertical" label="Library">
+    <bk-tabs-item value="images" count="0" dot dot-label="New images">Images</bk-tabs-item>
+    <bk-tabs-item value="documents" icon="description" count="128">Documents and spreadsheets</bk-tabs-item>
+    <bk-tabs-item value="audio" count="7">Audio</bk-tabs-item>
+    <bk-tabs-item value="archive" dot>Archive</bk-tabs-item>
+    <bk-tabs-panel value="images">${p("No images yet.")}</bk-tabs-panel>
+    <bk-tabs-panel value="documents">${p("128 documents.")}</bk-tabs-panel>
+    <bk-tabs-panel value="audio">${p("7 files.")}</bk-tabs-panel>
+    <bk-tabs-panel value="archive">${p("Archived items.")}</bk-tabs-panel>
+  </bk-tabs>`,
+};
+
 /** Stacked tabs in the pill look. */
 export const VerticalPills: Story = {
   name: "Vertical pills",
