@@ -40,6 +40,11 @@ An app installs a release by its tag: `"@bk2k/ui": "git+https://github.com/benja
 
 ### Fixes
 
+- `bk-checkbox` and `bk-switch`: the native input sits on the indicator, so a press on the label never scrolls the page
+  and always toggles (`label-position="start"`, `variant="card"`). The `label` attribute shows also with whitespace in
+  the light DOM (also the initials of `bk-avatar` and the icon of `bk-icon-tile`). The name comes from the label only;
+  the description and the `end` slot describe the control. In a test, click the host or use `toggle()`, not `check()`
+  on the inner input.
 - `bk-table` changes less server HTML before a framework hydrates it: card marks only while the cards show, `aria-sort`
   only on the sorted column and only when the markup has another value. USAGE.md lists what the table still writes.
 - A small joined `bk-page-section` (`size="sm"`, a group) keeps the space of a group above its head.
