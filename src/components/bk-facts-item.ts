@@ -11,7 +11,7 @@ import { base } from "../internal/styles.js";
  * ```
  *
  * @slot - The value.
- * @slot actions - Actions for this fact, for example a `<bk-button variant="link" size="sm" label="Change name">`. Give each a name with the row.
+ * @slot actions - Actions for this fact, for example a `<bk-button variant="link" size="sm" label="Change name">`. Name each action with its row.
  * @slot label - Rich label instead of the `label` attribute.
  * @csspart label - The label.
  * @csspart value - The value.
@@ -32,7 +32,7 @@ export class BkFactsItem extends LitElement {
 
   /** The label. */
   declare label: string;
-  /** The fact takes the full width of the list. */
+  /** The fact uses the full width of the list. */
   declare wide: boolean;
 
   constructor() {

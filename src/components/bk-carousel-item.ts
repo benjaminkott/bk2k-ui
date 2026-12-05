@@ -4,22 +4,22 @@ import { base } from "../internal/styles.js";
 
 /**
  * One slide of a `<bk-carousel>`: a content box, as wide as the carousel or as `--bk-carousel-item-size`. The carousel names it
- * "Slide n of m" (i18n `slideOf`); `label` adds the slide's own name in front of that.
+ * "Slide n of m" (i18n `slideOf`). `label` adds the own name of the slide before that text.
  *
  * ```html
  * <bk-carousel-item label="Harbour">…content…</bk-carousel-item>
  * ```
  *
  * @slot - The slide content.
- * @cssprop --bk-carousel-item-align - Vertical alignment of the slide (default start). `stretch` makes every slide as high as the highest, and a single child, for example a card, fills it.
- * @cssprop --bk-carousel-item-size - Width of a slide (default 100%). A smaller width shows several slides side by side, for example `280px`; `calc(100% - var(--bk-space-12))` lets the next slide peek in.
+ * @cssprop --bk-carousel-item-align - Vertical alignment of the slide (default start). `stretch` makes every slide as high as the highest slide, and a single child, for example a card, fills the slide.
+ * @cssprop --bk-carousel-item-size - Width of a slide (default 100%). A smaller width shows several slides side by side, for example `280px`; `calc(100% - var(--bk-space-12))` shows a part of the next slide.
  *
  * @tag bk-carousel-item
  */
 export class BkCarouselItem extends LitElement {
   static properties = { label: {} };
 
-  /** The slide's own name; it comes first in the accessible name. */
+  /** The own name of the slide. It is the first part of the accessible name. */
   declare label: string | undefined;
 
   private readonly internals = this.attachInternals();
@@ -37,7 +37,7 @@ export class BkCarouselItem extends LitElement {
     ::slotted(:only-child) { block-size: 100%; }
   `];
 
-  /** Called by the carousel: the text "Slide n of m". */
+  /** The carousel calls this method. It sets the text "Slide n of m". */
   setPosition(text: string) {
     this.position = text;
     this.syncName();

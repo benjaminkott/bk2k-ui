@@ -20,22 +20,22 @@ import "./bk-popover.js";
  * </bk-avatar-group>
  * ```
  *
- * - The avatars overlap; earlier avatars lie on top. `variant="spread"` puts them side by side with a gap.
+ * - The avatars overlap. Earlier avatars are on top. `variant="spread"` puts them side by side with a gap.
  * - `max` shows that many avatars and a "+N" button for the rest. The button opens a list of the hidden
  *   people (avatar, name and status), so the user can see who they are.
- * - `label` names the group ("Team"); it is then a `group` for assistive technology.
+ * - `label` names the group ("Team"). The element is then a `group` for assistive technology.
  *
  * i18n keys: `moreCount` (the name of the "+N" button), `morePeople` (the name of the list).
  *
  * @slot - `<bk-avatar>` elements.
  * @csspart more - The "+N" button.
  * @csspart list - The list of the hidden people in the popover.
- * @cssprop --bk-avatar-group-overlap - Negative start margin that makes avatars overlap (default 15% of the size of the avatars).
+ * @cssprop --bk-avatar-group-overlap - Negative start margin that makes the avatars overlap (default 15% of the size of the avatars).
  * @cssprop --bk-avatar-group-gap - Space between the avatars of `variant="spread"` (default --bk-space-1).
  * @cssprop --bk-avatar-group-more-bg - Background of the "+N" button (default --bk-surface-3).
  * @cssprop --bk-avatar-group-more-fg - Text colour of the "+N" button (default --bk-text-muted).
  *
- * @a11y With `label` the row is a `group` with that name; each avatar is an image named by its person and status. The "+N" button names the number ("Show 3 more people") and opens a non-modal dialog with a list of the hidden people.
+ * @a11y With `label` the row is a `group` with that name. Each avatar is an image named with its person and status. The "+N" button names the number ("Show 3 more people") and opens a non-modal dialog with a list of the hidden people.
  * @tag bk-avatar-group
  */
 export class BkAvatarGroup extends LitElement {
@@ -46,7 +46,7 @@ export class BkAvatarGroup extends LitElement {
     hiddenCount: { state: true },
   };
 
-  /** Show at most this many avatars, then "+N". */
+  /** Shows at most this many avatars, then "+N". */
   declare max: number | undefined;
   /** Name of the group ("Team"). With a name the row is a `group`. */
   declare label: string | undefined;
@@ -104,7 +104,7 @@ export class BkAvatarGroup extends LitElement {
     this.layout();
   }
 
-  /** Hides the avatars beyond `max` and stacks earlier ones on top. */
+  /** Hides the avatars beyond `max` and puts earlier avatars on top. */
   private layout() {
     const { avatars } = this;
     const max = this.max ?? Infinity;

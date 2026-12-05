@@ -31,17 +31,17 @@ function initials(name: string) {
 }
 
 /**
- * A person or entity: picture if `src` loads, else initials on a colour derived from `name`,
- * else a generic icon. Group several in `<bk-avatar-group>`.
+ * A person or entity. It shows the picture if `src` loads, otherwise initials on a colour derived from `name`,
+ * otherwise a generic icon. Group several avatars in `<bk-avatar-group>`.
  *
- * Named by `name` for assistive tech; set `decorative` when the name is already written next to it.
+ * `name` gives the accessible name. Set `decorative` when the name is already written next to the avatar.
  *
  * `status` shows the presence in a dot at the edge: `online`, `away`, `busy` or `offline`. The states differ by
- * shape too, not only by colour: from size `md` the dot holds a check, a clock or a minus, and offline is a hollow
- * ring at every size. The name of the avatar says the status ("Alex Rivera, away").
+ * shape and by colour: from size `md` the dot contains a check, a clock or a minus, and offline is a hollow
+ * ring at every size. The name of the avatar includes the status ("Alex Rivera, away").
  *
- * `active` draws a ring in the accent colour with a gap around the avatar: the person who speaks now in a call,
- * the current person in a list. The name says it too ("Alex Rivera, active"). In a group an active avatar lies on top.
+ * `active` draws a ring in the accent colour, with a gap, around the avatar. Use it for the person who speaks now in a call,
+ * or the current person in a list. The name includes it too ("Alex Rivera, active"). In a group an active avatar is on top.
  *
  * @tag bk-avatar
  * @slot - Custom content instead of initials (for example a `<bk-icon>`).
@@ -51,13 +51,13 @@ function initials(name: string) {
  * @cssprop --bk-avatar-radius - Corner radius (default 50%; shape="square": --bk-radius-md).
  * @cssprop --bk-avatar-bg - Background behind initials (default derived from the name's hue).
  * @cssprop --bk-avatar-fg - Initials colour (default derived from the name's hue).
- * @cssprop --bk-avatar-ring - Ring colour separating avatars in a group and around the status dot (default: the --bk-ring-separator ring, --bk-layer-raised-bg).
+ * @cssprop --bk-avatar-ring - Colour of the ring that separates avatars in a group and surrounds the status dot (default: the --bk-ring-separator ring, --bk-layer-raised-bg).
  * @cssprop --bk-avatar-active-color - Colour of the active ring (default --bk-accent-solid).
  * @cssprop --bk-avatar-active-width - Width of the active ring (default --bk-space-0).
  * @cssprop --bk-avatar-active-gap - Gap between the avatar and the active ring (default --bk-space-0).
  * @cssprop --bk-avatar-status-offline - Colour of the offline ring (default --bk-text-muted).
- * @cssprop --bk-avatar-status-size - Minimum diameter of the status dot (default --bk-space-2, from size md --bk-space-3 for the symbol; grows to 35% of larger avatars).
- * @a11y An image with the name from `name`. Set `decorative` where the name stands next to it.
+ * @cssprop --bk-avatar-status-size - Minimum diameter of the status dot (default --bk-space-2, from size md --bk-space-3 for the symbol; grows to 35% of the size of larger avatars).
+ * @a11y An image with the name from `name`. Set `decorative` where the name is written next to it.
  */
 export class BkAvatar extends LitElement {
   static properties = {
@@ -72,13 +72,13 @@ export class BkAvatar extends LitElement {
     failed: { state: true },
   };
 
-  /** Person's name or e-mail; gives initials, colour and the accessible name. */
+  /** Name or e-mail of the person. It sets the initials, the colour and the accessible name. */
   declare name: string;
-  /** Picture URL; falls back to initials if it fails to load. */
+  /** Picture URL. The avatar shows initials if the picture fails to load. */
   declare src: string | undefined;
   /** `xs`, `sm`, `md` (default), `lg`, `xl`. */
   declare size: "xs" | "sm" | "md" | "lg" | "xl";
-  /** Category colour `1` to `8`, from `--bk-hue-N-*`. It replaces the colour that `name` gives. */
+  /** Category colour `1` to `8`, from `--bk-hue-N-*`. It replaces the colour that `name` sets. */
   declare hue: "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | undefined;
   /** `circle` (default) or `square` (for organisations, projects). */
   declare shape: "circle" | "square";
@@ -86,11 +86,11 @@ export class BkAvatar extends LitElement {
   declare status: "online" | "away" | "busy" | "offline" | undefined;
   /** A ring in the accent colour around the avatar: the person who speaks now, the current person. */
   declare active: boolean;
-  /** Hide from assistive tech (the name is shown next to it anyway). */
+  /** Hides the avatar from assistive technology (the name is written next to it). */
   declare decorative: boolean;
   private declare failed: boolean;
 
-  /** The role and the name: the host keeps only the attributes of the app. */
+  /** The role and the name. The host has only the attributes that the app sets. */
   private internals = this.attachInternals();
   private readonly slots = new SlotController(this);
 
@@ -157,7 +157,7 @@ export class BkAvatar extends LitElement {
     i.ariaLabel = this.decorative ? null : [this.name || this.i18n.t("avatar"), status, active].filter(Boolean).join(", ");
   }
 
-  /** At xs and sm the dot has no room for a symbol. */
+  /** At xs and sm the dot is too small for a symbol. */
   private get small() {
     return this.size === "xs" || this.size === "sm";
   }

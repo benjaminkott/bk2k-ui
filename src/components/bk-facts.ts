@@ -3,8 +3,8 @@ import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 
 /**
- * A list of facts: each `<bk-facts-item>` is a label with its value. The facts go in as many columns as
- * there is room for.
+ * A list of facts: each `<bk-facts-item>` is a label with its value. The facts use as many columns as
+ * fit in the space.
  *
  * ```html
  * <bk-facts>
@@ -16,7 +16,7 @@ import { base } from "../internal/styles.js";
  *
  * With `layout="rows"` each fact is one line: label, value and the `actions` of the item at the inline end,
  * with a hairline between the rows (a summary list, "check your answers"). When a row is narrower than the label plus
- * `--bk-facts-rows-min`, the value moves below the label. Name each action with its row ("Change name"), a bare "Change" has no context.
+ * `--bk-facts-rows-min`, the value moves below the label. Name each action with its row ("Change name"). A bare "Change" has no context.
  *
  * ```html
  * <bk-facts layout="rows">
@@ -31,7 +31,7 @@ import { base } from "../internal/styles.js";
  * @cssprop --bk-facts-gap-block - Space between rows (default --bk-space-4).
  * @cssprop --bk-facts-gap-inline - Space between columns (default --bk-space-5).
  * @cssprop --bk-facts-label-width - Width of the label column with `layout="rows"` (default 30%).
- * @cssprop --bk-facts-rows-min - Least width of a value with `layout="rows"`; below it the value moves under the label (default --bk-measure-min).
+ * @cssprop --bk-facts-rows-min - Minimum width of a value with `layout="rows"`. Below this width the value moves under the label (default --bk-measure-min).
  * @cssprop --bk-facts-row-gap - Space above and below the content of a row with `layout="rows"` (default --bk-space-3).
  * @cssprop --bk-facts-row-divider - Hairline between rows with `layout="rows"` (default --bk-line).
  *

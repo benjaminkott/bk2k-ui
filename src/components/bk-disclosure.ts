@@ -10,37 +10,37 @@ import "../icons/set/chevron-down.js";
 // end of icons
 
 /**
- * A line that shows and hides more below it (WAI-ARIA APG disclosure): a step of a job ("Ran
+ * A line that shows and hides more content below it (WAI-ARIA APG disclosure): a step of a job ("Ran
  * git log ▸") that opens to its input and result, a thought, the details of a log entry.
  *
  * ```html
  * <bk-disclosure label="Ran 2 commands"><bk-spinner slot="end" variant="pulse"></bk-spinner>…</bk-disclosure>
  * ```
  *
- * - `variant="inline"` (default): a quiet line as wide as its text, the triangle after it, for steps
+ * - `variant="inline"` (default): a quiet line as wide as its text, with the triangle after it, for steps
  *   between paragraphs. `variant="row"`: a row over the full width with the hover of a row and a
- *   hairline above every row but the first, for a list of steps in a `<bk-surface>`; the `end`
- *   content and a chevron sit at the end of the row, as in `<bk-accordion>` (it turns up when open).
+ *   hairline above every row but the first, for a list of steps in a `<bk-surface>`. The `end`
+ *   content and a chevron are at the end of the row, as in `<bk-accordion>` (the chevron turns up when open).
  *   `variant="thread"`: a line over the full width that ends with the `end` content and a chevron,
- *   as a `row` does, without a row's hairline; the open content is indented on a guide line that runs
+ *   as a `row` does, without the hairline of a row. The open content is indented on a guide line that runs
  *   down from the middle of the `start` icon, for a thought or a thread of messages. Its icon and text
- *   line up with the text around it; the hover reaches past them by the padding on both sides.
- * - The `start` slot leads the text with an icon. The text gives way with an ellipsis, the icon
- *   stays whole. The text also gives way before the `end` content.
- * - `label` or the `summary` slot is the text of the button. The `end` slot sits after the
+ *   align with the text around it. The hover extends past them by the padding on both sides.
+ * - The `start` slot puts an icon before the text. The text shortens with an ellipsis, and the icon
+ *   stays whole. The text also shortens before the `end` content.
+ * - `label` or the `summary` slot is the text of the button. The `end` slot is after the
  *   triangle, in the button: a status (a spinner, an error count), not interactive.
  * - The content shows under the line while `open`. Click, Enter or Space toggles it.
- * - `size="sm"` sets the line in small text; `faint` gives it the quietest text level, for steps
- *   that stand back behind the answer around them.
+ * - `size="sm"` sets the line in small text. `faint` sets the quietest text level, for steps
+ *   that are less important than the answer around them.
  *
- * Closed content uses `hidden="until-found"`: Ctrl+F and `#fragment` links find text in it and open it (a `toggle` event fires).
+ * Closed content uses `hidden="until-found"`. Ctrl+F and `#fragment` links find text in it and open it (a `toggle` event fires).
  *
- * A content component: it draws no surface. In a list of rows, the surface around it does.
+ * It is a content component and draws no surface. In a list of rows, the surface around the list draws it.
  *
  * @slot - The content shown when open.
  * @slot start - An icon before the text.
  * @slot summary - Rich text of the button instead of `label`.
- * @slot end - A status after the triangle (spinner, count). Not interactive. A `<bk-text overflow="ellipsis">` in it gives way
+ * @slot end - A status after the triangle (spinner, count). Not interactive. A `<bk-text overflow="ellipsis">` in it shortens
  *   before the label and before the rest of the end content.
  * @csspart button - The disclosure button.
  * @csspart caret - The triangle (a chevron at the end of a `row` and a `thread`).
@@ -58,7 +58,7 @@ import "../icons/set/chevron-down.js";
  * @cssprop --bk-disclosure-divider - Hairline above a `row` that follows another one (default --bk-line).
  * @cssprop --bk-disclosure-hover-bg - Background of the line on hover (default --bk-hover; `transparent` where a frame around it shows the hover).
  * @cssprop --bk-disclosure-focus-ring - Focus ring of the line (default --bk-focus-ring; `none` where a frame around it shows the focus).
- * @fires {ToggleEvent} toggle - A `ToggleEvent` (`oldState` / `newState`: "open" | "closed") when the user opens or closes it. Does not bubble, like the native `toggle` of `<details>`.
+ * @fires {ToggleEvent} toggle - The element fires a `ToggleEvent` (`oldState` / `newState`: "open" | "closed") when the user opens or closes it. It does not bubble, like the native `toggle` of `<details>`.
  *
  * @tag bk-disclosure
  * @a11y WAI-ARIA APG disclosure: the line is a native button with `aria-expanded` that controls the content. Enter and Space toggle it.
@@ -83,9 +83,9 @@ export class BkDisclosure extends LitElement {
   declare variant: "inline" | "row" | "thread";
   /** Text size of the line: `md` the size of the text around it (default), `sm` --bk-text-sm, `lg` --bk-text-lg. */
   declare size: "sm" | "md" | "lg";
-  /** The quietest text level for the line (--bk-text-faint, --bk-text-muted on hover): a step beside the content that matters. */
+  /** The quietest text level for the line (--bk-text-faint, --bk-text-muted on hover): a step that is less important than the content that matters. */
   declare faint: boolean;
-  /** The button can't be used; the content keeps its state. */
+  /** The button cannot be used. The content keeps its state. */
   declare disabled: boolean;
 
   private slots = new SlotController(this);
@@ -165,19 +165,19 @@ export class BkDisclosure extends LitElement {
     @media (forced-colors: active) { .button:focus-visible { outline-color: Highlight; } }
   `];
 
-  /** Opens or closes it (default: flips it) as the user would: fires `toggle`. */
+  /** Opens or closes it (default: toggles the state) as the user does. Fires `toggle`. */
   toggle(open = !this.open) {
     if (open === this.open) return;
     this.open = open;
     emitToggle(this, open);
   }
 
-  /** Find-in-page or a #fragment reached text in the closed content: open it. */
+  /** Find-in-page or a #fragment found text in the closed content: open it. */
   private onFound() {
     if (!this.disabled) this.toggle(true);
   }
 
-  /** An end content with a text that can be cut (`truncate`) gives way before the label. */
+  /** An end content with a text that can be cut (`truncate`) shortens before the label. */
   private onEnd(e: Event) {
     const slot = e.target as HTMLSlotElement;
     // Flattened: a component that passes its own end slot on (bk-message-tool-group) hands in a slot, not the text.

@@ -15,7 +15,7 @@ import "../icons/set/error.js";
 export interface StackFrame {
   /** The line of the frame as it is in the trace ("at save (src/app.ts:12:5)"). */
   text: string;
-  /** A frame of a library or the runtime, not of the app's own code. Default: `internal` decides. */
+  /** A frame of a library or the runtime, not of the own code of the app. Default: `internal` decides. */
   internal?: boolean;
 }
 
@@ -25,15 +25,15 @@ export interface ParsedStack {
   frames: StackFrame[];
 }
 
-/** The default pattern of frames that are not the app's own code: dependencies and the runtime. */
+/** The default pattern of frames that are not the own code of the app: dependencies and the runtime. */
 export const INTERNAL_FRAMES = String.raw`node_modules|node:internal|\(native\)|<anonymous>|site-packages|/usr/lib/|internal/`;
 
 /** A frame line: "at …" (JavaScript, Java, C#), "File "…", line n" (Python), "#0 …" (PHP) or "file.ext:12" (Go, Rust). */
 const FRAME = /^\s*(at\s|File\s"|#\d+\s)|^\s+\S+\.\w+:\d+/;
 
 /**
- * Splits a stack trace into the error lines and the frames. An indented line under a frame that is no frame (Python's
- * code line) belongs to it; a line that is not indented is part of the error.
+ * Splits a stack trace into the error lines and the frames. An indented line under a frame that is not a frame (the Python
+ * code line) belongs to that frame. A line that is not indented is part of the error.
  */
 export function parseStack(trace: string): ParsedStack {
   const lines = trace.replace(/\r\n?/g, "\n").replace(/\s+$/, "").split("\n");
@@ -49,8 +49,8 @@ export function parseStack(trace: string): ParsedStack {
 }
 
 /**
- * A stack trace: the error, the frames of the app's own code, and the frames of libraries and the
- * runtime folded away, so the line that matters is in view.
+ * A stack trace: the error, the frames of the own code of the app, and the frames of libraries and the
+ * runtime. The frames of libraries and the runtime are folded, so the important line is in view.
  *
  * ```html
  * <bk-message-tool name="run_tests" state="error">
@@ -59,15 +59,15 @@ export function parseStack(trace: string): ParsedStack {
  * ```
  *
  * - `trace` is the trace as text (`error.stack`, the output of a test run). The lines before the
- *   first frame are the error; they show in the danger text colour. Or set `error` and `frames`
+ *   first frame are the error. They use the danger text colour. Or set `error` and `frames`
  *   (`{ text, internal? }`) yourself.
- * - `internal` is a regular expression for frames that are not the app's own code (default:
+ * - `internal` is a regular expression for frames that are not the own code of the app (default:
  *   `node_modules`, `node:internal`, …). A run of such frames folds into one line "6 internal
- *   frames" (i18n `stackInternalFrames`) that opens on Enter, Space or a click (a disclosure).
- * - The location of a frame (`file:line:column`) stands out from the function name.
+ *   frames" (i18n `stackInternalFrames`). The line opens on Enter, Space or a click (a disclosure).
+ * - The location of a frame (`file:line:column`) has a different colour from the function name.
  * - `copyable` adds a button that copies the whole trace and announces "Copied", as in `bk-code`.
  *
- * The frames are a list. Content in a code box like `bk-code`: it sits on the sunken layer.
+ * The frames are a list. It is content in a code box like `bk-code`, on the sunken layer.
  *
  * @csspart base - The box.
  * @csspart error - The error lines.
@@ -88,7 +88,7 @@ export function parseStack(trace: string): ParsedStack {
  * @cssprop --bk-code-stack-indent - Indentation of the frames under the error (default --bk-space-4).
  *
  * @tag bk-code-stack
- * @a11y After a copy a polite live region says "Copied".
+ * @a11y After a copy, a polite live region announces "Copied".
  */
 export class BkCodeStack extends LitElement {
   static properties = {
@@ -127,7 +127,7 @@ export class BkCodeStack extends LitElement {
     this.copyable = false;
   }
 
-  /** The whole trace as text: `trace` as it is, else the error and every frame. */
+  /** The whole trace as text: `trace` without changes, otherwise the error and every frame. */
   get text() {
     if (this.trace !== undefined) return this.trace;
     return [this.error, ...this.frames.map((f) => f.text.split("\n").map((l) => `    ${l}`).join("\n"))].filter(Boolean).join("\n");

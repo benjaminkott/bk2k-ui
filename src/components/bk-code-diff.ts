@@ -25,16 +25,16 @@ export interface CodeDiffFile {
   removed?: number;
 }
 
-/** Unchanged lines kept around each change by `lineDiff`. */
+/** Number of unchanged lines that `lineDiff` keeps around each change. */
 const CONTEXT = 3;
-/** Beyond this many lines on both sides the line comparison takes too long: the change shows whole. */
+/** If both sides have more lines than this, the line comparison takes too long. The diff then shows the whole change. */
 const MAX_COMPARE = 4000;
 
 const splitLines = (text: string) => (text === "" ? [] : text.replace(/\n$/, "").split("\n"));
 
 /**
  * The lines that changed from `before` to `after` (longest common subsequence), with `context`
- * unchanged lines around each change; unchanged lines further away fold into a `gap`.
+ * unchanged lines around each change. Unchanged lines further away fold into a `gap`.
  */
 export function lineDiff(before: string, after: string, context = CONTEXT): CodeDiffLine[] {
   const a = splitLines(before);
@@ -86,18 +86,18 @@ export function lineDiff(before: string, after: string, context = CONTEXT): Code
 }
 
 /**
- * Changes to files as a diff: per file a heading (the path, cut at its start so the file name stays;
- * "new" or "deleted"; lines added and removed) and the changed lines with a few around them, added
- * lines tinted in the success tone, removed ones in the danger tone.
+ * Changes to files as a diff. Each file has a heading (the path, cut at its start so the file name stays visible;
+ * "new" or "deleted"; lines added and removed) and the changed lines with a few lines around them. Added
+ * lines use the success tone, and removed lines use the danger tone.
  *
- * Content: it sits in a message, a card or a dialog. Build `files` with `lineDiff(before, after)`.
+ * It is content for a message, a card or a dialog. Build `files` with `lineDiff(before, after)`.
  *
  * ```js
  * diff.files = [{ path: "src/app.ts", lines: lineDiff(oldText, newText) }];
  * ```
  *
- * Each file's heading is a disclosure button (`aria-expanded`) that shows and hides its lines;
- * `collapsed` starts them closed. Screen readers hear "added" / "removed" before each changed line.
+ * The heading of each file is a disclosure button (`aria-expanded`) that shows and hides the lines of the file.
+ * `collapsed` closes them at the start. Screen readers announce "added" or "removed" before each changed line.
  *
  * i18n keys: `diffNew`, `diffDeleted`, `diffAdded`, `diffRemoved`, `diffCounts`, `diffNoChanges`.
  *
@@ -109,13 +109,13 @@ export function lineDiff(before: string, after: string, context = CONTEXT): Code
  * @cssprop --bk-code-diff-border - Border of a file (default --bk-line).
  * @cssprop --bk-code-diff-radius - Corner radius of a file (default --bk-radius-md).
  * @cssprop --bk-code-diff-font-size - Size of the lines (default --bk-text-sm).
- * @cssprop --bk-code-diff-max-height - Highest a file's lines grow before they scroll (default --bk-popup-height-md).
+ * @cssprop --bk-code-diff-max-height - Maximum height of the lines of a file before they scroll (default --bk-popup-height-md).
  * @cssprop --bk-code-diff-add-bg - Background of an added line (default --bk-success-soft).
  * @cssprop --bk-code-diff-add-fg - Sign and count colour of additions (default --bk-success-text).
  * @cssprop --bk-code-diff-del-bg - Background of a removed line (default --bk-danger-soft).
  * @cssprop --bk-code-diff-del-fg - Sign and count colour of removals (default --bk-danger-text).
- * @fires {ToggleEvent} toggle - A `ToggleEvent` when the user opens or closes a file (read which with `isOpen(index)`). Does not bubble.
- * @a11y The heading of each file is a native button with `aria-expanded` that controls its lines. A screen reader hears "added" or "removed" before each changed line; the plus and minus signs and the counts are hidden from it.
+ * @fires {ToggleEvent} toggle - The element fires a `ToggleEvent` when the user opens or closes a file. Read which file with `isOpen(index)`. The event does not bubble.
+ * @a11y The heading of each file is a native button with `aria-expanded` that controls its lines. A screen reader announces "added" or "removed" before each changed line. The plus and minus signs and the counts are hidden from screen readers.
  */
 export class BkCodeDiff extends LitElement {
   static properties = {
@@ -126,7 +126,7 @@ export class BkCodeDiff extends LitElement {
 
   /** The files and their lines. */
   declare files: CodeDiffFile[];
-  /** Files start closed: only their headings show. */
+  /** The files are closed at the start: only their headings show. */
   declare collapsed: boolean;
   /** Indexes of the closed files. */
   private declare closed: Set<number>;
@@ -186,7 +186,7 @@ export class BkCodeDiff extends LitElement {
     if (changed.has("collapsed") || changed.has("files")) this.closed = new Set(this.collapsed ? this.files.map((_, i) => i) : []);
   }
 
-  /** Whether file `index` shows its lines. */
+  /** Returns whether file `index` shows its lines. */
   isOpen(index: number) {
     return !this.closed.has(index);
   }

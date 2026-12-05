@@ -18,20 +18,20 @@ import "./bk-icon-tile.js";
  * </bk-grid>
  * ```
  *
- * `icon` draws a neutral `<bk-icon-tile>`. The `media` slot takes a visual of your own instead (a
- * picture, an illustration). All features of a row keep the same tile: a tone carries a meaning,
- * not variety (see "Look of an app" in BUILDING.md).
+ * `icon` draws a neutral `<bk-icon-tile>`. The `media` slot contains a visual of your own instead (a
+ * picture, an illustration). All features of a row use the same tile: a tone has a meaning,
+ * and is not for variety (see "Look of an app" in BUILDING.md).
  *
  * The feature renders a real heading (`heading`, level from `level`, default 3), so the outline of
- * the page holds it. For rich markup, put inline content in the `heading` slot: the feature keeps
+ * the page includes it. For rich markup, put inline content in the `heading` slot. The feature keeps
  * the heading role.
  *
- * Content, no surface: the feature stands on the page. Put it in a `<bk-card>` when it needs a frame.
+ * It is content and has no surface. Put it in a `<bk-card>` when it needs a frame.
  *
- * Points in an order (the steps of a process, the numbered points of a problem) are a list. Give the layout around
- * the features `role="list"` and each feature `role="listitem"` (or the `<bk-card>` round it). Assistive technology
- * then reads the number of the points and the position of each one ("2 of 3"). Draw the visible number in the
- * `media` slot and hide it from assistive technology (`aria-hidden="true"`): the list gives the position.
+ * Points in an order (the steps of a process, the numbered points of a problem) are a list. Set `role="list"` on the layout around
+ * the features and `role="listitem"` on each feature (or on the `<bk-card>` around it). Assistive technology
+ * then announces the number of the points and the position of each point ("2 of 3"). Draw the visible number in the
+ * `media` slot and hide it from assistive technology (`aria-hidden="true"`), because the list gives the position.
  *
  * ```html
  * <bk-grid role="list" fit min="14rem">
@@ -43,8 +43,8 @@ import "./bk-icon-tile.js";
  * ```
  *
  * In a column (a `<bk-stack>`), each feature after the first one adds `--bk-feature-spacing` above it. The space
- * between two features is then clearly larger than the space in one feature, so each feature reads as one item. A
- * `<bk-grid>` keeps only its gap: the features of a row stay on one line.
+ * between two features is then clearly larger than the space in one feature, so each feature is one visible item. A
+ * `<bk-grid>` uses only its gap, and the features of a row stay on one line.
  *
  * @slot media - A visual of your own, instead of the icon tile.
  * @slot heading - Inline content of the heading, instead of the `heading` attribute.
@@ -59,12 +59,12 @@ import "./bk-icon-tile.js";
  * @cssprop --bk-feature-spacing - Space above a feature after another item in a column, on top of the gap of the column (default --bk-space-4). A `<bk-grid>` ignores it.
  * @cssprop --bk-feature-actions-gap - Space between two actions (default --bk-space-cluster).
  * @cssprop --bk-feature-icon-size - Size of the icon tile (default --bk-control-lg).
- * @cssprop --bk-feature-fg - Text colour (default --bk-text). The heading takes --bk-text-heading where the app sets it.
+ * @cssprop --bk-feature-fg - Text colour (default --bk-text). The heading uses --bk-text-heading where the app sets it.
  * @cssprop --bk-feature-heading-font-size - Size of the heading (default --bk-type-lead).
  * @cssprop --bk-feature-heading-font-weight - Weight of the heading (default --bk-weight-heading, else --bk-weight-semibold).
  * @cssprop --bk-feature-body-fg - Colour of the text (default --bk-text-muted).
  * @cssprop --bk-feature-body-font-size - Size of the text (default --bk-type-body).
- * @cssprop --bk-feature-measure - Maximum width of the text (default --bk-measure-prose: a feature in a wide column keeps a line length for reading).
+ * @cssprop --bk-feature-measure - Maximum width of the text (default --bk-measure-prose: a feature in a wide column has a line length that is comfortable to read).
  *
  * @tag bk-feature
  * @a11y The heading is a `heading` of `level` (default 3), also with rich markup in the `heading` slot. The icon tile is decorative. Numbered points are a list: `role="list"` on the layout, `role="listitem"` on each feature.
@@ -78,7 +78,7 @@ export class BkFeature extends LitElement {
 
   /** Plain-text heading (the `heading` slot takes rich inline content instead). */
   declare heading: string;
-  /** Heading level for the outline of the page (default 3: a feature stands under the heading of a section). */
+  /** Heading level for the outline of the page (default 3: a feature is under the heading of a section). */
   declare level: 1 | 2 | 3 | 4 | 5 | 6;
   /** Icon name: a neutral icon tile above the heading. The `media` slot replaces it. */
   declare icon: string | undefined;

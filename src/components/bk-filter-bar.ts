@@ -16,7 +16,7 @@ export interface FilterBarItem {
   label: string;
 }
 
-/** Detail of the `remove` event: the key of the filter the user removed. */
+/** Detail of the `remove` event: the key of the filter that the user removed. */
 export type FilterBarRemoveDetail = { key: string };
 
 /**
@@ -30,15 +30,15 @@ export type FilterBarRemoveDetail = { key: string };
  * </bk-filter-bar>
  * ```
  *
- * - The app owns the filters: it sets `items`, and it removes a filter in `remove` (or all of them
+ * - The app manages the filters. It sets `items`, and it removes a filter in `remove` (or all of them
  *   in `clear`). The element does not change `items` itself.
- * - The chips are a `bk-chip-group`: one Tab stop, arrow keys between the chips, Backspace or
- *   Delete removes the chip with the focus.
- * - Without items the chips and Clear all are not shown; the `start` and `end` slots stay.
+ * - The chips are a `bk-chip-group`: one Tab stop, arrow keys between the chips. Backspace or
+ *   Delete removes the focused chip.
+ * - Without items, the chips and Clear all are hidden. The `start` and `end` slots stay visible.
  * - The component announces a change of the number of items after the first render ("2 filters active").
- * - Content without a surface: a row that wraps, like a `bk-cluster`.
+ * - It is content without a surface: a row that wraps, like a `bk-cluster`.
  *
- * `bk-table` shows its own filters (`th[data-filter]`) in a filter bar above the rows.
+ * `bk-table` shows its filters (`th[data-filter]`) in a filter bar above the rows.
  *
  * i18n keys: `filterBarLabel` (name of the chips; `label` overrides it), `filterBarClear` (`clear-label`
  * overrides it), `filtersActive`.
@@ -49,11 +49,11 @@ export type FilterBarRemoveDetail = { key: string };
  * @csspart chips - The `bk-chip-group` with the chips.
  * @csspart clear - The Clear all button.
  * @cssprop --bk-filter-bar-gap - Space between the slots, the chips and the button (default --bk-space-cluster).
- * @fires {CustomEvent<FilterBarRemoveDetail>} remove - The user removed a chip; `detail` is `{ key }`. Bubbles, composed, cancelable.
- * @fires {Event} clear - The user chose Clear all. Bubbles, composed.
+ * @fires {CustomEvent<FilterBarRemoveDetail>} remove - The user removed a chip. `detail` is `{ key }`. The event bubbles, is composed and is cancelable.
+ * @fires {Event} clear - The user chose Clear all. The event bubbles and is composed.
  *
  * @tag bk-filter-bar
- * @a11y The filters are a `<bk-chip-group>` with the keyboard of that element. A live region says the number of active filters after a change.
+ * @a11y The filters are a `<bk-chip-group>` with the keyboard of that element. A live region announces the number of active filters after a change.
  */
 export class BkFilterBar extends LitElement {
   static properties = {

@@ -28,7 +28,7 @@ import "../icons/set/zoom-out.js";
 export interface ImageViewerItem {
   /**
    * Thumbnail (filmstrip, placeholder while `full` loads). Also the full image if `full` is missing.
-   * Any aspect ratio: the viewer cuts the placeholder to the shape of the full image.
+   * Any aspect ratio: the viewer crops the placeholder to the shape of the full image.
    */
   src: string;
   /** Alternative text of the image. */
@@ -37,7 +37,7 @@ export interface ImageViewerItem {
   caption?: string;
   /** Full-size image, loaded only when shown. */
   full?: string;
-  /** Width of the full image, if known (with `height`): the placeholder takes its shape at once. */
+  /** Width of the full image, if known (with `height`). The placeholder then uses its shape at once. */
   width?: number;
   /** Height of the full image, if known (with `width`). */
   height?: number;
@@ -49,9 +49,9 @@ export interface ImageViewerChangeDetail {
 }
 
 const MAX_SCALE = 8;
-/** At most this many screen pixels per image pixel (a small screenshot zooms further than 8×). */
+/** The maximum number of screen pixels per image pixel (a small screenshot zooms further than 8×). */
 const MAX_PIXEL_ZOOM = 16;
-/** From this many screen pixels per image pixel on, the viewer draws pixels sharp instead of smoothed. */
+/** From this number of screen pixels per image pixel, the viewer draws pixels sharp and not smoothed. */
 const PIXELATED_FROM = 3;
 const ZOOM_STEP = 1.5;
 const DOUBLE_TAP_ZOOM = 2.5;
@@ -64,7 +64,7 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
 /**
  * An image viewer with zoom, pan, swipe, a counter, captions and an optional filmstrip.
  *
- * It renders inline and fills its container (give it a height); `<bk-lightbox>` shows it full-screen
+ * It renders inline and fills its container (set a height). `<bk-lightbox>` shows it full-screen
  * in a modal `<bk-dialog>`. The viewer is dark in both themes (`--bk-media-backdrop`), so photos
  * look the same in light and dark.
  *
@@ -73,20 +73,20 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * viewer.items = [{ src: "a-thumb.jpg", full: "a.jpg", alt: "Harbour at dusk", caption: "Hamburg, 2024" }, …];
  * ```
  *
- * The toolbar shows the zoom level in percent of the image's real pixels (100 % = one image pixel
- * per screen pixel) and has buttons to zoom out and in, to fit the image to the view and to show
- * it at its actual size. From 3 screen pixels per image pixel on, the viewer draws pixels sharp, so text
- * in a zoomed screenshot stays readable. Zoom goes up to 8× the fitted size or 16 screen pixels
- * per image pixel, whichever is more. On narrow screens only the zoom buttons stay.
+ * The toolbar shows the zoom level in percent of the real pixels of the image (100 % = one image pixel
+ * per screen pixel). It has buttons to zoom out and in, to fit the image to the view and to show
+ * the image at its actual size. From 3 screen pixels per image pixel, the viewer draws pixels sharp, so text
+ * in a zoomed screenshot stays readable. The zoom goes up to 8× the fitted size or 16 screen pixels
+ * per image pixel, whichever is more. On narrow screens only the zoom buttons stay visible.
  *
- * Keys (while the viewer has focus; it is a focusable region): ← → previous/next (pan when
- * zoomed, as do ↑ ↓), Home/End first/last, + and − zoom, 0 fits, 1 shows the actual size. Pointer: double-click or
- * double-tap toggles zoom, wheel or pinch zooms around the pointer, drag pans when zoomed, swipe
- * left/right switches images. The full image loads only when shown; it preloads its neighbours.
+ * Keys (while the viewer has focus; it is a focusable region): ← → go to the previous or next image (they pan when
+ * zoomed, and ↑ ↓ pan too). Home/End go to the first or last image. + and − zoom, 0 fits the image, and 1 shows the actual size. Pointer: double-click or
+ * double-tap toggles the zoom. Wheel or pinch zooms around the pointer. Drag pans when zoomed. Swipe
+ * left or right switches images. The full image loads only when it is shown. The viewer preloads the neighbouring images.
  *
  * **Pan without dragging.** While the image is zoomed, a group of four arrow buttons (`pan` part) at the
- * bottom of the image moves it in steps (the same step as the arrow keys). A double click or double tap
- * zooms in at that point, a second one zooms out. The group hides when the image is not zoomed.
+ * bottom of the image moves the image in steps (the same step as the arrow keys). A double click or double tap
+ * zooms in at that point, and a second one zooms out. The group is hidden when the image is not zoomed.
  *
  * i18n keys: `imageViewer` (region name), `imageCounter`, `zoomIn`, `zoomOut`, `zoomFit`,
  * `zoomActual`, `zoomLevel`, `previousImage`, `nextImage`, `imageError`, `panGroup`, `panLeft`,
@@ -97,7 +97,7 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @csspart toolbar - The top row with counter and buttons.
  * @csspart counter - The "3 / 12" counter.
  * @csspart zoom-level - The zoom level in percent.
- * @csspart stage - The area that holds the image and takes the gestures.
+ * @csspart stage - The area that contains the image and receives the gestures.
  * @csspart image - The full-size `<img>`.
  * @csspart nav - The previous and next buttons.
  * @csspart pan - The group of pan buttons, shown while the image is zoomed.
@@ -122,8 +122,8 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @cssprop --bk-image-viewer-filmstrip-radius - Corner radius of filmstrip thumbnails (default --bk-radius-sm).
  * @cssprop --bk-image-viewer-filmstrip-active - Border of the current filmstrip thumbnail (default --bk-accent-solid).
  * @cssprop --bk-image-viewer-thumb-bg - Background behind loading thumbnails (default --bk-surface-2).
- * @fires {CustomEvent<ImageViewerChangeDetail>} change - The user moved to another image; `event.detail.index` is the new index. Bubbles, composed.
- * @fires {Event} dismiss - A single tap or click beside the (unzoomed) image; `<bk-lightbox>` closes on it. Bubbles, composed.
+ * @fires {CustomEvent<ImageViewerChangeDetail>} change - The user moved to another image. `event.detail.index` is the new index. The event bubbles and is composed.
+ * @fires {Event} dismiss - A single tap or click beside the (unzoomed) image. `<bk-lightbox>` closes on this event. The event bubbles and is composed.
  *
  * @tag bk-image-viewer
  * @keyboard ←, → - The previous or next image. In a zoomed image: pan.
@@ -132,7 +132,7 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @keyboard Plus, Minus - Zoom in or out.
  * @keyboard 0 - Fit the image to the view.
  * @keyboard 1 - Show the image at its actual size.
- * @a11y The viewer is a focusable `region` with a name (`label`, else the text of the library). A polite live region says the position ("2 of 5"). Every pointer gesture has a button and a key.
+ * @a11y The viewer is a focusable `region` with a name (`label`, otherwise the text of the library). A polite live region announces the position ("2 of 5"). Every pointer gesture has a button and a key.
  */
 export class BkImageViewer extends LitElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
@@ -160,7 +160,7 @@ export class BkImageViewer extends LitElement {
   declare items: ImageViewerItem[];
   /** Index of the shown image. */
   declare index: number;
-  /** Show a row of thumbnails under the image. */
+  /** Shows a row of thumbnails under the image. */
   declare filmstrip: boolean;
   /** Accessible name of the viewer region (default: i18n `imageViewer`). */
   declare label: string;
@@ -183,7 +183,7 @@ export class BkImageViewer extends LitElement {
   declare private loading: boolean;
   declare private failed: boolean;
   declare private zoomed: boolean;
-  /** Aspect ratio (width / height) of the full image; 0 while unknown. */
+  /** Aspect ratio (width / height) of the full image. It is 0 while unknown. */
   declare private ratio: number;
 
   // Zoom and pan live outside Lit's update cycle: gestures write one transform per frame.
@@ -395,7 +395,7 @@ export class BkImageViewer extends LitElement {
   /** Moves to the next image (wraps around). */
   next() { this.go(this.index + 1); }
 
-  /** Back to the fitted size. */
+  /** Returns to the fitted size. */
   resetZoom() {
     this.pz.set({ zoom: 1, x: 0.5, y: 0.5 });
     this.apply(true);
@@ -475,8 +475,8 @@ export class BkImageViewer extends LitElement {
   }
 
   /**
-   * Reads the full image's size as soon as the browser knows it (from the file header, long
-   * before the whole image has loaded), so the placeholder can take its shape.
+   * Reads the size of the full image as soon as the browser knows it (from the file header, long
+   * before the whole image has loaded), so the placeholder can use its shape.
    */
   private watchSize() {
     cancelAnimationFrame(this.sizeWatch);
@@ -575,7 +575,7 @@ export class BkImageViewer extends LitElement {
     }
   }
 
-  /** The shift of the frame (transform origin in its centre) that puts the centre of the view in the middle. */
+  /** The shift of the frame (transform origin in its centre) that moves the centre of the view to the middle. */
   private offset(w = this.box.w, h = this.box.h) {
     const { zoom, x, y } = this.pz.get();
     return { tx: (0.5 - x) * w * zoom, ty: (0.5 - y) * h * zoom };
@@ -615,7 +615,7 @@ export class BkImageViewer extends LitElement {
     this.pz.set({});
   }
 
-  /** Zooms to `s`, keeping the image point under (cx, cy) in place; centre by default. */
+  /** Zooms to `s`. The image point under (cx, cy) stays in place. The default point is the centre. */
   private zoomTo(s: number, cx = this.box.x, cy = this.box.y, animate = true) {
     if (!this.box.w) this.measure();
     this.pz.zoomAt(s, 0.5 + (cx - this.box.x) / this.box.w, 0.5 + (cy - this.box.y) / this.box.h);
@@ -701,7 +701,7 @@ export class BkImageViewer extends LitElement {
     if (!this.drag.moved && e.type === "pointerup") this.onTap(e);
   }
 
-  /** Double tap / double click toggles zoom; a single tap beside the image closes. */
+  /** A double tap or double click toggles the zoom. A single tap beside the image closes the viewer. */
   private onTap(e: PointerEvent) {
     const now = e.timeStamp;
     const last = this.lastTap;
@@ -724,7 +724,7 @@ export class BkImageViewer extends LitElement {
     this.placeImage();
   }
 
-  /** Fits the loaded image into the frame. Changes no reactive state. */
+  /** Fits the loaded image into the frame. It does not change reactive state. */
   private placeImage() {
     this.preloaded.add(this.image?.getAttribute("src") ?? "");
     this.measure();

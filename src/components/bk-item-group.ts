@@ -20,7 +20,7 @@ export interface ItemGroupSelectDetail {
   item: BkItem;
 }
 
-/** A control of its own in the `end` of a row: a native focusable element or a component that delegates focus. */
+/** A separate control in the `end` slot of a row: a native focusable element or a component that delegates focus. */
 const FOCUSABLE = "button, a[href], input, select, textarea, [tabindex]:not(slot), [contenteditable]:not([contenteditable=false])";
 /*
  * During a move the lifted row is out of the flow, so the first row in the DOM is not always the first one on
@@ -42,7 +42,7 @@ const isControl = (el: Element): el is HTMLElement =>
 
 /**
  * A list of `<bk-item>`s: list semantics (`list` / `listitem`) and, with `divided`,
- * hairlines between the rows. No surface of its own; put it in a `<bk-card>` or `<bk-surface>`.
+ * hairlines between the rows. It has no surface of its own. Put it in a `<bk-card>` or `<bk-surface>`.
  *
  * ```html
  * <bk-item-group label="Notifications" divided>
@@ -52,7 +52,7 @@ const isControl = (el: Element): el is HTMLElement =>
  * ```
  *
  * `heading` shows a small heading above the rows, in the look of every group heading (the
- * global --bk-group-label-* knobs), and names the list. Use it where one panel lists several
+ * global --bk-group-label-* knobs), and names the list. Use it where one panel has several
  * groups (servers by where they are configured, settings by topic).
  *
  * ```html
@@ -60,12 +60,12 @@ const isControl = (el: Element): el is HTMLElement =>
  * ```
  *
  * `selection="single"` or `"multiple"` makes it a list to select rows from (WAI-ARIA APG grid:
- * `role="grid"`, each item a `row` with `aria-selected`). The rows are one Tab stop: ↑/↓ move
- * between rows, Home/End go to the first and last row, Space or Enter (or a click) selects; with
- * `multiple` they add or remove the row. → moves into the controls in the `end` of a row, ← and
- * → move between them, ← from the first one goes back to the row. Every change fires a cancelable
- * `select` with the new `values` (the `value` of each selected item); unless cancelled, the group
- * takes them. In a `single` group the selected row fires `select` again when the user activates it.
+ * `role="grid"`, each item a `row` with `aria-selected`). The rows are one Tab stop. ↑/↓ move
+ * between rows. Home/End move to the first and last row. Space or Enter (or a click) selects the row. With
+ * `multiple` they add or remove the row. → moves into the controls in the `end` slot of a row. ← and
+ * → move between the controls. ← on the first control moves back to the row. Every change fires a cancelable
+ * `select` with the new `values` (the `value` of each selected item). Unless the app cancels the event, the group
+ * uses the new values. In a `single` group the selected row fires `select` again when the user activates it.
  * The selection stays. The app can show the detail of the row again, for example in a stacked
  * `<bk-split>` after Back.
  *
@@ -75,21 +75,21 @@ const isControl = (el: Element): el is HTMLElement =>
  * </bk-item-group>
  * ```
  *
- * `editing` is an edit mode for lists the user manages (favourites, saved items). With `selection="multiple"` each
- * row shows a checkbox at the start, so the user selects rows for a bulk action; a `handle` slot of the row
+ * `editing` is an edit mode for lists that the user manages (favourites, saved items). With `selection="multiple"` each
+ * row shows a checkbox at the start, so the user selects rows for a bulk action. The `handle` slot of the row
  * shows at the end. Links in rows do not open while the mode is on.
- * The group announces the mode change. Entering the mode moves focus to the first row; leaving it returns focus to the
- * element that had it when the mode started (the "Edit" button). The app owns the button and the bulk bar.
+ * The group announces the mode change. When the mode starts, the focus moves to the first row. When the mode ends, the focus returns to the
+ * element that had it when the mode started (the "Edit" button). The app manages the button and the bulk bar.
  *
  * ```html
  * <bk-item-group label="Favourites" selection="multiple" editing>…</bk-item-group>
  * ```
  *
  * **Reordering.** A row with a `handle` (a `<bk-button slot="handle">`) can move while the group is `editing`, with the
- * logic of `bk-sortable`: drag the handle with the pointer, or focus it and press Space or Enter, then the arrow keys,
+ * logic of `bk-sortable`. Drag the handle with the pointer, or focus it and press Space or Enter, then the arrow keys,
  * then Space or Enter again (Escape cancels). A click on the handle, or ContextMenu / Shift+F10, opens a menu with Move up,
- * Move down, Move to top and Move to bottom: the way without a drag. A drop fires the cancelable `reorder` on the group;
- * the app changes its data and renders again, as with `bk-sortable` (`uncontrolled` moves the node itself). Rows without a handle stay.
+ * Move down, Move to top and Move to bottom. This is the way without a drag. A drop fires the cancelable `reorder` on the group.
+ * The app changes its data and renders again, as with `bk-sortable` (`uncontrolled` moves the node itself). Rows without a handle do not move.
  *
  * ```html
  * <bk-item-group label="Favourites" editing @reorder=${(e) => move(rows, e.detail.from, e.detail.to)}>
@@ -98,23 +98,23 @@ const isControl = (el: Element): el is HTMLElement =>
  * ```
  *
  * @slot - The `<bk-item>`s.
- * @csspart placeholder - The area that shows where a moved row lands, at the size of the row.
+ * @csspart placeholder - The area that shows the new position of a moved row, at the size of the row.
  * @csspart heading - The heading above the rows.
- * @csspart list - The list that holds the rows.
- * @cssprop --bk-item-group-divider - Hairline between rows with `divided` (default --bk-line). Only while no row has a
- *   tint at rest: selectable and unread rows are separated by the gap instead, so no line runs into a tint. Link rows
- *   tint only on hover: they keep the lines, their text lines up with the edge of the group, and the hover fills the
+ * @csspart list - The list that contains the rows.
+ * @cssprop --bk-item-group-divider - Hairline between rows with `divided` (default --bk-line). It applies only while no row has a
+ *   tint at rest. A gap separates selectable and unread rows instead, so no line meets a tint. Link rows
+ *   have a tint only on hover. They keep the lines, their text aligns with the edge of the group, and the hover fills the
  *   row between the lines.
  * @cssprop --bk-item-group-gap - Space between rows without `divided`, so tinted rows do not touch (default --bk-space-1).
  * @cssprop --bk-item-selected-bg - Selected rows, see `<bk-item>`.
  * @cssprop --bk-group-label-* - Global group heading knobs (transform, tracking, weight, size, colour), see `tokens.ts`.
- * @fires {CustomEvent<SortableReorderDetail>} reorder - Cancelable, bubbles. A row of an `editing` group was dropped at another place. `detail`: `{ item, from, to, fromList, toList }` as on `bk-sortable`. Cancel it to keep the order.
- * @fires {CustomEvent<ItemGroupSelectDetail>} select - `CustomEvent<{ values, item }>` when the user selects or unselects a row (`selection`), and in a `single` group also when the user activates the selected row (the values stay the same). Cancelable: cancel it to keep the selection.
+ * @fires {CustomEvent<SortableReorderDetail>} reorder - The event is cancelable and bubbles. The user dropped a row of an `editing` group at another position. `detail`: `{ item, from, to, fromList, toList }` as on `bk-sortable`. Cancel the event to keep the order.
+ * @fires {CustomEvent<ItemGroupSelectDetail>} select - The element fires `CustomEvent<{ values, item }>` when the user selects or unselects a row (`selection`). In a `single` group it also fires when the user activates the selected row (the values stay the same). The event is cancelable: cancel it to keep the selection.
  *
  * @tag bk-item-group
  * @keyboard ↓, ↑ - With `selection`: move to the next or previous row.
  * @keyboard Home, End - With `selection`: move to the first or last row.
- * @keyboard →, ← - With `selection`: move into the controls of the row and back to the row; the arrows follow the writing direction.
+ * @keyboard →, ← - With `selection`: Move into the controls of the row and back to the row. The arrows follow the writing direction.
  * @keyboard Space, Enter - With `selection`: choose the focused row.
  */
 export class BkItemGroup extends BkSortable {
@@ -131,7 +131,7 @@ export class BkItemGroup extends BkSortable {
 
   /** Hairlines between the rows. */
   declare divided: boolean;
-  /** Visible heading above the rows; it also names the list. */
+  /** Visible heading above the rows. It also names the list. */
   declare heading: string | undefined;
   /** Heading level of `heading` (default 4: a group inside a card or a section). */
   declare level: 1 | 2 | 3 | 4 | 5 | 6;
@@ -144,7 +144,7 @@ export class BkItemGroup extends BkSortable {
 
   private internals = this.attachInternals();
   private returnFocus: HTMLElement | null = null;
-  /** The row with the Tab stop. */
+  /** The row that has the Tab stop. */
   private active: BkItem | null = null;
   private observer = mutationObserver(() => this.syncRows());
 
@@ -177,7 +177,7 @@ export class BkItemGroup extends BkSortable {
     return [...this.children].filter((el): el is BkItem => el instanceof BkItem && !el.hidden);
   }
 
-  /** Focuses the row with the Tab stop. */
+  /** Focuses the row that has the Tab stop. */
   focus(options?: FocusOptions) {
     if (!this.selection) return super.focus(options);
     this.syncRows();
@@ -224,7 +224,7 @@ export class BkItemGroup extends BkSortable {
     if (changed.has("editing") && changed.get("editing") !== undefined) this.onEditingChange();
   }
 
-  /** Announces the mode and moves focus: into the list when it starts, back to where it was when it ends. */
+  /** Announces the mode and moves the focus: into the list when the mode starts, back to the previous element when the mode ends. */
   private onEditingChange() {
     announce(this.i18n.t(this.editing ? "editModeOn" : "editModeOff"));
     if (this.editing) {
@@ -238,7 +238,7 @@ export class BkItemGroup extends BkSortable {
     }
   }
 
-  /** Tells each row its state and keeps one Tab stop: the focused row, else the first selected, else the first. */
+  /** Sets the state of each row and keeps one Tab stop: the focused row, otherwise the first selected row, otherwise the first row. */
   private syncRows() {
     const items = this.items;
     // An unread row reserves the dot column for all rows (see :state(unread) in the styles).
@@ -284,7 +284,7 @@ export class BkItemGroup extends BkSortable {
     return (e.composedPath().find((n) => items.includes(n as BkItem)) as BkItem | undefined) ?? null;
   }
 
-  /** Selects (`single`) or flips (`multiple`) the row: fires the cancelable `select`, then takes the values. */
+  /** Selects (`single`) or toggles (`multiple`) the row. Fires the cancelable `select`, then uses the new values. */
   private pick(item: BkItem) {
     const v = item.itemValue;
     const next = this.selection === "multiple"

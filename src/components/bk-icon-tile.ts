@@ -21,7 +21,7 @@ export type IconTileTone = "neutral" | "accent" | "info" | "success" | "warning"
  * <bk-icon-tile icon="label" tone="accent" variant="outline"></bk-icon-tile>
  * ```
  *
- * `variant="outline"` draws a hairline (`--bk-line`) round a transparent tile. The icon keeps the colour of the tone.
+ * `variant="outline"` draws a hairline (`--bk-line`) around a transparent tile. The icon keeps the colour of the tone.
  * Use it on a tinted band or beside a feature text, where a filled tile is too heavy.
  *
  * With `label` the tile is an image with that accessible name. Without it the tile is decorative.
@@ -32,7 +32,7 @@ export type IconTileTone = "neutral" | "accent" | "info" | "success" | "warning"
  * @cssprop --bk-icon-tile-radius - Corner radius (default --bk-radius-md).
  * @cssprop --bk-icon-tile-bg - Background, overriding `tone` and `variant`.
  * @cssprop --bk-icon-tile-fg - Icon colour, overriding `tone` and `variant`.
- * @cssprop --bk-icon-tile-border - Border colour (default transparent; `outline`: --bk-line). The border lies inside the size.
+ * @cssprop --bk-icon-tile-border - Border colour (default transparent; `outline`: --bk-line). The border is inside the size.
  *
  * @tag bk-icon-tile
  */
@@ -48,9 +48,9 @@ export class BkIconTile extends LitElement {
 
   /** Icon name. */
   declare icon: string | undefined;
-  /** `neutral` (default: a tile carries no colour of its own), `accent`, `info`, `success`, `warning`, `danger`, `attention`. */
+  /** `neutral` (default: a tile has no colour of its own), `accent`, `info`, `success`, `warning`, `danger`, `attention`. */
   declare tone: IconTileTone;
-  /** Category colour `1` to `8` (identity), from `--bk-hue-N-*`. It wins over `tone`. */
+  /** Category colour `1` to `8` (identity), from `--bk-hue-N-*`. It has priority over `tone`. */
   declare hue: "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | undefined;
   /** `soft` (default): tinted background. `solid`: filled. `outline`: a hairline, no fill. */
   declare variant: "soft" | "solid" | "outline";

@@ -21,7 +21,7 @@ import "../icons/set/open-in-full.js";
 adoptChartTokens();
 
 /**
- * The measures of the fonts of an app, for the drawings on the server (the browser measures the fonts of the page
+ * The font measures of an app, for the drawings on the server (the browser measures the fonts of the page
  * itself). Write them with `npx bk-diagram --font <sans.woff2> --mono-font <mono.woff2> --metrics fonts.json` and pass
  * the JSON here once, before the server renders. Without them (or with `undefined`) the server measures Inter and
  * JetBrains Mono.
@@ -62,20 +62,20 @@ const dedent = (text: string): string => {
  * </bk-diagram>
  * ```
  *
- * - **The text** stands between the tags, as a `.diagram` file holds it, or in `source` from a script, or in a file
- *   (`src`). An app can write it from its own numbers.
+ * - **The text** is between the tags, as a `.diagram` file contains it, or in `source` from a script, or in a file
+ *   (`src`). An app can write the text from its own numbers.
  * - **The styles of the package.** Every colour is a token (`--bk-diagram-*` over the global tokens: text, lines, the
  *   layers, the accent, the meaning tones), so the drawing follows the theme, dark mode, the contrast knob and a band.
  *   The corners follow the radius scale of the app (`--bk-radius-scale`): a rounder or a more angular look gives rounder
- *   or more angular boxes. The pads of the boxes and the gaps of a flow follow the spacing scale (`--bk-space-scale`).
- *   A node takes a colour of the package with `slot=1`…`8` (the chart palette, so a node and a series of a chart of the
- *   same thing look the same) or `tone=success|warning|danger|info|attention|accent|neutral`. The text takes the fonts of the app (`--bk-font`, `--bk-font-mono`), and the layout measures
- *   it in those fonts. A new font or a new scale draws the diagram again.
- * - **The drawing fits its column.** A drawing without a `canvas` lays itself out at the width of its element, so
- *   its type keeps its size (up to 1200 units; a wider element scales it up). A layout that needs more room lays out
- *   at 13/9 of that width and scales down to it (the smallest type then stands at 9px). A layout that needs more still
- *   takes 1200 units, and the column scrolls it.
- * - **A text that the grammar refuses** shows the refusal in the place of the drawing, with the part that it names, and
+ *   or more angular boxes. The padding of the boxes and the gaps of a flow follow the spacing scale (`--bk-space-scale`).
+ *   A node uses a colour of the package with `slot=1`…`8` (the chart palette, so a node and a series of a chart of the
+ *   same thing look the same) or `tone=success|warning|danger|info|attention|accent|neutral`. The text uses the fonts of the app (`--bk-font`, `--bk-font-mono`), and the layout measures
+ *   the text in those fonts. A new font or a new scale draws the diagram again.
+ * - **The drawing fits its column.** A drawing without a `canvas` lays out at the width of its element, so
+ *   its type keeps its size (up to 1200 units; a wider element scales it up). A layout that needs more space lays out
+ *   at 13/9 of that width and scales down to it (the smallest type is then 9px). A layout that needs even more space
+ *   uses 1200 units, and the column scrolls it.
+ * - **A text that the grammar refuses** shows the refusal instead of the drawing, with the part that it names, and
  *   fires `error`.
  *
  * i18n keys: `diagramError`, `diagramZoom` (the name of a `zoomable` drawing), the meanings of the signs in a legend (`diagramSignYes`, `diagramSignPartly`, … `diagramSignAny`), the marks `diagramNew` and `diagramChanged`.
@@ -88,7 +88,7 @@ const dedent = (text: string): string => {
  * @cssprop --bk-diagram-ink - Colour of the text and of the strong lines (default --bk-text).
  * @cssprop --bk-diagram-muted - Colour of quiet text and of the arrows (default --bk-text-muted).
  * @cssprop --bk-diagram-secondary - Colour of the secondary text (default --bk-text-muted).
- * @cssprop --bk-diagram-bg - The ground under a text halo (default --bk-ground: the background of the card, panel, dialog or band that holds the drawing).
+ * @cssprop --bk-diagram-bg - The ground under a text halo (default --bk-ground: the background of the card, panel, dialog or band that contains the drawing).
  * @cssprop --bk-diagram-tint - The tint over the ground, the halos and the nodes (default --bk-ground-tint: the tint of a card with `tone`, else transparent).
  * @cssprop --bk-diagram-canvas - The ground of the whole drawing (default transparent; a file of the CLI: --bk-diagram-bg).
  * @cssprop --bk-diagram-raised - Background of a box (default --bk-layer-raised-bg).
@@ -103,8 +103,8 @@ const dedent = (text: string): string => {
  * @cssprop --bk-diagram-success-soft - Wash under an ok band (default --bk-success-soft); also `-warning-soft`, `-danger-soft`.
  * @cssprop --bk-diagram-error-color - Colour of the message of a refused text (default --bk-danger-text).
  * @keyboard Escape - Close the dialog of a `zoomable` drawing.
- * @fires {CustomEvent<DiagramErrorDetail>} error - The text cannot be drawn (`detail.message`). Does not bubble.
- * @a11y The drawing is an `img` named by its `title` and described by its `description`. A refused text is an `alert`.
+ * @fires {CustomEvent<DiagramErrorDetail>} error - The element fires this event when it cannot draw the text (`detail.message`). The event does not bubble.
+ * @a11y The drawing is an `img` with the name from its `title` and the description from its `description`. A refused text is an `alert`.
  */
 export class BkDiagram extends LitElement {
   static properties = {
@@ -119,19 +119,19 @@ export class BkDiagram extends LitElement {
     failure: { state: true },
   };
 
-  /** The text of the diagram, for a script. The markup writes it between the tags. */
+  /** The text of the diagram, for a script. In markup, write the text between the tags. */
   declare source: string;
   /** Address of a `.diagram` file. */
   declare src: string | undefined;
-  /** The prefix of the ids inside the drawing (default: from the text). Two drawings of one text on a page need two names. */
+  /** The prefix of the ids inside the drawing (default: from the text). Two drawings of one text on a page need two different prefixes. */
   declare name: string;
-  /** The size of the drawing, `width` or `width,height` in units, over that of the text. */
+  /** The size of the drawing, `width` or `width,height` in units. It has priority over the size in the text. */
   declare canvas: string;
-  /** The free space on every side, in units, over that of the text. */
+  /** The free space on every side, in units. It has priority over the space in the text. */
   declare margin: string;
-  /** A press on the drawing, or its button "Enlarge the diagram", opens it in a dialog at the width of the window: for a dense drawing in a narrow column. */
+  /** A press on the drawing, or on its button "Enlarge the diagram", opens the drawing in a dialog at the width of the window. Use it for a dense drawing in a narrow column. */
   declare zoomable: boolean;
-  /** The drawing for the dialog of `zoomable`, with ids of its own. */
+  /** The drawing for the dialog of `zoomable`, with its own ids. */
   private declare large: string | undefined;
   private declare drawn: { svg: string; width: number } | undefined;
   private declare failure: string | undefined;
@@ -194,7 +194,7 @@ export class BkDiagram extends LitElement {
     this.sizes.disconnect();
   }
 
-  /** The width of the element in px, in steps of 40, where it is narrower than a drawing of the full width; 0 else. */
+  /** The width of the element in px, in steps of 40, where it is narrower than a drawing of the full width; otherwise 0. */
   private narrow = 0;
 
   /* A drawing of the full width (1200 units) scales down with its element, and its type gets small. An element
@@ -210,13 +210,13 @@ export class BkDiagram extends LitElement {
     this.requestUpdate();
   });
 
-  /** A font arrived: the text was measured in the fallback; lay the drawing out again. */
+  /** A font loaded: the component measured the text in the fallback font, so it lays out the drawing again. */
   private redraw = () => {
     this.drawn = undefined;
     this.requestUpdate();
   };
 
-  /** The text to draw: `source`, else the file of `src`, else what stands between the tags. */
+  /** The text to draw: `source`, otherwise the file of `src`, otherwise the text between the tags. */
   get text(): string {
     return dedent(this.source || this.fetched || this.written);
   }
@@ -328,7 +328,7 @@ export class BkDiagram extends LitElement {
     }
   }
 
-  /** Opens the drawing in the dialog: drawn once more, with ids of its own, so the page holds no id twice. */
+  /** Opens the drawing in the dialog. It draws the drawing again, with its own ids, so the page has no id twice. */
   private async openLarge() {
     if (!this.drawn) return;
     const name = `${this.name || named(this.text)}-large`;

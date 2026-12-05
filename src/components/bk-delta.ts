@@ -7,8 +7,8 @@ import { deltaDirection, deltaTone, formatDelta, formatFigure, shortens, type De
 /**
  * A change, shown inline in running text and in table cells: "▲ 12", "▼ 3", "#12 → #5".
  *
- * The element has no box. It takes the font size of the text around it, and its figures are
- * tabular, so the changes in a column line up.
+ * The element has no box. It uses the font size of the text around it, and its figures are
+ * tabular, so the changes in a column align.
  *
  * ```html
  * <p>Downloads <bk-delta value="12"></bk-delta> since yesterday.</p>
@@ -17,20 +17,20 @@ import { deltaDirection, deltaTone, formatDelta, formatFigure, shortens, type De
  * ```
  *
  * `variant="change"` (default) shows `value` as the change, with a mark for the direction. Its
- * colour says whether the change is good: up is good, `inverted` makes down good (costs, a
+ * colour shows whether the change is good: up is good, and `inverted` makes down good (costs, a
  * position in a queue). A change of 0 shows a quiet "–". `new` shows "New" when there is no
  * previous value to compare with.
  *
  * `variant="count"` is for a figure that only grows (downloads since midnight): "+12" in the
- * colour of the text, without a mark. Give the period in `label` ("since midnight").
+ * colour of the text, without a mark. Set the period in `label` ("since midnight").
  *
  * `variant="rank"` shows the move from the rank `previous` to the rank `value` ("#12 → #5" and
  * "▲ 7"). Rank 1 is the best, so a lower rank is a move up. Without `previous` the rank is new.
- * `tiers` gives the new rank the colour of its tier: `tiers="3 10 50"` makes the top 3, the top 10
+ * `tiers` sets the colour of the new rank to the colour of its tier. `tiers="3 10 50"` makes the top 3, the top 10
  * and the top 50 three tiers.
  *
  * `notation="compact"` shortens a change from 10,000 (12.3K). The exact value is the name for
- * screen readers and the tooltip.
+ * screen readers and the text of the tooltip.
  *
  * @tag bk-delta
  * @csspart mark - The mark of the direction.
@@ -40,7 +40,7 @@ import { deltaDirection, deltaTone, formatDelta, formatFigure, shortens, type De
  * @csspart label - The label after the change.
  * @cssprop --bk-delta-gap - Space between the parts (default --bk-space-1).
  * @cssprop --bk-delta-weight - Weight of the change (default --bk-weight-medium).
- * @cssprop --bk-delta-mark-size - Width of the mark (default 0.625em); its height is 0.8 of it.
+ * @cssprop --bk-delta-mark-size - Width of the mark (default 0.625em). Its height is 0.8 of the width.
  * @cssprop --bk-delta-good - Colour of a good change (default --bk-success-text).
  * @cssprop --bk-delta-bad - Colour of a bad change (default --bk-danger-text).
  * @cssprop --bk-delta-flat - Colour of no change (default --bk-text-muted).
@@ -52,9 +52,9 @@ import { deltaDirection, deltaTone, formatDelta, formatFigure, shortens, type De
  * @cssprop --bk-delta-tier-2 - Colour of a rank in the second tier (default --bk-info-text).
  * @cssprop --bk-delta-tier-3 - Colour of a rank in the third tier (default --bk-text).
  * @cssprop --bk-delta-tier-rest - Colour of a rank below the last tier (default --bk-text-muted).
- * @a11y The element is inline text. Screen readers read the direction and the exact value ("Up 12",
- *   "Rank 5, up 7 places from rank 12"), never the mark. The colour is never the only signal: the
- *   mark and the text give the direction.
+ * @a11y The element is inline text. Screen readers announce the direction and the exact value ("Up 12",
+ *   "Rank 5, up 7 places from rank 12"), and never the mark. The colour is never the only signal: the
+ *   mark and the text show the direction.
  */
 export class BkDelta extends LitElement {
   static properties = {
@@ -75,9 +75,9 @@ export class BkDelta extends LitElement {
   declare previous: number | undefined;
   /** `change` (default): a change with a mark. `count`: a figure that only grows ("+12"). `rank`: a move between ranks. */
   declare variant: "change" | "count" | "rank";
-  /** `standard` (default) prints the full number; `compact` shortens from 10,000 (12.3K). */
+  /** `standard` (default) shows the full number; `compact` shortens from 10,000 (12.3K). */
   declare notation: "standard" | "compact";
-  /** Intl.NumberFormat options for the change (`{"style":"percent"}` takes 0.084 as 8.4 %). */
+  /** Intl.NumberFormat options for the change (`{"style":"percent"}` shows 0.084 as 8.4 %). */
   declare format: Intl.NumberFormatOptions | undefined;
   /** Down is good (costs, a position in a queue). */
   declare inverted: boolean;
@@ -142,7 +142,7 @@ export class BkDelta extends LitElement {
     return html`<span class="mark ${dir}" part="mark"></span>`;
   }
 
-  /** The visible part (hidden from screen readers) and the text that screen readers read instead. */
+  /** The visible part (hidden from screen readers) and the text that screen readers announce instead. */
   private pair(visible: TemplateResult, spoken: string, title?: string) {
     return html`<span aria-hidden="true" title=${title ?? nothing}>${visible}</span><span class="sr-only">${spoken}</span>`;
   }

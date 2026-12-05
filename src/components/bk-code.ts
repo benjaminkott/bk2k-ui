@@ -16,7 +16,7 @@ import "../icons/set/copy.js";
 import "../icons/set/error.js";
 // end of icons
 
-/** Removes blank lines at the start and end and the indentation all lines share. */
+/** Removes blank lines at the start and end, and the indentation that all lines share. */
 export function dedent(text: string) {
   const lines = text.replace(/\r\n?/g, "\n").replace(/^\s*\n/, "").replace(/\s+$/, "").split("\n");
   const indents = lines.filter((l) => l.trim()).map((l) => /^[ \t]*/.exec(l)![0].length);
@@ -43,8 +43,8 @@ function toLines(segments: CodeSegment[]): CodeSegment[][] {
 }
 
 /**
- * The segments of highlighted code: the text and the class names of the `<span class>` elements of `html`, nothing
- * else. The component parses the markup in a document of its own (nothing in it runs or loads).
+ * The segments of highlighted code: the text and the class names of the `<span class>` elements of `html`, and nothing
+ * else. The component parses the markup in a separate document. Nothing in it runs or loads.
  */
 function highlighted(html: string): CodeSegment[] {
   const parsed = new DOMParser().parseFromString(`<body><div>${html}</div>`, "text/html");
@@ -135,10 +135,10 @@ function ranges(set: Set<number>): [number, number][] {
 /**
  * A block of code or terminal output, in the monospace font.
  *
- * The text is the content of the element; blank lines at the start and end and the shared
- * indentation: the component removes them, so the code can be indented with the markup around it. `verbatim` shows
- * the text exactly as it is, for output of a program (a command's result, a file) whose indentation
- * and blank lines are part of it.
+ * The text is the content of the element. The component removes the blank lines at the start and end and the shared
+ * indentation, so the code can have the indentation of the markup around it. `verbatim` shows
+ * the text without changes, for output of a program (a command result, a file) where the indentation
+ * and blank lines are part of the output.
  *
  * ```html
  * <bk-code language="bash" copyable>npm install lit</bk-code>
@@ -147,34 +147,34 @@ function ranges(set: Set<number>): [number, number][] {
  * <bk-code language="ts" heading="src/app/main.ts" line-numbers start-line="11" highlight="12-13" copyable>…</bk-code>
  * ```
  *
- * `variant="block"` (default) sits on the sunken layer like a field. `variant="terminal"` is dark
- * in both themes, like a real terminal. `variant="plain"` has no background, no border and no inline padding: the
+ * `variant="block"` (default) is on the sunken layer like a field. `variant="terminal"` is dark
+ * in both themes, like a real terminal. `variant="plain"` has no background, no border and no inline padding. Use it for the
  * output of a task in a list (`bk-tasks-item`). `language` only shows a label. The library has no
- * highlighter: an app that has one sets `html` to its result (see below). Long lines scroll sideways (the block is then reachable with Tab to scroll it by
- * keyboard); `wrap` breaks them instead. `tone="danger"` marks output that failed (an error, a
+ * highlighter. An app that has one sets `html` to its result (see below). Long lines scroll sideways. Then the block is
+ * focusable with Tab, so the user can scroll it by keyboard. `wrap` breaks long lines instead. `tone="danger"` marks output that failed (an error, a
  * failed command) with the danger border and text. `copyable` adds a button that copies the text and
  * announces "Copied" to screen readers.
  *
- * - **Header**: `heading` is the only caption: the name of a file, or "Input" and "Result". It is cut at its start, so the file name at its
- *   end stays; `level` makes it a real heading. The language shows after it. The `actions` slot
- *   puts buttons in the header, before the copy button (open the file, apply the change).
+ * - **Header**: `heading` is the only caption: the name of a file, or "Input" and "Result". The component cuts it at its start, so the file name at its
+ *   end stays visible. `level` makes it a real heading. The language shows after it. The `actions` slot
+ *   places buttons in the header, before the copy button (open the file, apply the change).
  * - **Lines**: `line-numbers` numbers the lines, from `start-line` (default 1). The numbers are
- *   not part of the text: a selection and the copy button take the code only. `highlight` marks
- *   lines ("12-13, 20", numbers as shown): they get the selected tint, and screen readers hear
+ *   not part of the text: a selection and the copy button use the code only. `highlight` marks
+ *   lines ("12-13, 20", numbers as shown). Marked lines use the selected tint, and screen readers announce
  *   "Marked lines: 12 to 13, 20" as the description of the block.
  * - **ANSI**: `ansi` reads terminal output with escape codes (`\x1b[32m`). Colours, bold, dim,
- *   italic and underline show in the text colours of the tones (`--bk-code-ansi-*`), so they keep
- *   their contrast in both themes. The component removes every other escape sequence. The copy button and
- *   `code` give the plain text.
+ *   italic and underline use the text colours of the tones (`--bk-code-ansi-*`), so they have
+ *   the same contrast in both themes. The component removes every other escape sequence. The copy button and
+ *   `code` return the plain text.
  *
- * `live` is for output that grows (a log, a running command): with a `--bk-code-max-height` the block
- * keeps its end in view as text arrives. A reader who scrolls up stops it; back at the end it follows
- * again. It is reachable with Tab, also with `wrap`, to scroll it by keyboard. It announces nothing.
+ * `live` is for output that grows (a log, a running command). With a `--bk-code-max-height` the block
+ * keeps its end in view when new text arrives. A reader who scrolls up stops this. When the reader scrolls back to the end, the block follows
+ * the end again. The block is focusable with Tab, also with `wrap`, so the user can scroll it by keyboard. It announces nothing.
  *
- * Highlighting: set the `html` property to the markup a highlighter gives for the code, with the
- * class names of highlight.js (`hljs-keyword`, `hljs-string`, …). It takes the place of the text
- * content. The component keeps only `<span class>` and text, so the markup can not bring anything else into
- * the page. The colours are tokens (`--bk-code-token-*`) that follow the theme; the copy button
+ * Highlighting: set the `html` property to the markup that a highlighter returns for the code, with the
+ * class names of highlight.js (`hljs-keyword`, `hljs-string`, …). It replaces the text
+ * content. The component keeps only `<span class>` and text, so the markup cannot add anything else to
+ * the page. The colours are tokens (`--bk-code-token-*`) that follow the theme. The copy button
  * copies the plain text.
  *
  * ```ts
@@ -185,7 +185,7 @@ function ranges(set: Set<number>): [number, number][] {
  * @slot - The code, as text.
  * @slot actions - Buttons in the header, before the copy button.
  * @csspart base - The block.
- * @csspart header - The row with the heading, the language and the actions (only when one of them is there).
+ * @csspart header - The row with the heading, the language and the actions (only when one of them is present).
  * @csspart heading - The `heading` (the file name or caption).
  * @csspart language - The language label.
  * @csspart copy - The copy button.
@@ -217,8 +217,8 @@ function ranges(set: Set<number>): [number, number][] {
  * @cssprop --bk-code-padding-block - Space above and below the code (default --bk-space-3).
  * @cssprop --bk-code-padding-inline - Space before and after the code (default --bk-space-4).
  * @cssprop --bk-code-font-size - Text size (default --bk-text-sm).
- * @cssprop --bk-code-line-height - Line height, a length (default --bk-line-height-body). The copy button centres on the first line with it.
- * @cssprop --bk-code-max-height - Highest the block grows before it scrolls (default none).
+ * @cssprop --bk-code-line-height - Line height, a length (default --bk-line-height-body). The copy button is centred on the first line with this value.
+ * @cssprop --bk-code-max-height - Maximum height of the block before it scrolls (default none).
  * @cssprop --bk-code-danger-fg - Text colour of `tone="danger"` (default --bk-danger-text).
  * @cssprop --bk-code-danger-border - Border colour of `tone="danger"` (default --bk-danger-solid).
  * @cssprop --bk-code-muted - Language label colour of `block` (default --bk-text-muted).
@@ -228,9 +228,9 @@ function ranges(set: Set<number>): [number, number][] {
  * @cssprop --bk-code-line-number-gap - Space between the line numbers and the code (default --bk-space-3).
  * @cssprop --bk-code-highlight-bg - Background of a marked line (default --bk-selected; `terminal`: --bk-on-media at 15 %).
  *
- * @fires {CustomEvent<CopyFailedDetail>} copyfailed - The copy failed. Bubbles, composed. `detail.error` is the reason.
+ * @fires {CustomEvent<CopyFailedDetail>} copyfailed - The copy failed. The event bubbles and is composed. `detail.error` is the reason.
  * @tag bk-code
- * @a11y A code block that can scroll is reachable with Tab, so the keyboard can scroll it. The copy button has a name; after a copy a polite live region says "Copied", after a failed copy "Cannot copy." (the button shows an error mark). `heading` is a heading of `level`.
+ * @a11y A code block that can scroll is focusable with Tab, so the keyboard can scroll it. The copy button has a name. After a copy, a polite live region announces "Copied". After a failed copy, it announces "Cannot copy." (the button shows an error mark). `heading` is a heading of `level`.
  */
 export class BkCode extends LitElement {
   static properties = {
@@ -268,9 +268,9 @@ export class BkCode extends LitElement {
   declare tone: "neutral" | "danger";
   /** Shows a button that copies the code. */
   declare copyable: boolean;
-  /** Growing output: keeps the end in view as text arrives, unless the reader scrolled up. */
+  /** Growing output: keeps the end in view when new text arrives, unless the reader scrolled up. */
   declare live: boolean;
-  /** Shows the text as it is: no trimming of blank lines, no removal of shared indentation. */
+  /** Shows the text without changes: no trimming of blank lines, no removal of shared indentation. */
   declare verbatim: boolean;
   /** Numbers the lines. The numbers are not part of the selection or of the copied text. */
   declare lineNumbers: boolean;
@@ -278,7 +278,7 @@ export class BkCode extends LitElement {
   declare startLine: number;
   /** Lines to mark, as shown numbers: "12-13, 20". */
   declare highlight: string | undefined;
-  /** Reads ANSI escape codes of terminal output: colours and styles show as tones, other codes are removed. */
+  /** Reads ANSI escape codes of terminal output: colours and styles use the tones, and the component removes other codes. */
   declare ansi: boolean;
   /** Name of the copy button (default: i18n `copy`). */
   declare copyLabel: string | undefined;
@@ -287,8 +287,8 @@ export class BkCode extends LitElement {
   /** Text of the button and the announcement after a failed copy (default: i18n `copyFailed`). */
   declare failedLabel: string | undefined;
   /**
-   * Highlighted code: the markup of a highlighter with the class names of highlight.js. It takes the place of the text
-   * content; the component keeps only `<span class>` and text.
+   * Highlighted code: the markup of a highlighter with the class names of highlight.js. It replaces the text
+   * content. The component keeps only `<span class>` and text.
    */
   declare html: string | undefined;
   private declare text: string;
@@ -330,7 +330,7 @@ export class BkCode extends LitElement {
     this.observer.disconnect();
   }
 
-  /** The code as shown: the text content without the outer blank lines and shared indentation (as it is with `verbatim`), without ANSI codes. */
+  /** The code as shown: the text content without the outer blank lines and shared indentation (unchanged with `verbatim`), without ANSI codes. */
   get code() {
     return this.text;
   }

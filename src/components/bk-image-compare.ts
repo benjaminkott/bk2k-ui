@@ -29,38 +29,38 @@ const MAX_ZOOM = 8;
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
 /**
- * Two pictures of the same subject side by side, for example a photo and its edit, or an image and
+ * Two pictures of the same subject, for example a photo and its edit, or an image and
  * its upscale. The pictures must have the same shape.
  *
  * ```html
  * <bk-image-compare before-src="photo.jpg" after-src="photo-edit.jpg" before-label="Original" after-label="Retouched"></bk-image-compare>
  * ```
  *
- * - `variant="slider"` (default): the pictures lie on top of each other. The user drags a divider, or
+ * - `variant="slider"` (default): the pictures are on top of each other. The user drags a divider, or
  *   moves it with the arrow keys, to show more of one picture. `position` is the part of the before
  *   picture in percent.
- * - `variant="side"`: the pictures stand next to each other, each with its caption under it.
+ * - `variant="side"`: the pictures are next to each other, each with its caption under it.
  * - `variant="toggle"`: one picture at a time. A segmented control under it chooses the picture (`show`).
  * - Without `before-src` the component shows the after picture alone.
  *
  * With `zoomable` the user can zoom and pan, and both pictures show the same part. Ctrl + wheel or a
  * pinch zooms at the pointer, a double click zooms in or back out, and a drag pans. The keys Plus,
- * Minus and 0 and a compact `<bk-zoom>` with a button that fits the picture do the same, and the arrow keys pan. `view` reads and
- * sets the zoom and the part that shows, `resetZoom()` shows the whole picture again.
+ * Minus and 0, and a compact `<bk-zoom>` with a button that fits the picture, do the same. The arrow keys pan. `view` reads and
+ * sets the zoom and the visible part. `resetZoom()` shows the whole picture again.
  *
- * The box takes the shape of the after picture when it loads (4 / 3 before). The pictures sit on the
+ * The box uses the shape of the after picture when it loads (4 / 3 before). The pictures are on the
  * dark media backdrop in both themes, as in `<bk-image-viewer>`.
  *
  * i18n keys: `imageCompare` (the name of the group), `compareBefore`, `compareAfter`, `compareDivider`,
  * `compareShown`, `compareShow`, `compareZoomHelp`, and the keys of `<bk-zoom>`.
  *
- * @csspart view - The box of the pictures; it takes the zoom keys with `zoomable`.
+ * @csspart view - The box of the pictures. It handles the zoom keys with `zoomable`.
  * @csspart stage - The box of one picture.
  * @csspart image - One `<img>`.
  * @csspart tag - The label of a picture in a top corner (`slider`).
- * @csspart divider - The area around the line that the user drags (`slider`); a `slider` for assistive technology.
- * @csspart line - The divider line. The corners of the pictures cut it.
- * @csspart handle - The round grip in the middle of the line. At the ends it reaches past the edge.
+ * @csspart divider - The area around the line that the user drags (`slider`). It is a `slider` for assistive technology.
+ * @csspart line - The divider line. The corners of the pictures cut the line.
+ * @csspart handle - The round grip in the middle of the line. At the ends it extends past the edge.
  * @csspart caption - The caption under a picture (`side`).
  * @csspart switch - The segmented control that chooses the picture (`toggle`).
  * @csspart zoom - The zoom control (`zoomable`).
@@ -85,8 +85,8 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @cssprop --bk-image-compare-control-bg - Background of the tags and the zoom control (default --bk-media-control-bg).
  * @cssprop --bk-image-compare-control-fg - Text and icon colour of the tags and the zoom control (default --bk-on-media).
  * @cssprop --bk-image-compare-caption-color - Colour of the captions (default --bk-text-muted).
- * @fires {Event} input - While the user moves the divider.
- * @fires {Event} change - The user moved the divider (on release, on a key) or chose the other picture (`toggle`).
+ * @fires {Event} input - The element fires this event while the user moves the divider.
+ * @fires {Event} change - The element fires this event when the user moves the divider (on release, on a key) or chooses the other picture (`toggle`).
  *
  * @tag bk-image-compare
  * @keyboard ←, → - On the divider: move it. The arrows follow the writing direction. Shift: larger steps.
@@ -96,7 +96,7 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @keyboard Plus, Minus - In the pictures (`zoomable`): zoom in or out.
  * @keyboard 0 - In the pictures (`zoomable`): show the whole picture.
  * @keyboard ←, →, ↑, ↓ - In a zoomed picture: pan.
- * @a11y The component is a named `group`. Each picture has its label as its text alternative. The divider is a `slider` with the part of the before picture as its value. With `zoomable` the box of the pictures takes the focus and describes its keys; every gesture has a key and a button.
+ * @a11y The component is a named `group`. Each picture has its label as its text alternative. The divider is a `slider` with the part of the before picture as its value. With `zoomable` the box of the pictures can have focus and describes its keys. Every gesture has a key and a button.
  */
 export class BkImageCompare extends LitElement {
   static properties = {
@@ -131,7 +131,7 @@ export class BkImageCompare extends LitElement {
   declare show: ImageCompareSide;
   /** The user can zoom and pan. Both pictures show the same part. */
   declare zoomable: boolean;
-  /** Width / height of the after picture; 0 while unknown. */
+  /** Width / height of the after picture. It is 0 while the size is unknown. */
   declare private ratio: number;
   declare private sliding: boolean;
 
@@ -274,7 +274,7 @@ export class BkImageCompare extends LitElement {
     }
   `];
 
-  /** The zoom and the part that shows: `zoom` from 1 to 8, `x` and `y` the point in the centre as fractions of the picture. */
+  /** The zoom and the part that shows: `zoom` from 1 to 8, `x` and `y` are the point in the centre as fractions of the picture. */
   get view(): PanZoomView { return this.pz.get(); }
   set view(v: Partial<PanZoomView>) { this.pz.set(v); }
 

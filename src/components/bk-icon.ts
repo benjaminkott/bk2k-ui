@@ -11,14 +11,14 @@ export type IconTone = "neutral" | "accent" | "info" | "success" | "warning" | "
  * An SVG icon from the icon registry. It is 1em by default, so it follows the surrounding font
  * size, and it draws in `currentColor`.
  *
- * `tone` gives it the text colour of a meaning (a check in `success`, an error in `danger`);
- * `muted` makes it quiet like secondary text. Without them it takes the colour of the text around it.
+ * `tone` sets the text colour of a meaning (a check in `success`, an error in `danger`).
+ * `muted` makes the icon quiet like secondary text. Without them the icon uses the colour of the text around it.
  *
- * An icon of the core set loads when a page first names it: the app needs no import for it. A bundler puts each
- * icon in a chunk of its own, so a page loads only the icons that it shows. To draw an icon in the first paint (and
+ * An icon of the core set loads when a page first names it, so the app needs no import for it. A bundler puts each
+ * icon in its own chunk, so a page loads only the icons that it shows. To draw an icon in the first paint (and
  * on the server), import it (`import "@bk2k/ui/icons/home.js"`) or the whole set (`@bk2k/ui/icons/core.js`).
  *
- * Decorative by default (hidden from assistive tech); give it a `label` when it carries meaning on
+ * The icon is decorative by default (hidden from assistive technology). Set a `label` when the icon has meaning on
  * its own.
  *
  * @cssprop --bk-icon-size - Width and height (default 1em).
@@ -43,18 +43,18 @@ export class BkIcon extends LitElement {
   declare name: string;
   /** Accessible name. Without it the icon is decorative. */
   declare label: string;
-  /** Preset size: `xs` (12px), `sm` (16px), `md` (20px), `lg` (24px) or `xl` (32px). Omit to follow the font size. */
+  /** Preset size: `xs` (12px), `sm` (16px), `md` (20px), `lg` (24px) or `xl` (32px). Omit it to follow the font size. */
   declare size: "xs" | "sm" | "md" | "lg" | "xl" | undefined;
-  /** Rotates the icon, for a busy state (`progress-activity`, `sync`). With reduced motion it stands still. */
+  /** Rotates the icon, for a busy state (`progress-activity`, `sync`). With reduced motion the icon does not move. */
   declare spin: boolean;
-  /** Meaning: the icon takes the text colour of the tone. Omit to keep the colour of the text around it. */
+  /** Meaning: the icon uses the text colour of the tone. Omit it to keep the colour of the text around it. */
   declare tone: IconTone | undefined;
-  /** Quiet like secondary text (`--bk-text-muted`). `tone` wins over it. */
+  /** Quiet like secondary text (`--bk-text-muted`). `tone` has priority over it. */
   declare muted: boolean;
 
   private off?: () => void;
 
-  /** The role and the name: the host keeps only the attributes of the app. */
+  /** The role and the name. The host has only the attributes that the app sets. */
   private internals = this.attachInternals();
 
   constructor() {
@@ -119,12 +119,12 @@ export class BkIcon extends LitElement {
   }
 }
 
-/** The names that a `<bk-icon>` asked for and did not find: loading, loaded or unknown. */
+/** The names that a `<bk-icon>` requested and did not find: loading, loaded or unknown. */
 const asked = new Set<string>();
-/** The icons of the core set that a page loaded late, when an element named them (the tests read it). */
+/** The icons of the core set that a page loaded late, when an element named them (the tests read this list). */
 export const lateIcons = new Set<string>();
 
-/** Loads an icon of the core set that nobody imported, once. A name outside the set warns, once. */
+/** Loads an icon of the core set that no code imported, once. A name outside the set shows a warning, once. */
 function loadIcon(name: string): void {
   if (asked.has(name)) return;
   asked.add(name);

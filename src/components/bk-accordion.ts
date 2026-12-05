@@ -5,8 +5,8 @@ import { BkAccordionItem } from "./bk-accordion-item.js";
 
 /**
  * Stacked sections that show and hide their content: FAQs, settings groups, long forms in parts.
- * Holds `<bk-accordion-item>`s, separated by hairlines, without a surface of its own (put it in a
- * `<bk-card>` or `<bk-surface>` for a frame).
+ * It contains `<bk-accordion-item>`s, separated by hairlines, and has no surface of its own. Put it in a
+ * `<bk-card>` or `<bk-surface>` for a frame.
  *
  * ```html
  * <bk-accordion>
@@ -15,16 +15,16 @@ import { BkAccordionItem } from "./bk-accordion-item.js";
  * </bk-accordion>
  * ```
  *
- * `variant="plain"` leaves the hairlines out: a list of rows that open (tasks, logs, files), each
- * with the hover of a row: one line in the regular weight, the title ends in an ellipsis. The
- * chevron leads there, like in a tree, so rows with and without actions line up, and what a row
- * opens to starts after the chevron.
+ * `variant="plain"` has no hairlines. It is a list of rows that open (tasks, logs, files). Each row
+ * has the hover of a row, one line in the regular weight, and a title that ends in an ellipsis. The
+ * chevron is at the start, like in a tree, so rows with and without actions align. The content that
+ * a row opens starts after the chevron.
  *
- * One item is open at a time: opening one closes the others. With `multiple` they open
- * independently. Each item can still be closed again.
+ * One item is open at a time: when the user opens an item, the others close. With `multiple` the items open
+ * independently. The user can close each item again.
  *
- * Keyboard (APG accordion): Tab moves through the buttons, Enter/Space toggles, Arrow Down/Up move
- * to the next/previous button (wrapping), Home/End to the first/last.
+ * Keyboard (APG accordion): Tab moves the focus through the buttons. Enter and Space toggle an item. Arrow Down and
+ * Arrow Up move the focus to the next or previous button (wrapping). Home and End move it to the first or last button.
  *
  * @slot - The `<bk-accordion-item>`s.
  * @cssprop --bk-accordion-border - Hairline under each item and above the first (default --bk-line).
@@ -43,9 +43,9 @@ export class BkAccordion extends LitElement {
     variant: { reflect: true, useDefault: true },
   };
 
-  /** Items open independently instead of one at a time. */
+  /** The items open independently, not one at a time. */
   declare multiple: boolean;
-  /** `divided`: hairlines between the items. `plain`: no hairlines, rows with a gap. */
+  /** `divided`: hairlines between the items. `plain`: no hairlines, rows with a gap between them. */
   declare variant: "divided" | "plain";
 
   constructor() {

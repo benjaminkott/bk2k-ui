@@ -21,7 +21,7 @@ export interface CalendarWeekSelectDetail {
   start: string;
   /** End of the chosen range, `yyyy-mm-ddThh:mm`. */
   end: string;
-  /** Set when the user activated an event block (`start` and `end` are the event's). */
+  /** Set when the user activates an event block (`start` and `end` are the values of the event). */
   event?: BkCalendarEvent;
 }
 
@@ -39,7 +39,7 @@ function minutesOf(value: string) {
 const OFFSET_RE = /(Z|[+-]\d{2}:?\d{2})$/i;
 const zoneFormats = new Map<string, Intl.DateTimeFormat>();
 
-/** Date (`yyyy-mm-dd`) and wall-clock minutes of the instant `ms` in the IANA zone `zone`; the browser's zone when unset or unknown. */
+/** Date (`yyyy-mm-dd`) and wall-clock minutes of the instant `ms` in the IANA zone `zone`; the zone of the browser when unset or unknown. */
 function wallClock(ms: number, zone: string | undefined) {
   let f = zone ? zoneFormats.get(zone) : undefined;
   if (zone && !f) {
@@ -73,7 +73,7 @@ interface Segment {
   lanes: number;
 }
 
-/** Puts the segments of one day side by side where they overlap (the first free lane; a cluster shares its lane count). */
+/** Puts the segments of one day side by side where they overlap (the first free lane; a cluster of segments uses one lane count). */
 function layout(segs: Omit<Segment, "lane" | "lanes">[]): Segment[] {
   const sorted = [...segs].sort((a, b) => a.from - b.from || b.to - a.to);
   const out: Segment[] = [];
@@ -111,8 +111,8 @@ const clock = (locale: string, minutes: number) => timeFormat(locale).format(Dat
 const hourLabel = (locale: string, hour: number) => new Intl.DateTimeFormat(locale, { hour: "numeric", timeZone: "UTC" }).format(Date.UTC(2000, 0, 1, hour));
 
 /**
- * A week (or day) schedule: days as columns, the hours as rows, events as blocks, a line for "now". For
- * bookings, team calendars, shift and room plans. Content, not a container: it draws no surface; put it in a
+ * A week (or day) schedule: days as columns, the hours as rows, events as blocks, a line for "now". Use it for
+ * bookings, team calendars, shift and room plans. It is content, not a container, and draws no surface. Put it in a
  * card or a panel. The month grid is `<bk-calendar>`.
  *
  * ```html
@@ -121,21 +121,21 @@ const hourLabel = (locale: string, hour: number) => new Intl.DateTimeFormat(loca
  * </bk-calendar-week>
  * ```
  *
- * - **Days**: `value` is any day (ISO `yyyy-mm-dd`, default today). With `days="7"` the week starts on `first-day` (default: the locale's
- *   week start); with fewer days (a day view: `days="1"`) the first column is `value`. The header shows the range with `Intl` and
- *   has previous, next and today buttons; PageUp and PageDown do the same. `change` fires when the user moves `value`.
- * - **Hours**: `start-hour` and `end-hour` (default 8 and 18) cut the day, `step` (minutes, default 30) sets the slot. Times use
+ * - **Days**: `value` is any day (ISO `yyyy-mm-dd`, default today). With `days="7"` the week starts on `first-day` (default: the week start of the locale).
+ *   With fewer days (a day view: `days="1"`) the first column is `value`. The header shows the range with `Intl` and
+ *   has previous, next and today buttons. PageUp and PageDown do the same. `change` fires when the user moves `value`.
+ * - **Hours**: `start-hour` and `end-hour` (default 8 and 18) limit the day. `step` (minutes, default 30) sets the slot. Times use
  *   `Intl` in `locale` (default: the nearest `lang`).
- * - **Events** are `<bk-calendar-event>` children (`start`, `end`, `tone`, the text is the title). An event that overlaps another shares the
+ * - **Events** are `<bk-calendar-event>` children (`start`, `end`, `tone`, the text is the title). An event that overlaps another uses part of the
  *   column. An event is a button: a click or Enter fires `select` with its range and `event`.
  * - **Choosing a range**: the cells are an APG grid. ←/→ move between days, ↑/↓ between slots, Home/End to the first and last day,
- *   Ctrl + Home/End to the first and last cell, Enter or Space chooses the slot. Shift + ↑/↓ extends the range in one day first
- *   (then Enter). A click chooses a slot; Shift + click extends from the focused slot; a drag with the mouse or a pen chooses
- *   the slots it crosses (a tap on a touch screen chooses one slot: the app asks for the length). `select` is cancelable
- *   (`{ start, end }`); unless cancelled, the range stays marked until Escape or the next choice.
- * - **Now**: a line in today's column, moved every minute; it shows only while today and the time are in view.
+ *   Ctrl + Home/End to the first and last cell. Enter or Space chooses the slot. Shift + ↑/↓ extends the range in one day first
+ *   (then Enter). A click chooses a slot. Shift + click extends the range from the focused slot. A drag with the mouse or a pen chooses
+ *   the slots that it crosses. A tap on a touch screen chooses one slot, and the app asks for the length. `select` is cancelable
+ *   (`{ start, end }`). Unless the app cancels it, the range stays marked until Escape or the next choice.
+ * - **Now**: a line in the column of today. It moves every minute. It shows only while today and the time are in view.
  *
- * Moving an event by drag is not part of the component: handle `select` (`detail.event`) and open the app's own editor.
+ * The component does not move an event by drag. The app handles `select` (`detail.event`) and opens its own editor.
  *
  * i18n keys: `weekView`, `weekPrevious`, `weekNext`, `today`.
  *
@@ -146,7 +146,7 @@ const hourLabel = (locale: string, hour: number) => new Intl.DateTimeFormat(loca
  * @keyboard Enter, Space - Choose the slot or the range (fires `select`).
  * @keyboard PageUp, PageDown - Previous and next week.
  * @keyboard Escape - Clear the range.
- * @a11y WAI-ARIA APG grid: one Tab stop in the cells (roving), column headers name the days, row headers the times, `aria-current="date"` marks today. Events are buttons after the grid, named by their title and time, at least `--bk-target-min` high (a short event reaches into the next slot). The now line is decoration.
+ * @a11y WAI-ARIA APG grid: one Tab stop in the cells (roving). Column headers name the days and row headers name the times. `aria-current="date"` marks today. Events are buttons after the grid, named with their title and time, at least `--bk-target-min` high (a short event extends into the next slot). The now line is decoration.
  * @tag bk-calendar-week
  * @slot - `<bk-calendar-event>` elements (read as data, not rendered).
  * @csspart header - The row with the title and the buttons.
@@ -171,12 +171,12 @@ const hourLabel = (locale: string, hour: number) => new Intl.DateTimeFormat(loca
  * @cssprop --bk-calendar-week-title-size - Size of the range title (default --bk-text-md).
  * @cssprop --bk-calendar-event-radius - Corner radius of an event (default --bk-radius-sm).
  * @cssprop --bk-calendar-event-padding - Padding inside an event (default --bk-space-1-5).
- * @cssprop --bk-calendar-event-gap - Space between an event and the edge of its lane or the next event (default 0: the borders of the events part them, and no strip of a slot stays too small to click).
+ * @cssprop --bk-calendar-event-gap - Space between an event and the edge of its lane or the next event (default 0: the borders of the events separate them, and no strip of a slot is too small to click).
  * @cssprop --bk-calendar-event-font-size - Text size in an event (default --bk-text-xs).
  * @cssprop --bk-calendar-event-bg - Event background (default the soft colour of its tone).
  * @cssprop --bk-calendar-event-fg - Event text colour (default the text colour of its tone).
  * @cssprop --bk-calendar-event-border - Event border colour (default the solid colour of its tone).
- * @fires {CustomEvent<CalendarWeekSelectDetail>} select - `CustomEvent<{ start, end, event? }>`: the user chose a slot or range, or an event. Bubbles; cancelable: `preventDefault()` keeps the range from being marked.
+ * @fires {CustomEvent<CalendarWeekSelectDetail>} select - The element fires `CustomEvent<{ start, end, event? }>` when the user chooses a slot, a range or an event. It bubbles and is cancelable: `preventDefault()` stops the marking of the range.
  * @fires {Event} change - The user moved to another week (`value` changed).
  */
 export class BkCalendarWeek extends LitElement {
@@ -203,14 +203,14 @@ export class BkCalendarWeek extends LitElement {
   declare endHour: number;
   /** Length of a slot in minutes (default 30). */
   declare step: number;
-  /** First day of the week with `days="7"`: 0 or 7 = Sunday, 1 = Monday … Defaults to the locale's week start. */
+  /** First day of the week with `days="7"`: 0 or 7 = Sunday, 1 = Monday … Defaults to the week start of the locale. */
   declare firstDay: number | undefined;
   /** BCP 47 locale for names and times. Defaults to the nearest `lang`. */
   declare locale: string | undefined;
-  /** IANA time zone (`Europe/Berlin`) of the grid: "today" and the now line use it. The grid shows events with an offset or `Z` (`2026-11-24T09:00Z`) in it. Events without an offset are wall-clock times and stay as written. Default: the browser's zone. */
+  /** IANA time zone (`Europe/Berlin`) of the grid: "today" and the now line use it. The grid shows events with an offset or `Z` (`2026-11-24T09:00Z`) in this zone. Events without an offset are wall-clock times and the grid does not convert them. Default: the zone of the browser. */
   declare timeZone: string | undefined;
   private declare childEvents: BkCalendarEvent[];
-  /** The slot with the Tab stop: day column and slot row. */
+  /** The slot that has the Tab stop: day column and slot row. */
   private declare pos: { d: number; s: number } | undefined;
   /** The chosen slots in one day, `from` and `to` inclusive. */
   private declare sel: { d: number; from: number; to: number } | undefined;
@@ -430,7 +430,7 @@ export class BkCalendarWeek extends LitElement {
     emit(this, "change");
   }
 
-  /** The slot with the Tab stop: where the user was, else the day of today in view (else the first) at the current slot (else the first). */
+  /** The slot that has the Tab stop: the last place of the user, otherwise the day of today in view (otherwise the first day) at the current slot (otherwise the first slot). */
   private get tabPos() {
     if (this.pos) return this.pos;
     const days = this.dayList;
@@ -445,7 +445,7 @@ export class BkCalendarWeek extends LitElement {
     return this.renderRoot?.querySelector<HTMLElement>(`.cell[data-d="${d}"][data-s="${s}"]`) ?? null;
   }
 
-  /** Focuses the slot with the Tab stop. */
+  /** Focuses the slot that has the Tab stop. */
   focus(options?: FocusOptions) {
     const { d, s } = this.tabPos;
     this.cellAt(d, s)?.focus(options);

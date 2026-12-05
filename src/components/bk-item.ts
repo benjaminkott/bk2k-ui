@@ -12,7 +12,7 @@ import "../icons/set/check.js";
 import "../icons/set/description.js";
 // end of icons
 
-/** Layout primitives that put their own gap between their children. */
+/** Layout primitives that add a gap between their children. */
 const SPACED = new Set(["bk-stack", "bk-lines"]);
 let spacedWarned = false;
 
@@ -21,12 +21,12 @@ let spacedWarned = false;
  * actions.
  *
  * The building block for settings rows, lists of people, files, payment methods or integrations.
- * Content without a surface: put items in a `<bk-item-group>` for list semantics, dividers,
+ * It is content without a surface. Put items in a `<bk-item-group>` for list semantics and dividers,
  * and in a `<bk-card>`/`<bk-surface>` for a frame.
- * Put rows in a `<bk-item-group>`, not in a `<bk-stack>` or `<bk-lines>`: a row has its own block padding, and the gap of the
- * stack adds to it. The item warns in the console when it finds such rows.
- * In a `<bk-card>` with a `start` visual, the visual of the item takes the width of that column and centres in it. Its
- * text then starts where the heading of the card starts.
+ * Put rows in a `<bk-item-group>`, not in a `<bk-stack>` or `<bk-lines>`. A row has its own block padding, and the gap of the
+ * stack adds to it. The item shows a warning in the console when it finds such rows.
+ * In a `<bk-card>` with a `start` visual, the visual of the item has the width of that column and is centred in it. Its
+ * text then starts at the same position as the heading of the card.
  *
  * ```html
  * <bk-item icon="lock" description="Two-factor authentication is on">
@@ -36,18 +36,18 @@ let spacedWarned = false;
  * ```
  *
  * With `href` the title becomes a link whose hit area covers the whole row (hover and focus ring on
- * the row); controls in `end` stay clickable on their own. Only a linked row has inline padding: a row
- * without `href` has no hover background, so its text lines up with the text around it.
+ * the row). Controls in `end` stay clickable on their own. Only a linked row has inline padding. A row
+ * without `href` has no hover background, so its text aligns with the text around it.
  *
  * In a `<bk-item-group selection="single|multiple">` the item is a row of a grid that the user
- * selects (`aria-selected`): it takes the hover, pressed and selected looks and a check at the
- * end when selected. `value` is the value the group reports.
+ * selects (`aria-selected`). It has the hover, pressed and selected looks, and a check at the
+ * end when selected. `value` is the value that the group reports.
  *
- * An `<img>` or a `<bk-picture>` in `start` takes a fixed box: as high as --bk-item-media-size, as wide as
- * --bk-item-media-ratio gives (default square). The image covers the box and keeps its own aspect ratio; the
- * box crops what does not fit. So every row has the same thumbnail, whatever the size of the image. Set the
+ * An `<img>` or a `<bk-picture>` in `start` has a fixed box: as high as --bk-item-media-size, as wide as
+ * --bk-item-media-ratio sets (default square). The image fills the box and keeps its own aspect ratio. The
+ * box crops the part that does not fit. So every row has the same thumbnail size, whatever the size of the image. Set the
  * ratio of the pictures of a list on the group: `bk-item-group { --bk-item-media-ratio: 4 / 3; }`. A
- * `<bk-picture>` takes the ratio of the box and covers it; it needs no `ratio` of its own.
+ * `<bk-picture>` uses the ratio of the box and fills it. It needs no `ratio` of its own.
  *
  * ```html
  * <bk-item description="Release 2"><img slot="start" src="/plate.jpg" alt="">Plate A</bk-item>
@@ -56,11 +56,11 @@ let spacedWarned = false;
  * `unread` marks a new item (a notification): a dot before the title, a tint, and the hidden text "Unread"
  * in the name of the row.
  *
- * **Swipe actions (touch).** Controls in `swipe-end` (and `swipe-start`) sit behind the row. A finger swipe
- * slides the row aside and shows them. Only on touch screens (`pointer: coarse`) the row scrolls sideways;
- * with a mouse or the keyboard it does not. A swipe is never the only way: offer each action also in a
- * `<bk-menu-context>` around the row or a `<bk-menu>` in `end`, and reach it from the keyboard there.
- * Hidden actions are `inert`. `openSwipe()` and `closeSwipe()` open and close the row from code, Escape closes it.
+ * **Swipe actions (touch).** Controls in `swipe-end` (and `swipe-start`) are behind the row. A finger swipe
+ * moves the row aside and shows them. The row scrolls sideways only on touch screens (`pointer: coarse`).
+ * With a mouse or the keyboard it does not scroll. A swipe is never the only way. Offer each action also in a
+ * `<bk-menu-context>` around the row or a `<bk-menu>` in `end`, so the keyboard can use it.
+ * Hidden actions are `inert`. `openSwipe()` and `closeSwipe()` open and close the row from code. Escape closes it.
  *
  * ```html
  * <bk-menu-context><bk-item slot="target">Report.pdf
@@ -74,7 +74,7 @@ let spacedWarned = false;
  * @slot end - Trailing content: meta text, a `<bk-chip>`, buttons, a switch.
  * @slot swipe-end - Actions that a swipe towards the start reveals at the inline end of the row (touch only). Buttons with a `label`.
  * @slot swipe-start - Actions that a swipe towards the end reveals at the inline start of the row (touch only).
- * @slot handle - A drag handle (`data-sortable-handle`) that shows while the group is `editing`.
+ * @slot handle - A drag handle (`data-sortable-handle`) that is visible while the group is `editing`.
  * @csspart base - The row.
  * @csspart start - The leading visual wrapper.
  * @csspart title - The title (the `<a>` with `href`).
@@ -86,11 +86,11 @@ let spacedWarned = false;
  * @csspart handle - The wrapper of the `handle` slot.
  * @csspart check - The check of a selected row in a selectable group.
  * @cssprop --bk-item-pad-block - Block padding (default --bk-row-pad).
- * @cssprop --bk-item-pad-inline - Inline padding (default 0, so the text lines up with the content around it;
- *   --bk-space-3 with `href`, room for the hover background; 0 in a `divided` group, where the hover fills the row between the lines).
+ * @cssprop --bk-item-pad-inline - Inline padding (default 0, so the text aligns with the content around it;
+ *   --bk-space-3 with `href`, space for the hover background; 0 in a `divided` group, where the hover fills the row between the lines).
  * @cssprop --bk-item-gap - Space between start, text and end (default --bk-space-3). Under the start visual of a `<bk-card>`,
  *   the space between the visual and the text is the gap of the card header (--bk-space-cluster).
- * @cssprop --bk-item-text-min - Narrowest the text gets before `end` wraps below it (default --bk-measure-min).
+ * @cssprop --bk-item-text-min - Minimum width of the text before `end` wraps below it (default --bk-measure-min).
  * @cssprop --bk-item-text-gap - Space between title and description (default --bk-space-0).
  * @cssprop --bk-item-radius - Corner radius of hover and focus (default --bk-radius-md).
  * @cssprop --bk-item-fg - Title colour (default --bk-text).
@@ -99,7 +99,7 @@ let spacedWarned = false;
  * @cssprop --bk-item-description-fg - Description colour (default --bk-text-muted).
  * @cssprop --bk-item-description-font-size - Description size (default --bk-type-small).
  * @cssprop --bk-item-media-size - Height of an `<img>` or `<bk-picture>` in `start` (default --bk-control-md, the size of a `<bk-icon-tile>`).
- * @cssprop --bk-item-media-ratio - Aspect ratio of the box of the image, width / height (default 1). The image covers the box.
+ * @cssprop --bk-item-media-ratio - Aspect ratio of the box of the image, width / height (default 1). The image fills the box.
  * @cssprop --bk-item-media-radius - Corner radius of the image (default --bk-radius-md).
  * @cssprop --bk-item-media-bg - Background of the box while the image loads (default --bk-layer-sunken-bg).
  * @cssprop --bk-item-icon-color - Colour of the `icon` (default --bk-text-muted).
@@ -116,12 +116,12 @@ let spacedWarned = false;
  * @cssprop --bk-item-edit-box-border - Border of the checkbox (default --bk-line-strong).
  * @cssprop --bk-item-edit-box-checked-bg - Background of the checked checkbox (default --bk-accent-solid).
  * @cssprop --bk-item-edit-box-checked-fg - Check colour of the checked checkbox (default --bk-on-accent).
- * @fires {ToggleEvent} toggle - A `ToggleEvent` (`newState` `open` or `closed`) after a swipe opened or closed the actions. Does not bubble.
+ * @fires {ToggleEvent} toggle - The element fires a `ToggleEvent` (`newState` `open` or `closed`) after a swipe opens or closes the actions. It does not bubble.
  *
- * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
+ * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. The event bubbles, is composed and is cancelable: `preventDefault()` stops the browser, and the router of the app handles the navigation.
  * @tag bk-item
  * @keyboard Escape - Close the open swipe actions.
- * @a11y In a `<bk-item-group>` the row is a `listitem`. A selectable row is a `row` with `aria-selected`. With `href` the title is a native link whose target covers the row; the controls in the row stay separate stops.
+ * @a11y In a `<bk-item-group>` the row is a `listitem`. A selectable row is a `row` with `aria-selected`. With `href` the title is a native link whose target covers the row. The controls in the row stay separate stops.
  */
 export class BkItem extends LitElement {
   static properties = {
@@ -149,21 +149,21 @@ export class BkItem extends LitElement {
   declare href: string | undefined;
   /** `ellipsis`: title and description stay on one line each. Text that does not fit ends with an ellipsis. Same name and value as `bk-text`. */
   declare overflow: "ellipsis" | undefined;
-  /** `start`: the leading visual and the end sit on the first line, for rows with long text. Unset (default): centred. */
+  /** `start`: the leading visual and the end are on the first line, for rows with long text. Unset (default): centred. */
   declare align: "start" | undefined;
-  /** Link target, passed to the inner `<a>` when `href` is set. */
+  /** Link target. The item passes it to the inner `<a>` when `href` is set. */
   declare target: string | undefined;
-  /** Link `rel`, passed to the inner `<a>` when `href` is set. */
+  /** Link `rel`. The item passes it to the inner `<a>` when `href` is set. */
   declare rel: string | undefined;
-  /** File name for a download, passed to the inner `<a>` when `href` is set. */
+  /** File name for a download. The item passes it to the inner `<a>` when `href` is set. */
   declare download: string | undefined;
-  /** The value a selectable `<bk-item-group>` reports for this row (default: the title text). */
+  /** The value that a selectable `<bk-item-group>` reports for this row (default: the title text). */
   declare value: string | undefined;
   /** Marks the item as new: a dot, a tint and the hidden text "Unread". */
   declare unread: boolean;
   /** Which swipe side is open: `start`, `end` or null. */
   private declare swipe: "start" | "end" | null;
-  /** The group is in edit mode: a checkbox shows at the start, the `handle` slot at the end. Set by `<bk-item-group>`. */
+  /** The group is in edit mode: a checkbox shows at the start and the `handle` slot at the end. Set by `<bk-item-group>`. */
   private declare editing: boolean;
   /** In a selectable group: the row is one row of a grid. Set by `<bk-item-group>`. */
   private declare selectable: boolean;
@@ -192,7 +192,7 @@ export class BkItem extends LitElement {
     this.warnSpaced();
   }
 
-  /** Rows in a stack get the gap of the stack in addition to their padding: they belong in a `<bk-item-group>`. */
+  /** Rows in a stack have the gap of the stack in addition to their padding. They belong in a `<bk-item-group>`. */
   private warnSpaced() {
     if (spacedWarned || !SPACED.has(this.parentElement?.localName ?? "")) return;
     // After the parser added the siblings.
@@ -205,14 +205,14 @@ export class BkItem extends LitElement {
     });
   }
 
-  /** The value of the row: `value`, else the title text. */
+  /** The value of the row: `value`, otherwise the title text. */
   get itemValue() {
     return this.value ?? [...this.childNodes].filter((n) => !(n instanceof Element && n.slot)).map((n) => n.textContent).join("").trim();
   }
 
   /**
-   * Makes the item a row of a selectable grid (`state`) or a list item again (null). Called by
-   * `<bk-item-group>`.
+   * Makes the item a row of a selectable grid (`state`) or a list item again (null). `<bk-item-group>`
+   * calls this method.
    */
   setSelectState(state: { selected: boolean } | null) {
     const i = this.internals;
@@ -249,7 +249,7 @@ export class BkItem extends LitElement {
     return this.shadowRoot?.querySelector<HTMLElement>(".swipe-start")?.offsetWidth ?? 0;
   }
 
-  /** The row sits between the panels; the swipe state follows the scroll position. */
+  /** The row is between the panels. The swipe state follows the scroll position. */
   private onSwipeScroll = (e: Event) => {
     const box = e.currentTarget as HTMLElement;
     const at = Math.abs(box.scrollLeft) - this.startWidth();
@@ -277,7 +277,7 @@ export class BkItem extends LitElement {
   }
   private swipeReady = false;
 
-  /** Called by `<bk-item-group>` while it is `editing`. */
+  /** `<bk-item-group>` calls this method while it is `editing`. */
   setEditing(on: boolean) {
     this.editing = on;
     on ? this.internals.states.add("editing") : this.internals.states.delete("editing");

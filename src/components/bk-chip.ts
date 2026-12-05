@@ -26,21 +26,21 @@ export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" |
  * A small label for status, tags, counts and filters. Combine `tone` (meaning) with `variant`
  * (weight). `removable` adds a remove button that fires `remove`.
  *
- * A chip in a `bk-chip-group` is one Tab stop of the group: its remove button leaves the tab order (Backspace or Delete removes it).
- * `selected` marks a chosen chip (a filter): the accent tint, the accent border and a check mark.
+ * A chip in a `bk-chip-group` is one Tab stop of the group. Its remove button is not in the tab order (Backspace or Delete removes the chip).
+ * `selected` marks a chosen chip (a filter) with the accent tint, the accent border and a check mark.
  *
- * With `href` the chip is a link: the text is a real `<a>` whose hit area covers the whole chip, so middle click
- * and "open in a new tab" work. `target`, `rel` and `download` go to the `<a>`. A `removable` chip with `href`
- * has two Tab stops, the link and the remove button.
+ * With `href` the chip is a link. The text is a real `<a>` and its hit area covers the whole chip, so middle click
+ * and "open in a new tab" work. The chip passes `target`, `rel` and `download` to the `<a>`. A `removable` chip with `href`
+ * has two Tab stops: the link and the remove button.
  *
  * ```html
  * <bk-chip href="https://example.com/spec.pdf" icon="description">Spec.pdf</bk-chip>
  * ```
  *
- * With `copy` the chip is a copy button: a click, Enter or Space copies `copy-text` (default: the text of the chip) to the
- * clipboard, with the fallback of `bk-button-copy`. The icon turns into a check for two seconds and screen readers hear
- * "Copied". A failed copy shows an error mark, says "Cannot copy." and fires `copyfailed`. `count` shows a number at the end.
- * `variant="dashed"` marks a suggestion that nobody has adopted yet.
+ * With `copy` the chip is a copy button. A click, Enter or Space copies `copy-text` (default: the text of the chip) to the
+ * clipboard, with the fallback of `bk-button-copy`. The icon changes to a check for two seconds, and screen readers announce
+ * "Copied". A failed copy shows an error mark, announces "Cannot copy." and fires `copyfailed`. `count` shows a number at the end.
+ * `variant="dashed"` marks a suggestion that nobody has accepted yet.
  *
  * ```html
  * <bk-chip copy count="12" variant="dashed">Benchy</bk-chip>
@@ -77,12 +77,12 @@ export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" |
  * @cssprop --bk-chip-on - Text colour on solid chips (default --bk-on-solid; warning: --bk-chip-warning-on / --bk-on-warning; accent: --bk-chip-accent-on / --bk-on-accent).
  * @cssprop --bk-chip-{accent|warning}-on - Text colour on a solid accent or warning chip (default --bk-on-accent, --bk-on-warning).
  * @cssprop --bk-chip-count-fg - Colour of the `count` (default: the chip text colour).
- * @fires {CustomEvent<CopyFailedDetail>} copyfailed - The copy of a `copy` chip failed. Bubbles, composed. `detail.error` is the reason.
- * @fires {Event} remove - When the remove button is clicked.
+ * @fires {CustomEvent<CopyFailedDetail>} copyfailed - The copy of a `copy` chip failed. The event bubbles and is composed. `detail.error` is the reason.
+ * @fires {Event} remove - The element fires this event when the user clicks the remove button.
  *
- * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
+ * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. The event bubbles, is composed and is cancelable: `preventDefault()` stops the browser, and the router of the app handles the navigation.
  * @tag bk-chip
- * @a11y Static text. The remove button of `removable` is a native button whose name says the chip it removes. A `copy` chip is a native button named "Copy {text} {count}"; a live region says the result. A status dot is decoration: the label carries the meaning.
+ * @a11y Static text. The remove button of `removable` is a native button whose name includes the chip that it removes. A `copy` chip is a native button named "Copy {text} {count}", and a live region announces the result. A status dot is decoration: the label gives the meaning.
  */
 export class BkChip extends LitElement {
   static properties = {
@@ -109,11 +109,11 @@ export class BkChip extends LitElement {
 
   /** Meaning: `neutral` (default), `accent`, `success`, `warning`, `danger`, `attention`, `info`. */
   declare tone: ChipTone;
-  /** Category colour `1` to `8` (identity: a label, a project, a person), from `--bk-hue-N-*`. It wins over `tone` for the colour. */
+  /** Category colour `1` to `8` (identity: a label, a project, a person), from `--bk-hue-N-*`. It has priority over `tone` for the colour. */
   declare hue: "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | undefined;
   /** Weight: `soft` (default, tinted), `solid` (filled), `outline`, `dashed` (outline with a dashed border: a suggestion). */
   declare variant: "soft" | "solid" | "outline" | "dashed";
-  /** `ellipsis`: the chip can get narrower than its text, which then ends in an ellipsis. In a `bk-cluster nowrap` it gives way and the rest keeps its width. Same name and value as `bk-text`. */
+  /** `ellipsis`: the chip can become narrower than its text, and the text then ends in an ellipsis. In a `bk-cluster nowrap` the chip shrinks first and the other items keep their width. It has the same name and value as `bk-text`. */
   declare overflow: "ellipsis" | undefined;
   /** `sm`, `md` (default) or `lg`. */
   declare size: "sm" | "md" | "lg";
@@ -253,7 +253,7 @@ export class BkChip extends LitElement {
     return (lightDom(this)?.textContent ?? "").replace(/\s+/g, " ").trim();
   }
 
-  /** Copies `copy-text`, or the text of the chip. Resolves `true` when it copied. */
+  /** Copies `copy-text`, or the text of the chip. Resolves `true` when the copy succeeds. */
   async copyToClipboard(text = this.copyText ?? this.itemText) {
     return this.clip.copy(text);
   }

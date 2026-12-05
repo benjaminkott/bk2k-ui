@@ -11,44 +11,44 @@ import "../icons/set/chevron-down.js";
 // end of icons
 
 /**
- * One section of a `<bk-accordion>`: a heading with a disclosure button, and the content it shows
- * and hides (WAI-ARIA APG accordion: the button sits in a heading, carries `aria-expanded` and
- * controls a labelled region). Also works on its own as a single disclosure.
+ * One section of a `<bk-accordion>`: a heading with a disclosure button, and the content that the button shows
+ * and hides. It follows the WAI-ARIA APG accordion pattern: the button is in a heading, has `aria-expanded`
+ * and controls a labelled region. It also works alone as a single disclosure.
  *
  * ```html
  * <bk-accordion-item heading="Shipping" open>Orders ship within two days.</bk-accordion-item>
  * ```
  *
  * `description` (or the `description` slot) is a second, quieter line under the heading in the
- * button: a command, a status, a date. The `actions` slot holds buttons beside the button (stop,
- * remove); they are not part of it, so they work without opening the item.
+ * button: a command, a status, a date. The `actions` slot contains buttons beside the button (stop,
+ * remove). They are not part of the button, so they work without opening the item.
  *
- * `variant="card"` makes the item a whole card that opens: put it alone in a `<bk-surface>` (the
- * container gives the surface). It has no hairline, the heading has the weight of a card heading,
- * the content is in the text colour, and button and content have the padding of a card. Lists of
- * items inside its content keep the row look: the variant is an attribute, it does not inherit.
+ * `variant="card"` makes the item a whole card that opens. Put it alone in a `<bk-surface>`, which
+ * provides the surface. The card has no hairline. The heading has the weight of a card heading,
+ * the content uses the text colour, and the button and the content have the padding of a card. Lists of
+ * items inside its content keep the row look, because the variant is an attribute and does not inherit.
  *
- * Closed content uses `hidden="until-found"`: Ctrl+F and `#fragment` links find text in it and open the item (a `toggle` event fires).
- * Click, Enter or Space toggles it. With `persist-key` the item keeps the open state the user chose in the
+ * Closed content uses `hidden="until-found"`. Ctrl+F and `#fragment` links find text in it and open the item (a `toggle` event fires).
+ * Click, Enter or Space toggles the item. With `persist-key` the item saves the open state that the user chose in the
  * app state (entry `accordion-item:<persist-key>`, see `<bk-app-state>`).
  *
  * @slot - The content shown when open.
  * @slot heading - Rich heading instead of the `heading` attribute.
  * @slot start - Leading content in the button, for example a `<bk-icon>`.
- * @slot end - Trailing content in the button before the chevron, for example a `<bk-chip>` count. Not interactive.
+ * @slot end - Trailing content in the button, before the chevron, for example a `<bk-chip>` count. Not interactive.
  * @slot description - Rich second line instead of the `description` attribute.
  * @slot actions - Buttons beside the disclosure button, at the end of the row.
  * @csspart heading - The heading wrapper.
  * @csspart trigger - The disclosure button.
  * @csspart chevron - The chevron icon.
  * @csspart description - The second line under the heading.
- * @csspart panel - The region holding the content.
+ * @csspart panel - The region that contains the content.
  * @csspart content - The padded content wrapper.
  * @cssprop --bk-accordion-border - Hairline under each item (default --bk-line).
  * @cssprop --bk-accordion-inset - Space between the hairlines and the hover tint of the button (default --bk-space-1; none without hairlines).
  * @cssprop --bk-accordion-trigger-pad-block - Block padding of the button (default --bk-space-3).
  * @cssprop --bk-accordion-pad-inline - Inline padding of button and content (default --bk-space-3; `card`: --bk-space-4).
- * @cssprop --bk-accordion-content-pad-inline - Inline padding of the content only (default --bk-accordion-pad-inline). Less than the button's for content with rows of its own padding (a list with hover), so their text lines up with the heading.
+ * @cssprop --bk-accordion-content-pad-inline - Inline padding of the content only (default --bk-accordion-pad-inline). Use less than the button for content with rows that have their own padding (a list with hover). Then the text of the rows aligns with the heading.
  * @cssprop --bk-accordion-gap - Space between icon, heading text, end content and chevron (default --bk-space-2).
  * @cssprop --bk-accordion-font-size - Font size of the heading (default --bk-type-body).
  * @cssprop --bk-accordion-font-weight - Font weight of the heading (default --bk-weight-medium; `card`: --bk-weight-heading, else semibold).
@@ -62,7 +62,7 @@ import "../icons/set/chevron-down.js";
  * @cssprop --bk-accordion-description-fg - Colour of the second line (default --bk-text-muted).
  * @cssprop --bk-accordion-description-font-size - Font size of the second line (default --bk-type-small).
  * @cssprop --bk-accordion-actions-gap - Space between the actions and around them (default --bk-space-1).
- * @fires {ToggleEvent} toggle - A `ToggleEvent` (`oldState` / `newState`: "open" | "closed") when the user opens or closes it (also when a single-open accordion closes it). Does not bubble, like the native `toggle` of `<details>`.
+ * @fires {ToggleEvent} toggle - The element fires a `ToggleEvent` (`oldState` / `newState`: "open" | "closed") when the user opens or closes it. It also fires when a single-open accordion closes the item. It does not bubble, like the native `toggle` of `<details>`.
  *
  * @tag bk-accordion-item
  */
@@ -89,14 +89,14 @@ export class BkAccordionItem extends LitElement {
   declare level: 1 | 2 | 3 | 4 | 5 | 6;
   /** Shows the content. */
   declare open: boolean;
-  /** The button can't be used; the item keeps its open state. */
+  /** The button cannot be used. The item keeps its open state. */
   declare disabled: boolean;
   /** Remembers `open` in the app state (entry `accordion-item:<persist-key>`, see `<bk-app-state>`). */
   declare persistKey: string | undefined;
 
   private slots = new SlotController(this);
 
-  /** `open` as the markup set it: back to it when the stored entry is removed. */
+  /** `open` as the markup sets it. The item returns to this value when the app removes the stored entry. */
   private authored?: boolean;
   private stored = new StateController<boolean>(this, () => this.persistKey && `accordion-item:${this.persistKey}`, {
     onChange: (v) => {
@@ -105,7 +105,7 @@ export class BkAccordionItem extends LitElement {
     },
   });
 
-  /** The plain text of the heading: the text of the `heading` slot (also with markup), else the `heading` attribute. Read-only. */
+  /** The plain text of the heading: the text of the `heading` slot (also with markup), otherwise the `heading` attribute. Read-only. */
   get headingText(): string {
     return headingText(this);
   }
@@ -187,7 +187,7 @@ export class BkAccordionItem extends LitElement {
     @media (forced-colors: active) { .trigger:focus-visible { outline-color: Highlight; } }
   `];
 
-  /** Opens or closes it (default: flips it) as the user would: persists and fires `toggle`. */
+  /** Opens or closes the item (default: changes the state) as the user does. It saves the state and fires `toggle`. */
   toggle(open = !this.open) {
     if (open === this.open) return;
     this.open = open;
@@ -195,7 +195,7 @@ export class BkAccordionItem extends LitElement {
     emitToggle(this, open);
   }
 
-  /** Find-in-page or a #fragment reached text in the closed content: open the item. */
+  /** Find-in-page or a #fragment found text in the closed content: open the item. */
   private onFound() {
     if (!this.disabled) this.toggle(true);
   }

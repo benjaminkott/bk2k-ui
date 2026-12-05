@@ -19,29 +19,29 @@ import "./bk-button.js";
  * </bk-chip-group>
  * ```
  *
- * - **Keyboard**: Tab enters at the chosen chip (else the one used last, else the first) and leaves
- *   the group; ←/→ (and ↑/↓) move between the chips, Home/End go to the first and last.
- *   Backspace or Delete on a `removable` chip fires that chip's `remove`; remove the chip then,
+ * - **Keyboard**: Tab enters the group at the chosen chip (otherwise the chip used last, otherwise the first) and leaves
+ *   the group. ←/→ (and ↑/↓) move between the chips. Home/End move to the first and last chip.
+ *   Backspace or Delete on a `removable` chip fires the `remove` event of that chip. The app removes the chip then,
  *   and the focus moves to the next chip. Without `selection` and without a removable chip the
- *   chips are not focusable: they are a list (`role="list"`).
+ *   chips are not focusable. They are a list (`role="list"`).
  * - **Filter chips**: `selection="multiple"` makes every chip a toggle button (`aria-pressed`, the
- *   group a `role="toolbar"`); `selection="single"` makes the group a listbox and every chip an
+ *   group a `role="toolbar"`). `selection="single"` makes the group a listbox and every chip an
  *   option (`aria-selected`). Space, Enter or a click chooses. The value of a chip is its `value`
- *   attribute, else its text. A chosen chip is `selected` (see `bk-chip`: `--bk-chip-selected-*`). Give filter chips
- *   no remove button: a button inside an option or a toggle button is not allowed.
+ *   attribute, otherwise its text. A chosen chip is `selected` (see `bk-chip`: `--bk-chip-selected-*`). Do not add
+ *   a remove button to filter chips: a button inside an option or a toggle button is not allowed.
  * - **Forms**: with `selection` the group is a form field: `name`, `value` (single) or `values`
  *   (multiple, one entry per value), `required` (at least one), reset, disabled fieldsets and
  *   `<label for>`. It fires `input` and `change` when the user changes the choice.
  *
- * Name the group with `label` (or an outer `<label for>`, or `aria-label`). A layout without a
- * surface: the chips wrap like a `<bk-cluster>`.
+ * Name the group with `label` (or an outer `<label for>`, or `aria-label`). It is a layout without a
+ * surface. The chips wrap like a `<bk-cluster>`.
  *
  * **Max**: with `max`, a group of more than `max` chips shows the first `max` chips and a button "+N more". The button
- * expands the group to all chips and becomes "Show less". The group never hides a single chip: with `max` + 1 chips it
- * shows all of them, because the button would take the place of exactly one chip. The button is a stop in the tab order
- * after the chips; the focus stays on it when it expands or collapses. Hidden chips are not reachable by keyboard.
+ * expands the group to all chips and becomes "Show less". The group never hides a single chip. With `max` + 1 chips it
+ * shows all of them, because the button would replace exactly one chip. The button is a stop in the tab order
+ * after the chips. The focus stays on the button when it expands or collapses the group. The keyboard cannot reach hidden chips.
  *
- * i18n keys: `selectRequired` (the message of a missing choice), `chipGroupMore` (plural message with `{count}`;
+ * i18n keys: `selectRequired` (the message for a missing choice), `chipGroupMore` (plural message with `{count}`;
  * `more-label` overrides it), `chipGroupLess` (`less-label` overrides it).
  *
  * @slot - `<bk-chip>` elements.
@@ -55,12 +55,12 @@ import "./bk-button.js";
  * @fires {Event} change - With `selection`: when the user changes the choice.
  *
  * @tag bk-chip-group
- * @keyboard Tab - Enter the group at the chosen chip (else the chip used last, else the first), and leave it.
- * @keyboard ←, →, ↑, ↓ - Move to the previous or next chip; ← and → follow the writing direction.
+ * @keyboard Tab - Enter the group at the chosen chip (otherwise the chip used last, otherwise the first), and leave it.
+ * @keyboard ←, →, ↑, ↓ - Move to the previous or next chip. ← and → follow the writing direction.
  * @keyboard Home, End - Move to the first or last chip.
  * @keyboard Space, Enter - With `selection`: choose the focused chip.
- * @keyboard Backspace, Delete - Remove a removable chip; the focus moves to the next chip.
- * @a11y With a removable chip or `selection` the group is one stop in the tab order. `selection="single"` makes it a `listbox` and each chip an `option` with `aria-selected`; `selection="multiple"` makes it a `toolbar` of toggle buttons (`aria-pressed`). Without both the group is a `list` and the chips are not focusable.
+ * @keyboard Backspace, Delete - Remove a removable chip. The focus moves to the next chip.
+ * @a11y With a removable chip or `selection` the group is one stop in the tab order. `selection="single"` makes it a `listbox` and each chip an `option` with `aria-selected`; `selection="multiple"` makes it a `toolbar` of toggle buttons (`aria-pressed`). Without both, the group is a `list` and the chips are not focusable.
  */
 export class BkChipGroup extends FormControl {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions };
@@ -77,7 +77,7 @@ export class BkChipGroup extends FormControl {
     expanded: { state: true },
   };
 
-  /** Chips the user chooses: `single` (one, a listbox) or `multiple` (any, toggle buttons). Unset: tags. */
+  /** Chips that the user chooses: `single` (one, a listbox) or `multiple` (any number, toggle buttons). Unset: tags. */
   declare selection: "single" | "multiple" | undefined;
   /** Accessible name of the group. */
   declare label: string;
@@ -88,7 +88,7 @@ export class BkChipGroup extends FormControl {
   /** Text of the "Show less" button; replaces the i18n message `chipGroupLess`. */
   declare lessLabel: string | undefined;
   private declare expanded: boolean;
-  /** How many chips the button hides now (0: none hidden), and whether the button shows at all. */
+  /** How many chips the button hides now (0: none hidden), and whether the button is visible. */
   private hiddenCount = 0;
   private toggleable = false;
 
@@ -97,9 +97,9 @@ export class BkChipGroup extends FormControl {
 
   private selected: string[] = [];
   private initialized = false;
-  /** The chip with the Tab stop. */
+  /** The chip that has the Tab stop. */
   private active: BkChip | null = null;
-  /** Where a removed chip stood: the focus goes to the chip in its place. */
+  /** The position of a removed chip. The focus moves to the chip that takes its position. */
   private removedAt = -1;
   private i18n = new LocalizeController(this);
   private observer = mutationObserver(() => this.onChildren());
@@ -176,7 +176,7 @@ export class BkChipGroup extends FormControl {
     @media (forced-colors: active) { ::slotted(bk-chip:focus-visible) { outline-color: Highlight; } }
   `];
 
-  /** The chip with the Tab stop (it anchors the validation message). */
+  /** The chip that has the Tab stop (the validation message attaches to it). */
   protected get control() {
     return this.active;
   }
@@ -215,7 +215,7 @@ export class BkChipGroup extends FormControl {
       : { flags: {}, message: "" };
   }
 
-  /** Focuses the chip with the Tab stop. */
+  /** Focuses the chip that has the Tab stop. */
   focus(options?: FocusOptions) {
     this.syncChips();
     this.active?.focus(options);
@@ -226,7 +226,7 @@ export class BkChipGroup extends FormControl {
     return chip.getAttribute("value") ?? chip.textContent?.trim() ?? "";
   }
 
-  /** The chips take focus: they are filter chips, or one of them can be removed. */
+  /** The chips can have focus: they are filter chips, or the user can remove one of them. */
   private get focusable() {
     return !!this.selection || this.chips.some((c) => c.removable);
   }
@@ -242,7 +242,7 @@ export class BkChipGroup extends FormControl {
     this.applyMax();
   }
 
-  /** Hides the chips behind `max`. A group of `max` + 1 chips shows all: the button would replace one chip. */
+  /** Hides the chips behind `max`. A group of `max` + 1 chips shows all chips, because the button would replace one chip. */
   private applyMax() {
     const host = lightDom(this);
     if (!host) return;
@@ -261,7 +261,7 @@ export class BkChipGroup extends FormControl {
     super.updated(changed);
   }
 
-  /** Gives each chip its role and state, and keeps one Tab stop. */
+  /** Sets the role and the state of each chip, and keeps one Tab stop. */
   private syncChips() {
     const chips = this.shown;
     const chosen = new Set(this.selected);
@@ -303,7 +303,7 @@ export class BkChipGroup extends FormControl {
     return (e.composedPath().find((n) => chips.includes(n as BkChip)) as BkChip | undefined) ?? null;
   }
 
-  /** Chooses a chip (`single`) or flips it (`multiple`); fires `input` and `change`. */
+  /** Chooses a chip (`single`) or toggles it (`multiple`). Fires `input` and `change`. */
   private choose(chip: BkChip) {
     if (!this.selection || this.isDisabled) return;
     const v = this.valueOf(chip);

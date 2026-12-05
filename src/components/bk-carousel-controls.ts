@@ -14,7 +14,7 @@ import "../icons/set/chevron-right.js";
 /**
  * The previous and next buttons of a `<bk-carousel>`, in another place than the carousel: for example in the
  * `actions` of a `<bk-page-section>`, at the end of the heading row. `for` names the `id` of the carousel in the same
- * root (the document, or the shadow root of a component). While the controls point to the carousel, the carousel hides
+ * root (the document, or the shadow root of a component). While the controls refer to the carousel, the carousel hides
  * its own buttons and dots.
  *
  * ```html
@@ -24,9 +24,9 @@ import "../icons/set/chevron-right.js";
  * </bk-page-section>
  * ```
  *
- * The buttons have the names of the buttons of the carousel ("Previous slide", "Next slide"), and each points to the
+ * The buttons have the names of the buttons of the carousel ("Previous slide", "Next slide"). Each button refers to the
  * carousel with `aria-controls`. A button is disabled at its end (not with `loop`). When all slides are in view, or no
- * carousel has the `id`, the controls do not show.
+ * carousel has the `id`, the controls are hidden.
  *
  * i18n keys: `previousSlide`, `nextSlide`.
  *
@@ -35,7 +35,7 @@ import "../icons/set/chevron-right.js";
  * @cssprop --bk-carousel-controls-spacing - Space between the buttons (default --bk-space-1).
  *
  * @tag bk-carousel-controls
- * @a11y Two buttons, "Previous slide" and "Next slide", with `aria-controls` that points to the carousel. A button at its end is disabled.
+ * @a11y Two buttons, "Previous slide" and "Next slide", with `aria-controls` that refers to the carousel. A button at its end is disabled.
  */
 export class BkCarouselControls extends LitElement {
   static properties = {
@@ -70,7 +70,7 @@ export class BkCarouselControls extends LitElement {
     attachControls(this, null);
   }
 
-  /** Attaches to the carousel with the `id`. A carousel later in the document attaches the controls when it connects. */
+  /** Connects to the carousel with the `id`. A carousel that is later in the document connects the controls when it connects. */
   private link() {
     if (!this.isConnected) return;
     const root = this.getRootNode() as Document | ShadowRoot;
