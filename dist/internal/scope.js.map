@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../src/internal/scope.ts"],
+  "sourcesContent": ["import { unsafeCSS } from \"lit\";\nimport { tokensCss } from \"../tokens.js\";\n\nconst SCOPE = \":root, [data-theme], [data-bk-scope] {\";\n\n/** The block of tokens.ts that derives every colour (and scaled size) from the base colours and knobs. */\nfunction scopeBlock() {\n  const start = tokensCss.indexOf(SCOPE);\n  if (start < 0) return \"\";\n  let depth = 0;\n  for (let i = start + SCOPE.length - 1; i < tokensCss.length; i++) {\n    if (tokensCss[i] === \"{\") depth++;\n    else if (tokensCss[i] === \"}\" && --depth === 0) return tokensCss.slice(start, i + 1);\n  }\n  return \"\";\n}\n\n/**\n * Makes a component's host a scope root, like `data-bk-scope` on a light-DOM element: base colours\n * and knobs set on the host (inline, for example with applyPalette) re-derive every token inside its shadow\n * tree. Document styles can't reach into a shadow root, so a host there needs this. One shared\n * stylesheet.\n */\nexport const scopeRoot = unsafeCSS(scopeBlock().replace(SCOPE, \":host {\"));\n"],
+  "mappings": "AAAA,SAAS,iBAAiB;AAC1B,SAAS,iBAAiB;AAE1B,MAAM,QAAQ;AAGd,SAAS,aAAU;AACjB,QAAM,QAAQ,UAAU,QAAQ,KAAK;AACrC,MAAI,QAAQ;AAAG,WAAO;AACtB,MAAI,QAAQ;AACZ,WAAS,IAAI,QAAQ,MAAM,SAAS,GAAG,IAAI,UAAU,QAAQ,KAAK;AAChE,QAAI,UAAU,CAAC,MAAM;AAAK;aACjB,UAAU,CAAC,MAAM,OAAO,EAAE,UAAU;AAAG,aAAO,UAAU,MAAM,OAAO,IAAI,CAAC;EACrF;AACA,SAAO;AACT;AAQO,MAAM,YAAY,UAAU,WAAU,EAAG,QAAQ,OAAO,SAAS,CAAC;",
+  "names": []
+}

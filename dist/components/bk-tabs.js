@@ -1,0 +1,478 @@
+import { LitElement, css, html, nothing } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
+import { define } from "../internal/define.js";
+import { containsDeep, deepActiveElement } from "../internal/anchor.js";
+import { emit, emitDetail } from "../internal/events.js";
+import { navigateClick } from "../internal/link.js";
+import { LocalizeController } from "../i18n.js";
+import { StateController } from "../internal/state.js";
+import { base, interactive } from "../internal/styles.js";
+import { BkTabsItem } from "./bk-tabs-item.js";
+import { BkTabsPanel } from "./bk-tabs-panel.js";
+import "./bk-button.js";
+import "./bk-icon.js";
+import "./bk-menu.js";
+import "./bk-menu-item.js";
+import { mutationObserver, resizeObserver, lightDom } from "../internal/server.js";
+import "../icons/set/add.js";
+import "../icons/set/more-horiz.js";
+let uid = 0;
+const keyOf = (el, i) => el.value || String(i);
+class BkTabs extends LitElement {
+  static shadowRootOptions = { ...LitElement.shadowRootOptions, slotAssignment: "manual" };
+  static properties = {
+    value: { reflect: true, useDefault: true },
+    variant: { reflect: true, useDefault: true },
+    size: { reflect: true, useDefault: true },
+    orientation: { reflect: true, useDefault: true },
+    activation: {},
+    label: {},
+    persistKey: { attribute: "persist-key" },
+    addable: { type: Boolean, reflect: true },
+    addLabel: { attribute: "add-label" },
+    overflowed: { state: true }
+  };
+  i18n = new LocalizeController(this);
+  resizer = resizeObserver(() => this.measureOverflow());
+  tabs = [];
+  panels = [];
+  others = [];
+  ends = [];
+  key = `bk-tabs-${++uid}`;
+  /** persist-key whose stored value was already applied. */
+  restored;
+  /** The `value` that the markup sets ("" = the first tab): the tabs return to it when the stored entry is removed. */
+  authored;
+  stored = new StateController(this, () => !this.linkMode && this.persistKey && `tabs:${this.persistKey}`, {
+    onChange: (v) => {
+      this.authored ??= this.value;
+      if (v === void 0)
+        this.value = this.authored;
+      else if (typeof v === "string" && this.tabs.some((t, i) => !t.disabled && keyOf(t, i) === v))
+        this.value = v;
+    }
+  });
+  observer = mutationObserver((records) => {
+    if (records.some((r) => r.type === "childList" || r.target.parentElement === this))
+      this.requestUpdate();
+  });
+  constructor() {
+    super();
+    this.value = "";
+    this.variant = "underline";
+    this.size = "md";
+    this.orientation = "horizontal";
+    this.activation = "automatic";
+    this.overflowed = [];
+    this.addable = false;
+    this.addEventListener("remove", this.onRemove);
+    this.addEventListener("click", this.onClick);
+    this.addEventListener("beforematch", this.onFound);
+    this.addEventListener("keydown", this.onKeydown);
+    this.addEventListener("focusout", this.onFocusout);
+  }
+  connectedCallback() {
+    super.connectedCallback();
+    this.observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ["value", "href", "disabled", "slot", "dot"] });
+    this.requestUpdate();
+  }
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.observer.disconnect();
+    this.resizer.disconnect();
+  }
+  /** True when the tabs are links (router-driven) rather than ARIA tabs. */
+  get linkMode() {
+    return this.tabs.some((t) => !!t.href);
+  }
+  static styles = [base, interactive, css`
+    /* In a container with a height (a bk-pane) the tabs fill it and hand the rest to the selected panel; otherwise as tall as their content. */
+    :host {
+      display: flex; flex-direction: column; block-size: 100%; min-height: 0;
+      --_bk-tabs-panel-padding: var(--bk-space-4) 0 0;
+      --_bk-tab-indicator-inset: auto 0 0 0;
+      --_bk-tab-indicator-scale: 0.4 1;
+      --_bk-tab-h: var(--bk-tabs-tab-height-md, var(--bk-control-md));
+      --_bk-tab-px: var(--bk-tabs-tab-padding-md, var(--bk-space-3));
+      --_bk-tab-fs: var(--bk-tabs-tab-font-size-md, var(--bk-type-body));
+      --_bk-tab-icon: var(--bk-control-icon-md);
+    }
+    :host([size="sm"]) {
+      --_bk-tab-h: var(--bk-tabs-tab-height-sm, var(--bk-control-sm));
+      --_bk-tab-px: var(--bk-tabs-tab-padding-sm, var(--bk-space-2));
+      --_bk-tab-fs: var(--bk-tabs-tab-font-size-sm, var(--bk-type-small));
+      --_bk-tab-icon: var(--bk-control-icon-sm);
+    }
+    :host([size="lg"]) {
+      --_bk-tab-h: var(--bk-tabs-tab-height-lg, var(--bk-control-lg));
+      --_bk-tab-px: var(--bk-tabs-tab-padding-lg, var(--bk-space-4));
+      --_bk-tab-fs: var(--bk-tabs-tab-font-size-lg, var(--bk-type-lead));
+      --_bk-tab-icon: var(--bk-control-icon-lg);
+    }
+    .tabs { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+    .bar {
+      position: relative; display: flex; align-items: center; gap: var(--bk-space-cluster); min-width: 0;
+      box-shadow: inset 0 calc(-1 * var(--bk-tabs-border-width, var(--bk-border-width))) 0 var(--bk-tabs-border, var(--bk-line));
+    }
+    .list {
+      display: flex; flex: 1; min-width: 0; gap: var(--bk-tabs-gap, var(--bk-space-1));
+      position: relative; overflow-x: hidden;
+    }
+    /* A tab that does not fit leaves the row but keeps its size, so the row can measure it. */
+    ::slotted([data-bk-overflow]) { position: absolute; inset-block-start: 0; inset-inline-start: 0; visibility: hidden; pointer-events: none; }
+    .more { flex: none; display: flex; align-items: center; margin-inline-start: calc(var(--bk-tabs-more-gap, var(--bk-space-cluster)) - var(--bk-space-cluster)); }
+    .more.off { position: absolute; inset-block-start: 0; inset-inline-end: 0; visibility: hidden; pointer-events: none; }
+    :host([orientation="vertical"]) .more { display: none; }
+    .end { display: flex; align-items: center; gap: var(--bk-space-cluster); flex: none; }
+    .add {
+      flex: none; display: inline-grid; place-items: center; inline-size: var(--bk-tabs-add-size, var(--_bk-tab-h)); block-size: var(--bk-tabs-add-size, var(--_bk-tab-h));
+      padding: 0; margin: 0; border: 0; background: none; font: inherit; color: var(--bk-tabs-add-fg, var(--bk-text-muted));
+      border-radius: var(--bk-tabs-add-radius, var(--bk-radius-sm));
+      --_bk-interactive-hover: var(--bk-tabs-add-hover-bg, var(--bk-hover)); --_bk-interactive-pressed: var(--bk-tabs-tab-pressed-bg, var(--bk-pressed));
+      --bk-icon-size: var(--_bk-tab-icon);
+    }
+    .panels { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+    /* Only the selected panel takes the rest. A closed panel (hidden="until-found") stays in the flow and has no height. */
+    .panels ::slotted(bk-tabs-panel:not([hidden])) { flex: 1; min-height: 0; }
+
+    :host([orientation="vertical"]) {
+      --_bk-tabs-panel-padding: 0 0 0 var(--bk-space-5);
+      --_bk-tab-indicator-inset: 0 0 0 auto;
+      --_bk-tab-indicator-block: auto;
+      --_bk-tab-indicator-inline: var(--bk-tabs-indicator-width, var(--bk-indicator-width));
+      --_bk-tab-indicator-scale: 1 0.4;
+      --_bk-tab-justify: flex-start;
+      /* The tab is a grid: mark, start, label, end. The end column lines up in the list. */
+      --_bk-tab-display: grid;
+      --_bk-tab-columns: auto auto minmax(0, 1fr) auto;
+      --_bk-tab-row: 1;
+      --_bk-tab-col-mark: 1;
+      --_bk-tab-col-start: 2;
+      --_bk-tab-col-label: 3;
+      --_bk-tab-col-end: 4;
+      --_bk-tab-mark-gap: var(--bk-tabs-tab-gap, var(--bk-space-2));
+      --_bk-tab-column-gap: 0;
+    }
+    :host([orientation="vertical"][data-dots]) {
+      --_bk-tab-columns: calc(var(--bk-tabs-dot-size, var(--bk-space-2)) + var(--bk-tabs-tab-gap, var(--bk-space-2))) auto minmax(0, 1fr) auto;
+      --_bk-tab-dot-gap: 0;
+    }
+    :host([orientation="vertical"]:dir(rtl)) { --_bk-tabs-panel-padding: 0 var(--bk-space-5) 0 0; --_bk-tab-indicator-inset: 0 auto 0 0; }
+    :host(:not([variant="pills"])) { --_bk-tab-radius-es: 0; --_bk-tab-radius-ee: 0; }
+    :host(:not([variant="pills"])[orientation="vertical"]) { --_bk-tab-radius-es: initial; --_bk-tab-radius-se: 0; }
+    :host([orientation="vertical"]) .tabs { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+    :host([orientation="vertical"]) .bar {
+      flex-direction: column; align-items: stretch; box-shadow: none;
+      border-inline-end: var(--bk-tabs-border-width, var(--bk-border-width)) solid var(--bk-tabs-border, var(--bk-line));
+    }
+    :host([orientation="vertical"]) .list { flex-direction: column; overflow: visible; }
+    :host([orientation="vertical"]) .end { flex-direction: column; align-items: stretch; }
+
+    :host([variant="pills"]) {
+      --_bk-tab-indicator-display: none;
+      --_bk-tab-radius: var(--bk-tabs-pill-radius, var(--bk-radius-md));
+      --_bk-tab-bg-selected: var(--bk-tabs-pill-bg, var(--bk-accent-soft));
+      --_bk-tab-fg-selected: var(--bk-tabs-pill-fg, var(--bk-accent-text));
+    }
+    :host([variant="pills"]) .bar { box-shadow: none; border: 0; }
+    :host([variant="pills"][orientation="vertical"]) { --_bk-tabs-panel-padding: 0 0 0 var(--bk-space-4); }
+    @media (forced-colors: active) {
+      .bar { border-block-end: var(--bk-border-width) solid CanvasText; }
+      :host([variant="pills"]) .bar { border: 0; }
+    }
+  `];
+  willUpdate(changed) {
+    super.willUpdate(changed);
+    this.tabs = [];
+    this.panels = [];
+    this.others = [];
+    this.ends = [];
+    for (const el of lightDom(this)?.children ?? []) {
+      if (el.getAttribute("slot") === "end")
+        this.ends.push(el);
+      else if (el instanceof BkTabsItem)
+        this.tabs.push(el);
+      else if (el instanceof BkTabsPanel)
+        this.panels.push(el);
+      else
+        this.others.push(el);
+    }
+    this.toggleAttribute("data-dots", this.tabs.some((t) => t.dot || t.hasAttribute("dot")));
+    const enabled = this.tabs.filter((t) => !t.disabled);
+    if (this.persistKey && this.persistKey !== this.restored && this.tabs.length && !this.linkMode) {
+      this.restored = this.persistKey;
+      const stored = this.stored.value;
+      if (typeof stored === "string" && enabled.some((t) => keyOf(t, this.tabs.indexOf(t)) === stored))
+        this.value = stored;
+    }
+    if (!this.tabs.some((t, i) => keyOf(t, i) === this.value) && enabled.length && !this.linkMode) {
+      this.value = keyOf(enabled[0], this.tabs.indexOf(enabled[0]));
+    }
+  }
+  updated(changed) {
+    super.updated(changed);
+    const root = this.renderRoot;
+    root.querySelector("slot[name=tab]")?.assign(...this.tabs);
+    root.querySelector("slot[name=panel]")?.assign(...this.panels, ...this.others);
+    root.querySelector("slot[name=end]")?.assign(...this.ends);
+    const hiddenTabs = new Set(this.overflowed);
+    const bar = root.querySelector(".bar");
+    if (bar)
+      this.resizer.observe(bar);
+    for (const tab of this.tabs) {
+      tab.toggleAttribute("data-bk-overflow", hiddenTabs.has(tab));
+      this.resizer.observe(tab);
+    }
+    this.measureOverflow();
+    const link = this.linkMode;
+    const panelFor = new Map(this.panels.map((p, i) => [keyOf(p, i), p]));
+    const tabFor = /* @__PURE__ */ new Map();
+    this.tabs.forEach((tab, i) => {
+      const k = keyOf(tab, i);
+      const selected = k === this.value;
+      tabFor.set(k, tab);
+      tab.selected = selected;
+      if (link) {
+        for (const a of ["role", "tabindex", "aria-selected", "aria-controls", "aria-disabled"])
+          tab.removeAttribute(a);
+        return;
+      }
+      if (!tab.id)
+        tab.id = `${this.key}-tab-${i}`;
+      const panel = panelFor.get(k);
+      if (panel && !panel.id)
+        panel.id = `${this.key}-panel-${i}`;
+      tab.setAttribute("role", "tab");
+      tab.setAttribute("aria-selected", String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      if (panel)
+        tab.setAttribute("aria-controls", panel.id);
+      else
+        tab.removeAttribute("aria-controls");
+      if (tab.disabled)
+        tab.setAttribute("aria-disabled", "true");
+      else
+        tab.removeAttribute("aria-disabled");
+    });
+    this.panels.forEach((panel, i) => {
+      const k = keyOf(panel, i);
+      const tab = tabFor.get(k);
+      panel.setAttribute("role", "tabpanel");
+      if (!panel.hasAttribute("tabindex"))
+        panel.tabIndex = 0;
+      if (tab && !link)
+        panel.setAttribute("aria-labelledby", tab.id);
+      else
+        panel.removeAttribute("aria-labelledby");
+      if (k === this.value)
+        panel.removeAttribute("hidden");
+      else
+        panel.setAttribute("hidden", "until-found");
+    });
+  }
+  /** The direct-child tab an event target is in, if any. */
+  tabFrom(target) {
+    const tab = target?.closest?.("bk-tabs-item");
+    return tab instanceof BkTabsItem && tab.parentElement === this ? tab : null;
+  }
+  /** Selects a tab after the cancelable `select`. Returns false when a listener cancelled it. */
+  select(tab) {
+    if (tab.disabled)
+      return true;
+    const k = keyOf(tab, this.tabs.indexOf(tab));
+    if (k === this.value)
+      return true;
+    if (!emitDetail(this, "select", { value: k, previous: this.value }, true))
+      return false;
+    this.value = k;
+    if (!tab.href)
+      this.stored.set(k);
+    emit(this, "change");
+    return true;
+  }
+  /** Find-in-page or a #fragment found text in a closed panel: the component selects its tab (fires `change`). */
+  onFound = (e) => {
+    const panel = e.target;
+    if (!(panel instanceof BkTabsPanel) || panel.parentElement !== this)
+      return;
+    const i = this.panels.indexOf(panel);
+    const k = keyOf(panel, i);
+    const tab = this.tabs.find((t, j) => keyOf(t, j) === k);
+    if (tab)
+      this.select(tab);
+  };
+  onClick = (e) => {
+    const tab = this.tabFrom(e.target);
+    if (!tab)
+      return;
+    if (tab.disabled) {
+      e.preventDefault();
+      return;
+    }
+    if (tab.href) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)
+        return;
+      if (!this.select(tab))
+        e.preventDefault();
+      navigateClick(tab, e);
+      return;
+    }
+    tab.focus();
+    this.select(tab);
+  };
+  onKeydown = (e) => {
+    const tab = this.tabFrom(e.target);
+    if (!tab || this.linkMode)
+      return;
+    const vertical = this.orientation === "vertical";
+    const rtl = this.matches(":dir(rtl)");
+    const prev = vertical ? "ArrowUp" : rtl ? "ArrowRight" : "ArrowLeft";
+    const next = vertical ? "ArrowDown" : rtl ? "ArrowLeft" : "ArrowRight";
+    if (e.key === "Delete" && tab.removable) {
+      e.preventDefault();
+      tab.requestRemove();
+      return;
+    }
+    const enabled = this.tabs.filter((t) => !t.disabled && !t.hasAttribute("data-bk-overflow"));
+    if (!enabled.length)
+      return;
+    let target;
+    const at = enabled.indexOf(tab);
+    switch (e.key) {
+      case prev:
+        target = enabled[(at - 1 + enabled.length) % enabled.length];
+        break;
+      case next:
+        target = enabled[(at + 1) % enabled.length];
+        break;
+      case "Home":
+        target = enabled[0];
+        break;
+      case "End":
+        target = enabled[enabled.length - 1];
+        break;
+      case "Enter":
+      case " ":
+        e.preventDefault();
+        this.select(tab);
+        return;
+      default:
+        return;
+    }
+    e.preventDefault();
+    for (const t of this.tabs)
+      t.tabIndex = t === target ? 0 : -1;
+    target.focus();
+    if (this.activation !== "manual")
+      this.select(target);
+  };
+  onFocusout = (e) => {
+    if (this.linkMode || this.tabFrom(e.relatedTarget))
+      return;
+    this.tabs.forEach((t, i) => {
+      if (!t.href)
+        t.tabIndex = keyOf(t, i) === this.value ? 0 : -1;
+    });
+  };
+  /** Moves the tabs that do not fit the row into the "More" menu. The selected tab stays in the row. */
+  measureOverflow() {
+    const root = this.renderRoot;
+    const bar = root?.querySelector(".bar");
+    const list = root?.querySelector(".list");
+    const more = root?.querySelector(".more");
+    if (!bar || !list || !more)
+      return;
+    let hidden = [];
+    if (this.orientation !== "vertical" && bar.clientWidth > 0 && this.tabs.length > 1) {
+      const gap = parseFloat(getComputedStyle(list).columnGap) || 0;
+      const barGap = parseFloat(getComputedStyle(bar).columnGap) || 0;
+      const end = root.querySelector(".end");
+      const room = bar.clientWidth - (end ? end.offsetWidth + barGap : 0);
+      const widths = this.tabs.map((t) => t.offsetWidth);
+      const total = widths.reduce((a, b) => a + b, 0) + gap * (widths.length - 1);
+      if (total > room) {
+        const avail = room - more.offsetWidth - barGap;
+        const selected = this.tabs.findIndex((t, i) => keyOf(t, i) === this.value);
+        const shown = /* @__PURE__ */ new Set();
+        let used = 0;
+        if (selected >= 0) {
+          shown.add(selected);
+          used = widths[selected];
+        }
+        for (let i = 0; i < this.tabs.length; i++) {
+          if (shown.has(i))
+            continue;
+          const next = used + (shown.size ? gap : 0) + widths[i];
+          if (next > avail)
+            break;
+          shown.add(i);
+          used = next;
+        }
+        hidden = this.tabs.filter((_, i) => !shown.has(i));
+      }
+    }
+    if (hidden.length !== this.overflowed.length || hidden.some((t, i) => t !== this.overflowed[i]))
+      this.overflowed = hidden;
+  }
+  onMoreSelect = (e) => {
+    e.stopPropagation();
+    const tab = this.tabs.find((t, i) => keyOf(t, i) === e.detail.value);
+    if (!tab)
+      return;
+    this.select(tab);
+    this.updateComplete.then(() => requestAnimationFrame(() => tab.focus()));
+  };
+  onRemove = (e) => {
+    const tab = this.tabFrom(e.target);
+    if (!tab)
+      return;
+    queueMicrotask(() => {
+      if (!e.defaultPrevented)
+        this.removeTab(tab);
+    });
+  };
+  /** Removes a tab and its panel. When the removed tab was selected, its neighbour becomes selected. */
+  removeTab(tab) {
+    const i = this.tabs.indexOf(tab);
+    if (i < 0)
+      return;
+    const k = keyOf(tab, i);
+    const panel = this.panels.find((p, j) => keyOf(p, j) === k);
+    const hadFocus = containsDeep(tab, deepActiveElement());
+    const selected = k === this.value;
+    const others = this.tabs.map((t, j) => ({ t, j })).filter(({ t }) => t !== tab && !t.disabled);
+    const next = others.find(({ j }) => j > i) ?? others.at(-1);
+    const nextKey = next ? next.t.value || String(next.j > i ? next.j - 1 : next.j) : "";
+    tab.remove();
+    panel?.remove();
+    if (selected) {
+      this.value = nextKey;
+      if (next)
+        emit(this, "change");
+    }
+    if (hadFocus && next)
+      this.updateComplete.then(() => next.t.focus());
+  }
+  render() {
+    const vertical = this.orientation === "vertical";
+    const list = this.linkMode ? html`<nav class="list" part="tablist" aria-label=${ifDefined(this.label)}><slot name="tab"></slot></nav>` : html`<div class="list" part="tablist" role="tablist" aria-orientation=${vertical ? "vertical" : "horizontal"}
+          aria-label=${ifDefined(this.label)}><slot name="tab"></slot></div>`;
+    const hidden = this.overflowed;
+    const more = html`<bk-menu class="more ${hidden.length ? "" : "off"}" part="more" placement="bottom-end" @select=${this.onMoreSelect}>
+      <bk-button slot="trigger" variant="ghost" size=${this.size} icon="more-horiz" label=${this.i18n.t("more")}></bk-button>
+      ${hidden.map((t) => html`<bk-menu-item value=${keyOf(t, this.tabs.indexOf(t))} icon=${ifDefined(t.icon)} ?disabled=${t.disabled}
+        href=${ifDefined(t.href)}>${t.text}</bk-menu-item>`)}
+    </bk-menu>`;
+    const add = this.addable ? html`<button class="add interactive" part="add" type="button" title=${this.addLabel || this.i18n.t("tabAdd")}
+          aria-label=${this.addLabel || this.i18n.t("tabAdd")} @click=${() => emit(this, "add")}><bk-icon name="add"></bk-icon></button>` : nothing;
+    return html`<div class="tabs">
+      <div class="bar" part="bar">${list}${more}${this.ends.length || this.addable ? html`<div class="end">${add}<slot name="end"></slot></div>` : nothing}</div>
+      <div class="panels" part="panels"><slot name="panel"></slot></div>
+    </div>`;
+  }
+}
+define("bk-tabs", BkTabs);
+export {
+  BkTabs
+};
+//# sourceMappingURL=bk-tabs.js.map
