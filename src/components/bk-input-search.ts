@@ -121,7 +121,7 @@ const VALUE = "v:";
  * @cssprop --bk-input-search-input-min-width - Narrowest text field next to the tokens before it wraps (default 6ch).
  * @cssprop --bk-input-search-popup-bg - Popup background (default --bk-layer-overlay-bg).
  * @cssprop --bk-input-search-popup-border - Popup border colour (default --bk-layer-overlay-border).
- * @cssprop --bk-input-search-popup-radius - Popup corner radius (default --bk-radius-md).
+ * @cssprop --bk-input-search-popup-radius - Popup corner radius (default --bk-row-radius + the padding + the border: concentric with the rows).
  * @cssprop --bk-input-search-popup-shadow - Popup shadow (default --bk-layer-overlay-shadow).
  * @cssprop --bk-input-search-popup-padding - Space between popup edge and rows (default --bk-space-1).
  * @cssprop --bk-input-search-popup-offset - Gap between box and popup (default --bk-space-1).

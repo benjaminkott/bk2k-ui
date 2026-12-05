@@ -111,7 +111,7 @@ import "./bk-nav-divider.js";
  * @cssprop --bk-nav-flyout-width - Min width of a group's flyout (rail) or dropdown (horizontal) (default --bk-popup-min-width).
  * @cssprop --bk-nav-flyout-bg - Flyout background (default --bk-layer-overlay-bg).
  * @cssprop --bk-nav-flyout-border - Flyout border colour (default --bk-layer-overlay-border).
- * @cssprop --bk-nav-flyout-radius - Flyout corner radius (default --bk-radius-md).
+ * @cssprop --bk-nav-flyout-radius - Flyout corner radius (default --bk-row-radius + the padding + the border: concentric with the rows).
  * @cssprop --bk-nav-flyout-shadow - Flyout shadow (default --bk-layer-overlay-shadow).
  * @cssprop --bk-nav-flyout-padding - Flyout inner padding (default --bk-space-1).
  * @cssprop --bk-nav-panel-width - Width of the dropdown of a group with a `panel` slot, a mega menu (default --bk-width-narrow).

@@ -136,7 +136,7 @@ type Row = ComboboxOption & { custom?: boolean };
  * @cssprop --bk-combobox-status-color - Text colour of the loading and empty rows (default --bk-text-muted).
  * @cssprop --bk-combobox-popup-bg - Popup background (default --bk-layer-overlay-bg).
  * @cssprop --bk-combobox-popup-border - Popup border colour (default --bk-layer-overlay-border).
- * @cssprop --bk-combobox-popup-radius - Popup corner radius (default --bk-radius-md).
+ * @cssprop --bk-combobox-popup-radius - Popup corner radius (default --bk-row-radius + the padding + the border: concentric with the rows).
  * @cssprop --bk-combobox-popup-shadow - Popup shadow (default --bk-layer-overlay-shadow).
  * @cssprop --bk-combobox-popup-padding - Space between popup edge and options (default --bk-space-1).
  * @cssprop --bk-combobox-popup-offset - Gap between box and popup, read on open (default --bk-space-1).

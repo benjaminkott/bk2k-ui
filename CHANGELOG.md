@@ -106,6 +106,9 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - The retry button of `bk-picture` does not pass its click to a clickable parent (a tile).
 - `bk-button` shows no built-in tooltip in a dialog, a drawer, a lightbox or a popover, also when the button is in the
   shadow root of another element there. Before, such a tooltip took the first Esc, and the dialog needed a second Esc.
+- The popups of rows (`bk-menu` and its submenus, the lists of `bk-select`, `bk-combobox`, `bk-input-search`,
+  `bk-select-tree`, `bk-select-cascade`, the flyout of `bk-nav`) are concentric with their rows: the radius is the row
+  radius plus the padding and the border. Before, the frame had `--bk-radius-md`, and the corners looked uneven.
 - Copy without the clipboard API (an address without HTTPS) works on iOS: the fallback selects the text with a range.
   This applies to `bk-button-copy`, `bk-code copyable` and `copyText()`.
 - `bk-alert live` announces no marker comments of a template library. Before, an alert with content from Lit announced

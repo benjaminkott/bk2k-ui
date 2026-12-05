@@ -115,7 +115,7 @@ export type SelectValueTemplate = (option: SelectOption) => unknown;
  * @cssprop --bk-select-chevron-color - Chevron colour (default --bk-text-muted).
  * @cssprop --bk-select-popup-bg - Popup background (default --bk-layer-overlay-bg).
  * @cssprop --bk-select-popup-border - Popup border colour (default --bk-layer-overlay-border).
- * @cssprop --bk-select-popup-radius - Popup corner radius (default --bk-radius-md).
+ * @cssprop --bk-select-popup-radius - Popup corner radius (default --bk-row-radius + the padding + the border: concentric with the rows).
  * @cssprop --bk-select-popup-shadow - Popup shadow (default --bk-layer-overlay-shadow).
  * @cssprop --bk-select-popup-padding - Space between popup edge and options (default --bk-space-1).
  * @cssprop --bk-select-popup-offset - Gap between box and popup, read on open (default --bk-space-1).

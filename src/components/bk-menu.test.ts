@@ -572,6 +572,19 @@ describe("bk-menu filter, footer, tiles", () => {
   });
 });
 
+describe("bk-menu corners", () => {
+  it("the panel is concentric with its rows: its radius is the row radius plus the padding and the border", async () => {
+    const m = await mount(`<bk-menu><bk-button slot="trigger">Open</bk-button><bk-menu-item value="a">A</bk-menu-item></bk-menu>`);
+    m.show();
+    await frame(m);
+    const p = getComputedStyle(panel(m));
+    const row = getComputedStyle(item(m, "a").shadowRoot!.querySelector(".item")!);
+    const px = (v: string) => parseFloat(v);
+    expect(px(p.borderTopLeftRadius)).toBeCloseTo(px(row.borderTopLeftRadius) + px(p.paddingTop) + px(p.borderTopWidth), 1);
+    expect(px(p.borderTopLeftRadius)).toBeGreaterThan(px(row.borderTopLeftRadius));
+  });
+});
+
 describe("bk-menu header", () => {
   it("shows the header above the items, at the start of their labels; the keyboard skips it", async () => {
     const m = await mount(`<bk-menu>

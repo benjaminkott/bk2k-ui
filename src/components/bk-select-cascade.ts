@@ -71,7 +71,7 @@ const leaves = (items: ListboxColumnsItem[]): ListboxColumnsItem[] => items.flat
  * @cssprop --bk-select-cascade-chevron-color - Chevron colour (default --bk-text-muted).
  * @cssprop --bk-select-cascade-popup-bg - Popup background (default --bk-layer-overlay-bg).
  * @cssprop --bk-select-cascade-popup-border - Popup border colour (default --bk-layer-overlay-border).
- * @cssprop --bk-select-cascade-popup-radius - Popup corner radius (default --bk-radius-md).
+ * @cssprop --bk-select-cascade-popup-radius - Popup corner radius (default --bk-row-radius + the padding + the border: concentric with the rows).
  * @cssprop --bk-select-cascade-popup-shadow - Popup shadow (default --bk-layer-overlay-shadow).
  * @cssprop --bk-select-cascade-popup-padding - Space between popup edge and columns (default --bk-space-1).
  * @cssprop --bk-select-cascade-popup-offset - Gap between box and popup, read on open (default --bk-space-1).

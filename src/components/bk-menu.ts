@@ -87,7 +87,7 @@ const MENU_HOSTS = "bk-menu, bk-menu-context";
  * @cssprop --bk-menu-bg - Background (default --bk-layer-overlay-bg).
  * @cssprop --bk-menu-fg - Text colour (default --bk-text).
  * @cssprop --bk-menu-border - Border colour (default --bk-layer-overlay-border).
- * @cssprop --bk-menu-radius - Corner radius (default --bk-radius-md).
+ * @cssprop --bk-menu-radius - Corner radius (default --bk-row-radius + the padding + the border: concentric with the rows).
  * @cssprop --bk-menu-shadow - Shadow (default --bk-layer-overlay-shadow).
  * @cssprop --bk-menu-row-pad - Block padding of the items (default --bk-row-pad).
  * @cssprop --bk-menu-padding - Inner padding (default --bk-space-1).
@@ -159,7 +159,7 @@ export class BkMenu extends PopoverBase {
       --_bk-popup-bg: var(--bk-menu-bg);
       --_bk-popup-fg: var(--bk-menu-fg);
       --_bk-popup-border: var(--bk-menu-border);
-      --_bk-popup-radius: var(--bk-menu-radius);
+      --_bk-popup-radius: var(--bk-menu-radius, var(--_bk-popup-row-radius));
       --_bk-popup-shadow: var(--bk-menu-shadow);
       --_bk-popup-padding: var(--bk-menu-padding);
       --_bk-popup-offset: var(--bk-menu-offset);

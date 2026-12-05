@@ -364,6 +364,9 @@ export const popupSurface = css`
     background: var(--_bk-popup-bg, var(--bk-layer-overlay-bg)); color: var(--_bk-popup-fg, var(--bk-text));
     border: var(--bk-border-width) solid var(--_bk-popup-border, var(--bk-layer-overlay-border));
     border-radius: var(--_bk-popup-radius, var(--bk-radius-md));
+    /* A popup of rows (menu, list of options, nav flyout) uses this radius: concentric with the rows, so the corners
+       of a highlighted row and of the frame keep one distance. */
+    --_bk-popup-row-radius: calc(var(--bk-row-radius) + var(--_bk-popup-padding, var(--bk-space-1)) + var(--bk-border-width));
     box-shadow: var(--_bk-popup-shadow, var(--bk-layer-overlay-shadow)); font-family: var(--bk-font);
     /* The rows of a popup do not take the start column of a card around it. */
     --_bk-card-start-size: initial; --_bk-card-start-gap: initial;

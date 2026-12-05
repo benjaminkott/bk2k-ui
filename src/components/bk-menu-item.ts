@@ -514,7 +514,7 @@ export class BkMenuItem extends LitElement {
       --_bk-popup-bg: var(--bk-menu-submenu-bg, var(--bk-menu-bg));
       --_bk-popup-fg: var(--bk-menu-fg);
       --_bk-popup-border: var(--bk-menu-submenu-border, var(--bk-menu-border));
-      --_bk-popup-radius: var(--bk-menu-submenu-radius, var(--bk-menu-radius));
+      --_bk-popup-radius: var(--bk-menu-submenu-radius, var(--bk-menu-radius, var(--_bk-popup-row-radius)));
       --_bk-popup-shadow: var(--bk-menu-submenu-shadow, var(--bk-menu-shadow));
       --_bk-popup-padding: var(--bk-menu-submenu-padding, var(--bk-menu-padding));
       --_bk-popup-offset: var(--bk-menu-submenu-offset);

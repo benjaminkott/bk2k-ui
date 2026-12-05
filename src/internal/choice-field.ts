@@ -67,7 +67,7 @@ export function choiceFieldStyles(prefix: string) {
       --_bk-popup-bg: var(${p}-popup-bg);
       --_bk-popup-fg: initial;
       --_bk-popup-border: var(${p}-popup-border);
-      --_bk-popup-radius: var(${p}-popup-radius);
+      --_bk-popup-radius: var(${p}-popup-radius, var(--_bk-popup-row-radius));
       --_bk-popup-shadow: var(${p}-popup-shadow);
       --_bk-popup-padding: var(${p}-popup-padding);
       --_bk-popup-offset: var(${p}-popup-offset);

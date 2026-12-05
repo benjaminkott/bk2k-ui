@@ -395,7 +395,7 @@ export class BkNavGroup extends LitElement {
       --_bk-popup-bg: var(--bk-nav-flyout-bg);
       --_bk-popup-fg: initial;
       --_bk-popup-border: var(--bk-nav-flyout-border);
-      --_bk-popup-radius: var(--bk-nav-flyout-radius);
+      --_bk-popup-radius: var(--bk-nav-flyout-radius, var(--_bk-popup-row-radius));
       --_bk-popup-shadow: var(--bk-nav-flyout-shadow);
       --_bk-popup-padding: var(--bk-nav-flyout-padding);
       --_bk-popup-offset: var(--bk-nav-flyout-offset, var(--bk-space-2));
