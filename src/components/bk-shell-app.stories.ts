@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html, nothing } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
 import "./bk-alert.js";
 import "./bk-alert-offline.js";
 import "./bk-shell-app.js";
@@ -44,6 +45,7 @@ type Args = {
   asideBreakpoint: number;
   navigationOpen?: boolean;
   navPlacement?: string;
+  headerPlacement?: "top" | "sidebar";
   searchOpen?: boolean;
   searchShortcut?: string;
   transitions?: boolean;
@@ -154,7 +156,7 @@ const editorStatus = html`<bk-bar slot="statusbar"><span>main · 2 changes</span
 
 const shell = (a: Args, p: Parts = {}) => {
   const header = p.header ?? true;
-  return html`<bk-shell-app ?sidebar-collapsed=${a.sidebarCollapsed} ?aside-open=${a.asideOpen} ?aside-resizable=${a.asideResizable} breakpoint=${a.breakpoint} aside-breakpoint=${a.asideBreakpoint}>
+  return html`<bk-shell-app ?sidebar-collapsed=${a.sidebarCollapsed} ?aside-open=${a.asideOpen} ?aside-resizable=${a.asideResizable} breakpoint=${a.breakpoint} aside-breakpoint=${a.asideBreakpoint} header-placement=${ifDefined(a.headerPlacement)}>
     ${p.banner === "offline" ? html`<bk-alert-offline slot="banner"></bk-alert-offline>` : p.banner ? banner : nothing}
     ${header ? html`${brand("header")}${search}${actions(true)}` : brand("sidebar-header")}
     ${mainNav}${header ? nothing : footerNav}
@@ -339,6 +341,26 @@ export const SearchAtTheEnd: Story = {
     </bk-combobox>
     ${actions()}
     ${mainNav}
+    ${content}
+  </bk-shell-app>`, a.screen),
+};
+
+/**
+ * `header-placement="sidebar"`: the brand and the search are at the top of the sidebar, and there is no header row. The
+ * search field takes the full width of the sidebar. Collapse the sidebar (`sidebarCollapsed`): the rail shows a search icon,
+ * and the icon or Mod+K (⌘K on a Mac) expands the sidebar and moves the focus into the field. On a phone (the screen
+ * control) the same elements form the header with the menu button and the search icon.
+ */
+export const HeaderInSidebar: Story = {
+  name: "Header in the sidebar",
+  render: (a) => stage(html`<bk-shell-app header-placement="sidebar" ?sidebar-collapsed=${a.sidebarCollapsed}>
+    ${brand("header")}
+    <bk-input-text slot="header" data-header-search type="search" aria-label="Search" placeholder="Search…">
+      <bk-icon slot="start" name="search"></bk-icon>
+      <bk-kbd slot="end" size="sm" shortcut="header-search"></bk-kbd>
+    </bk-input-text>
+    <bk-button slot="header-end" variant="ghost" icon="notifications" label="Notifications"></bk-button>
+    ${mainNav}${footerNav}
     ${content}
   </bk-shell-app>`, a.screen),
 };

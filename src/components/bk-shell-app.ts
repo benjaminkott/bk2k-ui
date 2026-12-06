@@ -244,6 +244,15 @@ const SEARCH_SHORTCUT = "header-search";
  * hint shows nothing while the shortcut is off. `search-shortcut="none"` turns it off, for example when a
  * `<bk-command-palette>` uses `Mod+K`.
  *
+ * **Header in the sidebar.** `header-placement="sidebar"` puts the content of `header` and `header-end` at the top of the
+ * sidebar on a wide screen, for an app that has only a brand and a search. There is no header row (a `nav` still has one).
+ * The brand and the `header-end` content form the first row, at the height of the header band. The search field is a row
+ * of its own under it, in the full width of the sidebar. The shell moves its own slots: the elements keep their `slot`.
+ * In the rail (`sidebar-collapsed`) the brand collapses, the shell hides the field and the `header-end` content, and it
+ * shows a search icon like the nav items (part `search-toggle`, i18n `openSearch`). A click on it, or the search shortcut,
+ * expands the sidebar and moves the focus into the field. Put actions that the rail must show into `sidebar-footer`.
+ * Below the breakpoint the same elements form the header as with `top`. Without sidebar content the shell uses `top`.
+ *
  * **Large title that collapses.** A `<bk-page-header snap>` in the page tells the shell when it scrolls out of view:
  * the shell then shows its heading in the header, after the brand, with a fade (no fade with reduced motion).
  * The shell reserves space for it, so nothing moves. Part `title`.
@@ -286,7 +295,7 @@ const SEARCH_SHORTCUT = "header-search";
  *
  * @slot - Main content, rendered inside `<main>`.
  * @slot banner - Full-width row above the header, an element with its own look: a notice (`<bk-alert banner>`) or the links to other sites (`<bk-shell-sites>`).
- * @slot header - Start of the header: `<bk-brand>`, search. Grows unless there is a `nav`.
+ * @slot header - Start of the header: `<bk-brand>`, search. Grows unless there is a `nav`. With `header-placement="sidebar"` the top of the sidebar on a wide screen.
  * @slot nav - Horizontal navigation in the header (for example `<bk-nav orientation="horizontal">`); moves into the drawer below the breakpoint.
  * @slot header-end - End of the header: actions, account.
  * @slot sidebar-header - Top of the sidebar: one brand row (a `<bk-brand>`, or a `<bk-bar>` with the brand and a button). Below the breakpoint, a shell without `header` content shows this row in the header. Put a search under it in `sidebar`, before the `<bk-nav>`, not in this slot. The row of control height (`--bk-control-md`) is centred in the header band.
@@ -299,7 +308,7 @@ const SEARCH_SHORTCUT = "header-search";
  * @slot statusbar - Full-width bar along the bottom (player, editor status).
  * @csspart skip-link - The skip link.
  * @csspart title - The heading of a collapsed `<bk-page-header snap>`, shown in the header.
- * @csspart search-toggle - The icon button that opens the search of a narrow header.
+ * @csspart search-toggle - The icon button that opens the search of a narrow header, or that expands the rail to the search (`header-placement="sidebar"`).
  * @csspart search-cancel - The Cancel button of the open search.
  * @csspart search-scopes - The row under the header with the `search-scopes` slot.
  * @csspart banner - The banner row.
@@ -342,7 +351,7 @@ const SEARCH_SHORTCUT = "header-search";
  * @keyboard Home, End - On the divider of the aside: the smallest or the largest width.
  * @keyboard Enter - On the divider of the aside: reset the width.
  * @keyboard ContextMenu, Shift + F10 - On the divider of the aside: open the menu of widths.
- * @keyboard Mod + K - Move the focus into the header search; on a narrow screen open it first (`search-shortcut` changes the keys, `none` turns them off).
+ * @keyboard Mod + K - Move the focus into the header search; on a narrow screen open it first, in the rail of `header-placement="sidebar"` expand the sidebar first (`search-shortcut` changes the keys, `none` turns them off).
  * @keyboard Escape - Close the open search; during a drag of the divider: cancel it.
  * @a11y Landmarks: the header is a `banner`, the content is `main`, the aside is `complementary` (`aside-label`, i18n `sidePanel`), the footer is `contentinfo`. The skip link is the first focusable element and moves the focus to `main`. The divider of the aside is a focusable `separator` (i18n `resizePanel`).
  */
@@ -363,6 +372,7 @@ export class BkShellApp extends LitElement {
     asideLabel: { attribute: "aside-label" },
     asideResizeLabel: { attribute: "aside-resize-label" },
     navPlacement: { attribute: "nav-placement", reflect: true, useDefault: true },
+    headerPlacement: { attribute: "header-placement", reflect: true, useDefault: true },
     transitions: { type: Boolean, reflect: true },
     searchOpen: { type: Boolean, reflect: true, attribute: "search-open" },
     searchShortcut: { attribute: "search-shortcut" },
@@ -402,6 +412,8 @@ export class BkShellApp extends LitElement {
   }
   /** Where the `nav` goes: `top` (default: in the header, on a phone into the navigation drawer), `bottom` (on a phone a bar at the bottom of the screen, see "Bottom navigation") or `below` (a second row of the header, see "Nav below the header"). */
   declare navPlacement: "top" | "bottom" | "below";
+  /** Where the content of `header` and `header-end` goes on a wide screen: `top` (default: the header row) or `sidebar` (the top of the sidebar, no header row; see "Header in the sidebar"). Below the breakpoint it forms the header in both cases. */
+  declare headerPlacement: "top" | "sidebar";
   /** Text of the skip link (default: i18n `skipToContent`). */
   declare skipLabel: string | undefined;
   /** Accessible name of the aside panel (default: i18n `sidePanel`). */
@@ -493,6 +505,7 @@ export class BkShellApp extends LitElement {
     this.bottomNavHeight = 0;
     this.asideMoves = [];
     this.navPlacement = "top";
+    this.headerPlacement = "top";
     this.addEventListener("click", this.onHostClick);
     // `toggle` does not bubble, but it passes the capture phase: a page header with `snap` reports through it.
     this.addEventListener("toggle", this.onPageToggle, true);
@@ -753,6 +766,16 @@ export class BkShellApp extends LitElement {
       border-inline-end: var(--bk-border-width) solid var(--_bk-shell-app-sidebar-border);
     }
     .sidebar-header { flex: none; display: flex; align-items: center; min-height: var(--_bk-shell-app-hh); padding: var(--_bk-shell-app-band-pad) var(--_bk-shell-app-pad); }
+    /* header-placement="sidebar": the header content at the top of the sidebar. The brand and header-end form the first row,
+       the search a row of its own in the full width. The rail hides the field and header-end and shows a search icon. */
+    .sidebar-header.head { flex-wrap: wrap; column-gap: var(--_bk-shell-app-header-gap); row-gap: var(--_bk-shell-app-band-pad); }
+    .head ::slotted(:is(${unsafeCSS(SEARCH)})) { order: 1; flex: 1 1 100%; min-inline-size: 0; }
+    .head ::slotted([slot="header-end"]:not(${unsafeCSS(SEARCH)})) { flex: none; }
+    .head-gap { flex: 1 0 0; }
+    /* The search icon of the rail is a row under the brand row: it starts where the field starts in the expanded sidebar. */
+    .rail-search-row { flex: none; display: flex; padding: 0 var(--_bk-shell-app-pad) var(--_bk-shell-app-band-pad); }
+    .rail-search { flex: none; inline-size: var(--_bk-shell-app-rail-box); }
+    :host([sidebar-collapsed]) .head ::slotted(:is(${unsafeCSS(SEARCH)})), :host([sidebar-collapsed]) .head :is(slot[name="header-end"], .head-gap) { display: none; }
     .sidebar-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: var(--_bk-shell-app-pad); display: flex; flex-direction: column; }
     /* Expanded, the scroll bar's room is always kept and taken from the end padding: the items don't move when the list
        starts to scroll, and stand as far from the sidebar's end as from its start. (--_bk-shell-app-sbw is measured.) */
@@ -763,7 +786,7 @@ export class BkShellApp extends LitElement {
     @media (hover: hover) {
       :host(:not([sidebar-collapsed])) .sidebar-scroll:not(:hover):not(:focus-within) { scrollbar-color: transparent transparent; }
     }
-    .sidebar-header:not([hidden]) + .sidebar-scroll { padding-top: 0; }
+    .sidebar-header:not([hidden]) + .sidebar-scroll, .rail-search-row + .sidebar-scroll { padding-top: 0; }
     .sidebar-footer { flex: none; padding: var(--_bk-shell-app-bar-padding-block) var(--_bk-shell-app-pad); border-block-start: var(--bk-border-width) solid var(--_bk-shell-app-sidebar-border); }
     .sidebar-toggle { flex: none; display: flex; padding: var(--_bk-shell-app-bar-padding-block) var(--_bk-shell-app-pad); }
     /* The own toggle is one more row of the footer: the gap of the nav items above it, no pad between them. */
@@ -966,7 +989,7 @@ export class BkShellApp extends LitElement {
 
   /** Header content was placed; without it wide screens show no header. */
   private get hasHeaderContent() {
-    return ["header", "nav", "header-end"].some((s) => this.has(s) && !(s === "nav" && this.navMoved));
+    return (this.headerInSidebar ? ["nav"] : ["header", "nav", "header-end"]).some((s) => this.has(s) && !(s === "nav" && this.navMoved));
   }
 
   private get showHeader() {
@@ -1011,15 +1034,35 @@ export class BkShellApp extends LitElement {
     this.updateComplete.then(() => this.searchField?.focus());
   }
 
-  /** The search shortcut: a narrow header opens its search, a wide one moves the focus into the field. */
+  /** The search shortcut: a narrow header opens its search, a rail expands, a wide header moves the focus into the field. */
   private onSearchShortcut = () => {
     const field = this.searchField;
     if (!field || !this.isConnected) return false;
-    if (this.narrow) {
+    if (this.headerInSidebar && this.sidebarCollapsed) this.searchFromRail();
+    else if (this.narrow) {
       if (this.searchOpen) field.focus();
       else this.openSearch();
     } else field.focus();
     return undefined;
+  };
+
+  /** `header-placement="sidebar"` on a wide shell with a sidebar: the header content is at the top of the sidebar. */
+  private get headerInSidebar() {
+    return this.headerPlacement === "sidebar" && !this.narrow && this.hasSidebar;
+  }
+
+  /** The search at the top of the sidebar: the `data-header-search` element, else a search field in `header` or `header-end`. */
+  private get headSearch() {
+    return this.searchElement ?? [...(lightDom(this)?.children ?? [])].find((el): el is HTMLElement => SEARCH_SLOTS.includes(el.slot) && el.matches(SEARCH)) ?? null;
+  }
+
+  /** The search button of the rail: the sidebar expands, then the focus moves into the field. */
+  private searchFromRail = () => {
+    this.toggleSidebar(false);
+    this.updateComplete.then(() => {
+      const el = this.headSearch;
+      (el?.matches(FIELDS) ? el : el?.querySelector<HTMLElement>(FIELDS))?.focus();
+    });
   };
 
   /** The keys of the search shortcut that the shell binds now ("" for none). */
@@ -1117,6 +1160,7 @@ export class BkShellApp extends LitElement {
 
   /** The slots that are in the header now. */
   private get headerSlots() {
+    if (this.headerInSidebar) return ["nav"];
     return this.brandInHeader ? ["sidebar-header", "nav", "header-end"] : ["header", "nav", "header-end"];
   }
 
@@ -1408,6 +1452,7 @@ export class BkShellApp extends LitElement {
     }
     // The nav changed its place: it needs other room.
     if (changed.has("navPlacement") && changed.get("navPlacement") !== undefined) this.refit();
+    if (changed.has("headerPlacement") && changed.get("headerPlacement") !== undefined) this.refit();
     this.observeNav();
     this.watchBottomItems();
     this.observeStatusbar();
@@ -1561,11 +1606,20 @@ export class BkShellApp extends LitElement {
       own.collapsed = rail;
       setTriggerAria(own, { expanded: !this.sidebarCollapsed });
     }
+    const railSearch = this.renderRoot.querySelector<ShellNav>(".rail-search");
+    if (railSearch) railSearch.collapsed = true;
+    // header-placement="sidebar": a brand in `header` is in the sidebar on a wide screen, so it collapses with the rail.
+    const head = this.headerPlacement === "sidebar";
     for (const child of this.children) {
       const slot = child.getAttribute("slot") ?? "";
-      if (!DRAWER_SLOTS.includes(slot)) continue;
+      const inHead = head && slot === "header";
+      if (!DRAWER_SLOTS.includes(slot) && !inHead) continue;
       const parts = [...(child.matches("bk-nav, bk-brand") ? [child] : []), ...child.querySelectorAll("bk-nav, bk-brand")] as ShellNav[];
       for (const part of parts) {
+        if (inHead) {
+          if (part.localName === "bk-brand") part.collapsed = rail && this.headerInSidebar;
+          continue;
+        }
         if (part.localName === "bk-nav") part.drawer = this.narrow;
         part.collapsed = rail && SIDEBAR_SLOTS.includes(slot);
       }
@@ -1657,7 +1711,10 @@ export class BkShellApp extends LitElement {
     const nav = !this.narrow && this.has("nav");
     const row = this.navRow;
     const search = this.narrow && this.hasSearch;
-    const at = this.searchSlot;
+    // header-placement="sidebar": the `header` and `header-end` content is in the sidebar; the header has only the nav.
+    const own = !this.headerInSidebar;
+    const at = own ? this.searchSlot : "";
+    const end = own && this.has("header-end");
     const width = this.hasSidebar ? "" : "page-width";
     const navBox = html`<div class="nav"><slot name="nav"></slot></div>`;
     // Below the breakpoint the icon button stands where the field was: after the start content, or first in the end region.
@@ -1666,14 +1723,14 @@ export class BkShellApp extends LitElement {
     const searchCancel = search && this.searchOpen ? html`<bk-button variant="ghost" class="search-cancel" part="search-cancel" @click=${() => this.closeSearch(true)}>${this.t("cancel")}</bk-button>` : nothing;
     const inStart = at !== "header-end";
     return html`<header class="header ${nav && !row ? "has-nav" : ""} ${row ? "has-row" : ""} ${at === "header-end" ? "end-search" : ""}" part="header" role="banner" @keydown=${this.onHeaderKeydown}>
-      <div class="header-inner ${width} ${this.has("header-end") ? "" : "no-end"} ${toggle ? "has-toggle" : ""}">
+      <div class="header-inner ${width} ${end ? "" : "no-end"} ${toggle ? "has-toggle" : ""}">
         ${toggle ? html`<bk-button variant="ghost" class="toggle" part="toggle" icon=${icon} label=${label} @click=${this.onHeaderToggle}></bk-button>` : nothing}
-        <div class="header-start ${at === "header" ? "search" : ""}">${this.brandInHeader ? html`<slot name="sidebar-header"></slot>` : html`<slot name="header"></slot>`}${this.snapTitle
+        <div class="header-start ${at === "header" ? "search" : ""}">${this.brandInHeader ? html`<slot name="sidebar-header"></slot>` : own ? html`<slot name="header"></slot>` : nothing}${this.snapTitle
           ? html`<span class="title ${this.snapCollapsed ? "shown" : ""}" part="title" aria-hidden="true">${this.snapTitle}</span>` : nothing}</div>
         ${inStart ? searchToggle : nothing}
         ${inStart ? searchCancel : nothing}
         ${nav && !row ? navBox : nothing}
-        <div class="header-end ${at === "header-end" ? "search" : ""}" ?hidden=${!this.has("header-end")}>${inStart ? nothing : searchToggle}<slot name="header-end"></slot>${inStart ? nothing : searchCancel}</div>
+        <div class="header-end ${at === "header-end" ? "search" : ""}" ?hidden=${!end}>${inStart ? nothing : searchToggle}${own ? html`<slot name="header-end"></slot>` : nothing}${inStart ? nothing : searchCancel}</div>
       </div>
       ${row ? html`<div class="nav-row ${width}">${navBox}</div>` : nothing}
       <div class="search-scopes" part="search-scopes" ?hidden=${!(search && this.searchOpen && this.has("search-scopes"))}><slot name="search-scopes"></slot></div>
@@ -1684,8 +1741,14 @@ export class BkShellApp extends LitElement {
     // The shell's own toggle at the bottom of the sidebar: an entry like the nav items around it.
     const own = !this.hasHeaderContent && !this.placedToggles.all.length;
     const { icon, label } = this.toggleLook;
+    // header-placement="sidebar": the header content is the top of the sidebar. The rail shows the search as an icon.
+    const head = this.headerInSidebar;
+    const shown = this.has("sidebar-header") || (head && (this.has("header") || this.has("header-end")));
+    const railSearch = head && this.sidebarCollapsed && !!this.headSearch;
     return html`<div class="sidebar" part="sidebar">
-      <div class="sidebar-header" ?hidden=${!this.has("sidebar-header")}><slot name="sidebar-header"></slot></div>
+      <div class="sidebar-header ${head ? "head" : ""}" role=${ifDefined(head && !this.showHeader ? "banner" : undefined)} ?hidden=${!shown}><slot name="sidebar-header"></slot>${head
+        ? html`<slot name="header"></slot>${this.has("header-end") ? html`<span class="head-gap"></span>` : nothing}<slot name="header-end"></slot>` : nothing}</div>
+      ${railSearch ? html`<div class="rail-search-row"><bk-nav-item class="rail-search" part="search-toggle" role="none" icon="search" @click=${this.searchFromRail}>${this.t("openSearch")}</bk-nav-item></div>` : nothing}
       <div class="sidebar-scroll"><slot name="sidebar"></slot></div>
       <div class="sidebar-footer ${own ? "joined" : ""}" ?hidden=${!this.has("sidebar-footer")}><slot name="sidebar-footer"></slot></div>
       ${own ? html`<div class="sidebar-toggle"><bk-nav-item class="sidebar-toggle-button" part="sidebar-toggle" role="none" icon=${icon} @click=${() => this.toggleSidebar()}>${label}</bk-nav-item></div>` : nothing}

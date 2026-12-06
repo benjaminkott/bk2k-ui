@@ -15,6 +15,8 @@ import "./bk-columns.js";
 import "./bk-page-header.js";
 import "./bk-nav-group.js";
 import "./bk-nav-divider.js";
+import "./bk-input-text.js";
+import "./bk-kbd.js";
 import type { ShellAppToggleEvent, BkShellApp } from "./bk-shell-app.js";
 import type { BkNav } from "./bk-nav.js";
 import type { BkNavItem } from "./bk-nav-item.js";
@@ -1502,5 +1504,77 @@ describe("bk-shell-app frameless buttons at the edges of the header", () => {
     end.setAttribute("variant", "outline");
     await frames(3);
     expect(Math.abs(end.getBoundingClientRect().right - content.right)).toBeLessThanOrEqual(1);
+  });
+
+  describe('header-placement="sidebar"', () => {
+    const markup = (attrs = "") => `<bk-shell-app header-placement="sidebar" ${attrs}>
+      <bk-brand slot="header" href="/" id="brand">Backoffice</bk-brand>
+      <bk-input-text slot="header" data-header-search type="search" aria-label="Search" id="field"><bk-kbd slot="end" shortcut="header-search"></bk-kbd></bk-input-text>
+      <bk-nav slot="sidebar"><bk-nav-item href="#home" icon="home">Home</bk-nav-item></bk-nav>
+      <p>Content</p></bk-shell-app>`;
+    const assigned = (s: BkShellApp, name: string) => s.shadowRoot!.querySelector<HTMLSlotElement>(`slot[name="${name}"]`);
+
+    it("puts the header slots at the top of the sidebar on a wide screen, with no header row; the field fills the sidebar", async () => {
+      const s = await mountMarkup("1280px", markup());
+      expect(s.getAttribute("header-placement")).toBe("sidebar");
+      expect($(s, "header")).toBeNull();
+      const head = $(s, ".sidebar .sidebar-header");
+      expect(head.hidden).toBe(false);
+      expect(head.getAttribute("role")).toBe("banner");
+      expect(assigned(s, "header")!.closest(".sidebar")).not.toBeNull();
+      // The app elements keep their slot.
+      expect(s.querySelector("#field")!.getAttribute("slot")).toBe("header");
+      const field = s.querySelector<HTMLElement>("#field")!.getBoundingClientRect();
+      const brand = s.querySelector<HTMLElement>("#brand")!.getBoundingClientRect();
+      const nav = s.querySelector("bk-nav")!.getBoundingClientRect();
+      expect(field.top).toBeGreaterThanOrEqual(brand.bottom);
+      expect(nav.top).toBeGreaterThanOrEqual(field.bottom);
+      const box = head.getBoundingClientRect();
+      const pad = parseFloat(getComputedStyle(head).paddingInlineStart) + parseFloat(getComputedStyle(head).paddingInlineEnd);
+      expect(Math.abs(field.width - (box.width - pad))).toBeLessThanOrEqual(1);
+    });
+
+    it("forms the normal header on a narrow screen", async () => {
+      const s = await mountMarkup("500px", markup());
+      expect(s.narrow).toBe(true);
+      expect(assigned(s, "header")!.closest("header")).not.toBeNull();
+      expect($(s, ".sidebar")).toBeNull();
+      expect($(s, ".toggle")).not.toBeNull();
+      expect($(s, ".search-toggle")).not.toBeNull();
+    });
+
+    it("the rail shows a search icon; it and Mod+K expand the sidebar and focus the field; nothing overflows", async () => {
+      const s = await mountMarkup("1280px", markup("sidebar-collapsed"));
+      const field = s.querySelector<HTMLElement>("#field")!;
+      const sidebar = $(s, ".sidebar");
+      expect(getComputedStyle(field).display).toBe("none");
+      expect(sidebar.scrollWidth).toBeLessThanOrEqual(sidebar.clientWidth);
+      const icon = $<HTMLElement & { collapsed: boolean }>(s, ".rail-search");
+      expect(icon.collapsed).toBe(true);
+      expect(icon.textContent).toBe("Search");
+      expect((s.querySelector("#brand") as HTMLElement & { collapsed: boolean }).collapsed).toBe(true);
+      // The icon is centred in the rail.
+      const r = icon.getBoundingClientRect();
+      const sb = sidebar.getBoundingClientRect();
+      const border = parseFloat(getComputedStyle(sidebar).borderInlineEndWidth);
+      expect(Math.abs((r.left + r.right) / 2 - (sb.left + sb.right - border) / 2)).toBeLessThanOrEqual(1);
+      const home = s.querySelector("bk-nav-item")!.shadowRoot!.querySelector("[part=link]")!.getBoundingClientRect();
+      expect(Math.abs(r.width - home.width)).toBeLessThanOrEqual(1);
+      document.body.focus();
+      await userEvent.keyboard("{Control>}k{/Control}");
+      await s.updateComplete;
+      await frame();
+      expect(s.sidebarCollapsed).toBe(false);
+      expect(document.activeElement).toBe(field);
+      expect($(s, ".rail-search")).toBeNull();
+      s.sidebarCollapsed = true;
+      await s.updateComplete;
+      await frame();
+      $<HTMLElement>(s, ".rail-search").shadowRoot!.querySelector<HTMLElement>("[part=link]")!.click();
+      await s.updateComplete;
+      await frame();
+      expect(s.sidebarCollapsed).toBe(false);
+      expect(document.activeElement).toBe(field);
+    });
   });
 });
