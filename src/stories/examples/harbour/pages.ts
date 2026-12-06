@@ -63,7 +63,7 @@ export const homePage = () => html`
 
   <bk-page-section>
     <bk-grid ratio="1:1" min="300px" align="center">
-      ${picture(photos.dining, "4/5")}
+      ${picture(photos.dining, "4/3")}
       <bk-stack>
         <bk-text variant="eyebrow">The house</bk-text>
         <bk-text variant="h2" level="2">One table for everyone who stays.</bk-text>
@@ -78,7 +78,7 @@ export const homePage = () => html`
 
   <bk-page-section heading="Rooms" description="Each room looks at the sea or at the garden. None has a television.">
     <bk-link slot="actions" href="#">All rooms</bk-link>
-    <bk-grid min="260px">${rooms.map(roomCard)}</bk-grid>
+    <bk-grid min="260px" cols="3">${rooms.map(roomCard)}</bk-grid>
   </bk-page-section>
 
   <bk-page-section band="ink" heading="Days on the coast" description="Things to do between breakfast and dinner, or nothing at all.">
@@ -186,7 +186,7 @@ export const articlePage = () => html`
   </bk-page-section>
 
   <bk-page-section layer="raised" heading="More stories">
-    <bk-grid min="260px">${stories.slice(1).map(storyCard)}</bk-grid>
+    <bk-grid min="260px" cols="3">${stories.slice(1).map(storyCard)}</bk-grid>
   </bk-page-section>
 `;
 

@@ -51,7 +51,7 @@
 }
 /* Fields with a fixed width in the booking bar. */
 .harbour .guests { --bk-field-width: 10rem; }
-/* The days on the coast: several slides side by side. */
-.harbour .days { --bk-carousel-item-size: 18rem; }
+/* The days on the coast: four slides share the width, each at least 16rem. Narrower screens show fewer and step. */
+.harbour .days { --bk-carousel-item-size: max(16rem, calc((100% - 3 * var(--bk-carousel-gap, var(--bk-space-4))) / 4)); }
 /* The gallery: large photos in their landscape format, four in a row on a wide screen. */
 .harbour .gallery { --bk-lightbox-thumb-size: 18rem; --bk-lightbox-thumb-aspect: 3 / 2; --bk-lightbox-gap: var(--bk-space-4); }

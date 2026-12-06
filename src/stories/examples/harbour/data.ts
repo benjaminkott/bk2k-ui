@@ -29,6 +29,8 @@ export const stories: { heading: string; photo: Photo; date: string; minutes: nu
     lead: "Every cup in the house comes from one small kiln, ten kilometres inland." },
   { heading: "What the tide leaves", photo: photos.pool, date: "2026-10-02", minutes: 5, topic: "The coast",
     lead: "The tidal pool fills twice a day. A guide to what lives in it." },
+  { heading: "Breakfast until noon", photo: photos.breakfast, date: "2026-09-18", minutes: 3, topic: "The kitchen",
+    lead: "Why we bring breakfast to the room, and what is on the tray." },
 ];
 
 /** What a guest said. */
