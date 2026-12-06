@@ -26,8 +26,8 @@ import "#bk/i18n/parts/load/shortcuts.js";
  * Matching uses the physical key (`KeyboardEvent.code`), so `Mod+Shift+1` works on a German
  * keyboard where Shift+1 types "!". Punctuation also matches by the character it types (`/` is
  * Shift+7 on German keyboards), and events without a `code` (virtual keyboards) match by `key`.
- * The module ignores repeats and IME composition. While focus is in an editable field (text inputs,
- * textareas, selects, contenteditable), only shortcuts marked `fields` or `global` run. Inside an
+ * The module ignores repeats and IME composition. While focus is in an element that uses the keys itself
+ * (see `isEditableEvent`), only shortcuts marked `fields` or `global` run. Inside an
  * element with `data-own-keys` (a terminal, a code editor), which uses keys like Ctrl+L itself,
  * only shortcuts marked `global` run.
  */
@@ -192,10 +192,30 @@ export function matchesKeys(e: KeyboardEvent, keys: string): boolean {
 
 const TEXT_INPUT = /^(text|search|email|url|tel|password|number|date|datetime-local|month|week|time)$/i;
 
+/** The roles of elements that use the keys themselves: typing, the arrow keys, Space. */
+const KEY_ROLES = new Set(["combobox", "listbox", "option", "searchbox", "slider", "spinbutton", "textbox"]);
+
 function isEditable(el: EventTarget | undefined): boolean {
   if (!(el instanceof HTMLElement)) return false;
-  if (el instanceof HTMLInputElement) return TEXT_INPUT.test(el.type || "text");
-  return el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement || el.isContentEditable;
+  if (el instanceof HTMLInputElement) return TEXT_INPUT.test(el.type || "text") || el.type === "range";
+  if (el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement || el.isContentEditable) return true;
+  return KEY_ROLES.has(el.getAttribute("role") ?? "");
+}
+
+/**
+ * Whether a key event goes to an element that uses the keys itself: a text field, a select, a range, contenteditable,
+ * or an element with the role combobox, listbox, option, searchbox, slider, spinbutton or textbox. It reads the
+ * element in focus through `composedPath()`. So it also finds the input inside a `bk-input-text`, where `e.target` is
+ * the host. Use it in a `keydown` listener of the app: a key such as Space or an arrow key does nothing while the
+ * user types or moves a value. The shortcuts of `onShortcut` do this check themselves.
+ *
+ *   document.addEventListener("keydown", (e) => {
+ *     if (isEditableEvent(e)) return;
+ *     if (e.key === " ") togglePlay();
+ *   });
+ */
+export function isEditableEvent(e: Event): boolean {
+  return isEditable(e.composedPath()[0]);
 }
 
 function onKeydown(e: KeyboardEvent) {

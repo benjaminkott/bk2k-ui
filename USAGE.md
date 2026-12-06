@@ -1243,6 +1243,21 @@ Keys match the physical key (`KeyboardEvent.code`), so shortcuts work on every k
 `Mod` is ⌘ on Apple platforms and Ctrl elsewhere. `<bk-kbd keys="Mod+K">`, `<bk-kbd-shortcuts>` and
 `bk-menu-item shortcut="Mod+E"` show the shortcuts for the platform and the locale.
 
+A shortcut of `onShortcut` does not run while the focus is in an element that uses the keys itself (see below),
+unless it is `global` or `fields`. A `keydown` listener of the app checks this with `isEditableEvent(e)`. Do not
+test `e.target.tagName`: the target of a key in a `bk-input-text` is the host, not the `<input>`, and `bk-select`
+is a listbox, not a `<select>`. `isEditableEvent` reads the element in focus through `composedPath()`. It is true
+for a text field, a select, a range, contenteditable and the roles combobox, listbox, option, searchbox, slider,
+spinbutton and textbox.
+
+```ts
+import { isEditableEvent } from "@bk2k/ui/shortcuts.js";
+document.addEventListener("keydown", (e) => {
+  if (isEditableEvent(e)) return;
+  if (e.key === " ") togglePlay();
+});
+```
+
 An overlay that closes on Esc (a dialog, drawer, popover, menu, the popup of a select, a tooltip) calls
 `preventDefault()` on that `keydown` and lets it bubble. An Esc handler of the app checks `e.defaultPrevented`
 and does nothing when it is true.

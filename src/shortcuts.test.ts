@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
+import "./components/bk-input-text.js";
+import "./components/bk-input-slider.js";
 import {
-  ariaKeyShortcuts, describeKeys, formatKeys, formatKeysText, getShortcuts, isKeyCombo, isKeys, matchesKeys, onShortcut,
+  ariaKeyShortcuts, describeKeys, formatKeys, formatKeysText, getShortcuts, isEditableEvent, isKeyCombo, isKeys, matchesKeys, onShortcut,
   registerShortcuts, setShortcutPlatform, shortcutHint,
 } from "./shortcuts.js";
 
@@ -125,5 +127,32 @@ describe("shortcuts: matching", () => {
     cleanups.push(onShortcut("t-other", () => {}));
     const e = press(document.body, { code: "KeyY", key: "y", ctrlKey: true });
     expect(e.defaultPrevented).toBe(false);
+  });
+});
+
+describe("shortcuts: isEditableEvent", () => {
+  it("finds the element in focus inside a shadow root: text fields, selects, ranges and the roles that use keys", async () => {
+    document.body.innerHTML = `<bk-input-text id="text" label="Name"></bk-input-text><bk-input-slider id="slider" label="Zoom"></bk-input-slider>
+      <div role="listbox" tabindex="0" id="list"></div><button id="button">Play</button><input type="checkbox" id="box"><textarea id="area"></textarea>`;
+    const text = document.getElementById("text") as HTMLElement & { updateComplete: Promise<unknown> };
+    const slider = document.getElementById("slider") as HTMLElement & { updateComplete: Promise<unknown> };
+    await text.updateComplete;
+    await slider.updateComplete;
+    const result = (el: Element) => {
+      let seen: boolean | undefined;
+      const listen = (e: Event) => { seen = isEditableEvent(e); };
+      document.addEventListener("keydown", listen);
+      el.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true, composed: true }));
+      document.removeEventListener("keydown", listen);
+      return seen;
+    };
+    const input = text.shadowRoot!.querySelector("input")!;
+    const thumb = slider.shadowRoot!.querySelector("[role=slider]")!;
+    expect(result(input)).toBe(true);
+    expect(result(thumb)).toBe(true);
+    expect(result(document.getElementById("list")!)).toBe(true);
+    expect(result(document.getElementById("area")!)).toBe(true);
+    expect(result(document.getElementById("button")!)).toBe(false);
+    expect(result(document.getElementById("box")!)).toBe(false);
   });
 });
