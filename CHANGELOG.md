@@ -15,6 +15,13 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 - `bk-input-text`: `shortcut` binds its keys. A press moves the focus into the field (not while the user types in
   another field).
+- `bk-input-number`: `steppers="none"` hides the − and + buttons, for a dense panel. The keys and `scrub` stay.
+- `@bk2k/ui/shortcuts.js`: `isEditableEvent(e)` tells a `keydown` listener of the app that the focus is in an element
+  that uses the keys itself, also inside a shadow root. The shortcuts of `onShortcut` now also skip ranges and the
+  roles listbox, option, slider, spinbutton, combobox, searchbox and textbox.
+- The icons `skip-previous` and `skip-next` are in the core set.
+- USAGE.md: units and decimals through `formatOptions` (`bk-input-slider`, `bk-input-number`), `three` as an optional
+  peer, and `vite-plugin-singlefile` as a bundle without code splitting (`bk-static`).
 
 ### Fixes
 
