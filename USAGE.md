@@ -299,9 +299,22 @@ Serve the folder (`node_modules/@bk2k/ui/dist/standalone`) and add the loader to
 - A page without a server of its own loads the folder from a CDN that mirrors npm. Use the exact version:
 
   ```html
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@bk2k/ui@0.6.7/dist/standalone/tokens.css" data-bk-tokens>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@bk2k/ui@0.6.7/dist/standalone/fonts.css">
-  <script type="module" src="https://cdn.jsdelivr.net/npm/@bk2k/ui@0.6.7/dist/standalone/auto.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@bk2k/ui@0.7.5/dist/standalone/tokens.css" data-bk-tokens>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@bk2k/ui@0.7.5/dist/standalone/fonts.css">
+  <script type="module" src="https://cdn.jsdelivr.net/npm/@bk2k/ui@0.7.5/dist/standalone/auto.js"></script>
+  ```
+
+- The standalone build does not contain three.js. Only `bk-model-viewer` needs it, and a page without the viewer
+  needs no import map. A page with the viewer maps `three` and `three/addons/` in an import map, before the first
+  module script (see "3D models"):
+
+  ```html
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    } }
+  </script>
   ```
 
 - `auto.js` loads the file of each `bk-*` element that is in the page, and of those that the page adds later. A page
@@ -681,7 +694,8 @@ that the library uses to build and test.
   import "@bk2k/ui/model-viewer-three.js";
   ```
 
-- Without a bundler: map `three` and `three/addons/` in the import map of the page.
+- Without a bundler (the standalone build): map `three` and `three/addons/` in the import map of the page. Put the
+  import map before the first module script of the page.
 
   ```html
   <script type="importmap">
