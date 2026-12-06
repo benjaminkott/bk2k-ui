@@ -6,6 +6,10 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### New
 
+- `bk-page-header`: the tokens with the suffix `-page` set only the start of a page (level 1):
+  `--bk-page-header-heading-size-page`, `--bk-page-header-heading-weight-page`, `--bk-page-header-description-size-page`,
+  `--bk-page-header-title-gap-page` and `--bk-page-header-padding-page`. A header of level 2 over a part of the page keeps
+  its own sizes. The plain tokens still apply to every level.
 - Headings break a long word (12 letters or more, for example a German compound) with a hyphen in the language of the
   page. Before, it broke anywhere without a hyphen. This applies to the headings of `bk-page-header`, `bk-page-section`,
   `bk-page-hero`, `bk-card`, `bk-dialog`, `bk-panel` and the other headings of the library, and to display text. The knobs
@@ -14,8 +18,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   heading breaks the word. A test checks it.
 - BUILDING.md, recipe "Page start", and the story Patterns/Page Start, With sections: the sections inside a page are
   `bk-page-section` elements on the same background, the parts of a form are cards, and a legal text is one prose column.
-- BUILDING.md, recipe "Page start": `--bk-page-header-padding: 0 0 var(--bk-space-2)` makes the step after the header
-  larger than the rhythm of the content.
+- BUILDING.md, recipe "Page start": `--bk-page-header-padding-page: 0 0 var(--bk-space-2)` makes the step after the start
+  of a page larger than the rhythm of the content.
 
 ## 0.7.3
 

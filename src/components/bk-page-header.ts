@@ -36,15 +36,20 @@ import { base, headingType } from "../internal/styles.js";
  * @cssprop --bk-page-header-start-gap - Space between the `start` visual and the titles (default --bk-space-3).
  * @cssprop --bk-page-header-gap - Space between the breadcrumbs and the rest (default --bk-space-2).
  * @cssprop --bk-page-header-title-gap - Space between eyebrow, heading, description and meta (default --bk-space-1).
+ * @cssprop --bk-page-header-title-gap-page - The same at level 1 only, the start of a page (default --bk-page-header-title-gap).
  * @cssprop --bk-page-header-eyebrow-size - Text size of the eyebrow (default --bk-type-eyebrow).
  * @cssprop --bk-page-header-eyebrow-color - Text colour of the eyebrow (default --bk-text-muted; --bk-accent-text gives it the accent).
  * @cssprop --bk-page-header-description-size - Text size of the description (default --bk-type-body).
+ * @cssprop --bk-page-header-description-size-page - The same at level 1 only (default --bk-page-header-description-size).
  * @cssprop --bk-page-header-description-color - Text colour of the description (default --bk-text-muted).
  * @cssprop --bk-page-header-heading-size - Heading size (default by `level`: --bk-type-page, --bk-type-h3 from level 2).
+ * @cssprop --bk-page-header-heading-size-page - Heading size at level 1 only (default --bk-page-header-heading-size).
  * @cssprop --bk-page-header-measure - Maximum line length of the description (default --bk-measure-subtitle).
  * @cssprop --bk-page-header-min-measure - Shortest line of the description beside the actions; with less room the actions move below the titles (default 40ch).
  * @cssprop --bk-page-header-heading-weight - Heading weight (default --bk-weight-semibold).
+ * @cssprop --bk-page-header-heading-weight-page - Heading weight at level 1 only (default --bk-page-header-heading-weight).
  * @cssprop --bk-page-header-padding - Padding around everything (default 0).
+ * @cssprop --bk-page-header-padding-page - The same at level 1 only (default --bk-page-header-padding).
  * @cssprop --bk-page-header-border - Bottom border (default none; `divider` sets 1px --bk-line).
  * @cssprop --bk-page-header-divider-gap - Space above the divider line (default --bk-space-5).
  * @a11y The heading is a `heading` of `level` (default 1). A native heading in the `heading` slot replaces it. A `<bk-breadcrumbs>` in the `breadcrumbs` slot has its own `navigation` landmark.
@@ -128,9 +133,17 @@ export class BkPageHeader extends LitElement {
   }
 
   static styles = [base, css`
-    :host { display: block; container-type: inline-size; --_bk-page-header-size: var(--bk-type-page); }
+    /* Level 1 is the start of a page: the tokens with the suffix -page set it alone. Levels 2 to 6 read the plain tokens. */
+    :host {
+      display: block; container-type: inline-size;
+      --_bk-page-header-size: var(--bk-page-header-heading-size-page, var(--bk-page-header-heading-size, var(--bk-type-page)));
+      --_bk-page-header-weight: var(--bk-page-header-heading-weight-page, var(--bk-page-header-heading-weight, var(--bk-weight-heading, var(--bk-weight-semibold))));
+      --_bk-page-header-desc-size: var(--bk-page-header-description-size-page, var(--bk-page-header-description-size, var(--bk-type-body)));
+      --_bk-page-header-title-gap: var(--bk-page-header-title-gap-page, var(--bk-page-header-title-gap, var(--bk-space-1)));
+      --_bk-page-header-pad: var(--bk-page-header-padding-page, var(--bk-page-header-padding, 0));
+    }
     .wrap {
-      display: grid; gap: var(--bk-page-header-gap, var(--bk-space-2)); padding: var(--bk-page-header-padding, 0);
+      display: grid; gap: var(--bk-page-header-gap, var(--bk-space-2)); padding: var(--_bk-page-header-pad);
       border-bottom: var(--bk-page-header-border, none);
     }
     :host([divider]) .wrap { border-bottom: var(--bk-page-header-border, var(--bk-border-width) solid var(--bk-line)); padding-bottom: var(--bk-page-header-divider-gap, var(--bk-space-5)); }
@@ -142,7 +155,7 @@ export class BkPageHeader extends LitElement {
        line up with the heading in the column beside it. */
     .lead {
       display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; min-width: 0; flex: 1 1 320px;
-      column-gap: var(--bk-page-header-start-gap, var(--bk-space-3)); row-gap: var(--bk-page-header-title-gap, var(--bk-space-1));
+      column-gap: var(--bk-page-header-start-gap, var(--bk-space-3)); row-gap: var(--_bk-page-header-title-gap);
     }
     .lead.with-start { grid-template-columns: auto minmax(0, 1fr); }
     .lead.with-start .titles > * { grid-column: 2; }
@@ -158,13 +171,19 @@ export class BkPageHeader extends LitElement {
     .titles { display: contents; }
     .eyebrow { font-family: var(--bk-font-label, inherit); font-size: var(--bk-page-header-eyebrow-size, var(--bk-type-eyebrow)); font-weight: var(--bk-weight-semibold); letter-spacing: var(--bk-tracking-label); text-transform: uppercase; color: var(--bk-page-header-eyebrow-color, var(--bk-text-muted)); }
     .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-2) var(--bk-space-3); min-width: 0; }
-    :host([level="2"]), :host([level="3"]), :host([level="4"]), :host([level="5"]), :host([level="6"]) { --_bk-page-header-size: var(--bk-type-h3); }
+    :host([level="2"]), :host([level="3"]), :host([level="4"]), :host([level="5"]), :host([level="6"]) {
+      --_bk-page-header-size: var(--bk-page-header-heading-size, var(--bk-type-h3));
+      --_bk-page-header-weight: var(--bk-page-header-heading-weight, var(--bk-weight-heading, var(--bk-weight-semibold)));
+      --_bk-page-header-desc-size: var(--bk-page-header-description-size, var(--bk-type-body));
+      --_bk-page-header-title-gap: var(--bk-page-header-title-gap, var(--bk-space-1));
+      --_bk-page-header-pad: var(--bk-page-header-padding, 0);
+    }
     .heading, ::slotted([slot="heading"]) {
-      margin: 0; font-size: var(--bk-page-header-heading-size, var(--_bk-page-header-size));
-      font-weight: var(--bk-page-header-heading-weight, var(--bk-weight-heading, var(--bk-weight-semibold))); ${headingType} line-height: var(--bk-line-height-heading);
+      margin: 0; font-size: var(--_bk-page-header-size);
+      font-weight: var(--_bk-page-header-weight); ${headingType} line-height: var(--bk-line-height-heading);
       letter-spacing: var(--bk-tracking-heading); color: var(--bk-text-heading); overflow-wrap: anywhere;
     }
-    .desc { margin: 0; max-width: var(--bk-page-header-measure, var(--bk-measure-subtitle)); color: var(--bk-page-header-description-color, var(--bk-text-muted)); font-size: var(--bk-page-header-description-size, var(--bk-type-body)); line-height: var(--bk-line-height-body); }
+    .desc { margin: 0; max-width: var(--bk-page-header-measure, var(--bk-measure-subtitle)); color: var(--bk-page-header-description-color, var(--bk-text-muted)); font-size: var(--_bk-page-header-desc-size); line-height: var(--bk-line-height-body); }
     .meta { display: flex; flex-wrap: wrap; gap: var(--bk-space-2) var(--bk-space-4); font-size: var(--bk-text-sm); color: var(--bk-text-muted); }
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-cluster); }
     @container (max-width: 520px) { .actions { width: 100%; } }

@@ -136,4 +136,27 @@ describe("bk-page-header snap", () => {
     expect(word.left).toBe(first[0].left);
     expect(second.slice(0, -1).every((b) => b.top === first[0].top && b.width < 36 / 2)).toBe(true);
   });
+
+  it("the tokens with the suffix -page size only the start of a page; a header of level 2 keeps its own sizes", async () => {
+    const host = document.createElement("div");
+    host.style.cssText = "--bk-page-header-heading-size-page: 36px; --bk-page-header-description-size-page: 18px; --bk-page-header-padding-page: 0 0 8px; --bk-page-header-title-gap-page: 12px";
+    host.innerHTML = `<bk-page-header heading="Page" description="Intro"></bk-page-header><bk-page-header level="2" heading="Part" description="About the part"></bk-page-header>`;
+    document.body.append(host);
+    const [page, part] = [...host.querySelectorAll<BkPageHeader>("bk-page-header")];
+    await Promise.all([page.updateComplete, part.updateComplete]);
+    const css = (el: BkPageHeader, sel: string) => getComputedStyle(el.shadowRoot!.querySelector(sel)!);
+    expect(css(page, "[part=heading]").fontSize).toBe("36px");
+    expect(css(page, "[part=description]").fontSize).toBe("18px");
+    expect(css(page, "[part=base]").paddingBottom).toBe("8px");
+    expect(css(page, ".lead").rowGap).toBe("12px");
+    expect(css(part, "[part=heading]").fontSize).not.toBe("36px");
+    expect(css(part, "[part=description]").fontSize).not.toBe("18px");
+    expect(css(part, "[part=base]").paddingBottom).toBe("0px");
+    expect(css(part, ".lead").rowGap).not.toBe("12px");
+    // The plain token sizes every level.
+    host.style.setProperty("--bk-page-header-description-size", "13px");
+    expect(css(part, "[part=description]").fontSize).toBe("13px");
+    expect(css(page, "[part=description]").fontSize).toBe("18px");
+  });
 });
+

@@ -858,11 +858,14 @@ Rules:
 Rules:
 - The start of a page in the flow of an app is one `bk-page-header`, and the content follows it in a `bk-stack`.
   It has no band and no frame of its own. Do not build an own section element for it.
-- The default look is quiet, for an app view. For a larger start on every page, set tokens in the bridge file:
-  `--bk-page-header-heading-size`, `--bk-page-header-heading-weight`, `--bk-page-header-eyebrow-color`,
-  `--bk-page-header-description-size`, `--bk-page-header-title-gap` and `--bk-page-header-measure`.
-- The step from the header to the content is the gap of the stack (`--bk-space-flow`). For a larger step after the header
-  only, set `--bk-page-header-padding: 0 0 var(--bk-space-2)`. Do not change `--bk-space-flow` or `--bk-stack-gap` for it.
+- The default look is quiet, for an app view. For a larger start on every page, set tokens in the bridge file. The
+  tokens with the suffix `-page` set only the start of a page (level 1), so a `bk-page-header level="2"` over a part of
+  the page keeps its own sizes: `--bk-page-header-heading-size-page`, `--bk-page-header-heading-weight-page`,
+  `--bk-page-header-description-size-page`, `--bk-page-header-title-gap-page`, and `--bk-page-header-eyebrow-color`,
+  `--bk-page-header-measure` for all levels.
+- The step from the header to the content is the gap of the stack (`--bk-space-flow`). For a larger step after the start
+  of a page only, set `--bk-page-header-padding-page: 0 0 var(--bk-space-2)`. Do not change `--bk-space-flow` or
+  `--bk-stack-gap` for it.
 - A page of a site (a landing page) starts with a `bk-page-hero` band instead.
 - Sections inside a page:
   - A page with several topics is a sequence of `bk-page-section` elements on the same background. The first section
@@ -871,7 +874,7 @@ Rules:
     has the section space above it, so the step between topics is larger than the steps inside a topic.
     `--bk-section-scale` scales that space for the whole app.
   - The headings of the sections have the size `--bk-type-h2`. Give the page start the size of a document heading,
-    so it stays the largest heading: `--bk-page-header-heading-size: var(--bk-type-h1)`.
+    so it stays the largest heading: `--bk-page-header-heading-size-page: var(--bk-type-h1)`.
   - A part of a form or of a settings view is a `bk-card` with `heading`, `description` and `level="2"` in the stack
     (see "Form").
   - A legal text or an article is one `bk-page-section width="prose"` with a `bk-prose`. Its sections are `<h2>`
