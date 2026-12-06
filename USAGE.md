@@ -1096,6 +1096,10 @@ theme and the scope of the band:
 | `--bk-backdrop-tint` | the colour of a gradient (the soft accent) |
 | `--bk-backdrop-veil` | the page colour in front of an image of the app; `--bk-backdrop-veil-opacity` (default `0.82`) sets its strength |
 
+`--bk-alpha-pattern` is the checkerboard behind a transparent colour or image (an opacity preview, a picture with
+alpha). It is one background layer with its size. Put the colour in a layer above it:
+`background: linear-gradient(var(--colour) 0 0), var(--bk-alpha-pattern)`.
+
 Recipes (Page/Section, Backdrops shows each one):
 
 ```css

@@ -683,6 +683,13 @@ ${elevation()}
     --bk-backdrop-tint: var(--bk-accent-soft);
     --bk-backdrop-veil: linear-gradient(oklch(from var(--bk-bg) l c h / var(--bk-backdrop-veil-opacity, 0.82)) 0 0);
 
+    /*
+     * The checkerboard behind a transparent colour or image (an opacity preview, a swatch, a picture with alpha): one
+     * background layer with its size. Put the colour in a layer above it:
+     *   background: linear-gradient(var(--colour) 0 0), var(--bk-alpha-pattern);
+     */
+    --bk-alpha-pattern: repeating-conic-gradient(var(--bk-line-mid) 0 25%, transparent 0 50%) 0 0 / calc(2 * var(--bk-space-1-5)) calc(2 * var(--bk-space-1-5));
+
 
     /* Rings: shadows used as outlines (field focus halo, separation between overlapping items) */
     /* knob results: current item, field background */

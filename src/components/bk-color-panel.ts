@@ -172,7 +172,7 @@ const swatchColor = (s: ColorSwatch) => (typeof s === "string" ? s : s.color);
  * @cssprop --bk-color-panel-thumb-pressed - Halo around every thumb of the panel while the user holds it (default --bk-input-slider-thumb-pressed, else as a slider). Then the thumb grows a little, like a slider knob.
  * @cssprop --bk-color-panel-preview-size - Size of the preview circle (default --bk-control-md).
  * @cssprop --bk-color-panel-track-height - Thickness of the hue and opacity tracks (default --bk-space-3).
- * @cssprop --bk-color-panel-checker - Colour of the checkerboard behind transparent colours (default --bk-line-mid).
+ * @cssprop --bk-color-panel-checker - Colour of the checkerboard behind transparent colours (default --bk-line-mid, as `--bk-alpha-pattern`).
  * @cssprop --bk-color-panel-checker-size - Size of one checkerboard square (default --bk-space-1-5).
  * @cssprop --bk-color-panel-swatch-gap - Space between swatches (default --bk-space-1).
  * @cssprop --bk-color-panel-swatch-radius - Corner radius of the swatch buttons (default --bk-radius-sm).
