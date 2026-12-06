@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../src/internal/english.ts"],
+  "sourcesContent": ["import { en } from \"../i18n.js\";\n\n/**\n * The catalog that i18n.ts uses as the built-in English texts. The condition `bk-static` replaces this module with\n * english-static.ts: then an app loads English like any other language (`import \"@bk2k/ui/i18n/en.js\"`).\n * A function, not a value: i18n.ts calls it after `en` exists (the two modules import each other).\n */\nexport const builtInEnglish = (): typeof en | undefined => en;\n"],
+  "mappings": "AAAA,SAAS,UAAU;AAOZ,MAAM,iBAAiB,MAA6B;",
+  "names": []
+}
