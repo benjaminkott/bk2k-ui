@@ -192,22 +192,42 @@ export function matchesKeys(e: KeyboardEvent, keys: string): boolean {
 
 const TEXT_INPUT = /^(text|search|email|url|tel|password|number|date|datetime-local|month|week|time)$/i;
 
-/** The roles of elements that use the keys themselves: typing, the arrow keys, Space. */
-const KEY_ROLES = new Set(["combobox", "listbox", "option", "searchbox", "slider", "spinbutton", "textbox"]);
+/** The roles of elements that use every key themselves: typing, typeahead, the arrow keys, Space. */
+const KEY_ROLES = new Set(["combobox", "listbox", "option", "searchbox", "spinbutton", "textbox"]);
 
-function isEditable(el: EventTarget | undefined): boolean {
+/** The roles of elements that use the navigation keys themselves (the arrow keys move a value or the focus). */
+const NAV_ROLES = new Set(["gridcell", "menuitem", "menuitemcheckbox", "menuitemradio", "radio", "separator", "slider", "tab", "treeitem"]);
+
+/** Elements of the library that set their role through ElementInternals (it is not an attribute): radio and treeitem. */
+const NAV_HOSTS = new Set(["bk-radio", "bk-tree-item"]);
+
+/** The keys that a navigating element uses: the arrow keys, Home, End, PageUp, PageDown, Space and Enter. */
+const NAV_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown", " ", "Enter"]);
+
+function isEditable(el: EventTarget | undefined, key?: string): boolean {
   if (!(el instanceof HTMLElement)) return false;
-  if (el instanceof HTMLInputElement) return TEXT_INPUT.test(el.type || "text") || el.type === "range";
+  if (el instanceof HTMLInputElement) {
+    if (TEXT_INPUT.test(el.type || "text")) return true;
+    return el.type === "range" && (key === undefined || NAV_KEYS.has(key));
+  }
   if (el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement || el.isContentEditable) return true;
-  return KEY_ROLES.has(el.getAttribute("role") ?? "");
+  const role = el.getAttribute("role") ?? "";
+  if (KEY_ROLES.has(role)) return true;
+  // A separator uses the keys only when it can take the focus (a divider that resizes).
+  const navigates = NAV_HOSTS.has(el.localName) || (NAV_ROLES.has(role) && (role !== "separator" || el.tabIndex >= 0));
+  return navigates && (key === undefined || NAV_KEYS.has(key));
 }
 
 /**
- * Whether a key event goes to an element that uses the keys itself: a text field, a select, a range, contenteditable,
- * or an element with the role combobox, listbox, option, searchbox, slider, spinbutton or textbox. It reads the
- * element in focus through `composedPath()`. So it also finds the input inside a `bk-input-text`, where `e.target` is
- * the host. Use it in a `keydown` listener of the app: a key such as Space or an arrow key does nothing while the
- * user types or moves a value. The shortcuts of `onShortcut` do this check themselves.
+ * Whether a key event goes to an element that uses the key itself. It reads the element in focus through
+ * `composedPath()`. So it also finds the input inside a `bk-input-text`, where `e.target` is the host.
+ * - Every key: a text field, a select, contenteditable, and the roles combobox, listbox, option, searchbox,
+ *   spinbutton and textbox.
+ * - The navigation keys (the arrow keys, Home, End, PageUp, PageDown, Space, Enter): a range, a focusable separator (the
+ *   divider of `bk-split`), and the roles gridcell, menuitem, radio, slider, tab and treeitem (also `bk-radio` and
+ *   `bk-tree-item`).
+ * Use it in a `keydown` listener of the app: Space or an arrow key does nothing while the user types or moves a value.
+ * The shortcuts of `onShortcut` do this check themselves.
  *
  *   document.addEventListener("keydown", (e) => {
  *     if (isEditableEvent(e)) return;
@@ -215,7 +235,7 @@ function isEditable(el: EventTarget | undefined): boolean {
  *   });
  */
 export function isEditableEvent(e: Event): boolean {
-  return isEditable(e.composedPath()[0]);
+  return isEditable(e.composedPath()[0], (e as KeyboardEvent).key);
 }
 
 function onKeydown(e: KeyboardEvent) {
@@ -225,7 +245,7 @@ function onKeydown(e: KeyboardEvent) {
   if (!matching.size) return;
   const path = e.composedPath();
   const ownKeys = path.some((n) => n instanceof Element && n.hasAttribute("data-own-keys"));
-  const typing = isEditable(path[0]);
+  const typing = isEditable(path[0], e.key);
   // Newest handler first: a view mounted after the app shell gets the command.
   for (let i = handlers.length - 1; i >= 0; i--) {
     const h = handlers[i];

@@ -1251,9 +1251,13 @@ Keys match the physical key (`KeyboardEvent.code`), so shortcuts work on every k
 A shortcut of `onShortcut` does not run while the focus is in an element that uses the keys itself (see below),
 unless it is `global` or `fields`. A `keydown` listener of the app checks this with `isEditableEvent(e)`. Do not
 test `e.target.tagName`: the target of a key in a `bk-input-text` is the host, not the `<input>`, and `bk-select`
-is a listbox, not a `<select>`. `isEditableEvent` reads the element in focus through `composedPath()`. It is true
-for a text field, a select, a range, contenteditable and the roles combobox, listbox, option, searchbox, slider,
-spinbutton and textbox.
+is a listbox, not a `<select>`. `isEditableEvent` reads the element in focus through `composedPath()`:
+
+- Every key: a text field, a select, contenteditable, and the roles combobox, listbox, option, searchbox, spinbutton
+  and textbox.
+- The navigation keys (the arrow keys, Home, End, PageUp, PageDown, Space and Enter): a range, a focusable separator
+  (the divider of `bk-split`), and the roles gridcell, menuitem, radio, slider, tab and treeitem. Another key, for
+  example `/`, still runs the shortcut.
 
 ```ts
 import { isEditableEvent } from "@bk2k/ui/shortcuts.js";

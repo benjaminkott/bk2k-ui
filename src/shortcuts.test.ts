@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "./components/bk-input-text.js";
 import "./components/bk-input-slider.js";
+import "./components/bk-split.js";
+import "./components/bk-tabs.js";
+import "./components/bk-radio-group.js";
 import {
   ariaKeyShortcuts, describeKeys, formatKeys, formatKeysText, getShortcuts, isEditableEvent, isKeyCombo, isKeys, matchesKeys, onShortcut,
   registerShortcuts, setShortcutPlatform, shortcutHint,
@@ -154,5 +157,35 @@ describe("shortcuts: isEditableEvent", () => {
     expect(result(document.getElementById("area")!)).toBe(true);
     expect(result(document.getElementById("button")!)).toBe(false);
     expect(result(document.getElementById("box")!)).toBe(false);
+  });
+
+  it("a divider of bk-split, a tab and a bk-radio count for the navigation keys only", async () => {
+    document.body.innerHTML = `<bk-split><div>A</div><div>B</div></bk-split>
+      <bk-tabs><bk-tabs-item value="a">A</bk-tabs-item><bk-tabs-item value="b">B</bk-tabs-item></bk-tabs>
+      <bk-radio-group label="Size"><bk-radio value="s">S</bk-radio><bk-radio value="m">M</bk-radio></bk-radio-group>
+      <div role="separator" id="line"></div>`;
+    const split = document.querySelector("bk-split") as HTMLElement & { updateComplete: Promise<unknown> };
+    const tabs = document.querySelector("bk-tabs") as HTMLElement & { updateComplete: Promise<unknown> };
+    await split.updateComplete;
+    await tabs.updateComplete;
+    for (const item of document.querySelectorAll<HTMLElement & { updateComplete: Promise<unknown> }>("bk-tabs-item, bk-radio")) await item.updateComplete;
+    const result = (el: Element, key: string) => {
+      let seen: boolean | undefined;
+      const listen = (e: Event) => { seen = isEditableEvent(e); };
+      document.addEventListener("keydown", listen);
+      el.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, composed: true }));
+      document.removeEventListener("keydown", listen);
+      return seen;
+    };
+    const divider = split.shadowRoot!.querySelector("[role=separator]")!;
+    const tab = document.querySelector("bk-tabs-item")!.shadowRoot!.querySelector("[role=tab]")!;
+    const radio = document.querySelector("bk-radio")!;
+    for (const el of [divider, tab, radio]) {
+      expect(result(el, "ArrowLeft")).toBe(true);
+      expect(result(el, " ")).toBe(true);
+      expect(result(el, "/")).toBe(false);
+    }
+    // A separator that cannot take the focus is only a line.
+    expect(result(document.getElementById("line")!, "ArrowLeft")).toBe(false);
   });
 });

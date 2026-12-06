@@ -4,6 +4,13 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ## 0.7.7
 
+### Fixes
+
+- `isEditableEvent()` and the shortcuts of `onShortcut` also skip the navigation keys (the arrow keys, Home, End,
+  PageUp, PageDown, Space, Enter) on a focusable separator (the divider of `bk-split`), a tab, a radio, a menu item, a
+  tree item and a grid cell. Other keys, for example `/`, still run a shortcut there. A slider and a range now count
+  for the navigation keys only.
+
 ### Smaller things
 
 - The docs of `bk-grid`: `cols` is a maximum. In a narrow panel, set a smaller `min` (`cols="2" min="0px"`) to keep two
