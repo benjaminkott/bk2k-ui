@@ -5,7 +5,9 @@ import "../../components/bk-card.js";
 import "../../components/bk-item.js";
 import "../../components/bk-item-group.js";
 import "../../components/bk-page-header.js";
+import "../../components/bk-page-section.js";
 import "../../components/bk-stack.js";
+import "../../components/bk-text.js";
 
 const meta = {
   title: "Patterns/Page Start",
@@ -21,6 +23,8 @@ It has no band and no frame of its own.
 - The default look is quiet, for an app view. A larger start (a settings hub, an account page) comes from tokens
   in the bridge file of the app, not from an option: \`--bk-page-header-heading-size\`, \`--bk-page-header-eyebrow-color\`,
   \`--bk-page-header-description-size\`, \`--bk-page-header-title-gap\` and \`--bk-page-header-measure\`.
+- A page with several topics is a sequence of \`bk-page-section\` elements on the same background (With sections). The
+  first section contains the page start.
 - A page of a site (a landing page) starts with a \`bk-page-hero\` band instead.`,
       },
     },
@@ -56,4 +60,25 @@ export const LargerStart: StoryObj = {
     </bk-page-header>
     ${content}
   </bk-stack>`,
+};
+
+/**
+ * A page with several topics: a sequence of sections on the same background. The first section contains the page start.
+ * Each further topic has a head (eyebrow, heading, description). The step between topics is the section space.
+ */
+export const WithSections: StoryObj = {
+  name: "With sections",
+  render: () => html`<bk-page-section>
+      <bk-stack>
+        <bk-page-header eyebrow="Account" heading="Settings" description="Your profile and how the app looks for you."></bk-page-header>
+        ${content}
+      </bk-stack>
+    </bk-page-section>
+    <bk-page-section heading="Appearance" description="The theme and the text size of the app on this device.">
+      <bk-card>The controls of the appearance.</bk-card>
+    </bk-page-section>
+    <bk-page-section heading="Featured models" description="The models that your profile shows first.">
+      <bk-text slot="eyebrow" variant="eyebrow" tone="accent">Profile</bk-text>
+      <bk-card>The list of featured models.</bk-card>
+    </bk-page-section>`,
 };

@@ -10,6 +10,10 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   page. Before, it broke anywhere without a hyphen. This applies to the headings of `bk-page-header`, `bk-page-section`,
   `bk-page-hero`, `bk-card`, `bk-dialog`, `bk-panel` and the other headings of the library, and to display text. The knobs
   `--bk-hyphens-heading` and `--bk-hyphens-display` (`manual`) turn it off.
+- BUILDING.md, "Texts on the screen": a soft hyphen (`&shy;`) at the joint of a German compound sets the only place where a
+  heading breaks the word. A test checks it.
+- BUILDING.md, recipe "Page start", and the story Patterns/Page Start, With sections: the sections inside a page are
+  `bk-page-section` elements on the same background, the parts of a form are cards, and a legal text is one prose column.
 - BUILDING.md, recipe "Page start": `--bk-page-header-padding: 0 0 var(--bk-space-2)` makes the step after the header
   larger than the rhythm of the content.
 

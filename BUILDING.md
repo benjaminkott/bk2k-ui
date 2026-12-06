@@ -864,6 +864,16 @@ Rules:
 - The step from the header to the content is the gap of the stack (`--bk-space-flow`). For a larger step after the header
   only, set `--bk-page-header-padding: 0 0 var(--bk-space-2)`. Do not change `--bk-space-flow` or `--bk-stack-gap` for it.
 - A page of a site (a landing page) starts with a `bk-page-hero` band instead.
+- Sections inside a page:
+  - A page with several topics is a sequence of `bk-page-section` elements on the same background. The first section
+    contains the page start. Each further topic is a `bk-page-section` with `heading` (level 2), `description` and an
+    eyebrow in the `eyebrow` slot. Sections on the same background join without a visible band. A section with a head
+    has the section space above it, so the step between topics is larger than the steps inside a topic.
+    `--bk-section-scale` scales that space for the whole app.
+  - A part of a form or of a settings view is a `bk-card` with `heading`, `description` and `level="2"` in the stack
+    (see "Form").
+  - A legal text or an article is one `bk-page-section width="prose"` with a `bk-prose`. Its sections are `<h2>`
+    elements in the prose, not sections of the page.
 
 Mistakes that agents made:
 - Each app built its own section element with an eyebrow, a heading and an intro, with its own sizes and spaces.
@@ -987,6 +997,9 @@ Mistakes that agents made:
 - Do not put a manual on the screen. A screen explains itself through its labels, its empty states
   and its hints.
 - Do not use `title` as a tooltip. Use `bk-tooltip`, or `label` on an icon-only button.
+- Headings hyphenate long words in the `lang` of the page. The dictionary often breaks a German compound in the wrong
+  place ("Datenschutzer-klärung"). Put a soft hyphen (`&shy;`, U+00AD) at the joint of the compound in the text:
+  "Datenschutz&shy;erklärung". The browser then breaks the word only there.
 
 ## Mistakes that agents made
 

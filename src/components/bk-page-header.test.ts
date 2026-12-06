@@ -115,4 +115,25 @@ describe("bk-page-header snap", () => {
     el.style.setProperty("--bk-hyphens-heading", "manual");
     expect(getComputedStyle(heading).hyphens).toBe("manual");
   });
+
+  it("a soft hyphen in a long word is the only place where the heading breaks it", async () => {
+    const el = await mount(`<bk-page-header lang="de" heading="Datenschutz\u00ADerklärung" style="width: 360px; --bk-page-header-heading-size: 36px"></bk-page-header>`);
+    const heading = el.shadowRoot!.querySelector<HTMLElement>("[part=heading]")!;
+    const text = [...heading.childNodes].find((n): n is Text => n instanceof Text && n.data.includes("Daten"))!;
+    const shy = text.data.indexOf("\u00AD");
+    const rects = (start: number, end: number) => {
+      const r = document.createRange();
+      r.setStart(text, start);
+      r.setEnd(text, end);
+      return [...r.getClientRects()].filter((b) => b.width > 0);
+    };
+    // "Datenschutz" and the hyphen fill the first line; "erklärung" is one piece at the start of the second line.
+    // (The range of the second part also reports the hyphen that the break inserts at the end of the first line.)
+    const first = rects(0, shy), second = rects(shy + 1, text.data.length);
+    expect(first).toHaveLength(1);
+    const word = second.at(-1)!;
+    expect(word.top).toBeGreaterThan(first[0].top);
+    expect(word.left).toBe(first[0].left);
+    expect(second.slice(0, -1).every((b) => b.top === first[0].top && b.width < 36 / 2)).toBe(true);
+  });
 });
