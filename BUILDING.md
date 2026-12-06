@@ -876,6 +876,13 @@ Rules:
     (see "Form").
   - A legal text or an article is one `bk-page-section width="prose"` with a `bk-prose`. Its sections are `<h2>`
     elements in the prose, not sections of the page.
+  - A part whose content is its own surface (a list of framed rows, a code editor) gets no card around it: that is a
+    frame in a frame. Put a `bk-page-header level="2"` (heading, description, actions) over the content in a `bk-stack`.
+  - The sections are the page frame. Do not put them in a frame of your own with a width and padding: set the widths
+    in the bridge file (`--bk-width-narrow`, `--bk-width-page`, `--bk-width-wide`) and choose one with `width`.
+  - An area with its own nav beside the content (a rail) is one `bk-page-section` with the nav in the `aside` slot.
+    The topics inside it are cards or `bk-page-header level="2"` groups, because sections do not nest.
+    `--bk-page-section-aside-outset: 0px` keeps its edges in line with the other sections.
 
 Mistakes that agents made:
 - Each app built its own section element with an eyebrow, a heading and an intro, with its own sizes and spaces.
