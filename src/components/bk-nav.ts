@@ -97,6 +97,8 @@ import "#bk/i18n/parts/load/components/bk-nav.js";
  * @cssprop --bk-nav-count-dot - Colour of the count dot in the rail (default --bk-accent-solid).
  * @cssprop --bk-nav-count-dot-size - Diameter of the count dot in the rail (default --bk-space-2).
  * @cssprop --bk-nav-count-dot-ring - Ring colour around the count dot (default --bk-app-sidebar-bg, else the --bk-ring-separator ring).
+ * @cssprop --bk-nav-total-fg - Colour of the `total` number of an item (default --bk-text-muted).
+ * @cssprop --bk-nav-total-font-size - Font size of the `total` number of an item (default --bk-text-sm).
  * @cssprop --bk-nav-tooltip-count-bg - Count badge background inside a rail tooltip (default --bk-surface).
  * @cssprop --bk-nav-tooltip-count-fg - Count badge text colour inside a rail tooltip (default --bk-text).
  * @cssprop --bk-nav-rail-size - Width of the box that centres the items while collapsed (default 100%; `<bk-shell-app>` sets it so that they do not move during the transition).

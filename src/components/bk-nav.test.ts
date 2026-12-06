@@ -192,6 +192,21 @@ describe("bk-nav", () => {
     localStorage.removeItem("bk:nav-group:g1");
   });
 
+  it("total is a quiet number in the locale format; the rail shows no dot for it, and the name keeps it", async () => {
+    const nav = await mount(`<bk-nav label="Library"><bk-nav-item href="#all" icon="home" total="1284">All entries</bk-nav-item></bk-nav>`);
+    const item = nav.querySelector<BkNavItem>("bk-nav-item")!;
+    await item.updateComplete;
+    const total = item.shadowRoot!.querySelector<HTMLElement>("[part=total]")!;
+    expect(total.textContent).toBe("1,284");
+    expect(getComputedStyle(total).fontVariantNumeric).toBe("tabular-nums");
+    expect(item.shadowRoot!.querySelector("[part=count]")).toBeNull();
+    nav.collapsed = true;
+    await nav.updateComplete;
+    await item.updateComplete;
+    expect(item.shadowRoot!.querySelector(".dot")).toBeNull();
+    expect(link(item).getAttribute("aria-label")).toBe("All entries 1,284");
+  });
+
   it("collapsed rail: icons only, label as tooltip, count as dot, accessible name kept", async () => {
     const nav = await mount(sample);
     nav.collapsed = true;

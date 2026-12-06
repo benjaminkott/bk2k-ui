@@ -212,6 +212,20 @@ export const DropTargets: Story = {
   </bk-nav>`),
 };
 
+/**
+ * `count` is something new that waits for the user: a badge, and a dot in the rail. `total` is how many things an item
+ * contains: a quiet number that the rail does not show. Collapse the nav (control `collapsed`) to compare them.
+ */
+export const CountAndTotal: Story = {
+  name: "Count and total",
+  render: (a) => frame(html`<bk-nav label="Library" ?collapsed=${a.collapsed}>
+    <bk-nav-item href="#" icon="inbox" count="4">New arrivals</bk-nav-item>
+    <bk-nav-item href="#" icon="book-2" total="1284" current>All entries</bk-nav-item>
+    <bk-nav-item href="#" icon="star" total="36">Favourites</bk-nav-item>
+    <bk-nav-item href="#" icon="folder" total="7">Drafts</bk-nav-item>
+  </bk-nav>`, a.collapsed),
+};
+
 /** Own content in the `start` and `end` slots of an item. */
 export const CustomSlots: Story = {
   name: "Start and end slots",

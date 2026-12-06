@@ -89,7 +89,12 @@ export function navLook(el: Element): { collapsed: boolean; horizontal: boolean 
  * the route of the app. In a horizontal nav the item is a tab-row link with an underline when current.
  * Inside a collapsed `<bk-shell-app>` the nav becomes an icon rail: the item shows only its icon,
  * the label becomes a tooltip and the count becomes a dot. The accessible name stays the label (plus the
- * count), so screen readers lose no information. An item without an icon shows the first letter of
+ * count), so screen readers lose no information.
+ *
+ * `count` and `total` are different things. `count` is something new that waits for the user (unread items): a badge,
+ * and a dot in the rail. `total` is the size of what the item contains (entries in a collection): a quiet number at the
+ * end, in tabular figures, formatted for the locale. The rail does not show it, and no dot replaces it; a screen reader
+ * still reads it. An item without an icon shows the first letter of
  * its label in the rail, in the size and colour of an icon. Give each item an icon, because two labels can
  * start with the same letter. When the sidebar cuts a label with an ellipsis, a tooltip on hover and
  * keyboard focus shows the whole name.
@@ -112,7 +117,8 @@ export function navLook(el: Element): { collapsed: boolean; horizontal: boolean 
  * @slot description - Second line under the label instead of `description`.
  * @slot start - Leading content; the `icon` attribute is a shorthand for a `<bk-icon>` here. In a two-line item, an
  *   icon is on the first line. A `<bk-avatar>`, `<bk-logo>`, `<bk-badge>`, `<bk-icon-tile>`, `<bk-picture>` or `<img>` is centred over both lines.
- * @slot end - Trailing content (a visual is centred over two lines too); the `count` attribute is a shorthand for a count badge here.
+ * @slot end - Trailing content (a visual is centred over two lines too); the `count` attribute is a shorthand for a count badge here,
+ *   and `total` for a quiet number.
  *   The collapsed rail does not show this slot: only a screen reader reads it there. Only `count` shows in the
  *   rail, as a dot.
  * @slot actions - Small buttons for the item (rename, remove), beside the link. They show while the
@@ -120,6 +126,7 @@ export function navLook(el: Element): { collapsed: boolean; horizontal: boolean 
  *   Hidden in the collapsed rail.
  * @csspart link - The `<a>`.
  * @csspart count - The count badge.
+ * @csspart total - The quiet number of `total`.
  * @csspart initial - The first letter of the label that an item without an icon shows in the rail.
  * @csspart new-tab - The icon after the label of a link with `target="_blank"`.
  * @csspart hint - The hint in the tooltip.
@@ -140,6 +147,7 @@ export class BkNavItem extends LitElement {
     rel: {},
     icon: {},
     count: {},
+    total: {},
     description: {},
     hint: {},
     current: { type: Boolean, reflect: true },
@@ -164,6 +172,8 @@ export class BkNavItem extends LitElement {
   declare icon: string | undefined;
   /** Small count badge after the label, for example unread items. A dot in the collapsed rail. */
   declare count: string | number | undefined;
+  /** How many things the item contains, for example the entries of a collection: a quiet number at the end. Not shown in the rail. */
+  declare total: string | number | undefined;
   /** Second line under the label. */
   declare description: string | undefined;
   /** Short extra text: a tooltip on hover and keyboard focus, and the accessible description. */
@@ -357,6 +367,10 @@ export class BkNavItem extends LitElement {
     /* Shared count badge (countBadge) with the nav tokens on top */
     .count { background: var(--bk-nav-count-bg, var(--bk-count-bg)); color: var(--bk-nav-count-fg, var(--bk-count-fg)); }
     :host([current]) .count { background: var(--bk-nav-count-current-bg, var(--bk-surface)); color: var(--bk-nav-count-current-fg, var(--bk-text)); }
+    .total {
+      font-size: var(--bk-nav-total-font-size, var(--bk-text-sm)); font-weight: var(--bk-weight-regular); font-variant-numeric: tabular-nums;
+      color: var(--bk-nav-total-fg, var(--bk-text-muted));
+    }
     .dot {
       position: absolute; top: calc(-1 * var(--bk-space-0)); inset-inline-end: calc(-1 * var(--bk-space-0));
       width: var(--bk-nav-count-dot-size, var(--bk-space-2)); height: var(--bk-nav-count-dot-size, var(--bk-space-2)); border-radius: var(--bk-radius-full);
@@ -409,6 +423,14 @@ export class BkNavItem extends LitElement {
     return this.count !== undefined && this.count !== null && this.count !== "";
   }
 
+  /** `total` as text: a number in the format of the locale, other text as it is. */
+  private get totalText() {
+    const t = this.total;
+    if (t === undefined || t === null || t === "") return "";
+    const n = typeof t === "number" ? t : Number(t);
+    return Number.isFinite(n) && String(t).trim() !== "" ? new Intl.NumberFormat(this.i18n.locale).format(n) : String(t);
+  }
+
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
     for (const state of ["collapsed", "horizontal"] as const) {
@@ -421,7 +443,7 @@ export class BkNavItem extends LitElement {
     // Empty icon / end boxes would still take a flex gap.
     this.hasStart = !!this.icon || !!lightDom(this)?.querySelector(':scope > [slot="start"]');
     this.initial = this.collapsed && !this.hasStart && this.text ? initialOf(this.text, localeOf(this)) : "";
-    this.hasEnd = this.hasCount || !!lightDom(this)?.querySelector(':scope > [slot="end"]');
+    this.hasEnd = this.hasCount || !!this.totalText || !!lightDom(this)?.querySelector(':scope > [slot="end"]');
     this.hasActions = !!lightDom(this)?.querySelector(':scope > [slot="actions"]');
     // A visual in start or end is centred over the two lines; an icon stays on the first line.
     for (const [slot, state] of [["start", "media-start"], ["end", "media-end"]] as const) {
@@ -441,7 +463,8 @@ export class BkNavItem extends LitElement {
     const hasCount = this.hasCount;
     const collapsed = this.collapsed;
     // In the rail the label is a tooltip; a cut label names the link in full, so its tooltip does not repeat it as a description.
-    const name = collapsed && this.text ? (hasCount ? `${this.text} ${this.count}` : this.text) : this.truncated && this.text ? this.text : undefined;
+    const total = this.totalText;
+    const name = collapsed && this.text ? [this.text, total, hasCount ? this.count : ""].filter(Boolean).join(" ") : this.truncated && this.text ? this.text : undefined;
     const newTab = this.href !== undefined && this.target === "_blank";
     const newTabText = newTab ? this.i18n.t("opensInNewTab") : "";
     const label = name && newTab ? this.i18n.t("opensInNewTabNamed", { label: name }) : name;
@@ -452,7 +475,7 @@ export class BkNavItem extends LitElement {
         ? html`<span class="text"><span class="label"><slot @slotchange=${this.onLabelSlot}></slot></span><span class="description"><slot name="description" @slotchange=${this.onLabelSlot}>${this.description}</slot></span></span>`
         : html`<span class="label ${collapsed ? "sr-only" : ""}"><slot @slotchange=${this.onLabelSlot}></slot></span><slot name="description" hidden @slotchange=${this.onLabelSlot}></slot>`}
       ${newTab ? html`<bk-icon class="new-tab" part="new-tab" name="external" ?hidden=${collapsed}></bk-icon><span class="sr-only">${newTabText}</span>` : nothing}
-      <span class="end ${collapsed ? "sr-only" : ""}" ?hidden=${!this.hasEnd}><slot name="end" @slotchange=${this.onLabelSlot}>${hasCount ? html`<span class="count" part="count">${this.count}</span>` : nothing}</slot></span>
+      <span class="end ${collapsed ? "sr-only" : ""}" ?hidden=${!this.hasEnd}><slot name="end" @slotchange=${this.onLabelSlot}>${total ? html`<span class="total" part="total">${total}</span>` : nothing}${hasCount ? html`<span class="count" part="count">${this.count}</span>` : nothing}</slot></span>
     `;
     const f = this.forwarded;
     const popup = ifDefined(f.haspopup ?? undefined);
