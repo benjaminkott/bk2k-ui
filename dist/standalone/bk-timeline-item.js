@@ -1,0 +1,137 @@
+import { t as e } from "./chunks/heading-text-BFe8iIMu.js";
+import { a as t, n, t as r, u as i } from "./chunks/lit-D8x-qXgH.js";
+import { t as a } from "./chunks/define-BM8h1JiS.js";
+import { t as o } from "./chunks/i18n-BpRq73k0.js";
+import { r as s, s as c } from "./chunks/format-Dj4SzErj.js";
+import { t as l } from "./chunks/slots-BHTtBbPo.js";
+import { t as u } from "./chunks/styles-DasXxGNe.js";
+import "./chunks/info-DxwIeCXS.js";
+// dist/components/bk-timeline-item.js
+var d = /^\d{4}-\d{2}-\d{2}$/, f = class extends r {
+	static properties = {
+		heading: {},
+		description: {},
+		time: {},
+		timeZone: { attribute: "time-zone" },
+		tone: {
+			reflect: !0,
+			useDefault: !0
+		},
+		current: {
+			type: Boolean,
+			reflect: !0
+		},
+		level: { type: Number }
+	};
+	i18n = new o(this);
+	slots = new l(this);
+	internals = this.attachInternals();
+	get headingText() {
+		return e(this);
+	}
+	constructor() {
+		super(), this.heading = "", this.description = "", this.time = "", this.tone = "neutral", this.current = !1;
+	}
+	static styles = [u, i`
+    :host {
+      display: block;
+      --_bk-timeline-item-m: var(--bk-timeline-marker-size, var(--_bk-tl-m, var(--bk-icon-lg)));
+      --_bk-timeline-item-dot: var(--bk-timeline-dot-size, var(--_bk-tl-dot, var(--bk-space-2-5)));
+      --_bk-timeline-item-c: var(--bk-timeline-dot-color, var(--bk-timeline-neutral, var(--bk-line-strong)));
+      --_bk-timeline-item-soft: var(--bk-neutral-soft);
+    }
+    :host([tone="accent"]), :host([current]:is([tone="neutral"], :not([tone]))) { --_bk-timeline-item-c: var(--bk-timeline-dot-color, var(--bk-timeline-accent, var(--bk-accent-solid))); --_bk-timeline-item-soft: var(--bk-accent-soft); }
+    :host([tone="info"]) { --_bk-timeline-item-c: var(--bk-timeline-dot-color, var(--bk-timeline-info, var(--bk-info-solid))); --_bk-timeline-item-soft: var(--bk-info-soft); }
+    :host([tone="success"]) { --_bk-timeline-item-c: var(--bk-timeline-dot-color, var(--bk-timeline-success, var(--bk-success-solid))); --_bk-timeline-item-soft: var(--bk-success-soft); }
+    :host([tone="warning"]) { --_bk-timeline-item-c: var(--bk-timeline-dot-color, var(--bk-timeline-warning, var(--bk-warning-solid))); --_bk-timeline-item-soft: var(--bk-warning-soft); }
+    :host([tone="danger"]) { --_bk-timeline-item-c: var(--bk-timeline-dot-color, var(--bk-timeline-danger, var(--bk-danger-solid))); --_bk-timeline-item-soft: var(--bk-danger-soft); }
+    :host([tone="attention"]) { --_bk-timeline-item-c: var(--bk-timeline-dot-color, var(--bk-timeline-attention, var(--bk-attention-solid))); --_bk-timeline-item-soft: var(--bk-attention-soft); }
+
+    .item { display: flex; gap: var(--bk-timeline-gap, var(--bk-space-3)); }
+    .rail { flex: none; display: flex; flex-direction: column; align-items: center; min-inline-size: var(--_bk-timeline-item-m); }
+    .marker { flex: none; display: grid; place-items: center; min-block-size: var(--_bk-timeline-item-m); min-inline-size: var(--_bk-timeline-item-m); }
+    .dot {
+      inline-size: var(--_bk-timeline-item-dot); block-size: var(--_bk-timeline-item-dot);
+      border-radius: var(--bk-radius-full); background: var(--_bk-timeline-item-c);
+    }
+    :host([current]) .dot { box-shadow: var(--bk-timeline-halo, 0 0 0 var(--bk-space-1) var(--_bk-timeline-item-soft)); }
+    .line {
+      flex: 1 1 auto; inline-size: var(--bk-timeline-line-width, var(--bk-indicator-width)); min-block-size: var(--_bk-tl-line-min, var(--bk-space-2));
+      margin-block: var(--bk-timeline-line-gap, var(--bk-space-1)); border-radius: var(--bk-radius-full);
+      background: var(--bk-timeline-line-color, var(--bk-line));
+    }
+    :host(:last-child) .line { display: none; }
+
+    .main { display: block; flex: 1 1 auto; min-inline-size: 0; padding-block-end: var(--bk-timeline-spacing, var(--_bk-tl-sp, var(--bk-space-flow))); }
+    :host(:last-child) .main { padding-block-end: 0; }
+    .head { display: flex; flex-wrap: var(--_bk-tl-wrap, wrap); align-items: center; column-gap: var(--bk-space-inline); min-block-size: var(--_bk-timeline-item-m); }
+    .title {
+      flex: 1 1 auto; min-inline-size: 0; overflow-wrap: anywhere;
+      color: var(--bk-timeline-title-fg, var(--bk-text)); font-size: var(--bk-timeline-title-size, var(--_bk-tl-title, var(--bk-type-body)));
+      font-weight: var(--bk-timeline-title-weight, var(--bk-weight-medium)); line-height: var(--bk-line-height-heading);
+    }
+    .end {
+      flex: none; display: inline-flex; align-items: center; gap: var(--bk-space-cluster);
+      color: var(--bk-timeline-description-fg, var(--bk-text-muted)); font-size: var(--bk-timeline-description-size, var(--bk-type-small));
+      font-variant-numeric: tabular-nums;
+    }
+    .desc {
+      display: block; color: var(--bk-timeline-description-fg, var(--bk-text-muted));
+      font-size: var(--bk-timeline-description-size, var(--bk-type-small)); line-height: var(--bk-line-height-body);
+    }
+    .body { display: block; margin-block-start: var(--bk-timeline-body-gap, var(--bk-space-2)); }
+    /* Without a title the content (a card) starts at the top of the marker. */
+    .body.alone { margin-block-start: 0; }
+    :host([current]) ::slotted(bk-card) { --bk-card-border: var(--bk-timeline-card-border, var(--_bk-timeline-item-c)); }
+
+    @media (forced-colors: active) {
+      .dot { background: CanvasText; }
+      :host([current]) .dot { background: Highlight; }
+      .line { background: CanvasText; }
+    }
+  `];
+	connectedCallback() {
+		super.connectedCallback(), this.internals.role = this.parentElement?.localName === "bk-timeline" ? "listitem" : null;
+	}
+	willUpdate(e) {
+		super.willUpdate(e), this.internals.ariaCurrent = this.current ? "true" : null;
+	}
+	formattedTime() {
+		if (!c(this.time)) return "";
+		let e = this.i18n.locale;
+		return d.test(this.time) ? s(this.time, {
+			locale: e,
+			dateStyle: "medium",
+			timeZone: "UTC"
+		}) : s(this.time, this.timeZone ? {
+			locale: e,
+			year: "numeric",
+			month: "short",
+			day: "numeric",
+			hour: "numeric",
+			minute: "2-digit",
+			timeZoneName: "short",
+			timeZone: this.timeZone
+		} : {
+			locale: e,
+			dateStyle: "medium",
+			timeStyle: "short"
+		});
+	}
+	render() {
+		let e = this.formattedTime(), r = !!e || this.slots.has("end"), i = !!this.description || this.slots.has("description"), a = !!this.heading || this.slots.has("heading") || r;
+		return t`<div class="item" part="base">
+      <span class="rail"><span class="marker" part="marker"><slot name="marker"><span class="dot"></span></slot></span><span class="line" part="line"></span></span>
+      <span class="main">
+        <span class="head" ?hidden=${!a}>
+          <span class="title" part="title" role=${this.level ? "heading" : n} aria-level=${this.level || n}><slot name="heading">${this.heading}</slot></span>
+          <span class="end" part="end" ?hidden=${!r}><slot name="end">${e ? t`<time datetime=${this.time}>${e}</time>` : n}</slot></span>
+        </span>
+        <span class="desc" part="description" ?hidden=${!i}><slot name="description">${this.description}</slot></span>
+        <span class="body ${a || i ? "" : "alone"}" part="body" ?hidden=${!this.slots.has()}><slot></slot></span>
+      </span>
+    </div>`;
+	}
+};
+a("bk-timeline-item", f);
+export { f as BkTimelineItem };

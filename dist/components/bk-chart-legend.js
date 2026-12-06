@@ -1,0 +1,96 @@
+import { LitElement, css, html, nothing } from "lit";
+import { styleMap } from "../internal/style-map.js";
+import { define } from "../internal/define.js";
+import { LocalizeController } from "../i18n.js";
+import { base, interactive } from "../internal/styles.js";
+import { emitDetail } from "../internal/events.js";
+import { adoptChartTokens } from "../charts/chart-tokens.js";
+import { chartT } from "../charts/i18n.js";
+import { seriesColor } from "../charts/frame.js";
+import "#bk/i18n/parts/en/components/bk-chart-legend.js";
+import "#bk/i18n/parts/de/components/bk-chart-legend.js";
+import "#bk/i18n/parts/load/components/bk-chart-legend.js";
+adoptChartTokens();
+class BkChartLegend extends LitElement {
+  static properties = {
+    items: { attribute: false },
+    marker: { reflect: true, useDefault: true },
+    label: {}
+  };
+  i18n = new LocalizeController(this);
+  constructor() {
+    super();
+    this.items = [];
+    this.marker = "rect";
+  }
+  /** Switches toggle entry `i`. The last entry that is on stays on. */
+  toggleItem(i) {
+    const it = this.items[i];
+    if (!it || it.pressed === void 0)
+      return;
+    const on = this.items.filter((x) => x.pressed === true).length;
+    if (it.pressed && on <= 1)
+      return;
+    const pressed = !it.pressed;
+    this.items = this.items.map((x, k) => k === i ? { ...x, pressed } : x);
+    emitDetail(this, "change", { index: i, pressed });
+  }
+  static styles = [base, interactive, css`
+    :host { display: block; min-width: 0; }
+    ul {
+      display: flex; flex-wrap: wrap; align-items: start; gap: var(--bk-chart-legend-gap, var(--bk-space-1) var(--bk-space-4));
+      margin: 0; padding: 0; list-style: none;
+      font-size: var(--bk-chart-legend-size, var(--bk-text-xs)); color: var(--bk-chart-legend-color, var(--bk-text-muted));
+      line-height: var(--bk-line-height-tight);
+    }
+    li { display: inline-flex; align-items: center; gap: var(--bk-space-1-5); min-width: 0; }
+    .sw { flex: none; display: inline-block; background: var(--_bk-chart-c); width: var(--bk-chart-legend-swatch, var(--bk-space-3)); height: var(--bk-space-2-5); border-radius: var(--bk-space-0); }
+    .value { color: var(--bk-chart-legend-value-color, var(--bk-text)); font-variant-numeric: tabular-nums; font-weight: var(--bk-weight-medium); }
+    /* An entry with a caption: two lines, the swatch on the middle of the first line. */
+    li.captioned { align-items: start; }
+    li.captioned .sw { margin-block-start: round(calc((var(--bk-line-height-tight) - var(--bk-space-2-5)) / 2), 1px); }
+    .text { display: flex; flex-direction: column; min-width: 0; }
+    .name { display: flex; gap: var(--bk-space-1-5); }
+    .caption { color: var(--bk-chart-legend-caption-color, var(--bk-text-faint)); }
+    .sw.hatched { background: repeating-linear-gradient(135deg, var(--_bk-chart-c) 0 2px, transparent 2px 4px); }
+    .sw.outlined { background: transparent; box-shadow: inset 0 0 0 1px var(--_bk-chart-c); }
+    .sw.dashed { background: repeating-linear-gradient(90deg, var(--_bk-chart-c) 0 3px, transparent 3px 5px); }
+    :host([marker="line"]) .sw { height: var(--bk-chart-line-width); border-radius: var(--bk-radius-full); }
+    :host([marker="dot"]) .sw { width: var(--bk-chart-marker-size); height: var(--bk-chart-marker-size); border-radius: var(--bk-radius-full); }
+    /* A toggle entry: the text keeps its place, the tint of hover and press reaches past it; the hit area is at least --bk-target-min. */
+    .entry {
+      position: relative; display: inline-flex; align-items: center; gap: var(--bk-space-1-5); min-width: 0;
+      font: inherit; color: inherit; text-align: start; background: none; border: 0;
+      padding: var(--bk-space-0) var(--bk-space-1-5); margin: calc(-1 * var(--bk-space-0)) calc(-1 * var(--bk-space-1-5));
+      border-radius: var(--bk-chart-legend-radius, var(--bk-radius-sm));
+    }
+    .entry::before { content: ""; position: absolute; inset-inline: 0; inset-block: min(0px, calc((100% - var(--bk-target-min)) / 2)); }
+    .entry[aria-pressed="false"] .sw { background: var(--bk-chart-legend-off, var(--bk-line-mid)); }
+    .entry[aria-pressed="false"] .label { text-decoration: line-through; }
+    /* The last entry that is on stays as it is: it shows a series. */
+    .entry[aria-disabled="true"] { opacity: 1; cursor: default; }
+    @media (forced-colors: active) { .sw { background: CanvasText; } .entry[aria-pressed="false"] .sw { background: GrayText; } }
+  `];
+  render() {
+    const locale = this.i18n.locale;
+    const on = this.items.filter((x) => x.pressed === true).length;
+    const toggles = this.items.some((x) => x.pressed !== void 0);
+    return html`<ul part="list" aria-label=${this.label || chartT(locale, "chartLegend")}>
+      ${this.items.map((it, i) => {
+      const name = html`${it.value ? html`<span class="value" part="value">${it.value}</span>` : nothing}<span class="label">${it.label}</span>`;
+      const content = html`<span class="sw ${it.pattern ?? ""}" part="swatch" aria-hidden="true" style=${styleMap({ "--_bk-chart-c": seriesColor(it, i) })}></span>${it.caption ? html`<span class="text"><span class="name">${name}</span><span class="caption" part="caption">${it.caption}</span></span>` : name}`;
+      if (it.pressed === void 0)
+        return html`<li part="item" class=${it.caption ? "captioned" : ""}>${content}</li>`;
+      const last = it.pressed && on <= 1;
+      return html`<li part="item" class=${it.caption ? "captioned" : ""}><button type="button" class="entry interactive" part="toggle"
+          aria-pressed=${it.pressed ? "true" : "false"} aria-disabled=${last ? "true" : nothing} aria-describedby=${last ? "last" : nothing}
+          title=${last ? chartT(locale, "chartLegendLast") : nothing} @click=${() => this.toggleItem(i)}>${content}</button></li>`;
+    })}
+    </ul>${toggles ? html`<span id="last" hidden>${chartT(locale, "chartLegendLast")}</span>` : nothing}`;
+  }
+}
+define("bk-chart-legend", BkChartLegend);
+export {
+  BkChartLegend
+};
+//# sourceMappingURL=bk-chart-legend.js.map
