@@ -30,7 +30,8 @@ import "./bk-input-number.js";
  * user commits it (on release, or on each key press).
  *
  * `show-value` shows the value next to the track. It formats the value with `Intl.NumberFormat` in
- * the locale of the component. Use `formatOptions` for units, percent or currency. The same text is
+ * the locale of the component. Use `formatOptions` for units, percent or currency, for example
+ * `{ style: "unit", unit: "degree", unitDisplay: "narrow" }` ("90°") or `{ style: "unit", unit: "percent" }` ("100 %"). The same text is
  * the `aria-valuetext`. When the text is not the value itself (a zoom level for a camera distance),
  * `valueFormatter` returns the text: `(value) => string`. It replaces `formatOptions` for the
  * printed value, the marks and `aria-valuetext`.
@@ -39,7 +40,7 @@ import "./bk-input-number.js";
  * with `input-position="start"`). Track and field stay in sync. Dragging and keys update the field.
  * A valid number typed in the field moves the thumb. The field clamps and snaps the number on
  * commit (blur or Enter). The field uses `min`, `max`, `step`, `size` and `formatOptions` from the
- * slider, the label as its name and the hint as its description. The slider stays one form value.
+ * slider (so a unit of `formatOptions` shows in the field too), the label as its name and the hint as its description. The slider stays one form value.
  * It fires `input` and `change` for both ways of editing. The events of the field stay inside.
  *
  * `orientation="vertical"` turns the slider upright: `min` is at the bottom and `max` is at the

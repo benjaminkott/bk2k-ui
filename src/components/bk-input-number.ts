@@ -122,6 +122,8 @@ export class BkInputNumber extends TextField {
    * Intl.NumberFormat options for the printed number (grouping, unit, currency, percent); parsing ignores the extra text
    * and reads a percent as a fraction ("80" → 0.8). An amount groups its thousands ("4.500 €"): a currency or a unit, or a
    * field with `prefix` or `suffix`. A plain number groups from five digits on ("12.345"), not below ("2026"); `useGrouping` changes that.
+   * The field shows as many decimals as `step` has ("140,0" with `step="0.1"`). `{ minimumFractionDigits: 0 }` shows only
+   * the decimals that the value needs ("140", "230,1").
    */
   declare formatOptions: Intl.NumberFormatOptions | undefined;
   /** Accessible name of the − button (default i18n `decrease`). */

@@ -24,7 +24,7 @@ import "@bk2k/ui/i18n/de.js";    // the German texts, for an app in German
 - **German.** A page in German without `@bk2k/ui/i18n/de.js` shows English texts and logs a warning with the line to
   add. `import "@bk2k/ui"` still contains German.
 - **A bundle without code splitting** (one file for each page, for example an embedded web UI on a device with little
-  storage). Such a bundler puts each late load into the file: every icon, the elements of all optional features, and
+  storage, or a single HTML file from `vite-plugin-singlefile`). Such a bundler puts each late load into the file: every icon, the elements of all optional features, and
   the English texts. Build with the condition `bk-static` to remove them:
 
   ```sh
@@ -153,7 +153,10 @@ node node_modules/@bk2k/ui/scripts/rename-elements.mjs src
 npm install lit @bk2k/ui
 ```
 
-`lit` is a peer dependency. Each release is on npm, with provenance from the GitHub workflow that published it.
+`lit` is a peer dependency. `three` is an optional peer dependency: only `bk-model-viewer` uses it (see "3D models").
+An app without `three` needs nothing. An app that has `three` for its own code needs the version that the library
+requires (`three@>=0.187.0`): npm also checks the version of an optional peer and stops with `ERESOLVE` when it does
+not match. Each release is on npm, with provenance from the GitHub workflow that published it.
 You make a release in bk2k-ui with `make release` (see AGENTS.md there).
 
 An app that installed a tag from git (`git+https://github.com/benjaminkott/bk2k-ui.git#v<version>`) changes the

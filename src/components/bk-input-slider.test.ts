@@ -342,3 +342,15 @@ describe("marks", () => {
     expect(fill().left).toBeLessThan(mid - 10);
   });
 });
+
+describe("units", () => {
+  it("formatOptions gives the unit to the value, to aria-valuetext and to the number field of editable; minimumFractionDigits 0 drops the zeros", async () => {
+    const el = await mount(`<bk-input-slider label="Rotation" editable min="0" max="360" step="0.1" value="90"></bk-input-slider>`);
+    el.formatOptions = { style: "unit", unit: "degree", unitDisplay: "narrow", minimumFractionDigits: 0 };
+    await el.updateComplete;
+    const field = el.shadowRoot!.querySelector<HTMLElement & { valueText: string; updateComplete: Promise<unknown> }>("bk-input-number")!;
+    await field.updateComplete;
+    expect(field.valueText).toBe("90°");
+    expect(el.shadowRoot!.querySelector("[role=slider]")!.getAttribute("aria-valuetext")).toBe("90°");
+  });
+});
