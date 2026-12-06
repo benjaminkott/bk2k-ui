@@ -96,6 +96,8 @@ export class BkNavToc extends LitElement {
   private spy?: IntersectionObserver;
   private mutations?: MutationObserver;
   private frame = 0;
+  /** The `bk-prose` elements that the list waits for (see awaitProse). */
+  private pending = new WeakSet<Element>();
 
   constructor() {
     super();
@@ -159,13 +161,28 @@ export class BkNavToc extends LitElement {
   /** Builds the list now and whenever the container changes. */
   private watch() {
     this.mutations?.disconnect();
-    this.mutations ??= new MutationObserver(() => {
-      cancelAnimationFrame(this.frame);
-      this.frame = requestAnimationFrame(() => this.build());
-    });
+    this.mutations ??= new MutationObserver(() => this.rebuild());
     const container = this.container;
     if (container) this.observe(container);
     this.build();
+  }
+
+  /** Builds the list again in the next frame. */
+  private rebuild() {
+    cancelAnimationFrame(this.frame);
+    this.frame = requestAnimationFrame(() => this.build());
+  }
+
+  /**
+   * A `bk-prose` that is not defined yet has no shadow root. The page can load it after this element
+   * (the loader of the standalone build loads both at once). The list builds again after its first render.
+   */
+  private awaitProse(prose: Element) {
+    if (this.pending.has(prose)) return;
+    this.pending.add(prose);
+    void customElements.whenDefined("bk-prose")
+      .then(() => (prose as Element & { updateComplete?: Promise<unknown> }).updateComplete)
+      .then(() => { this.pending.delete(prose); if (this.isConnected) this.rebuild(); });
   }
 
   private observe(target: Node) {
@@ -184,7 +201,7 @@ export class BkNavToc extends LitElement {
         if (el.shadowRoot) {
           this.observe(el.shadowRoot);
           found.push(...this.headings(el.shadowRoot, selector));
-        }
+        } else this.awaitProse(el);
       } else found.push(el);
     }
     return found;
@@ -194,6 +211,7 @@ export class BkNavToc extends LitElement {
     const container = this.container;
     const selector = this.selector || "h2, h3";
     const root = container?.localName === "bk-prose" ? container.shadowRoot : container;
+    if (container && !root) this.awaitProse(container);
     if (root && root !== container) this.observe(root);
     const found = root ? this.headings(root, selector).filter((h) => h.id) : [];
     const lowest = Math.min(...found.map(levelOf), 6);
