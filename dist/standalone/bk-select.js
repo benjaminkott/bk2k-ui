@@ -1,0 +1,230 @@
+import { a as e, n as t, u as n } from "./chunks/lit-D8x-qXgH.js";
+import { t as r } from "./chunks/if-defined-z_20pBRr.js";
+import { n as i, t as a } from "./chunks/choice-field-B6vEaaaY.js";
+import { t as o } from "./chunks/define-BM8h1JiS.js";
+import { i as s } from "./chunks/events-CslF_ewR.js";
+import { t as c } from "./chunks/options-DqGHb3yV.js";
+import { t as l } from "./chunks/typeahead-CTUSPo-a.js";
+import { n as u, w as d } from "./chunks/styles-DasXxGNe.js";
+import "./chunks/bk-icon-DDjn7bcX.js";
+import "./chunks/chevron-down-CpVEjEyi.js";
+import { c as f, l as p } from "./chunks/i18n-BpRq73k0.js";
+// dist/i18n/parts/load/components/bk-select.js
+p("en", "components/bk-select", {
+	options: "Options",
+	selectAll: "Select all"
+}), f("components/bk-select", { de: () => import("./chunks/bk-select-CnnSFnVO.js") });
+// dist/components/bk-select.js
+var m = class extends a {
+	static properties = {
+		...a.properties,
+		collapse: { reflect: !0 },
+		sheet: {
+			reflect: !0,
+			useDefault: !0
+		},
+		selectAll: {
+			type: Boolean,
+			reflect: !0,
+			attribute: "select-all"
+		},
+		selectAllLabel: { attribute: "select-all-label" },
+		fit: {
+			type: Boolean,
+			reflect: !0
+		},
+		open: {
+			type: Boolean,
+			reflect: !0
+		},
+		renderValue: { attribute: !1 }
+	};
+	typeahead = new l();
+	known;
+	rowCache;
+	constructor() {
+		super(), this.selectAll = !1, this.sheet = "auto", this.selectAllLabel = "", this.fit = !1, this.open = !1;
+	}
+	willUpdate(e) {
+		e.has("open") && this.open !== this.expanded && (this.open ? this.showPicker() : this.close()), super.willUpdate(e), this.open = this.expanded;
+	}
+	popupToggled(e) {
+		s(this, e);
+	}
+	knownValues(e) {
+		if (!e.length) return e;
+		let t = this.allOptions;
+		this.known?.opts !== t && (this.known = {
+			opts: t,
+			values: new Set(t.map((e) => e.value))
+		});
+		let n = this.known.values;
+		return e.every((e) => n.has(e)) ? e : e.filter((e) => n.has(e));
+	}
+	get defaultValue() {
+		return this.defaultValues[0] ?? "";
+	}
+	set defaultValue(e) {
+		this.defaultValues = e ? [e] : [];
+	}
+	get popupSheet() {
+		return this.sheet;
+	}
+	get rows() {
+		let e = this.allOptions, t = this.multiple && this.selectAll, n = this.selectAllLabel || this.i18n.t("selectAll"), r = this.rowCache;
+		if (r && r.opts === e && r.all === t && r.label === n) return r.rows;
+		let i = t ? [{
+			value: "",
+			label: n,
+			all: !0
+		}, ...e] : e;
+		return this.rowCache = {
+			opts: e,
+			all: t,
+			label: n,
+			rows: i
+		}, i;
+	}
+	get selectedOption() {
+		return this.allOptions.find((e) => e.value === this.value);
+	}
+	rowOfValue() {
+		return this.rows.findIndex((e) => !e.all && e.value === this.value);
+	}
+	get selectedIndex() {
+		return this.allOptions.findIndex((e) => e.value === this.value);
+	}
+	initialSelection() {
+		let e = super.initialSelection();
+		if (e.length || this.multiple || this.placeholder !== void 0) return e;
+		let t = this.allOptions.find((e) => !e.disabled);
+		return t ? [t.value] : [];
+	}
+	static styles = [
+		...i("select"),
+		n`
+    .box { position: relative; cursor: pointer; user-select: none; }
+    /* fit: the box takes the width of the longest option; the hidden labels share one grid cell with the shown one. */
+    /* max-content, not fit-content: in an auto table cell fit-content is the min-content width, and the chevron covers the text. */
+    :host([fit]) { inline-size: var(--bk-field-width, max-content); max-inline-size: 100%; }
+    :host([fit]) .value { flex: none; min-width: max-content; }
+    .fit { display: grid; }
+    .fit > * { grid-area: 1 / 1; display: flex; align-items: center; gap: var(--bk-space-inline); white-space: nowrap; }
+    .sizer { visibility: hidden; }
+    /* The trigger fills the box: its ::before covers the whole box, so a click anywhere opens the list. */
+    .trigger {
+      flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: inherit;
+      outline: none; cursor: inherit; -webkit-tap-highlight-color: transparent;
+    }
+    .trigger::before { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+    /* What follows the trigger stays clickable above its cover; the chevron is part of the trigger's area. */
+    .action, ::slotted([slot="end"]) { position: relative; }
+    .affix { cursor: inherit; }
+    .value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--_bk-text-field-fs); display: flex; align-items: center; gap: var(--bk-space-inline); }
+    .value-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .placeholder { color: var(--bk-field-placeholder, var(--bk-text-faint)); }
+  `,
+		u((e) => `${e} .value-text, ${e} .placeholder { ${d} } ${e} .value { flex: none; }`)
+	];
+	get control() {
+		return this.renderRoot?.querySelector(".trigger") ?? null;
+	}
+	showPicker() {
+		if (this.isDisabled || this.expanded) return;
+		let e = this.rows, t = this.rowOfValue();
+		this.activeIndex = t >= 0 ? t : c(e, 1), this.expanded = !0;
+	}
+	choose(e) {
+		let t = this.rows[e];
+		t && !t.disabled && (t.all ? this.toggleAll() : this.multiple ? this.toggleValue(t.value) : this.commit([t.value]));
+	}
+	pickRow(e) {
+		this.choose(e), this.multiple || this.close();
+	}
+	findTyped(e) {
+		let t = this.rows, n = this.expanded ? this.activeIndex : this.rowOfValue();
+		return this.typeahead.find(e, t.map((e) => e.label), n, (e) => !t[e].disabled);
+	}
+	onKeydown(e) {
+		if (this.isDisabled) return;
+		let t = e.key;
+		if (!this.expanded) {
+			if ([
+				"ArrowDown",
+				"ArrowUp",
+				"Enter",
+				" "
+			].includes(t)) e.preventDefault(), this.showPicker();
+			else if (t === "Home" || t === "End") e.preventDefault(), this.showPicker(), this.activeIndex = c(this.rows, t === "Home" ? 1 : -1);
+			else if (l.accepts(e)) {
+				e.preventDefault();
+				let n = this.findTyped(t);
+				this.showPicker(), n >= 0 && (this.activeIndex = n);
+			}
+		} else if (t === "ArrowUp" && e.altKey) e.preventDefault(), this.multiple || this.choose(this.activeIndex), this.close();
+		else if (!(this.listKey(e, !0) || t === "Escape" && this.escape(e))) switch (t) {
+			case "Enter":
+			case " ":
+				e.preventDefault(), t === " " && this.typeahead.active ? this.activeIndex = Math.max(this.findTyped(" "), this.activeIndex) : this.pickRow(this.activeIndex);
+				break;
+			case "Tab":
+				this.multiple || this.choose(this.activeIndex), this.close();
+				break;
+			default: if (l.accepts(e)) {
+				let e = this.findTyped(t);
+				e >= 0 && (this.activeIndex = e);
+			}
+		}
+	}
+	onBoxClick() {
+		this.isDisabled || (this.expanded ? this.close() : this.showPicker());
+	}
+	renderBoxValue() {
+		if (!this.fit) return this.renderShown();
+		let n = this.multiple ? void 0 : this.renderValue;
+		return e`<span class="fit"><span class="shown">${this.renderShown()}</span>${this.allOptions.map((r) => e`<span class="sizer" aria-hidden="true">${r.icon ? e`<bk-icon class="lead" name=${r.icon}></bk-icon>` : t}<span>${n ? n(r) : r.label}</span></span>`)}${this.placeholder ? e`<span class="sizer" aria-hidden="true">${this.placeholder}</span>` : t}</span>`;
+	}
+	renderShown() {
+		if (this.multiple && this.selection.length) {
+			let t = new Intl.ListFormat(this.i18n.locale, {
+				type: "unit",
+				style: "short"
+			}).format(this.selection.map((e) => this.labelOf(e)));
+			return e`<span class="value-text">${t}</span>`;
+		}
+		let n = this.multiple ? void 0 : this.selectedOption;
+		return n ? e`${n.icon ? e`<bk-icon class="lead" name=${n.icon}></bk-icon>` : t}<span class="value-text">${this.renderValue ? this.renderValue(n) : n.label}</span>` : e`<span class="placeholder">${this.placeholder ?? " "}</span>`;
+	}
+	render() {
+		let n = this.showInvalid, i = `${this.key}-list`, a = this.label ? void 0 : this.forwardedName;
+		return e`<div @click=${(e) => e.target.matches?.("label") && this.control?.focus()}
+        @focusout=${(e) => this.expanded && this.focusLeft(e) && this.close()}>
+      ${this.renderField(e`<div class="${this.boxClass}${this.expanded ? " open" : ""}" part="box">
+          <div class="trigger" part="trigger" id="control" role="combobox" tabindex=${this.isDisabled ? "-1" : "0"}
+              aria-haspopup="listbox" aria-expanded=${this.expanded ? "true" : "false"} aria-controls=${i}
+              aria-activedescendant=${r(this.activeId)}
+              aria-labelledby=${r(this.label ? "label value" : void 0)} aria-label=${r(a)}
+              aria-describedby=${r(this.descriptionIds())} aria-required=${this.required ? "true" : "false"}
+              aria-invalid=${n ? "true" : "false"} aria-disabled=${this.isDisabled ? "true" : "false"}
+              title=${r(this.collapse == null ? void 0 : this.selectedOption?.label)}
+              @click=${this.onBoxClick} @keydown=${this.onKeydown}>
+            ${this.renderStart()}
+            ${this.renderPrefix()}
+            <span class="value" part="value" id="value">${this.renderBoxValue()}</span>
+            ${this.renderSuffix()}
+          </div>
+          ${this.renderClear()}
+          ${this.renderEnd()}
+          <bk-icon class="chevron" part="chevron" name="chevron-down"></bk-icon>
+        </div>`)}
+      <div popover="auto" part="listbox" role="listbox" id=${i} tabindex="-1" aria-label=${this.label || a || this.i18n.t("options")}
+          aria-multiselectable=${this.multiple ? "true" : t}
+          @toggle=${this.onPopupToggle} @mousedown=${(e) => e.preventDefault()}>
+        ${this.renderRows()}
+      </div>
+      <slot></slot>
+    </div>`;
+	}
+};
+o("bk-select", m);
+export { m as BkSelect };
