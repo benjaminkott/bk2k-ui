@@ -39,4 +39,18 @@ describe("bk-chart-sparkline", () => {
     const el = await mount<BkChartSparkline>(`<div lang="de"><bk-chart-sparkline values="1000 2500"></bk-chart-sparkline></div>`, "bk-chart-sparkline");
     expect(el.summary).toBe("Verlauf: Minimum 1.000, Maximum 2.500, zuletzt 2.500");
   });
+
+  it("a fluid sparkline gets narrower again: the drawn width does not set the min-content width", async () => {
+    const box = document.createElement("div");
+    box.style.cssText = "display: flex; width: 600px";
+    box.innerHTML = `<div style="flex: 1 1 0; min-width: min-content"><bk-chart-sparkline></bk-chart-sparkline></div>`;
+    document.body.append(box);
+    const el = box.querySelector<BkChartSparkline>("bk-chart-sparkline")!;
+    el.values = [1, 3, 2, 5, 4];
+    await until(() => el.shadowRoot!.querySelector("svg")?.getAttribute("width") === String(Math.round(el.getBoundingClientRect().width)) && el.getBoundingClientRect().width > 500);
+    box.style.width = "200px";
+    await until(() => el.getBoundingClientRect().width <= 200);
+    expect(el.getBoundingClientRect().width).toBeLessThanOrEqual(200);
+  });
 });
+

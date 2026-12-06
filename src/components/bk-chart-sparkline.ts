@@ -72,7 +72,9 @@ export class BkChartSparkline extends LitElement {
       width: var(--bk-chart-sparkline-width, 100%); min-width: var(--bk-space-16);
       --_bk-chart-c: var(--bk-chart-sparkline-color, var(--bk-chart-single));
     }
-    .spark { height: var(--bk-chart-sparkline-height, var(--bk-icon-lg)); }
+    /* The width comes from the host, never from the drawn SVG: the SVG has the measured width in px, and without the
+       containment the min-content width of the host follows it, so a fluid sparkline never gets narrower again. */
+    .spark { height: var(--bk-chart-sparkline-height, var(--bk-icon-lg)); contain: inline-size; }
     svg { display: block; overflow: visible; }
     .line { fill: none; stroke: var(--_bk-chart-c); stroke-width: var(--bk-chart-line-width); stroke-linejoin: round; stroke-linecap: round; }
     .fill-top { stop-color: var(--_bk-chart-c); stop-opacity: var(--bk-chart-sparkline-area-opacity, var(--bk-chart-area-fill-opacity)); }

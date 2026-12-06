@@ -2,6 +2,14 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.5
+
+### Fixes
+
+- `bk-chart-sparkline` with a fluid width gets narrower again when its container gets narrower. Before, the drawn width
+  set its min-content width, so in a `bk-stat-group` (or any box with `min-width: min-content`) the cells grew and
+  never shrank.
+
 ## 0.7.4
 
 ### New
