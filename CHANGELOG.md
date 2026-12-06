@@ -20,6 +20,11 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   that uses the keys itself, also inside a shadow root. The shortcuts of `onShortcut` now also skip ranges and the
   roles listbox, option, slider, spinbutton, combobox, searchbox and textbox.
 - The icons `skip-previous` and `skip-next` are in the core set.
+- `@bk2k/ui/kit.js`: `resolveColor(el, token)` gives the resolved colour of a token for a canvas.
+  `observeColors(el, callback)` calls back when the theme, the colour scheme or a scope changes.
+- `bk-bar`: the slot `start` keeps its width, and the default content fills the space between `start` and `end`
+  (a previous button, a field, a next button).
+- The token `--bk-alpha-pattern` is the checkerboard behind a transparent colour or image.
 - USAGE.md: units and decimals through `formatOptions` (`bk-input-slider`, `bk-input-number`), `three` as an optional
   peer, and `vite-plugin-singlefile` as a bundle without code splitting (`bk-static`).
 
@@ -29,6 +34,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   `bk-table surface` has the inline padding of the cells.
 - `bk-nav-toc` lists the headings of a `bk-prose` that the page defines after it (the loader of the standalone build).
 - BUILDING.md shows a table as `bk-table surface`, not as a `bk-card padding="none"` around a table.
+- A field with `label-position="start"` in a narrow cell keeps at least half of the width for its control. The label
+  wraps first. Before, the label column took the width and left a few pixels for the control.
 - `bk-tabs` without panels (a tab bar for views that the app shows itself) is as tall as its tabs. Before, it filled
   the height of a flex column.
 - The docs of `bk-shell-app`: `sidebar-header` is one brand row. A search goes into `sidebar`, before the `bk-nav`.
