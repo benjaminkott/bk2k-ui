@@ -60,8 +60,8 @@ function choose(e: MouseEvent) {
  * search filters it. Trash and Settings stay in the footer of the sidebar, so the rail shows them too.
  */
 export function libraryFrame(current: Selection, opts: FrameOptions = {}) {
-  const item = (id: string, name: string, icon: string, count?: number) =>
-    html`<bk-nav-item href="#" data-id=${id} icon=${icon} count=${count ?? ""} ?current=${current === id}>${name}</bk-nav-item>`;
+  const item = (id: string, name: string, icon: string, total?: number) =>
+    html`<bk-nav-item href="#" data-id=${id} icon=${icon} total=${total ?? ""} ?current=${current === id}>${name}</bk-nav-item>`;
   return html`<bk-shell-app class="library" data-bk-scope header-placement="sidebar" ?sidebar-collapsed=${opts.collapsed}>
     <bk-brand slot="header" href="#"><bk-icon-tile slot="start" icon="book-2" tone="accent" variant="solid" size="sm"></bk-icon-tile>Library</bk-brand>
     <bk-input-text slot="header" data-header-search type="search" clearable placeholder="Find a collection" aria-label="Find a collection"

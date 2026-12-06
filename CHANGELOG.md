@@ -12,6 +12,9 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - `bk-shell-app`: with `header-placement="sidebar"` on a narrow screen, the search icon and the search shortcut open
   the navigation drawer. The drawer shows the header content at its top, and the focus moves into the field. So the
   user sees the filtered navigation while typing.
+- Storybook: the example `Examples/Library` shows `header-placement="sidebar"`: the brand, the search and the
+  notifications at the top of the sidebar, a navigation that the search filters, the rail, and the drawer search on a
+  phone. BUILDING.md has its recipe, "Header in the sidebar".
 
 ### Fixes
 

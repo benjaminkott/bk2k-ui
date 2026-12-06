@@ -325,7 +325,7 @@ Rules:
   <bk-nav slot="sidebar" label="Collections">
     <bk-nav-item href="/all" icon="inventory">All entries</bk-nav-item>
     <bk-nav-group label="My collections">
-      <bk-nav-item href="/c/field-notes" icon="edit-note" count="7" current>Field notes</bk-nav-item>
+      <bk-nav-item href="/c/field-notes" icon="edit-note" total="7" current>Field notes</bk-nav-item>
     </bk-nav-group>
   </bk-nav>
   <bk-empty-state slot="sidebar" size="sm" icon="search-off" heading="No collection found" hidden>
