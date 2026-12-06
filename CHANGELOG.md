@@ -31,6 +31,7 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - BUILDING.md shows a table as `bk-table surface`, not as a `bk-card padding="none"` around a table.
 - `bk-tabs` without panels (a tab bar for views that the app shows itself) is as tall as its tabs. Before, it filled
   the height of a flex column.
+- The docs of `bk-shell-app`: `sidebar-header` is one brand row. A search goes into `sidebar`, before the `bk-nav`.
 
 ## 0.7.5
 

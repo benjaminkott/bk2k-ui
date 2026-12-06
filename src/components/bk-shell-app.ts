@@ -146,8 +146,8 @@ const SEARCH_SHORTCUT = "header-search";
  * state `:state(flow)`): the document scrolls, the header stays in view, and `scroll-key` restores the position of the
  * document. `<main>` adds no padding and no page width, because the columns have their own padding.
  *
- * **Navigation.** Put a vertical `<bk-nav>` in `sidebar` (with an optional `sidebar-header` brand row and
- * `sidebar-footer` items at the bottom), or a horizontal one in `nav` (top-nav apps), or both.
+ * **Navigation.** Put a vertical `<bk-nav>` in `sidebar` (with an optional `sidebar-header` brand row, a search before
+ * the nav in `sidebar`, and `sidebar-footer` items at the bottom), or a horizontal one in `nav` (top-nav apps), or both.
  * - `sidebar-collapsed` turns the sidebar into an icon rail; every `<bk-nav>` and `<bk-brand>` in it has `collapsed`.
  *   `persist-key` saves the state in the app state (see `<bk-app-state>`).
  * - **The toggle is placed, not configured.** Any element in the shell with `data-sidebar-toggle`
@@ -289,7 +289,7 @@ const SEARCH_SHORTCUT = "header-search";
  * @slot header - Start of the header: `<bk-brand>`, search. Grows unless there is a `nav`.
  * @slot nav - Horizontal navigation in the header (for example `<bk-nav orientation="horizontal">`); moves into the drawer below the breakpoint.
  * @slot header-end - End of the header: actions, account.
- * @slot sidebar-header - Top of the sidebar (`<bk-brand>` or a brand row, optionally more rows such as a search under it); also the top of the drawer. A first row of control height (`--bk-control-md`) is centred in the header band.
+ * @slot sidebar-header - Top of the sidebar: one brand row (a `<bk-brand>`, or a `<bk-bar>` with the brand and a button). Below the breakpoint, a shell without `header` content shows this row in the header. Put a search under it in `sidebar`, before the `<bk-nav>`, not in this slot. The row of control height (`--bk-control-md`) is centred in the header band.
  * @slot sidebar - Sidebar navigation, usually a `<bk-nav>`. Scrolls on its own.
  * @slot sidebar-footer - Bottom of the sidebar (fixed items such as Settings, account).
  * @slot drawer - Extra content only shown in the narrow-screen drawer.
