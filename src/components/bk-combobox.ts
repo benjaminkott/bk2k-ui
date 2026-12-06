@@ -85,7 +85,8 @@ type Row = ComboboxOption & { custom?: boolean };
  * - **Search**: `type="search"` makes the field look like a search field, for example in the header of
  *   `<bk-shell-app>`. It shows a magnifier at the start (unless it has its own `icon`; `icon=""` shows none), no
  *   chevron, and a clear button while it has text (as `clearable`). The phone keyboard labels Enter "search". The role
- *   stays `combobox`, and the list works as before.
+ *   stays `combobox`. Without `multiple`, the rows have no check column: a search finds and goes to an option, so the
+ *   meta text ends at the edge of the row.
  * - **Box**: the shared text box of `<bk-input-text>`: the `icon` attribute and the `start` slot,
  *   `prefix` and `suffix` (with tags, the prefix comes before the tags), the `end` slot and
  *   `clearable`. The clear button shows while there is text or a chosen value. It is not in the
@@ -125,6 +126,7 @@ type Row = ComboboxOption & { custom?: boolean };
  * @csspart status - The loading and empty rows.
  * @csspart hint - Hint text under the box.
  * @csspart description - The `data-description` line of an option.
+ * @csspart check - The check mark at the end of an option (none with `type="search"` without `multiple`).
  * @csspart loading - The skeleton row at the end while `loading` (with options in the list).
  * @csspart error - Error text.
  * @cssprop --bk-combobox-font-size - Text size in the box (default from `size`: --bk-type-small, --bk-type-body, --bk-type-lead).
@@ -246,6 +248,10 @@ export class BkCombobox extends ChoiceField {
   /** A search combobox always has the clear button. */
   protected get hasClear() {
     return this.clearable || this.type === "search";
+  }
+
+  protected get rowCheck() {
+    return this.type !== "search" || this.multiple;
   }
 
   /** All options: the `search` results if a provider is set, else the children, else `options`. In search mode, the children and `options` give only labels (`labelOf`). */

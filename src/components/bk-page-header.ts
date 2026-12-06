@@ -34,7 +34,12 @@ import { base, headingType } from "../internal/styles.js";
  * @csspart description - The description.
  * @csspart actions - The actions container.
  * @cssprop --bk-page-header-start-gap - Space between the `start` visual and the titles (default --bk-space-3).
- * @cssprop --bk-page-header-gap - Space between rows (default --bk-space-2).
+ * @cssprop --bk-page-header-gap - Space between the breadcrumbs and the rest (default --bk-space-2).
+ * @cssprop --bk-page-header-title-gap - Space between eyebrow, heading, description and meta (default --bk-space-1).
+ * @cssprop --bk-page-header-eyebrow-size - Text size of the eyebrow (default --bk-type-eyebrow).
+ * @cssprop --bk-page-header-eyebrow-color - Text colour of the eyebrow (default --bk-text-muted; --bk-accent-text gives it the accent).
+ * @cssprop --bk-page-header-description-size - Text size of the description (default --bk-type-body).
+ * @cssprop --bk-page-header-description-color - Text colour of the description (default --bk-text-muted).
  * @cssprop --bk-page-header-heading-size - Heading size (default by `level`: --bk-type-page, --bk-type-h3 from level 2).
  * @cssprop --bk-page-header-measure - Maximum line length of the description (default --bk-measure-subtitle).
  * @cssprop --bk-page-header-min-measure - Shortest line of the description beside the actions; with less room the actions move below the titles (default 40ch).
@@ -137,7 +142,7 @@ export class BkPageHeader extends LitElement {
        line up with the heading in the column beside it. */
     .lead {
       display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; min-width: 0; flex: 1 1 320px;
-      column-gap: var(--bk-page-header-start-gap, var(--bk-space-3)); row-gap: var(--bk-space-1);
+      column-gap: var(--bk-page-header-start-gap, var(--bk-space-3)); row-gap: var(--bk-page-header-title-gap, var(--bk-space-1));
     }
     .lead.with-start { grid-template-columns: auto minmax(0, 1fr); }
     .lead.with-start .titles > * { grid-column: 2; }
@@ -151,7 +156,7 @@ export class BkPageHeader extends LitElement {
       flex-basis: calc-size(max-content, min(size, 100%, var(--bk-page-header-min-measure, 40ch)));
     }
     .titles { display: contents; }
-    .eyebrow { font-family: var(--bk-font-label, inherit); font-size: var(--bk-type-eyebrow); font-weight: var(--bk-weight-semibold); letter-spacing: var(--bk-tracking-label); text-transform: uppercase; color: var(--bk-text-muted); }
+    .eyebrow { font-family: var(--bk-font-label, inherit); font-size: var(--bk-page-header-eyebrow-size, var(--bk-type-eyebrow)); font-weight: var(--bk-weight-semibold); letter-spacing: var(--bk-tracking-label); text-transform: uppercase; color: var(--bk-page-header-eyebrow-color, var(--bk-text-muted)); }
     .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-2) var(--bk-space-3); min-width: 0; }
     :host([level="2"]), :host([level="3"]), :host([level="4"]), :host([level="5"]), :host([level="6"]) { --_bk-page-header-size: var(--bk-type-h3); }
     .heading, ::slotted([slot="heading"]) {
@@ -159,7 +164,7 @@ export class BkPageHeader extends LitElement {
       font-weight: var(--bk-page-header-heading-weight, var(--bk-weight-heading, var(--bk-weight-semibold))); ${headingType} line-height: var(--bk-line-height-heading);
       letter-spacing: var(--bk-tracking-heading); color: var(--bk-text-heading); overflow-wrap: anywhere;
     }
-    .desc { margin: 0; max-width: var(--bk-page-header-measure, var(--bk-measure-subtitle)); color: var(--bk-text-muted); font-size: var(--bk-type-body); line-height: var(--bk-line-height-body); }
+    .desc { margin: 0; max-width: var(--bk-page-header-measure, var(--bk-measure-subtitle)); color: var(--bk-page-header-description-color, var(--bk-text-muted)); font-size: var(--bk-page-header-description-size, var(--bk-type-body)); line-height: var(--bk-line-height-body); }
     .meta { display: flex; flex-wrap: wrap; gap: var(--bk-space-2) var(--bk-space-4); font-size: var(--bk-text-sm); color: var(--bk-text-muted); }
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-cluster); }
     @container (max-width: 520px) { .actions { width: 100%; } }

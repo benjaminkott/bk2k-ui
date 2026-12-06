@@ -110,6 +110,7 @@ export type SelectValueTemplate = (option: SelectOption) => unknown;
  * @csspart group - Each group heading.
  * @csspart hint - Hint text under the box.
  * @csspart description - The `data-description` line of an option.
+ * @csspart check - The check mark at the end of an option.
  * @csspart loading - The skeleton row at the end while `loading`.
  * @csspart error - Error text.
  * @cssprop --bk-select-chevron-color - Chevron colour (default --bk-text-muted).

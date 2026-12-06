@@ -47,9 +47,8 @@ export class BkStatGroup extends LitElement {
   }
 
   static styles = [base, css`
-    /* flow-root: the negative margins of the row stay inside (clip alone does not stop them collapsing). */
     :host {
-      display: flow-root; min-width: 0;
+      display: block; min-width: 0;
       --_bk-stat-group-py: var(--bk-stat-group-padding-block, var(--bk-space-3));
       --_bk-stat-group-px: var(--bk-stat-group-padding-inline, var(--bk-space-4));
       --_bk-stat-group-line: var(--bk-border-width);
@@ -59,10 +58,12 @@ export class BkStatGroup extends LitElement {
     ::slotted(*) { flex: 1 1 var(--_bk-stat-group-min, var(--bk-stat-group-min, 150px)); min-width: min-content; }
     /*
      * Divided: every stat draws a line on its start and top edge. The row reaches out by the
-     * padding and the line on the start and top sides, and the host clips it, so the lines of the
-     * first column and the first row fall outside: only the lines between stats stay.
+     * padding and the line on the start and top sides, and a box around it clips it, so the lines of the
+     * first column and the first row fall outside: only the lines between stats stay. The box is as tall as the row,
+     * also when the app makes the host taller or centres its content.
+     * flow-root: the negative margins of the row stay inside (clip alone does not stop them collapsing).
      */
-    :host([divided]) { overflow: clip; }
+    :host([divided]) .clip { display: flow-root; overflow: clip; }
     :host([divided]) .row {
       gap: 0;
       margin-block: calc(-1 * (var(--_bk-stat-group-py) + var(--_bk-stat-group-line))) calc(-1 * var(--_bk-stat-group-py));
@@ -81,7 +82,7 @@ export class BkStatGroup extends LitElement {
   }
 
   render() {
-    return html`<div class="row" part="row"><slot></slot></div>`;
+    return html`<div class="clip"><div class="row" part="row"><slot></slot></div></div>`;
   }
 }
 

@@ -1,0 +1,59 @@
+import type { Meta, StoryObj } from "@storybook/web-components-vite";
+import { html } from "lit";
+import "../../components/bk-button.js";
+import "../../components/bk-card.js";
+import "../../components/bk-item.js";
+import "../../components/bk-item-group.js";
+import "../../components/bk-page-header.js";
+import "../../components/bk-stack.js";
+
+const meta = {
+  title: "Patterns/Page Start",
+  parameters: {
+    width: "xl",
+    docs: {
+      description: {
+        component: `The start of a page in the flow of an app: an eyebrow, the heading, an intro, then the content.
+It has no band and no frame of its own.
+
+- Use one \`bk-page-header\` at the top of the page content, and put the content after it in a \`bk-stack\`.
+- The header contains the one primary action of the page in \`actions\`.
+- The default look is quiet, for an app view. A larger start (a settings hub, an account page) comes from tokens
+  in the bridge file of the app, not from an option: \`--bk-page-header-heading-size\`, \`--bk-page-header-eyebrow-color\`,
+  \`--bk-page-header-description-size\`, \`--bk-page-header-title-gap\` and \`--bk-page-header-measure\`.
+- A page of a site (a landing page) starts with a \`bk-page-hero\` band instead.`,
+      },
+    },
+  },
+} satisfies Meta;
+export default meta;
+
+const content = html`<bk-card padding="none">
+  <bk-item-group>
+    <bk-item heading="Deploy key" description="Created 3 March. Last used today."></bk-item>
+    <bk-item heading="Backup script" description="Created 12 January. Never used."></bk-item>
+  </bk-item-group>
+</bk-card>`;
+
+/** The default look: a quiet start for an app view. */
+export const AppView: StoryObj = {
+  name: "App view",
+  render: () => html`<bk-stack>
+    <bk-page-header eyebrow="Account" heading="API tokens" description="Tokens let scripts and other tools use your account. Keep them secret.">
+      <bk-button slot="actions" variant="solid" tone="accent" icon="add">New token</bk-button>
+    </bk-page-header>
+    ${content}
+  </bk-stack>`,
+};
+
+/** A larger start from tokens only. An app sets them once in its bridge file, for every page. */
+export const LargerStart: StoryObj = {
+  name: "Larger start",
+  render: () => html`<bk-stack>
+    <bk-page-header eyebrow="Account" heading="API tokens" description="Tokens let scripts and other tools use your account. Keep them secret."
+      style="--bk-page-header-heading-size: var(--bk-type-h1); --bk-page-header-heading-weight: var(--bk-weight-bold); --bk-page-header-eyebrow-color: var(--bk-accent-text); --bk-page-header-description-size: var(--bk-type-lead); --bk-page-header-title-gap: var(--bk-space-3);">
+      <bk-button slot="actions" variant="solid" tone="accent" icon="add">New token</bk-button>
+    </bk-page-header>
+    ${content}
+  </bk-stack>`,
+};

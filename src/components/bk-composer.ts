@@ -855,7 +855,7 @@ export class BkComposer extends FormControl {
     const listId = `${this.key}-completions`;
     const activeId = this.suggesting && this.active >= 0 ? `${this.key}-opt-${this.active}` : undefined;
     const options = () => renderOptions(this.suggestions, {
-      prefix: this.key, active: this.active, selected: () => false,
+      prefix: this.key, active: this.active, selected: () => false, check: false,
       pick: (i) => this.choose(i), hover: (i) => { if (!this.suggestions[i]?.disabled) this.active = i; },
     });
     const keepFocus = (e: PointerEvent) => e.preventDefault();

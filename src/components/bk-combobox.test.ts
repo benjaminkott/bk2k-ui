@@ -430,6 +430,26 @@ describe("bk-combobox multiple", () => {
     expect(dot.height).toBeLessThan(16);
   });
 
+  it("type=search without multiple has no check column, so the meta text ends at the edge of the row", async () => {
+    const opts = `<option value="a" data-meta="64 models">Alex Rivera</option>`;
+    const search = await mount(`<bk-combobox label="Search" type="search">${opts}</bk-combobox>`);
+    input(search).focus();
+    await type(search, "{ArrowDown}");
+    expect(options(search)[0].querySelector(".check")).toBeNull();
+    const row = options(search)[0].getBoundingClientRect();
+    const meta = options(search)[0].querySelector(".meta")!.getBoundingClientRect();
+    const pad = parseFloat(getComputedStyle(options(search)[0]).paddingInlineEnd);
+    expect(row.right - meta.right).toBeCloseTo(pad, 0);
+    document.body.innerHTML = "";
+    for (const markup of [`<bk-combobox label="Pick">${opts}</bk-combobox>`, `<bk-combobox label="Pick" type="search" multiple>${opts}</bk-combobox>`]) {
+      const el = await mount(markup);
+      input(el).focus();
+      await type(el, "{ArrowDown}");
+      expect(options(el)[0].querySelector("[part=check]")).not.toBeNull();
+      document.body.innerHTML = "";
+    }
+  });
+
   it("chosen values are tags; the list stays open and marks them selected", async () => {
     const el = await mount(`<bk-combobox label="Fruit" multiple>${fruits}</bk-combobox>`);
     input(el).focus();

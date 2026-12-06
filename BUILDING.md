@@ -841,6 +841,31 @@ Rules:
 - A quiet look sets light weights with the weight tokens, not with numbers: `--bk-weight-display: var(--bk-weight-light)`,
   `--bk-stat-value-weight: var(--bk-weight-thin)`.
 
+### Page start
+
+**Job:** the user sees where they are and what the page is for, then reads the content.
+**Story:** `Patterns/Page Start`.
+
+```html
+<bk-stack>
+  <bk-page-header eyebrow="Account" heading="API tokens" description="Tokens let scripts and other tools use your account.">
+    <bk-button slot="actions" variant="solid" tone="accent" icon="add">New token</bk-button>
+  </bk-page-header>
+  <bk-card padding="none">…</bk-card>
+</bk-stack>
+```
+
+Rules:
+- The start of a page in the flow of an app is one `bk-page-header`, and the content follows it in a `bk-stack`.
+  It has no band and no frame of its own. Do not build an own section element for it.
+- The default look is quiet, for an app view. For a larger start on every page, set tokens in the bridge file:
+  `--bk-page-header-heading-size`, `--bk-page-header-heading-weight`, `--bk-page-header-eyebrow-color`,
+  `--bk-page-header-description-size`, `--bk-page-header-title-gap` and `--bk-page-header-measure`.
+- A page of a site (a landing page) starts with a `bk-page-hero` band instead.
+
+Mistakes that agents made:
+- Each app built its own section element with an eyebrow, a heading and an intro, with its own sizes and spaces.
+
 ## Look of an app
 
 - Apps share the components. Apps do not share one look.

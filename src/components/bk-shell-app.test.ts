@@ -1313,7 +1313,7 @@ describe("bk-shell-app over server markup, the search at the end and the app tok
   });
 
   it("a search in header-end gets narrower before the brand is cut", async () => {
-    const s = await endSearch("480px", 0);
+    const s = await endSearch("460px", 0);
     await frames(3);
     const field = s.querySelector<HTMLElement>("#field")!;
     const probe = document.createElement("div");
@@ -1476,5 +1476,31 @@ describe("bk-shell-app over server markup, the search at the end and the app tok
     expect(getComputedStyle($(s, ".header-inner")).paddingInlineStart).toBe(want.pad);
     expect(getComputedStyle(s).backgroundColor).toBe(want.bg);
     expect(getComputedStyle(header).borderBottomColor).toBe(want.line);
+  });
+});
+
+describe("bk-shell-app frameless buttons at the edges of the header", () => {
+  afterEach(() => { document.body.innerHTML = ""; });
+
+  it("the icon of the menu button and the text of a ghost button at the end line up with the content, not their boxes", async () => {
+    const s = await mount("600px");
+    const content = s.querySelector("p")!.getBoundingClientRect();
+    const toggleIcon = $<HTMLElement>(s, ".toggle").shadowRoot!.querySelector("bk-icon")!.getBoundingClientRect();
+    expect(Math.abs(toggleIcon.left - content.left)).toBeLessThanOrEqual(1);
+    const end = document.createElement("bk-button");
+    end.setAttribute("slot", "header-end");
+    end.setAttribute("variant", "ghost");
+    end.textContent = "English";
+    s.append(end);
+    await frames(3);
+    await (end as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete;
+    const range = document.createRange();
+    range.selectNodeContents(end);
+    const text = range.getBoundingClientRect();
+    expect(Math.abs(text.right - content.right)).toBeLessThanOrEqual(1);
+    // An outline button keeps its box at the edge.
+    end.setAttribute("variant", "outline");
+    await frames(3);
+    expect(Math.abs(end.getBoundingClientRect().right - content.right)).toBeLessThanOrEqual(1);
   });
 });

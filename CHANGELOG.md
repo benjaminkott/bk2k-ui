@@ -17,9 +17,22 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   image, so the image uses the whole area. The pan buttons are a compact cross. `--bk-image-viewer-pan-size` sets the
   size of a pan button, `--bk-image-viewer-filmstrip-gap` the gap of the filmstrip.
 - `Examples/Harbour`: a site with photos (a hotel by the sea). BUILDING.md has a rule for a page that opens on a photo.
+- `bk-combobox type="search"` (without `multiple`) has no check column in its rows: a search goes to an option and shows
+  no selection, so the `meta` text ends at the edge of the row. The suggestions of `bk-composer` have no check column too.
+- `bk-combobox`, `bk-select`, `bk-listbox`: the part `check` is the check mark at the end of an option.
+- `bk-page-header`: `--bk-page-header-eyebrow-color`, `--bk-page-header-eyebrow-size`, `--bk-page-header-description-size`,
+  `--bk-page-header-description-color` and `--bk-page-header-title-gap` (the space between eyebrow, heading and
+  description). The pattern `Patterns/Page Start` and the recipe "Page start" in BUILDING.md show the start of a page in
+  the flow of an app, also a larger start from tokens only.
 
 ### Fixes
 
+- `bk-shell-app`: frameless buttons at the edges of the header line up with the content of the page. On a narrow
+  screen the icon of the menu button starts at the edge of the content, not its box. A `ghost` button at the end of
+  `header-end` (also the trigger of a `bk-menu` or `bk-popover` there) ends with its text or icon at the edge. The
+  Cancel button of the open search does the same.
+- `bk-stat-group divided` hides the outer lines also when the app makes the group taller or centres its content
+  (`align-content`, a grid). Before, the top line of the first row showed.
 - `bk-tabs` in a panel of other tabs keeps its own look. Before, it inherited the layout of a vertical or `pills` outer
   list: for example, the line under the selected tab had no height. The docs say that `select` and `change` of the
   inner tabs bubble through the outer tabs.

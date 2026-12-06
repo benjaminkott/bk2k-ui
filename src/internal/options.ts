@@ -229,6 +229,8 @@ export interface OptionRenderContext {
   virtual?: VirtualController;
   /** The rows of `optionRows(opts)` when the host has them already. */
   rows?: OptionRow[];
+  /** `false`: the rows have no check column (a list that never shows a selection, for example a search). */
+  check?: boolean;
 }
 
 /**
@@ -259,7 +261,7 @@ export function renderOptions(opts: ListboxOption[], c: OptionRenderContext): Te
       <span class="text"><span class="label">${c.label && !all ? c.label(o) : o.label}</span>${o.description ? html`<span class="description" part="description">${o.description}</span>` : nothing}</span>
       ${o.meta ? html`<span class="meta" part="meta">${o.meta}</span>` : nothing}
       ${o.badge ? html`<span class="badge" part="badge">${o.badge}</span>` : nothing}
-      <bk-icon class="check" name=${all && c.allState === "mixed" ? "remove" : "check"}></bk-icon>
+      ${c.check === false ? nothing : html`<bk-icon class="check" part="check" name=${all && c.allState === "mixed" ? "remove" : "check"}></bk-icon>`}
     </div>`;
   };
 

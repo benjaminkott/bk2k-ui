@@ -16,6 +16,7 @@ import "./bk-icon.js";
 import "./bk-button.js";
 import "./bk-nav-item.js";
 import { mutationObserver, lightDom } from "../internal/server.js";
+import { setHostVars } from "../internal/host-vars.js";
 
 /** The drawers load when the shell is narrow or the aside is an overlay: a wide screen never shows them. */
 const drawerParts = new LateLoad(lateParts, "bk-drawer");
@@ -91,6 +92,19 @@ const HEADER = "var(--bk-height-header, calc(var(--bk-control-md) + var(--bk-spa
 const NAV_ROW = `var(--bk-height-header-nav, ${HEADER})`;
 /** The slots that can contain the header search. */
 const SEARCH_SLOTS = ["header", "header-end"];
+
+/** The space between the edge of a frameless button and its icon or text. Empty for any other element. */
+function edgePull(el: Element | undefined): string {
+  // A menu or a popover at the end: its trigger is at the edge.
+  if (el?.localName === "bk-menu" || el?.localName === "bk-popover") el = el.querySelector(":scope > [slot='trigger']") ?? undefined;
+  if (el?.localName !== "bk-button" || el.getAttribute("variant") !== "ghost") return "";
+  const size = ["sm", "lg"].includes(el.getAttribute("size") ?? "") ? el.getAttribute("size")! : "md";
+  const space = { sm: 3, md: 4, lg: 5 }[size];
+  // An icon-only button: half of the space around the icon. A button with text: its inline padding.
+  return el.textContent?.trim()
+    ? `var(--bk-button-padding-${size}, var(--bk-space-${space}))`
+    : `round(calc((var(--bk-button-height-${size}, var(--bk-control-${size})) - var(--bk-button-icon-size, var(--bk-control-icon-${size}))) / 2), 1px)`;
+}
 /** The fields that the shell focuses inside a search element. */
 const FIELDS = "bk-input-search, bk-input-text, bk-combobox, input";
 /** The id of the shortcut that focuses the header search (see `search-shortcut`). */
@@ -632,8 +646,8 @@ export class BkShellApp extends LitElement {
       height: calc(max(var(--_bk-shell-app-hh), env(titlebar-area-height, 0px)) + var(--_bk-shell-app-nav-row, 0px) + var(--bk-safe-top));
     }
     .header-inner, .nav-row {
-      padding-inline-start: max(var(--_bk-shell-header-pad), env(titlebar-area-x, 0px), var(--bk-safe-start));
-      padding-inline-end: max(var(--_bk-shell-header-pad), calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)), var(--bk-safe-end));
+      padding-inline-start: max(calc(var(--_bk-shell-header-pad) - var(--_bk-shell-app-pull-start, 0px)), env(titlebar-area-x, 0px), var(--bk-safe-start));
+      padding-inline-end: max(calc(var(--_bk-shell-header-pad) - var(--_bk-shell-app-pull-end, 0px)), calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)), var(--bk-safe-end));
     }
     /* nav-placement="below": the nav is a second row of the header (--bk-height-header-nav, unset as high as the header band), in the width of the first row.
        The line of the header is under the second row: the nav and the underline of its current item sit as in a header of one row. */
@@ -701,6 +715,13 @@ export class BkShellApp extends LitElement {
     :host(:state(nav-center)) .header.has-nav .header-inner.no-end::after { content: ""; flex: 1 1 0; }
     :host(:state(nav-center)) .nav-row .nav { justify-content: safe center; }
     .header-end { display: flex; align-items: center; gap: var(--_bk-shell-app-header-end-gap); flex: none; }
+    /* Frameless buttons at the edges of the header: their icon or text lines up with the content of the page, not their
+       box. The header has less padding on that side (not a negative margin: the header then does not overflow). */
+    .header-inner { --_bk-shell-app-pull-end: var(--_bk-shell-app-end-pull, 0px); --_bk-shell-app-pull-start: 0px; }
+    :host([search-open]) .header-inner { --_bk-shell-app-pull-end: var(--bk-button-padding-md, var(--bk-space-4)); }
+    :host(:state(narrow)) .header-inner.has-toggle {
+      --_bk-shell-app-pull-start: round(calc((var(--bk-button-height-md, var(--bk-control-md)) - var(--bk-control-icon-md)) / 2), 1px);
+    }
     .toggle { flex: none; }
 
     .body {
@@ -1308,11 +1329,13 @@ export class BkShellApp extends LitElement {
     let flow = false;
     let sectionCount = 0;
     let other = false;
+    let lastEnd: Element | undefined;
     for (const node of lightDom(this)?.childNodes ?? []) {
       if (node instanceof Element) {
-        this.childAttrs$.observe(node, { attributes: true, attributeFilter: ["slot", "mode"] });
+        this.childAttrs$.observe(node, { attributes: true, attributeFilter: ["slot", "mode", "variant", "size"] });
         const slot = node.getAttribute("slot") || "default";
         used.add(slot);
+        if (slot === "header-end" && !node.hasAttribute("hidden")) lastEnd = node;
         if (slot !== "default" || NOT_CONTENT.has(node.localName)) continue;
         // Columns that flow in the document (a narrow shell, a narrow element) make the shell a page: the document scrolls.
         if (node.localName === "bk-columns" && !["split", "stack"].includes(node.getAttribute("mode") ?? "")) flow = true;
@@ -1325,6 +1348,7 @@ export class BkShellApp extends LitElement {
       }
     }
     this.used = used;
+    setHostVars(this, { "--_bk-shell-app-end-pull": edgePull(lastEnd) });
     if (workspace !== this.workspace) this.workspace = workspace;
     this.setState("sections", !workspace && !other && sectionCount > 0);
     this.setState("flow", !workspace && flow);
@@ -1637,7 +1661,7 @@ export class BkShellApp extends LitElement {
     const searchCancel = search && this.searchOpen ? html`<bk-button variant="ghost" class="search-cancel" part="search-cancel" @click=${() => this.closeSearch(true)}>${this.t("cancel")}</bk-button>` : nothing;
     const inStart = at !== "header-end";
     return html`<header class="header ${nav && !row ? "has-nav" : ""} ${row ? "has-row" : ""} ${at === "header-end" ? "end-search" : ""}" part="header" role="banner" @keydown=${this.onHeaderKeydown}>
-      <div class="header-inner ${width} ${this.has("header-end") ? "" : "no-end"}">
+      <div class="header-inner ${width} ${this.has("header-end") ? "" : "no-end"} ${toggle ? "has-toggle" : ""}">
         ${toggle ? html`<bk-button variant="ghost" class="toggle" part="toggle" icon=${icon} label=${label} @click=${this.onHeaderToggle}></bk-button>` : nothing}
         <div class="header-start ${at === "header" ? "search" : ""}">${this.brandInHeader ? html`<slot name="sidebar-header"></slot>` : html`<slot name="header"></slot>`}${this.snapTitle
           ? html`<span class="title ${this.snapCollapsed ? "shown" : ""}" part="title" aria-hidden="true">${this.snapTitle}</span>` : nothing}</div>

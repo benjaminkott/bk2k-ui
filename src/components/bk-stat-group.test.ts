@@ -34,11 +34,20 @@ describe("bk-stat-group", () => {
     const first = el.children[0] as HTMLElement;
     const firstContent = first.getBoundingClientRect().left + 1 + 16; // line + padding
     expect(Math.round(firstContent)).toBe(Math.round(host.left));
-    expect(getComputedStyle(el).overflow).toBe("clip");
+    expect(getComputedStyle(el.shadowRoot!.querySelector(".clip")!).overflow).toBe("clip");
     const style = getComputedStyle(first);
     expect(style.borderInlineStartWidth).toBe("1px");
     // The first cell starts outside the host: its start and top lines are clipped.
     expect(first.getBoundingClientRect().left).toBeLessThan(host.left);
     expect(first.getBoundingClientRect().top).toBeLessThan(host.top);
+  });
+
+  it("divided: a taller host that centres its content still hides the top line of the first row", async () => {
+    const el = await mount<BkStatGroup>(`<bk-stat-group divided style="width: 400px; height: 200px; display: grid; align-content: center">${cells(2)}</bk-stat-group>`, "bk-stat-group");
+    const clip = el.shadowRoot!.querySelector(".clip")!.getBoundingClientRect();
+    const first = el.children[0].getBoundingClientRect();
+    // The top line of the first row lies above the clipping box.
+    expect(first.top).toBeLessThan(clip.top);
+    expect(clip.height).toBeLessThan(200);
   });
 });

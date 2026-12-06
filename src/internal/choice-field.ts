@@ -474,6 +474,11 @@ export abstract class ChoiceField extends TextField {
    * The option rows of `rows`, grouped; a click picks, the pointer moves the highlight. Ends with the loading row and the
    * load-more sentinel. `label` gives the content of a label; without it the rows show `renderOption`, else the label text.
    */
+  /** The rows show a check column. A field that never shows a selection in its list returns false. */
+  protected get rowCheck(): boolean {
+    return true;
+  }
+
   protected renderRows(label = this.optionLabel, loadingRow = this.loading): TemplateResult {
     const rows = this.rows;
     const chosen = new Set(this.selection);
@@ -481,7 +486,7 @@ export abstract class ChoiceField extends TextField {
     return html`${renderOptions(rows, {
       prefix: this.key, active: this.popupShown ? this.activeIndex : -1, selected: (o) => chosen.has(o.value) || (none && o.value === ""),
       pick: (i) => this.onRowClick(i), hover: (i) => !rows[i]?.disabled && this.activeIndex !== i && (this.activeIndex = i),
-      label, allState: rows[0]?.all ? this.allState : undefined, virtual: this.virtual.active ? this.virtual : undefined, rows: this.layout,
+      label, check: this.rowCheck, allState: rows[0]?.all ? this.allState : undefined, virtual: this.virtual.active ? this.virtual : undefined, rows: this.layout,
     })}${renderListEnd(loadingRow)}`;
   }
 }

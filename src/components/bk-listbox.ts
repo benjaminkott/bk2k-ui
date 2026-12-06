@@ -89,6 +89,7 @@ let uid = 0;
  * @csspart loading - The skeleton row at the end while `loading`.
  * @csspart meta - The `data-meta` text at the end of an option.
  * @csspart badge - The `data-badge` tag of an option.
+ * @csspart check - The check mark at the end of an option.
  * @csspart error - Error text.
  * @cssprop --bk-listbox-max-height - Height after which the list scrolls (default none).
  * @cssprop --bk-listbox-row-pad - Block padding of the options (default --bk-row-pad).
