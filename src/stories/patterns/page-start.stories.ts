@@ -34,8 +34,8 @@ export default meta;
 
 const content = html`<bk-card>
   <bk-item-group>
-    <bk-item heading="Deploy key" description="Created 3 March. Last used today."></bk-item>
-    <bk-item heading="Backup script" description="Created 12 January. Never used."></bk-item>
+    <bk-item description="Created 3 March. Last used today.">Deploy key</bk-item>
+    <bk-item description="Created 12 January. Never used.">Backup script</bk-item>
   </bk-item-group>
 </bk-card>`;
 
@@ -65,12 +65,14 @@ export const LargerStart: StoryObj = {
 /**
  * A page with several topics: a sequence of sections on the same background. The first section contains the page start.
  * Each further topic has a head (eyebrow, heading, description). The step between topics is the section space.
+ * The page heading has the size of a document heading (`--bk-type-h1`), so it stays larger than the headings of the sections.
  */
 export const WithSections: StoryObj = {
   name: "With sections",
   render: () => html`<bk-page-section>
       <bk-stack>
-        <bk-page-header eyebrow="Account" heading="Settings" description="Your profile and how the app looks for you."></bk-page-header>
+        <bk-page-header eyebrow="Account" heading="Settings" description="Your profile and how the app looks for you."
+          style="--bk-page-header-heading-size: var(--bk-type-h1);"></bk-page-header>
         ${content}
       </bk-stack>
     </bk-page-section>

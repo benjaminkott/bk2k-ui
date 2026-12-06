@@ -870,6 +870,8 @@ Rules:
     eyebrow in the `eyebrow` slot. Sections on the same background join without a visible band. A section with a head
     has the section space above it, so the step between topics is larger than the steps inside a topic.
     `--bk-section-scale` scales that space for the whole app.
+  - The headings of the sections have the size `--bk-type-h2`. Give the page start the size of a document heading,
+    so it stays the largest heading: `--bk-page-header-heading-size: var(--bk-type-h1)`.
   - A part of a form or of a settings view is a `bk-card` with `heading`, `description` and `level="2"` in the stack
     (see "Form").
   - A legal text or an article is one `bk-page-section width="prose"` with a `bk-prose`. Its sections are `<h2>`
