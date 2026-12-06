@@ -2,6 +2,19 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## Unreleased
+
+### Changes that need a line in the app
+
+- An app that builds its bridge file with Vite sets `build.cssTarget` to browsers that know `light-dark()` (USAGE.md,
+  "Light/dark"). With the default target, the minifier replaces `light-dark()`, and a dark scope inside a light page
+  gets the light colours.
+
+### Fixes
+
+- Storybook: the published build keeps `light-dark()` in the bridge files of the examples. The hero of
+  `Examples/Harbour` on its photo has light text again. The dev server does not watch `.run/` and `dist/`.
+
 ## 0.7.8
 
 ### New

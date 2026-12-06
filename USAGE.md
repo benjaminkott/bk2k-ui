@@ -1043,6 +1043,15 @@ Light/dark: the page follows the OS. Force one theme with `<html data-theme="dar
 subtree can set its own `data-theme`. Derived tokens use `light-dark()`, and overrides of derived
 tokens can use it too: `--bk-accent-solid: light-dark(#2457ff, #8aa4ff);`.
 
+A bundler can replace `light-dark()` in the bridge file with variables that follow only `:root`. Then a dark scope
+inside a light page (`data-theme`, a `bk-page-hero` on a photo) gets the light colours. Vite does this with its
+default target. Set a CSS target that knows `light-dark()` and relative colours:
+
+```js
+// vite.config.js
+export default { build: { cssTarget: ["chrome123", "edge123", "firefox128", "safari18"] } };
+```
+
 ### A CSS reset in the app
 
 A global reset such as the preflight of Tailwind (`*, ::before, ::after { margin: 0; padding: 0; border: 0 solid }`)

@@ -42,6 +42,9 @@ const config: StorybookConfig = {
       ...config.server,
       watch: { ...config.server?.watch, ignored: ["**/.run/**", "**/dist/**"] },
     },
+    // The build keeps light-dark() and relative colours. With the default target of Vite, the minifier replaces
+    // light-dark() with variables that follow only :root, so a dark scope (a hero on a photo) got the light colours.
+    build: { ...config.build, cssTarget: ["chrome123", "edge123", "firefox128", "safari18"] },
     optimizeDeps: {
       ...config.optimizeDeps,
       include: [...(config.optimizeDeps?.include ?? []), "lit", "lit/directive-helpers.js", "lit/directives/if-defined.js", "lit/directives/unsafe-svg.js", "lit/directives/live.js", "lit/directives/repeat.js"],
