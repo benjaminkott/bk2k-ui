@@ -219,6 +219,10 @@ a role or a rule changes. Library-only rules:
   defaults and label overrides are documentation rows. A control that does nothing in the story is
   a bug: switch it off in the `argTypes` of the story (`control: false`) or make the story show it.
   Docs stories render inline (`docs.story.inline: false` separates the args table from the story).
+- Keep the stories of elements that work together in one file and one Storybook entry. This applies
+  to a group and its items, and to a marker and its list. The main element is `component`; the others
+  are `subcomponents` (`bk-footnotes` with `bk-footnote` and `bk-footnotes-item`). Do not make a
+  second entry for a part of the family.
 - The stories of a component have one structure (`src/conventions.test.ts` checks it). Use the same
   name for the same thing and keep this order: `Playground`; `Variants`, `VariantsAndTones`, `Tones`,
   `Colours`; `Sizes`; the stories of its features; `States` (one story: the states of its
