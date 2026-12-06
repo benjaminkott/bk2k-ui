@@ -34,3 +34,6 @@
 
 /* The resources: three cards in view on a wide page, one and a part of the next on a phone. */
 .payroll .resources { --bk-carousel-item-size: max(16rem, calc((100% - 2 * var(--bk-space-4)) / 3)); --bk-carousel-item-align: stretch; }
+
+/* The band after the hero fades from a soft accent tint into the page. */
+.payroll .on-fade { --bk-page-section-backdrop: linear-gradient(var(--bk-backdrop-tint), transparent); }

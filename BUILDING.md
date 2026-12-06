@@ -640,6 +640,8 @@ Rules:
   --bk-page-hero-padding-block: var(--bk-space-section); --bk-page-hero-gap: var(--bk-space-8);
   --bk-page-section-titles-gap: var(--bk-space-4); --bk-page-section-gap: var(--bk-space-12);
   --bk-grid-gap: var(--bk-space-10); --bk-grid-ratio-gap: var(--bk-space-16); }
+  /* One band fades from a soft accent tint into the page (a backdrop, see "Look of an app"). */
+  .on-fade { --bk-page-section-backdrop: linear-gradient(var(--bk-backdrop-tint), transparent); }
 </style>
 
 <bk-shell-app>
@@ -659,7 +661,7 @@ Rules:
   </bk-page-hero>
 
   <!-- 2. The reasons beside a short introduction. -->
-  <bk-page-section layout="split" heading="Why teams switch" description="…">
+  <bk-page-section class="on-fade" layout="split" heading="Why teams switch" description="…">
     <!-- Three features in one row; four stand two by two (min="18rem"). -->
     <bk-grid fit min="14rem">
       <bk-feature heading="A pay run in minutes">
@@ -849,6 +851,9 @@ Rules:
 - Banned as decoration: gradient text, a gradient or glow behind a hero, gradient buttons, a tinted
   tile in a different tone over each feature. A tone has a meaning (`warning` is a risk), never
   variety.
+- A backdrop (`--bk-page-section-backdrop`, drawn with `--bk-backdrop-line|tint|veil`) gives a band a calm
+  texture or tint. Use it on one or two bands of a page, not on each band. The hero takes a raster or a
+  photo, not a gradient. Put an image of the app behind `--bk-backdrop-veil`: the band keeps the colour of the page.
 - One `variant="solid" tone="accent"` button in each region of a view.
 - Sections that belong together share one background. Change the background where the topic
   changes, not on every section: a page has few, calm changes.

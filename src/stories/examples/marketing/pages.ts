@@ -34,7 +34,7 @@ export const homePage = () => html`
     <bk-picture slot="media" ratio="4/3" loading="eager">${scene("dashboard")}</bk-picture>
   </bk-page-hero>
 
-  <bk-page-section class="reading" data-bk-scope layout="split" heading="Why teams switch" description="Three reasons from the teams that moved their payroll from spreadsheets.">
+  <bk-page-section class="reading on-fade" data-bk-scope layout="split" heading="Why teams switch" description="Three reasons from the teams that moved their payroll from spreadsheets.">
     <bk-text slot="eyebrow" variant="eyebrow">Why Example Payroll</bk-text>
     <bk-link slot="actions" href="#">Read their stories</bk-link>
     <bk-grid fit min="14rem">

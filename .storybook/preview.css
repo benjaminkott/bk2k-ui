@@ -292,3 +292,6 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 /* Stories show loading visuals at once: no delay and no minimum time (the checks take a screenshot at once). */
 :root { --bk-loading-delay: 0ms; --bk-loading-min: 0ms; }
 
+
+/* A band with an image of the app under the veil in the page colour (Page/Section, Backdrops). */
+.demo-texture { --bk-page-section-backdrop: var(--bk-backdrop-veil), url("../src/stories/photos/texture.webp") center / cover; }

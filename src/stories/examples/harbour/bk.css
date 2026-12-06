@@ -45,9 +45,9 @@
   --bk-page-hero-min-height: clamp(16rem, 40vh, 24rem);
   --bk-page-hero-scrim: oklch(0 0 0 / 0.55);
 }
-/* A band on the sand texture: the photo is pale, so the scrim is pale too and the band stays light. */
+/* A band on the sand texture: the veil in the page colour keeps the band light, the texture shows through. */
 .harbour .on-sand {
-  --bk-page-section-bg: linear-gradient(oklch(from var(--bk-bg) l c h / 0.82), oklch(from var(--bk-bg) l c h / 0.82)), url("../../photos/texture.webp") center / cover;
+  --bk-page-section-backdrop: var(--bk-backdrop-veil), url("../../photos/texture.webp") center / cover;
 }
 /* Fields with a fixed width in the booking bar. */
 .harbour .guests { --bk-field-width: 10rem; }

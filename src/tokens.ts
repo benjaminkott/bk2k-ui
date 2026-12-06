@@ -670,6 +670,19 @@ ${elevation()}
     --bk-layer-modal-border: var(--bk-layer-border);
     --bk-layer-modal-shadow: var(--bk-elev-3);
 
+    /*
+     * Backdrops: the colours for background layers of a band (--bk-page-section-backdrop, --bk-page-hero-bg). The app
+     * draws the pattern or the gradient itself; these colours follow the theme and the scope of the band.
+     *   --bk-backdrop-line   the lines and dots of a pattern (a grid, dots, crosses); follows --bk-line-strength and --bk-contrast
+     *   --bk-backdrop-tint   the colour of a gradient (a fade, a glow, an angled tint): the soft accent
+     *   --bk-backdrop-veil   the page colour over an image of the app: put it in front of the image
+     *                        (--bk-page-section-backdrop: var(--bk-backdrop-veil), url(paper.webp) center / cover)
+     * Knob (optional): --bk-backdrop-veil-opacity (default 0.82). USAGE.md ("Backdrops") has the recipes.
+     */
+    --bk-backdrop-line: oklch(from var(--bk-line) l c h / calc(alpha * 0.5));
+    --bk-backdrop-tint: var(--bk-accent-soft);
+    --bk-backdrop-veil: linear-gradient(oklch(from var(--bk-bg) l c h / var(--bk-backdrop-veil-opacity, 0.82)) 0 0);
+
 
     /* Rings: shadows used as outlines (field focus halo, separation between overlapping items) */
     /* knob results: current item, field background */

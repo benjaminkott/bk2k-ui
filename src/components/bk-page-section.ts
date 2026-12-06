@@ -66,7 +66,7 @@ export type PageSectionSize = "sm" | "md" | "lg";
  * another background does. The two bands then read as two bands. `--bk-page-section-joined-space` sets a smaller space. A section with the `hidden`
  * attribute (a view that the app switched off) does not count: the section after it joins the one before it. Only the
  * attribute counts; a section that CSS hides (`display: none`) still joins. A `sticky`
- * section, or a section with a `--bk-page-section-bg`, `--bk-page-section-border` or
+ * section, or a section with a `--bk-page-section-bg`, `--bk-page-section-backdrop`, `--bk-page-section-border` or
  * `--bk-page-section-padding-block` (its own, or one that a container sets, like the footer of
  * `<bk-shell-app>`), is separate: a flush picture keeps the full space on both sides.
  *
@@ -143,6 +143,7 @@ export type PageSectionSize = "sm" | "md" | "lg";
  * @csspart actions - Wrapper of the actions.
  * @csspart aside - The column of the aside.
  * @csspart breadcrumbs - The box of the trail.
+ * @cssprop --bk-page-section-backdrop - Background layers over the background of the band: a pattern, a gradient or an image (default none). Draw it with the colours `--bk-backdrop-line`, `--bk-backdrop-tint` and `--bk-backdrop-veil` (recipes in USAGE.md, "Backdrops"). Content on the band keeps the colour of the band as its ground.
  * @cssprop --bk-page-section-bg - Background (default transparent; `layer` sets the layer's; `sticky`: opaque, --bk-app-bg or the layer's).
  * @cssprop --bk-page-section-border - Line above the section, a border value (default none; in the app shell footer the footer line).
  * @cssprop --bk-page-section-padding-block - Space above and below the content, for every size (default: the token of the size; `sticky`: --bk-space-2).
@@ -253,7 +254,7 @@ export class BkPageSection extends LitElement {
   static styles = [base, headingRule, css`
     :host {
       display: block; --_bk-page-section-w: var(--bk-page-section-width-default, var(--bk-width-page));
-      background: var(--bk-page-section-bg, var(--_bk-page-section-bg, transparent));
+      background: var(--bk-page-section-backdrop, none), var(--bk-page-section-bg, var(--_bk-page-section-bg, transparent));
       border-block-start: var(--bk-page-section-border, none);
       /* The ground around the band: a band without a background keeps it. */
       --_bk-page-section-ground: var(--bk-ground);
@@ -431,7 +432,7 @@ export class BkPageSection extends LitElement {
     // The server has no styles to read: it renders every section as its own area.
     if (isServer) return null;
     const own = getComputedStyle(this);
-    if (["bg", "border", "padding-block"].some((p) => own.getPropertyValue(`--bk-page-section-${p}`).trim())) return null;
+    if (["bg", "backdrop", "border", "padding-block"].some((p) => own.getPropertyValue(`--bk-page-section-${p}`).trim())) return null;
     const layer = this.layer === "base" ? "" : this.layer ?? "";
     return BkPageSection.key(this.slot, this.band ? `${this.band}|${this.variant}` : "|", layer);
   }

@@ -192,6 +192,41 @@ export const Bands: Story = {
     </bk-page-section>`)}`,
 };
 
+/**
+ * `--bk-page-section-backdrop` puts background layers over the band. The app draws them with the colours
+ * `--bk-backdrop-line`, `--bk-backdrop-tint` and `--bk-backdrop-veil`, which follow the theme and the scope of the band.
+ * Each section shows one recipe: copy the value of its `--bk-page-section-backdrop`.
+ */
+export const Backdrops: Story = {
+  parameters: { layout: "fullscreen", stage: "full" },
+  argTypes: { width: { control: false }, layer: { control: false }, band: { control: false }, sticky: { control: false }, heading: { control: false }, description: { control: false }, level: { control: false }, size: { control: false } },
+  render: () => html`
+    <bk-page-section heading="Dots" description="--bk-backdrop-line in a radial gradient, one dot in each cell." style="--bk-page-section-backdrop: radial-gradient(circle, var(--bk-backdrop-line) 1px, transparent 1px) 0 0 / 1.5rem 1.5rem">
+      <bk-card heading="A card on the band" level="3"><bk-text muted>The card keeps its own surface.</bk-text></bk-card>
+    </bk-page-section>
+    <bk-page-section heading="Grid" description="--bk-backdrop-line in two linear gradients: the hairlines of the rows and the columns." style="--bk-page-section-backdrop: linear-gradient(var(--bk-backdrop-line) 1px, transparent 1px) 0 0 / 1.5rem 1.5rem, linear-gradient(90deg, var(--bk-backdrop-line) 1px, transparent 1px) 0 0 / 1.5rem 1.5rem">
+      <bk-card heading="A card on the band" level="3"><bk-text muted>The card keeps its own surface.</bk-text></bk-card>
+    </bk-page-section>
+    <bk-page-section heading="Crosses" description="--bk-backdrop-line in two conic gradients: each paints one bar of a small cross on whole pixels, so the cross stays sharp." style="--bk-page-section-backdrop: conic-gradient(from 270deg at 1px 9px, var(--bk-backdrop-line) 25%, transparent 0) 4px 0 / 2rem 2rem, conic-gradient(from 270deg at 9px 1px, var(--bk-backdrop-line) 25%, transparent 0) 0 4px / 2rem 2rem">
+      <bk-card heading="A card on the band" level="3"><bk-text muted>The card keeps its own surface.</bk-text></bk-card>
+    </bk-page-section>
+    <bk-page-section heading="Fade" description="--bk-backdrop-tint at the top edge that fades to the bottom. Reverse the stops for the other way." style="--bk-page-section-backdrop: linear-gradient(var(--bk-backdrop-tint), transparent)">
+      <bk-button slot="actions" variant="solid" tone="accent">Primary</bk-button>
+    </bk-page-section>
+    <bk-page-section heading="Angled tint" description="--bk-backdrop-tint in a linear gradient at 135deg from the top start corner." style="--bk-page-section-backdrop: linear-gradient(135deg, var(--bk-backdrop-tint), transparent 60%)">
+      <bk-button slot="actions" variant="solid" tone="accent">Primary</bk-button>
+    </bk-page-section>
+    <bk-page-section heading="Glow" description="--bk-backdrop-tint in a radial gradient at the bottom centre. Set 0% for the top." align="center" style="--bk-page-section-backdrop: radial-gradient(70% 60% at 50% 100%, var(--bk-backdrop-tint), transparent)">
+      <bk-button slot="actions" variant="solid" tone="accent">Primary</bk-button>
+    </bk-page-section>
+    <bk-page-section class="demo-texture" heading="Veil" description="--bk-backdrop-veil in front of an image of the app: the band keeps the colour of the page, the image shows through.">
+      <bk-card heading="A card on the band" level="3"><bk-text muted>The card keeps its own surface.</bk-text></bk-card>
+    </bk-page-section>
+    <bk-page-section heading="Grid in an ink band" description="The colours follow the scope of the band." band="ink" style="--bk-page-section-backdrop: linear-gradient(var(--bk-backdrop-line) 1px, transparent 1px) 0 0 / 1.5rem 1.5rem, linear-gradient(90deg, var(--bk-backdrop-line) 1px, transparent 1px) 0 0 / 1.5rem 1.5rem">
+      <bk-button slot="actions" variant="solid" tone="accent">Primary</bk-button>
+    </bk-page-section>`,
+};
+
 /** The `breadcrumbs` slot: the trail sits in the page width with the same space above it, whatever the width and padding of the section, so it has the same place on every page. */
 export const Breadcrumbs: Story = {
   parameters: { layout: "fullscreen", stage: "full" },
