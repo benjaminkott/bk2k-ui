@@ -1,0 +1,8 @@
+import { l as e } from "./i18n-BpRq73k0.js";
+// dist/i18n/parts/de/components/bk-input-tags.js
+e("de", "components/bk-input-tags", {
+	clear: "Leeren",
+	remove: "Entfernen",
+	removed: "Entfernt",
+	valueRequired: "Geben Sie einen Wert ein."
+});
