@@ -1,8 +1,14 @@
 import { html, nothing, type ReactiveController, type ReactiveControllerHost } from "lit";
+import { mutationObserver } from "./server.js";
 
-/** True if a slot has elements or non-whitespace text assigned. */
+/**
+ * True if a slot has non-whitespace text or an element without the `hidden` attribute assigned. A slot
+ * that forwards content (`flatten`) counts the elements that it receives.
+ */
 export function slotHasContent(slot: HTMLSlotElement) {
-  return slot.assignedNodes({ flatten: true }).some((n) => n.nodeType === Node.ELEMENT_NODE || !!n.textContent?.trim());
+  return slot
+    .assignedNodes({ flatten: true })
+    .some((n) => (n.nodeType === Node.ELEMENT_NODE ? !(n as Element).hasAttribute("hidden") : !!n.textContent?.trim()));
 }
 
 /**
@@ -13,11 +19,15 @@ export function slotHasContent(slot: HTMLSlotElement) {
  *
  * The default slot is `""`. Listens to `slotchange` on the shadow root (it bubbles there), so
  * templates need no @slotchange bindings. Re-renders the host only when a slot's state flips.
+ * An element with the `hidden` attribute is not content. The controller observes that attribute on the
+ * assigned elements, because a change of `hidden` fires no `slotchange`.
  */
 export class SlotController implements ReactiveController {
   private readonly host: ReactiveControllerHost & HTMLElement;
   private filled = new Set<string>();
   private blanks = new Set<string>();
+  private seen = new Set<HTMLSlotElement>();
+  private hiddenObserver = mutationObserver(() => this.refreshAll());
 
   constructor(host: ReactiveControllerHost & HTMLElement) {
     this.host = host;
@@ -39,6 +49,26 @@ export class SlotController implements ReactiveController {
   private onSlotChange = (e: Event) => {
     const slot = e.target as HTMLSlotElement;
     if (!(slot instanceof HTMLSlotElement)) return;
+    this.seen.add(slot);
+    this.observeAssigned();
+    this.update(slot);
+  };
+
+  /** Observes `hidden` on the elements that are assigned to the slots seen so far. */
+  private observeAssigned() {
+    this.hiddenObserver.disconnect();
+    for (const slot of this.seen) {
+      for (const n of slot.assignedNodes({ flatten: true })) {
+        if (n.nodeType === Node.ELEMENT_NODE) this.hiddenObserver.observe(n, { attributes: true, attributeFilter: ["hidden"] });
+      }
+    }
+  }
+
+  private refreshAll() {
+    for (const slot of this.seen) this.update(slot);
+  }
+
+  private update(slot: HTMLSlotElement) {
     const has = slotHasContent(slot);
     const blank = !has && slot.assignedNodes().length > 0;
     if (this.filled.has(slot.name) === has && this.blanks.has(slot.name) === blank) return;
@@ -54,6 +84,8 @@ export class SlotController implements ReactiveController {
 
   hostDisconnected() {
     this.host.shadowRoot?.removeEventListener("slotchange", this.onSlotChange);
+    this.hiddenObserver.disconnect();
+    this.seen.clear();
   }
 }
 

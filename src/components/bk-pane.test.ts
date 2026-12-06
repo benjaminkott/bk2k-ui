@@ -61,6 +61,21 @@ describe("bk-pane", () => {
     expect(part(pane, "body").getAttribute("aria-label")).toBe("Content");
   });
 
+  it("a footer whose only child has the hidden attribute takes no space", async () => {
+    const host = await mount(`<bk-pane><div slot="footer" hidden>f</div>${tall}</bk-pane>`);
+    const pane = host.querySelector("bk-pane") as BkPane;
+    const footer = host.querySelector<HTMLElement>("[slot=footer]")!;
+    expect(part(pane, "footer").hidden).toBe(true);
+    footer.hidden = false;
+    await settle();
+    await pane.updateComplete;
+    expect(part(pane, "footer").hidden).toBe(false);
+    footer.hidden = true;
+    await settle();
+    await pane.updateComplete;
+    expect(part(pane, "footer").hidden).toBe(true);
+  });
+
   it("a footer divider runs edge to edge over the footer; the footer padding lies inside it", async () => {
     const host = await mount(`<bk-pane style="--bk-pane-footer-divider: 1px solid rgb(255, 0, 0); --bk-pane-footer-padding: 12px 24px; --bk-pane-content-width: 200px">
       <p>Log</p><div slot="footer">Composer</div></bk-pane>`);
