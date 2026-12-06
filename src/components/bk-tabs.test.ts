@@ -775,3 +775,23 @@ describe("bk-tabs in a panel of other tabs", () => {
     }
   });
 });
+
+describe("bk-tabs as a tab bar", () => {
+  afterEach(() => { document.body.innerHTML = ""; });
+
+  it("without panels is as tall as its tabs in a flex column; with panels it fills the column", async () => {
+    const host = document.createElement("div");
+    host.innerHTML = `<div class="col" style="display:flex;flex-direction:column;height:400px"><bk-tabs id="bar"><bk-tabs-item value="a">A</bk-tabs-item><bk-tabs-item value="b">B</bk-tabs-item></bk-tabs><div id="view" style="flex:1"></div></div>
+      <div style="display:flex;flex-direction:column;height:400px"><bk-tabs id="full"><bk-tabs-item value="a">A</bk-tabs-item><bk-tabs-panel value="a">Panel</bk-tabs-panel></bk-tabs></div>`;
+    document.body.append(host);
+    await settled(host);
+    const bar = host.querySelector<HTMLElement>("#bar")!;
+    expect(bar.matches(":state(bar)")).toBe(true);
+    expect(bar.getBoundingClientRect().height).toBeLessThan(100);
+    expect(host.querySelector("#view")!.getBoundingClientRect().height).toBeGreaterThan(300);
+    const full = host.querySelector<HTMLElement>("#full")!;
+    expect(full.matches(":state(bar)")).toBe(false);
+    expect(full.getBoundingClientRect().height).toBe(400);
+  });
+});
+

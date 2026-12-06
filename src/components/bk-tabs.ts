@@ -64,6 +64,8 @@ const keyOf = (el: BkTabsItem | BkTabsPanel, i: number) => el.value || String(i)
  * panel match by `value` (or by position when values are missing). The component gives each tab its state:
  * selected, the roving `tabindex`, the panel that it controls. The tab renders them inside its shadow root.
  * The component writes no attributes on the tabs. On a panel it writes `hidden` and, when the panel has none, `tabindex`.
+ * Tabs without panels are a tab bar: the app shows the view of the selected tab itself (`change`). A tab bar is as tall
+ * as its tabs, also in a flex column. Tabs with panels fill the height of a container that has one.
  * Keyboard: ←/→ (↑/↓ when vertical) move between tabs and wrap. Home/End move to the first and last tab.
  * The keys skip disabled tabs. With `activation="automatic"` (default), moving selects the tab. With
  * `"manual"`, Enter or Space selects it.
@@ -319,6 +321,8 @@ export class BkTabs extends LitElement {
       --bk-icon-size: var(--_bk-tab-icon);
     }
     .panels { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+    /* A tab bar (no panels) does not fill the height of its container: in a flex column it leaves the room to the view. */
+    :host(:state(bar)) { block-size: auto; flex: none; }
     /* Only the selected panel takes the rest. A closed panel (hidden="until-found") stays in the flow and has no height. */
     .panels ::slotted(bk-tabs-panel:not([hidden])) { flex: 1; min-height: 0; }
 
@@ -382,6 +386,8 @@ export class BkTabs extends LitElement {
       else if (el instanceof BkTabsPanel) this.panels.push(el);
       else this.others.push(el);
     }
+    // Tabs without panels are a tab bar: the app shows the view itself. The bar is as tall as its tabs.
+    if (lightDom(this)) this.internals.states[this.panels.length ? "delete" : "add"]("bar");
     // A vertical list with a dotted tab reserves the column of the dot in every tab (labels start at one x).
     this.internals.states[this.tabs.some((t) => t.dot || t.hasAttribute("dot")) ? "add" : "delete"]("dots");
     const enabled = this.tabs.filter((t) => !t.disabled);

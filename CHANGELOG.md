@@ -29,6 +29,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   `bk-table surface` has the inline padding of the cells.
 - `bk-nav-toc` lists the headings of a `bk-prose` that the page defines after it (the loader of the standalone build).
 - BUILDING.md shows a table as `bk-table surface`, not as a `bk-card padding="none"` around a table.
+- `bk-tabs` without panels (a tab bar for views that the app shows itself) is as tall as its tabs. Before, it filled
+  the height of a flex column.
 
 ## 0.7.5
 
