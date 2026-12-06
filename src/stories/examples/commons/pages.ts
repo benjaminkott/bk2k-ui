@@ -119,7 +119,7 @@ export const homePage = () => html`
     </bk-accordion>
   </bk-page-section>
 
-  <bk-page-section band="ink">
+  <bk-page-section class="on-angle" band="ink">
     <bk-page-cta variant="plain" heading="Start with one page">
       Point one template at the new version, compare it with the old one, and move the rest when it holds.
       <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#">Download 4.0</bk-button>

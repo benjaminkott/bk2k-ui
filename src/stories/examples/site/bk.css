@@ -31,3 +31,6 @@
 .acme .plan-features { --bk-item-pad-block: var(--bk-space-1); }
 /* A docs page: a slim table of contents close to the article, so both fit beside the sidebar on a laptop screen. */
 .acme .docs { --bk-page-section-aside-width: 12rem; --bk-page-section-aside-gap: var(--bk-space-8); }
+
+/* The steps stand on a raster of dots (the recipe "Backdrops" of USAGE.md). */
+.acme .on-dots { --bk-page-section-backdrop: radial-gradient(circle, var(--bk-backdrop-line) 1px, transparent 1px) 0 0 / 1.5rem 1.5rem; }

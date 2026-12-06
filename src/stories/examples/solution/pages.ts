@@ -74,7 +74,7 @@ const flowRow = (f: (typeof flows)[number]) => html`<bk-grid ratio="1:1" min="32
 </bk-grid>`;
 
 export const solutionPage = () => html`
-  <bk-page-hero class="reading" data-bk-scope align="start">
+  <bk-page-hero class="reading on-cross" data-bk-scope align="start">
     <bk-text slot="eyebrow" variant="eyebrow">Solutions for logistics</bk-text>
     <span slot="heading">Pay carriers on the day the goods arrive, <bk-text variant="inherit" muted>not 60 days later.</bk-text></span>
     Example Settle connects the shipment, the invoice and the proof of delivery. When all three agree, the platform pays

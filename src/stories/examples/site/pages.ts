@@ -98,7 +98,7 @@ export const homePage = (opts: { steps?: "horizontal" | "vertical" } = {}) => ht
     </bk-stat-group>
   </bk-page-section>
 
-  <bk-page-section heading="Online in four steps."
+  <bk-page-section class="on-dots" heading="Online in four steps."
       description="No build servers to set up and no scripts to keep alive.">
     <bk-steps label="How it works" orientation=${opts.steps ?? "horizontal"} class="how-it-works">
       ${steps.map((s) => html`<bk-steps-item heading=${s.name} description=${s.text} level="3"></bk-steps-item>`)}

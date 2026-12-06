@@ -21,3 +21,6 @@
 
 /* A plan: the text and the action in the centre. */
 .commons .plan { --bk-card-text-align: center; --bk-card-footer-justify: center; }
+
+/* The closing call to action has an angled tint from the top start corner (the recipe "Backdrops" of USAGE.md). */
+.commons .on-angle { --bk-page-section-backdrop: linear-gradient(135deg, var(--bk-backdrop-tint), transparent 60%); }

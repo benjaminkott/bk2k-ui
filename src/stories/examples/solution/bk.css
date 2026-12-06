@@ -35,3 +35,5 @@
 /* The flows: the panel of a tab stands off from the tab row as a grid row from the next one. */
 .settle .flows { --bk-tabs-panel-padding: var(--bk-space-12) 0 0; }
 
+/* The hero stands on a raster of small crosses (the recipe "Backdrops" of USAGE.md). */
+.settle .on-cross { --bk-page-hero-bg: conic-gradient(from 270deg at 1px 9px, var(--bk-backdrop-line) 25%, transparent 0) 4px 0 / 2rem 2rem, conic-gradient(from 270deg at 9px 1px, var(--bk-backdrop-line) 25%, transparent 0) 0 4px / 2rem 2rem; }
