@@ -102,7 +102,7 @@ const numberFormat = (locale: string) => {
  * @cssprop --bk-pagination-summary-gap - Space between the summary and the buttons (default --bk-space-3).
  * @fires {CustomEvent<PaginationSelectDetail>} select - The user chooses a page; `detail.page`. Bubbles, composed, cancelable: `preventDefault()` leaves `page` unchanged and stops the link.
  * @fires {CustomEvent<NavigateDetail>} navigate - The user makes a plain click on the link (primary button, no modifier key, no other `target`, no `download`). `detail.href` is the resolved address. Bubbles, composed, cancelable: `preventDefault()` stops the browser, and the router of the app handles the navigation.
- * @fires {CustomEvent<PaginationChangeDetail>} change - `page` changes after a choice; `detail.page` is the new page. Bubbles, composed.
+ * @fires {CustomEvent<PaginationChangeDetail>} change - `page` changes after a choice; `detail.page` is the new page. Bubbles.
  * @a11y A `<nav>` landmark with a name (`label`, else "Pagination"). The current page has `aria-current="page"`. Previous and next stay focusable with `aria-disabled` on the first and the last page. A live region announces the new page after a choice.
  */
 export class BkPagination extends LitElement {

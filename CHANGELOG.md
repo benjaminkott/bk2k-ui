@@ -2,6 +2,27 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.6
+
+### Changes that need a line in the app
+
+- The `change` event of the elements does not cross a shadow root, as the native `change` of an `<input>`. A listener
+  outside a shadow root of the app no longer gets the `change` of a field inside it. A control of the app that renders
+  fields fires its own `change`. A listener on `document` for the `change` of a field inside a shadow root of the app
+  moves into that shadow root. `input` and the other events still cross shadow roots.
+
+### New
+
+- `bk-input-text`: `shortcut` binds its keys. A press moves the focus into the field (not while the user types in
+  another field).
+
+### Fixes
+
+- `bk-table` in card mode: the "Sort by" select shows no options as text while it loads. A caption on a
+  `bk-table surface` has the inline padding of the cells.
+- `bk-nav-toc` lists the headings of a `bk-prose` that the page defines after it (the loader of the standalone build).
+- BUILDING.md shows a table as `bk-table surface`, not as a `bk-card padding="none"` around a table.
+
 ## 0.7.5
 
 ### Changes that need a line in the app

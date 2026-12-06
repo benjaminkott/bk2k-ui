@@ -250,7 +250,13 @@ export class BkInputRich extends FormControl {
     this.addEventListener("pointerdown", this.onCommandPointerdown);
     this.addEventListener("click", this.onCommandClick);
     this.addEventListener("input", this.onBlockEvent);
-    this.addEventListener("change", this.onBlockEvent);
+  }
+
+  protected createRenderRoot() {
+    const root = super.createRenderRoot();
+    // The `change` of the block type select stays in the shadow root (a `change` does not cross it).
+    root.addEventListener("change", this.onBlockEvent);
+    return root;
   }
 
   static styles = [base, fieldStyles, controlBox, proseStyles, css`

@@ -232,7 +232,7 @@ describe("bk-combobox", () => {
     expect(el.value).toBe("Ax");
   });
 
-  it("fires input and change (bubbling, composed) only when the value changes, not per keystroke", async () => {
+  it("fires input (bubbling, composed) and change (bubbling) only when the value changes, not per keystroke", async () => {
     const el = await mount(`<bk-combobox label="Fruit">${fruits}</bk-combobox>`);
     const events: string[] = [];
     for (const t of ["input", "change"]) document.addEventListener(t, (e) => e.target === el && events.push(`${t}:${e.bubbles}:${e.composed}`));
@@ -240,7 +240,7 @@ describe("bk-combobox", () => {
     await type(el, "app");
     expect(events).toEqual([]);
     await type(el, "{Enter}");
-    expect(events).toEqual(["input:true:true", "change:true:true"]);
+    expect(events).toEqual(["input:true:true", "change:true:false"]);
   });
 
   it("a click on an option picks it", async () => {

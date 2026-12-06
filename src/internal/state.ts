@@ -306,7 +306,7 @@ export function storeOf(app: Element): StateStore {
   let store = stores.get(app);
   if (!store) {
     store = new StateStore(app.getAttribute("storage-key") ?? "", (detail) =>
-      app.dispatchEvent(new CustomEvent<StateChangeDetail>("change", { bubbles: true, composed: true, detail })));
+      app.dispatchEvent(new CustomEvent<StateChangeDetail>("change", { bubbles: true, detail })));
     stores.set(app, store);
   }
   return store;

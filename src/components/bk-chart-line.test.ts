@@ -311,7 +311,7 @@ describe("bk-chart-line toggleable series", () => {
     await settledLegend(el);
     expect(events).toHaveLength(1);
     expect(events[0].detail).toEqual({ visible: ["a", "b", "c"] });
-    expect(events[0].bubbles && events[0].composed).toBe(true);
+    expect(events[0].bubbles && !events[0].composed).toBe(true);
     expect(top()).toBeGreaterThan(before);
     expect(el.shadowRoot!.querySelectorAll("path.line").length).toBe(3);
   });

@@ -2,7 +2,7 @@ import { LitElement, css, html, type PropertyValues } from "lit";
 import { deepActiveElement } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
-import { emitLifecycle } from "../internal/events.js";
+import { emitDetail, emitLifecycle } from "../internal/events.js";
 import { base } from "../internal/styles.js";
 import type { BkDialog } from "./bk-dialog.js";
 import type { BkImageViewer, ImageViewerChangeDetail, ImageViewerItem, ImageViewerPageDetail } from "./bk-image-viewer.js";
@@ -433,7 +433,9 @@ export class BkLightbox extends LitElement {
   }
 
   private onChange(e: CustomEvent<ImageViewerChangeDetail>) {
-    this.index = e.detail.index; // the event itself bubbles on out of the lightbox
+    this.index = e.detail.index;
+    // The `change` of the viewer stays in the shadow root: the lightbox fires its own.
+    emitDetail(this, "change", e.detail);
   }
 
   // ---- render ----

@@ -81,7 +81,7 @@ import "#bk/i18n/parts/load/components/bk-carousel.js";
  * @cssprop --bk-carousel-bleed - Space around the slides inside the track, so that their shadows show. A negative margin keeps the layout (default --bk-space-3).
  * @cssprop --bk-carousel-radius - Corner radius of the track and its focus ring (default --bk-radius-md).
  * @cssprop --bk-carousel-duration - Duration of the slide animation of the dots (default --bk-duration).
- * @fires {Event} change - The visible slide changed (swipe, buttons, dots, keys, autoplay). The event bubbles and is composed.
+ * @fires {Event} change - The visible slide changed (swipe, buttons, dots, keys, autoplay). The event bubbles. It does not cross a shadow root.
  *
  * @tag bk-carousel
  * @keyboard ←, → - On the track: the previous or next slide. The arrows follow the writing direction.

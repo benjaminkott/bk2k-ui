@@ -190,7 +190,7 @@ describe("bk-tabs", () => {
     expect(changes).toBe(2);
   });
 
-  it("click selects and fires a bubbling, composed change; disabled tabs ignore clicks", async () => {
+  it("click selects and fires a bubbling change that does not cross shadow roots; disabled tabs ignore clicks", async () => {
     const el = await mount(basic(`value="a"`));
     const { tabs } = all(el);
     const events: Event[] = [];
@@ -202,7 +202,7 @@ describe("bk-tabs", () => {
     await el.updateComplete;
     expect(el.value).toBe("b");
     expect(events).toHaveLength(1);
-    expect(events[0].composed).toBe(true);
+    expect(events[0].composed).toBe(false);
     expect(events[0].target).toBe(el);
     tabs[1].click(); // same tab: no change
     expect(events).toHaveLength(1);

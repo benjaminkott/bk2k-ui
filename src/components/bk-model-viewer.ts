@@ -172,7 +172,7 @@ function ownColour(material: Three.Material, type: ModelType, fallback: string):
  * @cssprop --bk-model-viewer-stack-below - Below this width of the viewer, the details are under the view (default 56rem).
  * @cssprop --bk-model-viewer-status-fg - Colour of the status line (default --bk-text-muted).
  * @cssprop --bk-model-viewer-message-fg - Colour of the message of a model that cannot load (default --bk-text-muted).
- * @fires {CustomEvent<ModelViewerChangeDetail>} change - Fires when the user moves to another model. `event.detail.index` is the new index. Bubbles, composed.
+ * @fires {CustomEvent<ModelViewerChangeDetail>} change - The user moves to another model. `event.detail.index` is the new index. Bubbles.
  * @tag bk-model-viewer
  * @keyboard ←, → - Turn the part around the vertical axis. In right-to-left text the keys swap: → turns as ← does in left-to-right text.
  * @keyboard ↑, ↓ - Tilt the view up or down.

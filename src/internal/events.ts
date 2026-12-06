@@ -1,11 +1,20 @@
-/** Fires a native-style event from the host: bubbles and crosses shadow roots, like the platform's own. */
-export function emit(el: HTMLElement, type: string) {
-  return el.dispatchEvent(new Event(type, { bubbles: true, composed: true }));
+/**
+ * Whether an event of this type crosses shadow roots. As on the platform, `change` does not: the native `change` of an
+ * `<input>` stays in its shadow root. So the `change` of a field inside a component of the app does not reach the
+ * listeners outside that component. The component fires its own `change` (with its own detail). Other events cross.
+ */
+function composes(type: string) {
+  return type !== "change";
 }
 
-/** Fires a CustomEvent with a typed detail; bubbles and is composed. Returns false if cancelled. */
+/** Fires a native-style event from the host: bubbles, and crosses shadow roots like the platform's own (not `change`). */
+export function emit(el: HTMLElement, type: string) {
+  return el.dispatchEvent(new Event(type, { bubbles: true, composed: composes(type) }));
+}
+
+/** Fires a CustomEvent with a typed detail; bubbles and is composed (not `change`). Returns false if cancelled. */
 export function emitDetail<T>(el: HTMLElement, type: string, detail: T, cancelable = false) {
-  return el.dispatchEvent(new CustomEvent<T>(type, { detail, bubbles: true, composed: true, cancelable }));
+  return el.dispatchEvent(new CustomEvent<T>(type, { detail, bubbles: true, composed: composes(type), cancelable }));
 }
 
 /**

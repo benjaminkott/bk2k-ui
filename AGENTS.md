@@ -25,8 +25,8 @@ file tells how to change the library itself.
    never a base colour directly. A need for a new colour → a new derived token, not a literal.
 3. **Behave like the platform.** Form fields extend `FormControl` (ElementInternals): value,
    validity, reset, fieldset disabling, state restore, `<label for>` forwarding. Fire the native
-   event names (`input`, `change`, `close`, `cancel`) with `bubbles` + `composed`; no prefixed
-   events. Methods have the names and the behaviour of native ones (`showPicker`, `setSelectionRange`,
+   event names (`input`, `change`, `close`, `cancel`) with `bubbles`; no prefixed events. As on the platform,
+   `change` does not cross a shadow root (not `composed`); `input` and the domain events are `composed`. Methods have the names and the behaviour of native ones (`showPicker`, `setSelectionRange`,
    `checkValidity`, …).
 4. **No unstyled browser UI.** If CSS cannot style the native popup everywhere (select dropdowns),
    build it. Follow the WAI-ARIA APG pattern, including the full keyboard model.
@@ -138,7 +138,8 @@ a role or a rule changes. Library-only rules:
   `--bk-measure-*`.
 - **Events**: lifecycle events `open`, `close`, `toggle`, `cancel` do NOT bubble (like native
   <dialog>); `toggle` is a `ToggleEvent` (`oldState`/`newState`). Value/domain events (`input`,
-  `change`, `select`, `remove`, `save`, `resize`) bubble and are composed. Events that navigate or
+  `change`, `select`, `remove`, `save`, `resize`) bubble. They are composed, except `change` (as the native
+  `change`): a component that renders a field in its shadow root fires its own `change`. Events that navigate or
   choose are cancelable. Use `emit()`/`emitDetail()`/`emitLifecycle()` from internal/events.ts.
 - **Slots**: `start`/`end` for leading/trailing content, `header`/`footer`/`actions`/`media` for
   regions, `heading` only where the content needs rich markup. Empty slots use no space (`SlotController`).

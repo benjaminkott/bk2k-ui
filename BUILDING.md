@@ -122,7 +122,10 @@ library.
 - Styles start with `base` and `fieldStyles`. A clickable part has `class="interactive"` (styles `interactive`). Do
   not write your own hover, focus or disabled rules.
 - Every visual value reads a token (`--bk-*`). Do not hard-code a colour, a radius, a space or a font size.
-- Fire events with `emit()`: `input` and `change` bubble and are composed, as on a native control.
+- Fire events with `emit()`: `input` and `change` bubble, as on a native control. `input` crosses shadow roots,
+  `change` does not. So the `change` of a field inside your control stays inside it: listen to it in the shadow root
+  and fire the `change` of your control (with its own detail). The `input` of an inner field crosses: stop it in the
+  shadow root if your control fires its own `input`.
 
 ```ts
 import { css, html } from "lit";

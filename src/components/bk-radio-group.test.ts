@@ -72,7 +72,7 @@ describe("bk-radio-group", () => {
     const r = radios(el);
     const events: string[] = [];
     el.addEventListener("input", () => events.push(`input:${el.value}`));
-    el.addEventListener("change", (e) => events.push(`change:${el.value}:${e.bubbles && e.composed}`));
+    el.addEventListener("change", (e) => events.push(`change:${el.value}:${e.bubbles && !e.composed}`));
     r[0].focus();
     await key(el, r[0], "ArrowDown");
     expect(el.value).toBe("b");

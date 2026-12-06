@@ -747,6 +747,9 @@ Every field is form-associated. Put it in a `<form>`, set a `name`, and read `ne
 `required`, `minlength`, `pattern`, `type="email"` and the other native constraints validate natively.
 `form.reset()` resets the fields, disabled `<fieldset>`s disable them, `<label for>` works, and Enter in an input
 submits. The events are the native ones, `input` and `change`. Read `event.target.value` (or `.checked`).
+As on the platform, `change` does not cross a shadow root, and `input` does. A control of the app that renders fields in
+its shadow root listens to their `change` there and fires its own `change`. It stops the `input` of the fields in its
+shadow root if it fires its own `input`.
 Validation errors show inline under the field (no browser bubble). The first invalid field receives focus.
 A field that can stay empty says so with `optional`: the text "(optional)" after the label. This works for text
 fields, selects, date and time fields, `bk-radio-group`, `bk-checkbox-group`, `bk-listbox`, `bk-segmented` and
