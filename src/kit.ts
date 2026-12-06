@@ -14,6 +14,7 @@
  *   `import "@bk2k/ui/i18n/en.js"`), `Typeahead` (type to move to an item).
  * - Events: `emit`, `emitDetail`, `emitLifecycle`, `emitToggle` fire the events with the flags of the conventions.
  * - Popups and triggers: `anchorPopover`, `setTriggerAria`.
+ * - Colours: `resolveColor` (a token as a computed colour, for a canvas), `observeColors` (a call when they change).
  * - Styles: `base`, `cloak`, `interactive`, `focusRing`, `fieldStyles`, `controlBox`, `controlIcon`, `countBadge`,
  *   `srOnly`, `grip`, `popupSurface`, `popupMotion`.
  *
@@ -31,3 +32,4 @@ export {
   interactive, focusRing, fieldStyles, controlBox, controlIcon, countBadge, srOnly, grip, popupSurface, popupMotion,
 } from "./internal/styles.js";
 export { hue as nameHue, nameColors } from "./internal/hue.js";
+export { resolveColor, observeColors } from "./internal/resolve-color.js";

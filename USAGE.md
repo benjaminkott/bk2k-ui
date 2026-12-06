@@ -250,6 +250,7 @@ building blocks from `@bk2k/ui/kit.js`. It then behaves and looks like the contr
 | `SlotController`, `slotHasContent` | a slot without content uses no space |
 | `LocalizeController` | the locale of the element and the texts of the library |
 | `nameHue`, `nameColors` | the hue (0–359) and the colours `{ bg, fg }` that `bk-avatar` and `bk-logo` give a name. Paint another surface of the same person with them (a cover without an image) |
+| `resolveColor`, `observeColors` | `resolveColor(el, "--bk-accent-solid")` gives the computed colour of a token or a CSS colour in the scope of `el`, for a canvas (`getPropertyValue` returns the unresolved expression). `observeColors(el, callback)` calls `callback` once per frame when the theme, the scope or the contrast changes; it returns the stop function |
 | `Typeahead` | type the first letters to move to an item |
 | `emit`, `emitDetail`, `emitLifecycle`, `emitToggle` | fire events with the flags of the conventions |
 | `anchorPopover`, `setTriggerAria` | place a `[popover]` at its trigger; the ARIA of the trigger |

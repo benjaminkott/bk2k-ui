@@ -122,6 +122,8 @@ library.
 - Styles start with `base` and `fieldStyles`. A clickable part has `class="interactive"` (styles `interactive`). Do
   not write your own hover, focus or disabled rules.
 - Every visual value reads a token (`--bk-*`). Do not hard-code a colour, a radius, a space or a font size.
+- A control that draws on a canvas reads a colour with `resolveColor(el, "--bk-accent-solid")` and draws again in
+  `observeColors(el, draw)`. Do not read a token with `getPropertyValue()`: it returns an unresolved expression.
 - Fire events with `emit()`: `input` and `change` bubble, as on a native control. `input` crosses shadow roots,
   `change` does not. So the `change` of a field inside your control stays inside it: listen to it in the shadow root
   and fire the `change` of your control (with its own detail). The `input` of an inner field crosses: stop it in the
