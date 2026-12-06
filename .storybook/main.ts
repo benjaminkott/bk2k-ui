@@ -36,6 +36,12 @@ const config: StorybookConfig = {
       // The German text parts load only with the condition `bk-lang-de`: without it they are empty, as in an app.
       alias: [...aliasList(config.resolve?.alias), { find: /^#bk\/i18n\/parts\/de\/.*\.js$/, replacement: `${decodeURIComponent(new URL("../src/", import.meta.url).pathname)}internal/empty.ts` }, { find: /^#bk\/(.*)\.js$/, replacement: `${decodeURIComponent(new URL("../src/", import.meta.url).pathname)}$1.ts` }],
     },
+    // The checks copy the sources to .run/ (with a tsconfig.json), and the build writes dist/. The dev server does
+    // not watch them: a change there cleared the cache of Vite and reloaded the open page while it rendered.
+    server: {
+      ...config.server,
+      watch: { ...config.server?.watch, ignored: ["**/.run/**", "**/dist/**"] },
+    },
     optimizeDeps: {
       ...config.optimizeDeps,
       include: [...(config.optimizeDeps?.include ?? []), "lit", "lit/directive-helpers.js", "lit/directives/if-defined.js", "lit/directives/unsafe-svg.js", "lit/directives/live.js", "lit/directives/repeat.js"],
