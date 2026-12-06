@@ -163,18 +163,16 @@ export const pricingPage = () => html`
   </bk-page-section>
 
   <bk-page-section layer="sunken" heading="Every plan in detail.">
-    <bk-card padding="sm">
-      <bk-table hover-rows>
-        <table>
-          <caption>What each plan includes</caption>
-          <thead><tr><th scope="col">Feature</th>${plans.map((p) => html`<th scope="col">${p.name}</th>`)}</tr></thead>
-          ${comparison.map((part) => html`<tbody>
-            <tr><th scope="rowgroup" colspan="4"><bk-text variant="eyebrow">${part.group}</bk-text></th></tr>
-            ${part.rows.map(([name, ...values]) => html`<tr><th scope="row">${name}</th>${values.map(cell)}</tr>`)}
-          </tbody>`)}
-        </table>
-      </bk-table>
-    </bk-card>
+    <bk-table surface hover-rows>
+      <table>
+        <caption>What each plan includes</caption>
+        <thead><tr><th scope="col">Feature</th>${plans.map((p) => html`<th scope="col">${p.name}</th>`)}</tr></thead>
+        ${comparison.map((part) => html`<tbody>
+          <tr><th scope="rowgroup" colspan="4"><bk-text variant="eyebrow">${part.group}</bk-text></th></tr>
+          ${part.rows.map(([name, ...values]) => html`<tr><th scope="row">${name}</th>${values.map(cell)}</tr>`)}
+        </tbody>`)}
+      </table>
+    </bk-table>
   </bk-page-section>
 
   <bk-page-section heading="Asked before every sign-up.">

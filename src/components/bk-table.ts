@@ -125,6 +125,11 @@ const tableStyles = css`
       caption-side: top; text-align: start; padding-block-end: var(--bk-table-caption-gap, var(--bk-space-2));
       color: var(--bk-table-caption-fg, var(--bk-text-muted)); font-size: var(--bk-table-caption-size, var(--bk-type-small));
     }
+    /* On the surface of the table, the caption keeps the edge padding of the cells and a gap to the top border. */
+    bk-table[surface]:not(:state(cards)) > table > caption {
+      padding-block-start: var(--bk-table-caption-gap, var(--bk-space-2));
+      padding-inline: var(--bk-table-edge, var(--bk-table-cell-pad-inline, var(--bk-space-3)));
+    }
     bk-table > table > * > tr > :is(th, td) {
       padding: var(--_bk-table-pad) var(--bk-table-cell-pad-inline, var(--bk-space-3));
       text-align: start; vertical-align: middle; box-sizing: border-box;
@@ -504,6 +509,7 @@ const tableStyles = css`
  * - `flush` removes the edge padding of the first and last cell, so the text is in line with a heading above (a card). Tints still span the full row.
  * - `surface` sets a surface of its own on the table (background, border, radius, clipped corners): a table as a card.
  *   In card mode (`responsive="cards"`) the table has no surface, and each row card has its own.
+ *   Do not put a `bk-card padding="none"` around the table: in card mode the row cards are then inside a card.
  * - `hover-rows` shows the row under the pointer (for rows that open or select something).
  *
  * **Row links.** A link with `data-row-link` in a cell makes its whole row a link (the stretched-link pattern). Its hit
@@ -640,7 +646,9 @@ const tableStyles = css`
  * its label. A meta value that does not fit next to the title moves under it. A text value is at the end beside its label while it fits. A longer text wraps under its label, starts at
  * the start edge and uses the full width of the card. A
  * number (`data-type="number"` on the header cell or the cell) and a yes/no mark always stay at the end beside their label.
- * `th[data-card="block"]` puts the value of a column under its label in every card. The header row stays as a row of its
+ * `th[data-card="block"]` puts the value of a column under its label in every card. A cell in a card is one flex row:
+ * the label is at the start, and the children of the cell spread over the row with space between them. Put several elements of a cell (a chip
+ * and a text, two lines) into one element, for example a `bk-cluster` or a `bk-lines`. The header row stays as a row of its
  * controls (select-all, filters). In a `sortable` table, one select ("Sort by") above the table sorts the cards, and a
  * button next to it changes the direction. The select contains every sortable column, also a hidden one. The sort
  * buttons of the header cells do not show. The table keeps its roles (set explicitly while it shows cards).
@@ -1002,6 +1010,8 @@ export class BkTable extends LitElement {
     /* Card mode: the sort of the cards is one select and a button for the direction, above the table. */
     .card-sort { display: flex; align-items: end; gap: var(--bk-table-card-gap, var(--bk-space-2)); margin-block-end: var(--bk-table-card-gap, var(--bk-space-2)); }
     .card-sort bk-select { flex: 1 1 auto; min-inline-size: 0; --bk-field-label-width: max-content; }
+    /* Until the select loads, its options do not show as text. The direction button keeps the height of the row. */
+    .card-sort bk-select:not(:defined) > * { display: none; }
     .state { padding: var(--bk-table-state-padding, var(--bk-space-4)); }
     .sentinel { block-size: var(--bk-border-width); }
     .probe { position: absolute; visibility: hidden; pointer-events: none; inline-size: 0; block-size: 0; margin-inline-start: var(--bk-table-cards-below, calc(var(--bk-width-panel) * 1.5)); }
@@ -1034,6 +1044,13 @@ export class BkTable extends LitElement {
   protected scheduleUpdate(): void | Promise<unknown> {
     const wait = this.lateParts();
     return wait ? wait.then(() => super.scheduleUpdate()) : super.scheduleUpdate();
+  }
+
+  /** `updateComplete` includes the load of the select of the card sort while a sortable table shows cards. */
+  protected async getUpdateComplete() {
+    const result = await super.getUpdateComplete();
+    if (this.cards && this.sortable) await cardSortParts.start();
+    return result;
   }
 
   private lateParts() {

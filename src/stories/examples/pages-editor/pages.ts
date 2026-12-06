@@ -202,19 +202,17 @@ export const mediaPage = (view: View = "grid") => html`<bk-stack @change=${selec
   </bk-bar>
   <bk-drop-target accept="Files" @drop=${(e: DragEvent) => uploaded(e.dataTransfer?.files.length ?? 0)}>
     <bk-grid min="240px" data-view="grid" ?hidden=${view !== "grid"}>${media.map(fileCard)}</bk-grid>
-    <bk-card padding="none" data-view="list" ?hidden=${view !== "list"}>
-      <bk-table hover-rows label="Files">
-        <table>
-          <thead><tr>
-            <th scope="col"><bk-visually-hidden>Select</bk-visually-hidden></th>
-            <th scope="col">File</th><th scope="col">Type</th><th scope="col">Pixels</th><th scope="col" data-type="number">Size</th>
-            <th scope="col">In use</th><th scope="col">Changed</th><th scope="col">By</th>
-            <th scope="col"><bk-visually-hidden>Actions</bk-visually-hidden></th>
-          </tr></thead>
-          <tbody>${media.map(fileRow)}</tbody>
-        </table>
-      </bk-table>
-    </bk-card>
+    <bk-table surface hover-rows label="Files" data-view="list" ?hidden=${view !== "list"}>
+      <table>
+        <thead><tr>
+          <th scope="col"><bk-visually-hidden>Select</bk-visually-hidden></th>
+          <th scope="col">File</th><th scope="col">Type</th><th scope="col">Pixels</th><th scope="col" data-type="number">Size</th>
+          <th scope="col">In use</th><th scope="col">Changed</th><th scope="col">By</th>
+          <th scope="col"><bk-visually-hidden>Actions</bk-visually-hidden></th>
+        </tr></thead>
+        <tbody>${media.map(fileRow)}</tbody>
+      </table>
+    </bk-table>
   </bk-drop-target>
   <bk-pagination page="1" total="96" page-size="12" show-summary></bk-pagination>
 </bk-stack>`;

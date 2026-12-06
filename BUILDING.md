@@ -48,7 +48,7 @@ recipes run.
 | A band of a page, edge to edge | `bk-page-section` | a `bk-card` as wide as the page |
 | A group of fields or facts with a heading | `bk-card heading="…"` | a `div` with a border |
 | A pane in a workspace: heading, toolbar, a body that scrolls, a footer | `bk-panel` | a `bk-card` with your own scroll box |
-| A table | `bk-card padding="none"` around `bk-table` (a `heading` keeps the padding of the card) | a table on the bare page next to cards |
+| A table | `bk-table surface`, one element. A table in a card with a heading and other content: `bk-card heading="…"` around `bk-table flush` | a `bk-card padding="none"` around a table; a table on the bare page next to cards |
 | A row of label and value pairs | `bk-facts` | a grid of `bk-text` |
 | Rows of records | `bk-table` (many columns) or `bk-item-group` (one title and one description) | a stack of cards |
 | A note that matters now | `bk-alert` | a block of help text |
@@ -218,27 +218,25 @@ Each recipe lists the job, a skeleton, the rules and the mistakes that agents ma
       <bk-input-text type="search" aria-label="Search records" placeholder="Search…" clearable></bk-input-text>
       <bk-select slot="end" aria-label="State" value="all">…</bk-select>
     </bk-bar>
-    <bk-card padding="none">
-      <bk-table hover-rows sortable label="Records">
-        <table>
-          <thead><tr>
-            <th scope="col" data-sort="name">Name</th>
-            <th scope="col">State</th>
-            <th scope="col" data-type="number">Files</th>
-            <th scope="col"><bk-visually-hidden>Actions</bk-visually-hidden></th>
-          </tr></thead>
-          <tbody>
-            <tr>
-              <td><a href="/records/r1">Record name</a></td>
-              <td><bk-chip size="sm" tone="success" dot>Released</bk-chip></td>
-              <td>9</td>
-              <td><bk-menu placement="bottom-end">…</bk-menu></td>
-            </tr>
-          </tbody>
-        </table>
-        <bk-empty-state slot="empty" icon="inventory" heading="No records">…</bk-empty-state>
-      </bk-table>
-    </bk-card>
+    <bk-table surface hover-rows sortable label="Records">
+      <table>
+        <thead><tr>
+          <th scope="col" data-sort="name">Name</th>
+          <th scope="col">State</th>
+          <th scope="col" data-type="number">Files</th>
+          <th scope="col"><bk-visually-hidden>Actions</bk-visually-hidden></th>
+        </tr></thead>
+        <tbody>
+          <tr>
+            <td><a href="/records/r1">Record name</a></td>
+            <td><bk-chip size="sm" tone="success" dot>Released</bk-chip></td>
+            <td>9</td>
+            <td><bk-menu placement="bottom-end">…</bk-menu></td>
+          </tr>
+        </tbody>
+      </table>
+      <bk-empty-state slot="empty" icon="inventory" heading="No records">…</bk-empty-state>
+    </bk-table>
     <bk-pagination page="1" total="19" page-size="25" show-summary></bk-pagination>
   </bk-stack>
 </bk-shell-app>
@@ -541,9 +539,9 @@ reviews what the agent changed, and sees the result beside the conversation.
 <!-- A session that waits, while the user is on another page. -->
 toast("The Assistant asks to run the migration.", { tone: "attention", heading: "Order total rounding waits for you", action: { label: "Open", onClick } });
 
-<!-- The scheduled runs: a table. The switch pauses a schedule, the task links to its runs. -->
-<bk-card padding="none">
-  <bk-table label="Scheduled runs">
+<!-- The scheduled runs: a table in a card of the settings. The switch pauses a schedule, the task links to its runs. -->
+<bk-card heading="Scheduled runs" level="2">
+  <bk-table flush label="Scheduled runs">
     <table>
       <thead><tr><th scope="col">Task</th><th scope="col">Schedule</th><th scope="col">Next run</th>
         <th scope="col">Last run</th><th scope="col">Active</th></tr></thead>
