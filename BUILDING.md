@@ -911,6 +911,11 @@ Rules:
   width="prose"` above it). The column is as long as a line of `bk-prose`. The head, a notice
   (`bk-alert`) above the long text and the `bk-prose` are in this one column and share its edges.
   Do not put the notice in a wider width than the text.
+- A page that opens on a photo puts the photo in the `background` slot of its `bk-page-hero`, as an `<img>`.
+  The hero darkens it with a scrim and becomes a dark band. Its text and buttons follow. Do not put text on a
+  `bk-picture` with CSS of your own. Set the height and a scrim that suits the photo in the bridge file
+  (`--bk-page-hero-min-height`, `--bk-page-hero-scrim`). Keep the text over the darkest part of the photo.
+  **Story:** `Examples/Harbour`.
 - The footer of a site is one `bk-page-footer` in the `footer` slot of the app shell. Do not build
   it from sections, grids and separator characters. The footer contains the brand, the link columns
   and the legal row, and it lines up with the sections of the same `width`:

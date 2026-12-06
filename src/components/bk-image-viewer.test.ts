@@ -122,12 +122,30 @@ describe("bk-image-viewer", () => {
     expect(group.hidden).toBe(false);
     const x = () => new DOMMatrix(sr(el).querySelector<HTMLElement>(".frame")!.style.transform).m41;
     const names = [...group.querySelectorAll("bk-button")].map((b) => b.getAttribute("label"));
-    expect(names).toEqual(["Pan left", "Pan up", "Pan down", "Pan right"]);
+    expect(names).toEqual(["Pan up", "Pan left", "Pan right", "Pan down"]);
+    // A cross: up above the centre, left and right beside it, down below. Right to left keeps the physical sides.
+    const [up, left, right, down] = [...group.querySelectorAll("bk-button")].map((b) => b.getBoundingClientRect());
+    const cross = () => {
+      expect(up.bottom).toBeLessThanOrEqual(left.top + 0.5);
+      expect(left.right).toBeLessThanOrEqual(right.left + 0.5);
+      expect(down.top).toBeGreaterThanOrEqual(left.bottom - 0.5);
+      expect(Math.abs(up.left - down.left)).toBeLessThan(0.5);
+      expect(up.left).toBeGreaterThanOrEqual(left.right - 0.5);
+    };
+    cross();
+    el.dir = "rtl";
+    await frame();
+    {
+      const [u, l, r] = [...group.querySelectorAll("bk-button")].map((b) => b.getBoundingClientRect());
+      expect(l.right).toBeLessThanOrEqual(r.left + 0.5);
+      expect(u.left).toBeGreaterThanOrEqual(l.right - 0.5);
+    }
+    el.dir = "";
     const start = x();
-    group.querySelectorAll<HTMLElement>("bk-button")[3].click(); // Pan right: the image moves left
+    group.querySelectorAll<HTMLElement>("bk-button")[2].click(); // Pan right: the image moves left
     await frame();
     expect(x()).toBeLessThan(start);
-    group.querySelectorAll<HTMLElement>("bk-button")[0].click();
+    group.querySelectorAll<HTMLElement>("bk-button")[1].click();
     await frame();
     expect(x()).toBeCloseTo(start, 0);
     key(el, "0");

@@ -22,7 +22,6 @@ import "../icons/set/chevron-right.js";
 import "../icons/set/chevron-up.js";
 import "../icons/set/error.js";
 import "../icons/set/fit-screen.js";
-import "../icons/set/group.js";
 import "../icons/set/zoom-in.js";
 import "../icons/set/zoom-out.js";
 // end of icons
@@ -139,7 +138,8 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * **Immersive.** Set `immersive` when the viewer is the main content of the screen or of a dialog
  * (`<bk-lightbox>` sets it). Then the plain wheel always zooms, because there is no page to scroll. A click
  * (mouse or pen) steps the zoom at the pointer: 2×, 4×, then back to the fitted size. A double tap stays the zoom
- * gesture of touch. The keys of the viewer also work while the focus is anywhere in the surrounding dialog (`<dialog>`,
+ * gesture of touch. The image uses the whole area: the toolbar, the previous and next buttons, the caption, the filmstrip
+ * and the pan buttons float over it, each on its own glass background. The keys of the viewer also work while the focus is anywhere in the surrounding dialog (`<dialog>`,
  * `<bk-dialog>` or `role="dialog"`). A field or a widget that uses the key itself (a text field, a slider, a listbox,
  * tabs) keeps it, and so does a key that a handler already used (`preventDefault()`).
  *
@@ -159,8 +159,8 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * `<img>`. The viewer fires `load` when the shown image has loaded. Put a badge with the size in the `actions` slot,
  * and format the numbers with `Intl.NumberFormat`.
  *
- * **Pan without dragging.** While the image is zoomed, a group of four arrow buttons (`pan` part) at the
- * bottom of the image moves the image in steps (the same step as the arrow keys). A double click or double tap
+ * **Pan without dragging.** While the image is zoomed, four small arrow buttons in a cross (`pan` part) at the
+ * bottom end corner of the image move the image in steps (the same step as the arrow keys). A double click or double tap
  * zooms in at that point, and a second one zooms out. The group is hidden when the image is not zoomed.
  *
  * i18n keys: `imageViewer` (region name), `imageCounter`, `zoomIn`, `zoomOut`, `zoomFit`,
@@ -188,6 +188,7 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @cssprop --bk-image-viewer-control-bg - Background of the buttons and of the zoom bar (default --bk-media-control-bg).
  * @cssprop --bk-image-viewer-tools-padding - Space between the edge of the zoom bar and its buttons (default --bk-space-1).
  * @cssprop --bk-image-viewer-tools-gap - Space between the buttons of the zoom bar (default --bk-space-0).
+ * @cssprop --bk-image-viewer-pan-size - Visible size of a pan button (default --bk-target-floor, 24px). On a coarse pointer the hit area is --bk-target-min.
  * @cssprop --bk-image-viewer-control-fg - Icon colour of the buttons (default the viewer fg).
  * @cssprop --bk-image-viewer-control-hover - Hover overlay of the buttons (default --bk-hover).
  * @cssprop --bk-image-viewer-control-size - Size of the buttons (default --bk-control-lg).
@@ -195,7 +196,8 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @cssprop --bk-image-viewer-caption-color - Caption colour (default the viewer fg).
  * @cssprop --bk-image-viewer-caption-size - Caption font size (default --bk-type-body).
  * @cssprop --bk-image-viewer-filmstrip-size - Size of filmstrip thumbnails (default 56px).
- * @cssprop --bk-image-viewer-filmstrip-radius - Corner radius of filmstrip thumbnails (default --bk-radius-sm).
+ * @cssprop --bk-image-viewer-filmstrip-radius - Corner radius of filmstrip thumbnails (default --bk-radius-sm; immersive: concentric with the strip).
+ * @cssprop --bk-image-viewer-filmstrip-gap - Space between two filmstrip thumbnails, also at the edge of the strip (default --bk-space-1).
  * @cssprop --bk-image-viewer-filmstrip-active - Border of the current filmstrip thumbnail (default --bk-accent-solid).
  * @cssprop --bk-image-viewer-thumb-bg - Background behind loading thumbnails (default --bk-surface-2).
  * @fires {CustomEvent<ImageViewerChangeDetail>} change - The user moved to another image. `event.detail.index` is the new index. The event bubbles and is composed.
@@ -414,10 +416,12 @@ export class BkImageViewer extends LitElement {
     :host([shaped]) .sizer { display: none; }
     :host([shaped]) .frame { inset: 0; }
     /* The toolbar lies over the top of the image. Only its controls take the pointer. */
-    :host([shaped]) .bar { position: absolute; z-index: 4; inset-block-start: 0; inset-inline: 0; pointer-events: none; }
-    :host([shaped]) :is(.tools, .actions) { pointer-events: auto; }
-    :host([shaped]) .counter:not(:empty) {
+    :host(:is([shaped], [immersive])) .bar { position: absolute; z-index: 4; inset-block-start: 0; inset-inline: 0; pointer-events: none; }
+    :host(:is([shaped], [immersive])) :is(.tools, .actions) { pointer-events: auto; }
+    /* A pill: the text keeps a distance from the round corners. */
+    :host(:is([shaped], [immersive])) .counter:not(:empty) {
       display: inline-flex; align-items: center; min-block-size: var(--_bk-image-viewer-control);
+      padding-inline: max(var(--bk-space-3), var(--_bk-image-viewer-control-radius));
       border-radius: var(--_bk-image-viewer-control-radius); background: var(--_bk-image-viewer-control-bg); backdrop-filter: var(--bk-glass);
     }
 
@@ -497,36 +501,76 @@ export class BkImageViewer extends LitElement {
       position: absolute; inset: 0; margin: auto; z-index: 2; width: fit-content; height: fit-content;
       display: flex; align-items: center; gap: var(--bk-space-2); font-size: var(--bk-type-body);
     }
+    /* A small closed cross: up above, left and right beside the centre, down below. The directions are physical,
+       also right to left. Two glass bars draw the plus behind the arrows; the vertical bar leaves out the centre, so
+       the glass is the same everywhere. Each bar has round ends. */
     .pan {
-      position: absolute; z-index: 3; inset-block-end: var(--_bk-image-viewer-pad); inset-inline: 0; margin-inline: auto; inline-size: fit-content;
-      --_bk-image-viewer-tools-pad: var(--bk-image-viewer-tools-padding, var(--bk-space-1));
-      display: flex; align-items: center; gap: var(--bk-image-viewer-tools-gap, var(--bk-space-0)); padding: var(--_bk-image-viewer-tools-pad);
-      border-radius: var(--_bk-image-viewer-control-radius); background: var(--_bk-image-viewer-control-bg); backdrop-filter: var(--bk-glass);
+      position: absolute; z-index: 3; inset-block-end: var(--_bk-image-viewer-pad); inset-inline-end: var(--_bk-image-viewer-pad);
+      display: grid; grid-template-areas: ". up ." "left . right" ". down ."; direction: ltr;
     }
     .pan[hidden] { display: none; }
-    .pan .control {
-      --bk-button-ghost-bg: transparent; --bk-button-icon-size: var(--bk-icon-md); backdrop-filter: none;
-      --bk-button-radius: max(0px, calc(var(--_bk-image-viewer-control-radius) - var(--_bk-image-viewer-tools-pad)));
+    .pan::before, .pan::after {
+      content: ""; z-index: -1; border-radius: var(--_bk-image-viewer-control-radius);
+      background: var(--_bk-image-viewer-control-bg); backdrop-filter: var(--bk-glass);
     }
+    .pan::before { grid-row: 2; grid-column: 1 / -1; }
+    .pan::after {
+      grid-row: 1 / -1; grid-column: 2;
+      mask: linear-gradient(currentColor 0 0) top / 100% calc(100% / 3) no-repeat, linear-gradient(currentColor 0 0) bottom / 100% calc(100% / 3) no-repeat;
+    }
+    .pan .up { grid-area: up; }
+    .pan .left { grid-area: left; }
+    .pan .right { grid-area: right; }
+    .pan .down { grid-area: down; }
+    .pan .control {
+      position: relative; backdrop-filter: none; --bk-button-ghost-bg: transparent;
+      --bk-button-height-sm: var(--bk-image-viewer-pan-size, var(--bk-target-floor)); --bk-button-icon-size: var(--bk-icon-sm);
+      --bk-button-radius: var(--_bk-image-viewer-control-radius);
+    }
+    /* On a coarse pointer the hit area grows to --bk-target-min; the visible arrow stays small. */
+    .pan .control::before { content: ""; position: absolute; inset: min(0px, calc((100% - var(--bk-target-min)) / 2)); }
     .nav { position: absolute; top: 50%; translate: 0 -50%; z-index: 3; }
     .prev { left: var(--_bk-image-viewer-pad); }
     .next { right: var(--_bk-image-viewer-pad); }
 
     .foot { display: grid; justify-items: center; gap: var(--bk-space-3); padding: var(--_bk-image-viewer-pad); min-width: 0; }
+    /* Immersive: the image uses the whole area, and the controls float over it. Only the controls take the pointer. */
+    :host([immersive]) .viewer { grid-template-rows: minmax(0, 1fr); }
+    :host([immersive]) .frame { inset: 0; }
+    :host([immersive]) .foot { position: absolute; z-index: 4; inset-block-end: 0; inset-inline: 0; pointer-events: none; }
+    :host([immersive]) .foot > * { pointer-events: auto; }
+    /* The cross is at the end of the bottom area, out of the way of the image. */
+    :host([immersive]) .foot .pan { position: static; justify-self: end; }
+    :host([immersive]) .caption {
+      padding: var(--bk-space-1-5) var(--bk-space-3); border-radius: var(--_bk-image-viewer-control-radius);
+      background: var(--_bk-image-viewer-control-bg); backdrop-filter: var(--bk-glass);
+    }
+    :host([immersive]) .filmstrip {
+      border-radius: var(--_bk-image-viewer-control-radius); background: var(--_bk-image-viewer-control-bg); backdrop-filter: var(--bk-glass);
+      /* The corners of the thumbnails are concentric with the corners of the strip. */
+      --_bk-image-viewer-thumb-radius: max(0px, calc(var(--_bk-image-viewer-control-radius) - var(--_bk-image-viewer-strip-pad)));
+    }
     .caption {
       margin: 0; max-width: var(--bk-measure-prose); text-align: center; line-height: var(--bk-line-height-body);
       font-size: var(--bk-image-viewer-caption-size, var(--bk-type-body));
       color: var(--bk-image-viewer-caption-color, var(--_bk-image-viewer-fg));
     }
+    /* The space between two pictures and the space at the edge of the strip are the same: the edge gets the
+       transparent border of one thumbnail on top of the gap. */
     .filmstrip {
-      display: flex; gap: var(--bk-space-2); max-width: 100%; overflow-x: auto;
-      padding: var(--bk-space-1); scrollbar-width: thin;
+      --_bk-image-viewer-thumb-border: 2px;
+      --_bk-image-viewer-strip-gap: var(--bk-image-viewer-filmstrip-gap, var(--bk-space-1));
+      --_bk-image-viewer-strip-pad: calc(var(--_bk-image-viewer-strip-gap) + var(--_bk-image-viewer-thumb-border));
+      display: flex; gap: var(--_bk-image-viewer-strip-gap); max-width: 100%; overflow-x: auto;
+      padding: var(--_bk-image-viewer-strip-pad); scrollbar-width: thin;
     }
     .thumb {
       --_bk-image-viewer-size: var(--bk-image-viewer-filmstrip-size, 56px);
       flex: none; width: var(--_bk-image-viewer-size); height: var(--_bk-image-viewer-size); padding: 0; overflow: hidden; cursor: pointer;
-      border: 2px solid transparent; border-radius: var(--bk-image-viewer-filmstrip-radius, var(--bk-radius-sm));
-      background: var(--bk-image-viewer-thumb-bg, var(--bk-surface-2)); opacity: 0.6;
+      border: var(--_bk-image-viewer-thumb-border) solid transparent;
+      border-radius: var(--bk-image-viewer-filmstrip-radius, var(--_bk-image-viewer-thumb-radius, var(--bk-radius-sm)));
+      /* The loading background stays inside the border: the picture has no light frame around it. */
+      background: var(--bk-image-viewer-thumb-bg, var(--bk-surface-2)) padding-box; opacity: 0.6;
       -webkit-tap-highlight-color: transparent;
       transition: opacity var(--bk-duration-fast) var(--bk-ease), border-color var(--bk-duration-fast) var(--bk-ease);
     }
@@ -1090,6 +1134,13 @@ export class BkImageViewer extends LitElement {
     const shots = this.previousShot ? [this.previousShot, shot] : [shot];
     const swap = !!this.previousShot && this.loading;
     const count = this.counter(n);
+    // The pan buttons: over the bottom of the image, or in an immersive viewer above the caption, with the other floating controls.
+    const pan = html`<span class="pan" part="pan" role="group" aria-label=${this.panLabel || this.i18n.t("panGroup")} ?hidden=${!this.zoomed}>
+          <bk-button variant="ghost" class="control up" size="sm" icon="chevron-up" label=${this.i18n.t("panUp")} @click=${() => this.panBy(0, this.panStep)}></bk-button>
+          <bk-button variant="ghost" class="control left" size="sm" icon="chevron-left" label=${this.i18n.t("panLeft")} @click=${() => this.panBy(this.panStep, 0)}></bk-button>
+          <bk-button variant="ghost" class="control right" size="sm" icon="chevron-right" label=${this.i18n.t("panRight")} @click=${() => this.panBy(-this.panStep, 0)}></bk-button>
+          <bk-button variant="ghost" class="control down" size="sm" icon="chevron-down" label=${this.i18n.t("panDown")} @click=${() => this.panBy(0, -this.panStep)}></bk-button>
+        </span>`;
     return html`<div class="viewer" part="base" role="region" tabindex="0"
         aria-label=${this.label || this.i18n.t("imageViewer")} @keydown=${this.onKey}>
       <div class="bar" part="toolbar">
@@ -1120,17 +1171,13 @@ export class BkImageViewer extends LitElement {
           ${this.loader.visible ? html`<span class="spinner"><bk-spinner size="lg"></bk-spinner></span>` : nothing}
           ${this.failed ? html`<p class="error" role="alert"><bk-icon name="error" size="md"></bk-icon>${this.errorLabel || this.i18n.t("imageError")}</p>` : nothing}
         </div>
-        <span class="pan" part="pan" role="group" aria-label=${this.panLabel || this.i18n.t("panGroup")} ?hidden=${!this.zoomed}>
-          <bk-button variant="ghost" class="control" size="sm" icon="chevron-left" label=${this.i18n.t("panLeft")} @click=${() => this.panBy(this.panStep, 0)}></bk-button>
-          <bk-button variant="ghost" class="control" size="sm" icon="chevron-up" label=${this.i18n.t("panUp")} @click=${() => this.panBy(0, this.panStep)}></bk-button>
-          <bk-button variant="ghost" class="control" size="sm" icon="chevron-down" label=${this.i18n.t("panDown")} @click=${() => this.panBy(0, -this.panStep)}></bk-button>
-          <bk-button variant="ghost" class="control" size="sm" icon="chevron-right" label=${this.i18n.t("panRight")} @click=${() => this.panBy(-this.panStep, 0)}></bk-button>
-        </span>
+        ${this.immersive ? nothing : pan}
         ${many || this.pageable ? html`
           <bk-button variant="ghost" class="control nav prev" part="nav" size="lg" icon="chevron-left" label=${this.prevLabel || this.i18n.t("previousImage")} ?disabled=${!this.canStep(-1)} @click=${() => this.step(-1)}></bk-button>
           <bk-button variant="ghost" class="control nav next" part="nav" size="lg" icon="chevron-right" label=${this.nextLabel || this.i18n.t("nextImage")} ?disabled=${!this.canStep(1)} @click=${() => this.step(1)}></bk-button>` : nothing}
       </div>
-      <div class="foot" ?hidden=${!item.caption && !strip}>
+      <div class="foot" ?hidden=${!item.caption && !strip && !(this.immersive && this.zoomed)}>
+        ${this.immersive ? pan : nothing}
         ${item.caption ? html`<p class="caption" part="caption">${item.caption}</p>` : nothing}
         ${strip ? html`<div class="filmstrip" part="filmstrip">
           ${this.items.map((it, i) => html`<button type="button" class="thumb" part="thumb" aria-label=${it.alt || this.i18n.t("imageCounter", { index: i + 1, total: n })}

@@ -55,3 +55,9 @@ export const cloudLogo = (slot = "start") => html`<svg slot=${slot} viewBox="0 0
   <path fill="#8b5cf6" d="M7.5 17.5a3.5 3.5 0 0 1-.4-7A5 5 0 0 1 16.8 9a4.25 4.25 0 0 1-.3 8.5z" />
   <path fill="#fff" d="M12.75 9.5 10 13.5h2l-.75 3 2.75-4h-2z" />
 </svg>`;
+
+/** Harbour House: a low sun over two waves, the sun in sand, the waves in the text colour. */
+export const harbourLogo = (slot = "start") => html`<svg slot=${slot} viewBox="0 0 24 24" aria-hidden="true">
+  <path fill="#c9a26b" d="M6.5 12a5.5 5.5 0 0 1 11 0z" />
+  <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M2.5 15.5q2.4-2 4.75 0t4.75 0 4.75 0 4.75 0M2.5 20q2.4-2 4.75 0t4.75 0 4.75 0 4.75 0" />
+</svg>`;

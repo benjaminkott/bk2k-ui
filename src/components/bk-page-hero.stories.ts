@@ -6,6 +6,7 @@ import "./bk-icon.js";
 import "./bk-page-hero.js";
 import "./bk-status-dot.js";
 import "./bk-text.js";
+import { photos } from "../stories/photos.js";
 
 type Args = { heading: string; align: string; text: string; media: boolean; level?: number };
 
@@ -62,6 +63,22 @@ export const Glow: Story = {
     No server, no install: the whole CMS starts in a tab and keeps your changes.
     <bk-button slot="actions" variant="solid" tone="accent" size="lg">Start</bk-button>
   </bk-page-hero>`,
+};
+
+/**
+ * The `background` slot puts a photo behind the band. The scrim (`--bk-page-hero-scrim`) darkens it, and the hero is a
+ * dark scope: the text and the buttons use the colours of the dark theme, in both themes.
+ * `--bk-page-hero-min-height` gives the band its height.
+ */
+export const Background: Story = {
+  render: (a) => html`<bk-page-hero heading="A stone house at the edge of the sea." align=${a.align} style="--bk-page-hero-min-height: 32rem">
+    <img slot="background" src=${photos.coast.src} alt="" />
+    <bk-text slot="eyebrow" variant="eyebrow">Open all year</bk-text>
+    Nine rooms, a long table and a sauna on the cliff.
+    <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#">Book a stay</bk-button>
+    <bk-button slot="actions" variant="outline" size="lg" href="#">See the rooms</bk-button>
+  </bk-page-hero>`,
+  argTypes: { media: { control: false }, heading: { control: false }, text: { control: false } },
 };
 
 /** The rule under a centred heading fades from the centre to both ends (`--bk-heading-rule-end: transparent`). */

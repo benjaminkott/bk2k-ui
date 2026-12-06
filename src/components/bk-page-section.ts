@@ -61,7 +61,7 @@ export type PageSectionSize = "sm" | "md" | "lg";
  *
  * Sections in a row on the same background (the same `layer`, or the same `band` and `variant`)
  * read as one area: the second one has no space above, so the space between them is one section
- * space. A section after a `<bk-page-hero>` without a `--bk-page-hero-bg` joins the hero in the same
+ * space. A section after a `<bk-page-hero>` without a `--bk-page-hero-bg` and without a background photo joins the hero in the same
  * way. A joined section with a head starts a new topic: it keeps its full space above the head, as a section on
  * another background does. The two bands then read as two bands. `--bk-page-section-joined-space` sets a smaller space. A section with the `hidden`
  * attribute (a view that the app switched off) does not count: the section after it joins the one before it. Only the
@@ -443,6 +443,7 @@ export class BkPageSection extends LitElement {
   /** The key of a `bk-page-hero`: the page background, or null with a background of its own. */
   private static heroKey(hero: Element): string | null {
     if (getComputedStyle(hero).getPropertyValue("--bk-page-hero-bg").trim()) return null;
+    if (hero.querySelector(':scope > [slot="background"]')) return null;
     return BkPageSection.key(hero.slot, "|", "");
   }
 

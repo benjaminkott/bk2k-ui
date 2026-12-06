@@ -35,6 +35,32 @@ describe("bk-page-hero", () => {
     expect(part(host.querySelector("#c")!, "heading").querySelector("slot")!.assignedNodes().length).toBe(1);
   });
 
+  it("a background photo covers the band behind a scrim, makes the hero a dark scope and keeps the next section apart", async () => {
+    const img = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="#fff"/></svg>`);
+    const host = await mount(`<div data-theme="light">
+      <bk-page-hero id="photo" heading="On a photo" style="--bk-page-hero-min-height: 400px"><img slot="background" src="${img}" alt="" />Lead</bk-page-hero>
+      <bk-page-section id="after">After</bk-page-section>
+      <bk-page-hero id="plain" heading="Plain">Lead</bk-page-hero>
+    </div>`);
+    const hero = host.querySelector<HTMLElement>("#photo")!;
+    const plain = host.querySelector<HTMLElement>("#plain")!;
+    expect(hero.matches(":state(background)")).toBe(true);
+    expect(hero.matches(":state(bk-scope)")).toBe(true);
+    expect(plain.matches(":state(background)")).toBe(false);
+    expect(part(plain, "background").hidden).toBe(true);
+    // The photo covers the band, and the content stays above it.
+    const photo = hero.querySelector("img")!.getBoundingClientRect();
+    const box = hero.getBoundingClientRect();
+    expect([photo.width, photo.height]).toEqual([box.width, box.height]);
+    expect(box.height).toBeGreaterThanOrEqual(400);
+    // The text uses the light text of the dark theme, also in a light page.
+    const text = (el: Element) => getComputedStyle(el).color;
+    expect(text(hero)).not.toBe(text(plain));
+    expect(getComputedStyle(part(hero, "background"), "::after").backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    // The next section has its own space above: it does not join a hero on a photo.
+    expect(host.querySelector("#after")!.shadowRoot!.querySelector(".band")!.classList.contains("joined")).toBe(false);
+  });
+
   it("renders a level-1 heading from the attribute and hides empty regions", async () => {
     const host = await mount(`<bk-page-hero heading="Hello">Lead</bk-page-hero>`);
     const hero = host.querySelector("bk-page-hero")!;

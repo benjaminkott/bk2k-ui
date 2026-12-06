@@ -1,0 +1,57 @@
+/*
+ * The look of the Harbour House site: its one bridge file of bk tokens (see "Look of an app" in AGENTS.md).
+ * Base colours and knobs only. Slate blue as the accent, sand as the second accent, a pale sand canvas
+ * and a deep sea ink. A serif for display and headings, small corners, flat surfaces, much space.
+ * The photos carry the colour; the accents mark the actions and the links.
+ * An app sets the same properties on :root; the example sets them on its root (.harbour, a scope).
+ */
+.harbour {
+  --bk-accent: light-dark(#3c5a73, #8fb0c9);
+  --bk-accent-2: light-dark(#9a6b35, #d4a872);
+  --bk-canvas: light-dark(#f7f4ee, #12161a);
+  --bk-ink: light-dark(#1c2a35, #ecebe6);
+  --bk-neutral: oklch(0.55 0.012 240);
+  --bk-bg-light: 0.975;
+  --bk-bg-dark: 0.19;
+  --bk-ink-lightness: 0.24;
+
+  --bk-surface-lift: 0.02;
+  --bk-radius-scale: 0.5;
+  --bk-radius-chip: var(--bk-radius-full);
+  --bk-shadow-strength: 0.3;
+  --bk-control-shadow-strength: 0;
+  --bk-space-scale: 1.15;
+  --bk-section-scale: 1.25;
+  --bk-font-display: "Source Serif 4 Variable", Georgia, serif;
+  --bk-weight-display: var(--bk-weight-regular);
+  --bk-font-heading: "Source Serif 4 Variable", Georgia, serif;
+  --bk-weight-heading: var(--bk-weight-regular);
+  --bk-group-label-transform: uppercase;
+  --bk-group-label-tracking: 0.1em;
+  --bk-app-header-width: var(--bk-width-page);
+}
+
+/* The opening photo of a page fills most of the first screen. The scrim is dark at the start, behind the text, and light over the house. */
+.harbour .cover {
+  --bk-page-hero-min-height: clamp(24rem, 62vh, 38rem);
+  --bk-page-hero-scrim: linear-gradient(to right, oklch(0 0 0 / 0.62), oklch(0 0 0 / 0.45) 45%, oklch(0 0 0 / 0.1));
+}
+/* On a narrow screen the text covers the whole photo: an even scrim, and the house stays in view. */
+@container (width < 48rem) {
+  .harbour .cover { --bk-page-hero-scrim: oklch(0 0 0 / 0.55); --bk-page-hero-position: 75% center; }
+}
+/* The photo at the head of a story: a shorter band, the text centred on an even scrim. */
+.harbour .cover-story {
+  --bk-page-hero-min-height: clamp(16rem, 40vh, 24rem);
+  --bk-page-hero-scrim: oklch(0 0 0 / 0.55);
+}
+/* A band on the sand texture: the photo is pale, so the scrim is pale too and the band stays light. */
+.harbour .on-sand {
+  --bk-page-section-bg: linear-gradient(oklch(from var(--bk-bg) l c h / 0.82), oklch(from var(--bk-bg) l c h / 0.82)), url("../../photos/texture.webp") center / cover;
+}
+/* Fields with a fixed width in the booking bar. */
+.harbour .guests { --bk-field-width: 10rem; }
+/* The days on the coast: several slides side by side. */
+.harbour .days { --bk-carousel-item-size: 18rem; }
+/* The gallery: large photos in their landscape format, four in a row on a wide screen. */
+.harbour .gallery { --bk-lightbox-thumb-size: 18rem; --bk-lightbox-thumb-aspect: 3 / 2; --bk-lightbox-gap: var(--bk-space-4); }
