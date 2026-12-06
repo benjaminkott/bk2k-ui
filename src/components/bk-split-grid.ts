@@ -13,6 +13,7 @@ import { mutationObserver, resizeObserver, lightDom } from "../internal/server.j
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-split-grid.js";
 import "#bk/i18n/parts/de/components/bk-split-grid.js";
+import "#bk/i18n/parts/load/components/bk-split-grid.js";
 // end of texts
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;

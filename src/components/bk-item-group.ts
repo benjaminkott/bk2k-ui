@@ -13,6 +13,7 @@ import "../icons/set/grid.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-item-group.js";
 import "#bk/i18n/parts/de/components/bk-item-group.js";
+import "#bk/i18n/parts/load/components/bk-item-group.js";
 // end of texts
 
 export type { SortableReorderDetail } from "./bk-sortable.js";

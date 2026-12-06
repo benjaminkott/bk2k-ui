@@ -18,6 +18,7 @@ import "../icons/set/remove.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-attachment.js";
 import "#bk/i18n/parts/de/components/bk-attachment.js";
+import "#bk/i18n/parts/load/components/bk-attachment.js";
 // end of texts
 
 /**

@@ -8,6 +8,7 @@ import { base, controlBox, fieldStyles, fieldWidth } from "../internal/styles.js
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-input-code.js";
 import "#bk/i18n/parts/de/components/bk-input-code.js";
+import "#bk/i18n/parts/load/components/bk-input-code.js";
 // end of texts
 
 /**

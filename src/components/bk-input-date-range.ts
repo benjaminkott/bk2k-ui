@@ -10,6 +10,7 @@ import "./bk-input-time.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-input-date-range.js";
 import "#bk/i18n/parts/de/components/bk-input-date-range.js";
+import "#bk/i18n/parts/load/components/bk-input-date-range.js";
 // end of texts
 
 export { parseDateRange, parseRelative, resolveRelative };

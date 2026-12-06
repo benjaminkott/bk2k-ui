@@ -1,13 +1,16 @@
 // Gives each module of the library the texts that it uses, so that a page loads only the texts of its elements.
 //
-// - The catalogs stay the only source: `en` in src/i18n.ts and `de` in src/i18n/de.ts, one message on each line.
-// - For each module that uses texts, the script writes two parts: src/i18n/parts/en/<path>.ts and
-//   src/i18n/parts/de/<path>.ts (<path> is the path of the module in src/, without .ts). A part copies the lines of the
-//   keys that the module uses and registers them with registerDefaults(): a text that the app registered stays.
-// - The module imports its parts in a block between two marker comments, after its other imports.
-//   `#bk/i18n/parts/en/*.js` is the English part (the condition `bk-static` replaces it with an empty module: there the
-//   app imports `@bk2k/ui/i18n/en.js`). `#bk/i18n/parts/de/*.js` is the German part only with the condition
-//   `bk-lang-de`, else an empty module: an app in German without the condition imports `@bk2k/ui/i18n/de.js`.
+// - The catalogs stay the only source: `en` in src/i18n.ts and one catalog for each other language in
+//   src/i18n/<lang>.ts (`export const <lang>: Messages = {`), one message on each line.
+// - For each module that uses texts, the script writes one part for each language: src/i18n/parts/<lang>/<path>.ts
+//   (<path> is the path of the module in src/, without .ts). A part copies the lines of the keys that the module uses
+//   and registers them with registerTextPart(): a text that the app registered stays.
+// - It also writes src/i18n/parts/load/<path>.ts: a loader (a dynamic import) of the part in each other language. The
+//   first text in a language loads the parts of that language (src/i18n.ts).
+// - The module imports in a block between two marker comments, after its other imports:
+//   `#bk/i18n/parts/en/*.js`, the English part (the condition `bk-static` replaces it with an empty module: there the
+//   app imports `@bk2k/ui/i18n/en.js`); `#bk/i18n/parts/<lang>/*.js`, the part in that language with the condition
+//   `bk-lang-<lang>`, else an empty module; `#bk/i18n/parts/load/*.js`, the loaders (`bk-static`: an empty module).
 //
 // A key counts when it stands as a string in the code ("close", 'close' or `close`), also in a ternary or a map. A
 // template with a fixed prefix (`presence_${status}`) counts every key with that prefix. Only modules that import from
@@ -31,9 +34,23 @@ function catalog(file, start) {
   return lines;
 }
 const en = catalog("src/i18n.ts", "export const en = {");
-const de = catalog("src/i18n/de.ts", "export const de: Messages = {");
 const keys = [...en.keys()];
-for (const k of keys) if (!de.has(k)) throw new Error(`src/i18n/de.ts has no line for "${k}"`);
+// The other languages: each catalog src/i18n/<lang>.ts (`export const <lang>: Messages = {`).
+const others = new Map();
+for (const f of readdirSync("src/i18n")) {
+  const m = /^([a-z]{2,3})\.ts$/.exec(f);
+  if (!m || !readFileSync(`src/i18n/${f}`, "utf8").includes(`export const ${m[1]}: Messages = {`)) continue;
+  const lines = catalog(`src/i18n/${f}`, `export const ${m[1]}: Messages = {`);
+  for (const k of keys) if (!lines.has(k)) throw new Error(`src/i18n/${f} has no line for "${k}"`);
+  others.set(m[1], lines);
+}
+// Each language needs its entry in the "imports" of package.json: its part with the condition `bk-lang-<lang>`.
+const imports = JSON.parse(readFileSync("package.json", "utf8")).imports;
+for (const lang of others.keys()) {
+  if (imports[`#bk/i18n/parts/${lang}/*.js`]?.[`bk-lang-${lang}`] !== `./dist/i18n/parts/${lang}/*.js`) {
+    throw new Error(`package.json: add "#bk/i18n/parts/${lang}/*.js": { "bk-lang-${lang}": "./dist/i18n/parts/${lang}/*.js", "default": "./dist/internal/empty.js" } to "imports"`);
+  }
+}
 
 const START = "// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)";
 const END = "// end of texts";
@@ -58,11 +75,16 @@ function used(code) {
 }
 
 /** A part: the lines of its keys, with the types that the lines name. */
-const part = (lines, locale, list) => {
+const part = (lines, locale, path, list) => {
   const body = list.map((k) => lines.get(k)).join("\n");
   const code = body.replace(/"(?:[^"\\]|\\.)*"/g, "");
   const types = ["Params", "PluralMessage"].filter((t) => new RegExp(`\\b${t}\\b`).test(code)).map((t) => `, type ${t}`).join("");
-  return `${HEAD}\nimport { registerDefaults${types} } from "#REL#";\n\nregisterDefaults("${locale}", {\n${body}\n});\n`;
+  return `${HEAD}\nimport { registerTextPart${types} } from "#REL#";\n\nregisterTextPart("${locale}", "${path}", {\n${body}\n});\n`;
+};
+/** The loaders of the parts of one module in the other languages. */
+const loaders = (path) => {
+  const rows = [...others.keys()].map((lang) => `  ${lang}: () => import("${relative(dirname(`load/${path}`), `${lang}/${path}`).replace(/\\/g, "/")}.js"),`);
+  return `${HEAD}\nimport { registerTextLoaders } from "#REL#";\n\nregisterTextLoaders("${path}", {\n${rows.join("\n")}\n});\n`;
 };
 
 const wanted = new Map();
@@ -85,13 +107,16 @@ for (const file of files) {
   const list = texty ? used(code) : [];
   const path = relative("src", file).replace(/\\/g, "/").replace(/\.ts$/, "");
   if (list.length) {
-    for (const [locale, lines] of [["en", en], ["de", de]]) {
+    for (const [locale, lines] of [["en", en], ...others]) {
       const out = join("src/i18n/parts", locale, `${path}.ts`);
       const rel = relative(dirname(out), "src/i18n.js").replace(/\\/g, "/");
-      wanted.set(out, part(lines, locale, list).replace("#REL#", rel));
+      wanted.set(out, part(lines, locale, path, list).replace("#REL#", rel));
     }
+    const out = join("src/i18n/parts/load", `${path}.ts`);
+    wanted.set(out, loaders(path).replace("#REL#", relative(dirname(out), "src/i18n.js").replace(/\\/g, "/")));
   }
-  const block = list.length ? `${START}\nimport "#bk/i18n/parts/en/${path}.js";\nimport "#bk/i18n/parts/de/${path}.js";\n${END}\n` : "";
+  const rows = ["en", ...others.keys(), "load"].map((dir) => `import "#bk/i18n/parts/${dir}/${path}.js";\n`).join("");
+  const block = list.length ? `${START}\n${rows}${END}\n` : "";
   let next;
   if (text.includes(START)) next = text.replace(BLOCK, block);
   else if (block) {
@@ -126,4 +151,4 @@ for (const file of existing) {
   else rmSync(file);
 }
 if (check && stale) process.exit(1);
-console.log(check ? "✓ text parts up to date" : `updated ${stale} text files (${wanted.size / 2} modules with texts)`);
+console.log(check ? "✓ text parts up to date" : `updated ${stale} text files (${wanted.size / (others.size + 2)} modules with texts)`);

@@ -19,6 +19,7 @@ import "../icons/set/search.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-menu.js";
 import "#bk/i18n/parts/de/components/bk-menu.js";
+import "#bk/i18n/parts/load/components/bk-menu.js";
 // end of texts
 
 export type { MenuSelectDetail } from "./bk-menu-list.js";

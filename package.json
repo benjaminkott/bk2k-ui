@@ -157,6 +157,10 @@
       "bk-static": "./dist/internal/empty.js",
       "default": "./dist/i18n/parts/en/*.js"
     },
+    "#bk/i18n/parts/load/*.js": {
+      "bk-static": "./dist/internal/empty.js",
+      "default": "./dist/i18n/parts/load/*.js"
+    },
     "#bk/i18n/parts/de/*.js": {
       "bk-lang-de": "./dist/i18n/parts/de/*.js",
       "default": "./dist/internal/empty.js"

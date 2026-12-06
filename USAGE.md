@@ -49,10 +49,10 @@ import "@bk2k/ui/i18n/de.js";    // the German texts, for an app in German
   - English is not built in. A text that no loaded catalog contains shows its key and logs a warning.
   - The brand marks (`github`, `linux`, …) are not registered. Register the marks that the page uses:
     `registerIcons({ github: brandIcons.github })`, with `brandIcons` from `@bk2k/ui/icons/brands.js`.
-- **German by element** (0.7.5). With the condition `bk-lang-de`, each element brings its own German texts, as it
-  brings its English texts. The app then needs no `import "@bk2k/ui/i18n/de.js"`, and the page contains only the texts
-  of its elements. Add the condition next to `bk-static`, or alone: `--conditions=bk-static,bk-lang-de`. The import of
-  `de.js` still works with and without the condition.
+- **Texts by element** (0.7.5). Each element loads only its texts, and a language other than English loads late
+  (see "Translations"). Then a page in German needs no `import "@bk2k/ui/i18n/de.js"`: without it, the first paint is
+  English for a moment. With the condition `bk-lang-de`, each element brings its German texts with its code. Add it
+  next to `bk-static`: `--conditions=bk-static,bk-lang-de`. The import of `de.js` still works.
 - **Pages without a bundler** load `icons.js` and `i18n-de.js` from `dist/standalone/` the same way.
 - **Use 0.6.1 or later.** In 0.6.0 a bundler (Vite, Rollup, webpack) removes the icons of the elements and the German
   texts.
@@ -177,7 +177,7 @@ import "@bk2k/ui";                 // everything
 import "@bk2k/ui/bk-button.js";
 import "@bk2k/ui/bk-dialog.js";
 import "@bk2k/ui/icons/home.js";   // optional: an icon in the first paint (an icon without import loads when shown)
-import "@bk2k/ui/i18n/de.js";      // the German texts, for an app in German
+import "@bk2k/ui/i18n/de.js";      // optional: German from the first paint (else each element loads its German texts)
 import { toast } from "@bk2k/ui/bk-toast-group.js";
 import { chooseDialog, confirmDialog, promptDialog } from "@bk2k/ui/confirm.js";
 import { registerIcons } from "@bk2k/ui/icons.js";
@@ -197,7 +197,7 @@ An app with a bundler that splits code (Vite, Rollup, webpack) can import one lo
 
 ```ts
 import "@bk2k/ui/autoload.js";
-import "@bk2k/ui/i18n/de.js";      // or the condition bk-lang-de: each element then brings its German texts
+import "@bk2k/ui/i18n/de.js";      // optional: German from the first paint (else each element loads its German texts)
 ```
 
 - The bundler makes one chunk for each element. The first load contains the loader and the tokens (about 9 kB after
@@ -1235,9 +1235,18 @@ and does nothing when it is true.
 ## Translations
 
 The library translates every text that a component renders on its own (close and remove buttons,
-announcements, validation messages, calendar and lightbox controls). Each element loads the English texts that it
-uses. German is a module of its own: an app in German imports it once (`import "@bk2k/ui/i18n/de.js"`). A bundle with
-the condition `bk-lang-de` loads the German texts by element too, and needs no import (see "Upgrading to 0.6").
+announcements, validation messages, calendar and lightbox controls). Each element loads only the texts that it uses:
+
+- English comes with the code of the element. It is the fallback, the first paint and the server render.
+- Each other language of the library (German now) loads late. When the first text in that language renders, each
+  element of the page loads its part, and so does each element that loads later. The element then renders again. A
+  page in English loads no other language.
+- To show a language from the first paint, import its whole catalog (`import "@bk2k/ui/i18n/de.js"`), or bundle with
+  the condition `bk-lang-<lang>` (`bk-lang-de`): each element then brings its texts in that language with its code.
+- A bundle with the condition `bk-static` loads nothing late: import the catalog of each language of the app, English
+  too (see "Upgrading to 0.6").
+- `settled()` from `@bk2k/ui/testing.js` waits for texts that load.
+
 An app control that renders a text of the library (`LocalizeController` from `@bk2k/ui/kit.js`) gets it only when an
 element that uses the text is loaded. Import `@bk2k/ui/i18n/en.js` to have every English text.
 The library has one German catalog, in the formal form ("Sie"). The tone of an app is the voice of the app, and the

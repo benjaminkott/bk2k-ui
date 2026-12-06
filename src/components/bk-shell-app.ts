@@ -20,6 +20,7 @@ import { setHostVars } from "../internal/host-vars.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-shell-app.js";
 import "#bk/i18n/parts/de/components/bk-shell-app.js";
+import "#bk/i18n/parts/load/components/bk-shell-app.js";
 // end of texts
 
 /** The drawers load when the shell is narrow or the aside is an overlay: a wide screen never shows them. */

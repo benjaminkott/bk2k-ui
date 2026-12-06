@@ -18,6 +18,7 @@ import "../icons/set/schedule.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-avatar.js";
 import "#bk/i18n/parts/de/components/bk-avatar.js";
+import "#bk/i18n/parts/load/components/bk-avatar.js";
 // end of texts
 
 /** Presence → tone of the status dot. */

@@ -6,6 +6,7 @@ import { chartT } from "./i18n.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/charts/summary.js";
 import "#bk/i18n/parts/de/charts/summary.js";
+import "#bk/i18n/parts/load/charts/summary.js";
 // end of texts
 
 export interface SummaryPoint {

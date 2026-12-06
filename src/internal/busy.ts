@@ -6,6 +6,7 @@ import "../components/bk-spinner.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/internal/busy.js";
 import "#bk/i18n/parts/de/internal/busy.js";
+import "#bk/i18n/parts/load/internal/busy.js";
 // end of texts
 
 /** What a component needs for `busy`: the two properties and the host of the controller. */

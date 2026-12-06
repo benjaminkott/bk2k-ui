@@ -6,6 +6,7 @@ import { BkDialog } from "./bk-dialog.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-drawer.js";
 import "#bk/i18n/parts/de/components/bk-drawer.js";
+import "#bk/i18n/parts/load/components/bk-drawer.js";
 // end of texts
 
 export type { DialogCloseDetail } from "./bk-dialog.js";
@@ -211,6 +212,8 @@ export class BkDrawer extends BkDialog {
 
   protected updated(changed: PropertyValues) {
     super.updated(changed);
+    // The name of the handle follows the language on each update (a change of `lang`, texts that load late).
+    this.handle?.setAttribute("aria-label", this.i18nDrawer.t("resizeSheet"));
     if (!(changed.has("swipe") || changed.has("placement") || changed.has("open"))) return;
     const dialog = this.sheetDialog;
     if (!dialog) return;

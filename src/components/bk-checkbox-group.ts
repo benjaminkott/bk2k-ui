@@ -11,6 +11,7 @@ import { mutationObserver, lightDom } from "../internal/server.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-checkbox-group.js";
 import "#bk/i18n/parts/de/components/bk-checkbox-group.js";
+import "#bk/i18n/parts/load/components/bk-checkbox-group.js";
 // end of texts
 
 /**

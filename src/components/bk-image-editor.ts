@@ -44,6 +44,7 @@ import "../icons/set/undo.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-image-editor.js";
 import "#bk/i18n/parts/de/components/bk-image-editor.js";
+import "#bk/i18n/parts/load/components/bk-image-editor.js";
 // end of texts
 
 /** A point of the picture, in fractions of its width and height (0 to 1). */

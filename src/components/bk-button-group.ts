@@ -10,6 +10,7 @@ import { mutationObserver } from "../internal/server.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-button-group.js";
 import "#bk/i18n/parts/de/components/bk-button-group.js";
+import "#bk/i18n/parts/load/components/bk-button-group.js";
 // end of texts
 
 export type ButtonGroupSelection = "none" | "single" | "multiple";

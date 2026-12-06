@@ -24,6 +24,7 @@ import "../icons/set/volume-up.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-video.js";
 import "#bk/i18n/parts/de/components/bk-video.js";
+import "#bk/i18n/parts/load/components/bk-video.js";
 // end of texts
 
 /** Seconds that an arrow key moves the position. */

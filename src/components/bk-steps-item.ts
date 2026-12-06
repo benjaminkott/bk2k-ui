@@ -22,6 +22,7 @@ import "../icons/set/remove.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-steps-item.js";
 import "#bk/i18n/parts/de/components/bk-steps-item.js";
+import "#bk/i18n/parts/load/components/bk-steps-item.js";
 // end of texts
 
 export type { NavigateDetail } from "../internal/link.js";

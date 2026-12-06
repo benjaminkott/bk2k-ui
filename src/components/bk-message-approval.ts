@@ -14,6 +14,7 @@ import "../icons/set/front-hand.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-message-approval.js";
 import "#bk/i18n/parts/de/components/bk-message-approval.js";
+import "#bk/i18n/parts/load/components/bk-message-approval.js";
 // end of texts
 
 export type ApprovalOutcome = "approved" | "denied";

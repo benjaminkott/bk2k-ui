@@ -25,6 +25,7 @@ import { mutationObserver, resizeObserver, lightDom } from "../internal/server.j
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-table.js";
 import "#bk/i18n/parts/de/components/bk-table.js";
+import "#bk/i18n/parts/load/components/bk-table.js";
 // end of texts
 
 // The elements of the optional features load when a table uses the feature (see internal/late.ts).
@@ -1073,8 +1074,8 @@ export class BkTable extends LitElement {
     // An entry that changed elsewhere re-renders without a property change.
     else {
       if (this.persistKey) this.syncColumns();
-      // The hidden texts follow the language.
-      if (this.table) { this.syncMarks(); this.heads.takeRecords(); }
+      // The hidden texts and the names of the controls in the cells follow the language (texts that load late too).
+      if (this.table) { this.syncMarks(); this.syncSelection(); this.syncExpand(); this.heads.takeRecords(); }
     }
     if (changed.has("stickyHeader") || changed.has("stickyFooter") || changed.has("responsive")) this.measure();
   }

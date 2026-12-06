@@ -18,6 +18,7 @@ import { CHART_SLOTS, slotColor } from "./chart-tokens.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/charts/frame.js";
 import "#bk/i18n/parts/de/charts/frame.js";
+import "#bk/i18n/parts/load/charts/frame.js";
 // end of texts
 
 /* ------------------------------------------------------------------ data types */

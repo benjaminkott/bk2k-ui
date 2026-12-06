@@ -8,6 +8,7 @@ import { mutationObserver } from "../internal/server.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-menu-bar.js";
 import "#bk/i18n/parts/de/components/bk-menu-bar.js";
+import "#bk/i18n/parts/load/components/bk-menu-bar.js";
 // end of texts
 
 /**

@@ -24,6 +24,7 @@ import "../icons/set/group.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-image-compare.js";
 import "#bk/i18n/parts/de/components/bk-image-compare.js";
+import "#bk/i18n/parts/load/components/bk-image-compare.js";
 // end of texts
 
 /** How the component shows the two pictures. */
@@ -419,9 +420,8 @@ export class BkImageCompare extends LitElement {
       this.pz.enabled = zoom;
       if (!zoom) this.silently(() => this.pz.set({ zoom: 1 }));
     }
-    if (changed.has("label") || changed.has("beforeLabel") || changed.has("afterLabel")) {
-      this.internals.ariaLabel = this.label || this.i18n.t("imageCompare");
-    }
+    // Every update: the name follows the language (a change of `lang`, texts that load late).
+    this.internals.ariaLabel = this.label || this.i18n.t("imageCompare");
     // `shaped` sizes the host from the shape of the pictures; content in the slots has a size of its own.
     if (this.content) this.internals.states?.add("content");
     else this.internals.states?.delete("content");

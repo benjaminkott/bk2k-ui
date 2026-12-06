@@ -16,6 +16,7 @@ import "../icons/set/warning.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/confirm.js";
 import "#bk/i18n/parts/de/components/confirm.js";
+import "#bk/i18n/parts/load/components/confirm.js";
 // end of texts
 
 export interface ConfirmOptions {

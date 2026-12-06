@@ -70,7 +70,7 @@ async function measure(lines, conditions) {
 }
 
 /** The modules that the condition `bk-static` replaces (package.json, "imports"). */
-const SWAPPED = [/dist\/icons\/load\.js$/, /dist\/icons\/brands\.js$/, /dist\/i18n\/parts\/en\//, /dist\/internal\/late\/(?!static\.js$)[^/]+\.js$/];
+const SWAPPED = [/dist\/icons\/load\.js$/, /dist\/icons\/brands\.js$/, /dist\/i18n\/parts\/(en|load)\//, /dist\/internal\/late\/(?!static\.js$)[^/]+\.js$/];
 
 const kb = (n) => `${(n / 1024).toFixed(1)} KB`.padStart(9);
 const results = {};
@@ -99,12 +99,13 @@ for (const [name, byMode] of Object.entries(results)) {
 }
 
 // autoload.js with code splitting, as an app with Vite loads it: the first load (the entry and its static imports), and
-// what a page loads in total when it shows the elements of the login page or of the app page.
+// what a page in German loads in total when it shows the elements of the login page or of the app page (with the German
+// part of each element).
 const autoload = await (async () => {
   const out = await build({
     stdin: { contents: `import "@bk2k/ui/autoload.js";`, resolveDir: root, sourcefile: "page.js", loader: "js" },
     bundle: true, minify: true, format: "esm", target: "es2022", splitting: true, outdir: "out",
-    conditions: ["bk-lang-de"], tsconfigRaw: "{}", write: false, metafile: true, logLevel: "silent",
+    tsconfigRaw: "{}", write: false, metafile: true, logLevel: "silent",
   });
   const files = new Map(out.outputFiles.map((f) => [relative(root, f.path), f.contents]));
   const outputs = out.metafile.outputs;
@@ -127,6 +128,10 @@ const autoload = await (async () => {
       const tag = /@bk2k\/ui\/(bk-[a-z0-9-]+)\.js/.exec(l)?.[1];
       if (tag && l.startsWith("import \"")) closure(chunkOf(tag), set);
     }
+    // The page is in German: each element loads its German part.
+    for (const n of [...set]) {
+      for (const i of outputs[n].imports) if (i.kind === "dynamic-import" && /i18n\/parts\/de\//.test(outputs[i.path].entryPoint ?? "")) closure(i.path, set);
+    }
     result[name] = { raw: raw(set), gzip: gz(set) };
   }
   if (result.first.gzip > 30 * 1024) errors.push(`autoload.js: the first load is ${kb(result.first.gzip).trim()} after gzip`);
@@ -144,7 +149,7 @@ if (args.includes("--json")) {
       for (const i of r.inputs.slice(0, top)) console.log(`  ${kb(i.bytes)}  ${i.path}`);
     }
   }
-  console.log(`\nautoload.js with code splitting, --conditions=bk-lang-de:`);
+  console.log(`\nautoload.js with code splitting, no condition, a page in German:`);
   for (const [name, r] of Object.entries(autoload)) {
     console.log(`  ${(name === "first" ? "first load" : `with the ${name} elements`).padEnd(28)}${kb(r.raw)} raw ${kb(r.gzip)} gzip -9`);
   }

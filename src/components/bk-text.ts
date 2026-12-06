@@ -9,6 +9,7 @@ import { SlotController } from "../internal/slots.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-text.js";
 import "#bk/i18n/parts/de/components/bk-text.js";
+import "#bk/i18n/parts/load/components/bk-text.js";
 // end of texts
 
 export type TextVariant = "inherit" | "body" | "small" | "caption" | "lead" | "eyebrow" | "h3" | "h2" | "h1" | "page" | "display";

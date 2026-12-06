@@ -6,6 +6,7 @@ import { deltaDirection, deltaTone, formatDelta, formatFigure, shortens, type De
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-delta.js";
 import "#bk/i18n/parts/de/components/bk-delta.js";
+import "#bk/i18n/parts/load/components/bk-delta.js";
 // end of texts
 
 /**

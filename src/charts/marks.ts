@@ -10,6 +10,7 @@ import { fitText, measureText, num } from "./frame.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/charts/marks.js";
 import "#bk/i18n/parts/de/charts/marks.js";
+import "#bk/i18n/parts/load/charts/marks.js";
 // end of texts
 
 export type MarkTone = "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention";

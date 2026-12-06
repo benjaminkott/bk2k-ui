@@ -12,6 +12,7 @@ import "./bk-chip.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-input-tags.js";
 import "#bk/i18n/parts/de/components/bk-input-tags.js";
+import "#bk/i18n/parts/load/components/bk-input-tags.js";
 // end of texts
 
 /** `detail` of the `add` event: the text that the user wants to add as a tag. */

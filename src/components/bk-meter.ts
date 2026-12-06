@@ -9,6 +9,7 @@ import { formatPercent } from "../charts/format.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-meter.js";
 import "#bk/i18n/parts/de/components/bk-meter.js";
+import "#bk/i18n/parts/load/components/bk-meter.js";
 // end of texts
 
 export type MeterTone = "info" | "success" | "warning" | "danger" | "attention";

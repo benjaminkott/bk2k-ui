@@ -16,14 +16,17 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   bundler that splits code, the first load is about 9 KB after gzip (the loader and the tokens), and each element is a
   chunk of its own. The app then needs no import for each element (USAGE.md, "Load each element when the page shows
   it").
-- Each element loads only the English texts that it uses, not the whole catalog. A login page gets 7 % smaller
-  (107.8 KB instead of 115.5 KB after gzip).
-- The condition `bk-lang-de` loads the German texts by element too. Then a page in German needs no
-  `import "@bk2k/ui/i18n/de.js"`. With `bk-static,bk-lang-de`, the login page is 58.8 KB instead of 67.0 KB after
-  gzip. The import of `de.js` still works.
+- Each element loads only the texts that it uses, not the whole catalog. English comes with its code. Each other
+  language loads late, for each element of the page, when the first text in that language renders. A page in German
+  then needs no `import "@bk2k/ui/i18n/de.js"` (without it, the first paint is English for a moment). The import still
+  works and shows German from the first paint. `settled()` of `@bk2k/ui/testing.js` waits for the texts.
+- The condition `bk-lang-de` makes each element bring its German texts with its code. With `bk-static,bk-lang-de`, the
+  login page is 59.1 KB instead of 67.0 KB after gzip.
 
 ### Fixes
 
+- `bk-drawer`, `bk-image-compare` and `bk-table` (the names of the select-all box and the expand buttons) follow a
+  change of the language. Before, they kept the texts of the first language.
 - `bk-chart-sparkline` with a fluid width gets narrower again when its container gets narrower. Before, the drawn width
   set its min-content width, so in a `bk-stat-group` (or any box with `min-width: min-content`) the cells grew and
   never shrank.

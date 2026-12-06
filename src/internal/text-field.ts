@@ -12,6 +12,7 @@ import "../icons/set/close.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/internal/text-field.js";
 import "#bk/i18n/parts/de/internal/text-field.js";
+import "#bk/i18n/parts/load/internal/text-field.js";
 // end of texts
 
 /**

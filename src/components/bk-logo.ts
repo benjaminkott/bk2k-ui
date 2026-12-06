@@ -7,6 +7,7 @@ import { hue, hueColors } from "../internal/hue.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-logo.js";
 import "#bk/i18n/parts/de/components/bk-logo.js";
+import "#bk/i18n/parts/load/components/bk-logo.js";
 // end of texts
 
 /** The result for each image. A list that renders again uses it, so the image loads once and the list does not flicker. */

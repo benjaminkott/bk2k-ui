@@ -15,6 +15,7 @@ import "../icons/set/folder.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-folder-browser.js";
 import "#bk/i18n/parts/de/components/bk-folder-browser.js";
+import "#bk/i18n/parts/load/components/bk-folder-browser.js";
 // end of texts
 
 /** A subfolder of the current folder. */

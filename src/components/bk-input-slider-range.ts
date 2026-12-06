@@ -13,6 +13,7 @@ import "./bk-input-number.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-input-slider-range.js";
 import "#bk/i18n/parts/de/components/bk-input-slider-range.js";
+import "#bk/i18n/parts/load/components/bk-input-slider-range.js";
 // end of texts
 
 type Thumb = "start" | "end";

@@ -15,6 +15,7 @@ import { mutationObserver } from "../internal/server.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-listbox.js";
 import "#bk/i18n/parts/de/components/bk-listbox.js";
+import "#bk/i18n/parts/load/components/bk-listbox.js";
 // end of texts
 
 // The shared option rows live in internal/options.ts (no element registration); re-exported for the public API.

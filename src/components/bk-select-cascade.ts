@@ -14,6 +14,7 @@ import "../icons/set/chevron-down.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-select-cascade.js";
 import "#bk/i18n/parts/de/components/bk-select-cascade.js";
+import "#bk/i18n/parts/load/components/bk-select-cascade.js";
 // end of texts
 
 const leaves = (items: ListboxColumnsItem[]): ListboxColumnsItem[] => items.flatMap((i) => (i.children?.length ? leaves(i.children) : [i]));

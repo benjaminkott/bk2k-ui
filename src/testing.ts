@@ -12,6 +12,7 @@
  * when the component has rendered the result. They wait for a known condition, never for a fixed
  * time. They need a real DOM (a browser or a browser-mode test runner); they have no dependencies.
  */
+import { textsLoaded } from "./i18n.js";
 
 type Updating = Element & { updateComplete?: Promise<unknown> };
 
@@ -57,6 +58,8 @@ export async function settled(root: ParentNode = document.body): Promise<void> {
     // An import can still register the tag; do not block on tags that never register.
     await Promise.race([Promise.all(undefinedTags.map((t) => customElements.whenDefined(t))), frames(1)]);
     const results = await Promise.all(els.map((el) => el.updateComplete));
+    // Texts in the language of the page that load now: the elements render again when they are there.
+    if (await textsLoaded()) continue;
     await frames(1);
     // updateComplete resolves to false when another update is pending.
     if (results.every((r) => r !== false) && deepElements(root).length === els.length) return;

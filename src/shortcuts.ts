@@ -2,6 +2,7 @@ import { translate, type MessageKey } from "./i18n.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/shortcuts.js";
 import "#bk/i18n/parts/de/shortcuts.js";
+import "#bk/i18n/parts/load/shortcuts.js";
 // end of texts
 
 /**

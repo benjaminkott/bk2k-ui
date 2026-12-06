@@ -9,6 +9,7 @@ import { base, popupMotion, popupSurface } from "./styles.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/internal/popover-base.js";
 import "#bk/i18n/parts/de/internal/popover-base.js";
+import "#bk/i18n/parts/load/internal/popover-base.js";
 // end of texts
 
 installCommandFallback();

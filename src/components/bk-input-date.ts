@@ -5,6 +5,7 @@ import { fromUtc, utc, validIso, type CalendarSelectDetail } from "./bk-calendar
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-input-date.js";
 import "#bk/i18n/parts/de/components/bk-input-date.js";
+import "#bk/i18n/parts/load/components/bk-input-date.js";
 // end of texts
 
 export { parseDate };

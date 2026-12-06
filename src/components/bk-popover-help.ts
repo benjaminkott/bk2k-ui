@@ -11,6 +11,7 @@ import "../icons/set/info.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-popover-help.js";
 import "#bk/i18n/parts/de/components/bk-popover-help.js";
+import "#bk/i18n/parts/load/components/bk-popover-help.js";
 // end of texts
 
 /**

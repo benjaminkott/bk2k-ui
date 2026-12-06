@@ -9,6 +9,7 @@ import { base, fieldStyles, fieldWidth } from "../internal/styles.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-input-group.js";
 import "#bk/i18n/parts/de/components/bk-input-group.js";
+import "#bk/i18n/parts/load/components/bk-input-group.js";
 // end of texts
 
 /** Builds the value of the group from the values of its controls (in tree order) and the controls. */

@@ -14,6 +14,7 @@ import "../icons/set/trending-up.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-stat.js";
 import "#bk/i18n/parts/de/components/bk-stat.js";
+import "#bk/i18n/parts/load/components/bk-stat.js";
 // end of texts
 
 adoptChartTokens();

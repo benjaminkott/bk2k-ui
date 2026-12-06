@@ -6,6 +6,7 @@ import { SlotController } from "./slots.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/internal/form-control.js";
 import "#bk/i18n/parts/de/internal/form-control.js";
+import "#bk/i18n/parts/load/internal/form-control.js";
 // end of texts
 
 /** Forms (or lone controls) whose first invalid control already took focus in this task. */

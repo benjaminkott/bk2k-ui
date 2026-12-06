@@ -17,6 +17,7 @@ import "../icons/set/calendar.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/internal/date-field.js";
 import "#bk/i18n/parts/de/internal/date-field.js";
+import "#bk/i18n/parts/load/internal/date-field.js";
 // end of texts
 
 /**

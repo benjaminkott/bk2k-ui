@@ -7,13 +7,17 @@ import { isServer } from "lit";
  *
  * - The locale of a component is the `lang` of its closest ancestor (crossing shadow roots),
  *   else `<html lang>`, else "en". Lookup: exact tag ("de-AT"), then language ("de"), then English.
- * - Each element brings the English texts that it uses (src/i18n/parts/, `make texts`): a page loads only the texts
- *   of its elements. German ships as a module of its own: an app in German imports it once, and an app in English
- *   does not load it. With the bundler condition `bk-lang-de`, each element brings its German texts too, and the app
- *   does not need the whole German catalog. In a bundle with the condition `bk-static` (USAGE.md), English is a
- *   module of its own (`@bk2k/ui/i18n/en.js`), and a text that no loaded catalog contains shows its key.
+ * - Each element loads only the texts that it uses (src/i18n/parts/, `make texts`). It brings its English texts with
+ *   its code: they are the fallback, the first paint and the server render. For each other language of the library,
+ *   the element loads its part when the first text in that language renders. Then the element renders again.
+ * - To show a language from the first paint, import its whole catalog, or bundle with the condition `bk-lang-<lang>`
+ *   (each element then brings its texts in that language with its code):
  *
  *     import "@bk2k/ui/i18n/de.js";
+ *
+ * - In a bundle with the condition `bk-static` (USAGE.md), nothing loads late: English is a module of its own
+ *   (`@bk2k/ui/i18n/en.js`), and the app imports the catalog of each language. A text that no loaded catalog
+ *   contains shows its key.
  *
  * - Apps add languages or override single texts:
  *
@@ -793,6 +797,72 @@ export function registerDefaults(locale: string, messages: Partial<Messages>) {
   catalogs.set(key, { ...messages, ...catalogs.get(key) });
 }
 
+// Texts by element (scripts/text-parts.mjs). Each module of the library imports its English part. For each other
+// language it registers a loader of its part. The first text in a language loads the parts of that language for each
+// module that the page has loaded, and for each module that it loads later. Internal: the generated modules call these.
+
+/** The parts that are registered, as `<locale>:<module>`. */
+const loadedParts = new Set<string>();
+/** The parts that load now, with their loads. */
+const loadingParts = new Map<string, Promise<unknown>>();
+
+/**
+ * Waits for the texts that load now. Resolves to true when it waited. Internal: `settled()` of testing.ts calls it.
+ */
+export async function textsLoaded(): Promise<boolean> {
+  if (!loadingParts.size) return false;
+  await Promise.all(loadingParts.values());
+  return true;
+}
+/** The languages whose whole catalog is registered (`@bk2k/ui/i18n/de.js`): their parts do not load. */
+const completeLanguages = new Set<string>();
+/** The languages that a text asked for. */
+const wantedLanguages = new Set<string>();
+/** The loaders of the parts of each module, by language. */
+const partLoaders = new Map<string, Readonly<Record<string, () => Promise<unknown>>>>();
+
+/** Registers the texts of one module in one language (a generated part). A text that the app registered stays. Internal. */
+export function registerTextPart(locale: string, module: string, messages: Partial<Messages>) {
+  registerDefaults(locale, messages);
+  const id = `${locale}:${module}`;
+  loadedParts.add(id);
+  // A part that loaded late: the elements render again in its language.
+  if (loadingParts.delete(id)) notify();
+}
+
+/** Registers the loaders of the parts of one module (a generated module). Internal. */
+export function registerTextLoaders(module: string, loaders: Readonly<Record<string, () => Promise<unknown>>>) {
+  partLoaders.set(module, loaders);
+  for (const lang of wantedLanguages) loadPart(module, lang);
+}
+
+/** Marks the whole catalog of a language as registered (`@bk2k/ui/i18n/<lang>.js`). Internal. */
+export function registerCompleteCatalog(locale: string, messages: Partial<Messages>) {
+  completeLanguages.add(locale.toLowerCase());
+  registerTranslations(locale, messages);
+}
+
+function loadPart(module: string, lang: string) {
+  const id = `${lang}:${module}`;
+  if (completeLanguages.has(lang) || loadedParts.has(id) || loadingParts.has(id)) return;
+  const load = partLoaders.get(module)?.[lang];
+  if (!load) return;
+  loadingParts.set(id, load().catch((error: unknown) => {
+    loadingParts.delete(id);
+    console.error(error);
+  }));
+}
+
+/** Loads the parts of a language for each module that has a loader for it. */
+function wantLanguage(lang: string) {
+  if (wantedLanguages.has(lang) || isServer) return;
+  wantedLanguages.add(lang);
+  for (const module of partLoaders.keys()) loadPart(module, lang);
+}
+
+/** True when a module of the page can load texts in `lang`. */
+const hasLoaders = (lang: string) => [...partLoaders.values()].some((loaders) => lang in loaders);
+
 /** The locale an element renders in: closest [lang] up through shadow hosts, else `<html lang>`, else "en". */
 export function localeOf(el: Element): string {
   // The server has no tree to walk: the element's own `lang`, else English.
@@ -840,8 +910,10 @@ export const missingTexts = new Set<string>();
 export function translate(locale: string, key: MessageKey, params: Params = {}): string {
   const tag = locale.toLowerCase();
   const lang = tag.split("-")[0];
-  // A page in a language that ships as a module, without that module: say once which line is missing.
-  if (SHIPPED.has(lang) && !catalogs.has(lang) && !warned.has(lang)) {
+  if (lang !== "en") wantLanguage(lang);
+  // A page in a language that ships as a module, without that module and without loaders (a bundle with the condition
+  // `bk-static`): say once which line is missing.
+  if (SHIPPED.has(lang) && !catalogs.has(lang) && !warned.has(lang) && !hasLoaders(lang)) {
     warned.add(lang);
     console.warn(`@bk2k/ui: the page is in "${lang}", but its texts are not loaded. Add: import "@bk2k/ui/i18n/${lang}.js";`);
   }

@@ -22,6 +22,7 @@ import "../icons/set/label.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-listbox-columns.js";
 import "#bk/i18n/parts/de/components/bk-listbox-columns.js";
+import "#bk/i18n/parts/load/components/bk-listbox-columns.js";
 // end of texts
 
 /** One entry of the data of `<bk-listbox-columns>`: a leaf, or a branch with `children`. */

@@ -5,7 +5,7 @@
  *
  * An app in English does not load it. `registerTranslations("de", …)` overrides single texts after it.
  */
-import { registerTranslations, type Messages } from "../i18n.js";
+import { registerCompleteCatalog, type Messages } from "../i18n.js";
 
 export const de: Messages = {
   // text (expandable), countdown, offline, QR code, media facade, image crop
@@ -691,4 +691,4 @@ export const de: Messages = {
   resetView: "Ansicht zurücksetzen",
 };
 
-registerTranslations("de", de);
+registerCompleteCatalog("de", de);

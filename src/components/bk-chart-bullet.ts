@@ -11,6 +11,7 @@ import { ChartController, chartStyles, type TooltipRow } from "../charts/frame.j
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-chart-bullet.js";
 import "#bk/i18n/parts/de/components/bk-chart-bullet.js";
+import "#bk/i18n/parts/load/components/bk-chart-bullet.js";
 // end of texts
 
 adoptChartTokens();

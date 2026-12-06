@@ -122,12 +122,17 @@ const results = await pool({
         const frames = async (n) => { for (let i = 0; i < n; i++) await new Promise((r) => requestAnimationFrame(() => setTimeout(r))); };
         await customElements.whenDefined(t);
         const el = document.querySelector(t);
+        // Texts in the language of the page load late (src/i18n.ts): wait until each element rendered them.
+        const { textsLoaded } = await import("/dist/i18n.js");
+        const texts = async () => { while (await textsLoaded()) await frames(1); };
         await el.updateComplete;
+        await texts();
         await frames(3);
         const box = document.createElement("div");
         box.innerHTML = `<${t}>Text</${t}>`;
         document.body.append(box);
         await box.firstElementChild.updateComplete;
+        await texts();
         await frames(3);
         // A tree of tags, attributes and text, through shadow roots. Numbers in values are ids and counters.
         const snap = (node) => {

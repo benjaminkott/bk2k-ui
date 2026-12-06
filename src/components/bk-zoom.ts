@@ -16,6 +16,7 @@ import "../icons/set/zoom-out.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-zoom.js";
 import "#bk/i18n/parts/de/components/bk-zoom.js";
+import "#bk/i18n/parts/load/components/bk-zoom.js";
 // end of texts
 
 /** Rounds away the float noise of sums of steps (0.1 + 0.2). */
