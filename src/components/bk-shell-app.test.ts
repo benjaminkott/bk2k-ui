@@ -1543,6 +1543,32 @@ describe("bk-shell-app frameless buttons at the edges of the header", () => {
       expect($(s, ".search-toggle")).not.toBeNull();
     });
 
+    it("on a narrow screen the search icon and Mod+K open the drawer with the field at its top, and the keys go into the field", async () => {
+      const s = await mountMarkup("390px", markup());
+      const field = s.querySelector<HTMLElement>("#field")!;
+      for (const open of [() => userEvent.keyboard("{Control>}k{/Control}"), () => $<HTMLElement>(s, ".search-toggle").click()]) {
+        document.body.focus();
+        await open();
+        await s.updateComplete;
+        await vi.waitFor(() => expect(document.activeElement).toBe(field));
+        expect(s.navigationOpen).toBe(true);
+        expect(assigned(s, "header")!.closest(".drawer-head")).not.toBeNull();
+        expect(getComputedStyle(field).display).not.toBe("none");
+        // The field is above the nav in the drawer.
+        expect(s.querySelector("bk-nav")!.getBoundingClientRect().top).toBeGreaterThanOrEqual(field.getBoundingClientRect().bottom);
+        await userEvent.keyboard("ab");
+        expect((field as HTMLElement & { value: string }).value).toBe("ab");
+        (field as HTMLElement & { value: string }).value = "";
+        // The drawer fires close after its animation: open it again only after that.
+        const drawer = $(s, "bk-drawer.start");
+        const closed = new Promise((r) => drawer.addEventListener("close", r, { once: true }));
+        s.hideNavigation();
+        await closed;
+        await s.updateComplete;
+        await vi.waitFor(() => expect(assigned(s, "header")!.closest("header")).not.toBeNull());
+      }
+    });
+
     it("the rail shows a search icon; it and Mod+K expand the sidebar and focus the field; nothing overflows", async () => {
       const s = await mountMarkup("1280px", markup("sidebar-collapsed"));
       const field = s.querySelector<HTMLElement>("#field")!;

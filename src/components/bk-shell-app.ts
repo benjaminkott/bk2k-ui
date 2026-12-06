@@ -251,7 +251,10 @@ const SEARCH_SHORTCUT = "header-search";
  * In the rail (`sidebar-collapsed`) the brand collapses, the shell hides the field and the `header-end` content, and it
  * shows a search icon like the nav items (part `search-toggle`, i18n `openSearch`). A click on it, or the search shortcut,
  * expands the sidebar and moves the focus into the field. Put actions that the rail must show into `sidebar-footer`.
- * Below the breakpoint the same elements form the header as with `top`. Without sidebar content the shell uses `top`.
+ * Below the breakpoint the same elements form the header as with `top`, with the search as an icon. A click on the icon, or
+ * the search shortcut, opens the navigation drawer. While the drawer is open, it shows the header content at its top, as the
+ * sidebar does. The focus moves into the field, so the user sees the filtered navigation under it. Without sidebar content
+ * the shell uses `top`.
  *
  * **Large title that collapses.** A `<bk-page-header snap>` in the page tells the shell when it scrolls out of view:
  * the shell then shows its heading in the header, after the brand, with a fade (no fade with reduced motion).
@@ -351,7 +354,7 @@ const SEARCH_SHORTCUT = "header-search";
  * @keyboard Home, End - On the divider of the aside: the smallest or the largest width.
  * @keyboard Enter - On the divider of the aside: reset the width.
  * @keyboard ContextMenu, Shift + F10 - On the divider of the aside: open the menu of widths.
- * @keyboard Mod + K - Move the focus into the header search; on a narrow screen open it first, in the rail of `header-placement="sidebar"` expand the sidebar first (`search-shortcut` changes the keys, `none` turns them off).
+ * @keyboard Mod + K - Move the focus into the header search; on a narrow screen open it first, in the rail of `header-placement="sidebar"` expand the sidebar first, on its narrow screen open the drawer with the field at the top (`search-shortcut` changes the keys, `none` turns them off).
  * @keyboard Escape - Close the open search; during a drag of the divider: cancel it.
  * @a11y Landmarks: the header is a `banner`, the content is `main`, the aside is `complementary` (`aside-label`, i18n `sidePanel`), the footer is `contentinfo`. The skip link is the first focusable element and moves the focus to `main`. The divider of the aside is a focusable `separator` (i18n `resizePanel`).
  */
@@ -412,7 +415,7 @@ export class BkShellApp extends LitElement {
   }
   /** Where the `nav` goes: `top` (default: in the header, on a phone into the navigation drawer), `bottom` (on a phone a bar at the bottom of the screen, see "Bottom navigation") or `below` (a second row of the header, see "Nav below the header"). */
   declare navPlacement: "top" | "bottom" | "below";
-  /** Where the content of `header` and `header-end` goes on a wide screen: `top` (default: the header row) or `sidebar` (the top of the sidebar, no header row; see "Header in the sidebar"). Below the breakpoint it forms the header in both cases. */
+  /** Where the content of `header` and `header-end` goes on a wide screen: `top` (default: the header row) or `sidebar` (the top of the sidebar, no header row; see "Header in the sidebar"). Below the breakpoint it forms the header in both cases; with `sidebar` the open drawer shows it at its top. */
   declare headerPlacement: "top" | "sidebar";
   /** Text of the skip link (default: i18n `skipToContent`). */
   declare skipLabel: string | undefined;
@@ -768,6 +771,7 @@ export class BkShellApp extends LitElement {
     .sidebar-header { flex: none; display: flex; align-items: center; min-height: var(--_bk-shell-app-hh); padding: var(--_bk-shell-app-band-pad) var(--_bk-shell-app-pad); }
     /* header-placement="sidebar": the header content at the top of the sidebar. The brand and header-end form the first row,
        the search a row of its own in the full width. The rail hides the field and header-end and shows a search icon. */
+    .drawer-head.head { flex-wrap: wrap; column-gap: var(--_bk-shell-app-header-gap); row-gap: var(--_bk-shell-app-band-pad); }
     .sidebar-header.head { flex-wrap: wrap; column-gap: var(--_bk-shell-app-header-gap); row-gap: var(--_bk-shell-app-band-pad); }
     .head ::slotted(:is(${unsafeCSS(SEARCH)})) { order: 1; flex: 1 1 100%; min-inline-size: 0; }
     .head ::slotted([slot="header-end"]:not(${unsafeCSS(SEARCH)})) { flex: none; }
@@ -775,7 +779,8 @@ export class BkShellApp extends LitElement {
     /* The search icon of the rail is a row under the brand row: it starts where the field starts in the expanded sidebar. */
     .rail-search-row { flex: none; display: flex; padding: 0 var(--_bk-shell-app-pad) var(--_bk-shell-app-band-pad); }
     .rail-search { flex: none; inline-size: var(--_bk-shell-app-rail-box); }
-    :host([sidebar-collapsed]) .head ::slotted(:is(${unsafeCSS(SEARCH)})), :host([sidebar-collapsed]) .head :is(slot[name="header-end"], .head-gap) { display: none; }
+    :host([sidebar-collapsed]:not(:state(narrow))) .head ::slotted(:is(${unsafeCSS(SEARCH)})),
+    :host([sidebar-collapsed]:not(:state(narrow))) .head :is(slot[name="header-end"], .head-gap) { display: none; }
     .sidebar-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: var(--_bk-shell-app-pad); display: flex; flex-direction: column; }
     /* Expanded, the scroll bar's room is always kept and taken from the end padding: the items don't move when the list
        starts to scroll, and stand as far from the sidebar's end as from its start. (--_bk-shell-app-sbw is measured.) */
@@ -1039,11 +1044,30 @@ export class BkShellApp extends LitElement {
     const field = this.searchField;
     if (!field || !this.isConnected) return false;
     if (this.headerInSidebar && this.sidebarCollapsed) this.searchFromRail();
+    else if (this.headerInDrawer) this.searchInDrawer();
     else if (this.narrow) {
       if (this.searchOpen) field.focus();
       else this.openSearch();
     } else field.focus();
     return undefined;
+  };
+
+  /** `header-placement="sidebar"` on a narrow shell with a sidebar: the drawer shows the header content at its top while it is open. */
+  private get headerInDrawer() {
+    return this.headerPlacement === "sidebar" && this.narrow && this.hasSidebar;
+  }
+
+  /** The drawer opens for the search: it moves the focus into the field, not to the current nav item. */
+  private drawerSearch = false;
+
+  /** The search of `header-placement="sidebar"` on a narrow screen: the drawer opens with the field at its top. */
+  private searchInDrawer = () => {
+    if (this.navigationOpen) {
+      this.searchField?.focus();
+      return;
+    }
+    this.drawerSearch = true;
+    this.showNavigation();
   };
 
   /** `header-placement="sidebar"` on a wide shell with a sidebar: the header content is at the top of the sidebar. */
@@ -1639,6 +1663,10 @@ export class BkShellApp extends LitElement {
   /** Focus moves to the current nav item in the drawer, if any, otherwise to the close button. */
   private onNavDrawerOpen(e: Event) {
     this.focusDrawer(e.currentTarget as HTMLElement, () => {
+      if (this.drawerSearch) {
+        this.drawerSearch = false;
+        return this.searchField;
+      }
       for (const child of this.children) {
         if (!DRAWER_SLOTS.includes(child.getAttribute("slot") ?? "")) continue;
         const current = child.matches("[current]") ? child : child.querySelector("[current]");
@@ -1681,6 +1709,7 @@ export class BkShellApp extends LitElement {
   }
 
   private onNavDrawerClose() {
+    this.drawerSearch = false;
     if (this.navigationOpen) this.navigationOpen = false;
     emitLifecycle(this, "close");
   }
@@ -1712,14 +1741,16 @@ export class BkShellApp extends LitElement {
     const row = this.navRow;
     const search = this.narrow && this.hasSearch;
     // header-placement="sidebar": the `header` and `header-end` content is in the sidebar; the header has only the nav.
-    const own = !this.headerInSidebar;
+    // With header-placement="sidebar" on a narrow screen, the open drawer shows it.
+    const inDrawer = this.headerInDrawer;
+    const own = !this.headerInSidebar && !(inDrawer && this.navigationOpen);
     const at = own ? this.searchSlot : "";
     const end = own && this.has("header-end");
     const width = this.hasSidebar ? "" : "page-width";
     const navBox = html`<div class="nav"><slot name="nav"></slot></div>`;
     // Below the breakpoint the icon button stands where the field was: after the start content, or first in the end region.
     const searchToggle = search && !this.searchOpen ? html`<bk-button variant="ghost" class="search-toggle" part="search-toggle" icon="search" label=${this.t("openSearch")}
-      aria-expanded="false" @click=${this.openSearch}></bk-button>` : nothing;
+      aria-expanded="false" @click=${inDrawer ? this.searchInDrawer : this.openSearch}></bk-button>` : nothing;
     const searchCancel = search && this.searchOpen ? html`<bk-button variant="ghost" class="search-cancel" part="search-cancel" @click=${() => this.closeSearch(true)}>${this.t("cancel")}</bk-button>` : nothing;
     const inStart = at !== "header-end";
     return html`<header class="header ${nav && !row ? "has-nav" : ""} ${row ? "has-row" : ""} ${at === "header-end" ? "end-search" : ""}" part="header" role="banner" @keydown=${this.onHeaderKeydown}>
@@ -1757,13 +1788,17 @@ export class BkShellApp extends LitElement {
 
   private renderNavDrawer() {
     const narrow = this.narrow;
+    // header-placement="sidebar": the open drawer is the sidebar of a narrow screen, with the header content at its top.
+    const head = this.headerInDrawer && this.navigationOpen;
     return html`<bk-drawer class="start" placement="start" bare exportparts="dialog:drawer" heading=${this.t("mainNavigation")} .open=${this.navigationOpen}
         @click=${this.onNavDrawerClick} @open=${this.onNavDrawerOpen} @close=${this.onNavDrawerClose}>
       <div class="drawer-content">
-        <div class="drawer-head">
+        ${head ? html`<div class="drawer-head head"><slot name="sidebar-header"></slot><slot name="header"></slot><span class="head-gap"></span><slot name="header-end"></slot>
+          <bk-button variant="ghost" icon="close" label=${this.t("closeNavigation")} @click=${() => this.hideNavigation()}></bk-button>
+        </div>` : html`<div class="drawer-head">
           <div class="grow">${narrow && !this.brandInHeader ? html`<slot name="sidebar-header"></slot>` : nothing}</div>
           <bk-button variant="ghost" icon="close" label=${this.t("closeNavigation")} @click=${() => this.hideNavigation()}></bk-button>
-        </div>
+        </div>`}
         <div class="drawer-body">${narrow ? html`${this.navMoved ? nothing : html`<slot name="nav"></slot>`}<slot name="sidebar"></slot><slot name="drawer"></slot>` : nothing}</div>
         <div class="drawer-footer" ?hidden=${!this.has("sidebar-footer")}>${narrow ? html`<slot name="sidebar-footer"></slot>` : nothing}</div>
       </div>

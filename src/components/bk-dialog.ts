@@ -518,7 +518,8 @@ export class BkDialog extends LitElement {
 
   /** The native dialog closed on its own (for example `requestClose()` without a cancelable cancel): sync the state. */
   private onNativeClose(e: Event) {
-    if (e.target !== this.dialog) return;
+    // The native close event comes a task later: after a close and a quick open again, the dialog is open, and the event is old.
+    if (e.target !== this.dialog || this.dialog?.open) return;
     if (this.open) this.close("");
   }
 

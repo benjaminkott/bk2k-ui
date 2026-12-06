@@ -53,6 +53,18 @@ describe("bk-dialog alert", () => {
     expect(document.activeElement).toBe(el.querySelector('[value="cancel"]'));
   });
 
+  it("stays open when it opens again directly after a close (the native close event comes a task later)", async () => {
+    const el = await mount(`<bk-dialog heading="Filters"><p>Body</p></bk-dialog>`);
+    el.show();
+    await el.updateComplete;
+    el.close();
+    await el.updateComplete;
+    el.show();
+    await el.updateComplete;
+    await new Promise((r) => setTimeout(r, 50));
+    expect(el.open).toBe(true);
+  });
+
   it("an autofocus element wins", async () => {
     const el = await mount(alertMarkup.replace('value="delete"', 'value="delete" autofocus'));
     el.show();
