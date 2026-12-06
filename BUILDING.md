@@ -861,6 +861,8 @@ Rules:
 - The default look is quiet, for an app view. For a larger start on every page, set tokens in the bridge file:
   `--bk-page-header-heading-size`, `--bk-page-header-heading-weight`, `--bk-page-header-eyebrow-color`,
   `--bk-page-header-description-size`, `--bk-page-header-title-gap` and `--bk-page-header-measure`.
+- The step from the header to the content is the gap of the stack (`--bk-space-flow`). For a larger step after the header
+  only, set `--bk-page-header-padding: 0 0 var(--bk-space-2)`. Do not change `--bk-space-flow` or `--bk-stack-gap` for it.
 - A page of a site (a landing page) starts with a `bk-page-hero` band instead.
 
 Mistakes that agents made:
