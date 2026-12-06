@@ -383,3 +383,25 @@ describe("bk-input-number label-position", () => {
     expect(Math.abs((text.top + text.bottom) / 2 - (box.top + box.bottom) / 2)).toBeLessThanOrEqual(1);
   });
 });
+
+describe("bk-input-number steppers", () => {
+  it("shows the buttons by default and writes no attribute", async () => {
+    const el = await mount(`<bk-input-number value="5"></bk-input-number>`);
+    expect(el.hasAttribute("steppers")).toBe(false);
+    expect(el.steppers).toBe("auto");
+    expect(button(el, "increment")).not.toBeNull();
+    expect(button(el, "decrement")).not.toBeNull();
+  });
+
+  it('renders no buttons with steppers="none"; the keys still step', async () => {
+    const el = await mount(`<bk-input-number steppers="none" value="5"></bk-input-number>`);
+    expect(button(el, "increment")).toBeNull();
+    expect(button(el, "decrement")).toBeNull();
+    expect(input(el).getAttribute("role")).toBe("spinbutton");
+    input(el).focus();
+    await userEvent.keyboard("{ArrowUp}");
+    expect(el.value).toBe("6");
+    await userEvent.keyboard("{PageDown}");
+    expect(el.value).toBe("-4");
+  });
+});

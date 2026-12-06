@@ -90,6 +90,17 @@ export const Scrub: Story = {
   </bk-stack>`,
 };
 
+/** `steppers="none"` hides the − and + buttons for a dense panel. The arrow keys, PageUp/PageDown and `scrub` stay. */
+export const NoSteppers: Story = {
+  name: "No steppers",
+  parameters: { width: "sm" },
+  render: () => html`<bk-stack>
+    <bk-input-number steppers="none" label-position="start" scrub label="X" value="120" suffix="px"></bk-input-number>
+    <bk-input-number steppers="none" label-position="start" scrub label="Y" value="48" suffix="px"></bk-input-number>
+    <bk-input-number steppers="none" label-position="start" scrub label="Scale" value="1" step="0.1" min="0"></bk-input-number>
+  </bk-stack>`,
+};
+
 /** `label-position="start"` puts the label before the box on one row, centred on the box. Hint and error stay below the box. */
 export const LabelPosition: Story = {
   name: "Label position",

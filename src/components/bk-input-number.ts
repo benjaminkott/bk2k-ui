@@ -1,4 +1,4 @@
-import { css, html, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { live } from "lit/directives/live.js";
 import { define } from "../internal/define.js";
@@ -46,6 +46,9 @@ import "#bk/i18n/parts/load/components/bk-input-number.js";
  * `input` fires on every step, `change` when the drag ends. The arrow keys and the buttons are the way
  * to change the value without a drag. A click on the label still focuses the field. It needs a `label`.
  *
+ * `steppers="none"` hides the − and + buttons, for a dense panel. The field gets the padding of a text field and
+ * no space for the buttons. The arrow keys, PageUp/PageDown, `scrub` and the spinbutton role stay. The default is `auto`.
+ *
  * `aria-label` and `aria-description` on the host go to the inner field (id references such as
  * `aria-describedby` cannot cross the shadow root). The field reads them when it renders.
  *
@@ -58,13 +61,13 @@ import "#bk/i18n/parts/load/components/bk-input-number.js";
  * @csspart prefix - The `prefix` text.
  * @csspart suffix - The `suffix` text.
  * @csspart clear-button - The clear button of `clearable`.
- * @csspart decrement - The − button.
- * @csspart increment - The + button.
+ * @csspart decrement - The − button (not with `steppers="none"`).
+ * @csspart increment - The + button (not with `steppers="none"`).
  * @csspart hint - Hint text.
  * @csspart error - Error text.
  * @cssprop --bk-input-number-align - Alignment of the number (default center; end with a `suffix`, start with only a `prefix`).
  * @cssprop --bk-input-number-font-size - Text size (default from `size`: --bk-type-small, --bk-type-body, --bk-type-lead).
- * @cssprop --bk-input-number-padding - Space between the box edge and the buttons (default --bk-field-button-inset, else --bk-space-0|1|1-5 by size).
+ * @cssprop --bk-input-number-padding - Space between the box edge and the buttons, or the text with `steppers="none"` (default --bk-field-button-inset, else --bk-space-0|1|1-5 by size).
  * @cssprop --bk-input-number-button-size - Size of the − and + buttons (default: box height minus the padding).
  * @cssprop --bk-input-number-button-radius - Corners of the buttons (default: the radius of the box minus the border and the padding, so the corners are concentric).
  * @cssprop --bk-input-number-button-fg - Icon colour of the buttons (default --bk-text-muted).
@@ -95,6 +98,7 @@ export class BkInputNumber extends TextField {
     placeholder: {},
     readonly: { type: Boolean, reflect: true },
     scrub: { type: Boolean, reflect: true },
+    steppers: { reflect: true, useDefault: true },
     enterKeyHint: { attribute: "enterkeyhint" },
     formatOptions: { attribute: false },
     decreaseLabel: { attribute: "decrease-label" },
@@ -116,6 +120,8 @@ export class BkInputNumber extends TextField {
   declare readonly: boolean;
   /** Label of the Enter key on a phone keyboard, like the native `enterkeyhint` (`enter`, `done`, `go`, `next`, `previous`, `search`, `send`). */
   declare enterKeyHint: string;
+  /** `auto` shows the − and + buttons (default); `none` hides them. The keys and `scrub` still work. */
+  declare steppers: "auto" | "none";
   /** A drag on the label changes the value (see the class description). */
   declare scrub: boolean;
   /**
@@ -146,6 +152,7 @@ export class BkInputNumber extends TextField {
     this.step = "1";
     this.readonly = false;
     this.scrub = false;
+    this.steppers = "auto";
     this.enterKeyHint = "";
     this.text = "";
     this.addEventListener("pointerdown", this.onScrubStart);
@@ -161,6 +168,9 @@ export class BkInputNumber extends TextField {
     :host([size="sm"]) { --_bk-input-number-h: var(--bk-field-height-sm, var(--bk-control-sm)); }
     :host([size="lg"]) { --_bk-input-number-h: var(--bk-field-height-lg, var(--bk-control-lg)); }
     .box, :host([size]) .box { padding-inline: var(--bk-input-number-padding, var(--_bk-control-box-inset)); gap: var(--bk-space-1); }
+    :host([steppers="none"]) .box, :host([steppers="none"][size]) .box { padding-inline: var(--bk-input-number-padding, var(--bk-field-padding-md, var(--bk-space-3))); }
+    :host([steppers="none"][size="sm"]) .box { padding-inline: var(--bk-input-number-padding, var(--bk-field-padding-sm, var(--bk-space-2))); }
+    :host([steppers="none"][size="lg"]) .box { padding-inline: var(--bk-input-number-padding, var(--bk-field-padding-lg, var(--bk-space-4))); }
     input { font-variant-numeric: tabular-nums; text-align: var(--bk-input-number-align, center); }
     /* A unit sits next to the number: the number moves to the side of its suffix (or prefix). */
     .box.affix-start input { text-align: var(--bk-input-number-align, start); }
@@ -434,11 +444,12 @@ export class BkInputNumber extends TextField {
     const atMin = has && this.min !== undefined && n <= this.min;
     const atMax = has && this.max !== undefined && n >= this.max;
     const integer = this.stepSize > 0 && Number.isInteger(this.stepSize) && (this.min ?? -1) >= 0;
+    const steppers = this.steppers !== "none";
     const align = this.suffixText ? "affix-end" : this.prefixText ? "affix-start" : "";
     return this.renderField(html`<div class="${this.boxClass} ${align}" part="box">
-        <button class="step interactive" part="decrement" type="button" tabindex="-1"
+        ${steppers ? html`<button class="step interactive" part="decrement" type="button" tabindex="-1"
           aria-label=${this.decreaseLabel || this.i18n.t("decrease")} ?disabled=${inert || atMin}
-          @pointerdown=${this.keepFocus} @click=${() => this.userSet(() => this.stepBy(-1))}><bk-icon name="remove"></bk-icon></button>
+          @pointerdown=${this.keepFocus} @click=${() => this.userSet(() => this.stepBy(-1))}><bk-icon name="remove"></bk-icon></button>` : nothing}
         ${this.renderStart()}
         ${this.renderPrefix()}
         <input part="input" id="control" type="text" role="spinbutton" autocomplete="off" spellcheck="false"
@@ -452,9 +463,9 @@ export class BkInputNumber extends TextField {
         ${this.renderSuffix()}
         ${this.renderClear()}
         ${this.renderEnd()}
-        <button class="step interactive" part="increment" type="button" tabindex="-1"
+        ${steppers ? html`<button class="step interactive" part="increment" type="button" tabindex="-1"
           aria-label=${this.increaseLabel || this.i18n.t("increase")} ?disabled=${inert || atMax}
-          @pointerdown=${this.keepFocus} @click=${() => this.userSet(() => this.stepBy(1))}><bk-icon name="add"></bk-icon></button>
+          @pointerdown=${this.keepFocus} @click=${() => this.userSet(() => this.stepBy(1))}><bk-icon name="add"></bk-icon></button>` : nothing}
       </div>`);
   }
 }
