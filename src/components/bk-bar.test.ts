@@ -114,3 +114,34 @@ describe("bk-bar", () => {
     expect(hidden(host)).toEqual(["extra"]);
   });
 });
+
+describe("bk-bar start slot", () => {
+  const START = (dir = "") => `<bk-bar ${dir}>
+    <span slot="start" id="s" style="${box(30)}"></span>
+    <span id="m" style="width:50px;height:20px"></span>
+    <span slot="end" id="e" style="${box(30)}"></span>
+  </bk-bar>`;
+  const rect = (host: HTMLElement, id: string) => host.querySelector(`#${id}`)!.getBoundingClientRect();
+
+  it("start keeps its width and the default content fills between start and end", async () => {
+    const { host } = await mount(START(), 400);
+    const [s, m, e] = ["s", "m", "e"].map((id) => rect(host, id));
+    expect(s.width).toBe(30);
+    expect(s.left).toBeLessThan(m.left);
+    expect(m.width).toBeGreaterThan(50);
+    expect(m.right).toBeCloseTo(e.left, 0);
+    expect(e.width).toBe(30);
+  });
+
+  it("without start the default content keeps its width", async () => {
+    const { host } = await mount(START().replace(' slot="start"', ""), 400);
+    expect(rect(host, "m").width).toBe(50);
+  });
+
+  it("with dir=rtl the start is on the right", async () => {
+    const { host } = await mount(START('dir="rtl"'), 400);
+    const [s, m, e] = ["s", "m", "e"].map((id) => rect(host, id));
+    expect(s.left).toBeGreaterThan(m.left);
+    expect(e.left).toBeLessThan(m.left);
+  });
+});

@@ -16,6 +16,17 @@ import { resizeObserver } from "../internal/server.js";
  * </bk-bar>
  * ```
  *
+ * **Start.** Content of `slot="start"` stands at the start and keeps its own width. The default content then fills the space between `start` and `end`.
+ * Use it for a row such as previous button, field, next button.
+ *
+ * ```html
+ * <bk-bar>
+ *   <bk-button slot="start" icon="chevron-left" label="Previous"></bk-button>
+ *   <bk-input-number label="Time"></bk-input-number>
+ *   <bk-button slot="end" icon="chevron-right" label="Next"></bk-button>
+ * </bk-bar>
+ * ```
+ *
  * **Priority.** Nothing in a bar has to wrap while another element can hide. Elements in the bar with `data-bar-priority` hide before the end wraps under the start:
  * the bar sets `hidden` on them, the lowest number first (no value counts as 1; among equals the last one first), and removes it again when there is room.
  * The attribute works at any depth (the label of a chip, the words beside an icon). Make the hidden element reachable another way, for example in a menu.
@@ -33,9 +44,11 @@ import { resizeObserver } from "../internal/server.js";
  * </bk-bar>
  * ```
  *
- * @slot - Start content.
+ * @slot - Start content. With a `start` slot, it fills the space between `start` and `end`.
+ * @slot start - Leading content that keeps its own width, before the default content.
  * @slot end - Trailing content, at the end.
  * @csspart start - Wrapper of the start content.
+ * @csspart start-slot - Wrapper of the content of the `start` slot.
  * @csspart end - Wrapper of the trailing content.
  * @cssprop --bk-bar-gap - Gap between items and between start and end (default --bk-space-cluster).
  * @cssprop --bk-bar-start-min - Narrowest width of the start before the end wraps below it (default --bk-measure-min).
@@ -125,6 +138,8 @@ export class BkBar extends LitElement {
       max-block-size: max-content;
     }
     :host([hidden]) { display: none; }
+    .lead { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: inherit; min-width: 0; }
+    .lead[hidden] { display: none; }
     .start, .end { display: flex; flex-wrap: wrap; align-items: center; gap: inherit; min-width: 0; }
     /* The start shrinks (its text wraps) down to its content or the minimum, whichever is smaller,
        before the end moves to its own line. Without calc-size() it wraps by content width. */
@@ -132,11 +147,14 @@ export class BkBar extends LitElement {
     @supports (flex-basis: calc-size(max-content, size)) {
       .start { flex-basis: calc-size(max-content, min(size, var(--bk-bar-start-min, var(--bk-measure-min)))); }
     }
+    /* With a start slot the default content fills the space between start and end. */
+    .start.filled ::slotted(*) { flex: 1 1 auto; min-width: 0; }
     .end { margin-inline-start: auto; }
   `;
 
   render() {
-    return html`<div class="start" part="start" ?hidden=${!this.slots.has("")}><slot @slotchange=${this.fit}></slot></div>
+    return html`<div class="lead" part="start-slot" ?hidden=${!this.slots.has("start")}><slot name="start" @slotchange=${this.fit}></slot></div>
+      <div class=${this.slots.has("start") ? "start filled" : "start"} part="start" ?hidden=${!this.slots.has("")}><slot @slotchange=${this.fit}></slot></div>
       <div class="end" part="end" ?hidden=${!this.slots.has("end")}><slot name="end" @slotchange=${this.fit}></slot></div>`;
   }
 }

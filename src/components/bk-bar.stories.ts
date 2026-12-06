@@ -49,6 +49,16 @@ export const Row: Story = {
   </bk-bar>`,
 };
 
+/** Content in the `start` slot keeps its width. The default content fills the space between `start` and `end`. */
+export const Start: Story = {
+  parameters: { width: "md" },
+  render: () => html`<bk-bar>
+    <bk-button slot="start" variant="ghost" icon="chevron-left" label="Previous"></bk-button>
+    <bk-input-text aria-label="Search" type="search" placeholder="Search…"></bk-input-text>
+    <bk-button slot="end" variant="ghost" icon="chevron-right" label="Next"></bk-button>
+  </bk-bar>`,
+};
+
 const priorityRow = () => html`<bk-bar>
   <span class="demo-text">Add Storybook for the Lit components</span>
   <bk-chip slot="end" tone="info" data-bar-priority="2">Working</bk-chip>
