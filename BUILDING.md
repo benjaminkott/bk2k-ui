@@ -851,7 +851,7 @@ Rules:
   <bk-page-header eyebrow="Account" heading="API tokens" description="Tokens let scripts and other tools use your account.">
     <bk-button slot="actions" variant="solid" tone="accent" icon="add">New token</bk-button>
   </bk-page-header>
-  <bk-card padding="none">…</bk-card>
+  <bk-card>…</bk-card>
 </bk-stack>
 ```
 

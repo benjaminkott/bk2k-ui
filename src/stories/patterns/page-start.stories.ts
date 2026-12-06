@@ -28,7 +28,7 @@ It has no band and no frame of its own.
 } satisfies Meta;
 export default meta;
 
-const content = html`<bk-card padding="none">
+const content = html`<bk-card>
   <bk-item-group>
     <bk-item heading="Deploy key" description="Created 3 March. Last used today."></bk-item>
     <bk-item heading="Backup script" description="Created 12 January. Never used."></bk-item>
