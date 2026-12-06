@@ -20,6 +20,10 @@ import "../icons/set/chevron-right.js";
 import "../icons/set/keyboard-double-arrow-left.js";
 import "../icons/set/keyboard-double-arrow-right.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-listbox-transfer.js";
+import "#bk/i18n/parts/de/components/bk-listbox-transfer.js";
+// end of texts
 
 type Pane = "available" | "chosen";
 

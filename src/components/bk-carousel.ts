@@ -16,6 +16,10 @@ import "../icons/set/pause.js";
 import "../icons/set/pause-circle.js";
 import "../icons/set/play-circle.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-carousel.js";
+import "#bk/i18n/parts/de/components/bk-carousel.js";
+// end of texts
 
 /**
  * A row of slides that the user steps through: pictures, cards, tips. It is content without a surface.

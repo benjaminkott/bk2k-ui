@@ -10,6 +10,10 @@ import "./bk-dialog.js";
 import "./bk-command-menu.js";
 import "./bk-kbd.js";
 import { mutationObserver, lightDom } from "../internal/server.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-command-palette.js";
+import "#bk/i18n/parts/de/components/bk-command-palette.js";
+// end of texts
 
 export { matchesQuery, type CommandItem, type CommandSearch, type CommandSelectDetail } from "./bk-command-menu.js";
 

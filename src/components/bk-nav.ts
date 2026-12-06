@@ -5,6 +5,10 @@ import { base } from "../internal/styles.js";
 import { navLook } from "./bk-nav-item.js";
 import "./bk-nav-group.js";
 import "./bk-nav-divider.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-nav.js";
+import "#bk/i18n/parts/de/components/bk-nav.js";
+// end of texts
 
 /**
  * Vertical app navigation, usually in the `sidebar` slot of a `<bk-shell-app>`.

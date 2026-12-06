@@ -3,6 +3,10 @@ import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
 import { resizeObserver } from "../internal/server.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-scroll.js";
+import "#bk/i18n/parts/de/components/bk-scroll.js";
+// end of texts
 
 /**
  * A box that scrolls and shows that it has more content: a soft shadow is on each edge that hides content and disappears when

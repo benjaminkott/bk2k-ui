@@ -7,6 +7,10 @@ import "./bk-button.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/arrow-up.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-button-top.js";
+import "#bk/i18n/parts/de/components/bk-button-top.js";
+// end of texts
 
 /**
  * A button that scrolls a long page or list back to the top. It floats at the end edge

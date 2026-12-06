@@ -22,6 +22,10 @@ import type { BkMenuContext } from "./bk-menu-context.js";
 import type { BkPopover } from "./bk-popover.js";
 import type { FilterBarItem, FilterBarRemoveDetail } from "./bk-filter-bar.js";
 import { mutationObserver, resizeObserver, lightDom } from "../internal/server.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-table.js";
+import "#bk/i18n/parts/de/components/bk-table.js";
+// end of texts
 
 // The elements of the optional features load when a table uses the feature (see internal/late.ts).
 const selectParts = new LateLoad(late, "bk-checkbox");

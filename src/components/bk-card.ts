@@ -9,6 +9,10 @@ import { base, footerRegion, headingType } from "../internal/styles.js";
 import { lightDom, resizeObserver } from "../internal/server.js";
 import { emit } from "../internal/events.js";
 import "./bk-checkbox.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-card.js";
+import "#bk/i18n/parts/de/components/bk-card.js";
+// end of texts
 
 export type { NavigateDetail } from "../internal/link.js";
 

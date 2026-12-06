@@ -2,6 +2,10 @@ import { LitElement, css, html } from "lit";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-shell-sites.js";
+import "#bk/i18n/parts/de/components/bk-shell-sites.js";
+// end of texts
 
 /**
  * A dark row of links to the other sites of an organisation, above the header of the app. Put it in

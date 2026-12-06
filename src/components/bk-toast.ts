@@ -9,6 +9,10 @@ import "./bk-button.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/close.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-toast.js";
+import "#bk/i18n/parts/de/components/bk-toast.js";
+// end of texts
 
 export type ToastTone = MessageTone;
 

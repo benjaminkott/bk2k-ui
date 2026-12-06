@@ -5,6 +5,10 @@ import { emit } from "../internal/events.js";
 import { describedBy, fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
 import { base, controlBox, fieldStyles, fieldWidth } from "../internal/styles.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-input-code.js";
+import "#bk/i18n/parts/de/components/bk-input-code.js";
+// end of texts
 
 /**
  * A one-time code field: one box for each character, for the code of an e-mail, a text message or an

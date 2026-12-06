@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { localeOf, pluralCategory, registerTranslations, translate, type MessageKey } from "./i18n.js";
+// The tests of the catalog read every English text, not only the texts of the elements that they load.
+import "./i18n/en.js";
+import { localeOf, missingTexts, pluralCategory, registerTranslations, translate, type MessageKey } from "./i18n.js";
 import "./components/bk-dialog.js";
 import "./components/bk-chip.js";
 import "./components/bk-progress.js";
@@ -129,5 +131,6 @@ describe("plural messages", () => {
     expect(translate("fr", key)).toBe("noSuchText");
     expect(warn.mock.calls.filter((c) => String(c[0]).includes('"noSuchText"'))).toHaveLength(1);
     warn.mockRestore();
+    missingTexts.clear();
   });
 });

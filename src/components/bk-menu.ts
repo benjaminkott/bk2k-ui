@@ -16,6 +16,10 @@ import { lightDom } from "../internal/server.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/search.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-menu.js";
+import "#bk/i18n/parts/de/components/bk-menu.js";
+// end of texts
 
 export type { MenuSelectDetail } from "./bk-menu-list.js";
 

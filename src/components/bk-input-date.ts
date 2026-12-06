@@ -2,6 +2,10 @@ import { css, html } from "lit";
 import { define } from "../internal/define.js";
 import { DateField, parseDate } from "../internal/date-field.js";
 import { fromUtc, utc, validIso, type CalendarSelectDetail } from "./bk-calendar.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-input-date.js";
+import "#bk/i18n/parts/de/components/bk-input-date.js";
+// end of texts
 
 export { parseDate };
 

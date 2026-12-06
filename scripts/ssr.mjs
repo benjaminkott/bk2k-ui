@@ -67,7 +67,12 @@ const importMap = {
     "@lit/reactive-element/": modules("@lit/reactive-element"),
     "@lit-labs/ssr-client/": modules("@lit-labs/ssr-client"),
     // The subpath imports of package.json without a condition (a bundler or Node reads them from package.json).
-    ...Object.fromEntries(Object.entries(packageImports).map(([name, { default: path }]) => [name.split("*")[0], path.replace(/^\.\//, "/").split("*")[0]])),
+    // A pattern with one target for every match (`#bk/i18n/parts/de/*.js` → empty.js) maps to /one/<target>/, and the
+    // server answers every path below it with the target.
+    ...Object.fromEntries(Object.entries(packageImports).map(([name, { default: path }]) => {
+      const target = path.replace(/^\.\//, "/");
+      return [name.split("*")[0], name.includes("*") && !target.includes("*") ? `/one${target}/` : target.split("*")[0]];
+    })),
   },
 };
 // The page is German and the server renders in English: the language must follow the page after the upgrade.
@@ -79,7 +84,9 @@ import "@lit-labs/ssr-client/lit-element-hydrate-support.js";
 import "/dist/components/${tag}.js";
 </script></head><body>${out}</body></html>`]));
 const server = createServer((req, res) => {
-  const path = decodeURIComponent(req.url.split("?")[0]);
+  let path = decodeURIComponent(req.url.split("?")[0]);
+  const one = /^\/one(\/.+?\.js)\//.exec(path);
+  if (one) path = one[1];
   if (pages.has(path)) {
     res.writeHead(200, { "content-type": "text/html" });
     res.end(pages.get(path));

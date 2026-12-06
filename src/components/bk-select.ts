@@ -10,6 +10,10 @@ import "./bk-icon.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/chevron-down.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-select.js";
+import "#bk/i18n/parts/de/components/bk-select.js";
+// end of texts
 
 export type { LoadMoreDetail } from "../internal/virtual.js";
 

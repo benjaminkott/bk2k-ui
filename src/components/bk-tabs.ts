@@ -21,6 +21,10 @@ import { mutationObserver, resizeObserver, lightDom } from "../internal/server.j
 import "../icons/set/add.js";
 import "../icons/set/more-horiz.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-tabs.js";
+import "#bk/i18n/parts/de/components/bk-tabs.js";
+// end of texts
 
 /** The "More" menu loads when tabs do not fit in the row (`overflow="menu"`). */
 const moreParts = new LateLoad(lateParts, "bk-menu", "bk-menu-item");

@@ -16,6 +16,10 @@ import "../icons/set/chevron-right.js";
 import "../icons/set/label.js";
 import "../icons/set/remove.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-tree-item.js";
+import "#bk/i18n/parts/de/components/bk-tree-item.js";
+// end of texts
 
 export type { NavigateDetail } from "../internal/link.js";
 

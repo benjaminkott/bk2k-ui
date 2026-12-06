@@ -13,6 +13,10 @@ import "./bk-spinner.js";
 import "../icons/set/error.js";
 import "../icons/set/refresh.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-message.js";
+import "#bk/i18n/parts/de/components/bk-message.js";
+// end of texts
 
 export type MessageFrom = "user" | "assistant" | "system";
 export type MessageVariant = "auto" | "bubble" | "plain";

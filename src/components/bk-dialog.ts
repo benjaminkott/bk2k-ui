@@ -17,6 +17,10 @@ import "../icons/set/close.js";
 import "../icons/set/description.js";
 import "../icons/set/drag-indicator.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-dialog.js";
+import "#bk/i18n/parts/de/components/bk-dialog.js";
+// end of texts
 
 /** Position and size of a floating dialog, in px (`persist-key` saves them). */
 export interface FloatingState {

@@ -4,6 +4,10 @@ import { LocalizeController } from "../i18n.js";
 import { SlotController } from "../internal/slots.js";
 import { base } from "../internal/styles.js";
 import type { PageSectionWidth } from "./bk-page-section.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-page-footer.js";
+import "#bk/i18n/parts/de/components/bk-page-footer.js";
+// end of texts
 
 /**
  * The footer of a site: the brand, columns of links and a legal row. Put it in the `footer` slot of

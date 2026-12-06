@@ -33,7 +33,8 @@ const config: StorybookConfig = {
       ...config.resolve,
       dedupe: ["lit", "lit-html", "lit-element", "@lit/reactive-element"],
       // The subpath imports of package.json (`#bk/…`) point to dist/. Storybook uses the sources.
-      alias: [...aliasList(config.resolve?.alias), { find: /^#bk\/(.*)\.js$/, replacement: `${decodeURIComponent(new URL("../src/", import.meta.url).pathname)}$1.ts` }],
+      // The German text parts load only with the condition `bk-lang-de`: without it they are empty, as in an app.
+      alias: [...aliasList(config.resolve?.alias), { find: /^#bk\/i18n\/parts\/de\/.*\.js$/, replacement: `${decodeURIComponent(new URL("../src/", import.meta.url).pathname)}internal/empty.ts` }, { find: /^#bk\/(.*)\.js$/, replacement: `${decodeURIComponent(new URL("../src/", import.meta.url).pathname)}$1.ts` }],
     },
     optimizeDeps: {
       ...config.optimizeDeps,

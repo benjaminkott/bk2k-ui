@@ -16,6 +16,10 @@ import { swatchRow, swatchRowStyles, type ColorSwatch } from "../internal/swatch
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/eyedropper.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-color-panel.js";
+import "#bk/i18n/parts/de/components/bk-color-panel.js";
+// end of texts
 
 /** Output format of a colour value. */
 export type ColorFormat = "hex" | "rgb" | "hsl" | "oklch";

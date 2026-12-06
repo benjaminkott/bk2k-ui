@@ -21,6 +21,10 @@ import "../icons/set/compare.js";
 import "../icons/set/fit-screen.js";
 import "../icons/set/group.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-image-compare.js";
+import "#bk/i18n/parts/de/components/bk-image-compare.js";
+// end of texts
 
 /** How the component shows the two pictures. */
 export type ImageCompareVariant = "slider" | "side" | "toggle";

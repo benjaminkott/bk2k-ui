@@ -13,6 +13,10 @@ import "./bk-dialog.js";
 import "../icons/set/close.js";
 import "../icons/set/warning.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/confirm.js";
+import "#bk/i18n/parts/de/components/confirm.js";
+// end of texts
 
 export interface ConfirmOptions {
   heading: string;

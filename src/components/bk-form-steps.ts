@@ -9,6 +9,10 @@ import "./bk-bar.js";
 import "./bk-button.js";
 import "./bk-steps.js";
 import { lightDom } from "../internal/server.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-form-steps.js";
+import "#bk/i18n/parts/de/components/bk-form-steps.js";
+// end of texts
 
 /** Detail of the cancelable `step` event, fired before the step changes. */
 export interface FormStepDetail {

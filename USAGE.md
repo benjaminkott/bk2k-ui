@@ -49,6 +49,10 @@ import "@bk2k/ui/i18n/de.js";    // the German texts, for an app in German
   - English is not built in. A text that no loaded catalog contains shows its key and logs a warning.
   - The brand marks (`github`, `linux`, …) are not registered. Register the marks that the page uses:
     `registerIcons({ github: brandIcons.github })`, with `brandIcons` from `@bk2k/ui/icons/brands.js`.
+- **German by element** (0.7.5). With the condition `bk-lang-de`, each element brings its own German texts, as it
+  brings its English texts. The app then needs no `import "@bk2k/ui/i18n/de.js"`, and the page contains only the texts
+  of its elements. Add the condition next to `bk-static`, or alone: `--conditions=bk-static,bk-lang-de`. The import of
+  `de.js` still works with and without the condition.
 - **Pages without a bundler** load `icons.js` and `i18n-de.js` from `dist/standalone/` the same way.
 - **Use 0.6.1 or later.** In 0.6.0 a bundler (Vite, Rollup, webpack) removes the icons of the elements and the German
   texts.
@@ -1214,8 +1218,11 @@ and does nothing when it is true.
 ## Translations
 
 The library translates every text that a component renders on its own (close and remove buttons,
-announcements, validation messages, calendar and lightbox controls). English is built in. German is a module
-of its own: an app in German imports it once (`import "@bk2k/ui/i18n/de.js"`).
+announcements, validation messages, calendar and lightbox controls). Each element loads the English texts that it
+uses. German is a module of its own: an app in German imports it once (`import "@bk2k/ui/i18n/de.js"`). A bundle with
+the condition `bk-lang-de` loads the German texts by element too, and needs no import (see "Upgrading to 0.6").
+An app control that renders a text of the library (`LocalizeController` from `@bk2k/ui/kit.js`) gets it only when an
+element that uses the text is loaded. Import `@bk2k/ui/i18n/en.js` to have every English text.
 The library has one German catalog, in the formal form ("Sie"). The tone of an app is the voice of the app, and the
 app changes it (see "Change the tone or wording").
 

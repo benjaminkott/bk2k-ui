@@ -9,6 +9,10 @@ import "./bk-icon.js";
 import "../icons/set/arrow-down.js";
 import "../icons/set/person.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-message-list.js";
+import "#bk/i18n/parts/de/components/bk-message-list.js";
+// end of texts
 
 /** The distance (in px) that the reader may be above the end and still count as "at the end". */
 const END_TOLERANCE = 48;

@@ -26,6 +26,10 @@ import "../icons/set/rotate-right.js";
 import "../icons/set/zoom-in.js";
 import "../icons/set/zoom-out.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-model-viewer.js";
+import "#bk/i18n/parts/de/components/bk-model-viewer.js";
+// end of texts
 
 /** The file formats of a model. */
 export type ModelType = "stl" | "3mf" | "obj";

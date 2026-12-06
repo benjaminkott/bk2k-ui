@@ -14,8 +14,11 @@ import "../icons/set/image.js";
 import "../icons/set/person.js";
 import "../icons/set/remove.js";
 import "../icons/set/schedule.js";
-import "../icons/set/warning.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-avatar.js";
+import "#bk/i18n/parts/de/components/bk-avatar.js";
+// end of texts
 
 /** Presence → tone of the status dot. */
 const STATUS_TONE = { online: "success", away: "warning", busy: "danger", offline: "neutral" } as const;

@@ -5,6 +5,10 @@ import { emit } from "../internal/events.js";
 import { LocalizeController } from "../i18n.js";
 import { base, srOnly } from "../internal/styles.js";
 import { formatDuration, toDate, type DateInput } from "../format.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-time-countdown.js";
+import "#bk/i18n/parts/de/components/bk-time-countdown.js";
+// end of texts
 
 /** The seconds left at which a countdown says so, once each (a screen reader never reads a tick). */
 const ANNOUNCE_AT = [60, 10];

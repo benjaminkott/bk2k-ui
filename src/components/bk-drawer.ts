@@ -3,6 +3,10 @@ import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { emitLifecycle } from "../internal/events.js";
 import { BkDialog } from "./bk-dialog.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-drawer.js";
+import "#bk/i18n/parts/de/components/bk-drawer.js";
+// end of texts
 
 export type { DialogCloseDetail } from "./bk-dialog.js";
 

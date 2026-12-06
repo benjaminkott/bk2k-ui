@@ -9,6 +9,10 @@ import "../components/bk-icon.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/close.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/internal/text-field.js";
+import "#bk/i18n/parts/de/internal/text-field.js";
+// end of texts
 
 /**
  * Styles of the extras inside a text box (see TextField): the native text control, the leading

@@ -9,6 +9,10 @@ import "./bk-avatar.js";
 import "./bk-item.js";
 import "./bk-item-group.js";
 import "./bk-popover.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-avatar-group.js";
+import "#bk/i18n/parts/de/components/bk-avatar-group.js";
+// end of texts
 
 /**
  * A row of avatars: the people of a team, the people in a document, the people on a call.

@@ -9,7 +9,7 @@ RUN := scripts/run.sh
 # Browser checks take ARGS, e.g. `make a11y ARGS=--changed` or `ARGS=--filter=forms-select`.
 ARGS ?=
 
-.PHONY: wt-new wt-merge wt-remove release verify verify-all help install tags start stop restart status logs dev check typecheck test build build-storybook a11y controls states bars spacing ssr visual icons size bundle-size outdated clean
+.PHONY: wt-new wt-merge wt-remove release verify verify-all help install tags start stop restart status logs dev check typecheck test build build-storybook a11y controls states bars spacing ssr visual icons texts size bundle-size outdated clean
 
 wt-new: ## A temporary worktree for parallel work (NAME=<task>)
 	@node scripts/worktree.mjs new $(NAME)
@@ -53,6 +53,7 @@ verify-all: ## verify with the browser checks on all stories
 check: ## Typecheck, the tests the change touches, build (fast, while you work)
 	@$(MAKE) --no-print-directory typecheck
 	@node scripts/icon-imports.mjs --check
+	@node scripts/text-parts.mjs --check
 	@node scripts/element-tags.mjs --check
 	@node scripts/test.mjs --changed
 	@$(MAKE) --no-print-directory build
@@ -102,6 +103,9 @@ bundle-size: ## Two example pages as single-file bundles without code splitting,
 icons: ## Regenerate the icons (src/icons/set/, src/icons/core.ts) from Material Symbols and the icon imports of the modules
 	node scripts/icons.mjs
 	node scripts/icon-imports.mjs
+
+texts: ## Regenerate the text parts of the modules (src/i18n/parts/) and their imports from src/i18n.ts and src/i18n/de.ts
+	node scripts/text-parts.mjs
 
 tags: ## Regenerate the list of the tags of the library (src/internal/elements.ts) from src/components/
 	node scripts/element-tags.mjs

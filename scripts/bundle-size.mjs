@@ -2,12 +2,13 @@
 // the flash of a device with little storage: esbuild --bundle --minify --format=esm --target=es2022, then gzip -9.
 // The pages are in German only and import the package by its name, as an app does. Run it after a build.
 //
-//   node scripts/bundle-size.mjs            both pages, with and without the condition `bk-static`
+//   node scripts/bundle-size.mjs            both pages, with and without the conditions `bk-static` and `bk-lang-de`
 //   node scripts/bundle-size.mjs --top=30   more of the biggest inputs
 //   node scripts/bundle-size.mjs --json     a machine-readable list
 //
 // The condition `bk-static` (USAGE.md, "A bundle without code splitting") removes the icon loaders, the late loads and
-// the built-in English catalog.
+// the English text parts. Without `bk-lang-de`, a page imports `@bk2k/ui/i18n/de.js` (the whole German catalog). With
+// `bk-lang-de`, it does not: each element brings its German texts.
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { gzipSync, constants } from "node:zlib";
@@ -65,31 +66,37 @@ async function measure(lines, conditions) {
   const inputs = Object.entries(Object.values(out.metafile.outputs)[0].inputs)
     .map(([path, { bytesInOutput }]) => ({ path: path.replace(/^node_modules\//, ""), bytes: bytesInOutput }))
     .sort((a, b) => b.bytes - a.bytes);
-  return { raw: code.length, gzip: gz, inputs, text: new TextDecoder().decode(code) };
+  return { raw: code.length, gzip: gz, inputs };
 }
 
-/** The modules that the condition `bk-static` replaces (package.json, "imports"), and an English text of i18n.ts. */
-const SWAPPED = [/dist\/icons\/load\.js$/, /dist\/icons\/brands\.js$/, /dist\/internal\/english\.js$/, /dist\/internal\/late\/(?!static\.js$)[^/]+\.js$/];
-const ENGLISH = "Show more";
+/** The modules that the condition `bk-static` replaces (package.json, "imports"). */
+const SWAPPED = [/dist\/icons\/load\.js$/, /dist\/icons\/brands\.js$/, /dist\/i18n\/parts\/en\//, /dist\/internal\/late\/(?!static\.js$)[^/]+\.js$/];
 
 const kb = (n) => `${(n / 1024).toFixed(1)} KB`.padStart(9);
 const results = {};
 for (const [name, lines] of Object.entries(pages)) {
+  const de = lines.filter((l) => !l.includes("i18n/de.js"));
   results[name] = {
     default: await measure(lines, []),
     "bk-static": await measure(lines, ["bk-static"]),
+    "bk-lang-de": await measure(de, ["bk-lang-de"]),
+    "bk-static,bk-lang-de": await measure(de, ["bk-static", "bk-lang-de"]),
   };
 }
-// With the condition, a bundle contains no swapped module and no English text. Without it, it contains them.
+// With bk-static, a bundle contains no swapped module. Without it, it contains the English text parts.
 const errors = [];
 for (const [name, byMode] of Object.entries(results)) {
   const has = (r) => SWAPPED.filter((re) => r.inputs.some((i) => re.test(i.path))).map(String);
   const swapped = has(byMode["bk-static"]);
   if (swapped.length) errors.push(`${name} page with bk-static contains ${swapped.join(", ")}`);
-  if (byMode["bk-static"].text.includes(ENGLISH)) errors.push(`${name} page with bk-static contains the English texts`);
-  if (!byMode.default.text.includes(ENGLISH)) errors.push(`${name} page without a condition has no English texts`);
+  if (!byMode.default.inputs.some((i) => /dist\/i18n\/parts\/en\//.test(i.path))) errors.push(`${name} page without a condition has no English texts`);
+  // With bk-lang-de, the page has the German texts of its elements, but not the whole catalog.
+  for (const mode of ["bk-lang-de", "bk-static,bk-lang-de"]) {
+    const r = byMode[mode];
+    if (r.inputs.some((i) => /dist\/i18n\/de\.js$/.test(i.path))) errors.push(`${name} page with ${mode} contains the whole German catalog`);
+    if (!r.inputs.some((i) => /dist\/i18n\/parts\/de\//.test(i.path))) errors.push(`${name} page with ${mode} has no German text parts`);
+  }
 }
-for (const r of Object.values(results).flatMap((m) => Object.values(m))) delete r.text;
 
 if (args.includes("--json")) {
   console.log(JSON.stringify(results, (k, v) => (k === "inputs" ? v.slice(0, top) : v), 2));

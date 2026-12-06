@@ -6,6 +6,10 @@ import { LocalizeController, type MessageKey } from "../i18n.js";
 import { emitLifecycle, emitToggle } from "./events.js";
 import { popupAsSheet, sheetStyles } from "./sheet.js";
 import { base, popupMotion, popupSurface } from "./styles.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/internal/popover-base.js";
+import "#bk/i18n/parts/de/internal/popover-base.js";
+// end of texts
 
 installCommandFallback();
 

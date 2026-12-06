@@ -10,7 +10,8 @@
  * - Form fields: `FormControl` (value, validity, reset, fieldset, state restore, `<label for>`), `fieldTemplate`
  *   (label, hint, error, required marker), `describedBy`, `requiredMarker`, `optionalMarker`.
  * - Controllers: `SlotController` (an empty slot uses no space), `LocalizeController` (the locale and the texts of the
- *   library), `Typeahead` (type to move to an item).
+ *   library; a text of the library is there only when an element that uses it is loaded, or after
+ *   `import "@bk2k/ui/i18n/en.js"`), `Typeahead` (type to move to an item).
  * - Events: `emit`, `emitDetail`, `emitLifecycle`, `emitToggle` fire the events with the flags of the conventions.
  * - Popups and triggers: `anchorPopover`, `setTriggerAria`.
  * - Styles: `base`, `cloak`, `interactive`, `focusRing`, `fieldStyles`, `controlBox`, `controlIcon`, `countBadge`,

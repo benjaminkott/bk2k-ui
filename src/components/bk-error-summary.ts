@@ -4,6 +4,10 @@ import { LocalizeController } from "../i18n.js";
 import { SlotController } from "../internal/slots.js";
 import { base } from "../internal/styles.js";
 import "./bk-alert.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-error-summary.js";
+import "#bk/i18n/parts/de/components/bk-error-summary.js";
+// end of texts
 
 type Field = HTMLElement & {
   validity: ValidityState; validationMessage: string; willValidate: boolean;

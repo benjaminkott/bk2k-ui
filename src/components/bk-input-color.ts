@@ -13,6 +13,10 @@ import "./bk-swatch.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/chevron-down.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-input-color.js";
+import "#bk/i18n/parts/de/components/bk-input-color.js";
+// end of texts
 
 let uid = 0;
 

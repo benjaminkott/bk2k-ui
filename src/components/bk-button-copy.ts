@@ -14,6 +14,10 @@ import "../icons/set/check.js";
 import "../icons/set/copy.js";
 import "../icons/set/error.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-button-copy.js";
+import "#bk/i18n/parts/de/components/bk-button-copy.js";
+// end of texts
 
 /** The detail of `copyfailed`: the reason that the browser gave. */
 export interface CopyFailedDetail {

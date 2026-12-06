@@ -14,6 +14,10 @@ import "./bk-toast.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/notifications.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-toast-group.js";
+import "#bk/i18n/parts/de/components/bk-toast-group.js";
+// end of texts
 
 export type { ToastTone } from "./bk-toast.js";
 

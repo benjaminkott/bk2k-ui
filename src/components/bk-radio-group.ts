@@ -7,6 +7,10 @@ import { FormControl } from "../internal/form-control.js";
 import { base, fieldStyles } from "../internal/styles.js";
 import { BkRadio } from "./bk-radio.js";
 import { mutationObserver, lightDom } from "../internal/server.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-radio-group.js";
+import "#bk/i18n/parts/de/components/bk-radio-group.js";
+// end of texts
 
 /**
  * A group of radio buttons: the user chooses exactly one of a few visible options.

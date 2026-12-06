@@ -14,6 +14,10 @@ import { mutationObserver, lightDom } from "../internal/server.js";
 import "../icons/set/check.js";
 import "../icons/set/link.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-button-share.js";
+import "#bk/i18n/parts/de/components/bk-button-share.js";
+// end of texts
 
 if (!getIcon("share")) {
   registerIcons({

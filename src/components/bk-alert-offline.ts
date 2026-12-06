@@ -9,6 +9,10 @@ import "../icons/set/check-circle.js";
 import "../icons/set/cloud-off.js";
 import "../icons/set/warning.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-alert-offline.js";
+import "#bk/i18n/parts/de/components/bk-alert-offline.js";
+// end of texts
 
 /**
  * The band that says the connection is gone, and that it is back. Put it in the `banner` slot of the app shell, or at

@@ -12,9 +12,11 @@ import "./bk-icon.js";
 import "../icons/set/arrow-right.js";
 import "../icons/set/description.js";
 import "../icons/set/grid.js";
-import "../icons/set/info.js";
-import "../icons/set/warning.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-chart-waterfall.js";
+import "#bk/i18n/parts/de/components/bk-chart-waterfall.js";
+// end of texts
 
 adoptChartTokens();
 

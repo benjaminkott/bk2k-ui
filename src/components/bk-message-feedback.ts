@@ -13,6 +13,10 @@ import "../icons/set/thumb-down-fill.js";
 import "../icons/set/thumb-up.js";
 import "../icons/set/thumb-up-fill.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-message-feedback.js";
+import "#bk/i18n/parts/de/components/bk-message-feedback.js";
+// end of texts
 
 export type MessageFeedbackValue = "up" | "down" | "";
 

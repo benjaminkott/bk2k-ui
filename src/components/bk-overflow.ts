@@ -11,6 +11,10 @@ import { resizeObserver } from "../internal/server.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/more-horiz.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-overflow.js";
+import "#bk/i18n/parts/de/components/bk-overflow.js";
+// end of texts
 
 /**
  * A row of items that adapts to the width: the items that do not fit move into a "More" menu, in order.

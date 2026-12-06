@@ -24,6 +24,10 @@ import "../icons/set/format-list-numbered.js";
 import "../icons/set/format-quote.js";
 import "../icons/set/link.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-input-rich.js";
+import "#bk/i18n/parts/de/components/bk-input-rich.js";
+// end of texts
 
 export { isSafeHref, normalizeHref, sanitizeRichText } from "../internal/rich-text.js";
 export { markdownToRichHtml, richHtmlToMarkdown } from "../internal/markdown.js";

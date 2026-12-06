@@ -8,6 +8,10 @@ import { FormControl } from "../internal/form-control.js";
 import { base, fieldStyles } from "../internal/styles.js";
 import { BkSegmentedItem } from "./bk-segmented-item.js";
 import { mutationObserver, resizeObserver, lightDom } from "../internal/server.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-segmented.js";
+import "#bk/i18n/parts/de/components/bk-segmented.js";
+// end of texts
 
 /**
  * A segmented control: a compact, always-visible choice of one option, for example a view switcher.

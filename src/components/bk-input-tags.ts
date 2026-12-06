@@ -9,6 +9,10 @@ import { pastedTags, tagFieldStyles } from "../internal/tags.js";
 import { TextField } from "../internal/text-field.js";
 import type { BkChip } from "./bk-chip.js";
 import "./bk-chip.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-input-tags.js";
+import "#bk/i18n/parts/de/components/bk-input-tags.js";
+// end of texts
 
 /** `detail` of the `add` event: the text that the user wants to add as a tag. */
 export type InputTagsAddDetail = { value: string };

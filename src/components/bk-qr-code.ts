@@ -3,6 +3,10 @@ import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { encodeQr, qrPath, type QrCode, type QrErrorCorrection } from "../internal/qr.js";
 import { base, srOnly } from "../internal/styles.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-qr-code.js";
+import "#bk/i18n/parts/de/components/bk-qr-code.js";
+// end of texts
 
 /** Light modules around the code that scanners need (the quiet zone of the standard: four modules). */
 const QUIET = 4;

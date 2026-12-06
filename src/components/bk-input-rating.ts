@@ -10,6 +10,10 @@ import "./bk-icon.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/star.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-input-rating.js";
+import "#bk/i18n/parts/de/components/bk-input-rating.js";
+// end of texts
 
 /**
  * A rating field: the user picks a number of stars, or the field shows one (`readonly`).

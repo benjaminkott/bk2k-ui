@@ -6,6 +6,10 @@ import { SlotController } from "../internal/slots.js";
 import { stateFor } from "../internal/state.js";
 import { base } from "../internal/styles.js";
 import { mutationObserver, resizeObserver } from "../internal/server.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-columns.js";
+import "#bk/i18n/parts/de/components/bk-columns.js";
+// end of texts
 
 export type ColumnsMode = "split" | "stack" | "flow";
 

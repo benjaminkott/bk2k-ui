@@ -7,6 +7,10 @@ import { Typeahead } from "../internal/typeahead.js";
 import { BkMenuItem } from "./bk-menu-item.js";
 import "./bk-menu-divider.js";
 import "./bk-menu-label.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-menu-list.js";
+import "#bk/i18n/parts/de/components/bk-menu-list.js";
+// end of texts
 
 export interface MenuSelectDetail {
   /** The chosen item's `value` (or its label text when it has none). */

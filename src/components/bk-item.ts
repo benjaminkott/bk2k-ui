@@ -6,6 +6,10 @@ import { LinkController } from "../internal/link.js";
 import { SlotController } from "../internal/slots.js";
 import { base, srOnly } from "../internal/styles.js";
 import "./bk-icon.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-item.js";
+import "#bk/i18n/parts/de/components/bk-item.js";
+// end of texts
 export type { NavigateDetail } from "../internal/link.js";
 import { ownText } from "../internal/own-text.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)

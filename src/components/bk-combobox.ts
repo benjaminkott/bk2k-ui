@@ -16,6 +16,10 @@ import "../icons/set/add.js";
 import "../icons/set/chevron-down.js";
 import "../icons/set/search.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-combobox.js";
+import "#bk/i18n/parts/de/components/bk-combobox.js";
+// end of texts
 
 export type { LoadMoreDetail } from "../internal/virtual.js";
 

@@ -5,6 +5,10 @@ import { define } from "../internal/define.js";
 import { LinkController, sourceHost } from "../internal/link.js";
 import { SlotController } from "../internal/slots.js";
 import { base, interactive, srOnly } from "../internal/styles.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-message-source.js";
+import "#bk/i18n/parts/de/components/bk-message-source.js";
+// end of texts
 
 export type { NavigateDetail } from "../internal/link.js";
 

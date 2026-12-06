@@ -6,6 +6,10 @@ import {
   type FootnoteMarker, type FootnoteRef,
 } from "../internal/footnotes.js";
 import { base } from "../internal/styles.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-footnote.js";
+import "#bk/i18n/parts/de/components/bk-footnote.js";
+// end of texts
 
 /**
  * A footnote marker: a small raised number in a line of text that links to its note. The note is a

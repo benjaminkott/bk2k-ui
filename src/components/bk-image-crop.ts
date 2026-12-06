@@ -10,6 +10,10 @@ import { CropFrame, cropFrameStyles } from "../internal/crop-frame.js";
 import "./bk-zoom.js";
 import type { BkZoom } from "./bk-zoom.js";
 import { resizeObserver } from "../internal/server.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-image-crop.js";
+import "#bk/i18n/parts/de/components/bk-image-crop.js";
+// end of texts
 
 /** The crop rectangle in pixels of the source image. */
 export interface ImageCropRect { x: number; y: number; width: number; height: number }

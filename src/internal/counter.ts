@@ -1,4 +1,8 @@
 import type { LocalizeController } from "../i18n.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/internal/counter.js";
+import "#bk/i18n/parts/de/internal/counter.js";
+// end of texts
 
 /** The share of `maxlength` from which a character counter warns. */
 export const COUNTER_WARN = 0.9;

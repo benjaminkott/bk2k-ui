@@ -18,6 +18,10 @@ import { revealInside } from "../internal/scroll.js";
 import "../icons/set/send.js";
 import "../icons/set/stop.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-composer.js";
+import "#bk/i18n/parts/de/components/bk-composer.js";
+// end of texts
 
 export interface ComposerSendDetail {
   /** The text to send, trimmed. */

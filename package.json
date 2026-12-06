@@ -149,9 +149,13 @@
       "bk-static": "./dist/icons/brands-static.js",
       "default": "./dist/icons/brands.js"
     },
-    "#bk/internal/english.js": {
-      "bk-static": "./dist/internal/english-static.js",
-      "default": "./dist/internal/english.js"
+    "#bk/i18n/parts/en/*.js": {
+      "bk-static": "./dist/internal/empty.js",
+      "default": "./dist/i18n/parts/en/*.js"
+    },
+    "#bk/i18n/parts/de/*.js": {
+      "bk-lang-de": "./dist/i18n/parts/de/*.js",
+      "default": "./dist/internal/empty.js"
     },
     "#bk/internal/late/*.js": {
       "bk-static": "./dist/internal/late/static.js",
@@ -163,6 +167,9 @@
     "./dist/index.js",
     "./dist/auto.js",
     "./dist/i18n/*.js",
+    "./dist/i18n/parts/**/*.js",
+    "./dist/charts/*.js",
+    "./dist/shortcuts.js",
     "./dist/icons/**/*.js",
     "./dist/internal/*.js",
     "./dist/standalone/*.js",

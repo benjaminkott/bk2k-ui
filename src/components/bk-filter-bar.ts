@@ -9,6 +9,10 @@ import { base } from "../internal/styles.js";
 import "./bk-button.js";
 import "./bk-chip.js";
 import "./bk-chip-group.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-filter-bar.js";
+import "#bk/i18n/parts/de/components/bk-filter-bar.js";
+// end of texts
 
 /** One active filter: `key` identifies it in the events, `label` is the text of its chip ("Status: Open"). */
 export interface FilterBarItem {

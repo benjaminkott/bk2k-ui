@@ -16,6 +16,10 @@ import "../icons/set/chevron-up.js";
 import "../icons/set/sidebar-collapse.js";
 import "../icons/set/sidebar-expand.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-panel.js";
+import "#bk/i18n/parts/de/components/bk-panel.js";
+// end of texts
 
 const SKIP = new Set(["TEMPLATE", "SCRIPT", "STYLE"]);
 

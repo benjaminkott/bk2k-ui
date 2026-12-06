@@ -10,6 +10,10 @@ import "./bk-carousel.js";
 import "../icons/set/chevron-left.js";
 import "../icons/set/chevron-right.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-carousel-controls.js";
+import "#bk/i18n/parts/de/components/bk-carousel-controls.js";
+// end of texts
 
 /**
  * The previous and next buttons of a `<bk-carousel>`, in another place than the carousel: for example in the

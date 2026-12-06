@@ -9,6 +9,10 @@ import { anchorOf, navigateAnchor } from "../internal/link.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/chevron-right.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-breadcrumbs.js";
+import "#bk/i18n/parts/de/components/bk-breadcrumbs.js";
+// end of texts
 
 /**
  * A breadcrumb trail: plain links, and a last item for the current page.

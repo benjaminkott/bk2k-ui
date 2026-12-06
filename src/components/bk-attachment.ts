@@ -15,6 +15,10 @@ import "../icons/set/error.js";
 import "../icons/set/refresh.js";
 import "../icons/set/remove.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-attachment.js";
+import "#bk/i18n/parts/de/components/bk-attachment.js";
+// end of texts
 
 /**
  * One attached file before the app sends it. An image shows as a thumbnail. Any other file shows as an

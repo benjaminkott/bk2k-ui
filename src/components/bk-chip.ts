@@ -7,6 +7,10 @@ import { CopyController } from "../internal/clipboard.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { base, focusRing, srOnly, hueStyles, hueSelector } from "../internal/styles.js";
 import "./bk-icon.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-chip.js";
+import "#bk/i18n/parts/de/components/bk-chip.js";
+// end of texts
 export type { CopyFailedDetail } from "./bk-button-copy.js";
 import { lightDom } from "../internal/server.js";
 import { SlotController } from "../internal/slots.js";
@@ -15,11 +19,9 @@ export type { NavigateDetail } from "../internal/link.js";
 import "../icons/set/check.js";
 import "../icons/set/close.js";
 import "../icons/set/error.js";
-import "../icons/set/info.js";
 import "../icons/set/label.js";
 import "../icons/set/remove.js";
 import "../icons/set/undo.js";
-import "../icons/set/warning.js";
 // end of icons
 
 export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" | "attention" | "info";

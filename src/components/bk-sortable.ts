@@ -15,6 +15,10 @@ import { base, srOnly } from "../internal/styles.js";
 import "../icons/set/grid.js";
 import "../icons/set/keyboard.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-sortable.js";
+import "#bk/i18n/parts/de/components/bk-sortable.js";
+// end of texts
 
 /** Detail of the `reorder` event. `to` is the index in `toList` after the move. */
 export interface SortableReorderDetail {

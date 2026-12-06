@@ -12,6 +12,10 @@ import "./bk-text.js";
 import "../icons/set/label.js";
 import "../icons/set/neurology.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-message-reasoning.js";
+import "#bk/i18n/parts/de/components/bk-message-reasoning.js";
+// end of texts
 
 /**
  * The thoughts of a model before it answers: a quiet line that opens to show the thought text.

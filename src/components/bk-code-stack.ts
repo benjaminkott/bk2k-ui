@@ -10,6 +10,10 @@ import "../icons/set/check.js";
 import "../icons/set/copy.js";
 import "../icons/set/error.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-code-stack.js";
+import "#bk/i18n/parts/de/components/bk-code-stack.js";
+// end of texts
 
 /** One frame of a stack trace. */
 export interface StackFrame {

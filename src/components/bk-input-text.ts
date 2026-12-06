@@ -15,6 +15,10 @@ import "../icons/set/search.js";
 import "../icons/set/visibility.js";
 import "../icons/set/visibility-off.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-input-text.js";
+import "#bk/i18n/parts/de/components/bk-input-text.js";
+// end of texts
 
 /** The types bk-input-text renders. Every other native type shows unstyled browser UI. */
 const TEXT_TYPES = new Set(["text", "email", "password", "search", "url", "tel"]);

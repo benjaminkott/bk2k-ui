@@ -3,7 +3,8 @@ import { playwright } from "@vitest/browser-playwright";
 
 export default defineConfig({
   // The subpath imports of package.json (`#bk/…`) point to dist/. The tests use the sources.
-  resolve: { alias: [{ find: /^#bk\/(.*)\.js$/, replacement: `${decodeURIComponent(new URL("./src/", import.meta.url).pathname)}$1.ts` }] },
+  // The German text parts load only with the condition `bk-lang-de`: without it they are empty, as in an app.
+  resolve: { alias: [{ find: /^#bk\/i18n\/parts\/de\/.*\.js$/, replacement: `${decodeURIComponent(new URL("./src/", import.meta.url).pathname)}internal/empty.ts` }, { find: /^#bk\/(.*)\.js$/, replacement: `${decodeURIComponent(new URL("./src/", import.meta.url).pathname)}$1.ts` }] },
   test: {
     include: ["src/**/*.test.ts"],
     setupFiles: ["src/test-setup.ts"],

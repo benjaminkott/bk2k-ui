@@ -12,6 +12,10 @@ import "../icons/set/chevron-left.js";
 import "../icons/set/chevron-right.js";
 import "../icons/set/grid.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-calendar.js";
+import "#bk/i18n/parts/de/components/bk-calendar.js";
+// end of texts
 
 export type DatePart = "day" | "month" | "year";
 export type CalendarView = "days" | "months" | "years";

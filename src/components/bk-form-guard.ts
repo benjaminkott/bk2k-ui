@@ -2,6 +2,10 @@ import { LitElement, css, html, type PropertyValues } from "lit";
 import { LocalizeController, localeOf, translate } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { confirmDialog } from "./confirm.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-form-guard.js";
+import "#bk/i18n/parts/de/components/bk-form-guard.js";
+// end of texts
 
 /** True when a native control differs from the value it started with. */
 function nativeDirty(el: Element): boolean {

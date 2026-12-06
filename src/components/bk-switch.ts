@@ -3,6 +3,10 @@ import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 import { ToggleControl } from "../internal/toggle-control.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-switch.js";
+import "#bk/i18n/parts/de/components/bk-switch.js";
+// end of texts
 
 /**
  * An on/off switch for settings that apply immediately.

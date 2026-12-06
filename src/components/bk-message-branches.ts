@@ -8,6 +8,10 @@ import "./bk-button.js";
 import "../icons/set/chevron-left.js";
 import "../icons/set/chevron-right.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-message-branches.js";
+import "#bk/i18n/parts/de/components/bk-message-branches.js";
+// end of texts
 
 /**
  * The versions of an answer. After "Regenerate", the old answer stays, and the user moves between

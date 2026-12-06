@@ -16,6 +16,10 @@ import "../icons/set/front-hand.js";
 import "../icons/set/label.js";
 import "../icons/set/schedule.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-message-tool.js";
+import "#bk/i18n/parts/de/components/bk-message-tool.js";
+// end of texts
 
 export type MessageToolState = "pending" | "running" | "waiting" | "done" | "error" | "denied";
 

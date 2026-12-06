@@ -7,6 +7,10 @@ import { utc, validIso, type BkCalendar } from "./bk-calendar.js";
 import type { BkInputTime } from "./bk-input-time.js";
 import "./bk-button.js";
 import "./bk-input-time.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-input-date-range.js";
+import "#bk/i18n/parts/de/components/bk-input-date-range.js";
+// end of texts
 
 export { parseDateRange, parseRelative, resolveRelative };
 

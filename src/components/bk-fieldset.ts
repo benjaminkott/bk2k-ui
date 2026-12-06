@@ -5,6 +5,10 @@ import { requiredMarker } from "../internal/field.js";
 import { SlotController } from "../internal/slots.js";
 import { base, fieldStyles } from "../internal/styles.js";
 import { mutationObserver } from "../internal/server.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-fieldset.js";
+import "#bk/i18n/parts/de/components/bk-fieldset.js";
+// end of texts
 
 const NATIVE_CONTROLS = new Set(["button", "input", "select", "textarea"]);
 

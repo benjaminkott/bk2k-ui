@@ -7,6 +7,10 @@ import { emitDetail } from "../internal/events.js";
 import { SlotController } from "../internal/slots.js";
 import { base, srOnly } from "../internal/styles.js";
 import type { CopyFailedDetail } from "./bk-button-copy.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-code.js";
+import "#bk/i18n/parts/de/components/bk-code.js";
+// end of texts
 export type { CopyFailedDetail } from "./bk-button-copy.js";
 import "./bk-button.js";
 import { mutationObserver } from "../internal/server.js";

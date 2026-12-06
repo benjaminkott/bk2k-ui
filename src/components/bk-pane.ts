@@ -5,6 +5,10 @@ import { BusyController, busyStyles } from "../internal/busy.js";
 import { SlotController } from "../internal/slots.js";
 import { base, footerRegion } from "../internal/styles.js";
 import { resizeObserver } from "../internal/server.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-pane.js";
+import "#bk/i18n/parts/de/components/bk-pane.js";
+// end of texts
 
 /** Children that fill the pane: with one of them the pane has no content width. */
 const FILLING = new Set(["bk-split", "bk-columns", "bk-pane", "bk-split-grid", "bk-message-list"]);

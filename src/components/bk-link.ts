@@ -9,6 +9,10 @@ import "./bk-icon.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/external.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-link.js";
+import "#bk/i18n/parts/de/components/bk-link.js";
+// end of texts
 
 export type { NavigateDetail } from "../internal/link.js";
 

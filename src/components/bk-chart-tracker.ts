@@ -7,6 +7,10 @@ import { chartT } from "../charts/i18n.js";
 import { formatPercent } from "../charts/format.js";
 import { ChartController, chartStyles, renderFrame, type TableModel } from "../charts/frame.js";
 import "./bk-chart-legend.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-chart-tracker.js";
+import "#bk/i18n/parts/de/components/bk-chart-tracker.js";
+// end of texts
 
 adoptChartTokens();
 

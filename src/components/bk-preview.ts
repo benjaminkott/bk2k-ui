@@ -9,6 +9,10 @@ import { resizeObserver } from "../internal/server.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/play-arrow-fill.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-preview.js";
+import "#bk/i18n/parts/de/components/bk-preview.js";
+// end of texts
 
 /**
  * A page shown small: an `<iframe>` that lays the page out at a fixed width (`viewport`) and scales

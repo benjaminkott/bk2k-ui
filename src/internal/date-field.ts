@@ -14,6 +14,10 @@ import { submitImplicitly } from "./submit.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/calendar.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/internal/date-field.js";
+import "#bk/i18n/parts/de/internal/date-field.js";
+// end of texts
 
 /**
  * Parses typed text leniently: ISO `yyyy-mm-dd`, or the locale's numeric order with any separators

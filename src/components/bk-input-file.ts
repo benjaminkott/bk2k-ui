@@ -26,6 +26,10 @@ import "../icons/set/refresh.js";
 import "../icons/set/remove.js";
 import "../icons/set/upload.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-input-file.js";
+import "#bk/i18n/parts/de/components/bk-input-file.js";
+// end of texts
 
 /** True if `file` matches an `accept` list like the native file input's (".pdf,image/*,text/plain"). */
 export function acceptsFile(file: File, accept: string) {

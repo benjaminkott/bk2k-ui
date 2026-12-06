@@ -8,6 +8,10 @@ import { TextField } from "./text-field.js";
 import { revealInside } from "./scroll.js";
 import { LoadMoreController, VirtualController } from "./virtual.js";
 import { mutationObserver } from "./server.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/internal/choice-field.js";
+import "#bk/i18n/parts/de/internal/choice-field.js";
+// end of texts
 
 /*
  * The shared part of <bk-select> (select-only combobox) and <bk-combobox> (editable combobox):

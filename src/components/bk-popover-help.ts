@@ -8,6 +8,10 @@ import "./bk-popover.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/info.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-popover-help.js";
+import "#bk/i18n/parts/de/components/bk-popover-help.js";
+// end of texts
 
 /**
  * A small info button that opens a short explanation on click (a toggletip). Put it next to a label, a

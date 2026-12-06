@@ -10,6 +10,10 @@ import "./bk-icon.js";
 import "../icons/set/chevron-left.js";
 import "../icons/set/chevron-right.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-period-nav.js";
+import "#bk/i18n/parts/de/components/bk-period-nav.js";
+// end of texts
 
 export type { NavigateDetail } from "../internal/link.js";
 export type PeriodNavSize = "sm" | "md" | "lg";

@@ -4,6 +4,10 @@ import { repeat } from "lit/directives/repeat.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { base, interactive } from "../internal/styles.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-nav-toc.js";
+import "#bk/i18n/parts/de/components/bk-nav-toc.js";
+// end of texts
 
 interface TocEntry {
   id: string;

@@ -1,6 +1,5 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
 import { isServer } from "lit";
-import { builtInEnglish } from "#bk/internal/english.js";
 
 /**
  * Translations for every text the components render themselves (button names, announcements,
@@ -8,9 +7,11 @@ import { builtInEnglish } from "#bk/internal/english.js";
  *
  * - The locale of a component is the `lang` of its closest ancestor (crossing shadow roots),
  *   else `<html lang>`, else "en". Lookup: exact tag ("de-AT"), then language ("de"), then English.
- * - English is built in. German ships as a module of its own: an app in German imports it once,
- *   and an app in English does not load it. In a bundle with the condition `bk-static` (USAGE.md), English is a
- *   module of its own too (`@bk2k/ui/i18n/en.js`), and a text that no loaded catalog contains shows its key.
+ * - Each element brings the English texts that it uses (src/i18n/parts/, `make texts`): a page loads only the texts
+ *   of its elements. German ships as a module of its own: an app in German imports it once, and an app in English
+ *   does not load it. With the bundler condition `bk-lang-de`, each element brings its German texts too, and the app
+ *   does not need the whole German catalog. In a bundle with the condition `bk-static` (USAGE.md), English is a
+ *   module of its own (`@bk2k/ui/i18n/en.js`), and a text that no loaded catalog contains shows its key.
  *
  *     import "@bk2k/ui/i18n/de.js";
  *
@@ -39,7 +40,7 @@ export type PluralMessage = { [K in Intl.LDMLPluralRule | `=${number}`]?: string
   /** The parameter that holds the number (default `count`). */
   by?: string;
 };
-type Params = Record<string, string | number>;
+export type Params = Record<string, string | number>;
 export type Message = string | PluralMessage | ((params: Params) => string | PluralMessage);
 
 /** The English texts. They are built in, except in a bundle with the condition `bk-static` (USAGE.md). */
@@ -772,9 +773,6 @@ export type Messages = Record<MessageKey, Message>;
 
 
 const catalogs = new Map<string, Partial<Messages>>();
-// With the condition `bk-static`, builtInEnglish() returns nothing and the bundle does not contain `en`.
-const english = builtInEnglish();
-if (english) catalogs.set("en", english);
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((fn) => fn());
 
@@ -783,6 +781,16 @@ export function registerTranslations(locale: string, messages: Partial<Messages>
   const key = locale.toLowerCase();
   catalogs.set(key, { ...catalogs.get(key), ...messages });
   notify();
+}
+
+/**
+ * Adds the texts of one part of the library (src/i18n/parts/). A text that is there already stays: the app can
+ * register its own texts before an element loads. Internal: the generated parts call it.
+ */
+export function registerDefaults(locale: string, messages: Partial<Messages>) {
+  const key = locale.toLowerCase();
+  // No re-render: an element imports its part before it renders.
+  catalogs.set(key, { ...messages, ...catalogs.get(key) });
 }
 
 /** The locale an element renders in: closest [lang] up through shadow hosts, else `<html lang>`, else "en". */
@@ -825,6 +833,8 @@ function pluralText(msg: PluralMessage, locale: string, params: Params): string 
 /** The languages that ship as a module of their own (`@bk2k/ui/i18n/<lang>.js`). English is one in a bundle with the condition `bk-static`. */
 const SHIPPED = new Set(["de", "en"]);
 const warned = new Set<string>();
+/** The keys that no loaded catalog contained. The tests fail on one: a module did not bring a text that it uses (`make texts`). */
+export const missingTexts = new Set<string>();
 
 /** Translates `key` for `locale`, filling {placeholders} from `params`. Plural messages pick their form in the language of their catalog. */
 export function translate(locale: string, key: MessageKey, params: Params = {}): string {
@@ -839,6 +849,7 @@ export function translate(locale: string, key: MessageKey, params: Params = {}):
   const found = [tag, lang, "en"].map((from): [Message | undefined, string] => [catalogs.get(from)?.[key], from]).find(([m]) => m !== undefined);
   // No catalog has the text (a bundle without English, and a page in a language that it does not contain): show the key.
   if (!found) {
+    missingTexts.add(key);
     if (!warned.has(`text:${key}`)) {
       warned.add(`text:${key}`);
       console.warn(`@bk2k/ui: no loaded catalog contains the text "${key}" for "${locale}". Import a catalog, for example: import "@bk2k/ui/i18n/en.js";`);

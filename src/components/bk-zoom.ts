@@ -13,6 +13,10 @@ import type { BkInputSlider } from "./bk-input-slider.js";
 import "../icons/set/zoom-in.js";
 import "../icons/set/zoom-out.js";
 // end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-zoom.js";
+import "#bk/i18n/parts/de/components/bk-zoom.js";
+// end of texts
 
 /** Rounds away the float noise of sums of steps (0.1 + 0.2). */
 const tidy = (n: number) => Math.round(n * 1e6) / 1e6;

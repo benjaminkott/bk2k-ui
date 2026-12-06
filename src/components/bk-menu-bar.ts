@@ -5,6 +5,10 @@ import { base } from "../internal/styles.js";
 import type { BkMenu } from "./bk-menu.js";
 import "./bk-menu.js";
 import { mutationObserver } from "../internal/server.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-menu-bar.js";
+import "#bk/i18n/parts/de/components/bk-menu-bar.js";
+// end of texts
 
 /**
  * A row of menus, the menubar of a desktop-style app (File, Edit, View). It follows the WAI-ARIA APG

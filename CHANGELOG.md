@@ -4,6 +4,20 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ## 0.7.5
 
+### Changes that need a line in the app
+
+- An app control that renders a text of the library with `LocalizeController` (`@bk2k/ui/kit.js`) gets the text only
+  when an element that uses it is loaded. Add `import "@bk2k/ui/i18n/en.js"` if a text shows its key. The elements of
+  the library need no change.
+
+### New
+
+- Each element loads only the English texts that it uses, not the whole catalog. A login page gets 7 % smaller
+  (107.8 KB instead of 115.5 KB after gzip).
+- The condition `bk-lang-de` loads the German texts by element too. Then a page in German needs no
+  `import "@bk2k/ui/i18n/de.js"`. With `bk-static,bk-lang-de`, the login page is 58.8 KB instead of 67.0 KB after
+  gzip. The import of `de.js` still works.
+
 ### Fixes
 
 - `bk-chart-sparkline` with a fluid width gets narrower again when its container gets narrower. Before, the drawn width

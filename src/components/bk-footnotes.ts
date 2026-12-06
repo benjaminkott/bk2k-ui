@@ -4,6 +4,10 @@ import { define } from "../internal/define.js";
 import { scheduleFootnotes } from "../internal/footnotes.js";
 import { base } from "../internal/styles.js";
 import "./bk-footnotes-item.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-footnotes.js";
+import "#bk/i18n/parts/de/components/bk-footnotes.js";
+// end of texts
 
 /**
  * The list of the notes of a page or of a part of it: the sources and the remarks that the markers

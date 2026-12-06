@@ -10,6 +10,10 @@ import type { BkListbox } from "./bk-listbox.js";
 import "./bk-button.js";
 import "./bk-input-text.js";
 import "./bk-listbox.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-listbox-search.js";
+import "#bk/i18n/parts/de/components/bk-listbox-search.js";
+// end of texts
 
 /**
  * A long list from which the user chooses several values. It has a search field, a count, and Reset

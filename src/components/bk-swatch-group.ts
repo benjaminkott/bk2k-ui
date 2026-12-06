@@ -7,6 +7,10 @@ import { fieldStyles, base, interactive } from "../internal/styles.js";
 import { swatchRow, swatchRowStyles, type ColorSwatch, type SwatchItem } from "../internal/swatches.js";
 import { LocalizeController } from "../i18n.js";
 import { mutationObserver, lightDom } from "../internal/server.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-swatch-group.js";
+import "#bk/i18n/parts/de/components/bk-swatch-group.js";
+// end of texts
 
 /**
  * A choice of one colour from a few: a row of swatches. For any colour use `<bk-input-color>`.

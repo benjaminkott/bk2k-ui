@@ -9,6 +9,10 @@ import { formatValue } from "../charts/format.js";
 import { markExtent, markStyles, marksSummary, readMarks, renderMarks } from "../charts/marks.js";
 import { ChartController, chartStyles, fitText, measureText, renderEmptyPlot, renderFrame, roundRectPath, seriesColor, seriesSlot, type TableModel } from "../charts/frame.js";
 import "./bk-chart-mark.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-chart-bridge.js";
+import "#bk/i18n/parts/de/components/bk-chart-bridge.js";
+// end of texts
 
 adoptChartTokens();
 
