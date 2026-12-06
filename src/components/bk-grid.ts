@@ -7,6 +7,8 @@ import { resizeObserver } from "../internal/server.js";
  * Responsive grid. By default it fits as many columns as there is room for, each at least `min`
  * wide (no media queries needed). Set `cols` for a maximum number of columns. The grid shows at most `cols` columns, and
  * fewer (down to one) when a column would be narrower than `min`. `cols="1"` is always one column.
+ * In a narrow panel (two fields side by side in an inspector), the default `min` of 240px allows only one column.
+ * Set a smaller `min` there, for example `<bk-grid cols="2" min="0px">`: the grid then keeps two columns.
  *
  * `ratio` sets unequal shares for the items of one row: `ratio="3:2"` is a wide column beside a
  * narrower one (a chart beside its breakdown). The narrowest column is at least `min` wide. When the

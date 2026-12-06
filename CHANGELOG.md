@@ -2,6 +2,13 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.7
+
+### Smaller things
+
+- The docs of `bk-grid`: `cols` is a maximum. In a narrow panel, set a smaller `min` (`cols="2" min="0px"`) to keep two
+  columns.
+
 ## 0.7.6
 
 ### Changes that need a line in the app
