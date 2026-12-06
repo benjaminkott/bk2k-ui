@@ -529,6 +529,9 @@ file, stories, tests and commit messages.
     the link with `&args=<name>:<value>`. Or make a screenshot of the story on the dev server after the click
     that shows the change.
   - Then wait for the confirmation.
+  - The dev server shows `main` only. The owner can check a story only after it is on `main`. Put the work of a
+    worktree on `main` (`node scripts/worktree.mjs merge`) before you send the links. A change that the owner does not
+    accept gets a new commit.
 - Fix a problem when you see it. Do not only report it. Report only what you cannot fix, and say
   why.
 - Commit when the owner accepts the task and `make check` passes. Commit to `main`. Do not make branches,

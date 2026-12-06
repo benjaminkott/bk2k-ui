@@ -4,7 +4,29 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ## 0.7.7
 
+### Changes that need a line in the app
+
+- `slotHasContent()` (`@bk2k/ui/kit.js`) does not count an element with `hidden` as content. A control of the app
+  that uses it hides an empty region also when its only element is hidden.
+- `bk-model-viewer` reads 3MF files with its own parser. The `"3mf"` importer of `setThreeImporters()` is optional
+  and unused. `@bk2k/ui/model-viewer-three.js` no longer loads the 3MF loader of three.
+
+### New
+
+- `bk-shell-app`: `header-placement="sidebar"` shows the `header` and `header-end` content at the top of the
+  sidebar on a wide screen, without a top bar. On a narrow screen the shell shows the top bar as before. In the rail
+  the search is an icon: a click or Mod+K expands the sidebar and focuses the field.
+
 ### Fixes
+
+- `SlotController` does not count an element with `hidden` as content, and observes the attribute. An empty region
+  takes no space: for example, the footer of `bk-pane` when its only element is hidden.
+- `bk-model-viewer`:
+  - A 3MF file no longer blocks the page while it loads. The viewer reads it in slices of at most 25 ms, about ten
+    times faster.
+  - The viewer draws at most two device pixels per CSS pixel.
+  - After a drag, the view comes to rest after a few frames, not after more than a hundred.
+  - A viewer that is outside the screen for one second frees its WebGL context. It keeps the model and the view.
 
 - `isEditableEvent()` and the shortcuts of `onShortcut` also skip the navigation keys (the arrow keys, Home, End,
   PageUp, PageDown, Space, Enter) on a focusable separator (the divider of `bk-split`), a tab, a radio, a menu item, a
