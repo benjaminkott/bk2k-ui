@@ -2,6 +2,23 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.8
+
+### New
+
+- `bk-nav-item`: `total` is how many things an item contains, for example the entries of a collection. It is a quiet
+  number at the end, in tabular figures and the format of the locale. The rail does not show it and shows no dot for
+  it. `count` stays something new that waits for the user: a badge, and a dot in the rail.
+- `bk-shell-app`: with `header-placement="sidebar"` on a narrow screen, the search icon and the search shortcut open
+  the navigation drawer. The drawer shows the header content at its top, and the focus moves into the field. So the
+  user sees the filtered navigation while typing.
+
+### Fixes
+
+- `bk-dialog` and `bk-drawer`: a dialog that opens again directly after a close stays open. Before, the late native
+  `close` event closed it again, and the first keys went nowhere.
+- Storybook: the stories of `bk-footnote`, `bk-footnotes` and `bk-footnotes-item` are in one entry, "Display/Footnotes".
+
 ## 0.7.7
 
 ### Changes that need a line in the app
