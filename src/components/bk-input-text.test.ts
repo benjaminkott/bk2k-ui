@@ -611,6 +611,25 @@ describe("bk-input-text shortcut", () => {
     await el.updateComplete;
     expect(input.hasAttribute("aria-keyshortcuts")).toBe(false);
   });
+
+  it("binds its keys: a press moves the focus into the field, but not while the user types in another field", async () => {
+    const host = await mount(`<button id="before">Before</button><bk-input-text id="other" label="Name"></bk-input-text>
+      <bk-input-text id="hidden" label="Hidden" shortcut="/" hidden></bk-input-text><bk-input-text id="search" type="search" label="Search" shortcut="/"></bk-input-text>`);
+    const search = host.querySelector<HTMLElement>("#search")!;
+    const other = host.querySelector<HTMLElement>("#other")!;
+    host.querySelector<HTMLElement>("#before")!.focus();
+    await userEvent.keyboard("/");
+    expect(document.activeElement).toBe(search);
+    expect((field(search) as HTMLInputElement).value).toBe("");
+    other.focus();
+    await userEvent.keyboard("/");
+    expect(document.activeElement).toBe(other);
+    expect((field(other) as HTMLInputElement).value).toBe("/");
+    search.remove();
+    host.querySelector<HTMLElement>("#before")!.focus();
+    await userEvent.keyboard("/");
+    expect(document.activeElement).toBe(host.querySelector("#before"));
+  });
 });
 
 describe("bk-input-text spellcheck", () => {

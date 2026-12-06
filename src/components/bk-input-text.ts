@@ -7,7 +7,7 @@ import { CounterState } from "../internal/counter.js";
 import { emit } from "../internal/events.js";
 import { maskCaret, maskFormat, maskIsNumeric, maskLength, maskRaw } from "../internal/mask.js";
 import { TextField } from "../internal/text-field.js";
-import { ariaKeyShortcuts, subscribeShortcuts } from "../shortcuts.js";
+import { ariaKeyShortcuts, getShortcut, onShortcut, registerShortcuts, subscribeShortcuts } from "../shortcuts.js";
 import "./bk-icon.js";
 import { submitImplicitly } from "../internal/submit.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
@@ -20,6 +20,9 @@ import "#bk/i18n/parts/en/components/bk-input-text.js";
 import "#bk/i18n/parts/de/components/bk-input-text.js";
 import "#bk/i18n/parts/load/components/bk-input-text.js";
 // end of texts
+
+/** A number for the id of the own shortcut of each field. */
+let shortcutCount = 0;
 
 /** The types bk-input-text renders. Every other native type shows unstyled browser UI. */
 const TEXT_TYPES = new Set(["text", "email", "password", "search", "url", "tel"]);
@@ -199,9 +202,10 @@ export class BkInputText extends TextField {
   declare enterKeyHint: string;
   /**
    * The keyboard shortcut that moves the focus into the field: the id of a shortcut in the registry
-   * (`registerShortcuts`) or a key combination (`Mod+K`). The field sets `aria-keyshortcuts` on its native control, so a
-   * screen reader says the keys. The field does not bind the keys: bind them with `onShortcut`. Show the keys with
-   * `<bk-kbd slot="end" shortcut="…">`.
+   * (`registerShortcuts`) or keys (`/`, `Mod+K`). The field binds the keys while it is connected. A press moves the focus
+   * into the field, but not while the user types in another field (unless the shortcut in the registry is `global` or
+   * `fields`). A hidden or disabled field passes the press on. The field sets `aria-keyshortcuts` on its native control,
+   * so a screen reader says the keys. Show the keys with `<bk-kbd slot="end" shortcut="…">`.
    */
   declare shortcut: string | undefined;
   /** Input mask, see the class description: `9` digit, `a` letter, `*` any character, the rest is fixed text. */
@@ -257,13 +261,58 @@ export class BkInputText extends TextField {
   connectedCallback() {
     super.connectedCallback();
     if (!this.defaultValue) this.defaultValue = this.getAttribute("value") ?? "";
-    this.unsubscribeShortcuts = subscribeShortcuts(() => { if (this.shortcut) this.requestUpdate(); });
+    this.unsubscribeShortcuts = subscribeShortcuts(() => {
+      if (!this.shortcut) return;
+      this.bindShortcut();
+      this.requestUpdate();
+    });
+    this.bindShortcut();
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     this.unsubscribeShortcuts?.();
+    this.bindShortcut();
   }
+
+  protected updated(changed: PropertyValues<this>) {
+    super.updated(changed);
+    if (changed.has("shortcut")) this.bindShortcut();
+  }
+
+  /** The shortcut that the field binds now: the id in the registry, or the keys under an id of its own ("" for none). */
+  private boundShortcut = "";
+  private unbindShortcut?: () => void;
+  private readonly ownShortcutId = `bk-input-text-shortcut-${++shortcutCount}`;
+
+  /**
+   * Binds `shortcut`: a shortcut of the registry under its id, other keys under an id of the field (hidden in
+   * `bk-kbd-shortcuts`). Binds again when the shortcut or the registry changes.
+   */
+  private bindShortcut() {
+    const value = this.isConnected ? this.shortcut?.trim() ?? "" : "";
+    const known = !!value && !!getShortcut(value);
+    const bound = value ? `${known ? "id" : "keys"}:${value}` : "";
+    if (bound === this.boundShortcut) return;
+    this.unbindShortcut?.();
+    this.unbindShortcut = undefined;
+    this.boundShortcut = bound;
+    if (!value) return;
+    const id = known ? value : this.ownShortcutId;
+    const unregister = known ? undefined : registerShortcuts([{ id, keys: value, label: this.label || value, hidden: true }]);
+    const stop = onShortcut(id, this.onShortcut);
+    this.unbindShortcut = () => {
+      stop();
+      unregister?.();
+    };
+  }
+
+  /** Moves the focus into the field. A hidden or disabled field passes the press on to an older handler. */
+  private onShortcut = () => {
+    if (this.disabled || !this.checkVisibility()) return false;
+    this.focus();
+    return undefined;
+  };
 
   static styles = [TextField.styles, css`
     :host { --_bk-text-field-font-size: var(--bk-input-font-size); }
