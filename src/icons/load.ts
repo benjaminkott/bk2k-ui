@@ -186,6 +186,8 @@ export const iconLoaders: Readonly<Record<string, () => Promise<unknown>>> = {
   "eco": () => import("./set/eco.js"),
   "pause": () => import("./set/pause.js"),
   "pause-fill": () => import("./set/pause-fill.js"),
+  "skip-previous": () => import("./set/skip-previous.js"),
+  "skip-next": () => import("./set/skip-next.js"),
   "volume-up": () => import("./set/volume-up.js"),
   "volume-off": () => import("./set/volume-off.js"),
   "closed-caption": () => import("./set/closed-caption.js"),

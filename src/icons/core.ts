@@ -185,6 +185,8 @@ import { icon as i_chair } from "./set/chair.js";
 import { icon as i_eco } from "./set/eco.js";
 import { icon as i_pause } from "./set/pause.js";
 import { icon as i_pause_fill } from "./set/pause-fill.js";
+import { icon as i_skip_previous } from "./set/skip-previous.js";
+import { icon as i_skip_next } from "./set/skip-next.js";
 import { icon as i_volume_up } from "./set/volume-up.js";
 import { icon as i_volume_off } from "./set/volume-off.js";
 import { icon as i_closed_caption } from "./set/closed-caption.js";
@@ -395,6 +397,8 @@ export const coreIcons = {
   "eco": i_eco,
   "pause": i_pause,
   "pause-fill": i_pause_fill,
+  "skip-previous": i_skip_previous,
+  "skip-next": i_skip_next,
   "volume-up": i_volume_up,
   "volume-off": i_volume_off,
   "closed-caption": i_closed_caption,
