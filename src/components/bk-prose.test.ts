@@ -170,4 +170,18 @@ describe("bk-prose definition lists", () => {
     expect(gap).toBeGreaterThan(0);
     expect(parseFloat(getComputedStyle(dt2).marginTop)).toBe(gap);
   });
+
+  it("sizes and spaces its headings with tokens: a document gets a larger step before each section", async () => {
+    const el = await mount("<p>Intro</p><h2>Data we store</h2><p>Text</p><h3>Cookies</h3><p>Text</p>");
+    const h2 = root(el).querySelector("h2")!, h3 = root(el).querySelector("h3")!;
+    const before = getComputedStyle(h2).fontSize;
+    el.style.cssText = "--bk-prose-h2-size: 20px; --bk-prose-h3-size: 17px; --bk-prose-h2-space-before: 48px; --bk-prose-heading-space-before: 24px; --bk-prose-heading-space-after: 10px";
+    expect(before).not.toBe("20px");
+    expect(getComputedStyle(h2).fontSize).toBe("20px");
+    expect(getComputedStyle(h3).fontSize).toBe("17px");
+    expect(getComputedStyle(h2).marginBlockStart).toBe("48px");
+    expect(getComputedStyle(h3).marginBlockStart).toBe("24px");
+    expect(getComputedStyle(h2).marginBlockEnd).toBe("10px");
+  });
 });
+

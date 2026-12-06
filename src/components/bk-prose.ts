@@ -109,6 +109,12 @@ function closeFence(block: string) {
  * @cssprop --bk-prose-font-size - Font size of the text (default --bk-type-body).
  * @cssprop --bk-prose-line-height - Line height (default --bk-line-height-body).
  * @cssprop --bk-prose-gap - Space after paragraphs, lists, code blocks and tables (default --bk-space-3).
+ * @cssprop --bk-prose-h1-size - Size of an `h1` (default --bk-type-h3).
+ * @cssprop --bk-prose-h2-size - Size of an `h2` (default --bk-type-lead).
+ * @cssprop --bk-prose-h3-size - Size of an `h3` (default --bk-type-lead).
+ * @cssprop --bk-prose-heading-space-before - Space above a heading (default --bk-space-4).
+ * @cssprop --bk-prose-heading-space-after - Space between a heading and its text (default --bk-space-2).
+ * @cssprop --bk-prose-h2-space-before - Space above an `h2`, the start of a section of a document (default --bk-prose-heading-space-before).
  * @cssprop --bk-prose-measure - Maximum width of a paragraph, list, quote or heading (default --bk-measure-prose).
  * @cssprop --bk-prose-term-fg - Colour of the term of a definition list (`dt`; default --bk-prose-fg, else --bk-text).
  * @cssprop --bk-prose-muted - Colour of list markers and quotes (default --bk-text-muted).

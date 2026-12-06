@@ -6,6 +6,10 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### New
 
+- `bk-prose`: tokens for the headings. `--bk-prose-h1-size`, `--bk-prose-h2-size` and `--bk-prose-h3-size` set the sizes.
+  `--bk-prose-heading-space-before` and `--bk-prose-heading-space-after` set the space around a heading.
+  `--bk-prose-h2-space-before` sets a larger step before an `h2`, the start of a section of a document. The defaults
+  are the values from before.
 - `bk-page-header`: the tokens with the suffix `-page` set only the start of a page (level 1):
   `--bk-page-header-heading-size-page`, `--bk-page-header-heading-weight-page`, `--bk-page-header-description-size-page`,
   `--bk-page-header-title-gap-page` and `--bk-page-header-padding-page`. A header of level 2 over a part of the page keeps

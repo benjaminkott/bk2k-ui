@@ -19,15 +19,18 @@ export const proseStyles = css`
   p, ul, ol, dl, table, blockquote, figure, bk-code { margin: 0 0 var(--_bk-prose-gap); }
   .content > :is(p, ul, ol, dl, blockquote, h1, h2, h3, h4, h5, h6) { max-inline-size: var(--bk-prose-measure, var(--bk-measure-prose)); }
   h1, h2, h3, h4, h5, h6 {
-    margin: var(--bk-space-4) 0 var(--bk-space-2); ${headingType}
+    margin: var(--bk-prose-heading-space-before, var(--bk-space-4)) 0 var(--bk-prose-heading-space-after, var(--bk-space-2)); ${headingType}
     font-weight: var(--bk-weight-heading, var(--bk-weight-semibold));
     line-height: var(--bk-line-height-heading); letter-spacing: var(--bk-tracking-heading); text-wrap-style: var(--bk-heading-wrap);
   }
   /* A heading with an id is a link target: it stops below a sticky header. */
   :is(h1, h2, h3, h4, h5, h6)[id] { scroll-margin-block-start: var(--bk-prose-scroll-margin, calc(var(--bk-shell-app-sticky-top, var(--bk-height-header, calc(var(--bk-control-md) + var(--bk-space-5)))) + var(--bk-space-4))); }
   p, li, blockquote { text-wrap-style: var(--bk-body-wrap); }
-  h1 { font-size: var(--bk-type-h3); }
-  h2, h3 { font-size: var(--bk-type-lead); }
+  h1 { font-size: var(--bk-prose-h1-size, var(--bk-type-h3)); }
+  h2 { font-size: var(--bk-prose-h2-size, var(--bk-type-lead)); }
+  h3 { font-size: var(--bk-prose-h3-size, var(--bk-type-lead)); }
+  /* The sections of a document start at an h2: a larger step before it shows where a section starts. */
+  h2 { margin-block-start: var(--bk-prose-h2-space-before, var(--bk-prose-heading-space-before, var(--bk-space-4))); }
   h4, h5, h6 { font-size: inherit; }
   strong, b { font-weight: var(--bk-weight-semibold); }
   /* A lead-in such as "**Fix:**" followed by a list reads as one block. */
