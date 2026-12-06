@@ -934,8 +934,8 @@ Each knob changes one quality of all components:
 | `--bk-control-weight` | unset | text weight of buttons, segments, tabs, chips |
 | `--bk-padding-container` | unset | padding of cards (default `--bk-space-5`) |
 | `--bk-radius-row` | unset | corners of rows: nav items, list and menu rows |
-| `--bk-font-heading`, `--bk-weight-heading`, `--bk-style-heading`, `--bk-transform-heading`, `--bk-features-heading` | unset | font, weight, style (italic), case and OpenType features of headings |
-| `--bk-font-display`, `--bk-weight-display`, `--bk-style-display`, `--bk-transform-display`, `--bk-features-display` | unset | the same for display text (hero, `bk-text variant="display"`); unset ones fall back to the heading knobs |
+| `--bk-font-heading`, `--bk-weight-heading`, `--bk-style-heading`, `--bk-transform-heading`, `--bk-features-heading`, `--bk-hyphens-heading` | unset | font, weight, style (italic), case, OpenType features and hyphenation of headings (`hyphens`: default `auto`, only words of 12 or more letters; `manual` turns it off) |
+| `--bk-font-display`, `--bk-weight-display`, `--bk-style-display`, `--bk-transform-display`, `--bk-features-display`, `--bk-hyphens-display` | unset | the same for display text (hero, `bk-text variant="display"`); unset ones fall back to the heading knobs |
 | `--bk-weight-body`, `--bk-features`, `--bk-font-label` | unset | weight and features of body text (`--bk-font` is its font); font of labels and eyebrows |
 | `--bk-focus-color` | unset | colour of the focus ring and the focused field border (default: the accent) |
 | `--bk-height-header-nav` | unset (`--bk-height-header`) | the height of the second header row of `bk-shell-app nav-placement="below"`: a nav row that is lower than the brand row |

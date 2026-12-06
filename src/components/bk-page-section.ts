@@ -348,6 +348,7 @@ export class BkPageSection extends LitElement {
       font-family: var(--bk-font-heading, inherit); font-size: var(--bk-page-section-heading-size, var(--bk-type-h2));
       font-weight: var(--bk-page-section-heading-weight, var(--bk-weight-heading, var(--bk-weight-semibold)));
       line-height: var(--bk-line-height-heading); letter-spacing: var(--bk-tracking-heading);
+      hyphens: var(--bk-hyphens-heading, auto); hyphenate-limit-chars: 12 5 5;
     }
     :host([level="1"]) .heading { font-size: var(--bk-page-section-heading-size, var(--bk-type-h1)); }
     .description {

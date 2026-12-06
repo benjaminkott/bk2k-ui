@@ -107,4 +107,12 @@ describe("bk-page-header snap", () => {
     window.scrollTo(0, 0);
     host.remove();
   });
+
+  it("a long word in the heading breaks with a hyphen in the language of the page; the knob turns it off", async () => {
+    const el = await mount(`<bk-page-header lang="de" heading="Datenschutzerklärung"></bk-page-header>`);
+    const heading = el.shadowRoot!.querySelector<HTMLElement>("[part=heading]")!;
+    expect(getComputedStyle(heading).hyphens).toBe("auto");
+    el.style.setProperty("--bk-hyphens-heading", "manual");
+    expect(getComputedStyle(heading).hyphens).toBe("manual");
+  });
 });

@@ -2,6 +2,17 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.4
+
+### New
+
+- Headings break a long word (12 letters or more, for example a German compound) with a hyphen in the language of the
+  page. Before, it broke anywhere without a hyphen. This applies to the headings of `bk-page-header`, `bk-page-section`,
+  `bk-page-hero`, `bk-card`, `bk-dialog`, `bk-panel` and the other headings of the library, and to display text. The knobs
+  `--bk-hyphens-heading` and `--bk-hyphens-display` (`manual`) turn it off.
+- BUILDING.md, recipe "Page start": `--bk-page-header-padding: 0 0 var(--bk-space-2)` makes the step after the header
+  larger than the rhythm of the content.
+
 ## 0.7.3
 
 ### New

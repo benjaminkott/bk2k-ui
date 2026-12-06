@@ -12,12 +12,15 @@ export const headingType = css`
   color: var(--bk-text-heading, inherit);
   font-family: var(--bk-font-heading, inherit); font-style: var(--bk-style-heading, normal);
   text-transform: var(--bk-transform-heading, none); font-feature-settings: var(--bk-features-heading, normal);
+  /* A long word (a German compound) breaks with a hyphen in the language of the page. Short words never break. */
+  hyphens: var(--bk-hyphens-heading, auto); hyphenate-limit-chars: 12 5 5;
 `;
 export const displayType = css`
   color: var(--bk-text-heading, inherit);
   font-family: var(--bk-font-display, var(--bk-font-heading, inherit)); font-style: var(--bk-style-display, var(--bk-style-heading, normal));
   text-transform: var(--bk-transform-display, var(--bk-transform-heading, none));
   font-feature-settings: var(--bk-features-display, var(--bk-features-heading, normal));
+  hyphens: var(--bk-hyphens-display, var(--bk-hyphens-heading, auto)); hyphenate-limit-chars: 12 5 5;
 `;
 
 /** Box-sizing, font inheritance and the [hidden] contract every component shares. */
