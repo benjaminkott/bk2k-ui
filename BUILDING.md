@@ -306,6 +306,54 @@ Rules:
 - In the detail, many equal things are a table or a `bk-grid` of small tiles, not one tall card
   each.
 
+### Header in the sidebar
+
+**Job:** the user finds a collection in a long navigation and sees its entries.
+**Story:** `Examples/Library`.
+
+```html
+<bk-shell-app header-placement="sidebar" persist-key="app">
+  <bk-brand slot="header" href="/">…</bk-brand>
+  <bk-input-text slot="header" data-header-search type="search" clearable aria-label="Find a collection" placeholder="Find a collection">
+    <bk-icon slot="start" name="search"></bk-icon>
+    <bk-kbd slot="end" size="sm" shortcut="header-search"></bk-kbd>
+  </bk-input-text>
+  <bk-popover slot="header-end" label="Notifications" placement="bottom-end">
+    <bk-button slot="trigger" variant="ghost" icon="notifications" label="Notifications"></bk-button>
+    …
+  </bk-popover>
+  <bk-nav slot="sidebar" label="Collections">
+    <bk-nav-item href="/all" icon="inventory">All entries</bk-nav-item>
+    <bk-nav-group label="My collections">
+      <bk-nav-item href="/c/field-notes" icon="edit-note" count="7" current>Field notes</bk-nav-item>
+    </bk-nav-group>
+  </bk-nav>
+  <bk-empty-state slot="sidebar" size="sm" icon="search-off" heading="No collection found" hidden>
+    No collection name contains “…”.
+    <bk-button slot="actions" size="sm">Clear search</bk-button>
+  </bk-empty-state>
+  <bk-nav slot="sidebar-footer" label="Library">
+    <bk-nav-item href="/settings" icon="settings">Settings</bk-nav-item>
+  </bk-nav>
+  <bk-stack>
+    <bk-page-header heading="Field notes" description="7 entries. …">
+      <bk-icon-tile slot="start" icon="edit-note" tone="accent"></bk-icon-tile>
+      <bk-button slot="actions" variant="solid" tone="accent" icon="add">New entry</bk-button>
+    </bk-page-header>
+    <bk-table surface hover-rows responsive="cards" label="Field notes">…</bk-table>
+  </bk-stack>
+</bk-shell-app>
+```
+
+Rules:
+- Use `header-placement="sidebar"` when the header contains only a brand, a search and one or two actions. The page
+  then has no header row.
+- The search filters the navigation in its `input` event. The app hides each item whose name does not contain the
+  text, and each group without a visible item. When no item is left, the app hides the `bk-nav` and shows the empty
+  state in the sidebar.
+- Put the actions that the rail must show into `sidebar-footer`. The rail hides the `header-end` content.
+- In card mode, mark the column of the row menu with `th[data-card="meta"]`: the menu is then in the head of the card.
+
 ### Form
 
 **Job:** the user enters or changes data and saves it.
