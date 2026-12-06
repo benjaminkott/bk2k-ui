@@ -182,7 +182,8 @@ export const fieldStyles = css`
   .foot { display: flex; align-items: baseline; justify-content: flex-end; gap: var(--bk-space-inline); }
   .foot > :not(.foot-end) { flex: 1; min-width: 0; }
   :host([label-position="start"]) .field {
-    grid-template-columns: minmax(0, var(--bk-field-label-width, var(--bk-measure-min))) minmax(0, 1fr);
+    /* The control keeps at least half of a narrow field (a cell of a grid), and the label wraps first. */
+    grid-template-columns: minmax(0, var(--bk-field-label-width, var(--bk-measure-min))) minmax(min(50%, var(--bk-measure-min)), 1fr);
     column-gap: var(--bk-field-label-gap, var(--bk-space-3));
   }
   :host([label-position="start"]) .field > * { align-self: start; }

@@ -382,6 +382,16 @@ describe("bk-input-number label-position", () => {
     expect(text.right).toBeLessThanOrEqual(box.left);
     expect(Math.abs((text.top + text.bottom) / 2 - (box.top + box.bottom) / 2)).toBeLessThanOrEqual(1);
   });
+
+  it("in a narrow cell the box keeps half of the width, and a long label wraps", async () => {
+    const el = await mount(`<bk-input-number label="Horizontal position" label-position="start" value="120"></bk-input-number>`);
+    el.parentElement!.style.width = "180px";
+    await el.updateComplete;
+    const box = el.shadowRoot!.querySelector("[part=box]")!.getBoundingClientRect();
+    expect(box.width).toBeGreaterThanOrEqual(90 - 1);
+    const label = el.shadowRoot!.querySelector("label")!.getBoundingClientRect();
+    expect(label.right).toBeLessThanOrEqual(box.left);
+  });
 });
 
 describe("bk-input-number steppers", () => {
