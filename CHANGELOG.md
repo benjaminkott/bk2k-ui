@@ -4,6 +4,20 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ## 0.7.3
 
+### New
+
+- `bk-page-hero`: the slot `background` puts a photo (an `<img>`) behind the band. The photo covers the band, and
+  `--bk-page-hero-scrim` darkens it (default `--bk-scrim` of the dark theme). `--bk-page-hero-position` sets its
+  `object-position`. The hero is then a dark scope in both themes. Give it a height with `--bk-page-hero-min-height`.
+- `bk-page-section`: `--bk-page-section-backdrop` puts background layers over the band: a pattern, a gradient or an
+  image. The colours `--bk-backdrop-line`, `--bk-backdrop-tint` and `--bk-backdrop-veil` follow the theme and the scope
+  of the band. USAGE.md ("Backdrops") and the story Page/Section, Backdrops show recipes: dots, a grid, crosses, a fade,
+  an angled tint, a glow and a veil over an image. A section with a backdrop does not join the section before it.
+- `bk-image-viewer immersive` (and `bk-lightbox`): the bar, the caption, the filmstrip and the pan buttons float over the
+  image, so the image uses the whole area. The pan buttons are a compact cross. `--bk-image-viewer-pan-size` sets the
+  size of a pan button, `--bk-image-viewer-filmstrip-gap` the gap of the filmstrip.
+- `Examples/Harbour`: a site with photos (a hotel by the sea). BUILDING.md has a rule for a page that opens on a photo.
+
 ### Fixes
 
 - `bk-tabs` in a panel of other tabs keeps its own look. Before, it inherited the layout of a vertical or `pills` outer
@@ -13,6 +27,12 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   Before, a wide page with `bk-shell-app` warned about `bk-drawer`, which the shell loads only on a narrow screen.
 - `bk-combobox`: the status dot of an option (`status`, `data-status`) is a small dot again. Before, the style of the
   loading and empty rows also matched the dot and made it a tall pill.
+- Dark themes: a quiet base colour (a dark blue, a dark green, a warm grey) keeps its hue. Before, Chromium dropped the
+  hue of a colour with a chroma below about 0.02 and painted it pink: the surfaces looked dirty.
+- A sunken band of a page (`bk-page-section`, `bk-page-footer` with `layer="sunken"`) is darker than the page in the
+  dark theme, so the cards on it stay the lighter layer. Before, it was lighter than the cards. The new token is
+  `--bk-layer-sunken-band-bg`.
+- `bk-image-viewer`: the thumbnails of the filmstrip have the same spacing on each side and concentric corners.
 
 ## 0.7.2
 
