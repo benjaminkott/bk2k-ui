@@ -10,7 +10,7 @@
 // the English text parts. Without `bk-lang-de`, a page imports `@bk2k/ui/i18n/de.js` (the whole German catalog). With
 // `bk-lang-de`, it does not: each element brings its German texts.
 import { existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { relative, resolve } from "node:path";
 import { gzipSync, constants } from "node:zlib";
 import { build } from "esbuild";
 
@@ -98,14 +98,55 @@ for (const [name, byMode] of Object.entries(results)) {
   }
 }
 
+// autoload.js with code splitting, as an app with Vite loads it: the first load (the entry and its static imports), and
+// what a page loads in total when it shows the elements of the login page or of the app page.
+const autoload = await (async () => {
+  const out = await build({
+    stdin: { contents: `import "@bk2k/ui/autoload.js";`, resolveDir: root, sourcefile: "page.js", loader: "js" },
+    bundle: true, minify: true, format: "esm", target: "es2022", splitting: true, outdir: "out",
+    conditions: ["bk-lang-de"], tsconfigRaw: "{}", write: false, metafile: true, logLevel: "silent",
+  });
+  const files = new Map(out.outputFiles.map((f) => [relative(root, f.path), f.contents]));
+  const outputs = out.metafile.outputs;
+  const gz = (names) => [...names].reduce((sum, n) => sum + gzipSync(files.get(n), { level: constants.Z_BEST_COMPRESSION }).length, 0);
+  const raw = (names) => [...names].reduce((sum, n) => sum + files.get(n).length, 0);
+  // A file with the files that it imports statically.
+  const closure = (start, set = new Set()) => {
+    if (set.has(start)) return set;
+    set.add(start);
+    for (const i of outputs[start].imports) if (i.kind === "import-statement") closure(i.path, set);
+    return set;
+  };
+  const entry = Object.keys(outputs).find((n) => outputs[n].entryPoint === "page.js");
+  const first = closure(entry);
+  const chunkOf = (tag) => Object.keys(outputs).find((n) => outputs[n].entryPoint?.endsWith(`dist/components/${tag}.js`));
+  const result = { first: { raw: raw(first), gzip: gz(first) } };
+  for (const [name, lines] of Object.entries(pages)) {
+    const set = new Set(first);
+    for (const l of lines) {
+      const tag = /@bk2k\/ui\/(bk-[a-z0-9-]+)\.js/.exec(l)?.[1];
+      if (tag && l.startsWith("import \"")) closure(chunkOf(tag), set);
+    }
+    result[name] = { raw: raw(set), gzip: gz(set) };
+  }
+  if (result.first.gzip > 30 * 1024) errors.push(`autoload.js: the first load is ${kb(result.first.gzip).trim()} after gzip`);
+  return result;
+})();
+results.autoload = autoload;
+
 if (args.includes("--json")) {
   console.log(JSON.stringify(results, (k, v) => (k === "inputs" ? v.slice(0, top) : v), 2));
 } else {
   for (const [name, byMode] of Object.entries(results)) {
+    if (name === "autoload") continue;
     for (const [mode, r] of Object.entries(byMode)) {
       console.log(`\n${name} page, ${mode === "default" ? "no condition" : `--conditions=${mode}`}: ${kb(r.raw)} raw ${kb(r.gzip)} gzip -9`);
       for (const i of r.inputs.slice(0, top)) console.log(`  ${kb(i.bytes)}  ${i.path}`);
     }
+  }
+  console.log(`\nautoload.js with code splitting, --conditions=bk-lang-de:`);
+  for (const [name, r] of Object.entries(autoload)) {
+    console.log(`  ${(name === "first" ? "first load" : `with the ${name} elements`).padEnd(28)}${kb(r.raw)} raw ${kb(r.gzip)} gzip -9`);
   }
 }
 if (errors.length) {

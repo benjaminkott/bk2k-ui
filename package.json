@@ -127,6 +127,10 @@
       "types": "./dist/looks.d.ts",
       "default": "./dist/looks.js"
     },
+    "./autoload.js": {
+      "types": "./dist/autoload.d.ts",
+      "default": "./dist/autoload.js"
+    },
     "./bind.js": {
       "types": "./dist/bind.d.ts",
       "default": "./dist/bind.js"
@@ -166,6 +170,7 @@
     "./dist/components/*.js",
     "./dist/index.js",
     "./dist/auto.js",
+    "./dist/autoload.js",
     "./dist/i18n/*.js",
     "./dist/i18n/parts/**/*.js",
     "./dist/charts/*.js",

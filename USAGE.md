@@ -191,6 +191,23 @@ Import each element that a view uses. Without its import, an element stays unkno
 When the page is idle, about 2 s after the last import, the library logs a warning for each such element:
 `@bk2k/ui: <bk-fieldset> is in the page, but no code defines it. Add: import "@bk2k/ui/bk-fieldset.js";`
 
+### Load each element when the page shows it
+
+An app with a bundler that splits code (Vite, Rollup, webpack) can import one loader instead of each element:
+
+```ts
+import "@bk2k/ui/autoload.js";
+import "@bk2k/ui/i18n/de.js";      // or the condition bk-lang-de: each element then brings its German texts
+```
+
+- The bundler makes one chunk for each element. The first load contains the loader and the tokens (about 9 kB after
+  gzip). An element loads when it is first in the document or in a shadow root of a component of the app.
+- An element shows when its chunk is there. Until then `tokens.css` hides it. In a shadow root of the app, add `cloak`
+  from `@bk2k/ui/base.js` to the styles of the component.
+- Import the elements of the first screen too: they are then in the first load and show without a wait.
+- Functions (`toast()`, `confirmDialog()`, `openLightbox()`) need their import.
+- A bundle without code splitting (the condition `bk-static`) gets nothing from the loader: import each element there.
+
 A bundled app loads its scripts after the HTML. Link `@bk2k/ui/tokens.css` in the `<head>` of the page, so the page
 does not show the elements as plain text until their scripts run: `tokens.css` hides each element of the library until
 it is defined. Do not import it from the JavaScript of the app: in development (Vite) that CSS loads only after the

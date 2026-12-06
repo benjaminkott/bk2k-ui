@@ -12,6 +12,10 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### New
 
+- `@bk2k/ui/autoload.js` loads each element when the page first shows it, also in a shadow root of the app. With a
+  bundler that splits code, the first load is about 9 KB after gzip (the loader and the tokens), and each element is a
+  chunk of its own. The app then needs no import for each element (USAGE.md, "Load each element when the page shows
+  it").
 - Each element loads only the English texts that it uses, not the whole catalog. A login page gets 7 % smaller
   (107.8 KB instead of 115.5 KB after gzip).
 - The condition `bk-lang-de` loads the German texts by element too. Then a page in German needs no
