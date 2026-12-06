@@ -110,14 +110,14 @@ function elevation() {
   // The shadow ink is a near-black tinted by the neutral; the highlight a near-white.
   // --bk-shadow-strength scales every alpha (0 = flat, 1 = default, 2 = deep).
   const ink = (light: number, dark: number) =>
-    `light-dark(oklch(from var(--bk-neutral) 0.2 c h / calc(${light} * var(--bk-shadow-strength))), oklch(from var(--bk-neutral) 0.1 calc(c * 0.5) h / calc(${dark} * var(--bk-shadow-strength))))`;
+    `light-dark(oklch(from var(--_bk-neutral) 0.2 c h / calc(${light} * var(--bk-shadow-strength))), oklch(from var(--_bk-neutral) 0.1 calc(c * 0.5) h / calc(${dark} * var(--bk-shadow-strength))))`;
   const { distance: D, light: L, dark: K } = ELEVATION;
   return D.map((d, i) => {
     const layers = [
       `0 ${px(d / 4)} ${px(d / 2)} ${ink(L.contact[i], K.contact[i])}`,
       `0 ${px(d)} ${px(d * 2.5)} ${px(-d / 2)} ${ink(L.ambient[i], K.ambient[i])}`,
     ];
-    if (K.highlight[i]) layers.unshift(`inset 0 1px 0 light-dark(transparent, oklch(from var(--bk-neutral) 1 0 h / calc(${K.highlight[i]} * min(1, var(--bk-shadow-strength)))))`);
+    if (K.highlight[i]) layers.unshift(`inset 0 1px 0 light-dark(transparent, oklch(from var(--_bk-neutral) 1 0 h / calc(${K.highlight[i]} * min(1, var(--bk-shadow-strength)))))`);
     return `    --bk-elev-${i + 1}: ${layers.join(", ")};`;
   }).join("\n");
 }
@@ -136,6 +136,13 @@ const accentDarkL = `calc(${accentK} * clamp(0.5, l, ${cyan(0.56, 0.06)}) + (1 -
 const onAccentDark = (base: string) => `oklch(from ${base} calc(${accentK} + (1 - ${accentK}) * 0.18) calc(c * 0.2 * (1 - ${accentK})) h)`;
 /** Hover and press of a dark theme fill: darker for a colourful fill with white text, lighter for a light fill. */
 const darkStep = (d: number) => `calc(l + ${d} - ${2 * d} * clamp(0, (0.6 - l) * 100, 1))`;
+/**
+ * A colour in OKLCH that keeps its hue. Chromium drops the hue of a colour with a chroma below about 0.02 when it
+ * converts the colour to OKLCH (a dark green #151811 becomes oklch(0.2 0.014 none), and none paints as hue 0: pink).
+ * The base colours of an app are often such quiet colours. The helper converts in OKLab with 16 times the chroma,
+ * reads the hue there and divides the chroma again.
+ */
+const hueSafe = (colour: string) => `oklch(from oklab(from ${colour} l calc(a * 16) calc(b * 16)) l calc(c / 16) h)`;
 
 function hues() {
   return defaultHues.map((_, i) => {
@@ -451,6 +458,8 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
    * data-bk-scope) re-derives everything inside it. Override any derived token directly if needed.
    */
   :root, [data-theme], [data-bk-scope], :is(:state(bk-scope)) {
+    /* The neutral with its hue, also when the app gives a quiet hex colour (see hueSafe). Every formula reads it. */
+    --_bk-neutral: ${hueSafe("var(--bk-neutral)")};
     /*
      * Sizes that scale with --bk-text-scale or --bk-radius-scale, and the tokens made from them. They are
      * declared here only, on every theme and scope root, so the knobs work on a subtree. To change one of
@@ -549,8 +558,8 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     /* Hue and chroma of the light page (--bk-canvas) and of the dark page and the text (--bk-ink); default: tints of the neutral.
        The formula caps the chroma, so a page stays a page (and its greys keep their contrast) with any colour.
        --bk-canvas-chroma scales it: by default the light page takes only a hint of the canvas. */
-    --bk-canvas-tint: oklch(from var(--bk-canvas, oklch(from var(--bk-neutral) l calc(c * 0.15) h)) l calc(min(c, 0.035) * var(--bk-canvas-chroma)) h);
-    --bk-ink-tint: oklch(from var(--bk-ink, oklch(from var(--bk-neutral) l calc(c * 0.5) h)) l min(c, 0.07) h);
+    --bk-canvas-tint: oklch(from ${hueSafe("var(--bk-canvas, oklch(from var(--_bk-neutral) l calc(c * 0.15) h))")} l calc(min(c, 0.035) * var(--bk-canvas-chroma)) h);
+    --bk-ink-tint: oklch(from ${hueSafe("var(--bk-ink, oklch(from var(--_bk-neutral) l calc(c * 0.5) h))")} l min(c, 0.07) h);
     /*
      * The roles stay the same in both themes: the canvas is the page, the ink the text. A base colour
      * can be light-dark(light, dark): every formula takes the value of its theme.
@@ -558,24 +567,24 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
      * brown and look dirty when they are dark. Cool hues (navy, petrol, violet) keep more.
      * A dark band (bk-page-section band="ink") sets --bk-dark-true: 1 and keeps the chroma of its colour.
      */
-    --bk-canvas-dark: oklch(from var(--bk-canvas, oklch(from var(--bk-neutral) l calc(c * 0.5) h)) l calc(min(c, calc(0.035 + 0.035 * var(--bk-dark-true, 0))) * (var(--bk-dark-true, 0) + (1 - var(--bk-dark-true, 0)) * (1 - 0.8 * max(0, cos((h - 85) * 1deg))))) h);
+    --bk-canvas-dark: oklch(from ${hueSafe("var(--bk-canvas, oklch(from var(--_bk-neutral) l calc(c * 0.5) h))")} l calc(min(c, calc(0.035 + 0.035 * var(--bk-dark-true, 0))) * (var(--bk-dark-true, 0) + (1 - var(--bk-dark-true, 0)) * (1 - 0.8 * max(0, cos((h - 85) * 1deg))))) h);
     /* The dark values of some roles, in both themes: the dark theme takes them, and the media surfaces
        (--bk-media-*) take them in the light theme too. */
     --bk-dark-surface-modal: oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + 2.5 * var(--bk-surface-lift)) min(calc(c * 1.3), 0.045) h);
-    --bk-dark-text: oklch(from var(--bk-ink, oklch(from var(--bk-neutral) l calc(c * 0.5) h)) max(0.93, l) calc(min(c, 0.025) * (1 - 0.8 * max(0, cos((h - 85) * 1deg)))) h);
-    --bk-dark-text-muted: oklch(from var(--bk-neutral) max(calc(0.74 + 0.1 * var(--bk-contrast)), calc(var(--bk-base-dark) + 0.52)) calc(c * 0.8) h);
+    --bk-dark-text: oklch(from ${hueSafe("var(--bk-ink, oklch(from var(--_bk-neutral) l calc(c * 0.5) h))")} max(0.93, l) calc(min(c, 0.025) * (1 - 0.8 * max(0, cos((h - 85) * 1deg)))) h);
+    --bk-dark-text-muted: oklch(from var(--_bk-neutral) max(calc(0.74 + 0.1 * var(--bk-contrast)), calc(var(--bk-base-dark) + 0.52)) calc(c * 0.8) h);
     /* Surfaces, page background up to floating layers */
     --bk-bg: light-dark(oklch(from var(--bk-canvas-tint) var(--bk-base-light) c h), oklch(from var(--bk-canvas-dark) var(--bk-base-dark) c h));
     /* The ground under the content: the colour of the surface that the content stands on. Each container (a card, a
        panel, a surface, a dialog, a band with a background) sets it to its own background, so a halo, a ring or a gap
        of a chart or a diagram takes the colour of what is behind it. */
     --bk-ground: var(--bk-bg);
-    --bk-surface: light-dark(oklch(from var(--bk-neutral) 1 0 h), oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + var(--bk-surface-lift)) min(calc(c * 1.2), 0.045) h));
+    --bk-surface: light-dark(oklch(from var(--_bk-neutral) 1 0 h), oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + var(--bk-surface-lift)) min(calc(c * 1.2), 0.045) h));
     --bk-surface-2: light-dark(oklch(from var(--bk-canvas-tint) calc(var(--bk-base-light) - 0.02) min(calc(c * 1.67), 0.025) h), oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + 0.08) min(calc(c * 1.3), 0.045) h));
     --bk-surface-3: light-dark(oklch(from var(--bk-canvas-tint) calc(var(--bk-base-light) - 0.055) min(calc(c * 2.33), 0.03) h), oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + 0.13) min(calc(c * 1.5), 0.045) h));
-    --bk-surface-float: light-dark(oklch(from var(--bk-neutral) 1 0 h), oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + 2 * var(--bk-surface-lift)) min(calc(c * 1.3), 0.045) h));
-    --bk-surface-modal: light-dark(oklch(from var(--bk-neutral) 1 0 h), var(--bk-dark-surface-modal));
-    --bk-scrim: light-dark(oklch(from var(--bk-neutral) 0.2 c h / 0.4), oklch(0 0 0 / 0.6));
+    --bk-surface-float: light-dark(oklch(from var(--_bk-neutral) 1 0 h), oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + 2 * var(--bk-surface-lift)) min(calc(c * 1.3), 0.045) h));
+    --bk-surface-modal: light-dark(oklch(from var(--_bk-neutral) 1 0 h), var(--bk-dark-surface-modal));
+    --bk-scrim: light-dark(oklch(from var(--_bk-neutral) 0.2 c h / 0.4), oklch(0 0 0 / 0.6));
 
     /* Fill behind progress: meter, progress bar, switch when off */
     --bk-track: var(--bk-surface-3);
@@ -588,33 +597,33 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
 
     /* Text */
     /* Headings take the ink in light (its own colour, at most L 0.3), the text colour in dark. */
-    --bk-text-heading: light-dark(oklch(from var(--bk-ink, var(--bk-text)) min(l, 0.3) min(c, 0.12) h), var(--bk-text));
+    --bk-text-heading: light-dark(oklch(from ${hueSafe("var(--bk-ink, var(--bk-text))")} min(l, 0.3) min(c, 0.12) h), var(--bk-text));
     /* Text in light takes the ink; text in dark the canvas. Muted text in dark stays clear of a lighter dark page. */
     --bk-text: light-dark(oklch(from var(--bk-ink-tint) 0.22 min(calc(c * 1.6), 0.09) h), var(--bk-dark-text));
-    --bk-text-muted: light-dark(oklch(from var(--bk-neutral) min(calc(0.46 - 0.1 * var(--bk-contrast)), calc(var(--bk-base-light) - 0.525)) c h), var(--bk-dark-text-muted));
-    --bk-text-faint: light-dark(oklch(from var(--bk-neutral) min(calc(0.53 - 0.12 * var(--bk-contrast)), calc(var(--bk-base-light) - 0.455)) calc(c * 0.8) h), oklch(from var(--bk-neutral) max(calc(0.64 + 0.14 * var(--bk-contrast)), calc(var(--bk-base-dark) + 0.5)) calc(c * 0.8) h)); /* >= 4.5:1 on surface: placeholders */
+    --bk-text-muted: light-dark(oklch(from var(--_bk-neutral) min(calc(0.46 - 0.1 * var(--bk-contrast)), calc(var(--bk-base-light) - 0.525)) c h), var(--bk-dark-text-muted));
+    --bk-text-faint: light-dark(oklch(from var(--_bk-neutral) min(calc(0.53 - 0.12 * var(--bk-contrast)), calc(var(--bk-base-light) - 0.455)) calc(c * 0.8) h), oklch(from var(--_bk-neutral) max(calc(0.64 + 0.14 * var(--bk-contrast)), calc(var(--bk-base-dark) + 0.5)) calc(c * 0.8) h)); /* >= 4.5:1 on surface: placeholders */
 
     /* Lines. --bk-line-strength-used: the line strength in effect; --bk-contrast: 1 makes it at least 2. */
     --bk-line-strength-used: calc(var(--bk-line-strength) + var(--bk-contrast) * max(0, 2 - var(--bk-line-strength)));
-    --bk-line: light-dark(oklch(from var(--bk-neutral) calc((var(--bk-base-light) - 0.075 * var(--bk-line-strength-used)) + (0.2 - (var(--bk-base-light) - 0.075 * var(--bk-line-strength-used))) * var(--bk-line-translucent)) calc(c * 0.35) h / calc(1 - var(--bk-line-translucent) * (1 - 0.075 * var(--bk-line-strength-used) / (var(--bk-base-light) - 0.2)))), oklch(from var(--bk-neutral) calc((var(--bk-base-dark) + 0.14 * var(--bk-line-strength-used)) + (0.98 - (var(--bk-base-dark) + 0.14 * var(--bk-line-strength-used))) * var(--bk-line-translucent)) calc(c * 0.65) h / calc(1 - var(--bk-line-translucent) * (1 - 0.14 * var(--bk-line-strength-used) / (0.98 - var(--bk-base-dark))))));
-    --bk-line-strong: light-dark(oklch(from var(--bk-neutral) min(calc(0.64 - 0.14 * var(--bk-contrast)), calc(var(--bk-base-light) - 0.345)) calc(c * 0.7) h), oklch(from var(--bk-neutral) max(calc(0.53 + 0.12 * var(--bk-contrast)), calc(var(--bk-base-dark) + 0.39)) calc(c * 0.8) h)); /* >= 3:1 on surface: the border of fields, checkboxes, outline buttons and segmented tracks */
-    --bk-line-mid: light-dark(oklch(from var(--bk-neutral) calc((var(--bk-base-light) - 0.145 * var(--bk-line-strength-used)) + (0.2 - (var(--bk-base-light) - 0.145 * var(--bk-line-strength-used))) * var(--bk-line-translucent)) calc(c * 0.5) h / calc(1 - var(--bk-line-translucent) * (1 - 0.145 * var(--bk-line-strength-used) / (var(--bk-base-light) - 0.2)))), oklch(from var(--bk-neutral) calc((var(--bk-base-dark) + 0.23 * var(--bk-line-strength-used)) + (0.98 - (var(--bk-base-dark) + 0.23 * var(--bk-line-strength-used))) * var(--bk-line-translucent)) calc(c * 0.8) h / calc(1 - var(--bk-line-translucent) * (1 - 0.23 * var(--bk-line-strength-used) / (0.98 - var(--bk-base-dark)))))); /* frames of elements identified by their content: keycaps, dashed areas, table cells */
+    --bk-line: light-dark(oklch(from var(--_bk-neutral) calc((var(--bk-base-light) - 0.075 * var(--bk-line-strength-used)) + (0.2 - (var(--bk-base-light) - 0.075 * var(--bk-line-strength-used))) * var(--bk-line-translucent)) calc(c * 0.35) h / calc(1 - var(--bk-line-translucent) * (1 - 0.075 * var(--bk-line-strength-used) / (var(--bk-base-light) - 0.2)))), oklch(from var(--_bk-neutral) calc((var(--bk-base-dark) + 0.14 * var(--bk-line-strength-used)) + (0.98 - (var(--bk-base-dark) + 0.14 * var(--bk-line-strength-used))) * var(--bk-line-translucent)) calc(c * 0.65) h / calc(1 - var(--bk-line-translucent) * (1 - 0.14 * var(--bk-line-strength-used) / (0.98 - var(--bk-base-dark))))));
+    --bk-line-strong: light-dark(oklch(from var(--_bk-neutral) min(calc(0.64 - 0.14 * var(--bk-contrast)), calc(var(--bk-base-light) - 0.345)) calc(c * 0.7) h), oklch(from var(--_bk-neutral) max(calc(0.53 + 0.12 * var(--bk-contrast)), calc(var(--bk-base-dark) + 0.39)) calc(c * 0.8) h)); /* >= 3:1 on surface: the border of fields, checkboxes, outline buttons and segmented tracks */
+    --bk-line-mid: light-dark(oklch(from var(--_bk-neutral) calc((var(--bk-base-light) - 0.145 * var(--bk-line-strength-used)) + (0.2 - (var(--bk-base-light) - 0.145 * var(--bk-line-strength-used))) * var(--bk-line-translucent)) calc(c * 0.5) h / calc(1 - var(--bk-line-translucent) * (1 - 0.145 * var(--bk-line-strength-used) / (var(--bk-base-light) - 0.2)))), oklch(from var(--_bk-neutral) calc((var(--bk-base-dark) + 0.23 * var(--bk-line-strength-used)) + (0.98 - (var(--bk-base-dark) + 0.23 * var(--bk-line-strength-used))) * var(--bk-line-translucent)) calc(c * 0.8) h / calc(1 - var(--bk-line-translucent) * (1 - 0.23 * var(--bk-line-strength-used) / (0.98 - var(--bk-base-dark)))))); /* frames of elements identified by their content: keycaps, dashed areas, table cells */
     /* Scroll bars: thin, no arrow buttons, in line colours. scrollbar-color inherits, also into shadow roots;
        the block sets it here so a theme or scope root computes it again. */
     --bk-scrollbar-thumb: var(--bk-line-mid);
     --bk-scrollbar-track: transparent;
     scrollbar-color: var(--bk-scrollbar-thumb) var(--bk-scrollbar-track);
-    --bk-line-hover: light-dark(oklch(from var(--bk-neutral) calc(var(--bk-base-light) - 0.3) calc(c * 0.8) h), oklch(from var(--bk-neutral) calc(var(--bk-base-dark) + 0.34) calc(c * 0.8) h)); /* hovered border of fields, checkboxes, switches: clearly stronger than --bk-line-strong */
-    --bk-model-part: light-dark(oklch(from var(--bk-neutral) calc(var(--bk-base-light) - 0.21) calc(c * 0.6) h), oklch(from var(--bk-neutral) calc(var(--bk-base-dark) + 0.45) calc(c * 0.6) h)); /* a 3D part on the bed: a mid grey, lighter than --bk-line-strong in light; the light of the scene brightens it */
+    --bk-line-hover: light-dark(oklch(from var(--_bk-neutral) calc(var(--bk-base-light) - 0.3) calc(c * 0.8) h), oklch(from var(--_bk-neutral) calc(var(--bk-base-dark) + 0.34) calc(c * 0.8) h)); /* hovered border of fields, checkboxes, switches: clearly stronger than --bk-line-strong */
+    --bk-model-part: light-dark(oklch(from var(--_bk-neutral) calc(var(--bk-base-light) - 0.21) calc(c * 0.6) h), oklch(from var(--_bk-neutral) calc(var(--bk-base-dark) + 0.45) calc(c * 0.6) h)); /* a 3D part on the bed: a mid grey, lighter than --bk-line-strong in light; the light of the scene brightens it */
 
-    --bk-line-ink: light-dark(oklch(from var(--bk-neutral) 0.2 c h / calc(0.16 + 0.14 * var(--bk-contrast))), oklch(1 0 0 / calc(0.18 + 0.14 * var(--bk-contrast)))); /* edge over content: a colour stays clean, white shows on a light page and black on a dark one */
+    --bk-line-ink: light-dark(oklch(from var(--_bk-neutral) 0.2 c h / calc(0.16 + 0.14 * var(--bk-contrast))), oklch(1 0 0 / calc(0.18 + 0.14 * var(--bk-contrast)))); /* edge over content: a colour stays clean, white shows on a light page and black on a dark one */
 
     /* Interaction overlays, layered over any surface */
-    --bk-hover: light-dark(oklch(from var(--bk-neutral) 0.2 c h / 0.05), oklch(1 0 0 / 0.06));
+    --bk-hover: light-dark(oklch(from var(--_bk-neutral) 0.2 c h / 0.05), oklch(1 0 0 / 0.06));
     --bk-thumb: oklch(1 0 0); /* knobs on tracks (switch) */
-    --bk-pressed: light-dark(oklch(from var(--bk-neutral) 0.2 c h / 0.1), oklch(1 0 0 / 0.11));
+    --bk-pressed: light-dark(oklch(from var(--_bk-neutral) 0.2 c h / 0.1), oklch(1 0 0 / 0.11));
     /* Neutral selected state (current row, chosen item): stronger than hover, never reads as the accent */
-    --bk-selected: light-dark(oklch(from var(--bk-neutral) 0.2 c h / 0.08), oklch(1 0 0 / 0.1));
+    --bk-selected: light-dark(oklch(from var(--_bk-neutral) 0.2 c h / 0.08), oklch(1 0 0 / 0.1));
 
     /* Translucent surface for sticky bars; pair with backdrop-filter: var(--bk-glass) */
     --bk-surface-glass: oklch(from var(--bk-surface) l c h / 0.78);
@@ -641,9 +650,13 @@ ${elevation()}
      *   sunken   wells, tracks, disabled fields      raised   cards, panels, segmented thumb
      *   base     the page                            overlay  menus, popovers, listboxes, toasts
      *   sticky   app header / sidebar bars           modal    dialogs, drawers, command palette
+     * A sunken band of a page (bk-page-section, bk-page-footer) is a tray under the cards on it. In dark it is
+     * darker than the page, so the cards on it stay the lighter layer (--bk-layer-sunken-band-bg). It goes at most
+     * 0.04 below the page and stops at 0.12; a page darker than 0.14 gets a step of 0.02.
      */
     --bk-layer-border: var(--bk-line);
     --bk-layer-sunken-bg: var(--bk-surface-2);
+    --bk-layer-sunken-band-bg: light-dark(var(--bk-surface-2), oklch(from var(--bk-canvas-dark) max(min(calc(var(--bk-base-dark) - 0.02), 0.12), calc(var(--bk-base-dark) - 0.04)) c h));
     --bk-layer-base-bg: var(--bk-bg);
     --bk-layer-sticky-bg: var(--bk-surface);
     --bk-layer-sticky-border: var(--bk-line);
@@ -665,9 +678,9 @@ ${elevation()}
     --bk-field-surface: color-mix(in oklch, var(--bk-surface), var(--bk-bg) calc(var(--bk-field-fill) * 100%));
     --bk-ring-focus: 0 0 0 3px oklch(from var(--bk-focus-color, var(--bk-accent-ring)) l c h / 0.14);
     /* The colour of the hint at the edge of a scroll area that has more content (bk-scroll): a shadow colour, not a box-shadow */
-    --bk-shadow-edge: light-dark(oklch(from var(--bk-neutral) 0.2 c h / calc(0.2 * var(--bk-shadow-strength))), oklch(0 0 0 / calc(0.45 * var(--bk-shadow-strength))));
+    --bk-shadow-edge: light-dark(oklch(from var(--_bk-neutral) 0.2 c h / calc(0.2 * var(--bk-shadow-strength))), oklch(0 0 0 / calc(0.45 * var(--bk-shadow-strength))));
     /* The small shadow of controls (fields, outline buttons, checkboxes): they sit a little above the surface */
-    --bk-shadow-control: 0 1px 2px light-dark(oklch(from var(--bk-neutral) 0.2 c h / calc(0.06 * var(--bk-shadow-strength) * var(--bk-control-shadow-strength))), oklch(0 0 0 / calc(0.3 * var(--bk-shadow-strength) * var(--bk-control-shadow-strength))));
+    --bk-shadow-control: 0 1px 2px light-dark(oklch(from var(--_bk-neutral) 0.2 c h / calc(0.06 * var(--bk-shadow-strength) * var(--bk-control-shadow-strength))), oklch(0 0 0 / calc(0.3 * var(--bk-shadow-strength) * var(--bk-control-shadow-strength))));
     /* The ring that separates a mark from what it lies on (a badge, a dot): its width, and the ring on a raised layer. */
     --bk-ring-separator-width: 2px;
     --bk-ring-separator: 0 0 0 var(--bk-ring-separator-width) var(--bk-layer-raised-bg);
@@ -754,8 +767,8 @@ ${elevation()}
     --bk-attention-text: light-dark(oklch(from var(--bk-attention, var(--bk-accent-3, var(--bk-accent))) calc(${cyan(0.46, 0.04)} - 0.05 * var(--bk-contrast)) c h), oklch(from var(--bk-attention, var(--bk-accent-3, var(--bk-accent))) 0.84 c h));
 
     /* Neutral as a tone (solid/soft buttons): a fill in the text colour, the surface on top */
-    --bk-neutral-solid: light-dark(oklch(from var(--bk-neutral) 0.28 calc(c * 0.8) h), oklch(from var(--bk-neutral) 0.9 calc(c * 0.35) h));
-    --bk-on-neutral: light-dark(oklch(1 0 0), oklch(from var(--bk-neutral) 0.17 calc(c * 0.5) h));
+    --bk-neutral-solid: light-dark(oklch(from var(--_bk-neutral) 0.28 calc(c * 0.8) h), oklch(from var(--_bk-neutral) 0.9 calc(c * 0.35) h));
+    --bk-on-neutral: light-dark(oklch(1 0 0), oklch(from var(--_bk-neutral) 0.17 calc(c * 0.5) h));
     --bk-neutral-hover: light-dark(oklch(from var(--bk-neutral-solid) calc(l + 0.08) c h), oklch(from var(--bk-neutral-solid) calc(l - 0.06) c h));
     --bk-neutral-soft: oklch(from var(--bk-neutral-solid) l c h / calc(0.09 * (1 + 0.8 * var(--bk-contrast))));
     --bk-neutral-text: var(--bk-text);
@@ -764,7 +777,7 @@ ${elevation()}
 ${hues()}
 
     /* Generic text on any solid status fill except warning (an accent fill has its own --bk-on-accent) */
-    --bk-on-solid: light-dark(oklch(1 0 0), oklch(from var(--bk-neutral) 0.17 calc(c * 0.5) h));
+    --bk-on-solid: light-dark(oklch(1 0 0), oklch(from var(--_bk-neutral) 0.17 calc(c * 0.5) h));
 
     --bk-focus-ring: var(--bk-focus-width) solid var(--bk-focus-color, var(--bk-accent-ring));
   }

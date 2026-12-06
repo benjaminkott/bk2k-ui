@@ -300,7 +300,7 @@ export class BkPageSection extends LitElement {
     :host([width="prose"]) .inner { font-size: var(--bk-type-body); }
     :host([width="full"]) { --_bk-page-section-w: none; }
     :host([layer="base"]) { --_bk-page-section-bg: var(--bk-layer-base-bg); }
-    :host([layer="sunken"]) { --_bk-page-section-bg: var(--bk-layer-sunken-bg); }
+    :host([layer="sunken"]) { --_bk-page-section-bg: var(--bk-layer-sunken-band-bg); }
     :host([layer="raised"]) { --_bk-page-section-bg: var(--bk-layer-raised-bg); }
     /* Bands: the section is a scope (the state bk-scope), so the section derives the colours below again inside it. */
     :host([band]) { --_bk-page-section-bg: var(--bk-bg); color: var(--bk-text); }

@@ -280,6 +280,45 @@ describe("palettes", () => {
   });
 });
 
+describe("quiet base colours", () => {
+  // Chromium drops the hue of a colour with little chroma when it converts it to OKLCH, and paints "none" as hue 0
+  // (pink). The page and the text of an app with quiet hex colours then turned mauve. The derived colours keep the hue.
+  const paint = (theme: "light" | "dark", vars: Record<string, string>, token: string) => {
+    const scope = document.createElement("div");
+    scope.setAttribute("data-bk-scope", "");
+    scope.setAttribute("data-theme", theme);
+    for (const [k, v] of Object.entries(vars)) scope.style.setProperty(k, v);
+    const probe = document.createElement("div");
+    probe.style.backgroundColor = `var(${token})`;
+    scope.append(probe);
+    host.append(scope);
+    const colour = srgbToOklch(toRgba(getComputedStyle(probe).backgroundColor));
+    scope.remove();
+    return colour;
+  };
+  const hueGap = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
+
+  it("a dark blue, a dark green and a warm light page keep their hue", () => {
+    const blue = { "--bk-canvas": "light-dark(#f7f4ee, #12161a)", "--bk-ink": "#1c2a35" };
+    const green = { "--bk-canvas": "light-dark(#fefae0, #151811)" };
+    for (const [vars, theme, hue] of [[blue, "dark", 248], [green, "dark", 125], [blue, "light", 84]] as const) {
+      for (const token of ["--bk-bg", "--bk-surface-2"]) {
+        const c = paint(theme, vars, token);
+        expect(c.c, `${token} ${theme} keeps some chroma`).toBeGreaterThan(0.002);
+        expect(hueGap(c.h, hue), `${token} ${theme} hue ${c.h.toFixed(0)}, expected ${hue}`).toBeLessThan(25);
+      }
+    }
+  });
+
+  it("a quiet hex neutral keeps its hue in the lines and the muted text", () => {
+    const vars = { "--bk-neutral": "#6b7280" };
+    for (const theme of THEMES) {
+      const c = paint(theme, vars, "--bk-text-muted");
+      expect(hueGap(c.h, 264), `${theme} hue ${c.h.toFixed(0)}`).toBeLessThan(25);
+    }
+  });
+});
+
 describe("colour lint", () => {
   /**
    * Components take every colour from a token. Literal colours (hex, rgb(), hsl(), hwb(), lab(),

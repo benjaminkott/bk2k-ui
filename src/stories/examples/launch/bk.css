@@ -1,6 +1,6 @@
 /*
  * The look of the Example Cloud site: its one bridge file of bk tokens (see "Look of an app" in AGENTS.md).
- * A strong violet accent on cool, nearly neutral greys, a deep dark theme, medium corners and bold headings.
+ * A strong violet accent on cool, nearly neutral greys, medium corners and bold headings.
  * The navigation stands in the middle of the header. The bands have the air of a marketing page.
  * An app sets the same properties on :root. The example sets them on its root (.launch, a scope).
  */
@@ -8,7 +8,7 @@
   --bk-accent: oklch(0.56 0.22 292);
   --bk-neutral: oklch(0.55 0.02 280);
   --bk-bg-light: 0.99;
-  --bk-bg-dark: 0.13;
+  --bk-bg-dark: 0.18;
   --bk-radius-scale: 1.1;
   --bk-radius-chip: var(--bk-radius-full);
   --bk-shadow-strength: 0.8;

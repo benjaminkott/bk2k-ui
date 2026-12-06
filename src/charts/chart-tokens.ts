@@ -91,14 +91,14 @@ export const chartTokensCss = String.raw`
 ${categorical}
 
     /* De-emphasis ("Other", context series, sparkline trend) */
-    --bk-chart-other: light-dark(oklch(from var(--bk-neutral) 0.72 calc(c * 0.6) h), oklch(from var(--bk-neutral) 0.5 calc(c * 0.6) h));
+    --bk-chart-other: light-dark(oklch(from var(--_bk-neutral) 0.72 calc(c * 0.6) h), oklch(from var(--_bk-neutral) 0.5 calc(c * 0.6) h));
 
     /* Sequential: magnitude, one hue (the accent), light → dark; dark mode flips the anchor */
 ${sequential}
 
     /* Diverging: polarity. Warm and cool poles (the orange and blue slots) + neutral midpoint */
     --bk-chart-div-neg: var(--bk-chart-2);
-    --bk-chart-div-mid: light-dark(oklch(from var(--bk-neutral) 0.92 calc(c * 0.3) h), oklch(from var(--bk-neutral) 0.36 calc(c * 0.5) h));
+    --bk-chart-div-mid: light-dark(oklch(from var(--_bk-neutral) 0.92 calc(c * 0.3) h), oklch(from var(--_bk-neutral) 0.36 calc(c * 0.5) h));
     --bk-chart-div-pos: var(--bk-chart-1);
 
     /* Chart furniture: recessive hairlines, text in text tokens */

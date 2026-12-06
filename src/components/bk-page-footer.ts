@@ -106,7 +106,7 @@ export class BkPageFooter extends LitElement {
     :host([width="wide"]) { --_bk-page-footer-w: var(--bk-page-section-width-wide, var(--bk-width-wide)); }
     :host([width="full"]) { --_bk-page-footer-w: none; }
     :host([layer="base"]) { --_bk-page-footer-bg: var(--bk-layer-base-bg); }
-    :host([layer="sunken"]) { --_bk-page-footer-bg: var(--bk-layer-sunken-bg); }
+    :host([layer="sunken"]) { --_bk-page-footer-bg: var(--bk-layer-sunken-band-bg); }
     :host([layer="raised"]) { --_bk-page-footer-bg: var(--bk-layer-raised-bg); }
     .band { --bk-ground: var(--bk-page-footer-bg, var(--_bk-page-footer-bg, var(--_bk-page-footer-ground))); --bk-ground-tint: transparent; }
     /* The width of a bk-page-section: the padding comes on top of the width, so the content lines up with the sections. */

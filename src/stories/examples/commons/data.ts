@@ -35,18 +35,22 @@ const objects: Record<Scene, (c: string, d: string, p: string) => string> = {
 /**
  * A still life for a teaser, a plan or a hero: objects on a table in front of a wall, as an inline
  * SVG. The colours come from the tokens of the palette, so the picture follows the palette of the
- * page: the wall and the table in tints of the accent, the objects in the second accent. `shift`
+ * page and its theme: the wall and the table in tints of the accent (pale in light, deep in dark), the objects in
+ * the second accent. `shift`
  * turns the hue a little, so the pictures of a row differ. The SVG has the size of
  * `w` × `h`; in a box of another ratio it covers the box like an image with `object-fit: cover`.
  */
 export function scene(kind: Scene, shift = 0, w = 960, h = 640, slot?: string) {
   const unit = Math.min(w, h) * 0.8;
-  const tint = (l: number, c: string) => `oklch(from var(--bk-accent-solid) ${l} ${c} calc(h + ${shift}))`;
-  const shapes = objects[kind]("var(--bk-accent-2-solid)", "oklch(from var(--bk-accent-solid) 0.27 0.02 h)", "oklch(from var(--bk-accent-solid) 0.97 0.012 h)");
+  // Each colour has a light and a dark value: in the dark theme the wall and the table are deep tints, so the picture does not glare.
+  const tone = (light: [number, string], dark: [number, string], turn = `calc(h + ${shift})`) =>
+    `light-dark(oklch(from var(--bk-accent-solid) ${light[0]} ${light[1]} ${turn}), oklch(from var(--bk-accent-solid) ${dark[0]} ${dark[1]} ${turn}))`;
+  const tint = (light: [number, string], dark: [number, string]) => tone(light, dark);
+  const shapes = objects[kind]("var(--bk-accent-2-solid)", tone([0.27, "0.02"], [0.17, "0.02"], "h"), tone([0.97, "0.012"], [0.88, "0.012"], "h"));
   const svg = `<svg ${slot ? `slot="${slot}"` : ""} viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <rect width="${w}" height="${h}" fill="${tint(0.9, "calc(c * 0.3)")}"/>
-    <path d="M${w * 0.62} 0 L${w} 0 L${w} ${h} L${w * 0.82} ${h} Z" fill="${tint(0.78, "calc(c * 0.6)")}"/>
-    <rect y="${h * 0.72}" width="${w}" height="${h * 0.28}" fill="${tint(0.66, "c")}"/>
+    <rect width="${w}" height="${h}" fill="${tint([0.9, "calc(c * 0.3)"], [0.3, "calc(c * 0.25)"])}"/>
+    <path d="M${w * 0.62} 0 L${w} 0 L${w} ${h} L${w * 0.82} ${h} Z" fill="${tint([0.78, "calc(c * 0.6)"], [0.36, "calc(c * 0.4)"])}"/>
+    <rect y="${h * 0.72}" width="${w}" height="${h * 0.28}" fill="${tint([0.66, "c"], [0.46, "calc(c * 0.8)"])}"/>
     <g transform="translate(${w / 2 - unit / 2} ${h * 0.72 - unit * 0.7}) scale(${unit / 100})">${shapes}</g>
   </svg>`;
   // A presentation attribute cannot read a custom property: the fills become style properties.
