@@ -5,8 +5,11 @@
 // through the import map of a page without a bundler. A bundler does not see these names, so an app
 // without three still builds. An app with a bundler imports `@bk2k/ui/model-viewer-three.js` once:
 // that module registers imports that the bundler sees, and three becomes a lazy chunk of the app.
+// The library reads 3MF files itself (three-mf.ts): ThreeMFLoader blocked the main thread for a
+// second and more with the files of a slicer.
 import type * as Three from "three";
 import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { parseThreeMF } from "./three-mf.js";
 
 /** The file formats of a model. */
 export type ModelType = "stl" | "3mf" | "obj";
@@ -16,7 +19,8 @@ export interface ThreeImporters {
   three: () => Promise<unknown>;
   controls: () => Promise<unknown>;
   stl: () => Promise<unknown>;
-  "3mf": () => Promise<unknown>;
+  /** Not used: the library reads 3MF files itself. The key stays, so older code still compiles. */
+  "3mf"?: () => Promise<unknown>;
   obj: () => Promise<unknown>;
 }
 
@@ -24,8 +28,11 @@ export interface ThreeImporters {
 export interface ThreeKit {
   THREE: typeof Three;
   OrbitControls: typeof OrbitControls;
-  /** Parses the bytes of a file: a geometry (STL) or an object of the scene (3MF, OBJ). */
-  parse(type: ModelType, data: ArrayBuffer): Promise<Three.BufferGeometry | Three.Object3D>;
+  /**
+   * Parses the bytes of a file: a geometry (STL) or an object of the scene (3MF, OBJ). The signal
+   * stops a 3MF file between two slices of its work.
+   */
+  parse(type: ModelType, data: ArrayBuffer, signal?: AbortSignal): Promise<Three.BufferGeometry | Three.Object3D>;
 }
 
 /** A run-time import of a bare name: the bundler of the library and of an app leaves it alone. */
@@ -35,7 +42,6 @@ const byName: ThreeImporters = {
   three: bare("three"),
   controls: bare("three/addons/controls/OrbitControls.js"),
   stl: bare("three/addons/loaders/STLLoader.js"),
-  "3mf": bare("three/addons/loaders/3MFLoader.js"),
   obj: bare("three/addons/loaders/OBJLoader.js"),
 };
 
@@ -57,10 +63,10 @@ export function setThreeImporters(next?: ThreeImporters) {
 export function loadThree(): Promise<ThreeKit> {
   kit ??= (async () => {
     const [THREE, controls] = (await Promise.all([importers.three(), importers.controls()])) as [typeof Three, { OrbitControls: typeof OrbitControls }];
-    const parse = async (type: ModelType, data: ArrayBuffer) => {
+    const parse = async (type: ModelType, data: ArrayBuffer, signal?: AbortSignal) => {
+      if (type === "3mf") return parseThreeMF(THREE, data, { signal });
       const mod = (await importers[type]()) as Record<string, new () => { parse(data: ArrayBuffer | string): Three.BufferGeometry | Three.Object3D }>;
       if (type === "stl") return new mod.STLLoader().parse(data);
-      if (type === "3mf") return new mod.ThreeMFLoader().parse(data);
       return new mod.OBJLoader().parse(new TextDecoder().decode(data));
     };
     return { THREE, OrbitControls: controls.OrbitControls, parse };

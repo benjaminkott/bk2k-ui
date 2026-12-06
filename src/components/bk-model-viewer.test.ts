@@ -249,6 +249,25 @@ describe("bk-model-viewer", () => {
     expect(x(el).renderer).toBeUndefined();
   });
 
+  it("frees its WebGL context outside the screen, and draws the same model again when it comes back", async () => {
+    const el = await mount(`<bk-model-viewer src="${DEMO_BRACKET}"></bk-model-viewer>`);
+    await until(() => x(el).state === "ready" && !!x(el).renderer);
+    const model = x(el).model;
+    const lose = vi.spyOn(x(el).renderer!, "forceContextLoss");
+    const load = vi.spyOn(globalThis, "fetch");
+    el.parentElement!.style.display = "none";
+    await until(() => !x(el).renderer);
+    expect(lose).toHaveBeenCalled();
+    expect(part(el, "view")!.querySelector("canvas")).toBeNull();
+    el.parentElement!.style.display = "";
+    await until(() => !!x(el).renderer);
+    expect(part(el, "view")!.querySelectorAll("canvas")).toHaveLength(1);
+    expect(x(el).model).toBe(model);
+    expect(x(el).state).toBe("ready");
+    expect(load).not.toHaveBeenCalled();
+    load.mockRestore();
+  });
+
   it("follows the theme: the clear colour changes with data-theme", async () => {
     const el = await mount(`<bk-model-viewer src="${DEMO_BRACKET}"></bk-model-viewer>`);
     const scope = el.parentElement!;
@@ -264,7 +283,7 @@ describe("bk-model-viewer", () => {
   it("says that it cannot show models when three is missing, and logs it once", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const missing = () => Promise.reject(new Error("no three"));
-    setThreeImporters({ three: missing, controls: missing, stl: missing, "3mf": missing, obj: missing });
+    setThreeImporters({ three: missing, controls: missing, stl: missing, obj: missing });
     try {
       const a = await mount(`<bk-model-viewer src="${DEMO_BRACKET}"></bk-model-viewer>`);
       const b = await mount(`<bk-model-viewer src="${DEMO_BRACKET}"></bk-model-viewer>`);
@@ -279,7 +298,6 @@ describe("bk-model-viewer", () => {
         three: () => import("three"),
         controls: () => import("three/addons/controls/OrbitControls.js"),
         stl: () => import("three/addons/loaders/STLLoader.js"),
-        "3mf": () => import("three/addons/loaders/3MFLoader.js"),
         obj: () => import("three/addons/loaders/OBJLoader.js"),
       });
     }

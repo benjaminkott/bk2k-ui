@@ -121,6 +121,8 @@ function ownColour(material: Three.Material, type: ModelType, fallback: string):
  *   `three` and `three/addons/` in its import map. The viewer loads three only when it shows a model.
  * - `src` is the address of a binary or ASCII STL file, a 3MF file or an OBJ file. The extension of
  *   the address selects the format. `type` sets it for an address without one (a blob, an API).
+ * - The library reads 3MF files itself, without the 3MF loader of three. It works in short slices, so a
+ *   large file of a slicer does not block the page. A new `src` stops the reading of the old file.
  * - The viewer places the part on the bed, centred on the grid, with its lowest point at z = 0. Z points
  *   up. The camera looks at the part from the front right, from above.
  * - A drag turns and tilts the part. The wheel or a pinch zooms. A drag with the right button moves the part.
@@ -144,6 +146,9 @@ function ownColour(material: Three.Material, type: ModelType, fallback: string):
  *   shows a message and a button that loads it again.
  * - The viewer draws only when something changes. It frees the renderer, the geometries and the
  *   materials when it leaves the page, and the old model when `src` changes.
+ * - A viewer outside the screen for a second (scrolled away, in a closed tab or dialog) frees its WebGL context. It keeps the
+ *   model and the view, and makes a new context when it comes back. So a page can have many viewers: a browser
+ *   gives a page only about 16 contexts.
  *
  * It is content, not a container: the view has the sunken background and round corners, and no border or shadow.
  *
@@ -248,6 +253,13 @@ export class BkModelViewer extends LitElement {
   /** The source of the model in the scene (or loading). */
   private shown = "";
   private motion?: MediaQueryList;
+  /** The viewer is on the screen or near it: only then does it have a renderer and a WebGL context. */
+  private visible = false;
+  /** Resolves when the observer has reported the visibility once: until then the viewer does not know it. */
+  private sighted = Promise.resolve();
+  private seen?: IntersectionObserver;
+  /** The timer that frees the context of a viewer that stays outside the screen. */
+  private away = 0;
 
   constructor() {
     super();
@@ -340,12 +352,28 @@ export class BkModelViewer extends LitElement {
     super.connectedCallback();
     this.motion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
     this.motion?.addEventListener("change", this.onMotion);
+    // Half a screen of margin: a short scroll back finds the context still there.
+    let sight!: () => void;
+    this.sighted = new Promise((resolve) => (sight = resolve));
+    this.seen = new IntersectionObserver(([entry]) => {
+      this.visible = entry.isIntersecting;
+      sight();
+      clearTimeout(this.away);
+      // A viewer that leaves the screen for a moment (a fast scroll, a screenshot) keeps its context.
+      if (this.visible) this.attach();
+      else this.away = window.setTimeout(() => this.release(), 1000);
+    }, { rootMargin: "50%" });
+    this.seen.observe(this);
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     this.motion?.removeEventListener("change", this.onMotion);
     this.resizer.disconnect();
+    this.seen?.disconnect();
+    this.seen = undefined;
+    clearTimeout(this.away);
+    this.visible = false;
     this.teardown();
   }
 
@@ -395,20 +423,13 @@ export class BkModelViewer extends LitElement {
 
   // ---- the scene ----
 
-  /** Builds the renderer, the camera, the lights and the controls once. False when the viewer left the page. */
+  /** Builds the scene, the camera, the lights and the controls once. False when the viewer left the page. */
   private async ensureScene(): Promise<boolean> {
-    if (this.renderer) return true;
+    if (this.scene) return true;
     this.kit ??= await loadThree();
     if (!this.isConnected) return false;
-    if (this.renderer) return true;
-    const view = this.renderRoot.querySelector<HTMLElement>(".view");
-    if (!view) return false;
+    if (this.scene) return true;
     const { THREE, OrbitControls } = this.kit;
-    // Without WebGL the constructor throws: the viewer says that it cannot show the model.
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(window.devicePixelRatio);
-    renderer.domElement.setAttribute("aria-hidden", "true");
-    view.append(renderer.domElement);
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 5000);
     camera.up.set(0, 0, 1);
@@ -419,13 +440,63 @@ export class BkModelViewer extends LitElement {
     const back = new THREE.DirectionalLight(0xffffff, 0.5);
     back.position.set(-1, 1.2, 0.6);
     scene.add(sun, back);
-    const controls = new OrbitControls(camera, renderer.domElement);
+    // The controls connect to the canvas of each new renderer (attach).
+    const controls = new OrbitControls(camera);
     controls.enableDamping = !this.motion?.matches;
+    // The view follows the pointer in about four frames and comes to rest soon after the release. With the default
+    // of three (0.05), the view moves on for more than a hundred frames, and each frame draws the whole model.
+    controls.dampingFactor = 0.25;
     controls.addEventListener("change", this.requestRender);
-    Object.assign(this, { renderer, scene, camera, controls });
+    Object.assign(this, { scene, camera, controls });
+    // A viewer on the screen has its renderer before it shows the model; one outside it makes no context.
+    await this.sighted;
+    if (!this.isConnected) return false;
+    this.attach();
+    return true;
+  }
+
+  /** Makes the renderer and its WebGL context when the viewer is on the screen. False without WebGL. */
+  private attach(): boolean {
+    if (this.renderer || !this.visible || !this.scene || !this.kit) return true;
+    const view = this.renderRoot.querySelector<HTMLElement>(".view");
+    if (!view) return true;
+    let renderer: Three.WebGLRenderer;
+    try {
+      renderer = new this.kit.THREE.WebGLRenderer({ antialias: true, alpha: true });
+    } catch {
+      // Without WebGL the constructor throws: the viewer says that it cannot show the model.
+      this.ticket++;
+      this.abort?.abort();
+      this.clearModel();
+      this.state = "unavailable";
+      return false;
+    }
+    // At most two device pixels per CSS pixel: a screen with a ratio of 3 draws 2.25 times fewer pixels, and the
+    // model stays sharp.
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.domElement.setAttribute("aria-hidden", "true");
+    view.append(renderer.domElement);
+    this.renderer = renderer;
+    this.controls!.connect(renderer.domElement);
     this.resize();
     this.applyColours();
     return true;
+  }
+
+  /** Frees the renderer and its WebGL context. The scene, the model and the view stay for the next attach. */
+  private release() {
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    if (!this.renderer) return;
+    // The controls of three have no element without a renderer: dispose() of three only disconnects them.
+    if (this.controls) {
+      this.controls.disconnect();
+      this.controls.domElement = null;
+    }
+    this.renderer.dispose();
+    this.renderer.forceContextLoss();
+    this.renderer.domElement.remove();
+    this.renderer = undefined;
   }
 
   /** Loads the model of `key`. A later load replaces one that still runs. */
@@ -452,8 +523,8 @@ export class BkModelViewer extends LitElement {
     try {
       const response = await fetch(item.src, { signal: abort.signal });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const object = await this.kit!.parse(typeOf(item), await response.arrayBuffer());
-      if (ticket !== this.ticket || !this.renderer) { dispose(object); return; }
+      const object = await this.kit!.parse(typeOf(item), await response.arrayBuffer(), abort.signal);
+      if (ticket !== this.ticket || !this.scene) { dispose(object); return; }
       this.show(object, typeOf(item));
       this.state = "ready";
     } catch {
@@ -521,10 +592,10 @@ export class BkModelViewer extends LitElement {
   /** Reads the colours of the tokens through the probe and sets them on the scene. */
   private applyColours = () => {
     const probe = this.renderRoot.querySelector<HTMLElement>(".probe");
-    if (!probe || !this.renderer) return;
+    if (!probe || !this.scene) return;
     const cs = getComputedStyle(probe);
     const bg = bytes(cs.backgroundColor), line = bytes(cs.borderBlockStartColor), part = bytes(cs.color);
-    this.renderer.setClearColor(hex(bg), bg[3] / 255);
+    this.renderer?.setClearColor(hex(bg), bg[3] / 255);
     if (this.grid) {
       this.grid.material.color.setHex(hex(line));
       this.grid.material.opacity = line[3] / 255;
@@ -576,17 +647,10 @@ export class BkModelViewer extends LitElement {
     this.ticket++;
     this.abort?.abort();
     this.abort = undefined;
-    cancelAnimationFrame(this.frame);
-    this.frame = 0;
     this.clearModel();
+    this.release();
     this.controls?.removeEventListener("change", this.requestRender);
-    this.controls?.dispose();
-    if (this.renderer) {
-      this.renderer.dispose();
-      this.renderer.forceContextLoss();
-      this.renderer.domElement.remove();
-    }
-    this.renderer = this.scene = this.camera = this.controls = undefined;
+    this.scene = this.camera = this.controls = undefined;
     this.shown = "";
     if (this.state === "loading") this.state = "empty";
   }

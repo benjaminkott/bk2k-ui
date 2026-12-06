@@ -707,6 +707,9 @@ that the library uses to build and test.
   </script>
   ```
 
+The library reads 3MF files itself. It does not load the 3MF loader of three. It reads a file in short
+slices, so a large file of a slicer does not block the page.
+
 If the page cannot load three, the viewer shows "Cannot show 3D models on this page." The console names the
 missing package once.
 
