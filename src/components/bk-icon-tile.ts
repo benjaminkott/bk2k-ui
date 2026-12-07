@@ -81,7 +81,7 @@ export class BkIconTile extends LitElement {
     }
     :host([size="sm"]) { --_bk-icon-tile-s: var(--bk-icon-tile-size, var(--bk-control-sm)); --_bk-icon-tile-i: var(--bk-icon-tile-icon-size, var(--bk-icon-sm)); }
     :host([size="lg"]) { --_bk-icon-tile-s: var(--bk-icon-tile-size, var(--bk-control-lg)); --_bk-icon-tile-i: var(--bk-icon-tile-icon-size, var(--bk-icon-lg)); }
-    :host([variant="solid"]) { background: var(--bk-icon-tile-bg, var(--_bk-icon-tile-fill, var(--_bk-icon-tile-solid))); color: var(--bk-icon-tile-fg, var(--_bk-icon-tile-on)); }
+    :host([variant="solid"]) { background: var(--bk-icon-tile-bg, var(--_bk-icon-tile-fill, var(--_bk-icon-tile-solid))); background-origin: border-box; color: var(--bk-icon-tile-fg, var(--_bk-icon-tile-on)); }
     :host([variant="outline"]) { background: var(--bk-icon-tile-bg, transparent); border-color: var(--bk-icon-tile-border, var(--bk-line)); }
     :host(:is([tone="neutral"], :not([tone]))) { --_bk-icon-tile-fill: initial; --_bk-icon-tile-soft: var(--bk-surface-3); --_bk-icon-tile-text: var(--bk-text-muted); --_bk-icon-tile-solid: var(--bk-neutral-solid); --_bk-icon-tile-on: var(--bk-on-neutral); }
     :host([tone="info"]) { --_bk-icon-tile-fill: initial; --_bk-icon-tile-soft: var(--bk-info-soft); --_bk-icon-tile-text: var(--bk-info-text); --_bk-icon-tile-solid: var(--bk-info-solid); --_bk-icon-tile-on: var(--bk-on-info); }

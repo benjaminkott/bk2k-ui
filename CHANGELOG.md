@@ -35,6 +35,9 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 - Server rendering: `bk-input-color` with a `value` and `bk-card` threw on the server (`CSS.supports` and a read of
   the light DOM). Both render now.
+- `bk-button`, `bk-chip`, `bk-icon-tile`: a solid accent fill with a gradient (`--bk-gradient` above 0) starts at the
+  outer edge of the transparent border. Before, the gradient repeated into the border, and a line of the end colour
+  showed at the start edge.
 - `bk-page-header`: the actions are never wider than the header. Before, a wide row of actions made the header wider
   than its container.
 - `bk-input-inline`: in a container that is as wide as its content (a heading in a flex row), the text is not cut

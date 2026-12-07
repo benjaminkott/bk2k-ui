@@ -402,3 +402,14 @@ describe("bk-chip text tokens", () => {
     expect(md.letterSpacing).toMatch(/^(normal|0px)$/);
   });
 });
+
+describe("bk-chip: the accent gradient", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("starts at the outer edge of the transparent border", async () => {
+    const host = await mount(`<bk-chip variant="solid" tone="accent" style="--bk-gradient: 1; --bk-accent-2: #e8890c">New</bk-chip>`);
+    const c = getComputedStyle(host.querySelector("bk-chip")!.shadowRoot!.querySelector(".chip")!);
+    expect(c.backgroundImage).toContain("linear-gradient");
+    expect(c.backgroundOrigin).toBe("border-box");
+  });
+});

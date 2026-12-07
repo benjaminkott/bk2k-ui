@@ -62,3 +62,14 @@ describe("bk-icon-tile slot", () => {
     expect(Math.max(0, ...widths)).toBeGreaterThan(0);
   });
 });
+
+describe("bk-icon-tile: the accent gradient", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("starts at the outer edge of the transparent border", async () => {
+    const host = await mount(`<bk-icon-tile variant="solid" tone="accent" icon="star" style="--bk-gradient: 1; --bk-accent-2: #e8890c"></bk-icon-tile>`);
+    const c = getComputedStyle(host.querySelector("bk-icon-tile")!);
+    expect(c.backgroundImage).toContain("linear-gradient");
+    expect(c.backgroundOrigin).toBe("border-box");
+  });
+});

@@ -723,3 +723,13 @@ describe("bk-button state expanded", () => {
     expect(b.matches(":state(expanded)")).toBe(false);
   });
 });
+
+describe("bk-button: the accent gradient", () => {
+  it("starts at the outer edge of the transparent border: no line of the end colour at the start edge", async () => {
+    // With the origin at the padding box, the gradient repeated into the 1px border.
+    const host = await mount(`<bk-button variant="solid" tone="accent" style="--bk-gradient: 1; --bk-accent-2: #e8890c">Send</bk-button>`);
+    const c = getComputedStyle(control(host.querySelector("bk-button")!));
+    expect(c.backgroundImage).toContain("linear-gradient");
+    expect(c.backgroundOrigin).toBe("border-box");
+  });
+});
