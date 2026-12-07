@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
-import type { BkProse } from "./bk-prose.js";
-import "./bk-prose.js";
+import { markdownBlocks, type BkProse } from "./bk-prose.js";
 import "./bk-button.js";
 import "./bk-message.js";
 import "./bk-stack.js";
@@ -50,14 +49,45 @@ export const Citations: Story = {
   render: () => html`<bk-prose .html=${`<p>Pagination gives way in steps since 2.4 <a data-citation="1" href="https://example.com/notes" title="Release notes 2.4">1</a>, and the old option names are gone <a data-citation="2" href="https://example.com/guide" title="Migration guide">2</a>.</p>`}></bk-prose>`,
 };
 
-/* A small stand-in for the app's Markdown parser (paragraphs, lists, fences, bold): the library has none. */
+/*
+ * A small stand-in for the app's Markdown parser (paragraphs, headings, lists, tables, fences of any length, bold,
+ * inline code): the library has none. An app uses its own parser and sanitizes the result.
+ */
 const escape = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
-const demoParse = (md: string) => md.split(/\n{2,}/).map((block) => {
-  const fence = /^```(\w*)\n([\s\S]*?)(?:\n```)?$/.exec(block);
-  if (fence) return `<pre><code class="language-${fence[1]}">${escape(fence[2])}</code></pre>`;
-  const inline = (t: string) => escape(t).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/`([^`]+)`/g, "<code>$1</code>");
-  if (/^- /.test(block)) return `<ul>${block.split("\n").map((l) => `<li>${inline(l.replace(/^- /, ""))}</li>`).join("")}</ul>`;
-  return `<p>${inline(block)}</p>`;
+const inline = (t: string) => escape(t).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/`([^`]+)`/g, "<code>$1</code>");
+const demoParse = (md: string): string => markdownBlocks(md).map((block) => {
+  const lines = block.split("\n");
+  let out = "";
+  for (let i = 0; i < lines.length;) {
+    const line = lines[i];
+    const fence = /^(`{3,})\s*([\w+-]*)\s*$/.exec(line);
+    if (fence) {
+      const body: string[] = [];
+      for (i++; i < lines.length && !(lines[i].startsWith(fence[1]) && !lines[i].slice(fence[1].length).replace(/`/g, "").trim()); i++) body.push(lines[i]);
+      i++;
+      out += `<pre><code${fence[2] ? ` class="language-${fence[2]}"` : ""}>${escape(body.join("\n"))}\n</code></pre>`;
+    } else if (/^#{1,6} /.test(line)) {
+      const [, hashes, text] = /^(#+) (.*)$/.exec(line)!;
+      out += `<h${hashes.length}>${inline(text)}</h${hashes.length}>`;
+      i++;
+    } else if (line.startsWith("|")) {
+      const rows: string[][] = [];
+      for (; i < lines.length && lines[i].startsWith("|"); i++) {
+        if (!/^\|[\s|:-]+\|$/.test(lines[i])) rows.push(lines[i].replace(/^\||\|$/g, "").split("|").map((c) => c.trim()));
+      }
+      const [head, ...body] = rows;
+      out += `<table><thead><tr>${head.map((c) => `<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>${body.map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+    } else if (/^- /.test(line)) {
+      const items: string[] = [];
+      for (; i < lines.length && /^- /.test(lines[i]); i++) items.push(`<li>${inline(lines[i].slice(2))}</li>`);
+      out += `<ul>${items.join("")}</ul>`;
+    } else {
+      const text: string[] = [];
+      for (; i < lines.length && !/^(`{3,}|#{1,6} |\||- )/.test(lines[i]); i++) text.push(lines[i]);
+      out += `<p>${inline(text.join("\n"))}</p>`;
+    }
+  }
+  return out;
 }).join("");
 const reply = "The test clicked the node **before the tree was loaded**. It waits for `[data-loaded]` now.\n\nThe fix:\n\n- Wait for the tree.\n- Run it three times in a row.\n\n```sh\nnpx playwright test pageTree.spec.ts --repeat-each=3\n```\n\nAll 48 tests pass.";
 
@@ -89,6 +119,54 @@ export const Streaming: Story = {
       <bk-cluster><bk-button @click=${start}>Stream the reply</bk-button></bk-cluster>
     </bk-stack>`;
   },
+};
+
+const readme = [
+  "Here is the README for the export service. It has a table and two code blocks of its own:",
+  "",
+  "````markdown",
+  "# Export service",
+  "",
+  "The service writes the **reports of a workspace** to files. It runs in the background, so the user can go on working.",
+  "",
+  "## Options",
+  "",
+  "| Option | Default | Description |",
+  "|---|---|---|",
+  "| `format` | `csv` | The file format: `csv`, `xlsx` or `json`. |",
+  "| `range` | `30d` | The period of the report, from the current day back. |",
+  "| `includeArchived` | `false` | Also exports the reports that a user archived. The export takes longer when the workspace has many archived reports. |",
+  "",
+  "## Start an export",
+  "",
+  "```ts",
+  "const job = await exports.start({ workspace: \"backoffice\", format: \"xlsx\", range: \"90d\", includeArchived: true, notify: [\"alex.rivera@example.com\"] });",
+  "",
+  "console.log(job.id);",
+  "```",
+  "",
+  "## Check the state",
+  "",
+  "```sh",
+  "curl https://example.com/api/exports/$JOB_ID",
+  "```",
+  "",
+  "- The job keeps its files for seven days.",
+  "- A failed job sends one notice to each address in `notify`.",
+  "````",
+  "",
+  "Copy the source, or select **Preview** to read it formatted.",
+].join("\n");
+
+/**
+ * A Markdown code block (`markdown`, `md`, `mdown`) gets a Source/Preview switch when the component has `parse`.
+ * Preview shows the text, parsed with the same parser, in the frame of the code block. The copy button copies the
+ * Markdown source in both views. A Markdown block in the preview shows only as code.
+ */
+export const MarkdownPreview: Story = {
+  name: "Markdown preview",
+  argTypes: { html: { control: false } },
+  render: () => html`<bk-prose .parse=${demoParse} .markdown=${readme}></bk-prose>`,
 };
 
 /**

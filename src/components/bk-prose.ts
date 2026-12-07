@@ -2,8 +2,28 @@ import { LitElement, css, html, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { proseStyles } from "../internal/prose.js";
 import { base } from "../internal/styles.js";
+import { LateLoad } from "../internal/late.js";
+import { lateParts } from "#bk/internal/late/bk-prose.js";
+import { LocalizeController } from "../i18n.js";
+import type { BkSegmented } from "./bk-segmented.js";
 import "./bk-code.js";
 import "./bk-message-citation.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-prose.js";
+import "#bk/i18n/parts/de/components/bk-prose.js";
+import "#bk/i18n/parts/load/components/bk-prose.js";
+// end of texts
+
+/**
+ * The fence that is open after `line`, when `fence` is open before it ("" for none). As in CommonMark, a closing fence
+ * has at least the length of the opening fence and no info string, and the info string of a backtick fence has no backtick.
+ */
+function nextFence(fence: string, line: string) {
+  const m = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+  if (!m) return fence;
+  if (!fence) return m[1][0] === "`" && m[2].includes("`") ? "" : m[1];
+  return m[1][0] === fence[0] && m[1].length >= fence.length && !m[2].trim() ? "" : fence;
+}
 
 /**
  * Splits Markdown into its blocks: a blank line outside a code fence ends a block. The text of each
@@ -18,8 +38,7 @@ export function markdownBlocks(md: string): string[] {
     lines = [];
   };
   for (const line of md.replace(/\r\n?/g, "\n").split("\n")) {
-    const m = /^\s{0,3}(`{3,}|~{3,})/.exec(line);
-    if (m && (!fence || (m[1][0] === fence[0] && m[1].length >= fence.length))) fence = fence ? "" : m[1];
+    fence = nextFence(fence, line);
     if (!fence && !line.trim()) end();
     else lines.push(line);
   }
@@ -28,13 +47,24 @@ export function markdownBlocks(md: string): string[] {
 }
 
 /** Adds a closing fence to a block whose code fence is still open, so the block renders as code while it grows. */
-function closeFence(block: string) {
+export function closeFence(block: string) {
   let fence = "";
-  for (const line of block.split("\n")) {
-    const m = /^\s{0,3}(`{3,}|~{3,})/.exec(line);
-    if (m && (!fence || (m[1][0] === fence[0] && m[1].length >= fence.length))) fence = fence ? "" : m[1];
-  }
+  for (const line of block.split("\n")) fence = nextFence(fence, line);
   return fence ? `${block}\n${fence}` : block;
+}
+
+/** The languages of a code block that `bk-prose` can show as a preview. */
+const MARKDOWN = /^(markdown|md|mdown)$/i;
+
+/** The switch of a Markdown block: it loads when a text has such a block. */
+const previewParts = new LateLoad(lateParts, "bk-segmented", "bk-segmented-item");
+
+/** How `enhance()` treats the code blocks of a text. */
+interface EnhanceOptions {
+  /** The text is the preview of a Markdown block: its Markdown blocks show only as code, and its headings get no id. */
+  nested?: boolean;
+  /** The last code block has a fence that is still open (`streaming`). */
+  open?: boolean;
 }
 
 /**
@@ -63,6 +93,14 @@ function closeFence(block: string) {
  *   highlight.js class names keeps its colours. The copy button, its announcement
  *   and its label come from `bk-code`. The component copies a `language-*` class of the `<code>` to
  *   `data-language` on the block. It shows no label.
+ * - **Markdown blocks**: with `parse`, a code block in the language `markdown`, `md` or `mdown` gets a
+ *   Source/Preview switch (a small `bk-segmented`) in the header of its `bk-code`. Source (default) shows the
+ *   code. Preview shows the same text, parsed with `parse`, in a frame under the header. The copy button copies
+ *   the Markdown source in both views. A Markdown block in a preview shows only as code, so a preview does not
+ *   contain a preview, and the headings of a preview get no id (`bk-nav-toc` does not list them). The component
+ *   parses the preview when the user selects it first. While `streaming` is set and the fence of the block is
+ *   still open, the switch is disabled. Each block keeps its view while the text streams and when the
+ *   component parses the text again.
  * - A definition list (`dl`) stacks: the term (`dt`) in semibold, the definition (`dd`) under it in body text without an indent,
  *   and the space of a paragraph between two entries.
  * - Prose has a readable line length (`--bk-prose-measure`). Code blocks and tables use the
@@ -105,6 +143,8 @@ function closeFence(block: string) {
  *
  * @csspart content - The element that contains the HTML.
  * @csspart caret - The caret at the end of the text while `streaming`.
+ * @csspart markdown - A Markdown code block with its Source/Preview switch: the `bk-code` and the preview.
+ * @csspart preview - The preview of a Markdown code block.
  * @cssprop --bk-prose-fg - Text colour (default inherited).
  * @cssprop --bk-prose-font-size - Font size of the text (default --bk-type-body).
  * @cssprop --bk-prose-line-height - Line height (default --bk-line-height-body).
@@ -135,6 +175,15 @@ function closeFence(block: string) {
  * @cssprop --bk-prose-radius - Corner radius of quotes and images (default --bk-radius-md).
  * @cssprop --bk-prose-caret-color - Colour of the caret of `streaming` (default --bk-accent-solid).
  * @cssprop --bk-prose-caret-width - Width of the caret (default --bk-space-1-5).
+ * @cssprop --bk-prose-preview-bg - Background of the preview of a Markdown block (default transparent: the surface below).
+ * @cssprop --bk-prose-preview-border - Border colour of the preview (default --bk-code-border, else --bk-line, as the code block).
+ * @cssprop --bk-prose-preview-radius - Corner radius of the preview (default --bk-code-radius, else --bk-radius-md, as the code block).
+ * @cssprop --bk-prose-preview-padding-block - Space above and below the preview text (default --bk-code-padding-block, else --bk-space-3).
+ * @cssprop --bk-prose-preview-padding-inline - Space before and after the preview text (default --bk-code-padding-inline, else --bk-space-4).
+ * @cssprop --bk-prose-preview-max-height - Maximum height of the preview before it scrolls (default none).
+ *
+ * @keyboard ←, → - In the switch of a Markdown block: select Source or Preview.
+ * @a11y The switch of a Markdown block is a `radiogroup` named "Markdown view". The preview follows the switch in the reading order.
  *
  * @tag bk-prose
  */
@@ -161,6 +210,11 @@ export class BkProse extends LitElement {
   /** The nodes of the last block, which the next chunk replaces. */
   private openNodes: Node[] = [];
   private caret: HTMLElement | null = null;
+  /** The view of each Markdown block, by its source, so a block keeps it when the component parses the text again. */
+  private views = new Map<string, string>();
+  /** True when the text has a Markdown block with a switch: `updateComplete` waits for the switch to load. */
+  private switches = false;
+  private i18n = new LocalizeController(this);
   /** Watches the children while they are the text. */
   private children$?: MutationObserver;
 
@@ -201,6 +255,12 @@ export class BkProse extends LitElement {
     content.replaceChildren(tpl.content);
   }
 
+  protected async getUpdateComplete() {
+    const result = await super.getUpdateComplete();
+    if (this.switches) await previewParts.start();
+    return result;
+  }
+
   /** Adds a chunk of Markdown at the end of `markdown`. */
   append(chunk: string) {
     this.markdown = (this.markdown ?? "") + chunk;
@@ -220,32 +280,115 @@ export class BkProse extends LitElement {
     @keyframes bk-prose-caret { 50% { opacity: 0; } }
     @media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
     @media (forced-colors: active) { .caret { background: CanvasText; } }
+    /* A Markdown block: the bk-code with the switch in its header, and the preview under it in the same frame. */
+    .markdown { margin: 0 0 var(--_bk-prose-gap); min-inline-size: 0; }
+    .markdown > bk-code { margin: 0; }
+    bk-segmented:not(:defined) { display: none; }
+    .markdown.previewing > bk-code::part(pre) { display: none; }
+    .markdown.previewing > bk-code::part(header) { padding-block-end: var(--bk-space-1); }
+    .markdown.previewing > bk-code::part(base) { border-end-start-radius: 0; border-end-end-radius: 0; }
+    .preview {
+      min-inline-size: 0; overflow: auto; max-block-size: var(--bk-prose-preview-max-height, none);
+      padding: var(--bk-prose-preview-padding-block, var(--bk-code-padding-block, var(--bk-space-3))) var(--bk-prose-preview-padding-inline, var(--bk-code-padding-inline, var(--bk-space-4)));
+      background: var(--bk-prose-preview-bg, transparent);
+      border: var(--bk-border-width) solid var(--bk-prose-preview-border, var(--bk-code-border, var(--bk-line)));
+      border-block-start: 0;
+      border-end-start-radius: var(--bk-prose-preview-radius, var(--bk-code-radius, var(--bk-radius-md)));
+      border-end-end-radius: var(--bk-prose-preview-radius, var(--bk-code-radius, var(--bk-radius-md)));
+    }
+    .preview[hidden] { display: none; }
+    @media (forced-colors: active) { .preview { border-color: CanvasText; } }
   `];
 
   /** Turns the parsed HTML into the elements of the library: code blocks, citation markers. */
-  private enhance(root: ParentNode, beside?: ParentNode | null) {
+  private enhance(root: ParentNode, beside?: ParentNode | null, options: EnhanceOptions = {}) {
     // `beside`: the text that the component already shows, when `root` is a block that it adds to it.
-    const taken = new Set([...(beside?.querySelectorAll("[id]") ?? []), ...root.querySelectorAll("[id]")].map((el) => el.id));
-    for (const h of root.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6")) {
-      if (h.id) continue;
-      const slug = (h.textContent ?? "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "") || "section";
-      let id = slug;
-      for (let n = 2; taken.has(id); n++) id = `${slug}-${n}`;
-      taken.add(id);
-      h.id = id;
+    if (!options.nested) {
+      const taken = new Set([...(beside?.querySelectorAll("[id]") ?? []), ...root.querySelectorAll("[id]")].map((el) => el.id));
+      for (const h of root.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6")) {
+        if (h.id) continue;
+        const slug = (h.textContent ?? "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+          .replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "") || "section";
+        let id = slug;
+        for (let n = 2; taken.has(id); n++) id = `${slug}-${n}`;
+        taken.add(id);
+        h.id = id;
+      }
     }
-    for (const pre of root.querySelectorAll("pre")) {
+    const pres = [...root.querySelectorAll("pre")];
+    pres.forEach((pre, i) => {
       const block = document.createElement("bk-code");
       block.copyable = true;
       const lang = /(?:^|\s)language-([\w+-]+)/.exec(pre.querySelector("code")?.className ?? "")?.[1];
       if (lang) block.dataset.language = lang;
       // Code that a highlighter marked keeps its spans; bk-code keeps only those and the text.
       const code = pre.querySelector("code");
+      const source = pre.textContent ?? "";
       if (code?.querySelector("span[class]")) block.html = code.innerHTML;
-      else block.textContent = pre.textContent ?? "";
-      pre.replaceWith(block);
+      else block.textContent = source;
+      const markdown = !options.nested && !!this.parse && !!lang && MARKDOWN.test(lang);
+      pre.replaceWith(markdown ? this.markdownBlock(block, source, !!options.open && i === pres.length - 1) : block);
+    });
+    this.markCitations(root);
+  }
+
+  /**
+   * A Markdown code block with a Source/Preview switch in the header of its `bk-code`. `open`: the fence of the block
+   * is still open (`streaming`), so the switch is disabled.
+   */
+  private markdownBlock(block: HTMLElement, source: string, open: boolean) {
+    this.switches = true;
+    void previewParts.start();
+    const wrap = document.createElement("div");
+    wrap.className = "markdown";
+    wrap.setAttribute("part", "markdown");
+    const group = document.createElement("bk-segmented");
+    group.slot = "actions";
+    group.setAttribute("size", "sm");
+    if (open) group.setAttribute("disabled", "");
+    for (const value of ["source", "preview"]) {
+      const item = document.createElement("bk-segmented-item");
+      item.setAttribute("value", value);
+      group.append(item);
     }
+    this.labelSwitch(group);
+    const preview = document.createElement("div");
+    preview.className = "content preview";
+    preview.setAttribute("part", "preview");
+    const show = (view: string) => {
+      const previewing = view === "preview" && !open;
+      group.setAttribute("value", previewing ? "preview" : "source");
+      wrap.classList.toggle("previewing", previewing);
+      preview.hidden = !previewing;
+      // The component parses the preview when the user selects it first.
+      if (previewing && !preview.hasChildNodes()) preview.append(...this.parsed(source, { nested: true }));
+    };
+    show(this.views.get(source) ?? "source");
+    group.addEventListener("change", () => {
+      const view = (group as BkSegmented).value;
+      this.views.set(source, view);
+      show(view);
+    });
+    // The switch is a part of this element: its `input` does not leave it.
+    group.addEventListener("input", (e) => e.stopPropagation());
+    block.append(group);
+    wrap.append(block, preview);
+    return wrap;
+  }
+
+  /** Sets the texts of a switch in the current language. */
+  private labelSwitch(group: Element) {
+    const set = (el: Element | null, text: string) => {
+      if (el && el.textContent !== text) el.textContent = text;
+    };
+    const name = this.i18n.t("proseMarkdownView");
+    if (group.getAttribute("aria-label") !== name) group.setAttribute("aria-label", name);
+    set(group.querySelector("[value=source]"), this.i18n.t("proseMarkdownSource"));
+    set(group.querySelector("[value=preview]"), this.i18n.t("proseMarkdownPreview"));
+  }
+
+  /** Turns links with `data-citation` into citation markers. */
+  private markCitations(root: ParentNode) {
     for (const a of root.querySelectorAll<HTMLAnchorElement>("a[data-citation]")) {
       const marker = document.createElement("bk-message-citation");
       marker.index = Number(a.dataset.citation) || 0;
@@ -257,7 +400,7 @@ export class BkProse extends LitElement {
   }
 
   /** The nodes of one block of Markdown, parsed and enhanced. */
-  private parsed(markdown: string): Node[] {
+  private parsed(markdown: string, options: EnhanceOptions = {}): Node[] {
     const tpl = document.createElement("template");
     if (this.parse) tpl.innerHTML = this.parse(markdown);
     else {
@@ -265,7 +408,7 @@ export class BkProse extends LitElement {
       p.textContent = markdown;
       tpl.content.append(p);
     }
-    this.enhance(tpl.content, this.content);
+    this.enhance(tpl.content, this.content, options);
     return [...tpl.content.childNodes];
   }
 
@@ -288,7 +431,9 @@ export class BkProse extends LitElement {
     } else {
       for (let i = this.closed; i < closed; i++) content.append(...this.parsed(blocks[i]));
       if (this.streaming && blocks.length) {
-        this.openNodes = this.parsed(closeFence(blocks[blocks.length - 1]));
+        const last = blocks[blocks.length - 1];
+        const closedLast = closeFence(last);
+        this.openNodes = this.parsed(closedLast, { open: closedLast !== last });
         content.append(...this.openNodes);
       }
     }
@@ -315,6 +460,8 @@ export class BkProse extends LitElement {
 
   protected updated(changed: PropertyValues<this>) {
     const content = this.content!;
+    // A new text (not the same text with more at its end) forgets the views of the Markdown blocks.
+    if (changed.has("html") || (changed.has("markdown") && !this.markdown.startsWith(changed.get("markdown") ?? ""))) this.views.clear();
     if (changed.has("markdown") || changed.has("parse") || (changed.has("streaming") && this.markdown)) {
       if (changed.has("parse")) this.shown = "";
       if (this.markdown || this.shown) this.renderMarkdown(content);
@@ -327,6 +474,8 @@ export class BkProse extends LitElement {
       } else this.copyChildren(content);
     }
     if (changed.has("streaming") || changed.has("markdown") || changed.has("html")) this.placeCaret(content);
+    // The language can change after the switches exist.
+    if (this.switches) for (const group of content.querySelectorAll(".markdown > bk-code > bk-segmented")) this.labelSwitch(group);
   }
 
   render() {
