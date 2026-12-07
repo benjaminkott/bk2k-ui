@@ -17,6 +17,8 @@ import "./bk-button.js";
 import "./bk-nav-item.js";
 import { mutationObserver, lightDom } from "../internal/server.js";
 import { setHostVars } from "../internal/host-vars.js";
+import { LoadingController } from "../internal/loading.js";
+import { announce } from "../internal/announcer.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-shell-app.js";
 import "#bk/i18n/parts/de/components/bk-shell-app.js";
@@ -300,6 +302,15 @@ const SEARCH_SHORTCUT = "header-search";
  * corners and the home bar of a phone through `--bk-safe-top|bottom|start|end` (set `viewport-fit=cover` in the viewport
  * meta tag; without it they are 0). A region draws its background under the unsafe zone and pads its content.
  *
+ * **Loading a page.** `busy` marks a change of page that takes time: the app sets it when the navigation starts
+ * and removes it when the new content is in place. A thin bar that moves runs along the top edge of the shell, and it
+ * stays at the top of the screen while the page scrolls.
+ * `<main>` gets `aria-busy` at once. The bar waits for `--bk-loading-delay` and stays at least `--bk-loading-min`,
+ * so a fast navigation shows nothing. When the bar shows, the shell announces `busy-label` (default: i18n `loading`)
+ * once. The content stays usable. With reduced motion the bar does not move: it fades in and out.
+ * The bar is the colour of the accent (`--bk-accent-solid`) and as high as the small `<bk-progress>`
+ * (`--bk-progress-height` of the app, else `--bk-space-1`). For a region that reloads, use `busy` on its `<bk-card>`, `<bk-panel>` or `<bk-pane>`.
+ *
  * **Other regions.** `banner` above everything is for an element that has its own look; the
  * shell only places it. That is a notice (`<bk-alert banner>`) or a row of links to the other sites
  * of an organisation (`<bk-shell-sites>`). `footer` is the end of the main content, `statusbar`
@@ -343,6 +354,7 @@ const SEARCH_SHORTCUT = "header-search";
  * @slot search-scopes - Chips that narrow the search (All, Mine); shown under the header while the search is open on a narrow shell.
  * @slot statusbar - Full-width bar along the bottom (player, editor status).
  * @csspart skip-link - The skip link.
+ * @csspart busy - The bar of `busy` along the top edge of the screen.
  * @csspart title - The heading of a collapsed `<bk-page-header snap>`, shown in the header.
  * @csspart search-toggle - The icon button that opens the search of a narrow header, or that expands the rail to the search (`header-placement="sidebar"`).
  * @csspart search-cancel - The Cancel button of the open search.
@@ -418,6 +430,8 @@ export class BkShellApp extends LitElement {
     transitions: { type: Boolean, reflect: true },
     searchOpen: { type: Boolean, reflect: true, attribute: "search-open" },
     searchShortcut: { attribute: "search-shortcut" },
+    busy: { type: Boolean, reflect: true },
+    busyLabel: { attribute: "busy-label" },
     snapTitle: { state: true },
     snapCollapsed: { state: true },
     asideDrawerOpen: { state: true },
@@ -476,6 +490,10 @@ export class BkShellApp extends LitElement {
   declare searchOpen: boolean;
   /** The keys that move the focus into the header search (default `Mod+K`; `none` turns the shortcut off). See "Search in the header". */
   declare searchShortcut: string;
+  /** A change of page is in progress: `<main>` is `aria-busy`, and after `--bk-loading-delay` a bar moves along the top edge (see "Loading a page"). */
+  declare busy: boolean;
+  /** The text that the shell announces when the bar of `busy` shows (default: i18n `loading`). */
+  declare busyLabel: string | undefined;
   /** Heading of the `<bk-page-header snap>` of the page ("" without one). */
   private declare snapTitle: string;
   /** That page header is out of view: its heading shows in the header. */
@@ -497,6 +515,9 @@ export class BkShellApp extends LitElement {
   private paddingSheet?: CSSStyleSheet;
 
   private i18n = new LocalizeController(this);
+  /** The bar of `busy`: it waits for --bk-loading-delay and stays --bk-loading-min. */
+  private loader = new LoadingController(this);
+  private busyShown = false;
   private links = new LinkController(this);
   private used = new Set<string>();
   /** `sidebar-collapsed` / `aside-open` as the markup sets them: the shell goes back to them when the stored entries go away. */
@@ -563,6 +584,7 @@ export class BkShellApp extends LitElement {
     this.transitions = false;
     this.searchOpen = false;
     this.searchShortcut = "Mod+K";
+    this.busy = false;
     this.snapTitle = "";
     this.snapCollapsed = false;
     this.statusbarHeight = 0;
@@ -1041,14 +1063,34 @@ export class BkShellApp extends LitElement {
     .drawer-footer { flex: none; padding: var(--_bk-shell-app-bar-padding-block) var(--_bk-shell-app-pad); border-block-start: var(--bk-border-width) solid var(--bk-layer-modal-border); }
     /* The rail and drawers clip: keyboard rings of their own buttons go inside */
     .sidebar bk-button, bk-drawer bk-button { --bk-button-focus-offset: var(--bk-focus-offset-inset); }
+    /* busy: a bar along the top edge of the screen, above the header. It sticks like the header and takes no space
+       (the negative margin). A stripe moves across it. */
+    .busy {
+      --_bk-shell-app-busy-h: var(--bk-progress-height, var(--bk-space-1));
+      position: sticky; top: var(--bk-safe-top); z-index: calc(var(--bk-z-sticky) + 2);
+      block-size: var(--_bk-shell-app-busy-h); margin-block-end: calc(-1 * var(--_bk-shell-app-busy-h));
+      overflow: hidden; pointer-events: none;
+    }
+    .busy::before {
+      content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: 40%;
+      background: var(--bk-accent-solid); animation: bk-shell-app-busy 1.4s var(--bk-ease) infinite;
+    }
+    :host(:dir(rtl)) .busy::before { animation-name: bk-shell-app-busy-rtl; }
+    @keyframes bk-shell-app-busy { from { translate: -100% 0; } to { translate: 250% 0; } }
+    @keyframes bk-shell-app-busy-rtl { from { translate: 100% 0; } to { translate: -250% 0; } }
+    @keyframes bk-shell-app-busy-fade { from { opacity: 0.35; } to { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) {
+      .busy::before, :host(:dir(rtl)) .busy::before { inline-size: 100%; translate: none; animation: bk-shell-app-busy-fade 1.2s var(--bk-ease) infinite alternate; }
+    }
     @media (forced-colors: active) {
       .header, .sidebar, .sidebar-footer, .nav-panel, .aside, .statusbar, .footer-inner ::slotted(:not(bk-page-section, bk-page-footer)) { border-color: CanvasText; }
       .skip { border: var(--bk-border-width) solid CanvasText; }
+      .busy::before { background: Highlight; }
     }
 
     /* Print: only the page itself. The frame (banner, header, sidebar, aside, status bar, bottom navigation) stays on screen. */
     @media print {
-      :is([part="skip-link"], [part="banner"], [part="header"], [part="sidebar"], [part="nav-panel"], [part="aside"], [part="aside-resize"], [part="nav-panel-resize"], [part="statusbar"], [part="bottom-nav"]) { display: none; }
+      :is([part="skip-link"], [part="busy"], [part="banner"], [part="header"], [part="sidebar"], [part="nav-panel"], [part="aside"], [part="aside-resize"], [part="nav-panel-resize"], [part="statusbar"], [part="bottom-nav"]) { display: none; }
       .shell, .body, .content, main { display: block; block-size: auto; min-block-size: 0; max-block-size: none; overflow: visible; }
     }
   `];
@@ -1510,6 +1552,9 @@ export class BkShellApp extends LitElement {
 
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
+    this.loader.set(this.busy);
+    if (this.loader.visible && !this.busyShown) announce(this.busyLabel || this.t("loading"));
+    this.busyShown = this.loader.visible;
     if (this.drawers) void drawerParts.start();
     // Which slots have content: read from the light DOM (slots that aren't rendered can't tell).
     const used = new Set<string>();
@@ -2214,13 +2259,14 @@ export class BkShellApp extends LitElement {
     };
     return html`<div class="shell" style=${styleMap(vars)}>
       <a class="skip" part="skip-link" href="#main" @click=${this.onSkip}>${this.skipLabel || this.t("skipToContent")}</a>
+      ${this.loader.visible ? html`<div class="busy" part="busy" aria-hidden="true"></div>` : nothing}
       <div class="banner" part="banner" ?hidden=${!this.has("banner")}><slot name="banner"></slot></div>
       ${header ? this.renderHeader() : nothing}
       <div class="body ${sidebar ? "" : "no-sidebar"} ${panel ? "has-nav-panel" : ""} ${docked ? "has-aside" : ""} ${header || this.has("banner") ? "" : "no-header"}">
         ${sidebar ? this.renderSidebar() : nothing}
         ${panel ? html`<div class="nav-panel" part="nav-panel" id="nav-panel"><slot name="nav-panel"></slot></div>${this.renderResize("nav-panel")}` : nothing}
         <div class="content ${edge === "content" ? "edge" : ""}" part="content">
-          <main id="main" part="main" tabindex="-1"><div class="main-inner"><slot></slot></div></main>
+          <main id="main" part="main" tabindex="-1" aria-busy=${this.busy ? "true" : nothing}><div class="main-inner"><slot></slot></div></main>
           ${footer}
         </div>
         ${docked ? html`<aside class="aside" part="aside" id="aside" aria-label=${asideLabel}><slot name="aside"></slot></aside>` : nothing}

@@ -91,6 +91,7 @@ export const lateParts: LateParts = {
   "bk-input-color": () => import("../../components/bk-input-color.js"),
   "bk-input-date": () => import("../../components/bk-input-date.js"),
   "bk-input-date-range": () => import("../../components/bk-input-date-range.js"),
+  "bk-input-duration": () => import("../../components/bk-input-duration.js"),
   "bk-input-file": () => import("../../components/bk-input-file.js"),
   "bk-input-group": () => import("../../components/bk-input-group.js"),
   "bk-input-inline": () => import("../../components/bk-input-inline.js"),

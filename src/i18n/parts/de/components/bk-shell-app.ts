@@ -11,6 +11,7 @@ registerTextPart("de", "components/bk-shell-app", {
   dialog: "Dialog",
   expandSidebar: "Seitenleiste ausklappen",
   hideNavPanel: "Navigationsbereich ausblenden",
+  loading: "Lädt…",
   mainNavigation: "Hauptnavigation",
   menu: "Menü",
   navPanel: "Navigationsbereich",

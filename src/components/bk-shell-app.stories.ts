@@ -51,6 +51,8 @@ type Args = {
   searchOpen?: boolean;
   searchShortcut?: string;
   transitions?: boolean;
+  busy?: boolean;
+  busyLabel?: string;
 };
 
 /** Which regions a story composes; stories differ by composition, not by switches. */
@@ -158,7 +160,7 @@ const editorStatus = html`<bk-bar slot="statusbar"><span>main · 2 changes</span
 
 const shell = (a: Args, p: Parts = {}) => {
   const header = p.header ?? true;
-  return html`<bk-shell-app ?sidebar-collapsed=${a.sidebarCollapsed} ?aside-open=${a.asideOpen} ?aside-resizable=${a.asideResizable} breakpoint=${a.breakpoint} aside-breakpoint=${a.asideBreakpoint} header-placement=${ifDefined(a.headerPlacement)}>
+  return html`<bk-shell-app ?sidebar-collapsed=${a.sidebarCollapsed} ?aside-open=${a.asideOpen} ?aside-resizable=${a.asideResizable} ?busy=${!!a.busy} breakpoint=${a.breakpoint} aside-breakpoint=${a.asideBreakpoint} header-placement=${ifDefined(a.headerPlacement)}>
     ${p.banner === "offline" ? html`<bk-alert-offline slot="banner"></bk-alert-offline>` : p.banner ? banner : nothing}
     ${header ? html`${brand("header")}${search}${actions(true)}` : brand("sidebar-header")}
     ${mainNav}${header ? nothing : footerNav}
@@ -175,7 +177,7 @@ const meta = {
   component: "bk-shell-app",
   parameters: { layout: "fullscreen" },
   args: {
-    screen: "full", content: "page", sidebarCollapsed: false, asideOpen: false, asideResizable: false, breakpoint: 900, asideBreakpoint: 1200,
+    screen: "full", content: "page", sidebarCollapsed: false, asideOpen: false, asideResizable: false, breakpoint: 900, asideBreakpoint: 1200, busy: false,
   },
   argTypes: {
     screen: { ...demo, control: "inline-radio", options: SCREENS, description: "Space the app runs in: the whole preview, a tablet's (820×1180) or a phone's (390×844) size." },
@@ -189,6 +191,8 @@ const meta = {
     // The shortcut of a header search: see the "Search at the end" story.
     searchShortcut: { control: false },
     transitions: { control: false },
+    // The announcement of `busy`: a screen reader reads it, the screen does not show it.
+    busyLabel: { control: false },
   },
   render: (a) => stage(shell(a), a.screen),
 } satisfies Meta<Args>;
@@ -414,6 +418,32 @@ export const Site: Story = {
     ${content}
     ${footer}
   </bk-shell-app>`, a.screen),
+};
+
+/**
+ * `busy` while the app loads the next page: `<main>` is `aria-busy` at once, and a thin bar moves along the top edge.
+ * The bar waits for `--bk-loading-delay` and stays at least `--bk-loading-min`. Choose a link of the page header:
+ * the story keeps the shell busy for two seconds.
+ */
+export const Busy: Story = {
+  name: "Loading a page",
+  render: (a) => {
+    const load = (e: Event) => {
+      e.preventDefault();
+      const shell = (e.currentTarget as HTMLElement).closest("bk-shell-app")!;
+      shell.busy = true;
+      setTimeout(() => (shell.busy = false), 2000);
+    };
+    return stage(html`<bk-shell-app>
+      ${brand("header")}${actions(true)}${mainNav}
+      <bk-stack>
+        <bk-page-header heading="Artifacts" description="Open the next page: the bar at the top shows that it loads.">
+          <bk-button slot="actions" href="#" @click=${load}>Next page</bk-button>
+        </bk-page-header>
+        ${cardGrid}
+      </bk-stack>
+    </bk-shell-app>`, a.screen);
+  },
 };
 
 /** 820px wide: below `breakpoint` the sidebar is a drawer behind the menu button, below `aside-breakpoint` the aside an overlay (the info icon opens it). */

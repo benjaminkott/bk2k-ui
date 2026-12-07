@@ -405,6 +405,56 @@ Rules:
 - Put `Save` once, at the end of the page header or in the footer of the card. Do not put it in
   both.
 
+### Scheduling
+
+**Job:** the user books a time, sets a length of time, or sets the opening hours of a week.
+**Stories:** `Patterns/Scheduling` (Appointment, Opening hours), `Forms/Radio` (Time slots), `Forms/Segmented` (Scale).
+
+```html
+<!-- An appointment: a day, a free time, a length -->
+<bk-grid ratio="2:3" min="17rem" align="start">
+  <bk-calendar aria-label="Day" value="2027-01-12"></bk-calendar>
+  <bk-stack>
+    <bk-radio-group name="slot" label="Time" variant="card" orientation="horizontal" size="sm" required>
+      <bk-radio value="09:00">09:00</bk-radio>
+      <bk-radio value="09:30" disabled>09:30</bk-radio>
+      …
+    </bk-radio-group>
+    <bk-input-duration name="length" label="Length of the visit" value="PT30M" step="PT15M"></bk-input-duration>
+  </bk-stack>
+</bk-grid>
+
+<!-- Opening hours: one row for each weekday -->
+<bk-grid ratio="1:3" min="9rem" align="start">
+  <bk-switch name="mon-open" checked>Monday</bk-switch>
+  <bk-bar>
+    <bk-stack>
+      <bk-cluster>
+        <bk-input-time name="mon-from-0" aria-label="Monday, opens at" step="900" size="sm" value="09:00"></bk-input-time>
+        <span aria-hidden="true">–</span>
+        <bk-input-time name="mon-to-0" aria-label="Monday, closes at" step="900" size="sm" min="09:00" value="12:30"></bk-input-time>
+        <bk-button variant="ghost" size="sm" icon="delete" label="Remove these hours of Monday"></bk-button>
+      </bk-cluster>
+      <bk-cluster><bk-button variant="ghost" size="sm" icon="add">Add hours</bk-button></bk-cluster>
+    </bk-stack>
+    <bk-button slot="end" variant="ghost" size="sm" icon="copy" label="Copy the hours of Monday to all days"></bk-button>
+  </bk-bar>
+</bk-grid>
+```
+
+Rules:
+- Time slots are one `bk-radio-group` with `variant="card"` and `orientation="horizontal"`. It is one choice, so it is one
+  radio group: Tab enters it once, and the arrow keys move through the free slots. Mark a taken slot `disabled`.
+  Do not use buttons or chips for a choice that the form submits.
+- A length of time is a `bk-input-duration` (`PT1H30M`). A time of day is a `bk-input-time` (`09:30`). Do not use
+  two number fields for hours and minutes.
+- In opening hours, each weekday is a `bk-switch` (open or closed) and one or more ranges of two `bk-input-time`s.
+  Set the `min` of the closing time to the opening time. The field then rejects a range that ends before it starts.
+- Name each time field with `aria-label` that contains the weekday ("Monday, opens at"). The rows have no visible
+  label for each field.
+- A rating scale (0 to 10) is a `bk-segmented` with 11 segments, `block` and `wrap`. Put the meaning of the two ends
+  in a `bk-bar` in its `hint` slot. The group reads the hint as its description.
+
 ### Dashboard
 
 **Job:** the user sees the state of a system at a glance and finds what needs attention.
@@ -460,6 +510,8 @@ Rules:
 - Poll with a back-off, for example after 2 s, 4 s, 8 s, then every 10 s. Stop after 2 minutes. Stop polling when the page is hidden.
 - After about 20 s, change the note to a calmer one that says the user can leave and come back. Do not add a second progress element.
 - When the app gives up, show a `bk-alert tone="danger"` with `Try again`. Try again starts a new poll from the first step.
+- A change of page that waits for the server sets `busy` on `bk-shell-app` until the new content is in place. The shell
+  shows a thin bar at the top. Do not add a second bar or a spinner for the same wait.
 - Announce once, when the data arrives: set the text of a `role="status"` region that is always in the page. Do not announce on each poll.
 - The texts belong to the app. Write them as in "Texts on the screen".
 

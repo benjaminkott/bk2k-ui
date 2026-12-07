@@ -39,7 +39,9 @@ import "#bk/i18n/parts/load/components/bk-radio-group.js";
  *
  * `variant="card"` shows every radio as a choice card (bordered box, optional icon in the radio's
  * `start` slot, description). Use it for a few important options such as access levels, plans or
- * colour swatches. A single `<bk-radio variant="card">` can also be a card on its own.
+ * colour swatches. A single `<bk-radio variant="card">` can also be a card on its own. With
+ * `orientation="horizontal"` the cards share the row in columns of the same width and wrap in these columns.
+ * Many short cards make a grid of choices, for example the free time slots of a day (taken slots are `disabled`).
  *
  * @slot - `<bk-radio>` elements.
  * @csspart field - Wrapper of label, group and hint.
@@ -49,6 +51,7 @@ import "#bk/i18n/parts/load/components/bk-radio-group.js";
  * @csspart error - The validation message.
  * @cssprop --bk-radio-group-gap - Space between radios stacked vertically (default --bk-space-1; cards: --bk-space-2).
  * @cssprop --bk-radio-group-gap-inline - Space between radios side by side (default --bk-space-4; cards: --bk-space-2).
+ * @cssprop --bk-radio-group-card-min-width - The smallest width of a column of cards side by side (default 7rem). The cards fill the row in columns of the same width and wrap in these columns.
  * @cssprop --bk-radio-* - Look of each radio, see `<bk-radio>`.
  * @cssprop --bk-field-* - Shared label/hint tokens, see `<bk-input-text>`.
  * @fires {Event} input - When the user chooses another radio.
@@ -141,9 +144,12 @@ export class BkRadioGroup extends FormControl {
     :host([orientation="horizontal"]) .group {
       flex-direction: row; flex-wrap: wrap; column-gap: var(--bk-radio-group-gap-inline, var(--bk-space-4));
     }
-    :host([orientation="horizontal"][variant="card"]) .group { column-gap: var(--bk-radio-group-gap-inline, var(--bk-space-2)); }
-    /* Cards side by side share the row */
-    :host([orientation="horizontal"][variant="card"]) ::slotted(bk-radio) { flex: 1 1 0; min-width: min(100%, 7rem); }
+    /* Cards side by side share the row. When they wrap, they keep the columns of a grid, so many short cards (time slots) line up. */
+    :host([orientation="horizontal"][variant="card"]) .group {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--bk-radio-group-card-min-width, 7rem)), 1fr));
+      column-gap: var(--bk-radio-group-gap-inline, var(--bk-space-2));
+    }
+    :host([orientation="horizontal"][variant="card"]) ::slotted(bk-radio) { min-width: 0; }
     :host([size="sm"]) .label { font-size: var(--bk-field-label-size, var(--bk-type-small)); }
   `];
 

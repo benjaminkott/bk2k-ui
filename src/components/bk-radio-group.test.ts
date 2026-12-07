@@ -199,4 +199,31 @@ describe("bk-radio-group", () => {
     expect(circle.height).toBe(box.height);
     expect(radios(host)[0].getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
   });
+
+  it("horizontal cards that wrap keep the columns of a grid (time slots)", async () => {
+    const el = await mount<BkRadioGroup>(`<bk-radio-group aria-label="Time" variant="card" orientation="horizontal">
+      ${["09:00", "09:30", "10:00", "10:30", "11:00"].map((t) => `<bk-radio value="${t}">${t}</bk-radio>`).join("")}
+    </bk-radio-group>`);
+    el.style.width = "20rem";
+    el.style.setProperty("--bk-radio-group-card-min-width", "6rem");
+    await new Promise((r) => requestAnimationFrame(r));
+    const boxes = radios(el).map((r) => r.getBoundingClientRect());
+    // Three columns of the same width; the cards of the second row are in the first two columns.
+    expect(boxes[3].top).toBeGreaterThan(boxes[0].top);
+    expect(boxes[3].left).toBeCloseTo(boxes[0].left, 0);
+    expect(boxes[4].left).toBeCloseTo(boxes[1].left, 0);
+    expect(boxes[4].width).toBeCloseTo(boxes[1].width, 0);
+    expect(boxes[0].width).toBeCloseTo(boxes[2].width, 0);
+  });
+
+  it("three cards side by side share the row", async () => {
+    const el = await mount<BkRadioGroup>(`<bk-radio-group aria-label="Plan" variant="card" orientation="horizontal">
+      <bk-radio value="a">A</bk-radio><bk-radio value="b">B</bk-radio><bk-radio value="c">C</bk-radio>
+    </bk-radio-group>`);
+    el.style.width = "60rem";
+    await new Promise((r) => requestAnimationFrame(r));
+    const boxes = radios(el).map((r) => r.getBoundingClientRect());
+    expect(boxes[0].top).toBe(boxes[2].top);
+    expect(boxes[2].right).toBeCloseTo(el.getBoundingClientRect().right, 0);
+  });
 });

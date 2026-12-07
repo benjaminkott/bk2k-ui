@@ -69,6 +69,7 @@ export * from "./components/bk-color-panel.js";
 export * from "./components/bk-input-color.js";
 export * from "./components/bk-input-date.js";
 export * from "./components/bk-input-date-range.js";
+export * from "./components/bk-input-duration.js";
 export * from "./components/bk-input-time.js";
 export * from "./components/bk-dialog.js";
 export * from "./components/bk-drawer.js";

@@ -280,6 +280,10 @@ export const en = {
   timeUnderflow: "Select {time} or later.",
   timeOverflow: "Select {time} or earlier.",
   timeStep: "Select a valid time, for example {time}.",
+  // duration field
+  durationUnderflow: "Enter {duration} or more.",
+  durationOverflow: "Enter {duration} or less.",
+  durationStep: "Enter a valid duration, for example {duration}.",
   // colour picker
   chooseColor: "Select colour",
   colorPicker: "Colour picker",

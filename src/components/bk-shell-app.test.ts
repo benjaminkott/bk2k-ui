@@ -1726,3 +1726,40 @@ describe("bk-shell-app frameless buttons at the edges of the header", () => {
     });
   });
 });
+
+describe("bk-shell-app busy", () => {
+  it("marks <main> as busy at once and shows the bar only after --bk-loading-delay", async () => {
+    const s = await mount("1200px");
+    s.style.setProperty("--bk-loading-delay", "60ms");
+    s.style.setProperty("--bk-loading-min", "0ms");
+    expect(s.hasAttribute("busy")).toBe(false);
+    expect($(s, "main").hasAttribute("aria-busy")).toBe(false);
+    s.busy = true;
+    await s.updateComplete;
+    expect($(s, "main").getAttribute("aria-busy")).toBe("true");
+    expect($(s, ".busy")).toBeNull();
+    await vi.waitFor(() => expect($(s, ".busy")).not.toBeNull());
+    const bar = $(s, ".busy");
+    expect(bar.getAttribute("aria-hidden")).toBe("true");
+    expect(bar.getBoundingClientRect().top).toBe(s.getBoundingClientRect().top);
+    expect(bar.getBoundingClientRect().width).toBe(s.getBoundingClientRect().width);
+    // The bar takes no space: the header starts at the top of the shell.
+    expect($(s, ".header").getBoundingClientRect().top).toBe(s.getBoundingClientRect().top);
+    s.busy = false;
+    await s.updateComplete;
+    expect($(s, "main").hasAttribute("aria-busy")).toBe(false);
+    await vi.waitFor(() => expect($(s, ".busy")).toBeNull());
+  });
+
+  it("a short navigation shows no bar", async () => {
+    const s = await mount("1200px");
+    s.style.setProperty("--bk-loading-delay", "200ms");
+    s.busy = true;
+    await s.updateComplete;
+    await new Promise((r) => setTimeout(r, 50));
+    s.busy = false;
+    await s.updateComplete;
+    await new Promise((r) => setTimeout(r, 250));
+    expect($(s, ".busy")).toBeNull();
+  });
+});

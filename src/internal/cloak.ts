@@ -34,7 +34,7 @@ export const cloakTags: readonly string[] = [
   "bk-drop-target", "bk-empty-state", "bk-error-summary", "bk-facts", "bk-facts-item", "bk-feature", "bk-fieldset",
   "bk-filter-bar", "bk-folder-browser", "bk-footnote", "bk-footnotes", "bk-footnotes-item", "bk-form-guard", "bk-form-steps", "bk-grid", "bk-icon",
   "bk-icon-tile", "bk-image-compare", "bk-image-crop", "bk-image-editor", "bk-image-viewer", "bk-input-code",
-  "bk-input-color", "bk-input-date", "bk-input-date-range", "bk-input-file", "bk-input-group",
+  "bk-input-color", "bk-input-date", "bk-input-date-range", "bk-input-duration", "bk-input-file", "bk-input-group",
   "bk-input-inline", "bk-input-number", "bk-input-rating", "bk-input-rich", "bk-input-search",
   "bk-input-slider", "bk-input-slider-range", "bk-input-tags", "bk-input-text", "bk-input-time", "bk-input-time-zone",
   "bk-item", "bk-item-group", "bk-kbd", "bk-kbd-shortcuts", "bk-lightbox", "bk-lines", "bk-link",

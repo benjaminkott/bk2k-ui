@@ -93,6 +93,22 @@ export const Cards: Story = {
   </bk-stack>`,
 };
 
+const SLOTS = ["09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "13:00", "13:30", "14:00", "14:30", "15:00", "15:30"];
+const TAKEN = new Set(["09:30", "11:00", "13:30", "14:00"]);
+
+/**
+ * Time slots: short cards side by side make a grid of choices. The group is one radio group, so the arrow keys move
+ * through the free slots and skip the taken ones (`disabled`). The cards keep their columns when they wrap.
+ */
+export const TimeSlots: Story = {
+  name: "Time slots",
+  parameters: { width: "lg" },
+  render: () => html`<bk-radio-group name="slot" label="Time" hint="Tuesday, 12 January. Taken times are not available."
+      variant="card" orientation="horizontal" size="sm" required>
+    ${SLOTS.map((t) => html`<bk-radio value=${t} ?disabled=${TAKEN.has(t)}>${t}</bk-radio>`)}
+  </bk-radio-group>`,
+};
+
 /** `readonly`: a choice that is given shows at full strength and takes no new one; the arrow keys still move the focus. */
 export const ReadOnly: Story = {
   name: "Read-only",

@@ -3,6 +3,7 @@ import { html, nothing } from "lit";
 import "./bk-button.js";
 import "./bk-cluster.js";
 import "./bk-input-text.js";
+import "./bk-bar.js";
 import "./bk-segmented.js";
 import "./bk-status-dot.js";
 import "./bk-stack.js";
@@ -119,6 +120,22 @@ export const Wrap: Story = {
     <bk-segmented-item value="py">Python</bk-segmented-item><bk-segmented-item value="go">Go</bk-segmented-item>
     <bk-segmented-item value="rs">Rust</bk-segmented-item><bk-segmented-item value="kt">Kotlin</bk-segmented-item><bk-segmented-item value="sw">Swift</bk-segmented-item>
   </bk-segmented></div>`,
+};
+
+/**
+ * A scale from 0 to 10, for example "How likely is it that you recommend us?". The segmented control is one radio
+ * group with 11 options. A `bk-bar` in the `hint` slot shows the meaning of the two ends; the group reads it as
+ * its description. `block` fills the row, and `wrap` breaks the scale into two rows on a narrow screen.
+ */
+export const Scale: Story = {
+  parameters: { width: "xl" },
+  render: () => html`<bk-segmented name="score" label="How likely is it that you recommend us to a friend?" block wrap required>
+    ${Array.from({ length: 11 }, (_, i) => html`<bk-segmented-item value=${String(i)}>${i}</bk-segmented-item>`)}
+    <bk-bar slot="hint">
+      <span>0: Not at all likely</span>
+      <span slot="end">10: Extremely likely</span>
+    </bk-bar>
+  </bk-segmented>`,
 };
 
 /** Hover and pressed on an unselected segment, keyboard focus (the track shows focus-within), a disabled segment, disabled, required, nothing selected. */

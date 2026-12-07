@@ -11,6 +11,7 @@ registerTextPart("en", "components/bk-shell-app", {
   dialog: "Dialog",
   expandSidebar: "Expand sidebar",
   hideNavPanel: "Hide navigation panel",
+  loading: "Loading…",
   mainNavigation: "Main navigation",
   menu: "Menu",
   navPanel: "Navigation panel",
