@@ -1,21 +1,25 @@
 /*
  * The look of the Pages editor: its one bridge file of bk tokens (see "Look of an app" in AGENTS.md).
- * The values of the look "Sharp" (looks.ts) and its own orange-red colours: base colours and knobs only. An app sets the
- * same properties on :root; the example sets them on its root (.pages-editor, a scope).
+ * A violet accent on cool greys. The corners lie between the looks "Soft" and "Calm". The frame (header and sidebar)
+ * is dark in both themes. The page tree and the content form one raised area with a round corner on it. Base colours, knobs and the
+ * tokens of the frame only. An app sets the same properties on :root; the example sets them on its root
+ * (.pages-editor, a scope).
  */
 .pages-editor {
-  --bk-accent: oklch(0.63 0.21 36);
-  --bk-neutral: oklch(0.55 0.012 70);
-  --bk-bg-light: 0.975;
-  --bk-bg-dark: 0.16;
-  --bk-radius-scale: 0.5;
-  --bk-radius-chip: var(--bk-radius-xs);
-  --bk-line-strength: 1.4;
-  --bk-shadow-strength: 0.3;
-  --bk-label-transform: uppercase;
-  --bk-label-tracking: 0.06em;
-  --bk-label-weight: var(--bk-weight-semibold);
-  --bk-weight-heading: var(--bk-weight-bold);
+  --bk-accent: oklch(0.5 0.2 285);
+  --bk-neutral: oklch(0.55 0.03 275);
+  --bk-bg-light: 0.985;
+  --bk-bg-dark: 0.17;
+  --bk-radius-scale: 1.05;
+  --bk-radius-control: var(--bk-radius-md);
+  --bk-weight-heading: var(--bk-weight-semibold);
+  /* The frame is dark and lies under the work area. */
+  --bk-app-frame-scheme: dark;
+  --bk-app-bg: var(--bk-layer-sunken-bg);
+  --bk-app-content-bg: var(--bk-layer-raised-bg);
+  --bk-app-content-radius: var(--bk-radius-lg);
+  --bk-app-header-border: transparent;
+  --bk-app-sidebar-border: transparent;
 }
 
 /* The editor fills the workspace: no padding of its own, its header in the padding of the shell
@@ -24,12 +28,12 @@
   --bk-pane-padding: 0;
   --bk-pane-gap: 0;
   --bk-pane-header-padding: var(--bk-space-3) var(--bk-app-region-padding, var(--bk-space-4));
-  --bk-pane-header-divider: var(--bk-border-width) solid var(--bk-app-header-border, var(--bk-line));
+  --bk-pane-header-divider: var(--bk-border-width) solid var(--bk-line);
 }
 /* The page title in the editor header is a step smaller than a page heading. */
 .pages-editor .editor-header { --bk-page-header-heading-size: var(--bk-type-h3); }
 
-/* The sort and type fields in the toolbar of the media library. */
+/* The sort and type fields in the toolbar of the media library, the language in the page layout. */
 .pages-editor .toolbar-field { --bk-field-width: 10rem; }
 /* The images of a block and the image of a file in a table row: thumbnails. */
 .pages-editor .thumb { --bk-picture-width: var(--bk-space-16); }

@@ -200,7 +200,7 @@ describe("bk-input-inline: the line", () => {
     expect(Math.abs(host.querySelector("#after")!.getBoundingClientRect().left - before)).toBeLessThan(1);
   });
 
-  it("with a mouse the hidden pencil takes no room in the row and catches no pointer; it stands after the text", async () => {
+  it("with a mouse the hidden pencil keeps its room after the text and catches no pointer", async () => {
     const host = document.createElement("div");
     host.innerHTML = `<bk-input-inline value="A title" label="Title"></bk-input-inline><span id="after">after</span>`;
     document.body.append(host);
@@ -208,11 +208,16 @@ describe("bk-input-inline: the line", () => {
     await el.updateComplete;
     if (!matchMedia("(hover: hover)").matches) return;
     const text = $(el, ".text").getBoundingClientRect();
-    const box = el.getBoundingClientRect();
-    expect(Math.round(box.right)).toBe(Math.round(text.right));
     const pencil = $(el, "bk-button.pencil-button").getBoundingClientRect();
     expect(pencil.left).toBeGreaterThanOrEqual(text.right);
+    expect(Math.round(el.getBoundingClientRect().right)).toBe(Math.round($(el, ".pencil").getBoundingClientRect().right));
     expect(getComputedStyle($(el, ".pencil")).pointerEvents).toBe("none");
+  });
+
+  it("a container as wide as its content shows the whole text (a heading in a flex row)", async () => {
+    const el = await mount(`<div style="display:flex;width:800px"><h1 style="margin:0"><bk-input-inline value="Spring plant swap" label="Title"></bk-input-inline></h1></div>`);
+    const text = $(el, ".text");
+    expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth);
   });
 
   it("a click outside saves, as in a cell of a spreadsheet", async () => {

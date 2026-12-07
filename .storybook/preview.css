@@ -236,7 +236,7 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 /* Columns stories: a frame with a height that stands for the workspace of an app shell. */
 .demo-columns-frame { block-size: min(100dvh, 40rem); overflow: auto; background: var(--bk-bg); }
 /* A box that takes the height of its container. */
-.demo-fill { block-size: 100%; }
+.demo-fill { block-size: 100%; flex: 1; min-block-size: 0; }
 /* Panel stories: a side column beside a main area, and a placeholder box of a page preview. */
 .demo-panel-side { display: flex; block-size: 22rem; overflow: hidden; }
 .demo-panel-side > bk-panel { flex: none; inline-size: var(--bk-width-sidebar); border-inline-end: var(--bk-border-width) solid var(--bk-line); }

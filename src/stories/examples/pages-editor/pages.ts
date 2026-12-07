@@ -6,13 +6,17 @@ import type { MenuSelectDetail } from "../../../components/bk-menu.js";
 import { picture } from "../data.js";
 import { blockTypes, compare, currentPage, media, selectedBlock, selectedMedia, site, versions, type BlockType } from "./data.js";
 import { accessFields, appearanceFields, failedSave, imageFields, textFields } from "./form.js";
+import { navToggle } from "./navigation.js";
 import "../../../index.js";
 
-/** The trail to the page that the editor shows; `last` adds the view of that page. */
-const pageTrail = (last?: string) => html`<bk-breadcrumbs slot="breadcrumbs">
-  ${currentPage.path.map((p) => html`<a href="#">${p}</a>`)}
-  ${last ? html`<a href="#">${currentPage.title}</a><span>${last}</span>` : html`<span>${currentPage.title}</span>`}
-</bk-breadcrumbs>`;
+/** The toggle of the page tree and the trail to the page that the editor shows; `last` adds the view of that page. */
+const pageTrail = (last?: string) => html`<bk-cluster slot="breadcrumbs" nowrap>
+  ${navToggle()}
+  <bk-breadcrumbs>
+    ${currentPage.path.map((p) => html`<a href="#">${p}</a>`)}
+    ${last ? html`<a href="#">${currentPage.title}</a><span>${last}</span>` : html`<span>${currentPage.title}</span>`}
+  </bk-breadcrumbs>
+</bk-cluster>`;
 
 /* ---------------------------------------------------------------- new content element */
 
@@ -60,25 +64,25 @@ export const elementPicker = (level = 2) => html`<bk-grid cols="1" data-picker>
   <bk-empty-state hidden icon="search-off" heading="No content element matches">Search for a name or for what the element does.</bk-empty-state>
 </bk-grid>`;
 
-export const newElementPage = () => html`<bk-stack>
-  <bk-page-header heading="New content element" description=${`Choose what comes after the block “${selectedBlock.title}”. You can move it later.`}>
+export const newElementPage = () => html`<bk-pane label="New content element">
+  <bk-page-header slot="header" class="editor-header" divider heading="New content element" description=${`Choose what comes after the block “${selectedBlock.title}”. You can move it later.`}>
     ${pageTrail("New content element")}
     <bk-button slot="actions" icon="arrow-back">Back to the editor</bk-button>
   </bk-page-header>
   ${elementPicker()}
-</bk-stack>`;
+</bk-pane>`;
 
 /* ---------------------------------------------------------------- form with errors */
 
 /** Saves the form beside the button: the button stands in the page header, outside the form. */
-const save = (e: Event) => (e.currentTarget as HTMLElement).closest("bk-stack")!.querySelector("form")!.requestSubmit();
+const save = (e: Event) => (e.currentTarget as HTMLElement).closest("bk-pane")!.querySelector("form")!.requestSubmit();
 
 /** A message of the server holds until the user changes the field. */
 const clearServerError = (e: Event) => (e.target as HTMLElement & { setCustomValidity?: (message: string) => void }).setCustomValidity?.("");
 
 /** The form of one block on a page of its own, after a save that failed. */
-export const blockFormPage = () => html`<bk-stack>
-  <bk-page-header eyebrow="Edit block" heading="Text and image" description=${`Block 3 of 8 on the page “${currentPage.title}”.`}>
+export const blockFormPage = () => html`<bk-pane label="Edit block">
+  <bk-page-header slot="header" class="editor-header" divider eyebrow="Edit block" heading="Text and image" description=${`Block 3 of 8 on the page “${currentPage.title}”.`}>
     ${pageTrail("Edit block")}
     <bk-chip slot="badges" tone="danger" dot>Not saved</bk-chip>
     <bk-button slot="actions">Discard</bk-button>
@@ -99,7 +103,7 @@ export const blockFormPage = () => html`<bk-stack>
       </bk-grid>
     </bk-stack>
   </form>
-</bk-stack>`;
+</bk-pane>`;
 
 /** The notice above the header of that screen. */
 export const saveFailedBanner = () => html`<bk-alert slot="banner" banner tone="danger">
@@ -174,48 +178,50 @@ const fileRow = (f: MediaFile) => html`<tr data-file=${f.name} data-selected=${s
 /** Files that the user drops on the grid or the list go to the upload. */
 const uploaded = (count: number) => toast(`${count} ${count === 1 ? "file" : "files"} added to the upload`, { tone: "success" });
 
-export const mediaPage = (view: View = "grid") => html`<bk-stack @change=${selectFile}>
-  <bk-page-header heading="Media" description=${`The images and files of ${site.domain}: 96 files, 148 MB of 2 GB.`}>
-    <bk-breadcrumbs slot="breadcrumbs" label="Folder">
-      <button type="button">Media</button><button type="button">Events</button><span>Spring 2026</span>
-    </bk-breadcrumbs>
-    <bk-button slot="actions" icon="folder">New folder</bk-button>
+export const mediaPage = (view: View = "grid") => html`<bk-pane label="Media">
+  <bk-page-header slot="header" class="editor-header" divider heading="Media" description=${`The images and files of ${site.domain}: 96 files, 148 MB of 2 GB.`}>
+    <bk-cluster slot="breadcrumbs" nowrap>
+      ${navToggle()}
+      <bk-breadcrumbs label="Folder"><button type="button">Media</button><button type="button">Events</button><span>Spring 2026</span></bk-breadcrumbs>
+    </bk-cluster>
   </bk-page-header>
-  <bk-bar>
-    <bk-toolbar label="View, sort and upload">
-      <bk-segmented aria-label="View" value=${view} @change=${switchView}>
-        <bk-segmented-item value="grid" icon="apps" label="Grid"></bk-segmented-item>
-        <bk-segmented-item value="list" icon="view-agenda" label="List"></bk-segmented-item>
-      </bk-segmented>
-      <bk-select aria-label="Sort" value="changed" class="toolbar-field">
-        <option value="changed">Newest first</option><option value="name">Name</option><option value="size">Largest first</option><option value="used">Most used</option>
-      </bk-select>
-      <bk-select aria-label="Type" value="all" class="toolbar-field">
-        <option value="all">All types</option><option value="image">Images</option><option value="document">Documents</option>
-      </bk-select>
-      <bk-divider></bk-divider>
-      <bk-button variant="solid" tone="accent" icon="upload">Upload</bk-button>
-    </bk-toolbar>
-    <bk-text slot="end" variant="small" muted data-count>${selectedMedia.size} of 96 selected</bk-text>
-    <bk-button slot="end" icon="download">Download</bk-button>
-    <bk-button slot="end" icon="folder-open">Move</bk-button>
-  </bk-bar>
-  <bk-drop-target accept="Files" @drop=${(e: DragEvent) => uploaded(e.dataTransfer?.files.length ?? 0)}>
-    <bk-grid min="240px" data-view="grid" ?hidden=${view !== "grid"}>${media.map(fileCard)}</bk-grid>
-    <bk-table surface hover-rows label="Files" data-view="list" ?hidden=${view !== "list"}>
-      <table>
-        <thead><tr>
-          <th scope="col"><bk-visually-hidden>Select</bk-visually-hidden></th>
-          <th scope="col">File</th><th scope="col">Type</th><th scope="col">Pixels</th><th scope="col" data-type="number">Size</th>
-          <th scope="col">In use</th><th scope="col">Changed</th><th scope="col">By</th>
-          <th scope="col"><bk-visually-hidden>Actions</bk-visually-hidden></th>
-        </tr></thead>
-        <tbody>${media.map(fileRow)}</tbody>
-      </table>
-    </bk-table>
-  </bk-drop-target>
-  <bk-pagination page="1" total="96" page-size="12" show-summary></bk-pagination>
-</bk-stack>`;
+  <bk-stack @change=${selectFile}>
+    <bk-bar>
+      <bk-toolbar label="View, sort and upload">
+        <bk-segmented aria-label="View" value=${view} @change=${switchView}>
+          <bk-segmented-item value="grid" icon="apps" label="Grid"></bk-segmented-item>
+          <bk-segmented-item value="list" icon="view-agenda" label="List"></bk-segmented-item>
+        </bk-segmented>
+        <bk-select aria-label="Sort" value="changed" class="toolbar-field">
+          <option value="changed">Newest first</option><option value="name">Name</option><option value="size">Largest first</option><option value="used">Most used</option>
+        </bk-select>
+        <bk-select aria-label="Type" value="all" class="toolbar-field">
+          <option value="all">All types</option><option value="image">Images</option><option value="document">Documents</option>
+        </bk-select>
+        <bk-divider></bk-divider>
+        <bk-button variant="solid" tone="accent" icon="upload">Upload</bk-button>
+      </bk-toolbar>
+      <bk-text slot="end" variant="small" muted data-count>${selectedMedia.size} of 96 selected</bk-text>
+      <bk-button slot="end" icon="download">Download</bk-button>
+      <bk-button slot="end" icon="folder-open">Move</bk-button>
+    </bk-bar>
+    <bk-drop-target accept="Files" @drop=${(e: DragEvent) => uploaded(e.dataTransfer?.files.length ?? 0)}>
+      <bk-grid min="240px" data-view="grid" ?hidden=${view !== "grid"}>${media.map(fileCard)}</bk-grid>
+      <bk-table surface hover-rows label="Files" data-view="list" ?hidden=${view !== "list"}>
+        <table>
+          <thead><tr>
+            <th scope="col"><bk-visually-hidden>Select</bk-visually-hidden></th>
+            <th scope="col">File</th><th scope="col">Type</th><th scope="col">Pixels</th><th scope="col" data-type="number">Size</th>
+            <th scope="col">In use</th><th scope="col">Changed</th><th scope="col">By</th>
+            <th scope="col"><bk-visually-hidden>Actions</bk-visually-hidden></th>
+          </tr></thead>
+          <tbody>${media.map(fileRow)}</tbody>
+        </table>
+      </bk-table>
+    </bk-drop-target>
+    <bk-pagination page="1" total="96" page-size="12" show-summary></bk-pagination>
+  </bk-stack>
+</bk-pane>`;
 
 /* ---------------------------------------------------------------- history and workflow */
 
@@ -242,39 +248,41 @@ const versionItem = (v: (typeof versions)[number]) => html`<bk-timeline-item ton
 
 const versionOptions = () => versions.map((v) => html`<option value=${v.n} data-description=${v.state}>Version ${v.n}</option>`);
 
-export const historyPage = () => html`<bk-stack>
-  <bk-page-header heading="History" description="Every save is a version. A version goes to the website after a review.">
+export const historyPage = () => html`<bk-pane label="History">
+  <bk-page-header slot="header" class="editor-header" divider heading="History" description="Every save is a version. A version goes to the website after a review.">
     ${pageTrail("History")}
     <bk-chip slot="badges" tone="info" dot>In review</bk-chip>
     <bk-button slot="actions" icon="arrow-back">Back to the editor</bk-button>
   </bk-page-header>
-  <bk-card heading="Review of version 7" level="2">
-    <bk-chip slot="actions" size="sm">Step 3 of 4</bk-chip>
-    <bk-steps orientation="horizontal" label="Review of version 7">
-      <bk-steps-item state="done" heading="Draft" description="Alex Rivera · 14 April, 09:42"></bk-steps-item>
-      <bk-steps-item state="done" heading="Checks" description="Links, images and texts are complete"></bk-steps-item>
-      <bk-steps-item state="current" heading="Review" description="Waits for Mina Okafor"></bk-steps-item>
-      <bk-steps-item heading="Published" description="Planned for 15 April, 08:00"></bk-steps-item>
-    </bk-steps>
-    <bk-bar slot="footer">
-      <bk-text variant="small" muted>Mina Okafor got a message on 14 April at 09:43.</bk-text>
-      <bk-button slot="end">Request changes</bk-button>
-      <bk-button slot="end" variant="solid" tone="accent" icon="check" @click=${() => toast("Version 7 is published", { tone: "success" })}>Approve and publish</bk-button>
-    </bk-bar>
-  </bk-card>
-  <bk-grid ratio="2:3" min="320px" align="start">
-    <bk-card heading="Versions" level="2">
-      <bk-chip slot="actions" size="sm">${versions.length}</bk-chip>
-      <bk-timeline label="Versions of the page">${versions.map(versionItem)}</bk-timeline>
+  <bk-stack>
+    <bk-card heading="Review of version 7" level="2">
+      <bk-chip slot="actions" size="sm">Step 3 of 4</bk-chip>
+      <bk-steps orientation="horizontal" label="Review of version 7">
+        <bk-steps-item state="done" heading="Draft" description="Alex Rivera · 14 April, 09:42"></bk-steps-item>
+        <bk-steps-item state="done" heading="Checks" description="Links, images and texts are complete"></bk-steps-item>
+        <bk-steps-item state="current" heading="Review" description="Waits for Mina Okafor"></bk-steps-item>
+        <bk-steps-item heading="Published" description="Planned for 15 April, 08:00"></bk-steps-item>
+      </bk-steps>
+      <bk-bar slot="footer">
+        <bk-text variant="small" muted>Mina Okafor got a message on 14 April at 09:43.</bk-text>
+        <bk-button slot="end">Request changes</bk-button>
+        <bk-button slot="end" variant="solid" tone="accent" icon="check" @click=${() => toast("Version 7 is published", { tone: "success" })}>Approve and publish</bk-button>
+      </bk-bar>
     </bk-card>
-    <bk-card heading="Changes" level="2">
-      <bk-stack>
-        <bk-grid cols="2" min="10rem">
-          <bk-select label="From" value="5">${versionOptions()}</bk-select>
-          <bk-select label="To" value="7">${versionOptions()}</bk-select>
-        </bk-grid>
-        <bk-code-diff .files=${compare.map((c) => ({ path: c.path, lines: lineDiff(c.before, c.after) }))}></bk-code-diff>
-      </bk-stack>
-    </bk-card>
-  </bk-grid>
-</bk-stack>`;
+    <bk-grid ratio="2:3" min="320px" align="start">
+      <bk-card heading="Versions" level="2">
+        <bk-chip slot="actions" size="sm">${versions.length}</bk-chip>
+        <bk-timeline label="Versions of the page">${versions.map(versionItem)}</bk-timeline>
+      </bk-card>
+      <bk-card heading="Changes" level="2">
+        <bk-stack>
+          <bk-grid cols="2" min="10rem">
+            <bk-select label="From" value="5">${versionOptions()}</bk-select>
+            <bk-select label="To" value="7">${versionOptions()}</bk-select>
+          </bk-grid>
+          <bk-code-diff .files=${compare.map((c) => ({ path: c.path, lines: lineDiff(c.before, c.after) }))}></bk-code-diff>
+        </bk-stack>
+      </bk-card>
+    </bk-grid>
+  </bk-stack>
+</bk-pane>`;

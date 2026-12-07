@@ -215,39 +215,43 @@ Each recipe lists the job, a skeleton, the rules and the mistakes that agents ma
     <bk-nav-item href="/records" icon="inventory" current>Records</bk-nav-item>
     <bk-nav-item href="/jobs" icon="history">Jobs</bk-nav-item>
   </bk-nav>
-  <bk-stack>
-    <bk-page-header heading="Records" description="19 records. 3 have changes since their release.">
+  <bk-pane label="Records">
+    <bk-page-header slot="header" divider heading="Records" description="19 records. 3 have changes since their release.">
       <bk-button slot="actions" variant="solid" tone="accent" icon="add">New record</bk-button>
     </bk-page-header>
-    <bk-bar>
-      <bk-input-text type="search" aria-label="Search records" placeholder="Search…" clearable></bk-input-text>
-      <bk-select slot="end" aria-label="State" value="all">…</bk-select>
-    </bk-bar>
-    <bk-table surface hover-rows sortable label="Records">
-      <table>
-        <thead><tr>
-          <th scope="col" data-sort="name">Name</th>
-          <th scope="col">State</th>
-          <th scope="col" data-type="number">Files</th>
-          <th scope="col"><bk-visually-hidden>Actions</bk-visually-hidden></th>
-        </tr></thead>
-        <tbody>
-          <tr>
-            <td><a href="/records/r1">Record name</a></td>
-            <td><bk-chip size="sm" tone="success" dot>Released</bk-chip></td>
-            <td>9</td>
-            <td><bk-menu placement="bottom-end">…</bk-menu></td>
-          </tr>
-        </tbody>
-      </table>
-      <bk-empty-state slot="empty" icon="inventory" heading="No records">…</bk-empty-state>
-    </bk-table>
-    <bk-pagination page="1" total="19" page-size="25" show-summary></bk-pagination>
-  </bk-stack>
+    <bk-stack>
+      <bk-bar>
+        <bk-input-text type="search" aria-label="Search records" placeholder="Search…" clearable></bk-input-text>
+        <bk-select slot="end" aria-label="State" value="all">…</bk-select>
+      </bk-bar>
+      <bk-table surface hover-rows sortable label="Records">
+        <table>
+          <thead><tr>
+            <th scope="col" data-sort="name">Name</th>
+            <th scope="col">State</th>
+            <th scope="col" data-type="number">Files</th>
+            <th scope="col"><bk-visually-hidden>Actions</bk-visually-hidden></th>
+          </tr></thead>
+          <tbody>
+            <tr>
+              <td><a href="/records/r1">Record name</a></td>
+              <td><bk-chip size="sm" tone="success" dot>Released</bk-chip></td>
+              <td>9</td>
+              <td><bk-menu placement="bottom-end">…</bk-menu></td>
+            </tr>
+          </tbody>
+        </table>
+        <bk-empty-state slot="empty" icon="inventory" heading="No records">…</bk-empty-state>
+      </bk-table>
+      <bk-pagination page="1" total="19" page-size="25" show-summary></bk-pagination>
+    </bk-stack>
+  </bk-pane>
 </bk-shell-app>
 ```
 
 Rules:
+- Put the page in a `bk-pane` and the page header in its `header` slot. The list scrolls in the pane, and
+  the header stays at the top. The pane makes all pages of an app scroll in the same way.
 - The page header says what the list contains and what needs attention. It contains the one primary
   action of the page.
 - A state is a `bk-chip` with a tone and a short word: "Released", "Changed", "Failed". The chip

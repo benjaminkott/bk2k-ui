@@ -4,7 +4,7 @@ import { LocalizeController } from "../i18n.js";
 import { BusyController, busyStyles } from "../internal/busy.js";
 import { SlotController } from "../internal/slots.js";
 import { base, footerRegion } from "../internal/styles.js";
-import { resizeObserver } from "../internal/server.js";
+import { lightDom, resizeObserver } from "../internal/server.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-pane.js";
 import "#bk/i18n/parts/de/components/bk-pane.js";
@@ -13,6 +13,8 @@ import "#bk/i18n/parts/load/components/bk-pane.js";
 
 /** Children that fill the pane: with one of them the pane has no content width. */
 const FILLING = new Set(["bk-split", "bk-columns", "bk-pane", "bk-split-grid", "bk-message-list"]);
+/** Children that take the height of the content area: the fillers, and tabs (their selected panel gets the height). */
+const HEIGHT = new Set([...FILLING, "bk-tabs"]);
 
 /**
  * Vertical layout that fills its container: a `header` and a `footer` region keep their height, and the
@@ -37,6 +39,12 @@ const FILLING = new Set(["bk-split", "bk-columns", "bk-pane", "bk-split-grid", "
  * that width in the middle of a wider pane, so a page in a wide window does not run to its edges.
  * The page pane of a workspace shell does this with the page width. The scroll bar stays at the
  * pane's edge.
+ *
+ * **Scroll area.** The header and the footer are in the scroll area of the content. They stay at its top and bottom
+ * edge (sticky), on the background `--bk-pane-header-bg` (default: the ground). A swipe on the header scrolls the
+ * pane too, also on a phone. With content that fills the pane (see below, also `<bk-tabs>`) nothing scrolls in the
+ * pane: the header and the footer are outside of the content, and the content takes the height between them. Your own
+ * filling element needs `flex: 1` (not only `block-size: 100%`), so the pane can tell.
  *
  * **Filling content.** The content area is a flex column with a height: a child with `flex: 1`
  * (and `min-height: 0`) or `block-size: 100%` fills it exactly instead of scrolling. Examples: another
@@ -74,6 +82,8 @@ const FILLING = new Set(["bk-split", "bk-columns", "bk-pane", "bk-split-grid", "
  * @cssprop --bk-pane-region-width - Greatest width of the content of the header and the footer beside content that fills
  *   the pane; it is in the middle. Their padding is added (default none: edge to edge). Use it for a log that centres its own
  *   column (`--bk-message-list-max-width`): the composer under it stays in that column.
+ * @cssprop --bk-pane-header-bg - Background of the sticky header and footer (default --bk-ground: the background of the
+ *   container).
  * @cssprop --bk-busy-bg - Veil of a `busy` pane (default --bk-layer-base-bg at 60 %).
  * @cssprop --bk-busy-fg - Spinner colour of the veil (default --bk-text-muted).
  *
@@ -85,6 +95,7 @@ export class BkPane extends LitElement {
     label: {},
     busy: { type: Boolean, reflect: true },
     busyLabel: { attribute: "busy-label" },
+    fills: { state: true },
     scrolling: { state: true },
   };
 
@@ -94,6 +105,10 @@ export class BkPane extends LitElement {
   declare busy: boolean;
   /** Text announced when the veil shows (default: i18n `loading`). */
   declare busyLabel: string | undefined;
+  /** Content takes the height of the pane: the header and the footer are outside of the content. */
+  private declare fills: boolean;
+  /** A child with `flex: 1` fills too: only the browser can tell (the computed style). */
+  private flexFills = false;
   private declare scrolling: boolean;
 
   private i18n = new LocalizeController(this);
@@ -108,6 +123,7 @@ export class BkPane extends LitElement {
     super();
     this.scrolling = false;
     this.busy = false;
+    this.fills = false;
   }
 
   static styles = [base, footerRegion, busyStyles, css`
@@ -121,7 +137,7 @@ export class BkPane extends LitElement {
       --bk-pane-header-divider: initial; --bk-pane-footer-divider: initial;
     }
     /* A stack in the content is the page of a page pane: its parts get the page gap. */
-    .body ::slotted(bk-stack) { gap: var(--bk-pane-stack-gap, var(--bk-stack-gap, var(--bk-space-flow))); }
+    .main::slotted(bk-stack) { gap: var(--bk-pane-stack-gap, var(--bk-stack-gap, var(--bk-space-flow))); }
     /* The padding lies inside each region, not around the pane: the content scrolls to the pane's
        edges, so its scroll bar sits at the edge. Header and footer take the outer sides. */
     .region { flex: none; min-width: 0; }
@@ -143,7 +159,7 @@ export class BkPane extends LitElement {
     :host(:state(fills)) .header, :host(:state(fills)) .footer {
       box-sizing: content-box; max-inline-size: var(--bk-pane-region-width, none); margin-inline: auto;
     }
-    :host(:not(:state(fills))) .body ::slotted(*) {
+    :host(:not(:state(fills))) .main::slotted(*) {
       box-sizing: border-box; inline-size: 100%; max-inline-size: var(--bk-pane-content-width, none); margin-inline: auto;
     }
     /* A flex column, like a workspace main: a child with flex: 1 takes the rest. Also the containing
@@ -153,10 +169,18 @@ export class BkPane extends LitElement {
       display: flex; flex-direction: column;
     }
     /* Content keeps its height and scrolls; fillers bring their own size (block-size: 100%, or flex: 1 from the page's CSS, which wins). */
-    .body ::slotted(*) { flex-shrink: 0; }
+    .main::slotted(*) { flex-shrink: 0; }
     /* A split grid and a log scroll inside: they take the rest of the content area. */
-    .body ::slotted(:is(bk-split-grid, bk-message-list)) { flex: 1; min-height: 0; min-width: 0; }
+    .main::slotted(:is(bk-split-grid, bk-message-list)) { flex: 1; min-height: 0; min-width: 0; }
     .body:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
+    /* Content that scrolls: the regions are in the scroll area, sticky at its edges; the content has the pane padding. */
+    .body.all { padding: 0; gap: var(--bk-pane-gap, var(--bk-space-flow)); }
+    .body.all > .region { position: sticky; z-index: 1; background: var(--bk-pane-header-bg, var(--bk-ground)); }
+    .body.all > .region.top { inset-block-start: 0; }
+    .body.all > .region.bottom { inset-block-end: 0; }
+    .body.all > .content { flex: 1 0 auto; display: flex; flex-direction: column; padding: var(--bk-pane-padding, 0); }
+    .body.all > .region.top:not([hidden]) + .content { padding-block-start: 0; }
+    .body.all > .content:has(+ .region.bottom:not([hidden])) { padding-block-end: 0; }
     .footer {
       padding: var(--bk-pane-footer-padding, 0);
       flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end;
@@ -182,12 +206,12 @@ export class BkPane extends LitElement {
 
   private observe() {
     const body = this.renderRoot.querySelector(".body");
-    const slot = this.renderRoot.querySelector<HTMLSlotElement>(".body slot");
+    const slot = this.renderRoot.querySelector<HTMLSlotElement>("slot.main");
     if (!body || !slot) return;
     const children = slot.assignedElements();
     // A filler (split, columns, pane, or a child with flex: 1) runs edge to edge: no content width.
-    const fills = children.some((el) => FILLING.has(el.localName) || Number.parseFloat(getComputedStyle(el).flexGrow) > 0);
-    fills ? this.internals.states.add("fills") : this.internals.states.delete("fills");
+    this.flexFills = children.some((el) => !FILLING.has(el.localName) && Number.parseFloat(getComputedStyle(el).flexGrow) > 0);
+    this.requestUpdate();
     const next = [body, ...children];
     for (const el of this.observed) if (!next.includes(el)) this.sizes.unobserve(el);
     for (const el of next) if (!this.observed.includes(el)) this.sizes.observe(el);
@@ -200,12 +224,29 @@ export class BkPane extends LitElement {
     if (scrolling !== this.scrolling) this.scrolling = scrolling;
   }
 
+  /**
+   * Content that takes the height of the pane (a filler, tabs, a child with flex: 1) has the regions outside of it.
+   * A filler also runs edge to edge (the state `fills`: no content width).
+   */
+  protected willUpdate(changed: PropertyValues) {
+    super.willUpdate(changed);
+    const children = [...(lightDom(this)?.children ?? [])].filter((el) => !el.slot);
+    const edge = this.flexFills || children.some((el) => FILLING.has(el.localName));
+    const height = edge || children.some((el) => HEIGHT.has(el.localName));
+    if (height !== this.fills) this.fills = height;
+    edge ? this.internals.states.add("fills") : this.internals.states.delete("fills");
+  }
+
   render() {
     const s = this.slots;
-    return html`<div class="region top" part="header" ?inert=${this.busyState.inert} ?hidden=${!s.has("header")}><div class="header"><slot name="header"></slot></div></div>
-      <section class="body" part="body" ?inert=${this.busyState.inert} tabindex=${this.scrolling ? "0" : nothing}
-        aria-label=${this.scrolling ? this.label || this.i18n.t("content") : nothing}><slot @slotchange=${this.observe}></slot></section>
-      <div class="region bottom" part="footer" ?inert=${this.busyState.inert} ?hidden=${!s.has("footer")}><div class="footer"><slot name="footer"></slot></div></div>
+    const all = !this.fills;
+    const top = html`<div class="region top" part="header" ?inert=${this.busyState.inert} ?hidden=${!s.has("header")}><div class="header"><slot name="header"></slot></div></div>`;
+    const bottom = html`<div class="region bottom" part="footer" ?inert=${this.busyState.inert} ?hidden=${!s.has("footer")}><div class="footer"><slot name="footer"></slot></div></div>`;
+    const content = html`<slot class="main" @slotchange=${this.observe}></slot>`;
+    return html`${all ? nothing : top}
+      <section class="body ${all ? "all" : ""}" part="body" ?inert=${this.busyState.inert} tabindex=${this.scrolling ? "0" : nothing}
+        aria-label=${this.scrolling ? this.label || this.i18n.t("content") : nothing}>${all ? html`${top}<div class="content">${content}</div>${bottom}` : content}</section>
+      ${all ? nothing : bottom}
       ${this.busyState.veil()}`;
   }
 }

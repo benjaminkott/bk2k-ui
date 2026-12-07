@@ -17,6 +17,7 @@ import "./bk-nav-group.js";
 import "./bk-nav-divider.js";
 import "./bk-input-text.js";
 import "./bk-kbd.js";
+import "./bk-button.js";
 import type { ShellAppToggleEvent, BkShellApp } from "./bk-shell-app.js";
 import type { BkNav } from "./bk-nav.js";
 import type { BkNavItem } from "./bk-nav-item.js";
@@ -56,6 +57,8 @@ afterEach(() => {
   localStorage.removeItem(`bk:app-shell:${KEY}`);
   localStorage.removeItem(`bk:app-shell:${KEY}.aside`);
   localStorage.removeItem(`bk:app-shell:${KEY}.aside-width`);
+  localStorage.removeItem(`bk:app-shell:${KEY}.nav-panel`);
+  localStorage.removeItem(`bk:app-shell:${KEY}.nav-panel-width`);
 });
 
 describe("bk-shell-app", () => {
@@ -655,6 +658,116 @@ describe("bk-shell-app modes", () => {
     });
   });
 
+  describe("nav-panel", () => {
+    /** The inner button of the toggle: bk-button forwards its ARIA there. */
+    const inner = (s: BkShellApp) => s.querySelector("#toggle")!.shadowRoot!.querySelector("button")!;
+    const panel = (width: string, attrs = "") => mountMarkup(width, `<bk-shell-app ${attrs}><span slot="header">Brand</span>
+      <bk-nav slot="sidebar"><bk-nav-item href="#a" icon="home">A</bk-nav-item></bk-nav>
+      <div slot="nav-panel" id="tree">Tree <a href="#page">Page</a></div>
+      <bk-button variant="ghost" data-nav-panel-toggle id="toggle"></bk-button><p>Content</p></bk-shell-app>`);
+
+    it("is a column between the sidebar and the content; the toggle hides it, fires toggle and persists", async () => {
+      const s = await panel("1400px", `persist-key="${KEY}"`);
+      const column = $(s, ".nav-panel");
+      expect((column.querySelector("slot") as HTMLSlotElement).assignedElements()[0].id).toBe("tree");
+      const sidebar = $(s, ".sidebar").getBoundingClientRect();
+      const content = $(s, ".content").getBoundingClientRect();
+      const box = column.getBoundingClientRect();
+      expect(box.left).toBe(sidebar.right);
+      expect(content.left).toBe(box.right);
+      const toggle = s.querySelector<HTMLElement & { icon: string; label: string; updateComplete: Promise<unknown> }>("#toggle")!;
+      await toggle.updateComplete;
+      expect(inner(s).getAttribute("aria-expanded")).toBe("true");
+      expect(toggle.icon).toBe("sidebar-collapse");
+      expect(toggle.label).toBe("Hide navigation panel");
+      const events: string[] = [];
+      s.addEventListener("toggle", (e) => events.push(`${(e as ShellAppToggleEvent).region}:${(e as ShellAppToggleEvent).newState}`));
+      toggle.click();
+      await s.updateComplete;
+      expect(s.navPanelCollapsed).toBe(true);
+      expect(s.hasAttribute("nav-panel-collapsed")).toBe(true);
+      expect($(s, ".nav-panel")).toBeNull();
+      await toggle.updateComplete;
+      expect(inner(s).getAttribute("aria-expanded")).toBe("false");
+      expect(toggle.label).toBe("Show navigation panel");
+      expect(events).toEqual(["nav-panel:closed"]);
+      expect(localStorage.getItem(`bk:app-shell:${KEY}.nav-panel`)).toBe("true");
+      // The rail of the sidebar does not change the panel.
+      s.toggleSidebar(true);
+      await s.updateComplete;
+      expect(s.navPanelCollapsed).toBe(true);
+      const again = await panel("1400px", `persist-key="${KEY}"`);
+      expect(again.navPanelCollapsed).toBe(true);
+    });
+
+    it("the edge after the panel changes its width by keyboard, fires resize and persists; Enter resets it", async () => {
+      const s = await panel("1400px", `persist-key="${KEY}"`);
+      const edge = $(s, ".nav-panel-resize");
+      expect(edge.getAttribute("role")).toBe("separator");
+      expect(edge.getAttribute("aria-label")).toBe("Resize navigation panel");
+      const start = $(s, ".nav-panel").getBoundingClientRect().width;
+      const events: { region: string; sizes: number[] }[] = [];
+      s.addEventListener("resize", (e) => events.push((e as unknown as CustomEvent<{ region: string; sizes: number[] }>).detail));
+      edge.focus();
+      await userEvent.keyboard("{ArrowRight}");
+      await s.updateComplete;
+      expect(s.navPanelWidth).toBe(Math.round(start + 16));
+      expect($(s, ".nav-panel").getBoundingClientRect().width).toBe(start + 16);
+      expect(events.at(-1)!.region).toBe("nav-panel");
+      expect(events.at(-1)!.sizes[0]).toBeLessThan(0.5);
+      expect(localStorage.getItem(`bk:app-shell:${KEY}.nav-panel-width`)).toBe(String(Math.round(start + 16)));
+      await userEvent.keyboard("{End}");
+      await s.updateComplete;
+      expect($(s, ".nav-panel").getBoundingClientRect().width).toBe(480);
+      await userEvent.keyboard("{Enter}");
+      await s.updateComplete;
+      expect(s.navPanelWidth).toBeUndefined();
+      expect($(s, ".nav-panel").getBoundingClientRect().width).toBe(start);
+    });
+
+    it("--bk-app-frame-scheme: dark puts the header and the sidebar in the dark scheme; the content keeps the scheme of the page", async () => {
+      const s = await panel("1400px");
+      s.style.setProperty("--bk-app-frame-scheme", "dark");
+      s.style.setProperty("color-scheme", "light");
+      const css = (sel: string) => getComputedStyle($(s, sel));
+      expect(css(".header").colorScheme).toBe("dark");
+      expect(css(".sidebar").colorScheme).toBe("dark");
+      expect(css(".content").colorScheme).toBe("light");
+      expect(css(".nav-panel").colorScheme).toBe("light");
+      // A dark background with a light text in the frame, a light background in the content.
+      const light = (c: string) => Number(/oklch\(([\d.]+)/.exec(c)?.[1] ?? /rgba?\((\d+)/.exec(c)![1]) > (c.startsWith("oklch") ? 0.5 : 128);
+      expect(light(css(".header").backgroundColor)).toBe(false);
+      expect(light(css(".header").color)).toBe(true);
+      expect(light(css(".content").backgroundColor)).toBe(true);
+    });
+
+    it("without content there is no column, and the shell hides the toggle", async () => {
+      const s = await mountMarkup("1400px", `<bk-shell-app><span slot="header">Brand</span>
+        <bk-nav slot="sidebar"><bk-nav-item href="#a">A</bk-nav-item></bk-nav>
+        <bk-button variant="ghost" data-nav-panel-toggle id="toggle"></bk-button><p>Content</p></bk-shell-app>`);
+      expect($(s, ".nav-panel")).toBeNull();
+      expect(s.querySelector<HTMLElement>("#toggle")!.hidden).toBe(true);
+    });
+
+    it("below the breakpoint it is a drawer of its own; a followed link closes it", async () => {
+      const s = await panel("600px");
+      expect($(s, ".nav-panel")).toBeNull();
+      const toggle = s.querySelector<HTMLElement>("#toggle")!;
+      expect(inner(s).getAttribute("aria-haspopup")).toBe("dialog");
+      toggle.click();
+      await s.updateComplete;
+      const d = drawerDialog(s, "nav-panel-drawer");
+      expect(d.open).toBe(true);
+      expect(d.getAttribute("aria-label")).toBe("Navigation panel");
+      expect(drawerDialog(s, "start:not(.nav-panel-drawer)").open).toBe(false);
+      expect(inner(s).getAttribute("aria-expanded")).toBe("true");
+      s.querySelector<HTMLAnchorElement>("#tree a")!.click();
+      await s.updateComplete;
+      expect(d.open).toBe(false);
+      expect(s.navPanelCollapsed).toBe(false);
+    });
+  });
+
   it("aside below aside-breakpoint opens as an overlay drawer", async () => {
     const s = await mountMarkup("1000px", `<bk-shell-app aside-open><button slot="header-end" data-aside-toggle>Details</button>
       <div slot="aside">Panel</div><p>Content</p></bk-shell-app>`);
@@ -877,7 +990,8 @@ describe("bk-shell-app modes", () => {
     expect(content.borderLeftWidth).toBe("0px");
     expect(content.borderTopLeftRadius).toBe("0px");
     expect(content.boxShadow).toBe("none");
-    expect(content.backgroundColor).toBe("rgba(0, 0, 0, 0)"); // the app background shows through
+    // The content has the app background: one surface with the regions around it.
+    expect(content.backgroundColor).toBe(getComputedStyle(s).backgroundColor);
     expect(css(".body").paddingRight).toBe("0px");
     expect(css(".header").borderBottomWidth).toBe("1px");
     expect(css(".header").borderBottomColor).not.toBe("rgba(0, 0, 0, 0)");

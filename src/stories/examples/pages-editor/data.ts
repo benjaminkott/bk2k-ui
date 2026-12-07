@@ -148,3 +148,86 @@ export const compare = [
     after: "Name (required)\nEmail (required)\nNumber of plants\nMessage\nSends to: events@example.com",
   },
 ];
+
+/* ---------------------------------------------------------------- frame */
+
+/** The workspaces: changes in a draft workspace go online after a review. */
+export const workspaces = [
+  { id: "live", name: "Live website", description: "Each save goes online at once." },
+  { id: "draft", name: "Draft", description: "Changes go online after a review." },
+  { id: "summer", name: "Summer campaign", description: "Goes online on 1 June." },
+];
+
+export const notifications = [
+  { icon: "task-alt", tone: "attention", text: "Mina Okafor asks you to review “Spring plant swap”", when: "10 minutes ago" },
+  { icon: "warning", tone: "warning", text: "2 pages link to a page that is hidden", when: "1 hour ago" },
+  { icon: "check-circle", tone: "success", text: "“Seed library evening” is online", when: "Yesterday" },
+  { icon: "update", tone: "info", text: "A scheduled task imported 14 events", when: "Yesterday" },
+  { icon: "error", tone: "danger", text: "The task “Send newsletter” failed", when: "2 days ago" },
+  { icon: "group", tone: "neutral", text: "Noor Haddad joined the editors", when: "3 days ago" },
+  { icon: "photo-library", tone: "neutral", text: "Sam Carter added 12 images", when: "4 days ago" },
+] as const;
+
+/* ---------------------------------------------------------------- page layout */
+
+/** The facts of the page that the layout shows. */
+export const pageFacts = { id: 2895, type: "Standard page", languages: ["English", "German", "French"] };
+
+export interface LayoutElement {
+  id: string;
+  type: string;
+  title: string;
+  /** Lines of the preview; the first one is the heading of the element when `heading` is set. */
+  heading?: string;
+  text?: string;
+  /** A link of the element, as the editor sees it. */
+  link?: string;
+  hidden?: boolean;
+  /** The translation has no element in the default language. */
+  orphan?: boolean;
+}
+
+/** The areas of the page template, with the elements of the German translation. */
+export const layoutAreas: { id: string; name: string; elements: LayoutElement[] }[] = [
+  {
+    id: "hero", name: "Hero area", elements: [
+      { id: "e1", type: "hero", title: "Page header", heading: "Spring plant swap", text: "Bring a plant, take a plant. Saturday, 18 April, 10:00 to 14:00.", link: "/events/spring-plant-swap#reserve", orphan: true },
+    ],
+  },
+  {
+    id: "main", name: "Main content", elements: [
+      { id: "e2", type: "text", title: "Introduction", heading: "What is the plant swap?", text: "Every spring we swap seedlings, cuttings and seeds. Bring what you have too much of, and take home something new. No money changes hands. Members, neighbours and visitors are welcome." },
+      { id: "e3", type: "text-image", title: "What to bring", heading: "What to bring", text: "Label each pot with the name of the plant. Seedlings travel best in small pots or egg cartons. We have tables, labels and pens." },
+      { id: "e4", type: "gallery", title: "Last year's swap", text: "6 images", hidden: true },
+      { id: "e5", type: "faq", title: "Good to know", heading: "Questions and answers", text: "Do I need to be a member? · Can I bring houseplants? · What if it rains?", orphan: true },
+    ],
+  },
+  {
+    id: "aside", name: "Sidebar", elements: [
+      { id: "e6", type: "event", title: "Date and place", heading: "18 April 2026", text: "10:00 to 14:00 · 12 Orchard Lane" },
+      { id: "e7", type: "cta", title: "Become a member", heading: "A plot of your own", text: "From 4 euros a month.", link: "/plots/apply" },
+    ],
+  },
+];
+
+/* ---------------------------------------------------------------- folders of the media library */
+
+export interface Folder {
+  id: string;
+  name: string;
+  /** The number of files in the folder. */
+  files: number;
+  current?: boolean;
+  children?: Folder[];
+}
+
+export const folders: Folder[] = [
+  {
+    id: "media", name: "Media", files: 96, children: [
+      { id: "events", name: "Events", files: 48, children: [{ id: "spring-2026", name: "Spring 2026", files: 12, current: true }, { id: "autumn-2025", name: "Autumn 2025", files: 36 }] },
+      { id: "garden", name: "Garden", files: 31 },
+      { id: "people", name: "People", files: 9 },
+      { id: "documents", name: "Documents", files: 8 },
+    ],
+  },
+];

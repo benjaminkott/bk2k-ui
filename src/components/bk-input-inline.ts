@@ -40,8 +40,9 @@ export interface InputInlineSaveDetail {
  *
  * A pencil button next to the text (shown on hover and focus, always on touch screens) makes the
  * text editable in place. A click on the text does the same. The field receives the focus when it opens.
- * With a mouse the pencil overlays the row after the text. It needs no room, so content after the
- * element keeps the normal gap and does not move when the pencil shows. On a touch screen the pencil is in the row.
+ * The pencil is in the row after the text, also while it is hidden. So the element is never narrower than the text
+ * and its pencil: a container that is as wide as its content (a heading in a page header) does not cut the text. Content
+ * after the element does not move when the pencil shows. A text that fills the line gets shorter, and the pencil stays inside the line.
  * A field rendered open from the start (`editing` in the markup) waits for the user. On hover the text shows a tint where
  * the frame of the open field is. The check button replaces the pencil.
  * Enter, the check, Tab out of the element and a click outside save, as in a cell of a spreadsheet. Only Esc and the
@@ -240,18 +241,16 @@ export class BkInputInline extends LitElement {
       color: var(--bk-input-inline-error-color, var(--bk-danger-text)); font-size: var(--bk-type-small); font-weight: var(--bk-weight-regular); line-height: var(--bk-line-height-tight);
       white-space: nowrap; text-transform: none; letter-spacing: normal;
     }
-    /* Where the pencil shows only on hover and focus, it overlays the row past the end of the text. Negative margins
-       give its room back, so a chip after a title sits at the normal gap, and nothing moves when the pencil shows.
-       Its box starts at the end of the text, so the pointer keeps the hover on the way to it. Hidden, it catches no
-       pointer. The check of the open field stands in the same place. With a slotted editor the check and the cancel
-       button stay in the row. */
+    /* Where the pencil shows only on hover and focus, it keeps its room in the row after the text, also while it is
+       hidden: the intrinsic width of the element includes it. A container as wide as its content (a heading in a
+       flex row) is then wide enough for the text, and nothing moves when the pencil shows. Its box starts at the end
+       of the text, so the pointer keeps the hover on the way to it. Hidden, it catches no pointer. The check of the
+       open field stands in the same place. With a slotted editor the check and the cancel button stay in the row. */
     @media (hover: hover) and (forced-colors: none) {
-      /* The host leaves room for the pencil in its container: a full line does not push the pencil out of it. */
-      :host { max-width: calc(100% - var(--_bk-input-inline-pencil-gap) - var(--_bk-input-inline-ctl)); }
       :is(.text, .display, .edit:not(.slotted)) + .pencil {
         position: relative; z-index: 1; flex: none;
         inline-size: calc(var(--_bk-input-inline-pencil-gap) + var(--_bk-input-inline-ctl));
-        margin-inline: calc(-1 * var(--bk-input-inline-gap, var(--bk-space-1))) calc(-1 * (var(--_bk-input-inline-pencil-gap) + var(--_bk-input-inline-ctl)));
+        margin-inline-start: calc(-1 * var(--bk-input-inline-gap, var(--bk-space-1)));
         padding-inline-start: var(--_bk-input-inline-pencil-gap);
         pointer-events: none;
       }

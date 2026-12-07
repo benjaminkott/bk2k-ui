@@ -9,8 +9,28 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - An app that builds its bridge file with Vite sets `build.cssTarget` to browsers that know `light-dark()` (USAGE.md,
   "Light/dark"). With the default target, the minifier replaces `light-dark()`, and a dark scope inside a light page
   gets the light colours.
+- `bk-shell-app`: the event `resize` has `detail.region` (`"aside"` or `"nav-panel"`). Check it in a handler that
+  stores the sizes of the aside.
+- `bk-shell-app`: the content area has the app background (or `--bk-app-content-bg`). Before, it was transparent.
+- `bk-pane`: the header and the footer are in the scroll area of the content and stay at its edges (sticky). Content
+  that fills the pane keeps them outside. An own filling element needs `flex: 1`; `block-size: 100%` alone is not
+  enough.
+
+### New
+
+- `bk-shell-app`: the slot `nav-panel` is a second navigation level between the sidebar and the content, for example
+  a tree. `nav-panel-collapsed` and `data-nav-panel-toggle` hide it; it is independent of the rail. On a narrow screen
+  it is a drawer. The user resizes it by drag, arrow keys or the edge menu (`nav-panel-width`,
+  `--bk-app-nav-panel-min`/`-max`). `persist-key` keeps its state and width.
+- The knob `--bk-app-frame-scheme: dark` gives the header and the sidebar of `bk-shell-app` their own colour scheme:
+  a dark frame around a light content, in both themes.
+- Storybook: `Examples/Pages` has a page layout screen with a page tree in the navigation panel, a dark frame, tools of
+  the header in the drawer on a phone, and pages that all scroll in a `bk-pane` with a sticky page header.
 
 ### Fixes
+
+- `bk-input-inline`: in a container that is as wide as its content (a heading in a flex row), the text is not cut
+  off. The pencil keeps its room after the text.
 
 - Storybook: the published build keeps `light-dark()` in the bridge files of the examples. The hero of
   `Examples/Harbour` on its photo has light text again. The dev server does not watch `.run/` and `dist/`.

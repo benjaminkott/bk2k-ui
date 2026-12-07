@@ -30,6 +30,8 @@ import "./bk-progress.js";
 import "./bk-split.js";
 import "./bk-columns.js";
 import "./bk-pane.js";
+import "./bk-panel.js";
+import "./bk-tree.js";
 import "./bk-stack.js";
 import "./bk-app-state.js";
 import { SCREENS, stage, type Screen } from "../stories/stage.js";
@@ -247,6 +249,40 @@ export const Workspace: Story = { name: "Workspace: split", args: { content: "sp
  * the document scrolls and the header stays in view.
  */
 export const Columns: Story = { name: "Workspace: columns", args: { content: "columns" } };
+
+/** The folder tree of the module "Artifacts": the navigation panel beside the sidebar. */
+const navPanel = html`<bk-panel slot="nav-panel" heading="Folders">
+  <bk-button slot="actions" variant="ghost" size="sm" icon="add" label="New folder"></bk-button>
+  <bk-tree aria-label="Folders">
+    <bk-tree-item label="All artifacts" icon="folder" expanded>
+      <bk-tree-item label="Design system" icon="folder" expanded>
+        <bk-tree-item label="Tokens" icon="folder"></bk-tree-item>
+        <bk-tree-item label="Components" icon="folder-open" current></bk-tree-item>
+      </bk-tree-item>
+      <bk-tree-item label="Q3 report" icon="folder"></bk-tree-item>
+      <bk-tree-item label="Onboarding" icon="folder"></bk-tree-item>
+    </bk-tree-item>
+  </bk-tree>
+</bk-panel>`;
+
+/**
+ * A second level of navigation: the sidebar contains the modules, and the `nav-panel` slot the navigation of the current
+ * module (here a folder tree). The button with `data-nav-panel-toggle` before the heading hides and shows the column.
+ * On a phone the panel is a drawer of its own.
+ */
+export const NavPanel: Story = {
+  name: "Navigation panel",
+  render: (a) => stage(html`<bk-shell-app ?sidebar-collapsed=${a.sidebarCollapsed}>
+    ${brand("header")}${actions()}${mainNav}${footerNav}${navPanel}
+    <bk-pane>
+      <bk-page-header slot="header" heading="Components" description="The artifacts of the folder Design system › Components.">
+        <bk-button slot="start" variant="ghost" data-nav-panel-toggle></bk-button>
+        <bk-button slot="actions" variant="solid" tone="accent" icon="add">New artifact</bk-button>
+      </bk-page-header>
+      ${cardGrid}
+    </bk-pane>
+  </bk-shell-app>`, a.screen),
+};
 
 /** A `<bk-alert banner>` in `banner`, a player in the `statusbar` and the `footer` closing the panel. */
 export const Regions: Story = { name: "All regions", render: (a) => stage(shell(a, { banner: true, statusbar: true, footer: true }), a.screen) };

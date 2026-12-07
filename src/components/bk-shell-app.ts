@@ -48,15 +48,21 @@ interface BottomNavItem {
 }
 
 type ShellNav = HTMLElement & { collapsed: boolean; drawer: boolean };
-type PersistedFlag = "sidebarCollapsed" | "asideOpen";
+type Edge = "aside" | "nav-panel";
+type PersistedFlag = "sidebarCollapsed" | "asideOpen" | "navPanelCollapsed";
 /** Detail of the `resize` event, the same shape as `<bk-split>` and `<bk-split-grid>`. */
 export interface ShellAppResizeDetail {
-  /** `[main, aside]` as fractions of the room the two share (the shell without its sidebar); they add up to 1. */
+  /** Which edge moved: the edge of the aside or the edge of the navigation panel. */
+  region: Edge;
+  /**
+   * Aside: `[main, aside]` as fractions of the room the two share (the shell without its sidebar). Navigation panel:
+   * `[panel, main]` (the shell without its sidebar and the docked aside). They add up to 1.
+   */
   sizes: number[];
 }
 export interface ShellAppToggleDetail {
-  /** Which part changed: the sidebar rail or the aside panel. */
-  region: "sidebar" | "aside";
+  /** Which part changed: the sidebar rail, the aside panel or the navigation panel. */
+  region: "sidebar" | "aside" | "nav-panel";
 }
 
 /**
@@ -205,6 +211,28 @@ const SEARCH_SHORTCUT = "header-search";
  *   another way (a menu). The shell measures again when the content of the `header`,
  *   `nav` or `header-end` slot changes (an element is added, removed, gets `hidden` or changes its text) or gets smaller.
  *
+ * **A frame in its own scheme.** `--bk-app-frame-scheme: dark` shows the header, the sidebar, the drawer of the modules and
+ * the ground around the content in the dark scheme, while the content follows the theme of the page (`light` does the
+ * opposite). Every token in these regions follows the scheme of the region: the nav, the brand, the fields and the
+ * menus of the header. With `--bk-app-content-bg` and `--bk-app-content-radius` the content is a raised area on that ground.
+ *
+ * **Navigation panel.** The `nav-panel` slot is a second level of navigation: a column between the sidebar and the
+ * content. The sidebar contains the modules of the app. The panel contains the navigation of the current module, for
+ * example a `<bk-panel>` with the page tree or the folder tree. The app changes the content of the slot with the module.
+ * Without content the column is not there. The content fills the column, and its own body scrolls.
+ * - Any element in the shell with `data-nav-panel-toggle` shows or hides the panel (`nav-panel-collapsed`), or call
+ *   `toggleNavPanel()`. Put the toggle where the user looks for it, for example at the start of the page header. The shell
+ *   sets `aria-expanded`, and on a `<bk-button variant="ghost">` also the icon and the label. Without a panel the shell
+ *   hides the toggle.
+ * - The rail of the sidebar does not change the panel, and the panel does not change the rail.
+ * - Below `breakpoint` the panel is a drawer from the start edge, apart from the drawer of the modules. The toggle opens
+ *   it. Esc, the scrim, the close button or a followed link closes it.
+ * - The user drags the edge after the panel to change its width, between `--bk-app-nav-panel-min` and
+ *   `--bk-app-nav-panel-max` (unset: 200px, 480px). The edge works as the edge of the aside: a `separator` with
+ *   arrow keys, Home/End, Enter to reset, and a menu on a click without a drag. `nav-panel-width` is the width in px.
+ * - `persist-key` saves `nav-panel-collapsed` and `nav-panel-width`. `--bk-app-nav-panel-width` (unset:
+ *   `--bk-width-sidebar`), `--bk-app-nav-panel-bg` and `--bk-app-nav-panel-border` set its look.
+ *
  * **Aside.** The `aside` slot is a complementary panel on the right, shown while `aside-open` is
  * set. Any element in the shell with a `data-aside-toggle` attribute toggles it (the shell sets
  * `aria-expanded` on it), or call `toggleAside()`. Below `aside-breakpoint` (default 1200px) it opens as
@@ -222,8 +250,8 @@ const SEARCH_SHORTCUT = "header-search";
  * (WCAG 2.2 SC 2.4.11). The shell writes them in a stylesheet of the document, not in the
  * `style` attribute of `<html>`. When the shell disconnects, it removes the stylesheet.
  *
- * **State.** With `persist-key` the shell saves `sidebar-collapsed`, `aside-open` and `aside-width`
- * in the app state, entries `app-shell:<key>`, `app-shell:<key>.aside` and `app-shell:<key>.aside-width` (see `<bk-app-state>`; localStorage by
+ * **State.** With `persist-key` the shell saves `sidebar-collapsed`, `aside-open`, `aside-width` and `nav-panel-collapsed`
+ * in the app state, entries `app-shell:<key>`, `app-shell:<key>.aside`, `app-shell:<key>.aside-width`, `app-shell:<key>.nav-panel` and `app-shell:<key>.nav-panel-width` (see `<bk-app-state>`; localStorage by
  * default). A change of those entries elsewhere (the app, another tab) applies at once.
  *
  * **Search in the header.** A search field in the `header` or `header-end` slot (`<bk-input-search>`,
@@ -292,7 +320,7 @@ const SEARCH_SHORTCUT = "header-search";
  * show on screen only. The shell also sets the page base of the tokens on its page (no body margin, the background of the app).
  *
  * i18n keys: `collapseSidebar`, `expandSidebar`, `openNavigation`, `closeNavigation`,
- * `skipToContent`, `mainNavigation` (drawer name), `sidePanel` (aside name), `closePanel`,
+ * `skipToContent`, `mainNavigation` (drawer name), `sidePanel` (aside name), `closePanel`, `navPanel` (the drawer of the navigation panel), `showNavPanel`, `hideNavPanel`, `resizeNavPanel`,
  * `resizePanel` (the aside edge), `openSearch` and `cancel` (the search of a narrow header), `searchShortcut` (the label of
  * the search shortcut). `skip-label`, `aside-label` and `aside-resize-label` override them.
  *
@@ -305,6 +333,7 @@ const SEARCH_SHORTCUT = "header-search";
  * @slot sidebar - Sidebar navigation, usually a `<bk-nav>`. Scrolls on its own.
  * @slot sidebar-footer - Bottom of the sidebar (fixed items such as Settings, account).
  * @slot drawer - Extra content only shown in the narrow-screen drawer.
+ * @slot nav-panel - The navigation of the current module (a `<bk-panel>` with a tree): a column between the sidebar and the content, a drawer below the breakpoint. See "Navigation panel".
  * @slot aside - Right panel (complementary), shown while `aside-open`.
  * @slot footer - Footer under the main content; without a sidebar it runs across the window. Put a `<bk-page-footer>` (the footer of a site) or `<bk-page-section>`s in it, one per band (links, a legal row): each has the footer line and spacing and limits its content to its width.
  * @slot search-scopes - Chips that narrow the search (All, Mine); shown under the header while the search is open on a narrow shell.
@@ -330,6 +359,9 @@ const SEARCH_SHORTCUT = "header-search";
  * @csspart bottom-nav-count - The count badge of an entry.
  * @csspart drawer - The navigation drawer (`<dialog>`).
  * @csspart aside-drawer - The aside overlay drawer (`<dialog>`).
+ * @csspart nav-panel - The column of the navigation panel.
+ * @csspart nav-panel-resize - The drag edge of the navigation panel (the separator).
+ * @csspart nav-panel-drawer - The drawer of the navigation panel below the breakpoint (`<dialog>`).
  * @cssprop --bk-shell-app-sticky-top - Output, read-only: height of the header, for sticky content.
  *
  * Styling: the frame reads the global app tokens from tokens.ts (`--bk-app-bg`,
@@ -344,23 +376,26 @@ const SEARCH_SHORTCUT = "header-search";
  * The shell has no tokens of its own: the frame exists once per app. The bottom bar reads the `--bk-app-bottom-nav-*`
  * names with a fallback to the status bar and nav tokens: `-bg`, `-border`, `-fg`, `-current-fg`, `-hover`, `-pressed`, `-height`,
  * `-icon-size`, `-font-size`, `-gap`.
- * @fires {ShellAppToggleEvent} toggle - A `ToggleEvent` (`oldState`/`newState`) after the user collapses or expands the sidebar, or opens or closes the aside. `event.region` is `sidebar` or `aside`. Does not bubble, like the native `toggle`.
- * @fires {CustomEvent<ShellAppResizeDetail>} resize - While the user drags the edge of the aside (once per frame) or moves it by keyboard. `detail.sizes` is `[main, aside]` as fractions of the room the two share (adding up to 1), like `<bk-split>`. Bubbles, composed.
+ * @fires {ShellAppToggleEvent} toggle - A `ToggleEvent` (`oldState`/`newState`) after the user collapses or expands the sidebar, opens or closes the aside, or shows or hides the navigation panel. `event.region` is `sidebar`, `aside` or `nav-panel`. Does not bubble, like the native `toggle`.
+ * @fires {CustomEvent<ShellAppResizeDetail>} resize - While the user drags the edge of the aside or of the navigation panel (once per frame) or moves it by keyboard. `detail.region` is `aside` or `nav-panel`. `detail.sizes` is `[main, aside]` or `[panel, main]` as fractions of the room the two share (adding up to 1), like `<bk-split>`. Bubbles, composed.
  * @fires {Event} open - After the navigation drawer opens. Does not bubble.
  * @fires {Event} close - After the navigation drawer closes. Does not bubble.
  *
  * @tag bk-shell-app
- * @keyboard ←, → - On the divider of the aside: change its width (with Shift: larger steps); the arrows follow the writing direction.
- * @keyboard Home, End - On the divider of the aside: the smallest or the largest width.
- * @keyboard Enter - On the divider of the aside: reset the width.
- * @keyboard ContextMenu, Shift + F10 - On the divider of the aside: open the menu of widths.
+ * @keyboard ←, → - On the divider of the aside or the navigation panel: change its width (with Shift: larger steps); the arrows follow the writing direction.
+ * @keyboard Home, End - On a divider: the smallest or the largest width.
+ * @keyboard Enter - On a divider: reset the width.
+ * @keyboard ContextMenu, Shift + F10 - On a divider: open the menu of widths.
  * @keyboard Mod + K - Move the focus into the header search; on a narrow screen open it first, in the rail of `header-placement="sidebar"` expand the sidebar first, on its narrow screen open the drawer with the field at the top (`search-shortcut` changes the keys, `none` turns them off).
  * @keyboard Escape - Close the open search; during a drag of the divider: cancel it.
- * @a11y Landmarks: the header is a `banner`, the content is `main`, the aside is `complementary` (`aside-label`, i18n `sidePanel`), the footer is `contentinfo`. The skip link is the first focusable element and moves the focus to `main`. The divider of the aside is a focusable `separator` (i18n `resizePanel`).
+ * @a11y Landmarks: the header is a `banner`, the content is `main`, the aside is `complementary` (`aside-label`, i18n `sidePanel`), the footer is `contentinfo`. The skip link is the first focusable element and moves the focus to `main`. The dividers of the aside and of the navigation panel are focusable `separator`s (i18n `resizePanel`, `resizeNavPanel`).
  */
 export class BkShellApp extends LitElement {
   static properties = {
     sidebarCollapsed: { type: Boolean, reflect: true, attribute: "sidebar-collapsed" },
+    navPanelCollapsed: { type: Boolean, reflect: true, attribute: "nav-panel-collapsed" },
+    navPanelLabel: { attribute: "nav-panel-label" },
+    navPanelDrawerOpen: { state: true },
     persistKey: { attribute: "persist-key" },
     breakpoint: { type: Number },
     asideBreakpoint: { type: Number, attribute: "aside-breakpoint" },
@@ -383,13 +418,21 @@ export class BkShellApp extends LitElement {
     snapCollapsed: { state: true },
     asideDrawerOpen: { state: true },
     statusbarHeight: { state: true },
-    asideMoves: { state: true },
+    navPanelWidth: { type: Number, attribute: "nav-panel-width" },
+    edgeMoves: { state: true },
     bottomNavHeight: { state: true },
   };
 
   /** Sidebar shows as a narrow icon rail. */
   declare sidebarCollapsed: boolean;
-  /** Saves `sidebar-collapsed`, `aside-open` and `aside-width` in the app state (entries `app-shell:<key>`, `app-shell:<key>.aside`, `app-shell:<key>.aside-width`, see `<bk-app-state>`). Unset: the shell stores nothing. */
+  /** The column of the `nav-panel` slot is hidden on a wide screen. Below the breakpoint the panel is a drawer that is closed at first. */
+  declare navPanelCollapsed: boolean;
+  /** Accessible name of the drawer of the navigation panel on a narrow screen (default: i18n `navPanel`). */
+  declare navPanelLabel: string | undefined;
+  private declare navPanelDrawerOpen: boolean;
+  /** Width of the navigation panel in px, limited to the range from `--bk-app-nav-panel-min` to `--bk-app-nav-panel-max`. Unset: `--bk-app-nav-panel-width`. */
+  declare navPanelWidth: number | undefined;
+  /** Saves `sidebar-collapsed`, `aside-open`, `aside-width` and `nav-panel-collapsed` in the app state (entries `app-shell:<key>`, `app-shell:<key>.aside`, `app-shell:<key>.aside-width`, `app-shell:<key>.nav-panel`, see `<bk-app-state>`). Unset: the shell stores nothing. */
   declare persistKey: string | undefined;
   /** Shell width in px below which the navigation becomes a drawer (default 900). */
   declare breakpoint: number;
@@ -441,7 +484,9 @@ export class BkShellApp extends LitElement {
   /** Custom states (narrow, aside-overlay, workspace, nav-center, flat-sidebar, sections, flow): the host keeps only the attributes of the app. */
   private internals = this.attachInternals();
   /** The entries of the aside edge menu, set when it opens. */
-  private declare asideMoves: HandleAction[];
+  private declare edgeMoves: HandleAction[];
+  /** The name of the edge whose menu is open. */
+  private edgeMenuLabel = "";
   /** Where the last press on the aside edge started: a click that moved is the end of a drag. */
   private pressAt = { x: 0, y: 0 };
   /** The scroll padding of the document: a rule in a stylesheet of the document, so `<html>` gets no `style` attribute. */
@@ -457,6 +502,7 @@ export class BkShellApp extends LitElement {
   private persisted = {
     sidebarCollapsed: this.persistedFlag("sidebarCollapsed", ""),
     asideOpen: this.persistedFlag("asideOpen", ".aside"),
+    navPanelCollapsed: this.persistedFlag("navPanelCollapsed", ".nav-panel"),
   };
   /** `aside-width` as the markup sets it (null: unset): the shell goes back to it when the stored entry goes away. */
   private authoredWidth?: number | null;
@@ -466,8 +512,16 @@ export class BkShellApp extends LitElement {
       this.asideWidth = typeof v === "number" ? v : (this.authoredWidth ?? undefined);
     },
   });
-  /** True while the user drags the aside edge. */
-  private draggingAside = false;
+  /** `nav-panel-width` as the markup sets it (null: unset). */
+  private authoredNavPanelWidth?: number | null;
+  private storedNavPanelWidth = new StateController<number>(this, () => this.persistKey && `app-shell:${this.persistKey}.nav-panel-width`, {
+    onChange: (v) => {
+      this.authoredNavPanelWidth ??= this.navPanelWidth ?? null;
+      this.navPanelWidth = typeof v === "number" ? v : (this.authoredNavPanelWidth ?? undefined);
+    },
+  });
+  /** The edge that the user drags. */
+  private dragging: Edge | null = null;
   private resizeObserver?: ResizeObserver;
   private children$ = mutationObserver(() => this.requestUpdate());
   /** The attributes of the direct children: `slot` moves a child to another region; `mode` of a `<bk-columns>` makes the shell a page or a workspace. */
@@ -475,11 +529,12 @@ export class BkShellApp extends LitElement {
   /** Elements with `data-aside-toggle` / `data-sidebar-toggle` we put ARIA on. */
   private asideTriggers: Element[] = [];
   private sidebarTriggers: Element[] = [];
+  private navPanelTriggers: Element[] = [];
 
   private persistedFlag(flag: PersistedFlag, suffix: string) {
     return new StateController<boolean>(this, () => this.persistKey && `app-shell:${this.persistKey}${suffix}`, {
       onChange: (v) => {
-        this.authored ??= { sidebarCollapsed: this.sidebarCollapsed, asideOpen: this.asideOpen };
+        this.authored ??= { sidebarCollapsed: this.sidebarCollapsed, asideOpen: this.asideOpen, navPanelCollapsed: this.navPanelCollapsed };
         const next = typeof v === "boolean" ? v : this.authored[flag];
         if (next !== this[flag]) this.fromState.add(flag);
         this[flag] = next;
@@ -490,6 +545,8 @@ export class BkShellApp extends LitElement {
   constructor() {
     super();
     this.sidebarCollapsed = false;
+    this.navPanelCollapsed = false;
+    this.navPanelDrawerOpen = false;
     this.breakpoint = 900;
     this.asideBreakpoint = 1200;
     this.asideOpen = false;
@@ -506,7 +563,7 @@ export class BkShellApp extends LitElement {
     this.snapCollapsed = false;
     this.statusbarHeight = 0;
     this.bottomNavHeight = 0;
-    this.asideMoves = [];
+    this.edgeMoves = [];
     this.navPlacement = "top";
     this.headerPlacement = "top";
     this.addEventListener("click", this.onHostClick);
@@ -751,11 +808,38 @@ export class BkShellApp extends LitElement {
       /* The screen without header and status bar: what sidebar and aside fill, and the least the content takes. */
       --_bk-shell-app-area: calc(var(--_bk-shell-app-vh) - var(--_bk-shell-app-top) - var(--_bk-shell-app-bottom));
       transition: grid-template-columns var(--bk-duration) var(--bk-ease);
+      position: relative; isolation: isolate;
     }
+    /*
+     * The frame (header, sidebar and the ground under the content) in its own colour scheme: --bk-app-frame-scheme
+     * (dark or light; unset: the scheme of the page). The tokens resolve light-dark() where an element uses them, so
+     * the regions and everything in their slots follow the scheme of the region. The regions set the text colour again,
+     * because an inherited colour is already resolved. The ground lies under the corner of a raised content region.
+     */
+    .header, .sidebar, .body::before, bk-drawer.start:not(.nav-panel-drawer) { color-scheme: var(--bk-app-frame-scheme, inherit); }
+    .header, .sidebar { color: var(--bk-text); }
+    .body::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--_bk-shell-app-bg); }
     /* Without a sidebar the body runs edge to edge: sections and the page width hold the content. */
     .body.no-sidebar { grid-template-columns: minmax(0, 1fr) auto; max-width: none; --_bk-shell-app-main-inline-start: var(--_bk-shell-app-main-inline); }
+    /* The navigation panel is one more column between the sidebar and the content. */
+    .body.has-nav-panel { grid-template-columns: var(--_bk-shell-app-sw) auto minmax(0, 1fr) auto; }
+    .body.no-sidebar.has-nav-panel { grid-template-columns: auto minmax(0, 1fr) auto; }
+    .nav-panel {
+      position: sticky; top: var(--_bk-shell-app-top); height: var(--_bk-shell-app-area); overflow: hidden;
+      display: flex; flex-direction: column; width: var(--_bk-shell-app-npw);
+      min-width: var(--bk-app-nav-panel-min, 200px); max-width: var(--bk-app-nav-panel-max, 480px);
+      background: var(--bk-app-nav-panel-bg, var(--bk-app-content-bg, var(--_bk-shell-app-bg)));
+      border-start-start-radius: var(--bk-app-content-radius, 0px);
+      /* The line after the panel is its drag edge: it stays visible, also where the sidebar has no line. */
+      border-inline-end: var(--bk-border-width) solid var(--bk-app-nav-panel-border, var(--bk-line));
+    }
+    /* The panel is a part of the work area: the corner of the content moves to the panel. */
+    .body.has-nav-panel .content { border-start-start-radius: 0; }
+    /* The panel in it (a bk-panel with a tree) fills the column and scrolls its own body. */
+    .nav-panel ::slotted(*), .nav-panel-body ::slotted(*) { flex: 1; min-height: 0; }
+    .nav-panel-body { display: flex; flex-direction: column; }
 
-    .sidebar, .aside, .aside-resize {
+    .sidebar, .aside, .resize {
       position: sticky; top: var(--_bk-shell-app-top); height: var(--_bk-shell-app-area);
       overflow-x: hidden; overscroll-behavior: contain;
     }
@@ -765,7 +849,9 @@ export class BkShellApp extends LitElement {
       --bk-brand-mark-box: var(--_bk-shell-app-rail-box);
     }
     .sidebar {
-      display: flex; flex-direction: column; background: var(--bk-app-sidebar-bg); padding-inline-start: var(--bk-safe-start);
+      display: flex; flex-direction: column; padding-inline-start: var(--bk-safe-start);
+      /* The ground of the frame under the background of the sidebar: it follows the scheme of the frame. */
+      background: linear-gradient(var(--bk-app-sidebar-bg), var(--bk-app-sidebar-bg)), var(--_bk-shell-app-bg);
       border-inline-end: var(--bk-border-width) solid var(--_bk-shell-app-sidebar-border);
     }
     .sidebar-header { flex: none; display: flex; align-items: center; min-height: var(--_bk-shell-app-hh); padding: var(--_bk-shell-app-band-pad) var(--_bk-shell-app-pad); }
@@ -809,27 +895,34 @@ export class BkShellApp extends LitElement {
     :host([aside-resizable]) .aside { min-width: var(--_bk-shell-app-aside-min); max-width: var(--_bk-shell-app-aside-max); }
     /* The aside and its drag edge share the last column; the edge sits on the line, over the aside. */
     .aside, .aside-resize { grid-row: 1; grid-column: -2 / -1; }
-    .aside-resize {
-      z-index: 1; justify-self: start; width: var(--bk-space-2); translate: -50% 0;
+    /* The navigation panel and its drag edge share the column after the sidebar; the edge sits on the line after the panel. */
+    .nav-panel, .nav-panel-resize { grid-row: 1; grid-column: 2; }
+    .no-sidebar :is(.nav-panel, .nav-panel-resize) { grid-column: 1; }
+    .resize {
+      z-index: 1; width: var(--bk-space-2);
       overflow: visible; cursor: col-resize; touch-action: none; outline: none;
     }
+    .aside-resize { justify-self: start; translate: -50% 0; }
     .aside-resize:dir(rtl) { translate: 50% 0; }
+    .nav-panel-resize { justify-self: end; translate: 50% 0; }
+    .nav-panel-resize:dir(rtl) { translate: -50% 0; }
     /* The line lights up over the aside's border: after a short delay on hover, at once while dragging or focused. */
-    .aside-resize::after {
+    .resize::after {
       content: ""; position: absolute; inset-block: 0; left: 50%; width: var(--bk-border-width); translate: -50% 0;
       transition: background-color var(--bk-duration-fast) var(--bk-ease), width var(--bk-duration-fast) var(--bk-ease);
     }
     @media (hover: hover) {
-      .aside-resize:hover::after { transition-delay: 150ms; background: var(--bk-accent-solid); width: calc(3 * var(--bk-border-width)); }
+      .resize:hover::after { transition-delay: 150ms; background: var(--bk-accent-solid); width: calc(3 * var(--bk-border-width)); }
     }
-    .aside-resize:focus-visible::after, :host([resizing]) .aside-resize::after { background: var(--bk-accent-solid); width: calc(3 * var(--bk-border-width)); }
+    .resize:focus-visible::after, :host([resizing]) .resize::after { background: var(--bk-accent-solid); width: calc(3 * var(--bk-border-width)); }
     :host([resizing]) { cursor: col-resize; user-select: none; -webkit-user-select: none; }
     :host([resizing]) ::slotted(*) { pointer-events: none; }
 
     /* Flat by default; an app that sets its work area apart (the backend of a CMS) gives it a background and a corner. */
     .content {
       min-width: 0; min-height: var(--_bk-shell-app-area); display: flex; flex-direction: column;
-      background: var(--bk-app-content-bg, transparent); border-start-start-radius: var(--bk-app-content-radius, 0px);
+      --bk-ground: var(--bk-app-content-bg, var(--_bk-shell-app-bg));
+      background: var(--bk-app-content-bg, var(--_bk-shell-app-bg)); border-start-start-radius: var(--bk-app-content-radius, 0px);
     }
     main { flex: 1; padding: var(--_bk-shell-app-main-start) var(--_bk-shell-app-main-inline) var(--_bk-shell-app-main-end); padding-inline-start: var(--_bk-shell-app-main-inline-start); scroll-margin-top: var(--bk-shell-app-sticky-top); outline: none; min-width: 0; }
     .main-inner { max-width: var(--bk-width-page); margin-inline: auto; }
@@ -909,7 +1002,7 @@ export class BkShellApp extends LitElement {
     :host(:state(workspace)) { display: flex; flex-direction: column; height: var(--_bk-shell-app-vh); min-height: 0; overflow: hidden; }
     :host(:state(workspace)) .banner, :host(:state(workspace)) .header, :host(:state(workspace)) .statusbar, :host(:state(workspace)) .bottom-nav { flex: none; position: relative; }
     :host(:state(workspace)) .body { flex: 1; min-height: 0; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
-    :host(:state(workspace)) .sidebar, :host(:state(workspace)) .aside, :host(:state(workspace)) .aside-resize { position: relative; top: 0; height: auto; min-height: 0; }
+    :host(:state(workspace)) .sidebar, :host(:state(workspace)) .nav-panel, :host(:state(workspace)) .aside, :host(:state(workspace)) .resize { position: relative; top: 0; height: auto; min-height: 0; }
     :host(:state(workspace)) .content { min-height: 0; overflow: hidden; }
     /* Scroll containers are also containing blocks: absolute content (sr-only text) must not escape them and scroll the page. */
     :host(:state(workspace)) main { position: relative; padding: 0; min-height: 0; display: flex; flex-direction: column; overflow: auto; }
@@ -945,13 +1038,13 @@ export class BkShellApp extends LitElement {
     /* The rail and drawers clip: keyboard rings of their own buttons go inside */
     .sidebar bk-button, bk-drawer bk-button { --bk-button-focus-offset: var(--bk-focus-offset-inset); }
     @media (forced-colors: active) {
-      .header, .sidebar, .sidebar-footer, .aside, .statusbar, .footer-inner ::slotted(:not(bk-page-section, bk-page-footer)) { border-color: CanvasText; }
+      .header, .sidebar, .sidebar-footer, .nav-panel, .aside, .statusbar, .footer-inner ::slotted(:not(bk-page-section, bk-page-footer)) { border-color: CanvasText; }
       .skip { border: var(--bk-border-width) solid CanvasText; }
     }
 
     /* Print: only the page itself. The frame (banner, header, sidebar, aside, status bar, bottom navigation) stays on screen. */
     @media print {
-      :is([part="skip-link"], [part="banner"], [part="header"], [part="sidebar"], [part="aside"], [part="aside-resize"], [part="statusbar"], [part="bottom-nav"]) { display: none; }
+      :is([part="skip-link"], [part="banner"], [part="header"], [part="sidebar"], [part="nav-panel"], [part="aside"], [part="aside-resize"], [part="nav-panel-resize"], [part="statusbar"], [part="bottom-nav"]) { display: none; }
       .shell, .body, .content, main { display: block; block-size: auto; min-block-size: 0; max-block-size: none; overflow: visible; }
     }
   `];
@@ -1373,6 +1466,23 @@ export class BkShellApp extends LitElement {
     this.fireToggle("aside");
   }
 
+  /**
+   * Shows or hides the navigation panel (the `nav-panel` slot): the column on a wide screen, the drawer below the
+   * breakpoint. Fires `toggle`.
+   */
+  toggleNavPanel(force?: boolean) {
+    if (this.narrow) {
+      const next = force ?? !this.navPanelDrawerOpen;
+      if (next === this.navPanelDrawerOpen) return;
+      this.navPanelDrawerOpen = next;
+    } else {
+      const next = !(force ?? this.navPanelCollapsed);
+      if (next === this.navPanelCollapsed) return;
+      this.navPanelCollapsed = next;
+    }
+    this.fireToggle("nav-panel");
+  }
+
   /** Opens the navigation drawer (narrow only). */
   showNavigation() {
     if (this.narrow) this.navigationOpen = true;
@@ -1384,7 +1494,8 @@ export class BkShellApp extends LitElement {
   }
 
   private fireToggle(region: ShellAppToggleDetail["region"]) {
-    const open = region === "sidebar" ? !this.sidebarCollapsed : this.asideVisible;
+    const open = region === "sidebar" ? !this.sidebarCollapsed
+      : region === "nav-panel" ? (this.narrow ? this.navPanelDrawerOpen : !this.navPanelCollapsed) : this.asideVisible;
     this.dispatchEvent(new ShellAppToggleEvent(region, open));
   }
 
@@ -1435,6 +1546,7 @@ export class BkShellApp extends LitElement {
     const collapsed = !!snap?.collapsed;
     if (collapsed !== this.snapCollapsed) this.snapCollapsed = collapsed;
     if (!this.asideOverlay && this.asideDrawerOpen) this.asideDrawerOpen = false;
+    if (!this.narrow && this.navPanelDrawerOpen) this.navPanelDrawerOpen = false;
     this.setState("narrow", this.narrow);
     this.setState("aside-overlay", this.asideOverlay);
     this.setState("workspace", this.workspace);
@@ -1462,7 +1574,7 @@ export class BkShellApp extends LitElement {
     super.updated(changed);
     this.measureScrollbar();
     // Any change after the first render is the user's (or the app's): keep it.
-    for (const flag of ["sidebarCollapsed", "asideOpen"] as const) {
+    for (const flag of ["sidebarCollapsed", "asideOpen", "navPanelCollapsed"] as const) {
       if (changed.has(flag) && changed.get(flag) !== undefined && !this.fromState.has(flag)) this.persisted[flag].set(this[flag]);
     }
     this.fromState.clear();
@@ -1487,13 +1599,21 @@ export class BkShellApp extends LitElement {
     // Expanded = sidebar expanded (wide) or drawer open (narrow).
     this.sidebarTriggers = this.syncTriggers("data-sidebar-toggle", this.sidebarTriggers,
       this.narrow ? { expanded: this.navigationOpen, haspopup: "dialog" } : { expanded: !this.sidebarCollapsed, haspopup: null });
+    this.navPanelTriggers = this.syncTriggers("data-nav-panel-toggle", this.navPanelTriggers,
+      this.has("nav-panel") ? (this.narrow ? { expanded: this.navPanelDrawerOpen, haspopup: "dialog" } : { expanded: !this.navPanelCollapsed, haspopup: null }) : undefined);
     this.syncToggleLook();
     this.syncScrollPadding();
-    if (this.asideResizable) this.syncAsideResize();
+    this.syncResize();
   }
 
   /** Placed `<bk-button variant="ghost">`s and `<bk-nav-item>`s follow the state like the shell's own toggle. */
   private syncToggleLook() {
+    const panel = this.navPanelLook;
+    for (const el of this.navPanelTriggers as (HTMLElement & { icon: string; label: string })[]) {
+      if (el.localName === "bk-button") Object.assign(el, panel);
+      // Without a navigation panel there is nothing to show or hide.
+      el.hidden = !this.has("nav-panel");
+    }
     const { icon, label } = this.toggleLook;
     for (const el of this.sidebarTriggers as (HTMLElement & { icon: string; label: string })[]) {
       if (el.localName === "bk-button") Object.assign(el, { icon, label });
@@ -1510,7 +1630,7 @@ export class BkShellApp extends LitElement {
   protected async getUpdateComplete() {
     const done = await super.getUpdateComplete();
     if (this.drawers) await drawerParts.start();
-    if (this.asideMoves.length) await loadHandleMenu();
+    if (this.edgeMoves.length) await loadHandleMenu();
     await Promise.all([...this.renderRoot.querySelectorAll("bk-drawer")].map((d) => d.updateComplete));
     return done;
   }
@@ -1685,6 +1805,8 @@ export class BkShellApp extends LitElement {
     const path = e.composedPath() as Element[];
     const aside = path.find((n) => n instanceof Element && n.hasAttribute?.("data-aside-toggle"));
     if (aside && this.contains(aside)) this.toggleAside();
+    const panel = path.find((n) => n instanceof Element && n.hasAttribute?.("data-nav-panel-toggle"));
+    if (panel && this.contains(panel)) this.toggleNavPanel();
     const sidebar = path.find((n) => n instanceof Element && n.hasAttribute?.("data-sidebar-toggle"));
     if (!sidebar || !this.contains(sidebar)) return;
     if (this.narrow) this.navigationOpen ? this.hideNavigation() : this.showNavigation();
@@ -1726,6 +1848,12 @@ export class BkShellApp extends LitElement {
     return this.sidebarCollapsed
       ? { icon: "sidebar-expand", label: this.t("expandSidebar") }
       : { icon: "sidebar-collapse", label: this.t("collapseSidebar") };
+  }
+
+  /** Icon and label of what toggles the navigation panel. */
+  private get navPanelLook() {
+    const open = this.narrow ? this.navPanelDrawerOpen : !this.navPanelCollapsed;
+    return open ? { icon: "sidebar-collapse", label: this.t("hideNavPanel") } : { icon: "sidebar-expand", label: this.t("showNavPanel") };
   }
 
   /** The sidebar's brand row goes to the header below the breakpoint, unless the app gave the header its own start. */
@@ -1805,6 +1933,32 @@ export class BkShellApp extends LitElement {
     </bk-drawer>`;
   }
 
+  /** The navigation panel of a narrow screen: a drawer from the start edge, apart from the drawer of the modules. */
+  private renderNavPanelDrawer() {
+    return html`<bk-drawer class="start nav-panel-drawer" placement="start" bare exportparts="dialog:nav-panel-drawer" heading=${this.navPanelLabel || this.t("navPanel")}
+        .open=${this.navPanelDrawerOpen} @click=${this.onNavPanelDrawerClick}
+        @open=${(e: Event) => this.focusDrawer(e.currentTarget as HTMLElement)} @close=${this.onNavPanelDrawerClose}>
+      <div class="drawer-content">
+        <div class="drawer-head"><div class="grow"></div>
+          <bk-button variant="ghost" icon="close" label=${this.t("closePanel")} @click=${() => this.toggleNavPanel(false)}></bk-button>
+        </div>
+        <div class="drawer-body nav-panel-body">${this.narrow ? html`<slot name="nav-panel"></slot>` : nothing}</div>
+      </div>
+    </bk-drawer>`;
+  }
+
+  /** Following a link in the navigation panel closes its drawer, as in the drawer of the modules. */
+  private onNavPanelDrawerClick(e: MouseEvent) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    if (e.composedPath().some((n) => n instanceof HTMLAnchorElement && n.hasAttribute("href"))) this.toggleNavPanel(false);
+  }
+
+  private onNavPanelDrawerClose() {
+    if (!this.navPanelDrawerOpen) return;
+    this.navPanelDrawerOpen = false;
+    this.fireToggle("nav-panel");
+  }
+
   private renderAsideDrawer(label: string) {
     return html`<bk-drawer class="end" placement="end" bare exportparts="dialog:aside-drawer" heading=${label} .open=${this.asideDrawerOpen}
         @open=${(e: Event) => this.focusDrawer(e.currentTarget as HTMLElement)} @close=${this.onAsideDrawerClose}>
@@ -1817,51 +1971,76 @@ export class BkShellApp extends LitElement {
     </bk-drawer>`;
   }
 
-  private renderAsideResize() {
-    return html`<div class="aside-resize" part="aside-resize" role="separator" tabindex="0" aria-orientation="vertical"
-        aria-controls="aside" aria-label=${this.asideResizeLabel || this.t("resizePanel")}
-        @pointerdown=${this.onResizeStart} @keydown=${this.onResizeKey} @click=${this.onResizeClick} @dblclick=${this.resetAsideWidth}><span class="bk-grip" aria-hidden="true"></span></div>`;
+  /** The drag edge of the docked aside (`aside`) or of the navigation panel (`nav-panel`). */
+  private renderResize(edge: Edge) {
+    const label = edge === "aside" ? this.asideResizeLabel || this.t("resizePanel") : this.t("resizeNavPanel");
+    return html`<div class="resize ${edge}-resize" part="${edge}-resize" data-edge=${edge} role="separator" tabindex="0" aria-orientation="vertical"
+        aria-controls=${edge} aria-label=${label}
+        @pointerdown=${this.onResizeStart} @keydown=${this.onResizeKey} @click=${this.onResizeClick} @dblclick=${this.onResizeReset}><span class="bk-grip" aria-hidden="true"></span></div>`;
   }
 
-  // --- aside width ------------------------------------------------------------------------------
+  // --- widths of the aside and the navigation panel ---------------------------------------------
 
-  /** The limits of the aside width in px, from the computed min-width / max-width of the aside. */
-  private asideLimits() {
-    const aside = this.renderRoot.querySelector<HTMLElement>(".aside");
-    if (!aside) return null;
-    const cs = getComputedStyle(aside);
+  private edgeOf(handle: Element): Edge {
+    return (handle as HTMLElement).dataset.edge === "nav-panel" ? "nav-panel" : "aside";
+  }
+
+  private widthOf(edge: Edge) {
+    return edge === "aside" ? this.asideWidth : this.navPanelWidth;
+  }
+
+  private setWidthOf(edge: Edge, width: number | undefined) {
+    if (edge === "aside") this.asideWidth = width;
+    else this.navPanelWidth = width;
+  }
+
+  private storeWidth(edge: Edge) {
+    (edge === "aside" ? this.storedWidth : this.storedNavPanelWidth).set(this.widthOf(edge));
+  }
+
+  /** The limits of the width in px, from the computed min-width / max-width of the region. */
+  private limitsOf(edge: Edge) {
+    const region = this.renderRoot.querySelector<HTMLElement>(edge === "aside" ? ".aside" : ".nav-panel");
+    if (!region) return null;
+    const cs = getComputedStyle(region);
     const min = parseFloat(cs.minWidth) || 0;
     const max = Math.max(min, parseFloat(cs.maxWidth) || Infinity);
-    return { min, max, now: aside.getBoundingClientRect().width };
+    return { min, max, now: region.getBoundingClientRect().width };
   }
 
-  /** Fires `resize` with `[main, aside]` as fractions of the room both share (the shell minus its sidebar). */
-  private emitAsideResize(width: number) {
-    const sidebar = this.renderRoot.querySelector<HTMLElement>(".sidebar")?.getBoundingClientRect().width ?? 0;
-    const room = Math.max(this.getBoundingClientRect().width - sidebar, width, 1);
-    const aside = Math.min(Math.max(width / room, 0), 1);
-    emitDetail<ShellAppResizeDetail>(this, "resize", { sizes: [1 - aside, aside] });
+  /**
+   * Fires `resize`. Aside: `[main, aside]` as fractions of the room both share (the shell minus its sidebar). Navigation
+   * panel: `[panel, main]` as fractions of the room both share (the shell minus its sidebar and the docked aside).
+   */
+  private emitResize(edge: Edge, width: number) {
+    const w = (sel: string) => this.renderRoot.querySelector<HTMLElement>(sel)?.getBoundingClientRect().width ?? 0;
+    const rest = this.getBoundingClientRect().width - w(".sidebar") - (edge === "nav-panel" ? w(".aside") : 0);
+    const room = Math.max(rest, width, 1);
+    const part = Math.min(Math.max(width / room, 0), 1);
+    emitDetail<ShellAppResizeDetail>(this, "resize", { region: edge, sizes: edge === "aside" ? [1 - part, part] : [part, 1 - part] });
   }
 
   /** Sets the width (kept in the limits), shows it, fires `resize`. Returns whether it changed. */
-  private setAsideWidth(width: number, limits: { min: number; max: number }) {
+  private setWidth(edge: Edge, width: number, limits: { min: number; max: number }) {
     const next = Math.round(Math.min(limits.max, Math.max(limits.min, width)));
-    if (next === this.asideWidth) return false;
-    this.asideWidth = next;
-    this.emitAsideResize(next);
+    if (next === this.widthOf(edge)) return false;
+    this.setWidthOf(edge, next);
+    this.emitResize(edge, next);
     return true;
   }
 
   private onResizeStart(e: PointerEvent) {
-    if (e.button !== 0 || this.draggingAside) return;
-    const limits = this.asideLimits();
+    if (e.button !== 0 || this.dragging) return;
+    const handle = e.currentTarget as HTMLElement;
+    const edge = this.edgeOf(handle);
+    const limits = this.limitsOf(edge);
     if (!limits) return;
     e.preventDefault(); // no text selection, no focus ring for a mouse drag
     this.pressAt = { x: e.clientX, y: e.clientY };
-    const handle = e.currentTarget as HTMLElement;
-    // The aside is at the inline end: dragging towards the start makes it wider.
-    const sign = this.matches(":dir(rtl)") ? 1 : -1;
-    const before = this.asideWidth;
+    // The aside is at the inline end: dragging towards the start makes it wider. The navigation panel is at the start.
+    const rtl = this.matches(":dir(rtl)");
+    const sign = (edge === "aside" ? -1 : 1) * (rtl ? -1 : 1);
+    const before = this.widthOf(edge);
     const start = limits.now;
     let captured = true;
     try {
@@ -1870,7 +2049,7 @@ export class BkShellApp extends LitElement {
       captured = false; // synthetic pointer (tests): follow it on the window instead
     }
     const target: EventTarget = captured ? handle : window;
-    this.draggingAside = true;
+    this.dragging = edge;
     this.toggleAttribute("resizing", true);
     let pending: number | null = null;
     let frame = 0;
@@ -1878,7 +2057,7 @@ export class BkShellApp extends LitElement {
     const flush = () => {
       frame = 0;
       if (pending === null || cancelled) return;
-      this.setAsideWidth(start + sign * (pending - e.clientX), limits);
+      this.setWidth(edge, start + sign * (pending - e.clientX), limits);
       pending = null;
     };
     const move = (ev: Event) => {
@@ -1888,7 +2067,7 @@ export class BkShellApp extends LitElement {
       if (!frame) frame = requestAnimationFrame(flush);
     };
     const end = () => {
-      if (!this.draggingAside) return;
+      if (!this.dragging) return;
       target.removeEventListener("pointermove", move);
       target.removeEventListener("pointerup", end);
       target.removeEventListener("pointercancel", end);
@@ -1896,17 +2075,17 @@ export class BkShellApp extends LitElement {
       window.removeEventListener("keydown", key, true);
       if (frame) cancelAnimationFrame(frame);
       if (!cancelled) flush();
-      this.draggingAside = false;
+      this.dragging = null;
       this.toggleAttribute("resizing", false);
-      if (!cancelled && this.asideWidth !== before) this.storedWidth.set(this.asideWidth);
+      if (!cancelled && this.widthOf(edge) !== before) this.storeWidth(edge);
     };
     const key = (ev: KeyboardEvent) => {
       if (ev.key !== "Escape") return;
       ev.preventDefault();
       ev.stopPropagation();
       cancelled = true;
-      this.asideWidth = before;
-      this.emitAsideResize(before ?? start);
+      this.setWidthOf(edge, before);
+      this.emitResize(edge, before ?? start);
       end(); // lostpointercapture would only follow with the next pointer event
       if (captured && handle.hasPointerCapture(e.pointerId)) handle.releasePointerCapture(e.pointerId);
     };
@@ -1917,51 +2096,60 @@ export class BkShellApp extends LitElement {
     window.addEventListener("keydown", key, true);
   }
 
-  /** The steps of the aside width that need no dragging. */
-  private asideStepsOf(): HandleAction[] {
-    const limits = this.asideLimits();
+  /** The steps of the width that need no dragging. */
+  private stepsOf(edge: Edge): HandleAction[] {
+    const limits = this.limitsOf(edge);
     const step = (dir: 1 | -1) => () => {
-      const l = this.asideLimits();
-      if (l && this.setAsideWidth(l.now + dir * 64, l)) this.storedWidth.set(this.asideWidth);
+      const l = this.limitsOf(edge);
+      if (l && this.setWidth(edge, l.now + dir * 64, l)) this.storeWidth(edge);
     };
     return [
       { key: "wider", label: this.t("sizeWider"), disabled: !limits || limits.now >= limits.max - 0.5, run: step(1) },
       { key: "narrower", label: this.t("sizeNarrower"), disabled: !limits || limits.now <= limits.min + 0.5, run: step(-1) },
-      { key: "reset", label: this.t("sizeReset"), divider: true, disabled: this.asideWidth === undefined, run: () => this.resetAsideWidth() },
+      { key: "reset", label: this.t("sizeReset"), divider: true, disabled: this.widthOf(edge) === undefined, run: () => this.resetWidth(edge) },
     ];
   }
 
-  private openAsideMenu(handle: HTMLElement, point?: { x: number; y: number }) {
-    if (this.draggingAside) return;
-    this.asideMoves = this.asideStepsOf();
+  private openEdgeMenu(handle: HTMLElement, point?: { x: number; y: number }) {
+    if (this.dragging) return;
+    this.edgeMenuLabel = handle.getAttribute("aria-label") ?? "";
+    this.edgeMoves = this.stepsOf(this.edgeOf(handle));
     void openHandleMenu(this, handle, point);
   }
 
   /** A click on the edge that did not move (one click: a double click resets) opens the menu. Keyboard clicks have `detail` 0. */
   private onResizeClick(e: MouseEvent) {
-    if (e.detail !== 1 || e.button !== 0 || this.draggingAside) return;
+    if (e.detail !== 1 || e.button !== 0 || this.dragging) return;
     if (Math.hypot(e.clientX - this.pressAt.x, e.clientY - this.pressAt.y) > 4) return;
-    this.openAsideMenu(e.currentTarget as HTMLElement, { x: e.clientX, y: e.clientY });
+    this.openEdgeMenu(e.currentTarget as HTMLElement, { x: e.clientX, y: e.clientY });
+  }
+
+  private onResizeReset(e: MouseEvent) {
+    this.resetWidth(this.edgeOf(e.currentTarget as Element));
   }
 
   private onResizeKey(e: KeyboardEvent) {
-    if (this.draggingAside) return;
+    if (this.dragging) return;
+    const handle = e.currentTarget as HTMLElement;
+    const edge = this.edgeOf(handle);
     if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) {
       e.preventDefault();
-      this.openAsideMenu(e.currentTarget as HTMLElement);
+      this.openEdgeMenu(handle);
       return;
     }
     if (e.key === "Enter") {
       e.preventDefault();
-      this.resetAsideWidth();
+      this.resetWidth(edge);
       return;
     }
-    const limits = this.asideLimits();
+    const limits = this.limitsOf(edge);
     if (!limits) return;
-    const rtl = this.matches(":dir(rtl)");
+    // The arrow that points away from the region makes it wider.
+    const towardsStart = this.matches(":dir(rtl)") ? "ArrowRight" : "ArrowLeft";
+    const towardsEnd = towardsStart === "ArrowLeft" ? "ArrowRight" : "ArrowLeft";
+    const wider = edge === "aside" ? towardsStart : towardsEnd;
+    const narrower = edge === "aside" ? towardsEnd : towardsStart;
     const step = e.shiftKey ? 64 : 16;
-    const wider = rtl ? "ArrowRight" : "ArrowLeft";
-    const narrower = rtl ? "ArrowLeft" : "ArrowRight";
     let next: number;
     switch (e.key) {
       case wider: next = limits.now + step; break;
@@ -1971,34 +2159,36 @@ export class BkShellApp extends LitElement {
       default: return;
     }
     e.preventDefault();
-    if (this.setAsideWidth(next, limits)) this.storedWidth.set(this.asideWidth);
+    if (this.setWidth(edge, next, limits)) this.storeWidth(edge);
   }
 
-  /** Back to the default width (`--bk-width-panel`): removes the stored entry. */
-  private resetAsideWidth = () => {
-    if (this.asideWidth === undefined) return;
-    this.asideWidth = undefined;
-    this.storedWidth.set(undefined);
+  /** Back to the default width: removes the stored entry. */
+  private resetWidth(edge: Edge) {
+    if (this.widthOf(edge) === undefined) return;
+    this.setWidthOf(edge, undefined);
+    this.storeWidth(edge);
     this.updateComplete.then(() => {
-      const now = this.asideLimits()?.now;
-      if (now) this.emitAsideResize(Math.round(now));
+      const now = this.limitsOf(edge)?.now;
+      if (now) this.emitResize(edge, Math.round(now));
     });
-  };
+  }
 
-  /** The separator reports the width and its limits (px). */
-  private syncAsideResize() {
-    const handle = this.renderRoot.querySelector<HTMLElement>(".aside-resize");
-    if (!handle) return;
-    // While dragging only the width changes: no style or layout reads in the frame loop.
-    if (this.draggingAside && this.asideWidth) {
-      handle.setAttribute("aria-valuenow", String(this.asideWidth));
-      return;
+  /** The separators report the width and its limits (px). */
+  private syncResize() {
+    for (const handle of this.renderRoot.querySelectorAll<HTMLElement>(".resize")) {
+      const edge = this.edgeOf(handle);
+      const width = this.widthOf(edge);
+      // While dragging only the width changes: no style or layout reads in the frame loop.
+      if (this.dragging === edge && width) {
+        handle.setAttribute("aria-valuenow", String(width));
+        continue;
+      }
+      const limits = this.limitsOf(edge);
+      if (!limits) continue;
+      handle.setAttribute("aria-valuenow", String(Math.round(limits.now)));
+      handle.setAttribute("aria-valuemin", String(Math.round(limits.min)));
+      handle.setAttribute("aria-valuemax", String(Math.round(Math.min(limits.max, 1e6))));
     }
-    const limits = this.asideLimits();
-    if (!limits) return;
-    handle.setAttribute("aria-valuenow", String(Math.round(limits.now)));
-    handle.setAttribute("aria-valuemin", String(Math.round(limits.min)));
-    handle.setAttribute("aria-valuemax", String(Math.round(Math.min(limits.max, 1e6))));
   }
 
   render() {
@@ -2006,6 +2196,7 @@ export class BkShellApp extends LitElement {
     const header = this.showHeader;
     const asideLabel = this.asideLabel || this.t("sidePanel");
     const docked = this.has("aside") && !this.asideOverlay && this.asideOpen;
+    const panel = this.has("nav-panel") && !this.narrow && !this.navPanelCollapsed;
     // A nav below the header is a second row: --bk-height-header-nav, unset as high as the header band.
     const row = header && this.navRow ? NAV_ROW : "0px";
     const top = header ? "calc(var(--_bk-shell-app-hh) + var(--_bk-shell-app-nav-row) + var(--bk-safe-top))" : "var(--bk-safe-top)";
@@ -2015,25 +2206,28 @@ export class BkShellApp extends LitElement {
     const vars = {
       "--_bk-shell-app-nav-row": row, "--_bk-shell-app-top": top, "--_bk-shell-app-bottom": `${this.statusbarHeight + this.bottomNavHeight}px`, "--_bk-shell-app-bottom-nav": `${this.bottomNavHeight}px`, "--bk-shell-app-sticky-top": top,
       "--_bk-shell-app-aw": this.asideWidth ? `${this.asideWidth}px` : "var(--bk-width-panel)",
+      "--_bk-shell-app-npw": this.navPanelWidth ? `${this.navPanelWidth}px` : "var(--bk-app-nav-panel-width, var(--bk-width-sidebar))",
     };
     return html`<div class="shell" style=${styleMap(vars)}>
       <a class="skip" part="skip-link" href="#main" @click=${this.onSkip}>${this.skipLabel || this.t("skipToContent")}</a>
       <div class="banner" part="banner" ?hidden=${!this.has("banner")}><slot name="banner"></slot></div>
       ${header ? this.renderHeader() : nothing}
-      <div class="body ${sidebar ? "" : "no-sidebar"} ${docked ? "has-aside" : ""} ${header || this.has("banner") ? "" : "no-header"}">
+      <div class="body ${sidebar ? "" : "no-sidebar"} ${panel ? "has-nav-panel" : ""} ${docked ? "has-aside" : ""} ${header || this.has("banner") ? "" : "no-header"}">
         ${sidebar ? this.renderSidebar() : nothing}
+        ${panel ? html`<div class="nav-panel" part="nav-panel" id="nav-panel"><slot name="nav-panel"></slot></div>${this.renderResize("nav-panel")}` : nothing}
         <div class="content ${edge === "content" ? "edge" : ""}" part="content">
           <main id="main" part="main" tabindex="-1"><div class="main-inner"><slot></slot></div></main>
           ${footer}
         </div>
         ${docked ? html`<aside class="aside" part="aside" id="aside" aria-label=${asideLabel}><slot name="aside"></slot></aside>` : nothing}
-        ${docked && this.asideResizable ? this.renderAsideResize() : nothing}
+        ${docked && this.asideResizable ? this.renderResize("aside") : nothing}
       </div>
       <div class="statusbar ${edge === "statusbar" ? "edge" : ""}" part="statusbar" ?hidden=${!this.has("statusbar")}><slot name="statusbar"></slot></div>
       ${this.bottomNav ? this.renderBottomNav() : nothing}
       ${this.renderNavDrawer()}
       ${this.has("aside") ? this.renderAsideDrawer(asideLabel) : nothing}
-      ${this.asideMoves.length ? handleMenu(this.asideResizeLabel || this.t("resizePanel"), this.asideMoves) : nothing}
+      ${this.has("nav-panel") ? this.renderNavPanelDrawer() : nothing}
+      ${this.edgeMoves.length ? handleMenu(this.edgeMenuLabel, this.edgeMoves) : nothing}
     </div>`;
   }
 }

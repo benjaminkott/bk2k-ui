@@ -431,11 +431,17 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
      *                            a site sets var(--bk-width-page): the header lines up with its sections
      *                            (not with a sidebar: the header then starts at the sidebar)
      *   --bk-app-centered-media-bg  media area of bk-shell-centered (unset: --bk-layer-sunken-bg)
+     *   --bk-app-nav-panel-width  the column of the navigation panel (unset: --bk-width-sidebar)
+     *   --bk-app-nav-panel-min, --bk-app-nav-panel-max  the narrowest and widest the user can drag it (unset: 200px, 480px)
+     *   --bk-app-nav-panel-bg    its background (unset: --bk-app-content-bg, then --bk-app-bg); --bk-app-nav-panel-border  the line after it, its
+     *                            drag edge (unset: --bk-line). With a panel, --bk-app-content-radius rounds the panel, not the content
      *   --bk-app-aside-bg        docked aside (unset: --bk-app-bg)
      *   --bk-app-aside-border    line before the aside (unset: --bk-line)
      *   --bk-app-footer-border   line above the footer (unset: --bk-line)
      *   --bk-app-footer-bg       footer background (unset: transparent)
-     *   --bk-app-content-bg      background of the main content (unset: transparent, the app background)
+     *   --bk-app-content-bg      background of the main content (unset: the app background)
+     *   --bk-app-frame-scheme    the colour scheme of the frame: header, sidebar, drawer of the modules and the ground
+     *                            around the content (dark or light; unset: the scheme of the page)
      *   --bk-app-content-radius  its corner towards header and sidebar (unset: 0)
      *   --bk-app-footer-padding-inline  footer, for a page without padding of its own (unset: the page padding)
      *   --bk-app-statusbar-bg    status bar (unset: --bk-app-bg)

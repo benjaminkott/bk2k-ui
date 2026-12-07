@@ -41,6 +41,24 @@ describe("bk-pane", () => {
     expect(Math.round(part(pane, "footer").getBoundingClientRect().bottom)).toBe(Math.round(pane.getBoundingClientRect().bottom));
   });
 
+  it("header and footer are in the scroll area and stay at its edges; beside content that fills they are outside", async () => {
+    const host = await mount(`<bk-pane><div slot="header" style="height:40px">h</div>${tall}<div slot="footer" style="height:30px">f</div></bk-pane>`);
+    const pane = host.querySelector("bk-pane")!;
+    const body = part(pane, "body");
+    const header = part(pane, "header");
+    // The header is inside the scroll area: a swipe on it scrolls the pane.
+    expect(body.contains(header)).toBe(true);
+    expect(body.scrollHeight).toBeGreaterThan(body.clientHeight);
+    body.scrollTop = 500;
+    await frame();
+    expect(Math.round(header.getBoundingClientRect().top)).toBe(Math.round(pane.getBoundingClientRect().top));
+    expect(Math.round(part(pane, "footer").getBoundingClientRect().bottom)).toBe(Math.round(pane.getBoundingClientRect().bottom));
+    expect(getComputedStyle(header).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    const split = await mount(`<bk-pane><div slot="header">h</div><bk-split><div>a</div><div>b</div></bk-split></bk-pane>`);
+    const filled = split.querySelector("bk-pane")!;
+    expect(part(filled, "body").contains(part(filled, "header"))).toBe(false);
+  });
+
   it("an overflowing content area is a focusable, named region; content that fits is not", async () => {
     const host = await mount(`<bk-pane label="Steps">${tall}</bk-pane><bk-pane id="short"><p>short</p></bk-pane>`, "height:300px;width:400px;display:grid;grid-template-rows:1fr 1fr");
     const [long, short] = host.querySelectorAll("bk-pane");

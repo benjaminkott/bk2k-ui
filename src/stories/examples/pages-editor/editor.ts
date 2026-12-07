@@ -1,24 +1,22 @@
-import { html, nothing, type TemplateResult } from "lit";
+import { html, nothing } from "lit";
 import { toast } from "../../../components/bk-toast-group.js";
 import type { BkDialog } from "../../../components/bk-dialog.js";
-import type { BkTreeItem } from "../../../components/bk-tree-item.js";
 import type { MenuSelectDetail } from "../../../components/bk-menu.js";
 import type { SortableReorderDetail } from "../../../components/bk-sortable.js";
 import { picture } from "../data.js";
-import { blockType, blocks, currentPage, pageTree, selectedBlock, site, type Block, type PageNode } from "./data.js";
+import { blockType, blocks, currentPage, selectedBlock, site, type Block } from "./data.js";
 import { accessFields, appearanceFields, imageFields, textFields } from "./form.js";
 import { elementPicker } from "./pages.js";
+import { navToggle } from "./navigation.js";
 import "../../../index.js";
 
 /*
- * The main screen: the page tree, the blocks of the page and the form of one block, as three
- * panels in a split. The pane around them is the page of the workspace shell: its header stays in
+ * The main screen: the blocks of the page and the form of one block, as two panels in a split. The page
+ * tree is the navigation panel of the shell, beside the sidebar. The pane around them is the page of the workspace shell: its header stays in
  * view, the split fills the rest, and each panel scrolls on its own.
  */
 
 export interface EditorOptions {
-  /** The page tree is collapsed to a strip. */
-  treeCollapsed?: boolean;
   /** The inspector is collapsed to a strip. */
   inspectorCollapsed?: boolean;
 }
@@ -26,9 +24,10 @@ export interface EditorOptions {
 /* ---------------------------------------------------------------- header and status bar */
 
 const editorHeader = () => html`<bk-page-header slot="header" class="editor-header">
-  <bk-breadcrumbs slot="breadcrumbs">
-    ${currentPage.path.map((p) => html`<a href="#">${p}</a>`)}<span>${currentPage.title}</span>
-  </bk-breadcrumbs>
+  <bk-cluster slot="breadcrumbs" nowrap>
+    ${navToggle()}
+    <bk-breadcrumbs>${currentPage.path.map((p) => html`<a href="#">${p}</a>`)}<span>${currentPage.title}</span></bk-breadcrumbs>
+  </bk-cluster>
   <h1 slot="heading"><bk-input-inline label="Page title" value=${currentPage.title} required
     @save=${(e: CustomEvent<{ value: string }>) => toast(`Page renamed to “${e.detail.value}”`, { tone: "success" })}></bk-input-inline></h1>
   <bk-chip slot="badges" size="sm" tone="info" dot>In review</bk-chip>
@@ -56,29 +55,6 @@ export const editorStatus = () => html`<bk-bar slot="statusbar">
   <span slot="end" data-bar-priority="1">${blocks.length} blocks · 3 languages</span>
   <span slot="end" data-bar-priority="3">${site.domain}${currentPage.url}</span>
 </bk-bar>`;
-
-/* ---------------------------------------------------------------- page tree */
-
-/** Branches that are open: the ones above the current page, and one more to show a hidden page. */
-const open = (n: PageNode): boolean => n.id === "plots" || !!n.children?.some((c) => c.id === currentPage.id || open(c));
-
-const treeItem = (n: PageNode): TemplateResult => html`<bk-tree-item label=${n.title} value=${n.id} icon=${n.icon ?? (n.children ? "folder" : "description")}
-    ?expanded=${open(n)} ?current=${n.id === currentPage.id}>
-  ${n.hidden ? html`<bk-icon slot="end" name="visibility-off" label="Hidden" muted></bk-icon>` : nothing}
-  ${n.children?.map(treeItem)}
-</bk-tree-item>`;
-
-/** The app owns the current page: the chosen node becomes it, as a router does. */
-const openPage = (e: CustomEvent<{ item: BkTreeItem }>) => {
-  e.preventDefault();
-  for (const item of (e.currentTarget as HTMLElement).querySelectorAll("bk-tree-item")) item.current = item === e.detail.item;
-};
-
-const treePanel = (collapsed: boolean) => html`<bk-panel heading="Pages" description=${site.domain} collapsible ?collapsed=${collapsed} data-min="220" data-max="340">
-  <bk-button variant="ghost" slot="actions" size="sm" icon="add" label="New page"></bk-button>
-  <bk-input-text slot="toolbar" size="sm" type="search" icon="search" clearable placeholder="Filter pages" aria-label="Filter pages"></bk-input-text>
-  <bk-tree aria-label="Pages" @select=${openPage}>${pageTree.map(treeItem)}</bk-tree>
-</bk-panel>`;
 
 /* ---------------------------------------------------------------- blocks */
 
@@ -167,8 +143,7 @@ const inspectorPanel = (collapsed: boolean) => {
  */
 export const editorPage = (o: EditorOptions = {}) => html`<bk-pane class="editor">
   ${editorHeader()}
-  <bk-split sizes="22 44 34" stack-below="800">
-    ${treePanel(!!o.treeCollapsed)}
+  <bk-split sizes="58 42" stack-below="800">
     ${contentPanel()}
     ${inspectorPanel(!!o.inspectorCollapsed)}
   </bk-split>
