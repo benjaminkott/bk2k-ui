@@ -6,12 +6,47 @@ import { css, unsafeCSS } from "lit";
  * `<bk-chip>` elements: `scripts/affected.mjs` finds the tag in the template of the component.
  */
 
-/** The separators of a list of tags: a comma, a semicolon, a line break or a tab. */
-const SEPARATORS = /[,;\n\t]+/;
+/**
+ * The separators of a tag field. `separators` is the attribute of the field: the characters that end a value when the
+ * user types them, and that split a pasted text. A space in it stands for any white space. A pasted text also splits at
+ * line breaks and tabs: a single-line field cannot contain them. Without the attribute, a typed comma ends a value, and a
+ * pasted text splits at commas, semicolons, line breaks and tabs.
+ */
+export class TagSeparators {
+  /** The characters that end a value when the user types them. */
+  readonly typed: string;
+  /** Splits a pasted text. */
+  readonly pasted: RegExp;
+  /** Splits a typed text (for example the parts of a paste that the app refused). */
+  readonly split: RegExp;
 
-/** The parts of a list of tags (`SEPARATORS` between them), trimmed, without empty parts. */
-export function splitTags(text: string): string[] {
-  return text.split(SEPARATORS).map((t) => t.trim()).filter(Boolean);
+  constructor(chars?: string) {
+    const set = chars || undefined;
+    this.typed = set ?? ",";
+    this.split = new RegExp(`[${charClass(this.typed)}]+`);
+    this.pasted = new RegExp(`[${charClass(set ?? ",;")}\\n\\r\\t]+`);
+  }
+
+  /** Whether the key of a keydown ends a value. */
+  ends(key: string) {
+    return key.length === 1 && this.typed.includes(key);
+  }
+
+  /** Joins the parts that stay in the field as text, with the first typed separator. */
+  join(parts: string[]) {
+    const first = [...this.typed][0];
+    return parts.join(first === " " ? " " : `${first} `);
+  }
+}
+
+/** The characters of `chars` in a RegExp character class; a space stands for any white space. */
+function charClass(chars: string) {
+  return [...chars].map((c) => (c === " " ? "\\s" : c.replace(/[\\\]^-]/g, "\\$&"))).join("");
+}
+
+/** The parts of a text between separators, trimmed, without empty parts. */
+export function splitTags(text: string, pattern: RegExp): string[] {
+  return text.split(pattern).map((t) => t.trim()).filter(Boolean);
 }
 
 /**
@@ -19,11 +54,11 @@ export function splitTags(text: string): string[] {
  * returns the parts of the typed text plus the pasted text. A text without a separator returns undefined: the browser
  * inserts it as text.
  */
-export function pastedTags(e: ClipboardEvent, typed: string): string[] | undefined {
+export function pastedTags(e: ClipboardEvent, typed: string, separators: TagSeparators): string[] | undefined {
   const pasted = e.clipboardData?.getData("text") ?? "";
-  if (!SEPARATORS.test(pasted)) return undefined;
+  if (!separators.pasted.test(pasted)) return undefined;
   e.preventDefault();
-  return splitTags(typed + pasted);
+  return splitTags(typed + pasted, separators.pasted);
 }
 
 /**

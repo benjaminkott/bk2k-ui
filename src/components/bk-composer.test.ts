@@ -547,3 +547,127 @@ describe("bk-composer tokens and history", () => {
     expect(el.value).toBe("dra");
   });
 });
+
+describe("bk-composer: a box for one task (edit, answer)", () => {
+  it("autofocus focuses the field on the first render with the caret at the end, and again when it connects again", async () => {
+    const el = await mount(`<button>Before</button><bk-composer autofocus value="Fix the typo"></bk-composer>`);
+    expect(deepActiveElement()).toBe(field(el));
+    expect(field(el).selectionStart).toBe("Fix the typo".length);
+    const before = document.querySelector("button")!;
+    before.focus();
+    const parent = el.parentElement!;
+    el.remove();
+    parent.append(el);
+    await el.updateComplete;
+    await settle();
+    expect(deepActiveElement()).toBe(field(el));
+  });
+
+  it("autofocus: a composer that the app inserts later gets the focus; without it, the focus stays", async () => {
+    const host = await mount(`<bk-composer></bk-composer>`);
+    expect(deepActiveElement()).not.toBe(field(host));
+    const reply = document.createElement("bk-composer");
+    reply.autofocus = true;
+    document.body.append(reply);
+    await reply.updateComplete;
+    expect(deepActiveElement()).toBe(field(reply));
+  });
+
+  it("cancelable: Esc and the Cancel button fire cancel; it does not bubble; the text stays", async () => {
+    const el = await mount(`<bk-composer cancelable value="Draft"></bk-composer>`);
+    const got: Event[] = [];
+    let bubbled = 0;
+    el.addEventListener("cancel", (e) => got.push(e));
+    document.body.addEventListener("cancel", () => bubbled++, true);
+    document.body.addEventListener("cancel", () => bubbled++);
+    const cancel = button(el, "cancel")!;
+    expect(cancel.textContent!.trim()).toBe("Cancel");
+    await userEvent.click(field(el));
+    await userEvent.keyboard("{Escape}");
+    cancel.click();
+    expect(got).toHaveLength(2);
+    expect(got.every((e) => !e.bubbles && !e.composed)).toBe(true);
+    expect(bubbled).toBe(2); // the capture listener only: the event does not bubble
+    expect(el.value).toBe("Draft");
+  });
+
+  it("cancelable: Esc closes the suggestions first, then fires cancel; without cancelable Esc does nothing", async () => {
+    const el = await mount(`<bk-composer cancelable triggers="@"></bk-composer>`);
+    el.completions = () => [{ value: "@mina", label: "Mina Okafor", avatar: "" }];
+    let cancels = 0;
+    el.addEventListener("cancel", () => cancels++);
+    await userEvent.click(field(el));
+    await userEvent.keyboard("@mi");
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelectorAll("[role=option]")).toHaveLength(1);
+    expect(el.shadowRoot!.querySelector("[role=option] bk-avatar")).not.toBeNull();
+    await userEvent.keyboard("{Escape}");
+    expect(cancels).toBe(0);
+    await userEvent.keyboard("{Escape}");
+    expect(cancels).toBe(1);
+    document.body.innerHTML = "";
+    const plain = await mount(`<bk-composer></bk-composer>`);
+    let none = 0;
+    plain.addEventListener("cancel", () => none++);
+    await userEvent.click(field(plain));
+    await userEvent.keyboard("{Escape}");
+    expect(none).toBe(0);
+    expect(button(plain, "cancel")).toBeNull();
+  });
+
+  it("cancelable in a bk-dialog: Esc cancels the box, and the dialog stays open", async () => {
+    await import("./bk-dialog.js");
+    const host = document.createElement("div");
+    host.innerHTML = `<bk-dialog heading="Edit"><bk-composer cancelable></bk-composer></bk-dialog>`;
+    document.body.append(host);
+    const dialog = host.querySelector("bk-dialog")!;
+    const el = host.querySelector("bk-composer")!;
+    await dialog.updateComplete;
+    dialog.show();
+    await dialog.updateComplete;
+    let cancels = 0;
+    let dialogCancels = 0;
+    el.addEventListener("cancel", () => cancels++);
+    dialog.addEventListener("cancel", () => dialogCancels++);
+    field(el).focus();
+    await userEvent.keyboard("{Escape}");
+    await dialog.updateComplete;
+    expect(cancels).toBe(1);
+    expect(dialogCancels).toBe(0);
+    expect(dialog.open).toBe(true);
+  });
+
+  it("cancel-label and German name the button; disabled disables it", async () => {
+    const el = await mount(`<bk-composer cancelable cancel-label="Discard edit"></bk-composer>`);
+    expect(button(el, "cancel")!.textContent!.trim()).toBe("Discard edit");
+    document.body.innerHTML = "";
+    const de = await mount(`<div lang="de"><bk-composer cancelable disabled></bk-composer></div>`);
+    await settle();
+    await de.updateComplete;
+    await expect.poll(() => button(de, "cancel")!.textContent!.trim()).toBe("Abbrechen");
+    expect(button(de, "cancel")!.disabled).toBe(true);
+  });
+
+  it("setRangeText inserts text as on a textarea: at the end with the caret after it; tokens after the range move", async () => {
+    const el = await mount(`<bk-composer triggers="@"></bk-composer>`);
+    el.completions = () => [{ value: "@mina", label: "Mina Okafor", token: true }];
+    await userEvent.click(field(el));
+    await userEvent.keyboard("@mi{Enter}thanks");
+    await el.updateComplete;
+    expect(el.value).toBe("@mina thanks");
+    el.setRangeText("> A quote\n\n", 0, 0, "preserve");
+    await el.updateComplete;
+    expect(el.value).toBe("> A quote\n\n@mina thanks");
+    expect(field(el).value).toBe(el.value);
+    expect(el.tokens.map((t) => [t.start, t.end])).toEqual([[11, 16]]);
+    const end = el.value.length;
+    el.setRangeText("\n\n> More", end, end, "end");
+    await el.updateComplete;
+    expect(el.value.endsWith("> More")).toBe(true);
+    expect(el.selectionStart).toBe(el.value.length);
+    // Without start and end it replaces the selection.
+    el.setSelectionRange(0, 1);
+    el.setRangeText("»");
+    expect(el.value.startsWith("» A quote")).toBe(true);
+  });
+});

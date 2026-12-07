@@ -14,6 +14,8 @@ import "./bk-stack.js";
 type Args = {
   label: string; hint: string; error: string; placeholder?: string; values: string[]; size: string;
   clearable: boolean; required: boolean; disabled: boolean; readonly: boolean;
+  /** Manifest rows without a control (no visible effect in the Playground). */
+  separators?: string;
 };
 
 const meta = {
@@ -27,6 +29,7 @@ const meta = {
   argTypes: {
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
     values: { control: "object" },
+    separators: { control: false },
   },
   render: (a) => html`<bk-input-tags label=${a.label} hint=${a.hint} error=${a.error} size=${a.size} .values=${a.values}
       placeholder=${ifDefined(a.placeholder)} ?clearable=${a.clearable} ?required=${a.required} ?disabled=${a.disabled}
@@ -51,6 +54,11 @@ export const Sizes: Story = {
     <bk-input-tags label="Medium" .values=${["design", "forms"]}></bk-input-tags>
     <bk-input-tags size="lg" label="Large" .values=${["design", "forms"]}></bk-input-tags>
   </bk-stack>`,
+};
+
+/** `separators=" "`: a typed space ends a tag, and a pasted text splits at each white space. For one-word tags. */
+export const Separators: Story = {
+  render: () => html`<bk-input-tags label="Labels" separators=" " hint="Press Space or Enter to add a label." .values=${["bug", "forms"]}></bk-input-tags>`,
 };
 
 /* The diff of the tags of a record: the app controls the slotted chips. */

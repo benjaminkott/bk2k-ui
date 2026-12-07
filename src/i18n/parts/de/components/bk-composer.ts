@@ -2,6 +2,7 @@
 import { registerTextPart } from "../../../../i18n.js";
 
 registerTextPart("de", "components/bk-composer", {
+  cancel: "Abbrechen",
   comboboxResults: "{count} Treffer",
   composerCompletions: "Vorschläge",
   composerLabel: "Nachricht",

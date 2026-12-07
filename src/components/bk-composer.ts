@@ -7,7 +7,7 @@ import { anchorPopover, popupOffset } from "../internal/anchor.js";
 import { announce } from "../internal/announcer.js";
 import { edgeOption, optionStyles, renderOptions, stepOption, type ListboxOption } from "../internal/options.js";
 import { define } from "../internal/define.js";
-import { emit, emitDetail } from "../internal/events.js";
+import { emit, emitDetail, emitLifecycle } from "../internal/events.js";
 import { FormControl } from "../internal/form-control.js";
 import { SlotController } from "../internal/slots.js";
 import { StateController } from "../internal/state.js";
@@ -95,6 +95,17 @@ let uid = 0;
  *   does not send a second time. The user can still edit the text. To keep the text until the app saves it,
  *   cancel `send`, set `sending`, and empty `value` when the save is done.
  * - `maxlength` limits the text as on a `<textarea>`: the field accepts no more characters.
+ * - `autofocus` focuses the field when the composer renders for the first time and each time it connects again, for
+ *   example a reply box that opens under a message. In a `<bk-dialog>`, the dialog focuses it when it opens.
+ * - **Cancel**: with `cancelable`, a Cancel button shows before the send button, and Esc fires `cancel` too (when no
+ *   suggestions show). Use it for a box that the user opened for one task, for example to edit or to answer a message:
+ *   the app closes the box on `cancel`. The composer does not change its text. `cancel-label` overrides the text of the
+ *   button. `cancel` is a lifecycle event as on `<dialog>`: it does not bubble. So the `cancel` listener of a surrounding
+ *   `<bk-dialog>` or of a form guard does not get it. Listen on the composer. Esc that fires `cancel` calls
+ *   `preventDefault()`: a surrounding dialog stays open.
+ * - **Insert text**: `setRangeText()` replaces a range of the text as on a `<textarea>`, for example to add a quote at
+ *   the end: `composer.setRangeText(quote, composer.value.length, composer.value.length, "end")`. Tokens after the
+ *   range move with their text. To read and empty the text, use `value`.
  * - The field grows from `rows` lines (default 1) to `max-rows` (default 12) lines, then it scrolls.
  * - Slots: `header` above the field (attachment chips), `start` at the start of the toolbar
  *   (attach, mode), `end` at the end before the buttons (model select, context meter).
@@ -151,6 +162,7 @@ let uid = 0;
  * @csspart toolbar - The row under the field.
  * @csspart send-button - The send button (`bk-button`).
  * @csspart stop-button - The stop button of `busy` (`bk-button`).
+ * @csspart cancel-button - The Cancel button of `cancelable` (`bk-button`).
  * @cssprop --bk-composer-bg - Background of the box (default --bk-field-bg, else --bk-field-surface).
  * @cssprop --bk-composer-border - Border colour of the box (default --bk-field-border, else --bk-line-strong).
  * @cssprop --bk-composer-radius - Corner radius of the box (default --bk-radius-lg).
@@ -179,6 +191,7 @@ let uid = 0;
  * @fires {CustomEvent<ComposerAttachDetail>} attach - The user pasted files into the field or dropped files on the box (`detail.files`). The event bubbles.
  * @fires {CustomEvent<ComposerSendDetail>} send - The user sends the text (Enter or the send button). The event is cancelable. `detail.value` is the trimmed text and `detail.tokens` are the tokens in it. If the app does not cancel the event, the field empties.
  * @fires {Event} stop - The user pressed the stop button of `busy`.
+ * @fires {Event} cancel - With `cancelable`: the user pressed Esc (no suggestions show) or the Cancel button. Does not bubble, as the `cancel` of `<dialog>`.
  * @fires {Event} input - Fires on every edit.
  * @fires {Event} change - Fires when the user commits an edit (blur).
  *
@@ -188,7 +201,7 @@ let uid = 0;
  * @keyboard Ctrl + Enter - With `send-on="mod-enter"`: send the message (⌘ + Enter on a Mac).
  * @keyboard ↓, ↑ - In the suggestions: move down or up. With `history` at the edge of the text: show the previous or next sent message.
  * @keyboard Enter, Tab - Choose the highlighted suggestion.
- * @keyboard Escape - Close the suggestions. After the user moves through the history, restore the draft.
+ * @keyboard Escape - Close the suggestions. After the user moves through the history, restore the draft. Else, with `cancelable`: fire `cancel`.
  * @keyboard Backspace, Delete - Next to a token: remove the whole token.
  * @keyboard ←, → - Next to a token: move over it.
  * @a11y The text area gets its name from an outer `<label for>`, the `aria-label` of the host, `label` or i18n `composerLabel`. With `triggers`, it refers to the `listbox` of suggestions through `aria-controls` and `aria-activedescendant`. A screen reader announces the number of suggestions and each added or removed token.
@@ -210,6 +223,9 @@ export class BkComposer extends FormControl {
     maxlength: { type: Number },
     sendLabel: { attribute: "send-label" },
     stopLabel: { attribute: "stop-label" },
+    autofocus: { type: Boolean },
+    cancelable: { type: Boolean, reflect: true },
+    cancelLabel: { attribute: "cancel-label" },
     triggers: {},
     inline: { type: Boolean, reflect: true },
     completions: { attribute: false },
@@ -249,6 +265,12 @@ export class BkComposer extends FormControl {
   declare sendLabel: string | undefined;
   /** Accessible name and tooltip of the stop button (default: i18n `composerStop`). */
   declare stopLabel: string | undefined;
+  /** Focuses the field when the composer renders for the first time and when it connects again. */
+  declare autofocus: boolean;
+  /** Shows a Cancel button, and Esc fires `cancel` (for example to close the box of an edit or an answer). */
+  declare cancelable: boolean;
+  /** Text of the Cancel button of `cancelable` (default: i18n `cancel`). */
+  declare cancelLabel: string | undefined;
 
   /** Characters that start a completion at the start of a word, for example `/@`. */
   declare triggers: string;
@@ -307,6 +329,8 @@ export class BkComposer extends FormControl {
     this.active = -1;
     this.dropping = false;
     this.history = false;
+    this.autofocus = false;
+    this.cancelable = false;
   }
 
   /** The tokens in the text (mentions, files, commands), in order. */
@@ -323,6 +347,8 @@ export class BkComposer extends FormControl {
   connectedCallback() {
     super.connectedCallback();
     if (!this.defaultValue) this.defaultValue = this.getAttribute("value") ?? "";
+    // Connected again (moved, or shown again by the app): `autofocus` focuses the field again. The first render focuses it in `updated`.
+    if (this.hasUpdated && this.autofocus) this.updateComplete.then(() => this.focus());
   }
 
   static styles = [base, fieldStyles, controlBox, popupSurface, optionStyles, css`
@@ -465,6 +491,31 @@ export class BkComposer extends FormControl {
   /** Selects all of the text. */
   select() {
     this.control?.select();
+  }
+
+  /**
+   * Replaces a range of the text, like `HTMLTextAreaElement.setRangeText()`. Without `start` and `end`, it replaces the
+   * selection. `selectionMode` (`select`, `start`, `end`, `preserve`) places the selection after the change. Tokens
+   * after the range move with their text; a token in the range becomes text. As on the platform, the composer fires no
+   * `input` and does not cut the text at `maxlength`.
+   */
+  setRangeText(replacement: string, start?: number, end?: number, selectionMode: SelectionMode = "preserve") {
+    const before = this.value;
+    const el = this.control;
+    let after: string;
+    if (el) {
+      if (start === undefined || end === undefined) el.setRangeText(replacement);
+      else el.setRangeText(replacement, start, end, selectionMode);
+      after = el.value;
+    } else {
+      // Not rendered yet: no selection, so the text goes at the end.
+      const a = Math.min(start ?? before.length, before.length);
+      after = before.slice(0, a) + replacement + before.slice(Math.max(a, Math.min(end ?? a, before.length)));
+    }
+    this.moveTokens(before, after);
+    this.value = after;
+    this.recall = -1;
+    this.growFallback();
   }
 
   /** Sends the text like Enter. It fires `send`, then empties the field unless the app cancelled the event. Returns false if the composer sent nothing. */
@@ -743,6 +794,12 @@ export class BkComposer extends FormControl {
       this.recall = -1;
       return;
     }
+    if (e.key === "Escape" && this.cancelable && !e.isComposing && !e.defaultPrevented) {
+      // The key cancels the box, not a surrounding dialog: the dialog sees `defaultPrevented`.
+      e.preventDefault();
+      this.onCancel();
+      return;
+    }
     if (e.key !== "Enter" || e.isComposing || e.defaultPrevented) return;
     const mod = e.ctrlKey || e.metaKey;
     const sends = this.sendOn === "mod-enter" ? mod : !e.shiftKey && !mod && !e.altKey;
@@ -758,6 +815,11 @@ export class BkComposer extends FormControl {
 
   private onStop() {
     emit(this, "stop");
+  }
+
+  /** Esc or the Cancel button of `cancelable`: a lifecycle event, as the `cancel` of `<dialog>` (no bubbling). */
+  private onCancel() {
+    emitLifecycle(this, "cancel");
   }
 
   /** A click on the empty parts of the box moves the caret into the field. */
@@ -796,6 +858,7 @@ export class BkComposer extends FormControl {
 
   protected updated(changed: PropertyValues) {
     super.updated(changed);
+    if (changed.has("autofocus") && this.autofocus) this.focus();
     const panel = this.renderRoot.querySelector<HTMLElement>(".completions");
     const box = this.renderRoot.querySelector<HTMLElement>(".box");
     if (!panel || !box) return;
@@ -889,6 +952,8 @@ export class BkComposer extends FormControl {
           <slot name="end"></slot>
           ${this.busy ? html`<bk-button part="stop-button" class="stop" icon="stop" variant="outline" size="sm"
             label=${this.stopLabel || this.i18n.t("composerStop")} ?disabled=${disabled} @click=${this.onStop}></bk-button>` : ""}
+          ${this.cancelable ? html`<bk-button part="cancel-button" class="cancel" variant="ghost" size="sm"
+            ?disabled=${disabled} @click=${this.onCancel}>${this.cancelLabel || this.i18n.t("cancel")}</bk-button>` : nothing}
           <bk-button part="send-button" class="send" icon="send" variant="solid" tone="accent" size="sm"
             label=${this.sendLabel || this.i18n.t("composerSend")} ?disabled=${disabled || (empty && !this.sending)} ?loading=${this.sending} @click=${this.onSendClick}></bk-button>
         </div>

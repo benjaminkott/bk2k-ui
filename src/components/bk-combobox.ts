@@ -3,14 +3,14 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import { live } from "lit/directives/live.js";
 import { ChoiceField, choiceFieldStyles } from "../internal/choice-field.js";
 import { define } from "../internal/define.js";
-import { emitToggle } from "../internal/events.js";
+import { emitDetail, emitToggle } from "../internal/events.js";
 import { LoadingController } from "../internal/loading.js";
 import { edgeOption, matchRanges, sameText, type ListboxOption } from "../internal/options.js";
 import "./bk-chip.js";
 import "./bk-icon.js";
 import "./bk-spinner.js";
 import { submitImplicitly } from "../internal/submit.js";
-import { pastedTags, tagFieldStyles } from "../internal/tags.js";
+import { pastedTags, splitTags, TagSeparators, tagFieldStyles } from "../internal/tags.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/add.js";
 import "../icons/set/chevron-down.js";
@@ -35,6 +35,9 @@ export type ComboboxSearch = (query: string, signal: AbortSignal) => Promise<Com
 
 /** Custom match: return true when `option` matches the typed `query`. */
 export type ComboboxFilter = (option: ComboboxOption, query: string) => boolean;
+
+/** `detail` of the `add` event: the free text that becomes a value. */
+export type ComboboxAddDetail = { value: string };
 
 /** A row of the list: an option, or the "Add …" row of `allow-custom` (`custom`). */
 type Row = ComboboxOption & { custom?: boolean };
@@ -71,19 +74,26 @@ type Row = ComboboxOption & { custom?: boolean };
  *   list comes into view, the combobox fires a cancelable `loadmore` event (`{ count }`). Set `loading`
  *   while you append options. With options in the list, `loading` shows a skeleton row at the end.
  * - **Free text**: with `allow-custom` the typed text becomes the value when it matches no option
- *   (on Enter or when the field loses focus). While the text matches no option label exactly, the
- *   list ends with an "Add “text”" row that commits it (`add-label` overrides the text, and `{query}`
- *   is the typed text). Without `allow-custom`, the combobox discards text that matches no option on
- *   blur.
+ *   (on Enter or when the field loses focus). A text that is the label or the value of an option picks that option.
+ *   While the text matches no option exactly, the list ends with an "Add “text”" row that commits it (`add-label`
+ *   overrides the text, and `{query}` is the typed text). Without `allow-custom`, the combobox discards text that
+ *   matches no option on blur.
+ * - **Validation of free text**: before free text becomes a value, the combobox fires a cancelable `add` event
+ *   (`detail.value`). Cancel it to refuse the text, for example an address that is not valid. The text then stays in
+ *   the field, also when the field loses focus, and the value does not change. Set `error` to tell the user why.
  * - **Multiple**: `multiple` allows several values. They show as removable `<bk-chip>` tags before
  *   the text; the list stays open and marks chosen options. `max` limits the count. With
  *   `allow-custom` it is a tag input: Enter or a comma adds the typed text as a tag. A pasted
  *   list (parts with a comma, a semicolon or a line break between them) creates one tag for each
- *   part; without `allow-custom` only the parts that name an option.
+ *   part; without `allow-custom` only the parts that name an option. The parts that the app refuses stay in the field.
+ *   `separators` sets the characters that end a value when the user types them and that split a pasted list, for
+ *   example `separators=", ;"` for a list of addresses. A space in it stands for any white space. A pasted list also
+ *   splits at line breaks and tabs.
  * - **Keyboard** (focus stays in the field, `aria-activedescendant` marks the option): ↓ opens
  *   and moves down, ↑ opens and moves up, Alt+↓ opens without moving, Alt+↑ closes, PageUp and
- *   PageDown jump, Enter picks, Esc closes and then clears, Home/End move the caret, Backspace in
- *   an empty field removes the last tag.
+ *   PageDown jump, Enter picks, Tab picks the highlighted option and moves the focus on, Esc closes and then clears,
+ *   Home/End move the caret, Backspace in an empty field removes the last tag. Esc on an open list closes only the
+ *   list: a surrounding `<bk-dialog>` stays open.
  * - **Forms**: form-associated like a native control: `name`, `value` (with `multiple`: `values`,
  *   one entry per value), `required`, reset, disabled fieldsets, `<label for>`. Fires `input` and
  *   `change` when the value changes (not on every keystroke; the typed text is `query`).
@@ -106,6 +116,8 @@ type Row = ComboboxOption & { custom?: boolean };
  * @keyboard Alt + ↓, Alt + ↑ - Open the list without moving the highlight; close the list.
  * @keyboard PageUp, PageDown - Jump in the list.
  * @keyboard Enter - Pick the active option (or add the typed text with `allow-custom`).
+ * @keyboard Tab - Pick the active option of the open list (with `multiple`: add it when it is not chosen), then move the focus on.
+ * @keyboard Comma - With `multiple` and `allow-custom`: add the typed text as a tag. `separators` sets other keys.
  * @keyboard Escape - Close the list, then clear the text.
  * @keyboard Backspace - In an empty field, remove the last tag (`multiple`).
  * @a11y WAI-ARIA APG combobox with list autocomplete. Focus stays in the text field; `aria-activedescendant` marks the option. A live region announces the number of results.
@@ -155,6 +167,7 @@ type Row = ComboboxOption & { custom?: boolean };
  * @fires {Event} input - When the value changes by the user (pick, tag added or removed, cleared).
  * @fires {Event} change - When the value changes by the user.
  * @fires {CustomEvent<LoadMoreDetail>} loadmore - `CustomEvent<{ count }>` when the end of the list comes into view. Cancelable: cancel it when there is nothing more to load.
+ * @fires {CustomEvent<ComboboxAddDetail>} add - Before free text of `allow-custom` becomes a value (Enter, a separator, a paste, the "Add" row, blur). `detail.value` is the text. Cancelable: cancel it to refuse the text; the text stays in the field. It bubbles and is composed.
  * @fires {ToggleEvent} toggle - A `ToggleEvent` (`oldState`/`newState`) after the list opens or closes. Does not bubble.
  */
 export class BkCombobox extends ChoiceField {
@@ -171,6 +184,7 @@ export class BkCombobox extends ChoiceField {
     debounce: { type: Number },
     emptyText: { attribute: "empty-text" },
     addLabel: { attribute: "add-label" },
+    separators: {},
     open: { type: Boolean, reflect: true },
     query: { state: true },
     results: { state: true },
@@ -205,6 +219,12 @@ export class BkCombobox extends ChoiceField {
   declare emptyText: string;
   /** Text of the `allow-custom` row that adds the typed text; `{query}` stands for it (default: i18n `comboboxAdd`, "Add “{query}”"). */
   declare addLabel: string;
+  /**
+   * With `multiple`: the characters that end a value when the user types them (with `allow-custom`), and that split a
+   * pasted list. A space stands for any white space. Default: a typed comma; a pasted list splits at commas and
+   * semicolons. A pasted list also splits at line breaks and tabs.
+   */
+  declare separators: string | undefined;
   /** The typed text that filters the options. */
   declare query: string;
   private declare results: ComboboxOption[];
@@ -218,6 +238,7 @@ export class BkCombobox extends ChoiceField {
   private shownLabel = "";
   /** The spinner row: it waits for `--bk-loading-delay` and stays at least `--bk-loading-min`. */
   private loader = new LoadingController(this);
+  private split = new TagSeparators();
 
   /** Options that pass the filter, in list order (indexes of `activeIndex`). */
   private visible: Row[] = [];
@@ -396,11 +417,16 @@ export class BkCombobox extends ChoiceField {
     return list;
   }
 
-  /** The option whose label equals `text` (case and accents ignored, by the rules of the locale). */
+  /**
+   * The option whose label equals `text` (case and accents ignored, by the rules of the locale). With `allow-custom`,
+   * also the option whose value equals `text`: the free text would give the value of the option anyway.
+   */
   private resolve(text: string) {
     const t = text.trim();
+    if (!t) return undefined;
     const locale = this.i18n.locale;
-    return t ? this.allOptions.find((o) => !o.disabled && sameText(o.label, t, locale)) : undefined;
+    const enabled = this.allOptions.filter((o) => !o.disabled);
+    return enabled.find((o) => sameText(o.label, t, locale)) ?? (this.allowCustom ? enabled.find((o) => sameText(o.value, t, locale)) : undefined);
   }
 
   protected willUpdate(changed: PropertyValues) {
@@ -410,6 +436,7 @@ export class BkCombobox extends ChoiceField {
       else this.close();
     }
     super.willUpdate(changed);
+    if (changed.has("separators")) this.split = new TagSeparators(this.separators);
     const optionsChanged = changed.has("options") || changed.has("childOptions") || changed.has("results") || changed.has("search");
     if (optionsChanged) for (const o of this.allOptions) if (this.selection.includes(o.value)) this.remember(o);
     // The field shows the chosen label. New options do not replace text that the user typed or cleared.
@@ -465,9 +492,10 @@ export class BkCombobox extends ChoiceField {
       // The "Add …" row commits the typed text.
       this.text = o.value;
       if (this.multiple) {
+        // A refused text stays, and the Add row with it.
         this.addTyped();
         this.visible = this.computeVisible();
-        this.activeIndex = -1;
+        this.activeIndex = this.text ? this.visible.findIndex((v) => v.custom) : -1;
       } else {
         this.commitText();
         this.close();
@@ -489,39 +517,63 @@ export class BkCombobox extends ChoiceField {
     this.activeIndex = this.visible.findIndex((v) => v.value === o.value);
   }
 
-  /** Adds the typed text as a tag (`multiple`): a matching option, or free text with `allow-custom`. */
+  /**
+   * Adds the typed text as tags (`multiple`): each part between typed separators that names an option, or free text
+   * with `allow-custom`. Returns the parts that did not become a tag: `refused` (the app cancelled `add`), `kept`
+   * (refused, or no option and no `allow-custom`, or `max` reached), in their order.
+   */
   private addTyped() {
-    const t = this.text.trim();
-    if (!t || this.maxed) return false;
-    const v = this.tagFor(t);
-    if (v === undefined) return false;
-    if (!this.selection.includes(v)) this.commit([...this.selection, v]);
-    this.query = "";
-    this.text = "";
-    return true;
+    const result = this.addParts(splitTags(this.text, this.split.split));
+    this.text = this.split.join(result.kept);
+    this.query = this.text;
+    return result;
   }
 
-  /** The value that a text gives as a tag: the option with that label, else the text with `allow-custom`. */
-  private tagFor(text: string) {
-    const o = this.resolve(text);
-    if (o) this.remember(o);
-    return o?.value ?? (this.allowCustom ? text : undefined);
-  }
-
-  /** A pasted list becomes one tag for each part. The combobox inserts a text without a separator unchanged. */
-  private onPaste(e: ClipboardEvent) {
-    if (!this.multiple || this.isDisabled || this.readonly) return;
-    const parts = pastedTags(e, this.text);
-    if (!parts) return;
+  /** Adds `parts` as tags, as `addTyped()` describes. Fires `input` and `change` once when the values changed. */
+  private addParts(parts: string[]) {
     const next = [...this.selection];
+    const kept: string[] = [];
+    const refused: string[] = [];
     for (const t of parts) {
-      if (this.max !== undefined && this.max > 0 && next.length >= this.max) continue;
-      const v = this.tagFor(t);
-      if (v !== undefined && !next.includes(v)) next.push(v);
+      if (this.max !== undefined && this.max > 0 && next.length >= this.max) {
+        kept.push(t);
+        continue;
+      }
+      const v = this.tagFor(t, next);
+      if (v === null) refused.push(t);
+      if (v === undefined || v === null) kept.push(t);
+      else if (!next.includes(v)) next.push(v);
     }
     if (next.length !== this.selection.length) this.commit(next);
-    this.query = "";
-    this.text = "";
+    return { kept, refused };
+  }
+
+  /**
+   * The value that a text gives as a tag: the option with that label, else the text with `allow-custom`. Free text
+   * that is not in `taken` yet fires a cancelable `add`: null when the app cancelled it, undefined when nothing matches.
+   */
+  private tagFor(text: string, taken: string[]): string | null | undefined {
+    const o = this.resolve(text);
+    if (o) {
+      this.remember(o);
+      return o.value;
+    }
+    if (!this.allowCustom) return undefined;
+    return taken.includes(text) || this.allowAdd(text) ? text : null;
+  }
+
+  /** Asks the app to accept free text as a value: a cancelable `add`. False when the app cancelled it. */
+  private allowAdd(value: string) {
+    return emitDetail<ComboboxAddDetail>(this, "add", { value }, true);
+  }
+
+  /** A pasted list becomes one tag for each part. The parts that the app refused stay in the field. A text without a separator pastes as text. */
+  private onPaste(e: ClipboardEvent) {
+    if (!this.multiple || this.isDisabled || this.readonly) return;
+    const parts = pastedTags(e, this.text, this.split);
+    if (!parts) return;
+    this.text = this.split.join(this.addParts(parts).refused);
+    this.query = this.text;
     this.visible = this.computeVisible();
   }
 
@@ -540,7 +592,8 @@ export class BkCombobox extends ChoiceField {
       this.commit([o.value]);
       this.text = o.label;
     } else if (this.allowCustom) {
-      this.commit([t]);
+      // A refused text stays in the field; the value does not change.
+      if (t === this.value || this.allowAdd(t)) this.commit([t]);
       this.text = t;
     } else this.showLabel();
   }
@@ -592,6 +645,7 @@ export class BkCombobox extends ChoiceField {
           if (this.text.trim()) {
             e.preventDefault();
             this.addTyped();
+            this.visible = this.computeVisible();
             return;
           }
         } else if (this.text !== this.labelOf(this.value)) {
@@ -610,12 +664,13 @@ export class BkCombobox extends ChoiceField {
         if (form) setTimeout(() => submitImplicitly(form));
         return;
       }
-      case ",":
-        if (this.multiple && this.allowCustom) {
-          e.preventDefault();
-          this.addTyped();
-        }
+      case "Tab": {
+        // APG: Tab takes the highlighted option, then the focus moves on (no preventDefault). Free text of the Add row
+        // needs no pick: the blur commits it. With `multiple`, Tab adds an option but never removes a chosen one.
+        const o = this.popupShown && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey ? this.visible[this.activeIndex] : undefined;
+        if (o && !o.custom && !(this.multiple && this.selection.includes(o.value))) this.pickRow(this.activeIndex);
         return;
+      }
       case "Backspace":
         if (this.multiple && !this.text && this.selection.length) {
           e.preventDefault();
@@ -623,6 +678,7 @@ export class BkCombobox extends ChoiceField {
         }
         return;
       case "Escape":
+        // An open list takes the key (`preventDefault()`): a surrounding dialog stays open.
         if (this.escape(e)) return;
         if ((this.text || (!this.multiple && this.selection.length)) && !e.defaultPrevented) {
           e.preventDefault();
@@ -632,16 +688,20 @@ export class BkCombobox extends ChoiceField {
         }
         return;
     }
+    if (this.multiple && this.allowCustom && this.split.ends(k) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      this.addTyped();
+      this.visible = this.computeVisible();
+    }
   }
 
   private onFocusOut(e: FocusEvent) {
     if (!this.focusLeft(e)) return;
     this.close();
     if (this.multiple) {
-      if (!this.addTyped()) {
-        this.query = "";
-        this.text = "";
-      }
+      // Text that the app refused stays in the field; text that names no option goes.
+      this.text = this.split.join(this.addTyped().refused);
+      this.query = "";
     } else if (this.text !== this.labelOf(this.value) || this.query) this.commitText();
   }
 

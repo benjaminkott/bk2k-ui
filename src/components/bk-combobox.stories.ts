@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { toast } from "./bk-toast-group.js";
-import type { ComboboxOption } from "./bk-combobox.js";
+import type { BkCombobox, ComboboxAddDetail, ComboboxOption } from "./bk-combobox.js";
 import "./bk-button.js";
 import "./bk-cluster.js";
 import "./bk-combobox.js";
@@ -15,7 +15,7 @@ type Args = {
   label: string; hint: string; error: string; placeholder?: string; value: string; size: string;
   multiple: boolean; clearable: boolean; required: boolean; disabled: boolean; readonly: boolean;
   /** Manifest rows without a control (no visible effect in the Playground). */
-  allowCustom?: boolean; loading?: boolean; max?: number; debounce?: number; emptyText?: string; query?: string;
+  allowCustom?: boolean; loading?: boolean; max?: number; debounce?: number; emptyText?: string; query?: string; separators?: string;
 };
 
 const cities = html`
@@ -41,7 +41,7 @@ const meta = {
   argTypes: {
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
     allowCustom: { control: false }, loading: { control: false }, max: { control: false }, debounce: { control: false },
-    emptyText: { control: false }, query: { control: false },
+    emptyText: { control: false }, query: { control: false }, separators: { control: false },
   },
   render: (a) => html`<bk-combobox label=${a.label} hint=${a.hint} error=${a.error} value=${a.value} size=${a.size}
       placeholder=${ifDefined(a.placeholder)} ?multiple=${a.multiple} ?clearable=${a.clearable}
@@ -158,14 +158,24 @@ export const Tags: Story = {
   </bk-combobox>`,
 };
 
+/** Refuses free text that is not an e-mail address: cancels `add` and shows `error`. */
+const checkAddress = (e: CustomEvent<ComboboxAddDetail>) => {
+  const field = e.currentTarget as BkCombobox;
+  const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.detail.value);
+  if (!valid) e.preventDefault();
+  field.error = valid ? "" : `“${e.detail.value}” is not an e-mail address. Correct it or remove it.`;
+};
+
 /**
  * People: an option with `data-avatar` shows the picture of a person (empty: the initials of its label), `data-description` the address.
- * With `multiple` and `allow-custom` a pasted list of addresses (commas, semicolons or line breaks between them) gives one tag for each.
+ * With `multiple` and `allow-custom` a pasted list of addresses gives one tag for each. `separators=", ;"` ends an
+ * address at a typed comma, space or semicolon. Tab takes the highlighted person. The page cancels `add` for text that is
+ * not an address: the text stays in the field, and `error` tells why. Type "kim" and press Enter.
  */
 export const People: Story = {
   name: "People (addresses)",
-  render: () => html`<bk-combobox label="Share with" multiple allow-custom placeholder="Name or address…" hint="Paste several addresses at once."
-      .values=${["mina@example.com"]}>
+  render: () => html`<bk-combobox label="Share with" multiple allow-custom separators=", ;" placeholder="Name or address…"
+      hint="Paste several addresses at once." .values=${["mina@example.com"]} @add=${checkAddress}>
     <option value="mina@example.com" data-avatar="" data-description="mina@example.com">Mina Okafor</option>
     <option value="jonas@example.com" data-avatar="" data-description="jonas@example.com">Jonas Lindqvist</option>
     <option value="priya@example.com" data-avatar="" data-description="priya@example.com">Priya Raman</option>

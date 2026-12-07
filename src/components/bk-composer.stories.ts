@@ -19,7 +19,7 @@ import "./bk-stack.js";
 import "./bk-text.js";
 import "./bk-tooltip.js";
 
-type Args = { placeholder: string; value: string; busy: boolean; sending: boolean; disabled: boolean; sendOn: string; rows: number; maxRows: number; toolbar: boolean; label?: string; sendLabel?: string; stopLabel?: string; triggers?: string; inline?: boolean; maxlength?: number; invalid?: boolean; history?: boolean; historyKey?: string };
+type Args = { placeholder: string; value: string; busy: boolean; sending: boolean; disabled: boolean; sendOn: string; rows: number; maxRows: number; toolbar: boolean; label?: string; sendLabel?: string; stopLabel?: string; cancelLabel?: string; cancelable?: boolean; autofocus?: boolean; triggers?: string; inline?: boolean; maxlength?: number; invalid?: boolean; history?: boolean; historyKey?: string };
 
 const sent = (e: CustomEvent<ComposerSendDetail>) => void toast(`Sent: “${e.detail.value}”`, { tone: "success" });
 
@@ -40,7 +40,8 @@ const meta = {
     rows: { control: { type: "number", min: 1, max: 6 } },
     maxRows: { control: { type: "number", min: 1, max: 20 } },
     toolbar: { description: "Fill the `start` and `end` slots (attach, model)." },
-    label: { control: false }, sendLabel: { control: false }, stopLabel: { control: false }, triggers: { control: false },
+    label: { control: false }, sendLabel: { control: false }, stopLabel: { control: false }, cancelLabel: { control: false },
+    cancelable: { control: false }, autofocus: { control: false }, triggers: { control: false },
     inline: { control: false }, maxlength: { control: false }, history: { control: false }, historyKey: { control: false },
   },
   render: (a) => html`<bk-composer placeholder=${a.placeholder} .value=${a.value} ?busy=${a.busy} ?sending=${a.sending} ?disabled=${a.disabled}
@@ -230,10 +231,57 @@ export const History: Story = {
   render: () => html`<bk-composer history placeholder="Send a message, then press ↑" @send=${sent}></bk-composer>`,
 };
 
+/**
+ * A box for one task: `cancelable` shows a Cancel button, and Esc fires `cancel`. The app closes the box on `cancel`.
+ * The first box edits a comment: `send-label="Save"`, and the `header` slot shows the text that the comment is about.
+ * Reply opens a second box with `autofocus`. Quote opens it with a quote of the comment: `setRangeText()` adds the text.
+ */
+export const Cancelable: Story = {
+  name: "Edit and reply",
+  render: () => {
+    const comment = "The second chart needs a legend.";
+    let box: BkComposer | undefined;
+    const open = (e: Event) => {
+      if (box?.isConnected) return box;
+      // The row of the Reply and Quote buttons: the box takes its place while it is open.
+      const row = (e.currentTarget as HTMLElement).parentElement!;
+      box = document.createElement("bk-composer");
+      Object.assign(box, { autofocus: true, cancelable: true, sendOn: "mod-enter", placeholder: "Write a reply. Ctrl+Enter sends.", sendLabel: "Reply" });
+      const close = () => {
+        box!.replaceWith(row);
+        row.querySelector<HTMLElement>("bk-button")?.focus();
+      };
+      box.addEventListener("send", (ev) => (sent(ev as CustomEvent<ComposerSendDetail>), close()));
+      box.addEventListener("cancel", close);
+      row.replaceWith(box);
+      return box;
+    };
+    const quote = async (e: Event) => {
+      const reply = open(e);
+      await reply.updateComplete;
+      const end = reply.value.length;
+      reply.setRangeText(`${end ? "\n\n" : ""}> ${comment}\n\n`, end, end, "end");
+      reply.focus();
+    };
+    return html`<bk-stack>
+      <bk-composer cancelable send-on="mod-enter" send-label="Save" rows="2" .value=${comment}
+          @send=${(e: CustomEvent<ComposerSendDetail>) => void toast(`Saved: “${e.detail.value}”`, { tone: "success" })}
+          @cancel=${() => toast("Edit cancelled")}>
+        <bk-text slot="header" variant="small" muted>On “Revenue by region”</bk-text>
+      </bk-composer>
+      <bk-cluster>
+        <bk-button size="sm" @click=${open}>Reply</bk-button>
+        <bk-button size="sm" variant="ghost" icon="format-quote" @click=${quote}>Quote</bk-button>
+      </bk-cluster>
+    </bk-stack>`;
+  },
+};
+
 /** Hover on the box, focus in the field (border and halo), keyboard focus on the send button (only the button rings). */
 export const States: Story = {
   render: () => html`<bk-stack>
     <bk-composer placeholder="Rest"></bk-composer>
+    <bk-composer cancelable placeholder="Cancelable"></bk-composer>
     <bk-composer placeholder="Hover" data-state="hover"></bk-composer>
     <bk-composer placeholder="Focus in the field" data-state="focus"></bk-composer>
     <bk-composer .value=${"Keyboard focus on Send"} data-state="focus" data-state-part="button[aria-label='Send']"></bk-composer>

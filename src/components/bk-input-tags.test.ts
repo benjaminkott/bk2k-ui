@@ -255,3 +255,19 @@ describe("bk-input-tags with slotted chips", () => {
     expect(onChip).toEqual(["chip"]);
   });
 });
+
+describe("bk-input-tags separators", () => {
+  it("separators sets the keys that end a value and the split of a paste; refused parts stay, joined by the first separator", async () => {
+    const el = await mount(`<bk-input-tags label="To" separators=" ;"></bk-input-tags>`);
+    el.addEventListener("add", (e) => { if (!(e as CustomEvent<InputTagsAddDetail>).detail.value.includes("@")) e.preventDefault(); });
+    input(el).focus();
+    await type(el, "a@example.com b@example.com;x,y ");
+    expect(el.values).toEqual(["a@example.com", "b@example.com"]);
+    expect(input(el).value).toBe("x,y");
+    input(el).value = "";
+    input(el).dispatchEvent(new Event("input"));
+    await paste(el, "c@example.com\tnope  wrong");
+    expect(el.values).toEqual(["a@example.com", "b@example.com", "c@example.com"]);
+    expect(input(el).value).toBe("nope wrong");
+  });
+});

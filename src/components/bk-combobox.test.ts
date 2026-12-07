@@ -799,3 +799,204 @@ describe("bk-combobox search", () => {
     observer.disconnect();
   });
 });
+
+describe("bk-combobox: an entry of addresses", () => {
+  const people = `<option value="mina@example.com" data-avatar="" data-description="mina@example.com">Mina Okafor</option>
+    <option value="alex@example.com" data-avatar="" data-description="alex@example.com">Alex Rivera</option>`;
+  const valid = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+  const paste = async (el: BkCombobox, text: string) => {
+    const data = new DataTransfer();
+    data.setData("text", text);
+    const e = new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true });
+    input(el).dispatchEvent(e);
+    await el.updateComplete;
+    return e;
+  };
+  /** A combobox whose app refuses text that is not an address, as an app does with `add`. */
+  async function addresses(attrs = "") {
+    const el = await mount(`<bk-combobox label="To" multiple allow-custom ${attrs}>${people}</bk-combobox>`);
+    const added: string[] = [];
+    el.addEventListener("add", (e) => {
+      const { value } = (e as CustomEvent<{ value: string }>).detail;
+      added.push(value);
+      if (!valid(value)) e.preventDefault();
+    });
+    return { el, added };
+  }
+
+  it("add fires before free text becomes a tag; a cancelled add keeps the text in the field and the values", async () => {
+    const { el, added } = await addresses();
+    let changes = 0;
+    el.addEventListener("change", () => changes++);
+    input(el).focus();
+    await type(el, "jonas@example.com{Enter}");
+    expect(el.values).toEqual(["jonas@example.com"]);
+    await type(el, "jonas{Enter}");
+    expect(added).toEqual(["jonas@example.com", "jonas"]);
+    expect(el.values).toEqual(["jonas@example.com"]);
+    expect(input(el).value).toBe("jonas");
+    expect(changes).toBe(1);
+    // The Add row also asks; refused, the text and the row stay.
+    await type(el, "{ArrowDown}");
+    expect(active(el)).toBe("Add “jonas”");
+    await type(el, "{Enter}");
+    expect(added).toEqual(["jonas@example.com", "jonas", "jonas"]);
+    expect(input(el).value).toBe("jonas");
+    expect(labels(el)).toEqual(["Add “jonas”"]);
+  });
+
+  it("the event bubbles, is composed and gives the text; an option needs no add", async () => {
+    const { el, added } = await addresses();
+    const seen: Event[] = [];
+    document.body.addEventListener("add", (e) => seen.push(e));
+    input(el).focus();
+    await type(el, "Mina Okafor{Enter}alex@example.com{Enter}");
+    expect(el.values).toEqual(["mina@example.com", "alex@example.com"]);
+    expect(tags(el)).toEqual(["Mina Okafor", "Alex Rivera"]);
+    expect(added).toEqual([]); // a label or the value of an option picks the option
+    await type(el, "kim@example.com{Enter}");
+    expect(seen.map((e) => [e.bubbles, e.composed, e.cancelable])).toEqual([[true, true, true]]);
+  });
+
+  it("blur keeps refused text in the field and adds valid text", async () => {
+    const { el, added } = await addresses();
+    const after = document.createElement("button");
+    document.body.append(after);
+    input(el).focus();
+    await type(el, "jonas");
+    after.focus();
+    await el.updateComplete;
+    expect(added).toEqual(["jonas"]);
+    expect(input(el).value).toBe("jonas");
+    expect(el.values).toEqual([]);
+    input(el).focus();
+    await type(el, "@example.com");
+    after.focus();
+    await el.updateComplete;
+    expect(el.values).toEqual(["jonas@example.com"]);
+    expect(input(el).value).toBe("");
+  });
+
+  it("single value: a refused text stays and the value does not change, also on blur", async () => {
+    const el = await mount(`<bk-combobox label="Reply to" allow-custom value="mina@example.com">${people}</bk-combobox>`);
+    el.addEventListener("add", (e) => { if (!valid((e as CustomEvent).detail.value)) e.preventDefault(); });
+    const after = document.createElement("button");
+    document.body.append(after);
+    input(el).focus();
+    input(el).select();
+    await type(el, "kim{Enter}");
+    expect(el.value).toBe("mina@example.com");
+    expect(input(el).value).toBe("kim");
+    after.focus();
+    await el.updateComplete;
+    expect(input(el).value).toBe("kim");
+    input(el).focus();
+    await type(el, "@example.com{Enter}");
+    expect(el.value).toBe("kim@example.com");
+  });
+
+  it("separators: a typed space or comma ends an address; a paste splits at white space; refused parts stay", async () => {
+    const { el, added } = await addresses(`separators=", ;"`);
+    input(el).focus();
+    await type(el, "a@example.com b@example.com,c@example.com;");
+    expect(el.values).toEqual(["a@example.com", "b@example.com", "c@example.com"]);
+    expect(input(el).value).toBe("");
+    const e = await paste(el, "d@example.com\tnope  e@example.com\nwrong");
+    expect(e.defaultPrevented).toBe(true);
+    expect(el.values).toEqual(["a@example.com", "b@example.com", "c@example.com", "d@example.com", "e@example.com"]);
+    expect(input(el).value).toBe("nope, wrong");
+    expect(added.slice(-4)).toEqual(["d@example.com", "nope", "e@example.com", "wrong"]);
+    // Enter asks again for each part of the text.
+    await type(el, "{End}{Enter}");
+    expect(added.slice(-2)).toEqual(["nope", "wrong"]);
+    expect(input(el).value).toBe("nope, wrong");
+  });
+
+  it("separators: without the attribute a space is text and a semicolon only splits a paste", async () => {
+    const el = await mount(`<bk-combobox label="Keywords" multiple allow-custom></bk-combobox>`);
+    input(el).focus();
+    await type(el, "dark mode;x{Enter}");
+    expect(el.values).toEqual(["dark mode;x"]);
+    await paste(el, "a;b");
+    expect(el.values).toEqual(["dark mode;x", "a", "b"]);
+  });
+
+  it("Tab picks the active option and moves the focus on", async () => {
+    const el = await mount(`<bk-combobox label="Fruit">${fruits}</bk-combobox><button>After</button>`);
+    input(el).focus();
+    await type(el, "ban");
+    expect(active(el)).toBe("Banana");
+    await type(el, "{Tab}");
+    expect(el.value).toBe("banana");
+    expect(input(el).value).toBe("Banana");
+    expect(document.activeElement?.textContent).toBe("After");
+    expect(popupOpen(el)).toBe(false);
+  });
+
+  it("Tab with no active option or Shift+Tab picks nothing", async () => {
+    const el = await mount(`<button>Before</button><bk-combobox label="Fruit">${fruits}</bk-combobox>`);
+    input(el).focus();
+    await type(el, "{Alt>}{ArrowDown}{/Alt}");
+    expect(popupOpen(el)).toBe(true);
+    expect(active(el)).toBe(null);
+    await type(el, "{Tab}");
+    expect(el.value).toBe("");
+    input(el).focus();
+    await type(el, "{ArrowDown}{Shift>}{Tab}{/Shift}");
+    expect(el.value).toBe("");
+    expect(document.activeElement?.textContent).toBe("Before");
+  });
+
+  it("multiple: Tab adds the active option, and never removes a chosen one", async () => {
+    const el = await mount(`<bk-combobox label="To" multiple>${people}</bk-combobox><button>After</button>`);
+    input(el).focus();
+    await type(el, "ale");
+    expect(active(el)).toBe("Alex Rivera");
+    await type(el, "{Tab}");
+    expect(el.values).toEqual(["alex@example.com"]);
+    expect(document.activeElement?.textContent).toBe("After");
+    // Tab on a chosen option only leaves.
+    input(el).focus();
+    await type(el, "{ArrowDown}{ArrowDown}");
+    expect(active(el)).toBe("Alex Rivera");
+    await type(el, "{Tab}");
+    expect(el.values).toEqual(["alex@example.com"]);
+  });
+
+  it("Escape with the list open closes only the list, not a surrounding bk-dialog; the next Escape closes the dialog", async () => {
+    await import("./bk-dialog.js");
+    const host = document.createElement("div");
+    host.innerHTML = `<bk-dialog heading="Share"><bk-combobox label="To" multiple allow-custom>${people}</bk-combobox></bk-dialog>`;
+    document.body.append(host);
+    const dialog = host.querySelector("bk-dialog")!;
+    const el = host.querySelector("bk-combobox")!;
+    await dialog.updateComplete;
+    dialog.show();
+    await dialog.updateComplete;
+    await el.updateComplete;
+    input(el).focus();
+    await type(el, "{ArrowDown}");
+    expect(popupOpen(el)).toBe(true);
+    await type(el, "{Escape}");
+    await dialog.updateComplete;
+    expect(popupOpen(el)).toBe(false);
+    expect(dialog.open).toBe(true);
+    await type(el, "{Escape}");
+    await dialog.updateComplete;
+    expect(dialog.open).toBe(false);
+  });
+
+  it("people as suggestions: a picture, the name with the match marked, the address as description", async () => {
+    const el = await mount(`<bk-combobox label="To" multiple allow-custom>${people}</bk-combobox>`);
+    input(el).focus();
+    await type(el, "rive");
+    const [row] = options(el);
+    expect(options(el)).toHaveLength(2); // Alex Rivera and the Add row
+    expect(row.querySelector("bk-avatar")!.getAttribute("name")).toBe("Alex Rivera");
+    expect(row.querySelector("mark")!.textContent).toBe("Rive");
+    expect(row.querySelector("[part~=description]")!.textContent!.trim()).toBe("alex@example.com");
+    await type(el, "{ArrowDown}{Enter}");
+    expect(el.values).toEqual(["alex@example.com"]);
+    expect(tags(el)).toEqual(["Alex Rivera"]);
+  });
+});

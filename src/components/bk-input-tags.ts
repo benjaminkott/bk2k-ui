@@ -6,7 +6,7 @@ import { emit, emitDetail } from "../internal/events.js";
 import { lightDom, mutationObserver } from "../internal/server.js";
 import { ownText } from "../internal/own-text.js";
 import { submitImplicitly } from "../internal/submit.js";
-import { pastedTags, tagFieldStyles } from "../internal/tags.js";
+import { pastedTags, TagSeparators, tagFieldStyles } from "../internal/tags.js";
 import { TextField } from "../internal/text-field.js";
 import type { BkChip } from "./bk-chip.js";
 import "./bk-chip.js";
@@ -48,6 +48,9 @@ function listFormat(locale: string) {
  * - **Keyboard**: Enter or a comma adds the typed text. Backspace in the empty text removes the last tag. When the
  *   field loses focus, the field adds the typed text. A pasted list (parts with a comma, a semicolon or a line break
  *   between them) adds one tag for each part.
+ * - **Separators**: `separators` sets the characters that end a value when the user types them and that split a
+ *   pasted list, for example `separators=", ;"`. A space in it stands for any white space. A pasted list also splits at
+ *   line breaks and tabs.
  * - **Events**: before the field adds a value, it fires a cancelable `add` event (`detail.value`). Before it removes a
  *   value (Backspace or the remove button of a chip), it fires a cancelable `remove` event (`detail.value`). Cancel the
  *   event to keep the list as it is, for example for a value that is not valid. The typed text of a cancelled `add`
@@ -71,7 +74,7 @@ function listFormat(locale: string) {
  * the clear button.
  *
  * @tag bk-input-tags
- * @keyboard Enter, Comma - Add the typed text as a tag. Enter in an empty field submits the form.
+ * @keyboard Enter, Comma - Add the typed text as a tag. Enter in an empty field submits the form. `separators` sets other keys than the comma.
  * @keyboard Backspace - In an empty field, remove the last tag (not a `removed` chip).
  * @a11y A native text `<input>` with its `<label>`. The description of the input lists the values. The remove button of each chip is a native button in the tab order, named "Remove {item}" ("Restore {item}" on a `removed` chip). The clear button is not in the tab order.
  * @fires {Event} restore - The `restore` event of a slotted `removed` chip, unchanged (the chip is the target).
@@ -107,6 +110,7 @@ export class BkInputTags extends TextField {
     placeholder: {},
     readonly: { type: Boolean, reflect: true },
     enterKeyHint: { attribute: "enterkeyhint" },
+    separators: {},
     text: { state: true },
   };
 
@@ -120,6 +124,12 @@ export class BkInputTags extends TextField {
   declare readonly: boolean;
   /** Label of the Enter key on a phone keyboard, like the native `enterkeyhint`: `enter`, `done`, `go`, `next`, `previous`, `search`, `send`. */
   declare enterKeyHint: string;
+  /**
+   * The characters that end a value when the user types them, and that split a pasted list. A space stands for any
+   * white space. Default: a typed comma; a pasted list splits at commas and semicolons. A pasted list also splits at
+   * line breaks and tabs.
+   */
+  declare separators: string | undefined;
   /** The typed text that is not a tag yet. */
   private declare text: string;
 
@@ -129,6 +139,7 @@ export class BkInputTags extends TextField {
   defaultValues: string[] = [];
   private connectedOnce = false;
   private observer = mutationObserver(() => this.requestUpdate());
+  private split = new TagSeparators();
 
   constructor() {
     super();
@@ -309,10 +320,6 @@ export class BkInputTags extends TextField {
         if (form) setTimeout(() => submitImplicitly(form));
         return;
       }
-      case ",":
-        e.preventDefault();
-        this.addTyped();
-        return;
       case "Backspace": {
         const last = this.text ? undefined : this.lastTag;
         if (!last) return;
@@ -321,13 +328,17 @@ export class BkInputTags extends TextField {
         return;
       }
     }
+    if (this.split.ends(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      this.addTyped();
+    }
   }
 
   /** A pasted list adds one tag for each part. The parts with a cancelled `add` stay in the field as text. */
   private onPaste(e: ClipboardEvent) {
     if (!this.changeable) return;
-    const parts = pastedTags(e, this.text);
-    if (parts) this.text = this.addValues(parts).join(", ");
+    const parts = pastedTags(e, this.text, this.split);
+    if (parts) this.text = this.split.join(this.addValues(parts));
   }
 
   private onFocusOut(e: FocusEvent) {
@@ -363,6 +374,7 @@ export class BkInputTags extends TextField {
 
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
+    if (changed.has("separators")) this.split = new TagSeparators(this.separators);
     // Readonly or disabled: the typed text is no use.
     if ((changed.has("readonly") || changed.has("disabled")) && !this.changeable) this.text = "";
   }

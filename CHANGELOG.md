@@ -29,6 +29,11 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - `bk-input-time` and `bk-input-duration`: each segment is at least as wide as `--bk-target-min`. A time field is a few
   pixels wider.
 - `bk-scroll axis="inline"`: the content keeps its natural width. Before, it shrank to the width of the scroll area.
+- `bk-combobox`: Tab on an open list with a highlighted option picks that option, then the focus moves on (WAI-ARIA
+  APG). Before, Tab left the field and the blur kept only text that equals a label. With `multiple`, Tab adds the
+  option and never removes a chosen one.
+- `bk-combobox` with `allow-custom`: a typed text that is the value of an option picks that option. The field shows the
+  label of the option, and the list shows no "Add" row for it. The value is the same as before.
 
 ### New
 
@@ -91,6 +96,19 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - Patterns with a recipe in BUILDING.md each: Board, Sign In, Error Pages, Invoice, Inbox, Files, Call, Permissions
   (a matrix of roles, an audit log, a system status) and Scheduling (time slots, opening hours, a 0 to 10 scale with
   `bk-segmented`).
+
+- `bk-combobox`: before free text of `allow-custom` becomes a value, the combobox fires a cancelable `add`
+  (`detail.value`). Cancel it to refuse the text, for example an address that is not valid. The text stays in the
+  field, also on blur, and the app can set `error`.
+- `bk-combobox` and `bk-input-tags`: `separators` sets the characters that end a value when the user types them and
+  that split a pasted list, for example `separators=", ;"` for addresses. A space stands for any white space. Without
+  the attribute nothing changes: a typed comma ends a value, and a paste splits at commas, semicolons, line breaks and
+  tabs.
+- `bk-composer`: `autofocus` focuses the field when the composer renders and when it connects again (a reply box that
+  opens). `cancelable` adds a Cancel button (`cancel-label`, i18n `cancel`, part `cancel-button`), and Esc fires
+  `cancel` when no suggestions show. `cancel` does not bubble, as on `<dialog>`, so a surrounding `bk-dialog` or form
+  guard does not get it; Esc keeps a surrounding dialog open. `setRangeText()` inserts text as on a `<textarea>`, for
+  example a quote at the end; tokens after the range move with their text.
 
 ### Fixes
 

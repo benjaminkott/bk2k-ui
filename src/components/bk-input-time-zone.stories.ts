@@ -4,7 +4,7 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import "./bk-input-time-zone.js";
 import "./bk-grid.js";
 
-type Args = { label: string; hint: string; error: string; value: string; locale: string; size: string; required: boolean; disabled: boolean; readonly: boolean; max?: number; debounce?: number; enterKeyHint?: string; emptyText?: string };
+type Args = { label: string; hint: string; error: string; value: string; locale: string; size: string; required: boolean; disabled: boolean; readonly: boolean; max?: number; debounce?: number; enterKeyHint?: string; emptyText?: string; separators?: string };
 
 const meta = {
   title: "Forms/Input Time Zone",
@@ -12,7 +12,7 @@ const meta = {
   parameters: { width: "sm" },
   args: { label: "Time zone", hint: "Type a city, a name or an offset.", error: "", value: "Europe/Berlin", locale: "en-GB", size: "md", required: false, disabled: false, readonly: false },
   argTypes: {
-    max: { control: false }, debounce: { control: false }, enterKeyHint: { control: false }, emptyText: { control: false }, size: { control: "inline-radio", options: ["sm", "md", "lg"] }, locale: { control: "select", options: ["en-GB", "en-US", "de-DE", "fr-FR", "ja-JP"] } },
+    max: { control: false }, debounce: { control: false }, separators: { control: false }, enterKeyHint: { control: false }, emptyText: { control: false }, size: { control: "inline-radio", options: ["sm", "md", "lg"] }, locale: { control: "select", options: ["en-GB", "en-US", "de-DE", "fr-FR", "ja-JP"] } },
   render: (a) => html`<bk-input-time-zone name="tz" label=${a.label} hint=${a.hint} error=${ifDefined(a.error || undefined)} value=${a.value}
     locale=${a.locale} size=${a.size} ?required=${a.required} ?disabled=${a.disabled} ?readonly=${a.readonly}></bk-input-time-zone>`,
 } satisfies Meta<Args>;
