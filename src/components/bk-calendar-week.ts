@@ -186,7 +186,7 @@ const hourLabel = (locale: string, hour: number) => new Intl.DateTimeFormat(loca
  * @csspart resize - The lower edge of a movable event: a drag changes the end.
  * @csspart preview - A block that shows the new time of an event during a move.
  * @cssprop --bk-calendar-week-slot-height - Height of one slot, at least 24px of target (default --bk-space-8).
- * @cssprop --bk-calendar-week-day-width - Minimum width of a day column (default 4 × --bk-space-8); the week scrolls sideways below it.
+ * @cssprop --bk-calendar-week-day-width - Minimum width of a day column (default 3 × --bk-space-8); the week scrolls sideways below it.
  * @cssprop --bk-calendar-week-time-width - Width of the time column (default --bk-space-16).
  * @cssprop --bk-calendar-week-head-height - Height of the day headings (default --bk-space-12).
  * @cssprop --bk-calendar-week-max-height - Height after which the grid scrolls (default none).
@@ -340,7 +340,7 @@ export class BkCalendarWeek extends LitElement {
       --_bk-calendar-week-time-w: var(--bk-calendar-week-time-width, var(--bk-space-16));
       --_bk-calendar-week-head-h: var(--bk-calendar-week-head-height, var(--bk-space-12));
       --_bk-calendar-week-ev-gap: var(--bk-calendar-event-gap, 0px);
-      --_bk-calendar-week-day-w: var(--bk-calendar-week-day-width, calc(4 * var(--bk-space-8)));
+      --_bk-calendar-week-day-w: var(--bk-calendar-week-day-width, calc(3 * var(--bk-space-8)));
       --_bk-calendar-week-line: var(--bk-calendar-week-line, var(--bk-line));
     }
     slot { display: none; }

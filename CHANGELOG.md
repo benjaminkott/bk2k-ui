@@ -2,7 +2,7 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
-## Unreleased
+## 0.7.9
 
 ### Changes that need a line in the app
 
@@ -107,6 +107,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   revision number or a hash.
 - `bk-calendar-month` (new): a month of events. An event over several days is a bar across the days. A full day
   shows "+N more" with a popup of the day. On a narrow container, the month shows dots and a list of the chosen day.
+- `bk-calendar-week`: a day column is at least 3 × `--bk-space-8` wide (before 4 ×). A week fits in 736 px and scrolls
+  sideways only below it.
 - `bk-calendar-month` and `bk-calendar-week`: `movable` lets the user move events by drag, by a long press on touch
   and by keyboard (Ctrl+X, the arrow keys, Enter). The calendar fires a cancelable `move`
   (`{ event, start, end, oldStart, oldEnd }`), and the app sets the new times (`uncontrolled` lets the calendar set
