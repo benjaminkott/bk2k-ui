@@ -1,0 +1,151 @@
+import { headingText } from "../internal/heading-text.js";
+import { LitElement, css, html, nothing } from "lit";
+import { define } from "../internal/define.js";
+import { emitToggle } from "../internal/events.js";
+import { SlotController } from "../internal/slots.js";
+import { base, headingType } from "../internal/styles.js";
+class BkPageHeader extends LitElement {
+  static properties = {
+    heading: {},
+    description: {},
+    eyebrow: {},
+    level: { type: Number, reflect: true, useDefault: true },
+    divider: { type: Boolean, reflect: true },
+    snap: { type: Boolean, reflect: true },
+    collapsed: { type: Boolean, reflect: true }
+  };
+  slots = new SlotController(this);
+  watcher;
+  constructor() {
+    super();
+    this.heading = "";
+    this.description = "";
+    this.eyebrow = "";
+    this.level = 1;
+    this.divider = false;
+    this.snap = false;
+    this.collapsed = false;
+  }
+  /** The plain text of the heading: the text of the `heading` slot (also with markup), else the `heading` attribute. Read-only. */
+  get headingText() {
+    return headingText(this);
+  }
+  watch() {
+    this.watcher?.disconnect();
+    this.watcher = void 0;
+    if (!this.snap || typeof IntersectionObserver === "undefined") {
+      if (this.collapsed)
+        this.collapsed = false;
+      return;
+    }
+    this.watcher = new IntersectionObserver(([entry]) => {
+      const collapsed = !entry.isIntersecting && entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? 0) + 1;
+      if (collapsed === this.collapsed)
+        return;
+      this.collapsed = collapsed;
+      emitToggle(this, !collapsed);
+    });
+    this.watcher.observe(this);
+  }
+  connectedCallback() {
+    super.connectedCallback();
+    if (this.hasUpdated)
+      this.watch();
+  }
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.watcher?.disconnect();
+    this.watcher = void 0;
+  }
+  updated(changed) {
+    super.updated(changed);
+    if (changed.has("snap") && (this.snap || changed.get("snap") !== void 0))
+      this.watch();
+    else if (!this.watcher && this.snap)
+      this.watch();
+  }
+  static styles = [base, css`
+    /* Level 1 is the start of a page: the tokens with the suffix -page set it alone. Levels 2 to 6 read the plain tokens. */
+    :host {
+      display: block; container-type: inline-size;
+      --_bk-page-header-size: var(--bk-page-header-heading-size-page, var(--bk-page-header-heading-size, var(--bk-type-page)));
+      --_bk-page-header-weight: var(--bk-page-header-heading-weight-page, var(--bk-page-header-heading-weight, var(--bk-weight-heading, var(--bk-weight-semibold))));
+      --_bk-page-header-desc-size: var(--bk-page-header-description-size-page, var(--bk-page-header-description-size, var(--bk-type-body)));
+      --_bk-page-header-title-gap: var(--bk-page-header-title-gap-page, var(--bk-page-header-title-gap, var(--bk-space-1)));
+      --_bk-page-header-pad: var(--bk-page-header-padding-page, var(--bk-page-header-padding, 0));
+    }
+    .wrap {
+      display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--bk-page-header-gap, var(--bk-space-2)); padding: var(--_bk-page-header-pad);
+      border-bottom: var(--bk-page-header-border, none);
+    }
+    :host([divider]) .wrap { border-bottom: var(--bk-page-header-border, var(--bk-border-width) solid var(--bk-line)); padding-bottom: var(--bk-page-header-divider-gap, var(--bk-space-5)); }
+    .crumbs { font-size: var(--bk-text-sm); color: var(--bk-text-muted); }
+    .main { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--bk-space-3) var(--bk-space-6); }
+    /* A heading alone: the actions sit on its middle, not on its top edge. */
+    .main:has(> .lead:not(.stacked)) { align-items: center; }
+    /* The start visual stands in the row of the heading and sits on its middle; eyebrow, description and meta
+       line up with the heading in the column beside it. */
+    .lead {
+      display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; min-width: 0; flex: 1 1 320px;
+      column-gap: var(--bk-page-header-start-gap, var(--bk-space-3)); row-gap: var(--_bk-page-header-title-gap);
+    }
+    .lead.with-start { grid-template-columns: auto minmax(0, 1fr); }
+    .lead.with-start .titles > * { grid-column: 2; }
+    .lead.with-start .titles > .row { align-self: center; }
+    .start { display: inline-flex; grid-column: 1; grid-row: 1; align-self: center; }
+    .lead.eyebrowed .start { grid-row: 2; }
+    /* A description keeps lines of a readable length: when the actions leave it less than about 40 characters
+       (or less than a shorter description needs on one line), they move below the titles. */
+    .lead.described {
+      flex-basis: min(100%, var(--bk-page-header-min-measure, 40ch));
+      flex-basis: calc-size(max-content, min(size, 100%, var(--bk-page-header-min-measure, 40ch)));
+    }
+    .titles { display: contents; }
+    .eyebrow { font-family: var(--bk-font-label, inherit); font-size: var(--bk-page-header-eyebrow-size, var(--bk-type-eyebrow)); font-weight: var(--bk-weight-semibold); letter-spacing: var(--bk-tracking-label); text-transform: uppercase; color: var(--bk-page-header-eyebrow-color, var(--bk-text-muted)); }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-2) var(--bk-space-3); min-width: 0; }
+    :host([level="2"]), :host([level="3"]), :host([level="4"]), :host([level="5"]), :host([level="6"]) {
+      --_bk-page-header-size: var(--bk-page-header-heading-size, var(--bk-type-h3));
+      --_bk-page-header-weight: var(--bk-page-header-heading-weight, var(--bk-weight-heading, var(--bk-weight-semibold)));
+      --_bk-page-header-desc-size: var(--bk-page-header-description-size, var(--bk-type-body));
+      --_bk-page-header-title-gap: var(--bk-page-header-title-gap, var(--bk-space-1));
+      --_bk-page-header-pad: var(--bk-page-header-padding, 0);
+    }
+    .heading, ::slotted([slot="heading"]) {
+      margin: 0; font-size: var(--_bk-page-header-size);
+      font-weight: var(--_bk-page-header-weight); ${headingType} line-height: var(--bk-line-height-heading);
+      letter-spacing: var(--bk-tracking-heading); color: var(--bk-text-heading); overflow-wrap: anywhere;
+    }
+    .desc { margin: 0; max-width: var(--bk-page-header-measure, var(--bk-measure-subtitle)); color: var(--bk-page-header-description-color, var(--bk-text-muted)); font-size: var(--_bk-page-header-desc-size); line-height: var(--bk-line-height-body); }
+    .meta { display: flex; flex-wrap: wrap; gap: var(--bk-space-2) var(--bk-space-4); font-size: var(--bk-text-sm); color: var(--bk-text-muted); }
+    /* The actions are never wider than the header: a row that adapts (bk-overflow) gets the width to measure. */
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-cluster); min-width: 0; max-width: 100%; }
+    @container (max-width: 520px) { .actions { width: 100%; } }
+  `];
+  render() {
+    const s = this.slots;
+    return html`<div class="wrap" part="base">
+      <div class="crumbs" ?hidden=${!s.has("breadcrumbs")}><slot name="breadcrumbs"></slot></div>
+      <div class="main">
+        <div class="lead ${this.eyebrow || this.description || s.has("") || s.has("meta") ? "stacked" : ""} ${this.description || s.has("") ? "described" : ""} ${s.has("start") ? "with-start" : ""} ${this.eyebrow ? "eyebrowed" : ""}">
+        <div class="start" ?hidden=${!s.has("start")}><slot name="start"></slot></div>
+        <div class="titles">
+          ${this.eyebrow ? html`<div class="eyebrow">${this.eyebrow}</div>` : nothing}
+          <div class="row">
+            <slot name="heading">${this.heading ? html`<div class="heading" part="heading" role="heading" aria-level=${this.level}>${this.heading}</div>` : nothing}</slot>
+            <span class="row" ?hidden=${!s.has("badges")}><slot name="badges"></slot></span>
+          </div>
+          ${this.description ? html`<p class="desc" part="description">${this.description}</p>` : nothing}
+          <div class="desc" ?hidden=${!s.has("")}><slot></slot></div>
+          <div class="meta" ?hidden=${!s.has("meta")}><slot name="meta"></slot></div>
+        </div>
+        </div>
+        <div class="actions" part="actions" ?hidden=${!s.has("actions")}><slot name="actions"></slot></div>
+      </div>
+    </div>`;
+  }
+}
+define("bk-page-header", BkPageHeader);
+export {
+  BkPageHeader
+};
+//# sourceMappingURL=bk-page-header.js.map

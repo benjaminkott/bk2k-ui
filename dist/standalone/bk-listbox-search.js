@@ -1,0 +1,210 @@
+import "./chunks/tokens-bv_cwaDR.js";
+import "./chunks/slots-KrBbC9yh.js";
+import "./chunks/if-defined-z_20pBRr.js";
+import "./chunks/directive-CwRgozUW.js";
+import "./chunks/style-map-BMvn17E7.js";
+import "./chunks/host-vars-DTKbhBPu.js";
+import "./chunks/hue-vLbNdAEl.js";
+import "./chunks/registry-BTiSxoP0.js";
+import "./chunks/bk-icon-CzXq7ZGL.js";
+import "./chunks/rolldown-runtime-BMBA7GOT.js";
+import "./chunks/info-DxwIeCXS.js";
+import "./chunks/warning-BxRrPipZ.js";
+import "./bk-status-dot.js";
+import "./chunks/check-BkWcIJJJ.js";
+import "./chunks/image-t401521J.js";
+import "./chunks/person-DE-elrsL.js";
+import "./chunks/remove-3A4Fpn3J.js";
+import "./chunks/schedule-DyvwyPft.js";
+import "./bk-avatar.js";
+import "./chunks/loading-B37QBUkv.js";
+import "./bk-skeleton.js";
+import "./chunks/description-DXoJ8atg.js";
+import "./chunks/label-cokyRPHN.js";
+import "./chunks/link-B4wBIz9J.js";
+import "./chunks/anchor-CNX3nt2F.js";
+import "./bk-spinner.js";
+import "./chunks/shortcuts-v5VSF5Se.js";
+import "./bk-kbd.js";
+import "./bk-tooltip.js";
+import "./chunks/submit-BjBGB8OW.js";
+import "./chunks/directive-helpers-BWELZlCh.js";
+import "./chunks/live-CgLyfc6z.js";
+import "./chunks/field-DkBkSgJI.js";
+import "./chunks/close-CcDDKPf9.js";
+import "./chunks/text-field-DH9BYYiR.js";
+import "./chunks/search-Cm9mOqRy.js";
+import "./chunks/visibility-DFNni3bx.js";
+import "./chunks/visibility-off-urFZQ4oB.js";
+import "./chunks/typeahead-CTUSPo-a.js";
+import "./chunks/virtual-DRiSvkt_.js";
+import "./chunks/scroll-CB6-StUs.js";
+import { a as e, n as t, u as n } from "./chunks/lit-D8x-qXgH.js";
+import { c as r, l as i, t as a } from "./chunks/i18n-D71puL-b.js";
+import { t as o } from "./chunks/announcer-6tMlCOq1.js";
+import { t as s } from "./chunks/define-BvAAyfAu.js";
+import { t as c } from "./chunks/events-CslF_ewR.js";
+import { t as l } from "./chunks/form-control-BzPybga6.js";
+import { n as u, o as d } from "./chunks/options-Df1donkz.js";
+import { t as f } from "./chunks/styles-DasXxGNe.js";
+import "./bk-button.js";
+import "./chunks/bk-input-text-2W0-0fo4.js";
+import "./bk-listbox.js";
+// dist/i18n/parts/load/components/bk-listbox-search.js
+i("en", "components/bk-listbox-search", {
+	listSearchApply: "Apply",
+	listSearchLabel: "Search",
+	listSearchNone: "No options found",
+	listSearchPlaceholder: "Search",
+	listSearchReset: "Reset",
+	listSearchResults: {
+		one: "{count} option",
+		other: "{count} options"
+	},
+	options: "Options",
+	selectRequired: "Select an item in the list.",
+	selectedCount: "{count} selected"
+}), r("components/bk-listbox-search", { de: () => import("./chunks/bk-listbox-search-Dax9EB_9.js") });
+// dist/components/bk-listbox-search.js
+var p = class extends l {
+	static properties = {
+		...l.properties,
+		label: {},
+		options: { attribute: !1 },
+		values: { attribute: !1 },
+		size: {
+			reflect: !0,
+			useDefault: !0
+		},
+		pinSelected: {
+			type: Boolean,
+			reflect: !0,
+			attribute: "pin-selected"
+		},
+		placeholder: {},
+		resetLabel: { attribute: "reset-label" },
+		applyLabel: { attribute: "apply-label" },
+		query: { state: !0 },
+		childOptions: { state: !0 }
+	};
+	i18n = new a(this);
+	defaultValues = null;
+	matched = [];
+	shown = [];
+	lastAnnounced = "";
+	constructor() {
+		super(), this.label = "", this.options = [], this.values = [], this.size = "md", this.pinSelected = !1, this.placeholder = "", this.resetLabel = "", this.applyLabel = "", this.query = "", this.childOptions = [];
+	}
+	get allOptions() {
+		return this.childOptions.length ? this.childOptions : this.options;
+	}
+	focus(e) {
+		this.renderRoot.querySelector("bk-input-text")?.focus(e);
+	}
+	get control() {
+		return this.renderRoot?.querySelector("bk-listbox") ?? null;
+	}
+	formValue() {
+		if (!this.name || !this.values.length) return null;
+		let e = new FormData();
+		for (let t of this.values) e.append(this.name, t);
+		return e;
+	}
+	formState() {
+		return this.values.length ? JSON.stringify(this.values) : void 0;
+	}
+	resetValue() {
+		this.values = [...this.defaultValues ?? []];
+	}
+	restoreValue(e) {
+		try {
+			let t = JSON.parse(e);
+			Array.isArray(t) && (this.values = t.map(String));
+		} catch {}
+	}
+	computeValidity() {
+		return this.required && !this.values.length ? {
+			flags: { valueMissing: !0 },
+			message: this.i18n.t("selectRequired")
+		} : {
+			flags: {},
+			message: ""
+		};
+	}
+	connectedCallback() {
+		super.connectedCallback(), this.defaultValues ??= [...this.values];
+	}
+	static styles = [f, n`
+    :host { display: flex; flex-direction: column; gap: var(--bk-listbox-search-gap, var(--bk-space-2)); min-width: 0; }
+    bk-listbox { --bk-listbox-max-height: var(--bk-listbox-search-max-height, var(--bk-popup-height-md)); overflow-y: auto; max-height: var(--bk-listbox-max-height); }
+    .footer { display: flex; align-items: center; flex-wrap: wrap; gap: var(--bk-space-cluster); }
+    .count { flex: 1; min-width: 0; color: var(--bk-listbox-search-count-fg, var(--bk-text-muted)); font-size: var(--bk-type-small); }
+    .empty { padding: var(--bk-row-pad) var(--bk-row-pad-inline); color: var(--bk-text-muted); font-size: var(--bk-type-small); }
+    .empty[hidden], bk-listbox[hidden] { display: none; }
+  `];
+	willUpdate(e) {
+		if (e.has("options") || e.has("childOptions") || e.has("query") || e.has("values") || e.has("pinSelected")) {
+			let e = this.query.trim(), t = this.i18n.locale, n = this.allOptions, r = e ? n.filter((n) => u(n.label, e, t) !== null) : n;
+			if (this.matched = r, this.pinSelected) {
+				let e = new Set(this.values);
+				r = [...r.filter((t) => e.has(t.value)), ...r.filter((t) => !e.has(t.value))];
+			}
+			this.shown = r;
+		}
+	}
+	updated(e) {
+		if (super.updated(e), e.has("query") && e.get("query") !== void 0) {
+			let e = this.matched.length ? this.i18n.t("listSearchResults", { count: this.matched.length }) : this.i18n.t("listSearchNone");
+			(e !== this.lastAnnounced || this.query) && o(e), this.lastAnnounced = e;
+		}
+	}
+	readChildren = () => {
+		this.childOptions = d(this);
+	};
+	onSearch = (e) => {
+		e.stopPropagation(), this.query = e.target.value ?? "";
+	};
+	onList = (e) => {
+		e.stopPropagation();
+		let t = e.target, n = new Set(this.shown.map((e) => e.value)), r = this.values.filter((e) => !n.has(e)), i = /* @__PURE__ */ new Set([...r, ...t.values.filter((e) => n.has(e))]);
+		this.setValues(this.allOptions.map((e) => e.value).filter((e) => i.has(e))), c(this, "input");
+	};
+	setValues(e) {
+		this.values = [...new Set(e)];
+	}
+	reset = () => {
+		this.isDisabled || (this.setValues([]), c(this, "input"), c(this, "change"));
+	};
+	apply = () => {
+		this.isDisabled || c(this, "change");
+	};
+	onSearchKey = (e) => {
+		if (e.key !== "ArrowDown" || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
+		let t = this.renderRoot.querySelector("bk-listbox");
+		t && this.shown.length && (e.preventDefault(), t.focus());
+	};
+	onListKey = (e) => {
+		if (e.key !== "ArrowUp" || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return;
+		let t = e.currentTarget.shadowRoot?.querySelector("[role=listbox]"), n = t?.getAttribute("aria-activedescendant"), r = t?.querySelector("[role=option]:not([aria-disabled=true])");
+		n && r?.id !== n || (e.preventDefault(), e.stopPropagation(), this.focus());
+	};
+	render() {
+		let n = this.label || this.i18n.t("listSearchLabel"), r = new Set(this.values), i = this.shown.filter((e) => r.has(e.value)).map((e) => e.value), a = this.values.length;
+		return e`<slot @slotchange=${this.readChildren} hidden></slot>
+      <bk-input-text part="search" type="search" size=${this.size} aria-label=${n} .value=${this.query} ?disabled=${this.isDisabled}
+        placeholder=${this.placeholder || this.i18n.t("listSearchPlaceholder")} autocomplete="off"
+        @input=${this.onSearch} @keydown=${this.onSearchKey}></bk-input-text>
+      <bk-listbox part="listbox" multiple label=${n} size=${this.size} ?hidden=${!this.shown.length}
+        ?disabled=${this.isDisabled} ?required=${this.required} error=${this.invalid ? this.validationText : ""}
+        .options=${this.shown} .values=${i} @input=${this.onList} @change=${(e) => e.stopPropagation()}
+        @keydown=${this.onListKey}></bk-listbox>
+      ${this.shown.length ? t : e`<div class="empty" role="status">${this.i18n.t("listSearchNone")}</div>`}
+      <div class="footer" part="footer">
+        <span class="count" part="count">${a ? this.i18n.t("selectedCount", { count: a }) : t}</span>
+        <bk-button variant="ghost" size="sm" ?disabled=${!a || this.isDisabled} @click=${this.reset}>${this.resetLabel || this.i18n.t("listSearchReset")}</bk-button>
+        <bk-button variant="solid" tone="accent" size="sm" ?disabled=${this.isDisabled} @click=${this.apply}>${this.applyLabel || this.i18n.t("listSearchApply")}</bk-button>
+      </div>`;
+	}
+};
+s("bk-listbox-search", p);
+export { p as BkListboxSearch };

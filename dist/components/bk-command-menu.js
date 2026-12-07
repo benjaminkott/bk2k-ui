@@ -1,0 +1,391 @@
+import { LitElement, css, html, nothing } from "lit";
+import { define } from "../internal/define.js";
+import { emitDetail } from "../internal/events.js";
+import { LocalizeController } from "../i18n.js";
+import { StateController } from "../internal/state.js";
+import { base, srOnly } from "../internal/styles.js";
+import { matchRanges, matchesText, optionStyles } from "../internal/options.js";
+import "./bk-icon.js";
+import "./bk-kbd.js";
+import "./bk-spinner.js";
+import { revealInside } from "../internal/scroll.js";
+import "../icons/set/arrow-forward.js";
+import "../icons/set/chevron-right.js";
+import "../icons/set/description.js";
+import "../icons/set/label.js";
+import "../icons/set/search.js";
+import "#bk/i18n/parts/en/components/bk-command-menu.js";
+import "#bk/i18n/parts/de/components/bk-command-menu.js";
+import "#bk/i18n/parts/load/components/bk-command-menu.js";
+const RECENT_MAX = 5;
+let uid = 0;
+function matchesQuery(item, query, locale) {
+  return matchesText(`${item.label} ${(item.keywords ?? []).join(" ")}`, query, locale);
+}
+class BkCommandMenu extends LitElement {
+  static shadowRootOptions = { ...LitElement.shadowRootOptions, delegatesFocus: true };
+  static properties = {
+    items: { attribute: false },
+    search: { attribute: false },
+    query: {},
+    recentKey: { attribute: "recent-key" },
+    debounce: { type: Number },
+    placeholder: {},
+    emptyText: { attribute: "empty-text" },
+    activeIndex: { state: true },
+    loading: { state: true },
+    results: { state: true },
+    recent: { state: true }
+  };
+  key = `bk-cm-${++uid}`;
+  i18n = new LocalizeController(this);
+  groups = [];
+  flat = [];
+  timer;
+  controller;
+  constructor() {
+    super();
+    this.items = [];
+    this.query = "";
+    this.debounce = 150;
+    this.placeholder = "";
+    this.emptyText = "";
+    this.activeIndex = 0;
+    this.loading = false;
+    this.results = [];
+    this.recent = [];
+  }
+  static styles = [base, srOnly, optionStyles, css`
+    :host {
+      display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+      /* Content role: no surface of its own; the container (bk-surface, the palette's modal surface) provides it. */
+      background: var(--bk-command-menu-bg, transparent); color: var(--bk-command-menu-fg, var(--bk-text));
+      border: var(--bk-command-menu-border, 0); border-radius: var(--bk-command-menu-radius, inherit);
+      box-shadow: var(--bk-command-menu-shadow, none); font-family: var(--bk-font);
+      --_bk-command-menu-search-h: var(--bk-command-menu-search-height, calc(var(--bk-space-12) + var(--bk-space-2)));
+    }
+    .search {
+      display: flex; align-items: center; gap: var(--bk-space-3); flex: none;
+      padding: 0 var(--bk-space-4); min-block-size: var(--_bk-command-menu-search-h); border-bottom: var(--bk-border-width) solid var(--bk-line);
+    }
+    .search > bk-icon { flex: none; color: var(--bk-text-muted); --bk-icon-size: var(--bk-icon-md); }
+    input {
+      flex: 1; min-width: 0; block-size: var(--_bk-command-menu-search-h); border: 0; padding: 0; background: transparent; color: inherit; outline: none;
+      font: inherit; font-size: var(--bk-command-menu-input-size, var(--bk-type-lead));
+    }
+    input::placeholder { color: var(--bk-text-faint); opacity: 1; }
+    input::-webkit-search-cancel-button { display: none; }
+    .search bk-spinner { flex: none; color: var(--bk-text-muted); }
+
+    .list {
+      flex: 1 1 auto; min-height: 0; max-block-size: var(--bk-command-menu-max-height, min(var(--bk-popup-height-lg), 60vh));
+      overflow: auto; overscroll-behavior: contain; padding: var(--bk-command-menu-padding, var(--bk-space-2));
+      scroll-padding-block: var(--bk-space-8) var(--bk-space-2);
+    }
+    .list:empty { display: none; }
+    [role="group"] { display: grid; gap: var(--bk-listbox-option-spacing, var(--bk-row-spacing)); }
+    [role="group"] + [role="group"] { margin-block-start: var(--bk-space-2); }
+    /* Listbox rows (optionStyles); the highlighted option (aria-activedescendant, aria-selected) looks like a hovered one: the pointer moves the highlight. */
+    .list {
+      --_bk-opt-height: var(--bk-listbox-option-height, var(--bk-control-md));
+      --_bk-opt-pad-block: var(--bk-listbox-row-pad, var(--bk-row-pad));
+      --_bk-opt-hover: var(--bk-command-menu-option-hover-bg, var(--bk-listbox-option-hover-bg, var(--bk-hover)));
+      --_bk-opt-active: var(--_bk-opt-hover);
+      --_bk-opt-pressed: var(--bk-command-menu-option-pressed-bg, var(--bk-listbox-option-pressed-bg, var(--bk-pressed)));
+      --_bk-opt-selected-fg: var(--bk-command-menu-fg, var(--bk-text));
+      --_bk-opt-selected-bg: var(--_bk-opt-hover);
+      --_bk-opt-selected-weight: var(--bk-weight-regular);
+    }
+    [role="option"].active .icon { color: currentColor; }
+    [role="option"] .text { display: flex; align-items: baseline; gap: var(--bk-space-2); overflow: hidden; }
+    [role="option"] .label { flex: none; max-inline-size: 100%; white-space: nowrap; }
+    [role="option"] .description { flex: 1; min-width: 0; white-space: nowrap; font-size: var(--bk-type-small); }
+    mark { background: none; color: var(--bk-command-menu-match-color, var(--bk-accent-text)); font-weight: var(--bk-weight-semibold); }
+    .end { flex: none; display: flex; align-items: center; gap: var(--bk-space-2); color: var(--bk-text-muted); }
+    .end bk-icon { --bk-icon-size: var(--bk-icon-sm); visibility: hidden; }
+    [role="option"].active .end bk-icon { visibility: inherit; }
+
+    .empty {
+      display: flex; flex-direction: column; align-items: center; gap: var(--bk-space-2);
+      padding: var(--bk-space-8) var(--bk-space-4); text-align: center; color: var(--bk-text-muted); font-size: var(--bk-type-body);
+    }
+    .footer {
+      display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-2) var(--bk-space-4); flex: none;
+      padding: var(--bk-space-2) var(--bk-space-4); border-top: var(--bk-command-menu-footer-border, 0);
+      background: var(--bk-command-menu-footer-bg, var(--bk-layer-sunken-bg)); color: var(--bk-text-muted); font-size: var(--bk-text-xs);
+    }
+    .footer span { display: inline-flex; align-items: center; gap: var(--bk-space-1); }
+    @media (forced-colors: active) { mark { color: Highlight; } .footer { border-top: var(--bk-border-width) solid CanvasText; } }
+  `];
+  connectedCallback() {
+    super.connectedCallback();
+    this.loadRecent();
+  }
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    clearTimeout(this.timer);
+    this.controller?.abort();
+  }
+  /** Focuses the search field and selects its text. */
+  focus(options) {
+    const input = this.input;
+    if (!input) {
+      void this.updateComplete.then(() => this.input && this.focus(options));
+      return;
+    }
+    input.focus(options);
+    input.select();
+  }
+  /** Clears the query and moves the highlight to the first option. */
+  reset() {
+    this.query = "";
+    this.activeIndex = 0;
+  }
+  /** The items in the order they are shown (recent first while the query is empty). */
+  get visibleItems() {
+    return [...this.flat];
+  }
+  t(key, params = {}) {
+    return this.i18n.t(key, params);
+  }
+  // --- recent ---------------------------------------------------------------------------------
+  /** Recent items in the app state; recents chosen in another menu with the same key also appear here. */
+  stored = new StateController(this, () => this.recentKey && `command-menu:${this.recentKey}`, {
+    onChange: () => this.loadRecent()
+  });
+  loadRecent() {
+    if (!this.recentKey) {
+      this.recent = [];
+      return;
+    }
+    const raw = this.stored.value;
+    this.recent = Array.isArray(raw) ? raw.filter((x) => x && typeof x.id === "string" && typeof x.label === "string").slice(0, RECENT_MAX) : [];
+  }
+  remember(item) {
+    if (!this.recentKey)
+      return;
+    const { id, label, group, icon, description, href, shortcut, keywords } = item;
+    const next = [{ id, label, group, icon, description, href, shortcut, keywords }, ...this.recent.filter((r) => r.id !== id)].slice(0, RECENT_MAX);
+    this.recent = next;
+    this.stored.set(next);
+  }
+  // --- data -----------------------------------------------------------------------------------
+  willUpdate(changed) {
+    if (changed.has("recentKey"))
+      this.loadRecent();
+    if (changed.has("query") || changed.has("search"))
+      this.scheduleSearch();
+    if (changed.has("query") || changed.has("items") || changed.has("results") || changed.has("recent"))
+      this.compute(changed.has("query"));
+  }
+  /** Builds groups and the flat order; recents (fresh items have priority by id) come first while the query is empty. */
+  compute(resetActive) {
+    const q = this.query.trim();
+    const groups = /* @__PURE__ */ new Map();
+    const flat = [];
+    const seen = /* @__PURE__ */ new Set();
+    const add = (group, item) => {
+      if (seen.has(item.id))
+        return;
+      seen.add(item.id);
+      let rows = groups.get(group);
+      if (!rows)
+        groups.set(group, rows = []);
+      rows.push({ item, index: -1 });
+    };
+    if (!q && this.recentKey) {
+      const byId = new Map(this.items.map((i) => [i.id, i]));
+      for (const r of this.recent)
+        add(`\0recent`, { ...byId.get(r.id) ?? r });
+    }
+    for (const item of this.items)
+      if (matchesQuery(item, q, this.i18n.locale))
+        add(item.group ?? "", item);
+    if (q)
+      for (const item of this.results)
+        add(item.group ?? "", item);
+    const order = [...groups.keys()].sort((a, b) => rank(a) - rank(b));
+    this.groups = order.map((key) => {
+      const rows = groups.get(key);
+      for (const row of rows) {
+        row.index = flat.length;
+        flat.push(row.item);
+      }
+      return { label: key === "\0recent" ? this.t("commandRecent") : key, rows };
+    });
+    this.flat = flat;
+    if (resetActive || this.activeIndex >= flat.length)
+      this.activeIndex = 0;
+  }
+  scheduleSearch() {
+    clearTimeout(this.timer);
+    this.controller?.abort();
+    const q = this.query.trim();
+    if (!this.search || !q) {
+      this.results = [];
+      this.loading = false;
+      return;
+    }
+    this.loading = true;
+    this.timer = setTimeout(() => this.runSearch(q), Math.max(0, this.debounce));
+  }
+  async runSearch(q) {
+    const controller = this.controller = new AbortController();
+    try {
+      const found = await this.search(q, controller.signal);
+      if (controller.signal.aborted)
+        return;
+      this.results = Array.isArray(found) ? found : [];
+    } catch {
+      if (controller.signal.aborted)
+        return;
+      this.results = [];
+    }
+    this.loading = false;
+  }
+  get input() {
+    return this.renderRoot?.querySelector("input") ?? null;
+  }
+  updated(changed) {
+    if (changed.has("activeIndex") || changed.has("query") || changed.has("results")) {
+      revealInside(this.renderRoot.querySelector(`#${this.key}-opt-${this.activeIndex}`), this);
+    }
+  }
+  // --- interaction ----------------------------------------------------------------------------
+  run(index) {
+    const item = this.flat[index];
+    if (!item)
+      return;
+    if (!emitDetail(this, "select", { item }, true))
+      return;
+    this.remember(item);
+    if (item.href)
+      location.assign(item.href);
+  }
+  move(to) {
+    const n = this.flat.length;
+    if (!n)
+      return;
+    this.activeIndex = (to + n) % n;
+  }
+  onKeydown(e) {
+    if (e.isComposing)
+      return;
+    const n = this.flat.length;
+    switch (e.key) {
+      case "ArrowDown":
+        this.move(this.activeIndex + 1);
+        break;
+      case "ArrowUp":
+        this.move(this.activeIndex - 1);
+        break;
+      case "PageDown":
+        this.activeIndex = Math.min(n - 1, this.activeIndex + 8);
+        break;
+      case "PageUp":
+        this.activeIndex = Math.max(0, this.activeIndex - 8);
+        break;
+      case "Home":
+      case "End":
+        if (e.shiftKey || !n)
+          return;
+        this.activeIndex = e.key === "Home" ? 0 : n - 1;
+        break;
+      case "Enter":
+        this.run(this.activeIndex);
+        break;
+      default:
+        return;
+    }
+    e.preventDefault();
+  }
+  onInput(e) {
+    this.query = e.target.value;
+  }
+  // --- rendering ------------------------------------------------------------------------------
+  /** The label with the first occurrence of every query word marked. */
+  highlight(label) {
+    const q = this.query.trim().split(/\s+/).filter(Boolean);
+    if (!q.length)
+      return label;
+    const ranges = q.flatMap((w) => matchRanges(label, w, this.i18n.locale) ?? []);
+    if (!ranges.length)
+      return label;
+    ranges.sort((a, b) => a[0] - b[0]);
+    const merged = [];
+    for (const r of ranges) {
+      const last = merged[merged.length - 1];
+      if (last && r[0] <= last[1])
+        last[1] = Math.max(last[1], r[1]);
+      else
+        merged.push([...r]);
+    }
+    const out = [];
+    let pos = 0;
+    for (const [a, b] of merged) {
+      out.push(label.slice(pos, a), html`<mark>${label.slice(a, b)}</mark>`);
+      pos = b;
+    }
+    out.push(label.slice(pos));
+    return out;
+  }
+  renderOption(row) {
+    const { item, index } = row;
+    const active = index === this.activeIndex;
+    return html`<div role="option" part="option" id="${this.key}-opt-${index}" class=${active ? "active" : ""}
+        aria-selected=${active ? "true" : "false"}
+        @click=${() => this.run(index)} @mousemove=${() => this.activeIndex !== index && (this.activeIndex = index)}>
+      ${item.icon ? html`<bk-icon class="icon" name=${item.icon}></bk-icon>` : nothing}
+      <span class="text"><span class="label">${this.highlight(item.label)}</span>${item.description ? html`<span class="description" part="description">${item.description}</span>` : nothing}</span>
+      <span class="end">
+        ${item.shortcut ? html`<bk-kbd size="sm" keys=${item.shortcut}></bk-kbd>` : nothing}
+        <bk-icon name=${item.href ? "arrow-forward" : "chevron-right"}></bk-icon>
+      </span>
+    </div>`;
+  }
+  render() {
+    const listId = `${this.key}-list`;
+    const count = this.flat.length;
+    const q = this.query.trim();
+    const empty = !count;
+    const emptyText = this.emptyText || (q ? this.t("commandNoResultsFor", { query: q }) : this.t("commandNoResults"));
+    const placeholder = this.placeholder || this.t("commandPlaceholder");
+    return html`<div class="search" part="search">
+        <bk-icon name="search"></bk-icon>
+        <input part="input" type="text" role="combobox" autocomplete="off" spellcheck="false" enterkeyhint="go"
+          aria-expanded=${count ? "true" : "false"} aria-controls=${listId} aria-autocomplete="list"
+          aria-activedescendant=${count ? `${this.key}-opt-${this.activeIndex}` : nothing}
+          aria-label=${placeholder} placeholder=${placeholder}
+          .value=${this.query} @input=${this.onInput} @keydown=${this.onKeydown}>
+        ${this.loading ? html`<bk-spinner size="sm" label=${this.t("loading")}></bk-spinner>` : nothing}
+      </div>
+      <div class="list" part="listbox" role="listbox" id=${listId} aria-label=${this.t("commandResults")} aria-busy=${this.loading ? "true" : nothing} ?hidden=${empty}
+          @mousedown=${(e) => e.preventDefault()}>
+        ${this.groups.map((g, gi) => g.label ? html`<div role="group" aria-labelledby="${this.key}-g-${gi}">
+              <div class="group-label" part="group" id="${this.key}-g-${gi}" role="presentation">${g.label}</div>
+              ${g.rows.map((r) => this.renderOption(r))}
+            </div>` : html`<div role="group">${g.rows.map((r) => this.renderOption(r))}</div>`)}
+      </div>
+      <div class="empty" part="empty" ?hidden=${!empty || this.loading && !count}>
+        <slot name="empty">${emptyText}</slot>
+      </div>
+      <div class="empty" part="empty" ?hidden=${!(empty && this.loading)}>${this.t("loading")}</div>
+      <div class="sr-only" role="status">${q && !this.loading ? count ? this.t("commandResultCount", { count }) : emptyText : ""}</div>
+      <div class="footer" part="footer" aria-hidden="true">
+        <slot name="footer">
+          <span><bk-kbd size="sm">↑</bk-kbd><bk-kbd size="sm">↓</bk-kbd>${this.t("commandNavigate")}</span>
+          <span><bk-kbd size="sm">↵</bk-kbd>${this.t("commandSelect")}</span>
+          <slot name="hints"></slot>
+        </slot>
+      </div>`;
+  }
+}
+function rank(key) {
+  return key === "\0recent" ? 0 : key === "" ? 1 : 2;
+}
+define("bk-command-menu", BkCommandMenu);
+export {
+  BkCommandMenu,
+  matchesQuery
+};
+//# sourceMappingURL=bk-command-menu.js.map
