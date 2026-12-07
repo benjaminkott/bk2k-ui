@@ -1,0 +1,8 @@
+/* The colours of the logos of the examples. Each one reads a token of the palette, so a logo follows the look of
+   its example and the knobs of Customize. */
+.demo-logo-accent { fill: var(--bk-accent-solid); }
+.demo-logo-accent-2 { fill: var(--bk-accent-2-solid); }
+.demo-logo-on-accent { fill: var(--bk-on-accent); }
+.demo-logo-stroke-on-accent { stroke: var(--bk-on-accent); }
+.demo-logo-stop-accent { stop-color: var(--bk-accent-solid); }
+.demo-logo-stop-accent-2 { stop-color: oklch(from var(--bk-accent-solid) calc(l + 0.13) calc(c * 0.7) calc(h - 63)); }

@@ -13,7 +13,7 @@ const browser = await chromium.launch();
 for (const app of only.length ? only : APPS) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await page.goto(new URL(`example.html?app=${app}`, base).href, { waitUntil: "networkidle" });
-  await page.addStyleTag({ content: "#bar { display: none !important; }" });
+  await page.addStyleTag({ content: "#bar, #customize { display: none !important; }" });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(800);
   const png = `${out}${app}.png`;

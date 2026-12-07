@@ -4,13 +4,7 @@ import { footerLinks, navigation } from "./data.js";
 import "../../../index.js";
 // The look: base colours and knobs in one stylesheet, as an app keeps them in its bridge file.
 import "./bk.css";
-
-/** Example Settle: two strokes that meet on a square tile in a fixed deep blue. A brand colour stays fixed, as in a real logo. */
-const settleLogo = (slot = "start") => html`<svg slot=${slot} viewBox="0 0 24 24" aria-hidden="true">
-  <rect width="24" height="24" rx="5" fill="#1e3a6e" />
-  <path d="M6.5 9h11M6.5 15h11" stroke="#fff" stroke-width="2.4" stroke-linecap="round" />
-  <circle cx="17.5" cy="15" r="2.2" fill="#9ec5ff" />
-</svg>`;
+import { settleLogo } from "../logos.js";
 
 /** The name of the product with its logo. */
 const brand = (slot: string) => html`<bk-brand slot=${slot} href="#">${settleLogo()}Example Settle</bk-brand>`;

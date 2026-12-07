@@ -1,9 +1,14 @@
 /* The page of an example app: the example fills the viewport, as the app does. */
 body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: var(--bk-font); }
 #app { container-type: inline-size; }
-/* The switch between the screens of the example floats in the start corner, clear of the safe areas. */
+/* The controls float at the bottom centre, clear of the safe areas: the switch between the screens and Customize. */
 .example-bar {
   position: fixed; z-index: var(--bk-z-dropdown);
-  inset-inline-start: calc(var(--bk-space-4) + var(--bk-safe-left, 0px));
+  inset-inline: calc(var(--bk-space-4) + var(--bk-safe-left, 0px)) calc(var(--bk-space-4) + var(--bk-safe-right, 0px));
   inset-block-end: calc(var(--bk-space-4) + var(--bk-safe-bottom, 0px));
+  display: flex; justify-content: center;
+  pointer-events: none;
 }
+.example-bar > * { pointer-events: auto; }
+/* In the toolbar, Customize is one of the controls: it does not float in the corner of its own. */
+.example-bar .customizer { position: static; }

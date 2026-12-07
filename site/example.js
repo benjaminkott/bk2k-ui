@@ -53,8 +53,9 @@ const bar = (screen) => render(html`<bk-toolbar variant="floating" label="Exampl
   </bk-toolbar>`, document.getElementById("bar"));
 /** The root of the example: the element with its look (a class and data-bk-scope). */
 const lookRoot = () => document.querySelector("#app [data-bk-scope]") ?? document.documentElement;
-const onChange = (e) => {
-  const screen = show(e.target.value);
+const onChange = (e) => go(e.target.value);
+const go = (id) => {
+  const screen = show(id);
   // The new screen has a new root element: the changed knobs apply to it again.
   knobs.apply();
   const url = new URL(location.href);
@@ -67,3 +68,44 @@ bar(show(params.get("screen")));
 // The knobs start with the look of the example and change it on its root.
 const el = lookRoot();
 const knobs = customize({ target: lookRoot, selector: el === document.documentElement ? ":root" : `.${el.classList[0]}[data-bk-scope]`, own: "The look of the example" });
+
+// The links of the stories point to "#". On this page a link opens the screen that its text names.
+// Each entry is a pattern for the text of the link and the screen that it opens; the name of a screen matches by itself.
+const routes = {
+  studio: [[/^(published|draft|review|archived) /, "project-detail"]],
+  metrics: [[/^Funnels$/, "funnel"], [/^Alerts$/, "alerts"], [/^Pages$|^All pages$|^Open the page$/, "report"]],
+  "pages-editor": [[/^Media$/, "media"], [/^Forms$/, "form-errors"]],
+  workbench: [[/ · |^(Order total|Import of|Search index|Release notes|Flaky|Invoice|Dependency)/, "conversation"]],
+  library: [[/^(Recently added|Favourites|Field notes|Recipes|Reading list|Travel journal|Photographs|Research papers|Team handbook|Design references)$/, "collection"]],
+  site: [[/^Product$|^Features$|^Go home$/, "home"], [/^(Get started|Start for free|Get started for free|Start a 14-day trial|Sign in)$/, "sign-up"],
+    [/^(Documentation|Read the docs|Open the docs|API reference|Command line|Examples|Edit this page|Quickstart|Install the CLI|Your first deploy|Pipelines|Environments|Previews|Rollbacks|Configuration|Secrets|Webhooks|API)$/, "docs"],
+    [/^(Read the release notes|All versions)$/, "changelog"], [/^(Talk to sales|Help|Community forum)$/, "contact"], [/./, "not-found"]],
+  thimbleoak: [[/€/, "product-detail"], [/^(Seating|Tables|Lighting|Storage|Textiles|Ceramics|All products|All seating|Shop the range)$/, "products"],
+    [/^(Read our story|Visit the workshop|Book a tour)$/, "about"], [/^Meet the team$/, "team"], [/^See open positions$/, "careers"],
+    [/^(Cabinet maker|Upholsterer|Apprentice|Studio potter|Shop assistant|Customer service)/, "job"], [/ min read |^Read the story$|^Read about the work$/, "article"],
+    [/^(Write to us|Directions|Delivery|Returns|Care and repair guides)$/, "contact"]],
+  harbour: [[/^The house$/, "home"], [/^(See the rooms|All rooms|Book .*|Offers|See the offers)$/, "rooms"], [/ min read |^(Journal|All stories|About the kitchen|Kitchen)$/, "article"], [/^See the photos$/, "gallery"]],
+};
+const target = (el) => {
+  if (el.localName === "bk-brand") return screens[0].id;
+  const text = (el.getAttribute("label") || el.textContent).trim().replace(/\s+/g, " ");
+  const named = screens.find((s) => s.name.toLowerCase() === text.toLowerCase());
+  if (named) return named.id;
+  return (routes[app] ?? []).find(([pattern, id]) => pattern.test(text) && screens.some((s) => s.id === id))?.[1];
+};
+document.getElementById("app").addEventListener("click", (e) => {
+  // The link of the app (not the inner <a> of a component): the first element in the document with an href.
+  const el = e.composedPath().find((n) => n instanceof Element && n.getRootNode() === document && n.hasAttribute("href"));
+  const href = el?.getAttribute("href");
+  if (!href?.startsWith("#")) return;
+  if (href.length > 1 && document.getElementById(href.slice(1))) return;
+  e.preventDefault();
+  const id = target(el);
+  if (id) go(id);
+});
+// Customize is the last control of the toolbar: a small ghost button, and its panel opens above the toolbar.
+// Lit leaves the popover alone when the toolbar renders again: it is after the last part of the template.
+const popover = document.getElementById("customize");
+popover.placement = "top";
+Object.assign(popover.querySelector(":scope > bk-button"), { floating: false, size: "sm", variant: "ghost" });
+document.querySelector("#bar bk-toolbar").append(popover);

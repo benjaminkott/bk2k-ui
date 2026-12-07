@@ -4,16 +4,10 @@ import { footerLinks, navigation } from "./data.js";
 import "../../../index.js";
 // The look: base colours and knobs in one stylesheet, as an app keeps them in its bridge file.
 import "./bk.css";
-
-/** The logo: a house on a round tile in the accent, with a folded sheet in the second accent. */
-const logo = (slot = "start") => html`<svg slot=${slot} viewBox="0 0 24 24" aria-hidden="true">
-  <rect width="24" height="24" rx="8" fill="oklch(0.66 0.19 40)" />
-  <path fill="#fff" d="M12 4.5 4.5 11v8.5h15V11z" />
-  <path fill="oklch(0.62 0.12 185)" d="M9 12.5h6v7H9z" />
-</svg>`;
+import { householdLogo } from "../logos.js";
 
 /** The name of the product with its logo. */
-export const brand = (slot: string) => html`<bk-brand slot=${slot} href="#">${logo()}Example Household</bk-brand>`;
+export const brand = (slot: string) => html`<bk-brand slot=${slot} href="#">${householdLogo()}Example Household</bk-brand>`;
 
 /** The footer of the site: the brand with one sentence, the link columns and the legal row. */
 const footer = html`<bk-page-footer slot="footer">
