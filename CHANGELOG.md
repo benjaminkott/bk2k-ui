@@ -2,6 +2,14 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## Unreleased
+
+### Fixes
+
+- `bk-dialog`: the first focus finds the field of a component of the app also when the dialog is in the shadow root
+  of a component (a dialog of the app that renders `bk-dialog`). The second search, after the content rendered, asked
+  `document.activeElement`, which is that component there, so it did not run.
+
 ## 0.7.9
 
 ### Changes that need a line in the app

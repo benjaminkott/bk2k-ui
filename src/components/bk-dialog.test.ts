@@ -697,6 +697,14 @@ class TestField extends HTMLElement {
 }
 customElements.define("test-field", TestField);
 
+/** A dialog of an app: a component that renders an open bk-dialog with a form in its own shadow root. */
+class TestDialogHost extends LitElement {
+  render() {
+    return html`<bk-dialog heading="Settings" open><test-settings-form></test-settings-form></bk-dialog>`;
+  }
+}
+customElements.define("test-dialog-host", TestDialogHost);
+
 describe("bk-dialog first focus", () => {
   const open = async (markup: string) => {
     const el = await mount(markup);
@@ -749,6 +757,19 @@ describe("bk-dialog first focus", () => {
     await settle();
     const name = el.querySelector("test-settings-form")!.shadowRoot!.querySelector("bk-input-text")!;
     expect(focused()).toBe(inner(name));
+  });
+
+  it("finds the field also when the dialog is in the shadow root of a component of the app", async () => {
+    const host = document.createElement("test-dialog-host");
+    document.body.append(host);
+    await (host as TestDialogHost).updateComplete;
+    const el = host.shadowRoot!.querySelector("bk-dialog")!;
+    await el.updateComplete;
+    await new Promise((r) => requestAnimationFrame(r));
+    await settle();
+    const name = el.querySelector("test-settings-form")!.shadowRoot!.querySelector("bk-input-text")!;
+    expect(focused()).toBe(inner(name));
+    host.remove();
   });
 
   it("an alert dialog still focuses Cancel before a field", async () => {

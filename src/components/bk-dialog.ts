@@ -519,8 +519,9 @@ export class BkDialog extends LitElement {
     // app in the content has not rendered its fields yet. Search again once they are there.
     if (!target || deepActiveElement() !== target) {
       void this.updateComplete.then(() => requestAnimationFrame(() => {
-        // Only while the focus is in the dialog's own parts: the user did not move it yet.
-        if (!this.open || document.activeElement !== this) return;
+        // Only while the focus is in the dialog's own parts: the user did not move it yet. Asked of the shadow root,
+        // not of the document: in the shadow root of a component of the app, the document sees that component.
+        if (!this.open || !this.shadowRoot?.activeElement) return;
         const again = this.firstTarget();
         if (again && deepActiveElement() !== again) again.focus();
       }));
