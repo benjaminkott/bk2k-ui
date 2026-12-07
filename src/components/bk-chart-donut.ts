@@ -212,7 +212,6 @@ export class BkChartDonut extends LitElement {
   });
   private hot = -1;
   private active = 0;
-  private ring = false;
 
   constructor() {
     super();
@@ -226,6 +225,9 @@ export class BkChartDonut extends LitElement {
   }
 
   static styles = [base, ...chartStyles, css`
+    /* The ring around the active mark shows keyboard focus: CSS shows it, as :focus-visible matches. */
+    .ring { display: none; }
+    svg:has(.hit:focus-visible) > .ring { display: inline; }
     /* The ring and the legend beside it; the legend moves under the ring when the row has no room. */
     .body { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-chart-donut-gap, var(--bk-space-5)); min-width: 0; }
     .plot { flex: none; inline-size: min(100%, var(--bk-chart-donut-size)); aspect-ratio: 1; }
@@ -389,9 +391,9 @@ export class BkChartDonut extends LitElement {
     const hits = reach.map((g) => svg`<path class="hit" data-i=${g.i} role="img" aria-label=${this.partLabel(g.part)} tabindex=${g.i === focusable ? 0 : -1}
       d=${hitPath(g)}
       @pointerenter=${() => { this.hot = g.i; this.chart.showTooltip(this.tooltip(g)); }}
-      @focus=${(e: FocusEvent) => { this.active = g.i; this.hot = g.i; this.ring = (e.target as Element).matches(":focus-visible"); this.chart.showTooltip(this.tooltip(g)); }}
-      @blur=${() => { this.ring = false; this.hot = -1; this.chart.hideTooltip(); }}></path>`);
-    const a = this.ring ? reach.find((g) => g.i === this.active) : undefined;
+      @focus=${() => { this.active = g.i; this.hot = g.i; this.chart.showTooltip(this.tooltip(g)); }}
+      @blur=${() => { this.hot = -1; this.chart.hideTooltip(); }}></path>`);
+    const a = reach.find((g) => g.i === this.active);
     const ring = a ? svg`<path class="ring" d=${this.shape(a, n, 3)}></path>` : nothing;
 
     return html`<div class="plot" part="plot">

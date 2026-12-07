@@ -110,7 +110,7 @@ const MAX_HOURS = 99;
  * @keyboard 0–9 - Type the value of the segment. A complete value moves to the next segment.
  * @keyboard Backspace, Delete - Clear the segment. Backspace in an empty segment moves to the segment before it.
  * @keyboard Enter - In a form, submit the form.
- * @a11y The box is a `group` with the name of the field. Each segment is a `spinbutton` with its own name (hours, minutes), `aria-valuenow`, the bounds and `aria-valuetext` with the unit ("1 hour"). The segments have the same order in every writing direction.
+ * @a11y The box is a `group` with the name of the field. A disabled field sets `aria-disabled` on the group. Each segment is a `spinbutton` with its own name (hours, minutes), `aria-valuenow`, the bounds and `aria-valuetext` with the unit ("1 hour"). The segments have the same order in every writing direction.
  */
 export class BkInputDuration extends TextField {
   static properties = {
@@ -509,7 +509,7 @@ export class BkInputDuration extends TextField {
     return html`<div @click=${this.onLabelClick}>
       ${this.renderField(html`<div class=${this.boxClass} part="box" role="group"
             aria-labelledby=${ifDefined(this.label ? "label" : undefined)} aria-label=${ifDefined(this.label ? undefined : this.forwardedName)}
-            aria-describedby=${ifDefined(desc)}>
+            aria-describedby=${ifDefined(desc)} aria-disabled=${ifDefined(this.isDisabled ? "true" : undefined)}>
           ${this.renderStart()}
           ${this.renderPrefix()}
           <div class="segments" dir="ltr">

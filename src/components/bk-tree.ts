@@ -186,7 +186,8 @@ export interface TreeSelectDetail {
  * @cssprop --bk-tree-drop-color - Colour of the drop line and of the frame of a drop into an item (default --bk-accent-solid).
  * @cssprop --bk-tree-drop-width - Thickness of the drop line and of the frame (default --bk-focus-width).
  * @cssprop --bk-tree-drop-bg - Background of the item that the user drops into (default --bk-accent-soft).
- * @cssprop --bk-tree-item-dragging-opacity - Opacity of the dragged item and its children (default --bk-disabled-opacity).
+ * @cssprop --bk-tree-item-dragging-fg - Text colour of the dragged item and its children (default --bk-text-faint).
+ * @cssprop --bk-tree-item-dragging-border - Colour of the dashed frame of the dragged item (default --bk-line-strong).
  * @cssprop --bk-tree-item-rename-padding - Inline padding of the rename field, outside the text (default --bk-space-1).
  * @cssprop --bk-tree-item-rename-inset - Space between the rename field and the edge of the row (default --bk-space-0).
  * @cssprop --bk-tree-ghost-bg - Background of the label that follows the pointer (default --bk-layer-overlay-bg).

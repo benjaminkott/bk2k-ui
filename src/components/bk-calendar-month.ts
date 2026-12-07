@@ -478,14 +478,19 @@ export class BkCalendarMonth extends LitElement {
     return format(loc, "span", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).formatRange(ev.s * 60000, ev.e * 60000);
   }
 
-  /** The accessible name of an event: its title, its days and its time. */
-  private eventLabel(ev: MonthEvent) {
+  /**
+   * The accessible name of an event. It starts with the visible text (WCAG 2.5.3), then names the days and the time.
+   * `shown` is the visible time of a bar; a row of the list (`list`) shows the title and the time.
+   */
+  private eventLabel(ev: MonthEvent, shown = "", list = false) {
     const loc = this.loc;
     if (ev.allDay) {
       const when = ev.first === ev.last ? loc.full.format(ev.s * 60000) : loc.long.formatRange(ev.s * 60000, ev.last * 86400000);
-      return `${ev.title}, ${when}, ${this.i18n.t("allDay")}`;
+      return list ? `${ev.title} ${this.i18n.t("allDay")}, ${when}` : `${ev.title}, ${when}, ${this.i18n.t("allDay")}`;
     }
-    return `${ev.title}, ${format(loc.locale, "when", { dateStyle: "long", timeStyle: "short" }).formatRange(ev.s * 60000, ev.e * 60000)}`;
+    const range = format(loc.locale, "when", { dateStyle: "long", timeStyle: "short" }).formatRange(ev.s * 60000, ev.e * 60000);
+    if (list) return ev.first === ev.last ? `${ev.title} ${this.timeText(ev)}, ${loc.full.format(ev.s * 60000)}` : `${ev.title} ${this.timeText(ev)}`;
+    return shown ? `${shown} ${ev.title}, ${range}` : `${ev.title}, ${range}`;
   }
 
   /* ---------- navigation ---------- */
@@ -698,8 +703,8 @@ export class BkCalendarMonth extends LitElement {
     if (!events.length) return html`<p class="empty">${this.i18n.t("noEvents")}</p>`;
     return html`<ul class="items">${events.map((ev) => html`<li>
       <button type="button" part="event" class="item tone ${ev.event.tone}" aria-disabled=${ifDefined(ev.event.disabled ? "true" : undefined)}
-          aria-label=${this.eventLabel(ev)} @click=${() => this.onEventClick(ev)}>
-        <span class="dot" aria-hidden="true"></span><span class="item-title">${ev.title}</span><span class="item-time">${this.timeText(ev)}</span>
+          aria-label=${this.eventLabel(ev, "", true)} @click=${() => this.onEventClick(ev)}>
+        <span class="dot" aria-hidden="true"></span><span class="item-title">${ev.title}</span> <span class="item-time">${this.timeText(ev)}</span>
       </button></li>`)}</ul>`;
   }
 
@@ -713,10 +718,11 @@ export class BkCalendarMonth extends LitElement {
         for (const bar of byDay.filter((b) => b.from === i)) {
           const ev = bar.ev;
           const time = !bar.before && ev.first === ev.last ? this.startTime(ev) : "";
+          // The space after the time separates the words of the visible text (WCAG 2.5.3); the flex row does not show it.
           items.push(html`<button type="button" part="event" class="event tone ${ev.event.tone}${bar.before ? " before" : ""}${bar.after ? " after" : ""}"
-              aria-disabled=${ifDefined(ev.event.disabled ? "true" : undefined)} aria-label=${this.eventLabel(ev)} @click=${() => this.onEventClick(ev)}
+              aria-disabled=${ifDefined(ev.event.disabled ? "true" : undefined)} aria-label=${this.eventLabel(ev, time)} @click=${() => this.onEventClick(ev)}
               style=${styleMap({ gridRow: String(w + 1), gridColumn: `${bar.from + 1} / span ${bar.to - bar.from + 1}`, "--_bk-calendar-month-lane": String(bar.lane) })}>
-            ${time ? html`<span class="event-time" aria-hidden="true">${time}</span>` : nothing}<span class="event-title" aria-hidden="true">${ev.title}</span>
+            ${time ? html`<span class="event-time" aria-hidden="true">${time}</span> ` : nothing}<span class="event-title" aria-hidden="true">${ev.title}</span>
           </button>`);
         }
         if (more[i] > 0) {

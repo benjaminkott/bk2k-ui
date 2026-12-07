@@ -61,7 +61,8 @@ describe("bk-calendar-month", () => {
     expect(offsite[0].getAttribute("aria-label")).toBe("Offsite, 27 November – 2 December 2026, All day");
     const standup = bars.find((b) => b.textContent!.includes("Standup"))!;
     expect(standup.querySelector(".event-time")!.textContent).toBe("9:00");
-    expect(standup.getAttribute("aria-label")).toContain("Standup, 24 November 2026");
+    // The name starts with the visible text (WCAG 2.5.3).
+    expect(standup.getAttribute("aria-label")).toMatch(/^9:00 Standup, 24 November 2026/);
     // A timed event that runs past midnight covers two days.
     const night = bars.find((b) => b.textContent!.includes("Night shift"))!;
     expect(night.style.gridColumn).toBe("2 / span 2");
@@ -186,6 +187,7 @@ describe("bk-calendar-month", () => {
     expect(log).toEqual([]);
     expect($(el, "#agenda-title").textContent).toBe("Tuesday, 24 November 2026");
     expect($$(el, ".agenda .item-title").map((t) => t.textContent)).toEqual(["Standup"]);
+    expect($(el, ".agenda .item").getAttribute("aria-label")).toMatch(/^Standup 0?9:00\s*–\s*0?9:30, Tuesday, 24 November 2026$/);
     await userEvent.click(day(el, "2026-11-24"));
     await el.updateComplete;
     expect(log).toEqual(["2026-11-24T00:00"]);

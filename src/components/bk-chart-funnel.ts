@@ -124,7 +124,6 @@ export class BkChartFunnel extends LitElement {
   private chart = new ChartController(this);
   private hot = -1;
   private active = 0;
-  private ring = false;
 
   constructor() {
     super();
@@ -135,6 +134,9 @@ export class BkChartFunnel extends LitElement {
   }
 
   static styles = [base, ...chartStyles, css`
+    /* The ring around the active mark shows keyboard focus: CSS shows it, as :focus-visible matches. */
+    .ring { display: none; }
+    svg:has(.hit:focus-visible) > .ring { display: inline; }
     :host { --_bk-chart-c: var(--bk-chart-funnel-color, var(--bk-chart-single)); }
     .band { fill: var(--_bk-chart-c); fill-opacity: var(--bk-chart-funnel-band-opacity, var(--bk-chart-band-opacity)); }
     .step { fill: var(--bk-chart-value); font-weight: var(--bk-weight-medium); font-variant-numeric: tabular-nums; }
@@ -270,9 +272,9 @@ export class BkChartFunnel extends LitElement {
     const hits = L.rows.map((r) => svg`<rect class="hit" data-i=${r.i} role="img" aria-label=${this.markLabel(r)} tabindex=${r.i === this.active ? 0 : -1}
       x="0" y=${r.y + mid - hitH / 2} width=${W} height=${hitH}
       @pointerenter=${() => { this.hot = r.i; this.chart.showTooltip(this.tooltip(r, L)); }}
-      @focus=${(e: FocusEvent) => { this.active = r.i; this.hot = r.i; this.ring = (e.target as Element).matches(":focus-visible"); this.chart.showTooltip(this.tooltip(r, L)); }}
-      @blur=${() => { this.ring = false; this.hot = -1; this.chart.hideTooltip(); }}></rect>`);
-    const a = this.ring ? L.rows[this.active] : undefined;
+      @focus=${() => { this.active = r.i; this.hot = r.i; this.chart.showTooltip(this.tooltip(r, L)); }}
+      @blur=${() => { this.hot = -1; this.chart.hideTooltip(); }}></rect>`);
+    const a = L.rows[this.active];
     const ring = a ? svg`<rect class="ring" x=${(a.w > 0 ? a.x : L.x0 + L.track / 2) - 3} y=${a.y - 3} width=${Math.max(a.w, 1) + 6} height=${L.t + 6} rx=${s.radius + 2}></rect>` : nothing;
 
     return html`<div class="plot" part="plot">

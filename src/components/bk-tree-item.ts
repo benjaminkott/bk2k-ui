@@ -294,7 +294,7 @@ export class BkTreeItem extends LitElement {
       padding-inline: calc(var(--bk-tree-item-padding, var(--bk-row-pad-inline)) + var(--_bk-tree-item-depth) * var(--bk-tree-indent, var(--bk-space-4))) var(--bk-tree-item-padding, var(--bk-row-pad-inline));
       border-radius: var(--bk-tree-item-radius, var(--bk-row-radius));
       font-size: var(--bk-tree-item-font-size, var(--bk-text-sm)); font-weight: var(--bk-tree-item-font-weight, var(--bk-weight-regular));
-      line-height: var(--bk-line-height-tight); color: var(--bk-tree-item-fg, var(--bk-text-muted));
+      line-height: var(--bk-line-height-tight); color: var(--_bk-tree-item-drag-fg, var(--bk-tree-item-fg, var(--bk-text-muted)));
       text-decoration: none; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
       transition: background-color var(--bk-duration-fast), color var(--bk-duration-fast);
     }
@@ -306,6 +306,16 @@ export class BkTreeItem extends LitElement {
       background: var(--bk-tree-item-selected-bg, var(--bk-current-bg));
       color: var(--bk-tree-item-selected-fg, var(--bk-current-fg));
       font-weight: var(--bk-tree-item-selected-font-weight, var(--bk-weight-medium));
+    }
+    /*
+     * The dragged item and its children stay in place, dimmed: fainter text that keeps 4.5:1, and a dashed frame on
+     * the row of the dragged item. No opacity: it takes the text below the contrast minimum. The private variable
+     * inherits into the child items. The focus ring below wins over the frame.
+     */
+    :host(:state(dragging)) { --_bk-tree-item-drag-fg: var(--bk-tree-item-dragging-fg, var(--bk-text-faint)); }
+    :host(:state(dragging)) .row {
+      outline: var(--bk-border-width) dashed var(--bk-tree-item-dragging-border, var(--bk-line-strong));
+      outline-offset: calc(-1 * var(--bk-border-width));
     }
     /* The tree lives in scrolling panels: the ring goes inside the row. */
     :host(:focus-visible) .row { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
@@ -343,13 +353,11 @@ export class BkTreeItem extends LitElement {
       font-variant-numeric: tabular-nums;
     }
     /* With check boxes the box shows the selection: the row stays at rest. */
-    :host([selected]:not([current])) .row.checkable { background: none; color: var(--bk-tree-item-fg, var(--bk-text-muted)); font-weight: var(--bk-tree-item-font-weight, var(--bk-weight-regular)); }
+    :host([selected]:not([current])) .row.checkable { background: none; color: var(--_bk-tree-item-drag-fg, var(--bk-tree-item-fg, var(--bk-text-muted))); font-weight: var(--bk-tree-item-font-weight, var(--bk-weight-regular)); }
     @media (hover: hover) {
       :host([selected]:not([current]):not([disabled])) .row.checkable:hover { background: var(--bk-tree-item-hover-bg, var(--bk-hover)); color: var(--bk-tree-item-hover-fg, var(--bk-text)); }
     }
     :host([selected]:not([current]):not([disabled])) .row.checkable:active { background: var(--bk-tree-item-pressed-bg, var(--bk-pressed)); }
-    /* The dragged item and its children stay in place, dimmed. */
-    :host(:state(dragging)) { opacity: var(--bk-tree-item-dragging-opacity, var(--bk-disabled-opacity)); }
     /* The target of a drop into the item. */
     .row.drop-into {
       background: var(--bk-tree-drop-bg, var(--bk-accent-soft));
