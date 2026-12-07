@@ -102,6 +102,8 @@ const ROW_ACTIONS = "button, a[href], input, select, textarea, label, summary, [
 /** Rows of the own table that contain data or headers (not the rows the element adds). */
 const OWN_ROWS = ":scope > table > :is(thead, tbody:not([data-bk-state]), tfoot) > tr:not([data-bk-spacer])";
 
+/** One item of `virtual`: its row and, while it is open, its detail row (one template, so the rows keep their place). */
+const itemTemplate = (row: unknown, detail: unknown) => html`${row}${detail}`;
 const squash = (s: string | null | undefined) => (s ?? "").replace(/\s+/g, " ").trim();
 /** The values of a yes/no cell (`data-type="check"`). */
 const YES = new Set(["true", "yes"]);
@@ -174,7 +176,11 @@ const tableStyles = css`
       box-shadow: inset var(--_bk-table-hl-w) 0 0 0 var(--_bk-table-hl-c), inset calc(-1 * var(--_bk-table-hl-w)) 0 0 0 var(--_bk-table-hl-c), inset 0 calc(-1 * var(--_bk-table-hl-w)) 0 0 var(--_bk-table-hl-c);
     }
     bk-table > table > thead > tr > th[data-bk-highlight] { color: var(--bk-table-highlight-head-fg, var(--bk-accent-text)); }
-    bk-table[variant="striped"] > table > tbody > tr:nth-child(even) > :is(th, td) { background: var(--bk-table-stripe, var(--bk-hover)); }
+    /* Stripes count the data rows only: a detail row and a subtotal do not count. In a row group the head row is the first row. */
+    bk-table[variant="striped"] > table > tbody:not(:has(> tr:first-child > th[scope="rowgroup"])) > tr:nth-child(even of :not([data-detail], [data-subtotal])) > :is(th, td),
+    bk-table[variant="striped"] > table > tbody:has(> tr:first-child > th[scope="rowgroup"]) > tr:not(:first-child):nth-child(odd of :not([data-detail], [data-subtotal])) > :is(th, td) {
+      background: var(--bk-table-stripe, var(--bk-hover));
+    }
     /* Stripes are the divider: no hairline runs into the edge of a tinted row. */
     bk-table[variant="striped"] > table > tbody > tr > :is(th, td) { border-block-end-color: transparent; }
     bk-table[variant="grid"] > table > * > tr > :is(th, td):not(:last-child) { border-inline-end: var(--bk-border-width) solid var(--bk-table-border, var(--bk-line)); }
@@ -304,8 +310,19 @@ const tableStyles = css`
     bk-table > table > tbody > tr[data-bk-tree]:not([data-bk-parent]) > [data-bk-indent] {
       padding-inline-start: calc(var(--bk-table-edge, var(--bk-table-cell-pad-inline, var(--bk-space-3))) + var(--_bk-table-level, 0) * var(--bk-table-indent, var(--bk-space-4)) + var(--bk-space-6));
     }
-    bk-table > table > tbody > tr[data-group] > :is(th, td) {
+    bk-table > table > tbody > tr:is([data-group], :has(> th[scope="rowgroup"])) > :is(th, td) {
       background: var(--bk-table-group-bg, var(--bk-layer-sunken-bg)); font-weight: var(--bk-table-group-weight, var(--bk-weight-medium));
+    }
+    /* Row groups: the head row of a group is a tinted band, so no divider runs into its edges. */
+    bk-table:not([variant="striped"]) > table > tbody > tr:has(> th[scope="rowgroup"]) > :is(th, td),
+    bk-table:not([variant="striped"]) > table > tbody:has(+ tbody > tr:first-child > th[scope="rowgroup"]) > tr:last-child > :is(th, td) {
+      border-block-end-color: transparent;
+    }
+    bk-table > table > tbody > tr > th[scope="rowgroup"] { text-align: start; }
+    /* The subtotal of a group: the values of the app, in the weight of the footer. */
+    bk-table > table > tbody > tr[data-subtotal] > :is(th, td) {
+      font-weight: var(--bk-table-subtotal-weight, var(--bk-table-foot-weight, var(--bk-weight-medium)));
+      background: var(--bk-table-subtotal-bg, transparent);
     }
     bk-table > table > tbody > tr[data-bk-tree]:focus { outline: none; }
     bk-table > table > tbody > tr[data-bk-tree]:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
@@ -362,8 +379,8 @@ const tableStyles = css`
     /* An error replaces the rows: they are out of date. */
     bk-table:has(> [slot="error"]) > table > tbody { display: none; }
     /* Virtual rows: one fixed height, so the table can compute the window. */
-    bk-table[virtual] > table > tbody > tr:not([data-bk-spacer]) { block-size: var(--bk-table-row-height, var(--bk-control-lg)); }
-    bk-table[virtual] > table > tbody > tr:not([data-bk-spacer]) > :is(th, td) { white-space: nowrap; padding-block: 0; }
+    bk-table[virtual] > table > tbody > tr:not([data-bk-spacer], [data-detail]) { block-size: var(--bk-table-row-height, var(--bk-control-lg)); }
+    bk-table[virtual] > table > tbody > tr:not([data-bk-spacer], [data-detail]) > :is(th, td) { white-space: nowrap; padding-block: 0; }
     bk-table > table > tbody > tr[data-bk-spacer] > td { padding: 0; border: 0; }
     /* Cards on a narrow screen: every row is a card of label and value pairs; the header row keeps its controls. */
     bk-table:state(cards) > table,
@@ -457,6 +474,16 @@ const tableStyles = css`
       border-block-start-style: dashed; border-start-start-radius: 0; border-start-end-radius: 0;
     }
     bk-table:state(cards) > table > tbody > tr[data-detail] > td { display: block; text-align: start; }
+    /* The head row of a group is a heading above its cards, not a card. */
+    bk-table:state(cards) > table > tbody > tr:has(> th[scope="rowgroup"]) {
+      padding: 0 0 var(--bk-table-card-gap, var(--bk-space-2)); border: 0; border-radius: 0; background: none;
+    }
+    bk-table:state(cards) > table > tbody > tr:has(> th[scope="rowgroup"]) > th[scope="rowgroup"] {
+      justify-content: start; align-items: center; text-align: start; padding-inline: 0;
+      font-size: var(--bk-table-card-title-size, var(--bk-type-body, 1em)); font-weight: var(--bk-table-group-weight, var(--bk-weight-medium));
+    }
+    bk-table:state(cards) > table > tbody > tr:has(> th[scope="rowgroup"]) > :is([data-bk-select], [data-bk-handle]) { display: none; }
+    bk-table:state(cards) > table > tbody + tbody > tr:first-child:has(> th[scope="rowgroup"]) { margin-block-start: var(--bk-table-card-group-gap, var(--bk-space-4)); }
     /* A closed detail row and the hidden rows of a closed tree stay hidden in card mode too. */
     bk-table:state(cards) > table > :is(thead, tbody, tfoot) > tr[hidden] { display: none; }
     bk-table:state(cards) > table > :is(tbody, tfoot) > tr > [data-bk-select] { justify-content: start; }
@@ -609,9 +636,39 @@ const tableStyles = css`
  * does not move past a pinned one.
  *
  * **Expandable rows.** A `tr[data-expandable]` followed by a `tr[data-detail]` gets a disclosure button in
- * its first cell (`aria-expanded`, `aria-controls`). The state is the `data-expanded` attribute of the row;
- * the detail row is hidden until then. The row fires a `toggle` event (`ToggleEvent`, no bubbling). Set
- * the detail cell to span the table (`colspan`).
+ * its first cell (a native button with `aria-expanded` and `aria-controls`). The detail row contains the content of the
+ * app, for example the lines of an invoice. The state is the `data-expanded` attribute of the row. The element hides
+ * the detail row while the row is closed. A detail row with one cell spans all columns: the element sets its `colspan`,
+ * also over the checkbox and handle columns. A detail row does not count as a row: it has no checkbox, no handle and
+ * no stripe. The app renders it directly after its row, also after a sort. In a card (`responsive="cards"`) the detail shows in the card
+ * of its row.
+ *
+ * A row that opens or closes fires `toggle` on itself (a `ToggleEvent`, no bubbling, like `<details>`). Listen on the
+ * table with `capture: true`. `expandedKeys` contains the `data-key`s of the open rows and groups; set it from the app.
+ * `expandAll()` and `collapseAll()` open and close all rows and groups: put them on buttons of the app, for example in
+ * a toolbar above the table. With `persist-key` the element stores the open keys (`table:<persist-key>:expanded`).
+ *
+ * ```html
+ * <tr data-key="inv-7" data-expandable><th scope="row">INV-7</th><td data-type="number">1,240.00</td></tr>
+ * <tr data-detail><td><bk-table flush><table>…the lines of the invoice…</table></bk-table></td></tr>
+ * ```
+ *
+ * **Row groups.** Each group is a `<tbody>` whose first row has a `th scope="rowgroup"` (the head row of the group,
+ * the platform way to group rows). The head row is a tinted band; a `tr[data-subtotal]` row shows the subtotal of
+ * the group in the weight of the footer, and the `<tfoot>` shows the total. The app computes the subtotals and the
+ * total: the element never sums values, as it never sorts them. `tbody[data-expandable]` (with a `data-key`) gets a
+ * disclosure button in the head cell, named by the group ("Collapse March"). While the group is closed (no
+ * `data-expanded`), only its head row and its subtotal rows show. The `tbody` fires `toggle`. `expandedKeys`,
+ * `expandAll()`, `collapseAll()` and `persist-key` include the groups. In card mode the head row is a heading above the
+ * cards of its group. Row groups do not combine with `virtual` or with tree rows.
+ *
+ * ```html
+ * <tbody data-key="march" data-expandable data-expanded>
+ *   <tr><th scope="rowgroup" colspan="2">March</th></tr>
+ *   <tr><th scope="row">INV-7</th><td data-type="number">1,240.00</td></tr>
+ *   <tr data-subtotal><th scope="row">Subtotal</th><td data-type="number">1,240.00</td></tr>
+ * </tbody>
+ * ```
  *
  * **Groups and tree rows.** `tr[data-level="<n>"]` nests a row (0 is the top level, the default) and
  * `tr[data-group]` marks a group row (a sum, a month). A row followed by rows of a higher level is a parent:
@@ -661,13 +718,16 @@ const tableStyles = css`
  * table has `aria-rowcount`, the rows `aria-rowindex`. The keyboard can reach every row (cell navigation,
  * selection). Selection keys stay valid for rows out of the DOM (`rowKey` returns the keys of all
  * rows for select-all). Near the end, the element fires `loadmore` (as `bk-listbox`). Set `busy` while the app fetches. Set a
- * height on the element. The search of the browser finds only the rows in the DOM.
+ * height on the element. The search of the browser finds only the rows in the DOM. For detail rows, mark the rows with
+ * `data-expandable` in `renderRow`, and set `rowKey` and `renderDetail` (a function that returns the content of the
+ * detail cell of an item). The element renders the detail row below each open row. A detail row has the height of its
+ * content: the element measures it and keeps the space of the rows correct.
  *
  * **Announcements.** After a sort, a selection change, a filter, a column change or a move the user chose, a polite
  * live region announces the new state ("Sorted by Name, ascending", "3 selected").
  *
  * i18n keys: `tableSortedAscending`, `tableSortedDescending`, `tableSelectRow`, `tableSelectAll`, `tableSelection`,
- * `tableExpandRow`, `tableCollapseRow`, `tableResizeColumn`, `tableColumnWidth`, `tableColumnWider`,
+ * `tableExpandRow`, `tableCollapseRow`, `tableExpandGroup`, `tableCollapseGroup`, `tableResizeColumn`, `tableColumnWidth`, `tableColumnWider`,
  * `tableColumnNarrower`, `tableColumnReset`, `selectedCount`, `tableFilterColumn`, `tableFilterColumnActive`,
  * `tableFilterApply`, `tableFilterClear`, `filtersActive`, `tableColumnMenu`, `tableSortAscending`,
  * `tableSortDescending`, `tablePinStart`, `tablePinEnd`, `tableUnpin`, `tableMoveLeft`, `tableMoveRight`,
@@ -735,8 +795,11 @@ const tableStyles = css`
  * @cssprop --bk-table-disclosure-icon-size - Size of the disclosure icon (default --bk-icon-sm).
  * @cssprop --bk-table-detail-bg - Background of a detail row (default transparent).
  * @cssprop --bk-table-indent - Indent of the first cell for each level of a tree row (default --bk-space-4).
- * @cssprop --bk-table-group-bg - Background of a group row, `tr[data-group]` (default --bk-layer-sunken-bg).
- * @cssprop --bk-table-group-weight - Font weight of a group row (default --bk-weight-medium).
+ * @cssprop --bk-table-group-bg - Background of a group row, `tr[data-group]`, and of the head row of a row group (default --bk-layer-sunken-bg).
+ * @cssprop --bk-table-group-weight - Font weight of a group row and of the head row of a row group (default --bk-weight-medium).
+ * @cssprop --bk-table-subtotal-weight - Font weight of a subtotal row, `tr[data-subtotal]` (default --bk-table-foot-weight).
+ * @cssprop --bk-table-subtotal-bg - Background of a subtotal row (default transparent).
+ * @cssprop --bk-table-card-group-gap - In card mode: the space above the heading of a row group after the cards of the group before it (default --bk-space-4).
  * @cssprop --bk-table-resize-fg - Colour of the resize handle line (default --bk-line-strong).
  * @cssprop --bk-table-resize-active-fg - Colour of the resize handle on hover, focus and drag (default --bk-accent-solid).
  * @cssprop --bk-table-resize-active-size - Width of the handle line on hover (default twice --bk-border-width).
@@ -822,6 +885,7 @@ export class BkTable extends LitElement {
     rows: { attribute: false },
     renderRow: { attribute: false },
     rowKey: { attribute: false },
+    renderDetail: { attribute: false },
     filters: { attribute: false },
     hiddenColumns: { attribute: false },
     persistKey: { attribute: "persist-key" },
@@ -874,11 +938,13 @@ export class BkTable extends LitElement {
   declare renderRow: ((row: any, index: number) => TemplateResult) | undefined;
   /** With `virtual`: returns the key (`data-key`) of one item, so select-all and ranges work for rows out of the DOM. */
   declare rowKey: ((row: any, index: number) => string) | undefined;
+  /** With `virtual` and `rowKey`: returns the content of the detail row of an open item (`nothing`: the item has no detail row). */
+  declare renderDetail: ((row: any, index: number) => unknown) | undefined;
   /** The active filters by column key (`data-filter`). Set it from the app; the user changes it through the `filter` event. */
   declare filters: TableFilters;
   /** The keys of the hidden columns. Set it from the app; the user changes it through the column menu (`columns` event). */
   declare hiddenColumns: string[];
-  /** Stores the column widths (`table:<persist-key>:widths`), the hidden and pinned columns and the column order (`table:<persist-key>:columns`), and the open rows (`table:<persist-key>:expanded`) in the app state. */
+  /** Stores the column widths (`table:<persist-key>:widths`), the hidden and pinned columns and the column order (`table:<persist-key>:columns`), and the open rows and groups (`table:<persist-key>:expanded`) in the app state. */
   declare persistKey: string | undefined;
   /** Name of the scroll region while the table overflows (default: the caption, else i18n `table`). */
   declare label: string | undefined;
@@ -935,6 +1001,25 @@ export class BkTable extends LitElement {
   /** A header cell has `data-filter`: the table renders the filter popover. */
   private filterable = false;
   private syncing = false;
+  /** The open keys that the app set (`expandedKeys`), and the open rows of `virtual` with `renderDetail`. */
+  private openKeys = new Set<string>();
+  /** The app set `expandedKeys`: the next sync applies it to the rows and groups. */
+  private openPending = false;
+  /** With `virtual` and `renderDetail`: the measured height of each open detail row (px, by key). */
+  private detailHeights = new Map<string, number>();
+  private extrasDirty = false;
+  /** Measures the detail rows of `virtual`: the window leaves space for them. */
+  private detailSizes = resizeObserver((entries) => {
+    let changed = false;
+    for (const entry of entries) {
+      const row = (entry.target as Element).parentElement;
+      const key = row?.getAttribute("data-bk-detail");
+      if (!row?.isConnected || key === null || key === undefined) continue;
+      const px = Math.round(entry.borderBoxSize[0]?.blockSize ?? 0);
+      if (this.detailHeights.get(key) !== px) { this.detailHeights.set(key, px); changed = true; }
+    }
+    if (changed) { this.extrasDirty = true; this.requestUpdate(); }
+  });
 
   constructor() {
     super();
@@ -981,6 +1066,30 @@ export class BkTable extends LitElement {
   set selectedKeys(value: string[] | undefined) {
     this.keys = new Set(value ?? []);
     this.requestUpdate("selectedKeys");
+  }
+
+  /**
+   * The `data-key`s of the open rows and groups: expandable rows, parent rows of a tree and `tbody[data-expandable]` groups.
+   * Set it from the app; the user changes it with the disclosure buttons (`toggle` event). A set fires no `toggle`.
+   */
+  get expandedKeys(): string[] {
+    if (this.virtualDetails || this.openPending || !this.table) return [...this.openSet];
+    return this.expandables.filter((el) => el.hasAttribute("data-expanded") && el.dataset.key !== undefined).map((el) => el.dataset.key!);
+  }
+  set expandedKeys(value: string[] | undefined) {
+    this.setOpenKeys(new Set(value ?? []));
+    this.openPending = true;
+    this.requestUpdate("expandedKeys");
+  }
+
+  /** Opens every expandable row, every parent row of a tree and every expandable group. Fires `toggle` on each of them in the DOM that opens. */
+  expandAll() {
+    this.setAllOpen(true);
+  }
+
+  /** Closes every expandable row, every parent row of a tree and every expandable group. Fires `toggle` on each of them in the DOM that closes. */
+  collapseAll() {
+    this.setAllOpen(false);
   }
 
   /** The column keys in the order the user chose (`reorder`), else in the order of the header. Stored with `persist-key`. */
@@ -1033,6 +1142,7 @@ export class BkTable extends LitElement {
     this.sizes.disconnect();
     this.heads.disconnect();
     this.rowLinks.disconnect();
+    this.detailSizes.disconnect();
     this.observedTable = null;
   }
 
@@ -1064,6 +1174,11 @@ export class BkTable extends LitElement {
 
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
+    if (["rows", "rowKey", "renderDetail", "virtual", "expandedKeys", "persistKey"].some((k) => changed.has(k))) this.extrasDirty = true;
+    if (this.extrasDirty) {
+      this.extrasDirty = false;
+      this.vc.setExtras(this.virtualDetails ? this.detailExtras() : new Map());
+    }
     if (this.virtual && this.renderRow) this.vc.setCount(this.rows?.length ?? 0);
     else if (this.vc.count) this.vc.setCount(0);
     // The state that the light DOM gives, before the render (read only): a set in updated() schedules a second update.
@@ -1085,14 +1200,14 @@ export class BkTable extends LitElement {
     else if (changed.has("virtual") && changed.get("virtual")) this.clearWindow();
     if (this.isConnected && !this.observedTable) this.observe();
     this.resolveRowLinks();
-    const all = ["sortable", "sortKey", "sortDir", "selection", "selectedKeys", "persistKey", "navigation", "columnMenu", "reorderable",
-      "responsive", "busy", "skeletonRows", "virtual", "rows", "renderRow", "filters", "hiddenColumns"];
+    const all = ["sortable", "sortKey", "sortDir", "selection", "selectedKeys", "expandedKeys", "persistKey", "navigation", "columnMenu", "reorderable",
+      "responsive", "busy", "skeletonRows", "virtual", "rows", "renderRow", "renderDetail", "filters", "hiddenColumns"];
     if (all.some((k) => changed.has(k))) this.syncAll();
     // An entry that changed elsewhere re-renders without a property change.
     else {
       if (this.persistKey) this.syncColumns();
       // The hidden texts and the names of the controls in the cells follow the language (texts that load late too).
-      if (this.table) { this.syncMarks(); this.syncSelection(); this.syncExpand(); this.heads.takeRecords(); }
+      if (this.table) { this.syncMarks(); this.syncSelection(); this.syncGroups(); this.syncExpand(); this.heads.takeRecords(); }
     }
     if (changed.has("stickyHeader") || changed.has("stickyFooter") || changed.has("responsive")) this.measure();
   }
@@ -1127,13 +1242,16 @@ export class BkTable extends LitElement {
     if (this.syncing || !this.table) return;
     this.syncing = true;
     try {
+      this.applyOpen();
       this.syncHandles();
       this.syncSelection();
-      this.syncExpand();
       this.syncTree();
+      this.syncGroups();
+      this.syncExpand();
       this.syncSort();
       this.syncTools();
       this.syncColumns();
+      this.syncDetailSpans();
       this.syncCards();
       this.syncMarks();
       this.syncRoles();
@@ -1528,44 +1646,190 @@ export class BkTable extends LitElement {
 
   /* ---- Expandable rows and tree rows ---------------------------------------------------------- */
 
-  /** Restores the open rows from the app state (by `data-key`). */
-  private restoreOpen(row: HTMLTableRowElement) {
-    const stored = this.openRows.value;
-    if (!stored || row.dataset.key === undefined) return;
-    row.toggleAttribute("data-expanded", stored.includes(row.dataset.key));
+  /** `virtual` with `renderDetail`: the element renders the detail rows of the open items. */
+  private get virtualDetails() {
+    return this.virtual && !!this.renderRow && !!this.renderDetail;
   }
 
-  private saveOpen(row: HTMLTableRowElement) {
-    if (!this.persistKey || row.dataset.key === undefined) return;
+  /** The open keys of the app state (with `persist-key`), else the keys that the app or the user set. */
+  private get openSet() {
+    const stored = this.persistKey ? this.openRows.value : undefined;
+    return stored ? new Set(stored) : this.openKeys;
+  }
+
+  private setOpenKeys(keys: Set<string>) {
+    this.openKeys = keys;
+    if (this.persistKey) this.openRows.set([...keys]);
+    this.extrasDirty = true;
+  }
+
+  /** The row groups: a `tbody` whose first row has a `th scope="rowgroup"`. */
+  private get groupBodies() {
+    return [...(lightDom(this)?.querySelectorAll<HTMLTableSectionElement>(":scope > table > tbody:not([data-bk-state])") ?? [])].filter((b) => this.groupHead(b));
+  }
+
+  /** The head row of a row group (null: the body is no group). */
+  private groupHead(body: HTMLTableSectionElement) {
+    const first = body.rows[0];
+    return first?.querySelector(':scope > th[scope="rowgroup"]') ? first : null;
+  }
+
+  /** The head row of a group and its subtotal rows: they have no handle and do not move. */
+  private isGroupRow(row: HTMLTableRowElement) {
+    return row.hasAttribute("data-subtotal") || !!row.querySelector(':scope > th[scope="rowgroup"]');
+  }
+
+  /** The detail row after an expandable row (null: none). */
+  private detailOf(row: HTMLTableRowElement) {
+    const next = row.nextElementSibling;
+    return next instanceof HTMLTableRowElement && next.hasAttribute("data-detail") ? next : null;
+  }
+
+  /** Everything that opens and closes: the expandable groups, the expandable rows and the parent rows of a tree. */
+  private get expandables(): HTMLElement[] {
+    const groups = this.groupBodies.filter((b) => b.hasAttribute("data-expandable"));
+    const rows = this.dataRows.filter((r) => (r.hasAttribute("data-expandable") && (this.virtualDetails || !!this.detailOf(r))) || r.hasAttribute("data-bk-parent"));
+    return [...groups, ...rows];
+  }
+
+  /** Applies the keys of `expandedKeys` to the rows and groups (once after each set). */
+  private applyOpen() {
+    if (!this.openPending || this.virtualDetails) {
+      this.openPending = false;
+      return;
+    }
+    this.openPending = false;
+    const keys = this.openKeys;
+    const all = [...this.groupBodies, ...this.dataRows];
+    for (const el of all) {
+      const key = el.dataset.key;
+      if (key !== undefined && el.hasAttribute("data-expanded") !== keys.has(key)) el.toggleAttribute("data-expanded", keys.has(key));
+    }
+  }
+
+  private setAllOpen(open: boolean) {
+    if (!this.table) return;
+    const changed = this.expandables.filter((el) => el.hasAttribute("data-expanded") !== open);
+    for (const el of changed) el.toggleAttribute("data-expanded", open);
+    if (this.virtualDetails) {
+      this.setOpenKeys(new Set(open ? this.allKeys : []));
+      if (!open) this.detailHeights.clear();
+      this.requestUpdate();
+    } else {
+      const keys = this.expandables.filter((el) => el.hasAttribute("data-expanded") && el.dataset.key !== undefined).map((el) => el.dataset.key!);
+      this.openKeys = new Set(keys);
+      if (this.persistKey) this.openRows.set(keys);
+    }
+    this.syncAll();
+    for (const el of changed) emitToggle(el, open);
+  }
+
+  /** Restores the open rows and groups from the app state (by `data-key`). */
+  private restoreOpen(el: HTMLElement) {
+    const stored = this.openRows.value;
+    if (!stored || el.dataset.key === undefined) return;
+    el.toggleAttribute("data-expanded", stored.includes(el.dataset.key));
+  }
+
+  private saveOpen(el: HTMLElement) {
+    if (!this.persistKey || el.dataset.key === undefined) return;
     const open = new Set(this.openRows.value ?? []);
-    row.hasAttribute("data-expanded") ? open.add(row.dataset.key) : open.delete(row.dataset.key);
+    el.hasAttribute("data-expanded") ? open.add(el.dataset.key) : open.delete(el.dataset.key);
     this.openRows.set([...open]);
+  }
+
+  /** A disclosure button at the start of a cell (the first cell of a row, the head cell of a group). */
+  private disclosure(cell: HTMLTableCellElement) {
+    let button = cell.querySelector<HTMLButtonElement>(":scope > button.bk-table-disclosure");
+    if (!button) {
+      button = document.createElement("button");
+      button.type = "button";
+      button.className = "bk-table-disclosure";
+      const icon = document.createElement("bk-icon");
+      icon.setAttribute("name", "chevron-right");
+      button.append(icon);
+      cell.prepend(button);
+    }
+    return button;
   }
 
   private syncExpand() {
     let n = 0;
+    const virtual = this.virtualDetails;
     for (const row of this.querySelectorAll<HTMLTableRowElement>(":scope > table > tbody > tr[data-expandable]")) {
-      const detail = row.nextElementSibling instanceof HTMLTableRowElement && row.nextElementSibling.hasAttribute("data-detail") ? row.nextElementSibling : null;
+      const detail = this.detailOf(row);
       const cell = this.appCells(row)[0];
-      if (!cell || !detail) continue;
-      this.restoreOpen(row);
-      let button = cell.querySelector<HTMLButtonElement>(":scope > button.bk-table-disclosure");
-      if (!button) {
-        button = document.createElement("button");
-        button.type = "button";
-        button.className = "bk-table-disclosure";
-        const icon = document.createElement("bk-icon");
-        icon.setAttribute("name", "chevron-right");
-        button.append(icon);
-        cell.prepend(button);
-      }
-      if (!detail.id) detail.id = `bk-table-detail-${++n}-${Math.random().toString(36).slice(2, 7)}`;
+      if (!cell || (!detail && !virtual)) continue;
+      if (!virtual) this.restoreOpen(row);
+      const button = this.disclosure(cell);
       const open = row.hasAttribute("data-expanded");
-      button.setAttribute("aria-controls", detail.id);
-      button.setAttribute("aria-expanded", String(open));
-      button.setAttribute("aria-label", this.i18n.t(open ? "tableCollapseRow" : "tableExpandRow"));
-      detail.hidden = !open;
+      if (detail) {
+        if (!detail.id) detail.id = `bk-table-detail-${++n}-${Math.random().toString(36).slice(2, 7)}`;
+        if (button.getAttribute("aria-controls") !== detail.id) button.setAttribute("aria-controls", detail.id);
+        const hide = !open || row.hidden;
+        if (detail.hidden !== hide) detail.hidden = hide;
+      } else button.removeAttribute("aria-controls");
+      if (button.getAttribute("aria-expanded") !== String(open)) button.setAttribute("aria-expanded", String(open));
+      const label = this.i18n.t(open ? "tableCollapseRow" : "tableExpandRow");
+      if (button.getAttribute("aria-label") !== label) button.setAttribute("aria-label", label);
     }
+  }
+
+  /**
+   * Row groups (`tbody` with a `th scope="rowgroup"` in its first row). A `tbody[data-expandable]` gets a disclosure
+   * button in that cell; while it is closed, only its head row and its subtotal rows (`tr[data-subtotal]`) show.
+   */
+  private syncGroups() {
+    let n = 0;
+    for (const body of this.groupBodies) {
+      const head = this.groupHead(body)!;
+      const th = head.querySelector<HTMLTableCellElement>(':scope > th[scope="rowgroup"]')!;
+      const rows = [...body.rows].slice(1);
+      if (!body.hasAttribute("data-expandable")) {
+        const button = th.querySelector(":scope > button.bk-table-disclosure");
+        if (!button) continue;
+        button.remove();
+        for (const row of rows) if (row.hidden && !row.hasAttribute("data-detail")) row.hidden = false;
+        continue;
+      }
+      this.restoreOpen(body);
+      const open = body.hasAttribute("data-expanded");
+      const button = this.disclosure(th);
+      if (!body.id) body.id = `bk-table-group-${++n}-${Math.random().toString(36).slice(2, 7)}`;
+      if (button.getAttribute("aria-controls") !== body.id) button.setAttribute("aria-controls", body.id);
+      if (button.getAttribute("aria-expanded") !== String(open)) button.setAttribute("aria-expanded", String(open));
+      const label = this.i18n.t(open ? "tableCollapseGroup" : "tableExpandGroup", { group: this.text(th) });
+      if (button.getAttribute("aria-label") !== label) button.setAttribute("aria-label", label);
+      // A detail row follows its row (syncExpand).
+      for (const row of rows) {
+        if (row.hasAttribute("data-detail")) continue;
+        const hide = !open && !row.hasAttribute("data-subtotal");
+        if (row.hidden !== hide) row.hidden = hide;
+      }
+    }
+  }
+
+  /** A detail row with one cell spans all columns, also the columns of the checkboxes and the handles. */
+  private syncDetailSpans() {
+    const cols = this.columnCount;
+    for (const row of this.bodyRows) {
+      if (!row.hasAttribute("data-detail") || row.cells.length !== 1) continue;
+      if (row.cells[0].colSpan !== cols) row.cells[0].colSpan = cols;
+    }
+  }
+
+  /** With `virtual` and `renderDetail`: the space of the measured open detail rows, by row index. */
+  private detailExtras() {
+    const extras = new Map<number, number>();
+    const key = this.rowKey;
+    if (!key || !this.detailHeights.size) return extras;
+    const open = this.openSet;
+    (this.rows ?? []).forEach((r, i) => {
+      const k = key(r, i);
+      const px = open.has(k) ? this.detailHeights.get(k) : undefined;
+      if (px) extras.set(i, px);
+    });
+    return extras;
   }
 
   private level(row: HTMLTableRowElement) {
@@ -1638,18 +1902,30 @@ export class BkTable extends LitElement {
     });
   }
 
-  /** Opens or closes an expandable row or a tree row. */
-  private toggleOpen(row: HTMLTableRowElement, open = !row.hasAttribute("data-expanded")) {
-    if (open === row.hasAttribute("data-expanded")) return;
-    row.toggleAttribute("data-expanded", open);
-    this.saveOpen(row);
+  /** Opens or closes an expandable row, a tree row or a row group. */
+  private toggleOpen(el: HTMLElement, open = !el.hasAttribute("data-expanded")) {
+    if (open === el.hasAttribute("data-expanded")) return;
+    el.toggleAttribute("data-expanded", open);
+    const key = el.dataset.key;
+    if (this.virtualDetails && el.dataset.bkIndex !== undefined && key !== undefined) {
+      const keys = new Set(this.openSet);
+      open ? keys.add(key) : keys.delete(key);
+      if (!open) this.detailHeights.delete(key);
+      this.setOpenKeys(keys);
+      this.requestUpdate();
+    } else {
+      if (key !== undefined) open ? this.openKeys.add(key) : this.openKeys.delete(key);
+      this.saveOpen(el);
+    }
     this.syncAll();
-    emitToggle(row, open);
+    emitToggle(el, open);
   }
 
   private onDisclosure(button: Element) {
-    const row = button.closest("tr");
-    if (row) this.toggleOpen(row);
+    const th = button.parentElement;
+    const group = th?.localName === "th" && th.getAttribute("scope") === "rowgroup" ? th.closest("tbody") : null;
+    const target = group ?? button.closest("tr");
+    if (target) this.toggleOpen(target as HTMLElement);
   }
 
   /* ---- Header tools: filters and the column menu ------------------------------------------------ */
@@ -2216,6 +2492,8 @@ export class BkTable extends LitElement {
     for (const row of this.bodyRows) {
       if (row.hasAttribute("data-detail")) continue;
       const cell = this.leadCell(row, "handle", "td");
+      // The head row and the subtotal of a group stay in their place.
+      if (this.isGroupRow(row)) { cell.querySelector(":scope > .bk-table-handle")?.remove(); continue; }
       let button = cell.querySelector<HTMLButtonElement>(":scope > .bk-table-handle");
       if (!button) {
         button = document.createElement("button");
@@ -2249,9 +2527,9 @@ export class BkTable extends LitElement {
     return help;
   }
 
-  /** Rows that move: the visible data rows. */
+  /** Rows that move: the visible data rows (not the head rows and the subtotals of groups). */
   private get movableRows() {
-    return this.dataRows.filter((r) => !r.hidden);
+    return this.dataRows.filter((r) => !r.hidden && !this.isGroupRow(r));
   }
 
   private startLift(row: HTMLTableRowElement, mode: Lift["mode"]) {
@@ -2540,7 +2818,9 @@ export class BkTable extends LitElement {
       const n = this.rows?.length ?? 0;
       const total = heads.length + n + this.footRows.length;
       if (heads.includes(row)) return [heads.indexOf(row), total];
-      if (row.dataset.bkIndex !== undefined) return [heads.length + Number(row.dataset.bkIndex), total];
+      // A detail row has the position of its row.
+      const own = row.hasAttribute("data-detail") ? row.previousElementSibling as HTMLTableRowElement | null : row;
+      if (own?.dataset.bkIndex !== undefined) return [heads.length + Number(own.dataset.bkIndex), total];
       return [heads.length + n + this.footRows.indexOf(row), total];
     }
     const rows = this.gridRows;
@@ -2759,8 +3039,10 @@ export class BkTable extends LitElement {
     const on = this.cards;
     for (const row of this.querySelectorAll<HTMLTableRowElement>(":scope > table > :is(tbody, tfoot) > tr")) {
       if (row.hasAttribute("data-bk-spacer") || row.hasAttribute("data-detail")) continue;
+      // The head row of a group is a heading above its cards: its cells have no labels.
+      const groupHead = !!row.querySelector(':scope > th[scope="rowgroup"]');
       for (const c of this.appCells(row)) {
-        const th = on && head ? head.cells[c.cellIndex] : null;
+        const th = on && head && !groupHead ? head.cells[c.cellIndex] : null;
         const card = th?.dataset.card;
         const title = card === "title" || (!card && c.localName === "th" && row.parentElement?.localName === "tbody");
         const label = th && !title && card !== "meta" ? this.text(th) : null;
@@ -2900,20 +3182,31 @@ export class BkTable extends LitElement {
     if (!body || !this.renderRow) return;
     const items = this.rows ?? [];
     const v = this.vc;
-    const pitch = v.count ? v.total / v.count : 0;
     const before = v.offset;
-    const after = Math.max(0, v.total - v.offset - (v.end - v.start) * pitch);
+    const after = Math.max(0, v.total - v.top(v.end));
     const cols = this.columnCount;
     const spacer = (h: number) => html`<tr data-bk-spacer aria-hidden="true"><td colspan=${cols} style=${styleMap({ blockSize: `${h}px` })}></td></tr>`;
-    render(html`${before > 0 ? spacer(before) : nothing}${items.slice(v.start, v.end).map((r, j) => this.renderRow!(r, v.start + j))}${after > 0 ? spacer(after) : nothing}`, body);
+    // The detail row of an open item follows its row (with renderDetail and rowKey).
+    const details = this.virtualDetails && this.rowKey ? this.openSet : null;
+    const item = (r: unknown, i: number) => {
+      const key = details ? this.rowKey!(r, i) : undefined;
+      const content = key !== undefined && details!.has(key) ? this.renderDetail!(r, i) : nothing;
+      const detail = content === nothing || content === null || content === undefined || content === ""
+        ? nothing : html`<tr data-detail data-bk-detail=${key!}><td colspan=${cols}>${content}</td></tr>`;
+      return itemTemplate(this.renderRow!(r, i), detail);
+    };
+    render(html`${before > 0 ? spacer(before) : nothing}${items.slice(v.start, v.end).map((r, j) => item(r, v.start + j))}${after > 0 ? spacer(after) : nothing}`, body);
     const h = this.headRows.length;
     let i = v.start;
     for (const row of body.rows) {
-      if (row.hasAttribute("data-bk-spacer")) continue;
+      if (row.hasAttribute("data-bk-spacer") || row.hasAttribute("data-detail")) continue;
       row.setAttribute("data-bk-index", String(i));
       row.setAttribute("aria-rowindex", String(h + i + 1));
+      if (details && row.dataset.key !== undefined) row.toggleAttribute("data-expanded", details.has(row.dataset.key));
       i++;
     }
+    this.detailSizes.disconnect();
+    for (const row of body.querySelectorAll<HTMLTableRowElement>(":scope > tr[data-bk-detail]")) if (row.cells[0]) this.detailSizes.observe(row.cells[0]);
     this.syncAll();
   }
 

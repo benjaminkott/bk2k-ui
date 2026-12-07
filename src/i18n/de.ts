@@ -465,6 +465,8 @@ export const de: Messages = {
   tableSelection: "Auswahl",
   tableExpandRow: "Zeile aufklappen",
   tableCollapseRow: "Zeile zuklappen",
+  tableExpandGroup: "{group} aufklappen",
+  tableCollapseGroup: "{group} zuklappen",
   tableResizeColumn: "Breite von Spalte {column} ändern",
   tableColumnWidth: "{width} Pixel",
   tableColumnWider: "Breiter",

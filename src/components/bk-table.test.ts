@@ -460,6 +460,151 @@ const active = () => {
   return a;
 };
 
+describe("bk-table detail rows", () => {
+  const detailRows = `<tr data-key="a" data-expandable><th scope="row">Alpha</th><td data-type="number">10</td></tr><tr data-detail><td>Lines of Alpha</td></tr>
+    <tr data-key="b" data-expandable><th scope="row">Beta</th><td data-type="number">20</td></tr><tr data-detail><td>Lines of Beta</td></tr>`;
+
+  it("a detail row spans all columns, also the checkbox column, and has no checkbox", async () => {
+    const t = await mount(table(`selection="multiple"`, detailRows));
+    const details = t.querySelectorAll<HTMLTableRowElement>("tr[data-detail]");
+    expect(details[0].cells).toHaveLength(1);
+    expect(details[0].cells[0].colSpan).toBe(3);
+    expect(t.querySelectorAll("tbody bk-checkbox")).toHaveLength(2);
+    // the checkbox and the disclosure button work side by side
+    t.querySelector<HTMLButtonElement>("tr[data-key='a'] .bk-table-disclosure")!.click();
+    expect(details[0].hidden).toBe(false);
+    await clickBox(t, t.querySelector("tr[data-key='b'] bk-checkbox")!);
+    expect(t.selectedKeys).toEqual(["b"]);
+  });
+
+  it("expandAll and collapseAll open and close every row and fire toggle on each; expandedKeys follows", async () => {
+    const t = await mount(table("", detailRows));
+    const seen: string[] = [];
+    t.addEventListener("toggle", (e) => seen.push(`${(e.target as HTMLElement).dataset.key}:${(e as ToggleEvent).newState}`), { capture: true });
+    t.expandAll();
+    expect(t.expandedKeys).toEqual(["a", "b"]);
+    expect([...t.querySelectorAll<HTMLElement>("tr[data-detail]")].every((d) => !d.hidden)).toBe(true);
+    expect(seen).toEqual(["a:open", "b:open"]);
+    t.collapseAll();
+    expect(t.expandedKeys).toEqual([]);
+    expect([...t.querySelectorAll<HTMLElement>("tr[data-detail]")].every((d) => d.hidden)).toBe(true);
+    expect(seen.slice(2)).toEqual(["a:closed", "b:closed"]);
+  });
+
+  it("expandedKeys opens the rows that the app names, without a toggle event", async () => {
+    const t = await mount(table("", detailRows));
+    let toggles = 0;
+    t.addEventListener("toggle", () => toggles++, { capture: true });
+    t.expandedKeys = ["b"];
+    await t.updateComplete;
+    expect(t.querySelector("tr[data-key='b']")!.hasAttribute("data-expanded")).toBe(true);
+    expect(t.querySelector("tr[data-key='a']")!.hasAttribute("data-expanded")).toBe(false);
+    expect(t.querySelector<HTMLButtonElement>("tr[data-key='b'] .bk-table-disclosure")!.getAttribute("aria-expanded")).toBe("true");
+    expect(toggles).toBe(0);
+  });
+
+  it("a striped table does not count the detail rows", async () => {
+    const t = await mount(table(`variant="striped" style="--bk-table-stripe: rgb(1, 2, 3)"`, `${detailRows}<tr><th scope="row">Gamma</th><td>30</td></tr>`));
+    t.expandAll();
+    const bg = (key: string) => getComputedStyle(t.querySelector(`tbody tr${key} > th`)!).backgroundColor;
+    expect(bg("[data-key='a']")).not.toBe("rgb(1, 2, 3)");
+    expect(bg("[data-key='b']")).toBe("rgb(1, 2, 3)");
+  });
+
+  it("in a card the detail shows inside the card of its row", async () => {
+    const t = await mount(`<div style="width: 300px">${table(`responsive="cards"`, detailRows)}</div>`);
+    await frame();
+    await t.updateComplete;
+    t.expandAll();
+    const row = t.querySelector<HTMLElement>("tr[data-key='a']")!;
+    const detail = t.querySelector<HTMLElement>("tr[data-detail]")!;
+    expect(getComputedStyle(detail).display).toBe("block");
+    expect(getComputedStyle(row).marginBottom).toBe("0px");
+    expect(Math.abs(detail.getBoundingClientRect().top - row.getBoundingClientRect().bottom)).toBeLessThanOrEqual(1);
+  });
+});
+
+describe("bk-table row groups", () => {
+  const groups = (attrs = `data-expandable data-expanded`) => `<bk-table reorderable><table><thead><tr><th scope="col">Invoice</th><th scope="col" data-type="number">Amount</th></tr></thead>
+    <tbody data-key="march" ${attrs}><tr><th scope="rowgroup" colspan="2">March</th></tr>
+      <tr data-key="i1"><th scope="row">INV-1</th><td data-type="number">100</td></tr>
+      <tr data-key="i2"><th scope="row">INV-2</th><td data-type="number">50</td></tr>
+      <tr data-subtotal><th scope="row">Subtotal</th><td data-type="number">150</td></tr></tbody>
+    <tbody data-key="april" data-expandable><tr><th scope="rowgroup" colspan="2">April</th></tr>
+      <tr data-key="i3" data-expandable><th scope="row">INV-3</th><td data-type="number">70</td></tr><tr data-detail><td>Lines</td></tr>
+      <tr data-subtotal><th scope="row">Subtotal</th><td data-type="number">70</td></tr></tbody>
+    <tfoot><tr><th scope="row">Total</th><td data-type="number">220</td></tr></tfoot></table></bk-table>`;
+
+  it("a disclosure button in the head cell opens and closes the group; the subtotal stays", async () => {
+    const t = await mount(groups());
+    const [march, april] = t.querySelectorAll<HTMLTableSectionElement>("tbody[data-key]");
+    const button = march.querySelector<HTMLButtonElement>("th[scope='rowgroup'] > button.bk-table-disclosure")!;
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(button.getAttribute("aria-controls")).toBe(march.id);
+    expect(button.getAttribute("aria-label")).toBe("Collapse March");
+    // a closed group shows its head row and its subtotal
+    const visible = (b: HTMLTableSectionElement) => [...b.rows].filter((r) => !r.hidden).map((r) => r.cells[r.cells.length - 1].textContent!.trim());
+    expect(visible(april)).toEqual(["April", "70"]);
+    const seen: string[] = [];
+    t.addEventListener("toggle", (e) => seen.push(`${(e.target as HTMLElement).dataset.key}:${(e as ToggleEvent).newState}`), { capture: true });
+    button.click();
+    expect(visible(march)).toEqual(["March", "150"]);
+    expect(button.getAttribute("aria-label")).toBe("Expand March");
+    expect(seen).toEqual(["march:closed"]);
+    // opening a group keeps the detail row of a closed row hidden
+    april.querySelector<HTMLButtonElement>("th[scope='rowgroup'] > .bk-table-disclosure")!.click();
+    expect(april.querySelector<HTMLElement>("tr[data-detail]")!.hidden).toBe(true);
+    expect(visible(april)).toEqual(["April", "70", "70"]);
+    expect(t.expandedKeys).toEqual(["april"]);
+  });
+
+  it("the head row and the subtotal have no handle and do not move", async () => {
+    const t = await mount(groups());
+    expect(t.querySelectorAll("tbody .bk-table-handle")).toHaveLength(3);
+    const head = t.querySelector<HTMLTableRowElement>("tbody tr")!;
+    expect(head.querySelector("[data-bk-handle]")).not.toBeNull();
+    expect(head.querySelector(".bk-table-handle")).toBeNull();
+    expect(t.querySelector("tr[data-subtotal] .bk-table-handle")).toBeNull();
+  });
+
+  it("the head row is a tinted band; a group without data-expandable has no button", async () => {
+    const t = await mount(groups("").replace("<bk-table reorderable>", `<bk-table style="--bk-table-group-bg: rgb(4, 5, 6)">`));
+    const th = t.querySelector<HTMLElement>("th[scope='rowgroup']")!;
+    expect(getComputedStyle(th).backgroundColor).toBe("rgb(4, 5, 6)");
+    expect(getComputedStyle(th).textAlign).toBe("start");
+    expect(th.querySelector("button")).toBeNull();
+    expect([...t.querySelectorAll<HTMLElement>("tbody[data-key='march'] tr")].some((r) => r.hidden)).toBe(false);
+  });
+
+  it("a striped group starts its stripes after the head row", async () => {
+    const t = await mount(groups().replace("<bk-table reorderable>", `<bk-table variant="striped" style="--bk-table-stripe: rgb(1, 2, 3)">`));
+    const rows = t.querySelectorAll<HTMLTableRowElement>("tbody[data-key='march'] tr");
+    expect(getComputedStyle(rows[1].cells[0]).backgroundColor).not.toBe("rgb(1, 2, 3)");
+    expect(getComputedStyle(rows[2].cells[0]).backgroundColor).toBe("rgb(1, 2, 3)");
+    expect(getComputedStyle(rows[3].cells[0]).backgroundColor).not.toBe("rgb(1, 2, 3)");
+  });
+
+  it("in card mode the head row is a heading above the cards, without labels", async () => {
+    const t = await mount(`<div style="width: 300px">${groups().replace("<bk-table reorderable>", `<bk-table responsive="cards">`)}</div>`);
+    await frame();
+    await t.updateComplete;
+    expect(t.matches(":state(cards)")).toBe(true);
+    const head = t.querySelector<HTMLTableRowElement>("tbody tr")!;
+    expect(getComputedStyle(head).borderTopWidth).toBe("0px");
+    expect(head.cells[0].hasAttribute("data-bk-label")).toBe(false);
+    expect(t.querySelector("tr[data-key='i1'] td")!.getAttribute("data-bk-label")).toBe("Amount");
+  });
+
+  it("persist-key stores the open groups", async () => {
+    const t = await mount(groups().replace("<bk-table reorderable>", `<bk-table persist-key="groups-test">`));
+    t.collapseAll();
+    t.remove();
+    const again = await mount(groups().replace("<bk-table reorderable>", `<bk-table persist-key="groups-test">`));
+    expect(again.querySelector("tbody[data-key='march']")!.hasAttribute("data-expanded")).toBe(false);
+    again.expandAll();
+  });
+});
+
 describe("bk-table loading, empty and error", () => {
   const empty = (attrs = "", extra = "") => `<bk-table ${attrs}><table><caption>Projects</caption>
     <thead><tr><th scope="col">Name</th><th scope="col">Owner</th></tr></thead><tbody></tbody></table>${extra}</bk-table>`;
@@ -1120,6 +1265,36 @@ describe("bk-table virtual rows", () => {
     await t.updateComplete;
     expect(active()!.textContent).toBe("Row 9999");
     expect(active()!.closest("tr")!.getAttribute("aria-rowindex")).toBe("10001");
+  });
+
+  it("renders the detail row of an open row and keeps the space of the rows", async () => {
+    const t = await mountVirtual();
+    const { html } = await import("lit");
+    t.renderRow = (r: { id: string; name: string }) => html`<tr data-key=${r.id} data-expandable><td>${r.name}</td></tr>`;
+    t.renderDetail = (r: { name: string }) => html`<div style="block-size: 120px">Lines of ${r.name}</div>`;
+    await t.updateComplete;
+    const spacer = () => t.querySelector<HTMLElement>("tbody tr[data-bk-spacer]:last-child td")!.getBoundingClientRect().height;
+    const before = spacer();
+    t.querySelector<HTMLButtonElement>("tr[data-key='r1'] .bk-table-disclosure")!.click();
+    await t.updateComplete;
+    await frame();
+    await t.updateComplete;
+    const detail = t.querySelector<HTMLTableRowElement>("tr[data-detail]")!;
+    expect(detail.textContent).toContain("Lines of Row 1");
+    expect(detail.previousElementSibling!.getAttribute("data-key")).toBe("r1");
+    expect(detail.cells[0].colSpan).toBe(1);
+    expect(t.querySelector<HTMLButtonElement>("tr[data-key='r1'] .bk-table-disclosure")!.getAttribute("aria-controls")).toBe(detail.id);
+    expect(t.expandedKeys).toEqual(["r1"]);
+    // the open row adds the height of its detail row to the track: the rows after it keep their place
+    const rendered = [...t.querySelectorAll("tbody tr:not([data-bk-spacer], [data-detail])")].length;
+    expect(rendered).toBeGreaterThan(5);
+    expect(Math.abs(spacer() - before)).toBeLessThanOrEqual(1);
+    const scrollHeight = scroller(t).scrollHeight;
+    t.collapseAll();
+    await t.updateComplete;
+    await frame();
+    expect(t.querySelector("tr[data-detail]")).toBeNull();
+    expect(scroller(t).scrollHeight).toBeLessThan(scrollHeight - 100);
   });
 
   it("select-all reaches the rows out of the DOM", async () => {

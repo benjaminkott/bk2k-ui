@@ -538,6 +538,8 @@ export const en = {
   tableSelection: "Selection",
   tableExpandRow: "Expand row",
   tableCollapseRow: "Collapse row",
+  tableExpandGroup: "Expand {group}",
+  tableCollapseGroup: "Collapse {group}",
   tableResizeColumn: "Resize column {column}",
   tableColumnWidth: "{width} pixels",
   tableColumnWider: "Wider",

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
-import { html, render } from "lit";
+import { html, nothing, render } from "lit";
 import { ref } from "lit/directives/ref.js";
 import type { BkTable, TableFilterDetail, TableReorderDetail, TableSortDetail } from "./bk-table.js";
 import "./bk-alert.js";
@@ -13,6 +13,7 @@ import "./bk-button.js";
 import "./bk-button-copy.js";
 import "./bk-cluster.js";
 import "./bk-stack.js";
+import "./bk-lines.js";
 import "./bk-grid.js";
 import "./bk-visually-hidden.js";
 import "./bk-table.js";
@@ -43,6 +44,46 @@ const sorted = (key: string, dir: string) => {
   if (i === undefined) return endpoints;
   return [...endpoints].sort((a, b) => (a[i] < b[i] ? -1 : a[i] > b[i] ? 1 : 0) * (dir === "desc" ? -1 : 1));
 };
+
+type Invoice = { id: string; customer: string; date: string; status: keyof typeof invoiceTone; lines: readonly (readonly [string, number, number])[] };
+const invoiceTone = { paid: "success", open: "attention", overdue: "danger" } as const;
+const invoices: Invoice[] = [
+  { id: "INV-1042", customer: "Fernbrook Nursery", date: "2026-03-04", status: "paid", lines: [["Seed trays", 12, 4.5], ["Potting soil, 40 l", 6, 11.9]] },
+  { id: "INV-1043", customer: "Alex Rivera", date: "2026-03-11", status: "open", lines: [["Pruning shears", 2, 24]] },
+  { id: "INV-1044", customer: "Harbour Café", date: "2026-03-19", status: "overdue", lines: [["Herb planters", 8, 18.5], ["Drip irrigation kit", 1, 64], ["Delivery", 1, 9.9]] },
+  { id: "INV-1051", customer: "Sam Okafor", date: "2026-04-02", status: "paid", lines: [["Watering can", 1, 15.9], ["Garden gloves", 3, 7.5]] },
+  { id: "INV-1052", customer: "Fernbrook Nursery", date: "2026-04-15", status: "open", lines: [["Raised bed, cedar", 2, 129]] },
+];
+const money = (n: number) => n.toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const totalOf = (inv: Invoice) => inv.lines.reduce((sum, [, qty, price]) => sum + qty * price, 0);
+const invoiceHead = html`<thead><tr><th scope="col">Invoice</th><th scope="col">Customer</th><th scope="col">Date</th><th scope="col">Status</th><th scope="col" data-type="number">Amount</th></tr></thead>`;
+/** The row of an invoice and its detail row: the lines of the invoice in a table of their own. */
+const invoiceRows = (inv: Invoice, open: boolean) => html`<tr data-key=${inv.id} data-expandable ?data-expanded=${open}>
+    <th scope="row">${inv.id}</th><td>${inv.customer}</td><td>${inv.date}</td>
+    <td><bk-chip size="sm" tone=${invoiceTone[inv.status]}>${inv.status}</bk-chip></td><td data-type="number">${money(totalOf(inv))}</td>
+  </tr>
+  <tr data-detail><td>${invoiceLines(inv)}</td></tr>`;
+const invoiceLines = (inv: Invoice) => html`<bk-table flush><table><caption>Lines of ${inv.id}</caption>
+  <thead><tr><th scope="col">Item</th><th scope="col" data-type="number">Quantity</th><th scope="col" data-type="number">Price</th><th scope="col" data-type="number">Amount</th></tr></thead>
+  <tbody>${inv.lines.map(([item, qty, price]) => html`<tr><th scope="row">${item}</th><td data-type="number">${qty}</td><td data-type="number">${money(price)}</td><td data-type="number">${money(qty * price)}</td></tr>`)}</tbody>
+</table></bk-table>`;
+const months = [["2026-03", "March 2026"], ["2026-04", "April 2026"]] as const;
+/** The invoices in one group per month, each with its subtotal; the total of all groups is in the footer. */
+const groupedInvoices = (responsive: string) => html`<bk-table responsive=${responsive || nothing}>
+  <table><caption>Invoices by month</caption>
+    <thead><tr><th scope="col">Invoice</th><th scope="col">Customer</th><th scope="col">Status</th><th scope="col" data-type="number">Amount</th></tr></thead>
+    ${months.map(([key, name], i) => {
+      const list = invoices.filter((inv) => inv.date.startsWith(key));
+      return html`<tbody data-key=${key} data-expandable ?data-expanded=${i === 0}>
+        <tr><th scope="rowgroup" colspan="4">${name}</th></tr>
+        ${list.map((inv) => html`<tr data-key=${inv.id}><th scope="row">${inv.id}</th><td>${inv.customer}</td>
+          <td><bk-chip size="sm" tone=${invoiceTone[inv.status]}>${inv.status}</bk-chip></td><td data-type="number">${money(totalOf(inv))}</td></tr>`)}
+        <tr data-subtotal><th scope="row" colspan="3">Subtotal ${name}</th><td data-type="number">${money(list.reduce((sum, inv) => sum + totalOf(inv), 0))}</td></tr>
+      </tbody>`;
+    })}
+    <tfoot><tr><th scope="row" colspan="3">Total</th><td data-type="number">${money(invoices.reduce((sum, inv) => sum + totalOf(inv), 0))}</td></tr></tfoot>
+  </table>
+</bk-table>`;
 
 const meta = {
   title: "Display/Table",
@@ -121,19 +162,55 @@ export const PinnedColumn: Story = {
   </bk-table>`,
 };
 
-/** `tr[data-expandable]` followed by `tr[data-detail]` gets a disclosure button; the state is `data-expanded`. */
+/** `tr[data-expandable]` followed by `tr[data-detail]` gets a disclosure button; the state is `data-expanded`. The detail row spans all columns, also the checkbox column. */
 export const ExpandableRows: Story = {
   name: "Expandable rows",
-  render: () => html`<bk-table>
-    <table><caption>Endpoints with details</caption>${head}
-      <tbody>${endpoints.slice(0, 3).map(([path, region, p95, status], i) => html`<tr data-expandable ?data-expanded=${i === 0}>
-        <th scope="row"><code>${path}</code></th><td>${region}</td><td data-type="number">${p95} ms</td><td><bk-chip size="sm" tone=${tone[status]}>${status}</bk-chip></td>
-      </tr><tr data-detail><td colspan="4">Last deploy to ${region} finished without errors; p95 stayed at ${p95} ms.</td></tr>`)}</tbody>
+  parameters: { width: "xl" },
+  render: () => html`<bk-table selection="multiple">
+    <table><caption>Invoices</caption>${invoiceHead}
+      <tbody>${invoices.map((inv, i) => invoiceRows(inv, i === 0))}</tbody>
     </table>
   </bk-table>`,
 };
 
-/** With a height, `sticky-header` keeps the header row in view while the rows scroll. */
+/** `expandAll()` and `collapseAll()` open and close every row; the app puts them on its own buttons. Each row fires `toggle` (listen with `capture: true`). */
+export const ExpandAll: Story = {
+  name: "Expand all",
+  parameters: { width: "xl" },
+  render: () => {
+    const all = (e: Event, open: boolean) => {
+      const table = (e.currentTarget as HTMLElement).closest("bk-stack")!.querySelector("bk-table")!;
+      open ? table.expandAll() : table.collapseAll();
+    };
+    return html`<bk-stack>
+      <bk-cluster>
+        <bk-button size="sm" variant="outline" @click=${(e: Event) => all(e, true)}>Expand all</bk-button>
+        <bk-button size="sm" variant="outline" @click=${(e: Event) => all(e, false)}>Collapse all</bk-button>
+      </bk-cluster>
+      <bk-table hover-rows>
+        <table><caption>Invoices</caption>${invoiceHead}<tbody>${invoices.map((inv) => invoiceRows(inv, false))}</tbody></table>
+      </bk-table>
+    </bk-stack>`;
+  },
+};
+
+/**
+ * Row groups: one `tbody` per group, its first row has a `th scope="rowgroup"`. `tr[data-subtotal]` is the subtotal of
+ * the group, the `tfoot` the total; the app computes both. `tbody[data-expandable]` opens and closes the group.
+ */
+export const RowGroups: Story = {
+  name: "Row groups",
+  parameters: { width: "xl" },
+  render: () => groupedInvoices(""),
+};
+
+/** In card mode the head row of a group is a heading above the cards of the group. The subtotal is a card too. */
+export const RowGroupsOnAPhone: Story = {
+  name: "Row groups on a phone",
+  parameters: { stage: "phone" },
+  render: () => groupedInvoices("cards"),
+};
+
 export const StickyHeader: Story = {
   name: "Sticky header",
   render: () => html`<bk-table sticky-header class="demo-max-h-xs">
@@ -379,6 +456,22 @@ export const VirtualRows: Story = {
   },
 };
 
+/** With `virtual`, `rowKey` and `renderDetail` the table renders the detail row of each open row; it measures the detail rows, so the rows after them keep their place. */
+export const VirtualDetailRows: Story = {
+  name: "Virtual detail rows",
+  render: () => {
+    const items = Array.from({ length: 5000 }, (_, i) => ({ id: `e${i}`, path: `/v1/events/${i + 1}`, region: endpoints[i % 5][1], p95: 40 + ((i * 37) % 180) }));
+    type Item = (typeof items)[number];
+    return html`<bk-table virtual sticky-header class="demo-max-h-xs" .rows=${items} .rowKey=${(r: Item) => r.id}
+      .renderRow=${(r: Item) => html`<tr data-key=${r.id} data-expandable><th scope="row"><code>${r.path}</code></th><td>${r.region}</td><td data-type="number">${r.p95} ms</td></tr>`}
+      .renderDetail=${(r: Item) => html`<bk-lines><span>Received in ${r.region}.</span><span>The p95 of the last hour was ${r.p95} ms.</span></bk-lines>`}>
+      <table><caption>Event log</caption>
+        <thead><tr><th scope="col">Event</th><th scope="col">Region</th><th scope="col" data-type="number">p95</th></tr></thead>
+        <tbody></tbody></table>
+    </bk-table>`;
+  },
+};
+
 /** `tr[data-group]` rows open and close the rows of a higher `data-level` below them; the table becomes a treegrid (←/→ close and open). */
 export const GroupedRows: Story = {
   name: "Grouped rows",
@@ -482,7 +575,7 @@ export const ComparisonOnAPhone: Story = {
   render: comparison,
 };
 
-/** The keyboard focus of the parts the table adds: the sort, disclosure, filter, column menu and row handle buttons, the resize handle, a grid cell and a tree row (their styles are light DOM, so Storybook cannot simulate hover). */
+/** The keyboard focus of the parts the table adds: the sort, disclosure (of a row and of a group), filter, column menu and row handle buttons, the resize handle, a grid cell and a tree row (their styles are light DOM, so Storybook cannot simulate hover). */
 export const States: Story = {
   render: () => html`<bk-grid cols="2">
     <bk-table data-state="focus" data-state-part="tr[tabindex='0']">
@@ -500,6 +593,12 @@ export const States: Story = {
     <bk-table data-state="focus" data-state-part="button.bk-table-disclosure">
       <table><caption>Disclosure button, focus</caption>${head}<tbody><tr data-expandable><th scope="row">/v1/search</th><td>us-west-2</td><td data-type="number">205 ms</td><td>down</td></tr>
         <tr data-detail><td colspan="4">Details</td></tr></tbody></table>
+    </bk-table>
+    <bk-table data-state="focus" data-state-part="th[scope='rowgroup'] > button.bk-table-disclosure">
+      <table><caption>Group disclosure button, focus</caption>
+        <thead><tr><th scope="col">Invoice</th><th scope="col" data-type="number">Amount</th></tr></thead>
+        <tbody data-key="march" data-expandable data-expanded><tr><th scope="rowgroup" colspan="2">March</th></tr><tr><th scope="row">INV-1042</th><td data-type="number">125.40</td></tr>
+          <tr data-subtotal><th scope="row">Subtotal</th><td data-type="number">125.40</td></tr></tbody></table>
     </bk-table>
     <bk-table data-state="focus" data-state-part=".bk-table-resize">
       <table><caption>Resize handle, focus</caption>

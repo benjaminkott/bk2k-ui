@@ -49,6 +49,9 @@ export class VirtualController implements ReactiveController {
   end = 0;
 
   private pitch = GUESS_ROW;
+  /** Extra space after some rows (an open detail row of a table), by row index, in the order of the rows. */
+  private extras: [number, number][] = [];
+  private extraTotal = 0;
   private gapPx = 0;
   private measured = false;
   private viewport = 0;
@@ -72,12 +75,47 @@ export class VirtualController implements ReactiveController {
 
   /** Height of the track (all rows) in px. */
   get total() {
-    return Math.max(0, this.count * this.pitch - this.gapPx);
+    return Math.max(0, this.count * this.pitch - this.gapPx + this.extraTotal);
   }
 
   /** Distance of the first rendered row from the top of the track in px. */
   get offset() {
-    return this.start * this.pitch;
+    return this.top(this.start);
+  }
+
+  /** Distance of row `i` from the top of the track in px (with the extra space of the rows before it). */
+  top(i: number) {
+    let extra = 0;
+    for (const [index, px] of this.extras) {
+      if (index >= i) break;
+      extra += px;
+    }
+    return i * this.pitch + extra;
+  }
+
+  /**
+   * Sets extra space after some rows, by row index (px), for example an open detail row below a row of a table.
+   * Call it in `willUpdate`, before `setCount`. Returns true when the space changed.
+   */
+  setExtras(extras: Map<number, number>) {
+    const next = [...extras].filter(([, px]) => px > 0).sort((a, b) => a[0] - b[0]);
+    const same = next.length === this.extras.length && next.every(([i, px], n) => this.extras[n][0] === i && this.extras[n][1] === px);
+    if (same) return false;
+    this.extras = next;
+    this.extraTotal = next.reduce((sum, [, px]) => sum + px, 0);
+    return true;
+  }
+
+  /** The row at `y` px from the top of the track (a row whose extra space contains `y` counts as that row). */
+  private indexAt(y: number) {
+    let extra = 0;
+    for (const [index, px] of this.extras) {
+      const end = (index + 1) * this.pitch + extra;
+      if (y < end) break;
+      if (y < end + px) return index;
+      extra += px;
+    }
+    return Math.floor((y - extra) / this.pitch);
   }
 
   /** Sets the row count and keeps the window inside it. Call it in `willUpdate`. */
@@ -95,7 +133,7 @@ export class VirtualController implements ReactiveController {
   reveal(i: number) {
     if (!this.active || i < 0 || (i >= this.start && i < this.end)) return;
     const rows = this.rowsInView();
-    this.scrollTop = Math.max(0, this.trackTop + i * this.pitch - (i < this.start ? 0 : (rows - 1) * this.pitch));
+    this.scrollTop = Math.max(0, this.trackTop + this.top(i) - (i < this.start ? 0 : (rows - 1) * this.pitch));
     this.frame(true);
   }
 
@@ -122,7 +160,7 @@ export class VirtualController implements ReactiveController {
 
   /** Computes the window from the scroll position; `force` renders it even when the visible rows are inside. */
   private frame(force: boolean) {
-    const first = Math.floor(Math.max(0, this.scrollTop - this.trackTop) / this.pitch);
+    const first = this.indexAt(Math.max(0, this.scrollTop - this.trackTop));
     const last = Math.min(this.count, first + this.rowsInView() + 1);
     if (!force && first >= this.start && last <= this.end && this.end <= this.count && this.end > this.start) return false;
     this.start = Math.max(0, Math.min(first, this.count - 1) - this.overscan);
