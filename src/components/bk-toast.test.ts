@@ -293,3 +293,71 @@ describe("bk-toast-group stacked, swipe and hidden tab", () => {
     }
   });
 });
+
+describe("bk-toast-group repeats", () => {
+  const group = async () => {
+    const g = document.createElement("bk-toast-group");
+    document.body.append(g);
+    await g.updateComplete;
+    return g;
+  };
+  const live = (g: Element) => [...g.shadowRoot!.querySelectorAll<HTMLElement>(".toast:not(.leaving) bk-toast")];
+
+  it("an equal toast replaces the toast that shows; another tone, heading, `duplicate` or `loading` shows a new toast", async () => {
+    const g = await group();
+    g.max = 10;
+    const a = g.show("Saved", { tone: "success" });
+    const b = g.show("Saved", { tone: "success" });
+    await g.updateComplete;
+    expect(live(g)).toHaveLength(1);
+    expect(b.id).toBe(a.id);
+    g.show("Saved");
+    g.show("Saved", { tone: "success", heading: "Draft" });
+    g.show("Saved", { tone: "success", duplicate: true });
+    g.show("Saving", { loading: true });
+    g.show("Saving", { loading: true });
+    await g.updateComplete;
+    expect(live(g)).toHaveLength(5 + 1);
+    b.close();
+    await g.updateComplete;
+    expect(live(g)).toHaveLength(5);
+  });
+
+  it("a repeat starts the timer of the toast again", async () => {
+    vi.useFakeTimers();
+    try {
+      const g = await group();
+      g.show("Saved", { duration: 1000 });
+      await vi.advanceTimersByTimeAsync(800);
+      g.show("Saved", { duration: 1000 });
+      await vi.advanceTimersByTimeAsync(800);
+      await g.updateComplete;
+      expect(live(g)).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(500);
+      await g.updateComplete;
+      expect(live(g)).toHaveLength(0);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("announces a repeated error again, and a quick series of repeats only once more", async () => {
+    const g = await group();
+    const region = g.shadowRoot!.querySelector("#assertive")!;
+    const said: string[] = [];
+    new MutationObserver(() => region.textContent && said.push(region.textContent)).observe(region, { childList: true, characterData: true, subtree: true });
+    g.show("Cannot save.", { tone: "danger" });
+    await vi.waitFor(() => expect(said).toEqual(["Cannot save."]));
+    await new Promise((r) => setTimeout(r, 1100));
+    g.show("Cannot save.", { tone: "danger" });
+    await vi.waitFor(() => expect(said).toHaveLength(2));
+    // Three repeats in the same second: one announcement at the end of the second.
+    g.show("Cannot save.", { tone: "danger" });
+    g.show("Cannot save.", { tone: "danger" });
+    g.show("Cannot save.", { tone: "danger" });
+    await new Promise((r) => setTimeout(r, 300));
+    expect(said).toHaveLength(2);
+    await vi.waitFor(() => expect(said).toHaveLength(3), { timeout: 2000 });
+    await new Promise((r) => setTimeout(r, 1200));
+    expect(said).toHaveLength(3);
+    expect(live(g)).toHaveLength(1);
+  });
+});

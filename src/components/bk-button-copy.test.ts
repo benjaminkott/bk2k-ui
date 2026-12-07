@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import "./bk-button-copy.js";
 import "./bk-input-text.js";
 import type { BkButtonCopy } from "./bk-button-copy.js";
+import { setShortcutPlatform } from "../shortcuts.js";
+import { copyTextOrByHand } from "../clipboard.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 async function mount(markup: string) {
@@ -149,14 +151,77 @@ describe("bk-button-copy failing clipboard", () => {
     vi.spyOn(document, "execCommand").mockReturnValue(false);
   }
 
-  it("shows the danger error state, announces it and fires copyfailed with the error", async () => {
+  /** The dialog of the copy by hand, after it opened and selected its text. */
+  async function byHandDialog() {
+    await vi.waitFor(() => expect(document.querySelector("bk-dialog")).not.toBeNull());
+    const dialog = document.querySelector("bk-dialog")!;
+    await dialog.updateComplete;
+    const field = dialog.querySelector("bk-input-text")!;
+    await field.updateComplete;
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    return { dialog, field, textarea: field.shadowRoot!.querySelector("textarea")! };
+  }
+
+  it("opens a dialog for a copy by hand: the text is selected and focused, the hint names the shortcut, Done closes it", async () => {
+    failClipboard();
+    const host = await mount(`<bk-button-copy value="npm install @bk2k/ui"></bk-button-copy>`);
+    const el = host.querySelector("bk-button-copy") as BkButtonCopy;
+    const seen: { error: Error; text: string }[] = [];
+    host.addEventListener("copyfailed", (e) => {
+      expect(e.cancelable).toBe(true);
+      seen.push((e as CustomEvent<{ error: Error; text: string }>).detail);
+    });
+    expect(await el.copy()).toBe(false);
+    expect(seen.map((d) => [d.error.message, d.text])).toEqual([["denied", "npm install @bk2k/ui"]]);
+    const { dialog, field, textarea } = await byHandDialog();
+    expect(dialog.open).toBe(true);
+    expect(dialog.heading).toBe("Copy the text");
+    expect(field.readonly).toBe(true);
+    expect(textarea.value).toBe("npm install @bk2k/ui");
+    expect(field.shadowRoot!.activeElement).toBe(textarea);
+    expect([textarea.selectionStart, textarea.selectionEnd]).toEqual([0, textarea.value.length]);
+    expect(field.hint).toMatch(/^The browser does not let the page copy\. Press (Ctrl\+C|⌘C) to copy the selected text\.$/);
+    // No error mark while the user copies by hand.
+    await el.updateComplete;
+    expect(el.failed).toBe(false);
+    expect(live(el)).toBe("");
+    const done = dialog.querySelector<HTMLElement>('bk-button[value="done"]')!;
+    expect(done.textContent!.trim()).toBe("Done");
+    done.click();
+    await vi.waitFor(() => expect(dialog.open).toBe(false));
+  });
+
+  it("names the shortcut of the platform and the texts in German", async () => {
+    failClipboard();
+    setShortcutPlatform("other");
+    const host = await mount(`<bk-button-copy value="x" lang="de"></bk-button-copy>`);
+    await (host.querySelector("bk-button-copy") as BkButtonCopy).copy();
+    const { dialog, field } = await byHandDialog();
+    expect(dialog.heading).toBe("Text kopieren");
+    expect(field.label).toBe("Zu kopierender Text");
+    expect(field.hint).toContain("Strg+C");
+    expect(dialog.querySelector('bk-button[value="done"]')!.textContent!.trim()).toBe("Fertig");
+    setShortcutPlatform("apple");
+    document.body.innerHTML = "";
+    const again = await mount(`<bk-button-copy value="x"></bk-button-copy>`);
+    await (again.querySelector("bk-button-copy") as BkButtonCopy).copy();
+    expect((await byHandDialog()).field.hint).toContain("⌘C");
+    setShortcutPlatform("auto");
+  });
+
+  it("a cancelled copyfailed shows the danger error state and announces it, without the dialog", async () => {
     failClipboard();
     const host = await mount(`<bk-button-copy value="x"></bk-button-copy>`);
     const el = host.querySelector("bk-button-copy") as BkButtonCopy;
     const seen: Error[] = [];
-    host.addEventListener("copyfailed", (e) => seen.push((e as CustomEvent<{ error: Error }>).detail.error));
+    host.addEventListener("copyfailed", (e) => {
+      e.preventDefault();
+      seen.push((e as CustomEvent<{ error: Error }>).detail.error);
+    });
     expect(await el.copy()).toBe(false);
     await el.updateComplete;
+    await settle();
+    expect(document.querySelector("bk-dialog")).toBeNull();
     expect(seen).toHaveLength(1);
     expect(seen[0].message).toBe("denied");
     expect(el.failed).toBe(true);
@@ -175,11 +240,28 @@ describe("bk-button-copy failing clipboard", () => {
     expect(await el.copy()).toBe(true);
     expect(exec).toHaveBeenCalledWith("copy");
     exec.mockReturnValue(false);
+    el.addEventListener("copyfailed", (e) => e.preventDefault());
     vi.useFakeTimers();
     expect(await el.copy()).toBe(false);
     vi.advanceTimersByTime(2100);
     await el.updateComplete;
     expect(el.failed).toBe(false);
     expect(inner(el).getAttribute("tone")).toBe("neutral");
+  });
+});
+
+describe("copyTextOrByHand", () => {
+  it("resolves true after a copy, and false after the user closes the dialog of the copy by hand", async () => {
+    mockClipboard();
+    expect(await copyTextOrByHand("a")).toBe(true);
+    expect(write).toHaveBeenCalledWith("a");
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("denied"));
+    vi.spyOn(document, "execCommand").mockReturnValue(false);
+    const result = copyTextOrByHand("b", { heading: "Copy the link", doneLabel: "Close" });
+    await vi.waitFor(() => expect(document.querySelector("bk-dialog")?.open).toBe(true));
+    const dialog = document.querySelector("bk-dialog")!;
+    expect(dialog.heading).toBe("Copy the link");
+    dialog.querySelector<HTMLElement>('bk-button[value="done"]')!.click();
+    expect(await result).toBe(false);
   });
 });

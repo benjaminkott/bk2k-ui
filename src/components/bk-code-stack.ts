@@ -2,6 +2,9 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { LocalizeController } from "../i18n.js";
 import { CopyController } from "../internal/clipboard.js";
 import { define } from "../internal/define.js";
+import { emitDetail } from "../internal/events.js";
+import type { CopyFailedDetail } from "../clipboard.js";
+export type { CopyFailedDetail } from "../clipboard.js";
 import { base, srOnly } from "../internal/styles.js";
 import "./bk-button.js";
 import "./bk-disclosure.js";
@@ -93,6 +96,7 @@ export function parseStack(trace: string): ParsedStack {
  * @cssprop --bk-code-stack-indent - Indentation of the frames under the error (default --bk-space-4).
  *
  * @tag bk-code-stack
+ * @fires {CustomEvent<CopyFailedDetail>} copyfailed - The copy failed. The event bubbles, is composed and is cancelable. Unless a listener cancels it, a dialog shows the trace for a copy by hand (`copyByHand()`). `detail.error` is the reason, `detail.text` the trace.
  * @a11y After a copy, a polite live region announces "Copied".
  */
 export class BkCodeStack extends LitElement {
@@ -122,7 +126,7 @@ export class BkCodeStack extends LitElement {
   declare copiedLabel: string | undefined;
 
   private i18n = new LocalizeController(this);
-  private clip = new CopyController(this);
+  private clip = new CopyController(this, undefined, (error, text) => emitDetail<CopyFailedDetail>(this, "copyfailed", { error, text }, true));
   private pattern: RegExp | null = null;
 
   constructor() {

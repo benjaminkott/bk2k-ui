@@ -164,10 +164,17 @@ const blockClipboard = {
   },
 };
 
-/** When the browser refuses the copy, the button shows an error mark in the danger tone and the block fires `copyfailed`. Click the button: the story blocks the clipboard. */
+/**
+ * When the browser refuses the copy, the block fires a cancelable `copyfailed`, and a dialog shows the code for a copy by
+ * hand. Click the button: the story blocks the clipboard. A listener that cancels `copyfailed` gets the error mark in the
+ * danger tone instead (the second block).
+ */
 export const CopyFailed: Story = {
   name: "Copy failed",
-  render: () => html`<bk-code copyable @click=${blockClipboard}>npm install @bk2k/ui</bk-code>`,
+  render: () => html`<bk-stack>
+    <bk-code copyable @click=${blockClipboard}>npm install @bk2k/ui</bk-code>
+    <bk-code copyable @click=${blockClipboard} @copyfailed=${(e: Event) => e.preventDefault()}>npm install @bk2k/ui</bk-code>
+  </bk-stack>`,
 };
 
 /** The copy button under the pointer, pressed and with keyboard focus; then the code block with keyboard focus, where the keyboard scrolls it. */

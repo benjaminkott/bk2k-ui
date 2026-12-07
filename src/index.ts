@@ -9,7 +9,7 @@ export { de } from "./i18n/de.js";
 export * from "./theme.js";
 export * from "./palettes.js";
 export * from "./appearance.js";
-export { copyText, copyTextOrThrow } from "./clipboard.js";
+export { copyByHand, copyByHandContent, copyText, copyTextOrByHand, copyTextOrThrow, type CopyByHandOptions, type CopyFailedDetail } from "./clipboard.js";
 export * from "./elevation.js";
 export * from "./looks.js";
 export * from "./typefaces.js";

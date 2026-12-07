@@ -86,6 +86,19 @@ export const Stacked: Story = {
   </bk-cluster>`,
 };
 
+/**
+ * A toast that is equal to a toast that shows (the same message, tone, heading and action label) replaces it, and its
+ * timer starts again. Click a button a few times: one toast stays longer, and the group announces it again. With
+ * `duplicate: true` each click shows a new toast.
+ */
+export const Repeats: Story = {
+  render: () => html`<bk-cluster>
+    <bk-button @click=${() => toast("Saved", { tone: "success" })}>Save</bk-button>
+    <bk-button @click=${() => toast("Cannot save. Check the connection and try again.", { tone: "danger" })}>Fail to save</bk-button>
+    <bk-button @click=${() => toast("Comment added", { duplicate: true })}>Add a comment (duplicate)</bk-button>
+  </bk-cluster>`,
+};
+
 /** `toast()` returns a handle: `update()` changes the toast in place and announces the new text once. */
 export const Updatable: Story = {
   render: () => html`<bk-button @click=${() => {

@@ -162,12 +162,27 @@ describe("bk-code translation", () => {
 });
 
 describe("bk-code failing clipboard", () => {
-  it("shows an error state, announces it and fires copyfailed", async () => {
+  it("opens the dialog of the copy by hand with the code", async () => {
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("denied"));
+    vi.spyOn(document, "execCommand").mockReturnValue(false);
+    const el = await mount<BkCode>(`<bk-code copyable>npm install</bk-code>`);
+    await el.copy();
+    await vi.waitFor(() => expect(document.querySelector("bk-dialog bk-input-text")).not.toBeNull());
+    const field = document.querySelector<HTMLInputElement>("bk-dialog bk-input-text")!;
+    expect(field.value).toBe("npm install");
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector("[part=copy]")!.getAttribute("tone")).not.toBe("danger");
+  });
+
+  it("a cancelled copyfailed shows an error state and announces it", async () => {
     vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("denied"));
     vi.spyOn(document, "execCommand").mockReturnValue(false);
     const el = await mount<BkCode>(`<bk-code copyable>npm install</bk-code>`);
     const seen: Error[] = [];
-    el.addEventListener("copyfailed", (e) => seen.push((e as CustomEvent<{ error: Error }>).detail.error));
+    el.addEventListener("copyfailed", (e) => {
+      e.preventDefault();
+      seen.push((e as CustomEvent<{ error: Error }>).detail.error);
+    });
     await el.copy();
     await el.updateComplete;
     const button = el.shadowRoot!.querySelector("[part=copy]")!;

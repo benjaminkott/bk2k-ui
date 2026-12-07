@@ -34,8 +34,24 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   option and never removes a chosen one.
 - `bk-combobox` with `allow-custom`: a typed text that is the value of an option picks that option. The field shows the
   label of the option, and the list shows no "Add" row for it. The value is the same as before.
+- Copy elements (`bk-button-copy`, `bk-code copyable`, `bk-chip copy`, `bk-code-stack copyable`, `bk-button-share`):
+  when the browser refuses the copy, a dialog shows the text for a copy by hand. `copyfailed` is cancelable now, and
+  `bk-code-stack` and `bk-button-share` fire it too. An app that shows its own message in `copyfailed` calls
+  `preventDefault()` there, or it removes its message. Only a cancelled `copyfailed` shows the error mark and announces
+  "Cannot copy." `detail.text` is the text that the element did not copy.
+- `toast()`: a toast with the message, the tone, the heading and the action label of a toast that shows does not stack
+  a copy. It replaces that toast, whose timer starts again, and `toast()` returns its handle. Give
+  `{ duplicate: true }` where each call must show a new toast.
 
 ### New
+
+- `@bk2k/ui/clipboard.js`: `copyByHand(text, options)` shows the text in a dialog for a copy by hand: a read-only field
+  with the focus and the selected text, the copy shortcut of the platform (Ctrl+C, ⌘C; touch and hold on a touch
+  screen) and a Done button. `copyTextOrByHand(text, options)` tries the clipboard first. `copyByHandContent()` is the
+  content inline. The texts are translatable (`copyByHandHeading`, `copyByHandLabel`, `copyByHandKeys`,
+  `copyByHandTouch`, `copyByHandDone`). `CopyFailedDetail` is exported from it.
+- `bk-toast-group`: the group announces a repeated toast again, at most once in each second, so a repeated error is
+  news again and a quick series makes no flood of announcements.
 
 - `bk-shell-app`: the slot `nav-panel` is a second navigation level between the sidebar and the content, for example
   a tree. `nav-panel-collapsed` and `data-nav-panel-toggle` hide it; it is independent of the rail. On a narrow screen

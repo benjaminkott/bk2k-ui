@@ -4,6 +4,8 @@ import { setTriggerAria, type AriaForwarding, type TriggerAria } from "../intern
 import { CopyController } from "../internal/clipboard.js";
 import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
+import type { CopyFailedDetail } from "../clipboard.js";
+export type { CopyFailedDetail } from "../clipboard.js";
 import { getIcon, registerIcons } from "../icons/registry.js";
 import { base, srOnly } from "../internal/styles.js";
 import type { ButtonSize, ButtonVariant } from "./bk-button.js";
@@ -58,6 +60,7 @@ export interface ShareDetail {
  * @csspart button - The inner `<bk-button>`.
  * @cssprop --bk-button-share-copied-color - Colour of the check after a copy (default --bk-success-text).
  * @cssprop --bk-button-* - Button tokens, see `<bk-button>`.
+ * @fires {CustomEvent<CopyFailedDetail>} copyfailed - The copy of the link failed. Bubbles, composed, cancelable. Unless a listener cancels it, a dialog shows the link for a copy by hand (`copyByHand()`). `detail.error` is the reason, `detail.text` the link.
  * @fires {CustomEvent<ShareDetail>} share - The link is shared or copied; `detail` is `{ method, url }`. Bubbles, composed.
  *
  * @tag bk-button-share
@@ -101,7 +104,7 @@ export class BkButtonShare extends LitElement implements AriaForwarding {
   private readonly i18n = new LocalizeController(this);
   private declare labelText: string;
   private observer = mutationObserver(() => this.readLabel());
-  private readonly clip = new CopyController(this);
+  private readonly clip = new CopyController(this, undefined, (error, text) => emitDetail<CopyFailedDetail>(this, "copyfailed", { error, text }, true));
   private forwarded: TriggerAria = {};
 
   constructor() {

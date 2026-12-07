@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
+import { copyByHand, copyByHandContent } from "../clipboard.js";
 import { toast } from "./bk-toast-group.js";
+import "./bk-button.js";
 import "./bk-cluster.js";
 import "./bk-code.js";
 import "./bk-button-copy.js";
@@ -113,15 +115,39 @@ const blockClipboard = {
 };
 
 /**
- * When the browser refuses the copy, the button shows an error mark in the danger tone for two seconds, a live region says
- * "Cannot copy.", and the element fires `copyfailed` with the error. Click the buttons: the story blocks the clipboard.
+ * When the browser refuses the copy, the element fires a cancelable `copyfailed`. Then a dialog shows the text for a copy
+ * by hand. The text is selected, and the dialog names the copy shortcut of the platform. Click the buttons: the story
+ * blocks the clipboard. The second row cancels `copyfailed`: the button shows an error mark in the danger tone for two
+ * seconds, a live region says "Cannot copy.", and the app shows its own message.
  */
 export const CopyFailed: Story = {
   name: "Copy failed",
-  render: () => html`<bk-cluster @copyfailed=${() => toast("The copy failed", { tone: "danger" })}>
-    <bk-button-copy value="npm install @bk2k/ui" @click=${blockClipboard}></bk-button-copy>
-    <bk-button-copy value="npm install @bk2k/ui" variant="outline" @click=${blockClipboard}>Copy command</bk-button-copy>
-  </bk-cluster>`,
+  render: () => html`<bk-stack>
+    <bk-cluster>
+      <bk-button-copy value="npm install @bk2k/ui" @click=${blockClipboard}></bk-button-copy>
+      <bk-button-copy value="npm install @bk2k/ui" variant="outline" @click=${blockClipboard}>Copy command</bk-button-copy>
+    </bk-cluster>
+    <bk-cluster @copyfailed=${(e: Event) => { e.preventDefault(); toast("Cannot copy. Select the text and copy it.", { tone: "danger" }); }}>
+      <bk-button-copy value="npm install @bk2k/ui" @click=${blockClipboard}></bk-button-copy>
+      <bk-button-copy value="npm install @bk2k/ui" variant="outline" @click=${blockClipboard}>Copy command (cancelled)</bk-button-copy>
+    </bk-cluster>
+  </bk-stack>`,
+};
+
+/**
+ * The copy by hand of `@bk2k/ui/clipboard.js`. `copyByHandContent()` is the content of its dialog: a read-only field
+ * with the text, and the copy shortcut of the platform as the hint. A focus selects the whole text. `copyByHand()` opens
+ * it in a dialog, and `copyTextOrByHand()` opens the dialog only when the browser refuses the copy.
+ */
+export const CopyByHand: Story = {
+  name: "Copy by hand",
+  parameters: { width: "sm" },
+  render: () => html`<bk-stack>
+    ${copyByHandContent("https://example.com/share/7f3a9c")}
+    <bk-cluster>
+      <bk-button @click=${() => copyByHand("https://example.com/share/7f3a9c")}>Open the dialog</bk-button>
+    </bk-cluster>
+  </bk-stack>`,
 };
 
 /** Every state: hover, keyboard focus, pressed, disabled. */

@@ -4,6 +4,7 @@ import { setTriggerAria, type AriaForwarding, type TriggerAria } from "../intern
 import { CopyController } from "../internal/clipboard.js";
 import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
+import type { CopyFailedDetail } from "../clipboard.js";
 import { base, srOnly } from "../internal/styles.js";
 import type { ButtonSize, ButtonTone, ButtonVariant } from "./bk-button.js";
 import "./bk-button.js";
@@ -20,10 +21,7 @@ import "#bk/i18n/parts/de/components/bk-button-copy.js";
 import "#bk/i18n/parts/load/components/bk-button-copy.js";
 // end of texts
 
-/** The detail of `copyfailed`: the reason that the browser gave. */
-export interface CopyFailedDetail {
-  error: Error;
-}
+export type { CopyFailedDetail } from "../clipboard.js";
 
 /**
  * A button that copies text to the clipboard. The icon changes to a check for two seconds, and
@@ -51,8 +49,11 @@ export interface CopyFailedDetail {
  * the `copy` event of the platform. `preventDefault()` cancels the copy. A listener that calls
  * `preventDefault()` and `clipboardData.setData("text/plain", …)` copies its own text instead.
  *
- * When the copy fails (the browser refuses it), the icon changes to an error mark in the danger tone for two seconds, and a
- * polite live region announces "Cannot copy." The element fires `copyfailed` with `detail.error`.
+ * When the copy fails (the browser refuses it), the element fires a cancelable `copyfailed` with `detail.error` and
+ * `detail.text`. Then a dialog shows the text for a copy by hand (`copyByHand()` of `@bk2k/ui/clipboard.js`): the text
+ * is selected, and the dialog names the copy shortcut of the platform. A listener that calls `preventDefault()` stops
+ * the dialog. Then the icon changes to an error mark in the danger tone for two seconds, and a polite live region
+ * announces "Cannot copy."
  *
  * i18n keys: `copy` (name of the icon button), `copied` (text and announcement after a copy), `copyFailed` (after a failed copy).
  * `label`, `copied-label` and `failed-label` override them.
@@ -61,7 +62,7 @@ export interface CopyFailedDetail {
  * @csspart button - The inner `<bk-button variant="ghost">` or `<bk-button>`.
  * @cssprop --bk-button-copy-copied-color - Colour of the check after a copy (default --bk-success-text).
  * @cssprop --bk-button-* - Button tokens, see `<bk-button>`.
- * @fires {CustomEvent<CopyFailedDetail>} copyfailed - The copy failed. Bubbles, composed. `detail.error` is the reason.
+ * @fires {CustomEvent<CopyFailedDetail>} copyfailed - The copy failed. Bubbles, composed, cancelable: `preventDefault()` stops the dialog of the copy by hand. `detail.error` is the reason, `detail.text` the text.
  * @fires {ClipboardEvent} copy - A native `ClipboardEvent` before the copy. Bubbles, composed, cancelable: `preventDefault()` cancels it or, with `clipboardData.setData()`, replaces the text.
  *
  * @tag bk-button-copy
@@ -106,7 +107,7 @@ export class BkButtonCopy extends LitElement implements AriaForwarding {
   /** The text content: the label of a labelled button (rendered as text, not re-slotted). */
   private declare labelText: string;
   private observer = mutationObserver(() => this.readLabel());
-  private readonly clip = new CopyController(this, undefined, (error) => emitDetail(this, "copyfailed", { error }));
+  private readonly clip = new CopyController(this, undefined, (error, text) => emitDetail<CopyFailedDetail>(this, "copyfailed", { error, text }, true));
   private forwarded: TriggerAria = {};
 
   constructor() {

@@ -35,6 +35,12 @@ export interface ToastOptions {
   icon?: string | false;
   /** Shows a spinner in place of the icon and keeps the toast until the app updates or closes it (`duration` defaults to 0). */
   loading?: boolean;
+  /**
+   * Shows a new toast also when an equal toast shows. By default (false), a toast with the message, the tone, the
+   * heading and the action label of a toast that shows replaces that toast: its timer starts again, and the group
+   * announces it again. A `loading` toast is never equal to another toast.
+   */
+  duplicate?: boolean;
 }
 
 /**
@@ -67,6 +73,9 @@ interface ToastItem extends ToastOptions {
 
 let nextId = 1;
 
+/** The time in ms in which the group announces a repeated toast only once more (see `duplicate`). */
+const REPEAT_GAP = 1000;
+
 /**
  * Shows toasts. Usually you do not write this element: `toast()` creates one on first use.
  * Add your own `<bk-toast-group>` to choose the position. `toast()` then uses it.
@@ -88,6 +97,13 @@ let nextId = 1;
  * Each toast that closes fires `close` on its `<bk-toast>` (does not bubble).
  *
  * The group avoids the screen edge, the notch and the on-screen keyboard (`--bk-safe-*`, `--bk-keyboard-inset`).
+ *
+ * A toast that is equal to a toast that shows (the same message, tone, heading and action label) does not show a second
+ * time. It replaces the toast that shows, whose timer starts again. So a repeated "Saved" or a repeated error stays
+ * longer instead of a stack of copies. `toast()` returns the handle of that toast. The group announces the repeat
+ * again, at most once in each second: a quick series of the same toast makes one more announcement, not one
+ * for each toast. Set `duplicate: true` to show a toast as a new toast in all cases. A `loading` toast is never equal
+ * to another toast.
  *
  * `max` (default 5) limits the toasts that show at the same time. When a new toast exceeds the limit, the group
  * dismisses the oldest toasts that hide on a timer. A toast that waits for the user (an action, `loading`,
@@ -294,8 +310,13 @@ export class BkToastGroup extends LitElement {
     return o.duration ?? (o.loading || o.action ? 0 : o.tone === "danger" ? 8000 : 5000);
   }
 
-  /** Shows a toast and returns its handle: call it to hide the toast, or use `update()` and `close()`. */
+  /**
+   * Shows a toast and returns its handle: call it to hide the toast, or use `update()` and `close()`. A toast that is
+   * equal to a toast that shows replaces it and returns its handle (see `duplicate`).
+   */
   show(message: string, options: ToastOptions = {}): ToastHandle {
+    const same = options.duplicate || options.loading ? undefined : this.items.find((t) => this.equal(t, message, options));
+    if (same) return this.repeatToast(same, message, options);
     const item: ToastItem = { id: nextId++, message, ...options };
     this.items = [...this.items, item];
     this.limit(item.id);
@@ -304,7 +325,28 @@ export class BkToastGroup extends LitElement {
     const duration = this.defaultDuration(options);
     if (duration > 0) this.arm(item.id, duration);
     this.announce(item);
-    const id = item.id;
+    return this.handle(item.id);
+  }
+
+  /** Whether a toast that shows has the message, the tone, the heading and the action label of a new toast. */
+  private equal(t: ToastItem, message: string, o: ToastOptions) {
+    return !t.leaving && !t.loading && t.message === message && (t.tone ?? "neutral") === (o.tone ?? "neutral")
+      && (t.heading ?? "") === (o.heading ?? "") && t.action?.label === o.action?.label;
+  }
+
+  /** A repeat of a toast that shows: the new options, a new timer and one more announcement (see `duplicate`). */
+  private repeatToast(old: ToastItem, message: string, options: ToastOptions) {
+    const next: ToastItem = { ...old, ...options, id: old.id, message };
+    this.items = this.items.map((t) => (t.id === old.id ? next : t));
+    clearTimeout(this.timers.get(old.id)?.handle);
+    this.timers.delete(old.id);
+    const duration = this.defaultDuration(next);
+    if (duration > 0) this.arm(old.id, duration);
+    this.announceRepeat(next);
+    return this.handle(old.id);
+  }
+
+  private handle(id: number): ToastHandle {
     const handle = (() => this.hide(id)) as unknown as { -readonly [K in keyof ToastHandle]: ToastHandle[K] };
     handle.id = id;
     handle.close = () => this.hide(id);
@@ -347,11 +389,38 @@ export class BkToastGroup extends LitElement {
    * regions always exist and receive the text; the visible toasts are not live.
    */
   private async announce(item: ToastItem) {
+    const text = [item.heading, item.message].filter(Boolean).join(": ");
+    this.lastAnnounced = { text, at: Date.now() };
     await this.updateComplete; // the regions don't exist before the first render
     const region = this.renderRoot.querySelector<HTMLElement>(item.tone === "danger" ? "#assertive" : "#polite");
     if (!region) return;
     region.textContent = "";
-    requestAnimationFrame(() => (region.textContent = [item.heading, item.message].filter(Boolean).join(": ")));
+    requestAnimationFrame(() => (region.textContent = text));
+  }
+
+  /** The text of the last announcement and its time: a repeat of it waits for `REPEAT_GAP`. */
+  private lastAnnounced = { text: "", at: 0 };
+  /** The announcements of repeats that wait for the end of `REPEAT_GAP`, by text. */
+  private repeatTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+  /**
+   * Announces a repeated toast again: a repeated error is news. A repeat in `REPEAT_GAP` after the same announcement
+   * waits for the end of the gap, and all repeats in the gap make one announcement.
+   */
+  private announceRepeat(item: ToastItem) {
+    const text = [item.heading, item.message].filter(Boolean).join(": ");
+    const wait = this.lastAnnounced.text === text ? this.lastAnnounced.at + REPEAT_GAP - Date.now() : 0;
+    if (wait <= 0) {
+      void this.announce(item);
+      return;
+    }
+    // One announcement waits already for the repeats of this text.
+    if (this.repeatTimers.has(text)) return;
+    this.repeatTimers.set(text, setTimeout(() => {
+      this.repeatTimers.delete(text);
+      const current = this.items.find((t) => t.id === item.id && !t.leaving);
+      if (current) void this.announce(current);
+    }, wait));
   }
 
   /** Hides one toast. */

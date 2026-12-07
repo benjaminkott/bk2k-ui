@@ -6,13 +6,13 @@ import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
 import { SlotController } from "../internal/slots.js";
 import { base, srOnly } from "../internal/styles.js";
-import type { CopyFailedDetail } from "./bk-button-copy.js";
+import type { CopyFailedDetail } from "../clipboard.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-code.js";
 import "#bk/i18n/parts/de/components/bk-code.js";
 import "#bk/i18n/parts/load/components/bk-code.js";
 // end of texts
-export type { CopyFailedDetail } from "./bk-button-copy.js";
+export type { CopyFailedDetail } from "../clipboard.js";
 import "./bk-button.js";
 import { mutationObserver } from "../internal/server.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
@@ -233,9 +233,9 @@ function ranges(set: Set<number>): [number, number][] {
  * @cssprop --bk-code-line-number-gap - Space between the line numbers and the code (default --bk-space-3).
  * @cssprop --bk-code-highlight-bg - Background of a marked line (default --bk-selected; `terminal`: --bk-on-media at 15 %).
  *
- * @fires {CustomEvent<CopyFailedDetail>} copyfailed - The copy failed. The event bubbles and is composed. `detail.error` is the reason.
+ * @fires {CustomEvent<CopyFailedDetail>} copyfailed - The copy failed. The event bubbles, is composed and is cancelable. Unless a listener cancels it, a dialog shows the code for a copy by hand (`copyByHand()`). `detail.error` is the reason, `detail.text` the code.
  * @tag bk-code
- * @a11y A code block that can scroll is focusable with Tab, so the keyboard can scroll it. The copy button has a name. After a copy, a polite live region announces "Copied". After a failed copy, it announces "Cannot copy." (the button shows an error mark). `heading` is a heading of `level`.
+ * @a11y A code block that can scroll is focusable with Tab, so the keyboard can scroll it. The copy button has a name. After a copy, a polite live region announces "Copied". After a failed copy, a dialog shows the code for a copy by hand. When a listener cancels `copyfailed`, the region announces "Cannot copy." (the button shows an error mark). `heading` is a heading of `level`.
  */
 export class BkCode extends LitElement {
   static properties = {
@@ -304,7 +304,7 @@ export class BkCode extends LitElement {
   private marks = new Set<number>();
 
   private i18n = new LocalizeController(this);
-  private clip = new CopyController(this, undefined, (error) => emitDetail<CopyFailedDetail>(this, "copyfailed", { error }));
+  private clip = new CopyController(this, undefined, (error, text) => emitDetail<CopyFailedDetail>(this, "copyfailed", { error, text }, true));
   private slots = new SlotController(this);
   private observer = mutationObserver(() => this.readText());
 
@@ -381,7 +381,7 @@ export class BkCode extends LitElement {
     if (pre) pre.scrollTop = pre.scrollHeight;
   }
 
-  /** Copies the code to the clipboard and announces it. A failed copy shows the error mark and fires `copyfailed`. */
+  /** Copies the code to the clipboard and announces it. A failed copy fires `copyfailed`, then opens the copy by hand (see `copyfailed`). */
   async copy() {
     await this.clip.copy(this.text);
   }

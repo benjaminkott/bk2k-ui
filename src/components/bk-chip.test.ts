@@ -173,6 +173,16 @@ describe("bk-chip copy", () => {
     expect(write).toHaveBeenCalledWith("#benchy");
   });
 
+  it("opens the dialog of the copy by hand when the copy fails", async () => {
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("denied"));
+    vi.spyOn(document, "execCommand").mockReturnValue(false);
+    const host = await mount(`<bk-chip copy copy-text="#benchy">Bracket</bk-chip>`);
+    const el = host.firstElementChild as Chip & { copyToClipboard(): Promise<boolean> };
+    expect(await el.copyToClipboard()).toBe(false);
+    await vi.waitFor(() => expect(document.querySelector("bk-dialog bk-input-text")).not.toBeNull());
+    expect(document.querySelector<HTMLInputElement>("bk-dialog bk-input-text")!.value).toBe("#benchy");
+  });
+
   it("falls back to execCommand and reports a failure", async () => {
     vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("denied"));
     const exec = vi.spyOn(document, "execCommand").mockReturnValue(true);
@@ -182,7 +192,10 @@ describe("bk-chip copy", () => {
     expect(exec).toHaveBeenCalledWith("copy");
     exec.mockReturnValue(false);
     const seen: Error[] = [];
-    host.addEventListener("copyfailed", (e) => seen.push((e as CustomEvent<{ error: Error }>).detail.error));
+    host.addEventListener("copyfailed", (e) => {
+      e.preventDefault();
+      seen.push((e as CustomEvent<{ error: Error }>).detail.error);
+    });
     expect(await el.copyToClipboard()).toBe(false);
     await el.updateComplete;
     expect(seen).toHaveLength(1);

@@ -12,7 +12,8 @@ import "#bk/i18n/parts/en/components/bk-chip.js";
 import "#bk/i18n/parts/de/components/bk-chip.js";
 import "#bk/i18n/parts/load/components/bk-chip.js";
 // end of texts
-export type { CopyFailedDetail } from "./bk-button-copy.js";
+export type { CopyFailedDetail } from "../clipboard.js";
+import type { CopyFailedDetail } from "../clipboard.js";
 import { lightDom } from "../internal/server.js";
 import { SlotController } from "../internal/slots.js";
 export type { NavigateDetail } from "../internal/link.js";
@@ -44,7 +45,7 @@ export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" |
  *
  * With `copy` the chip is a copy button. A click, Enter or Space copies `copy-text` (default: the text of the chip) to the
  * clipboard, with the fallback of `bk-button-copy`. The icon changes to a check for two seconds, and screen readers announce
- * "Copied". A failed copy shows an error mark, announces "Cannot copy." and fires `copyfailed`. `count` shows a number after the text.
+ * "Copied". A failed copy fires `copyfailed` and opens a dialog for a copy by hand, as `bk-button-copy` does. `count` shows a number after the text.
  * `variant="dashed"` marks a suggestion that nobody has accepted yet.
  *
  * ```html
@@ -114,7 +115,7 @@ export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" |
  * @cssprop --bk-chip-removed-bg - Background of a `removed` chip (default transparent).
  * @cssprop --bk-chip-removed-decoration - Text decoration of a `removed` chip (default line-through).
  * @cssprop --bk-chip-count-fg - Colour of the `count` (default: the chip text colour).
- * @fires {CustomEvent<CopyFailedDetail>} copyfailed - The copy of a `copy` chip failed. The event bubbles and is composed. `detail.error` is the reason.
+ * @fires {CustomEvent<CopyFailedDetail>} copyfailed - The copy of a `copy` chip failed. The event bubbles, is composed and is cancelable. Unless a listener cancels it, a dialog shows the text for a copy by hand. A cancelled copy shows an error mark and announces "Cannot copy." `detail.error` is the reason, `detail.text` the text.
  * @fires {Event} remove - The element fires this event when the user clicks the remove button.
  * @fires {Event} restore - The element fires this event when the user clicks the restore button of a `removed` chip. The event bubbles and is composed. The app clears `removed`.
  *
@@ -192,7 +193,7 @@ export class BkChip extends LitElement {
 
   private slots = new SlotController(this);
   private links = new LinkController(this);
-  private clip = new CopyController(this, undefined, (error) => emitDetail(this, "copyfailed", { error }));
+  private clip = new CopyController(this, undefined, (error, text) => emitDetail<CopyFailedDetail>(this, "copyfailed", { error, text }, true));
 
   constructor() {
     super();

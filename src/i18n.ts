@@ -662,6 +662,11 @@ export const en = {
   copyFailed: "Cannot copy.",
   copyItem: "Copy {item}",
   copyItemLabel: "{label}: {item}",
+  copyByHandHeading: "Copy the text",
+  copyByHandLabel: "Text to copy",
+  copyByHandKeys: "The browser does not let the page copy. Press {keys} to copy the selected text.",
+  copyByHandTouch: "The browser does not let the page copy. Touch and hold the selected text, then select Copy.",
+  copyByHandDone: "Done",
   // file drop
   fileDropPrompt: "Drop a file here or",
   fileDropPromptMany: "Drop files here or",

@@ -183,6 +183,7 @@
     "./dist/i18n/parts/**/*.js",
     "./dist/charts/*.js",
     "./dist/shortcuts.js",
+    "./dist/clipboard.js",
     "./dist/icons/**/*.js",
     "./dist/internal/*.js",
     "./dist/standalone/*.js",
