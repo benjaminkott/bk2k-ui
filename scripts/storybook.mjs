@@ -221,6 +221,7 @@ export const RTL_STORIES = [
   "display-image-compare--",
   "forms-segmented--",
   "forms-input-date--",
+  "display-calendar-month--",
   "forms-input-rich--",
   "navigation-tabs--",
   "navigation-tree--",

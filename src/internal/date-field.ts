@@ -2,7 +2,7 @@ import { css, html, nothing, type CSSResultGroup, type PropertyValues, type Temp
 import { ifDefined } from "lit/directives/if-defined.js";
 import { live } from "lit/directives/live.js";
 import { translate, type MessageKey } from "../i18n.js";
-import { dateLocaleData, dateParts, toIso, utc, validIso, type BkCalendar, type DatePart } from "../components/bk-calendar.js";
+import { dateLocaleData, dateParts, toIso, utc, validIso, validWeek, type BkCalendar, type DatePart } from "../components/bk-calendar.js";
 import { anchorPopover, popupOffset } from "./anchor.js";
 import { emit } from "./events.js";
 import { popupAsSheet, sheetStyles } from "./sheet.js";
@@ -67,6 +67,56 @@ export function parseDate(text: string, locale: string): string | null {
     d = v.day;
   } else return null;
   return validIso(toIso(y, m, d));
+}
+
+const monthFormats = new Map<string, Intl.DateTimeFormat>();
+
+/** The numeric month format of a locale (`11/2026`, `11.2026`, `2026/11`). */
+export function monthFormat(locale: string) {
+  let f = monthFormats.get(locale);
+  if (!f) monthFormats.set(locale, (f = new Intl.DateTimeFormat(locale, { year: "numeric", month: "2-digit", timeZone: "UTC" })));
+  return f;
+}
+
+/** The order of month and year in the numeric month format of a locale, and the separator between them. */
+export function monthOrder(locale: string): { order: ("month" | "year")[]; separator: string } {
+  const parts = monthFormat(locale).formatToParts(Date.UTC(2033, 10, 1));
+  const order = parts.filter((p) => p.type === "month" || p.type === "year").map((p) => p.type as "month" | "year");
+  return { order: order.length === 2 ? order : ["month", "year"], separator: parts.find((p) => p.type === "literal")?.value ?? "/" };
+}
+
+/**
+ * Parses a typed month leniently: ISO `yyyy-mm`, or month and year in the order of the locale with any separator
+ * (`11/2026`, `11.26`, `2026/11`), or the digits alone (`112026`). Returns `yyyy-mm` or null.
+ */
+export function parseMonth(text: string, locale: string): string | null {
+  const t = asciiDigits(text).trim();
+  if (!t) return null;
+  let groups = t.split(/\D+/).filter(Boolean);
+  if (groups.length === 1 && /^\d{6}$/.test(t)) groups = monthOrder(locale).order[0] === "year" ? [t.slice(0, 4), t.slice(4)] : [t.slice(0, 2), t.slice(2)];
+  if (groups.length !== 2) return null;
+  const yearFirst = groups[0].length >= 3 || (groups[1].length <= 2 && monthOrder(locale).order[0] === "year");
+  const [ys, ms] = yearFirst ? groups : [groups[1], groups[0]];
+  if (ms.length > 2) return null;
+  const y = ys.length <= 2 ? twoDigitYear(+ys) : +ys;
+  const m = +ms;
+  return y >= 1 && y <= 9999 && m >= 1 && m <= 12 ? `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}` : null;
+}
+
+/**
+ * Parses a typed week leniently: ISO `2026-W46`, or a week number and a year in any order and with any text around
+ * them (`46/2026`, `Week 46, 2026`, `KW 46 2026`). A week number alone is a week of the current year. The year
+ * has four digits. Returns `yyyy-Www` or null.
+ */
+export function parseWeek(text: string): string | null {
+  const t = asciiDigits(text).trim();
+  if (!t) return null;
+  const groups = t.split(/\D+/).filter(Boolean);
+  const years = groups.filter((g) => g.length === 4), weeks = groups.filter((g) => g.length <= 2);
+  if (years.length > 1 || weeks.length !== 1 || years.length + weeks.length !== groups.length) return null;
+  const y = years.length ? +years[0] : new Date().getFullYear();
+  const value = `${String(y).padStart(4, "0")}-W${weeks[0].padStart(2, "0")}`;
+  return validWeek(value);
 }
 
 function twoDigitYear(yy: number) {

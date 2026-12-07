@@ -5,7 +5,8 @@ import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { emit, emitDetail } from "../internal/events.js";
 import { base, srOnly } from "../internal/styles.js";
-import { addDays, dateLocaleData, fromUtc, utc, validIso } from "./bk-calendar.js";
+import { addDays, dateLocaleData, utc, validIso } from "./bk-calendar.js";
+import { dayNumber, eventMinutes, stampOf, wallClock } from "../internal/event-time.js";
 import type { BkCalendarEvent } from "./bk-calendar-event.js";
 import "./bk-button.js";
 import "./bk-calendar-event.js";
@@ -28,45 +29,6 @@ export interface CalendarWeekSelectDetail {
   end: string;
   /** Set when the user activates an event block (`start` and `end` are the values of the event). */
   event?: BkCalendarEvent;
-}
-
-const TIME_RE = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/;
-const DAY_MS = 86400000;
-const dayNumber = (iso: string) => Math.round(utc(iso).getTime() / DAY_MS);
-const pad = (n: number) => String(n).padStart(2, "0");
-
-/** Minutes since 1970-01-01 (local wall clock) of `yyyy-mm-ddThh:mm`, or NaN. */
-function minutesOf(value: string) {
-  const m = TIME_RE.exec(value ?? "");
-  return m && validIso(m[1]) ? dayNumber(m[1]) * 1440 + +m[2] * 60 + +m[3] : NaN;
-}
-
-const OFFSET_RE = /(Z|[+-]\d{2}:?\d{2})$/i;
-const zoneFormats = new Map<string, Intl.DateTimeFormat>();
-
-/** Date (`yyyy-mm-dd`) and wall-clock minutes of the instant `ms` in the IANA zone `zone`; the zone of the browser when unset or unknown. */
-function wallClock(ms: number, zone: string | undefined) {
-  let f = zone ? zoneFormats.get(zone) : undefined;
-  if (zone && !f) {
-    try {
-      zoneFormats.set(zone, (f = new Intl.DateTimeFormat("en-CA", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })));
-    } catch {
-      f = undefined; // an unknown zone name: the browser's zone
-    }
-  }
-  if (!f) {
-    const d = new Date(ms);
-    return { date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, minute: d.getHours() * 60 + d.getMinutes() };
-  }
-  const parts = f.formatToParts(ms);
-  const part = (t: string) => parts.find((x) => x.type === t)?.value ?? "0";
-  return { date: `${part("year")}-${part("month")}-${part("day")}`, minute: (+part("hour") % 24) * 60 + +part("minute") };
-}
-
-/** The `yyyy-mm-ddThh:mm` of a minute count. */
-function stampOf(abs: number) {
-  const day = Math.floor(abs / 1440), rest = abs - day * 1440;
-  return `${fromUtc(new Date(day * DAY_MS))}T${pad(Math.floor(rest / 60))}:${pad(rest % 60)}`;
 }
 
 /** One piece of an event inside one day: its minutes from the top of the day grid, and its lane. */
@@ -118,7 +80,7 @@ const hourLabel = (locale: string, hour: number) => new Intl.DateTimeFormat(loca
 /**
  * A week (or day) schedule: days as columns, the hours as rows, events as blocks, a line for "now". Use it for
  * bookings, team calendars, shift and room plans. It is content, not a container, and draws no surface. Put it in a
- * card or a panel. The month grid is `<bk-calendar>`.
+ * card or a panel. The month of events is `<bk-calendar-month>`; the date picker is `<bk-calendar>`.
  *
  * ```html
  * <bk-calendar-week value="2026-11-24" start-hour="8" end-hour="18" step="30">
@@ -248,14 +210,7 @@ export class BkCalendarWeek extends LitElement {
 
   /** Minutes (wall clock) of an event time; one with an offset is converted to `time-zone`. */
   private minutes(value: string) {
-    if (this.timeZone && OFFSET_RE.test(value ?? "")) {
-      const ms = Date.parse(value);
-      if (Number.isFinite(ms)) {
-        const w = wallClock(ms, this.timeZone);
-        return dayNumber(w.date) * 1440 + w.minute;
-      }
-    }
-    return minutesOf(value);
+    return eventMinutes(value, this.timeZone);
   }
 
   /** A day of the shown week, ISO `yyyy-mm-dd`. Default: today. */

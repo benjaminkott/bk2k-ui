@@ -2,14 +2,17 @@ import { LitElement, css, html } from "lit";
 import { define } from "../internal/define.js";
 
 /**
- * One event of a `<bk-calendar-week>`: a block in the time grid from `start` to `end`. The text is the title.
+ * One event of a `<bk-calendar-week>` or a `<bk-calendar-month>`: a block in the time grid or a bar in the month, from
+ * `start` to `end`. The text is the title.
  *
  * ```html
  * <bk-calendar-event start="2026-11-24T09:00" end="2026-11-24T09:30" tone="accent">Standup</bk-calendar-event>
  * ```
  *
- * The element is data: it shows nothing itself. The week reads `start`, `end`, `tone` and the text, and draws the block.
+ * The element is data: it shows nothing itself. The calendar reads `start`, `end`, `tone` and the text, and draws the event.
  * `start` and `end` are local times, `yyyy-mm-ddThh:mm`. An event that runs past midnight shows in each day that it covers.
+ * The month view also takes whole days: `start="2026-11-25" end="2026-11-27"` (`end` is the last day). The week view
+ * shows only events with a time.
  *
  * @slot - The title (text).
  * @tag bk-calendar-event
@@ -22,9 +25,9 @@ export class BkCalendarEvent extends LitElement {
     disabled: { type: Boolean, reflect: true },
   };
 
-  /** Start, `yyyy-mm-ddThh:mm` (local time). */
+  /** Start, `yyyy-mm-ddThh:mm` (local time), or a day `yyyy-mm-dd` for a whole-day event in the month view. */
   declare start: string;
-  /** End, `yyyy-mm-ddThh:mm` (local time). */
+  /** End, `yyyy-mm-ddThh:mm` (local time), or the last day `yyyy-mm-dd` of a whole-day event in the month view. */
   declare end: string;
   /** Meaning of the block: `neutral`, `accent` (default), `info`, `success`, `warning`, `danger` or `attention`. */
   declare tone: "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention";

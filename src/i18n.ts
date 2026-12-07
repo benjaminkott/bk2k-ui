@@ -270,6 +270,23 @@ export const en = {
   weekView: "Week view",
   weekPrevious: "Previous week",
   weekNext: "Next week",
+  // month view, month and week fields
+  eventsMore: { one: "+{count} more", other: "+{count} more" },
+  eventsMoreLabel: { one: "Show {count} more event, {date}", other: "Show {count} more events, {date}" },
+  eventCount: { one: "{count} event", other: "{count} events" },
+  allDay: "All day",
+  noEvents: "No events",
+  chooseMonth: "Select month",
+  chooseWeek: "Select week",
+  monthInvalid: "Enter a valid month.",
+  weekInvalid: "Enter a valid week.",
+  monthUnderflow: "Select {month} or later.",
+  monthOverflow: "Select {month} or earlier.",
+  weekUnderflow: "Select {week} or later.",
+  weekOverflow: "Select {week} or earlier.",
+  weekOfYear: "Week {week}, {year}",
+  /** Letters of the week number in the placeholder of a week field. */
+  dateFormatWeek: "ww",
   // time field
   timeHours: "Hours",
   timeMinutes: "Minutes",

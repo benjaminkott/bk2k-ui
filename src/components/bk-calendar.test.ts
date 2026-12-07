@@ -370,3 +370,78 @@ describe("bk-calendar swipe", () => {
     expect([...ar].length).toBeLessThanOrEqual(2);
   });
 });
+
+describe("bk-calendar week and month selection", () => {
+  it("reads and writes weeks and months in the formats of the platform", async () => {
+    const { weekValue, weekStartOf, validMonth, validWeek, firstDayOf } = await import("./bk-calendar.js");
+    expect(weekValue("2026-11-12")).toBe("2026-W46");
+    // 1 January 2027 is a Friday: it belongs to the last week of 2026.
+    expect(weekValue("2027-01-01")).toBe("2026-W53");
+    expect(weekValue("2024-12-30")).toBe("2025-W01");
+    expect(weekStartOf("2026-W46")).toBe("2026-11-09");
+    expect(weekStartOf("2025-W01")).toBe("2024-12-30");
+    expect(weekStartOf("2025-W53")).toBeNull();
+    expect(validWeek("2026-W53")).toBe("2026-W53");
+    expect(validMonth("2026-11")).toBe("2026-11");
+    expect(validMonth("2026-13")).toBeNull();
+    expect(firstDayOf("2026-11")).toBe("2026-11-01");
+    expect(firstDayOf("2026-W46")).toBe("2026-11-09");
+    expect(firstDayOf("2026-11-12")).toBe("2026-11-12");
+  });
+
+  it("selection=week starts the rows on Monday and picks the whole week of a day", async () => {
+    const el = await mount(`<bk-calendar locale="en-US" selection="week" value="2026-W46"></bk-calendar>`);
+    expect(el.value).toBe("2026-W46");
+    expect(el.shadowRoot!.querySelector('[role="columnheader"] .sr-only')!.textContent).toBe("Monday");
+    const selected = [...el.shadowRoot!.querySelectorAll<HTMLElement>('.cell[aria-selected="true"]')].map((c) => c.dataset.key);
+    expect(selected).toEqual(["2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13", "2026-11-14", "2026-11-15"]);
+    expect($(el, '.cell[data-key="2026-11-12"]').getAttribute("aria-label")).toMatch(/, Week 46$/);
+    const log: string[] = [];
+    el.addEventListener("select", (e) => {
+      const d = (e as CustomEvent<CalendarSelectDetail>).detail;
+      log.push(`select:${d.value}:${d.start}:${d.end}`);
+    });
+    el.addEventListener("change", () => log.push("change"));
+    $(el, '.cell[data-key="2026-11-19"]').click();
+    await el.updateComplete;
+    expect(el.value).toBe("2026-W47");
+    expect(log).toEqual(["select:2026-W47:2026-11-16:2026-11-22", "change"]);
+    // Enter on a focused day picks its week too.
+    $(el, '.cell[data-key="2026-11-19"]').focus();
+    await press(el, "{ArrowDown}{Enter}");
+    expect(el.value).toBe("2026-W48");
+  });
+
+  it("selection=month shows the month grid and picks a month", async () => {
+    const el = await mount(`<bk-calendar locale="en-GB" selection="month" value="2026-11" max="2027-02-10"></bk-calendar>`);
+    expect(el.value).toBe("2026-11");
+    expect($(el, '[role="grid"]').classList.contains("months")).toBe(true);
+    expect($(el, '.cell[data-key="2026-11"]').getAttribute("aria-selected")).toBe("true");
+    const log: string[] = [];
+    el.addEventListener("select", (e) => {
+      const d = (e as CustomEvent<CalendarSelectDetail>).detail;
+      log.push(`select:${d.value}:${d.start}:${d.end}`);
+    });
+    $(el, '.cell[data-key="2026-02"]').click();
+    await el.updateComplete;
+    expect(el.value).toBe("2026-02");
+    expect(log).toEqual(["select:2026-02:2026-02-01:2026-02-28"]);
+    // The grid stays a month grid, and the keyboard picks the next month.
+    expect($(el, '[role="grid"]').classList.contains("months")).toBe(true);
+    $(el, '.cell[tabindex="0"]').focus();
+    await press(el, "{ArrowRight}{Enter}");
+    expect(el.value).toBe("2026-03");
+    // The heading switches to the years, and a year goes back to its months, not to days.
+    $(el, ".heading").click();
+    await el.updateComplete;
+    expect($(el, '[role="grid"]').classList.contains("years")).toBe(true);
+    $(el, '.cell[data-key="2027"]').click();
+    await el.updateComplete;
+    expect($(el, '[role="grid"]').classList.contains("months")).toBe(true);
+    // A month after max is disabled.
+    expect($(el, '.cell[data-key="2027-03"]').getAttribute("aria-disabled")).toBe("true");
+    $(el, '.cell[data-key="2027-03"]').click();
+    await el.updateComplete;
+    expect(el.value).toBe("2026-03");
+  });
+});

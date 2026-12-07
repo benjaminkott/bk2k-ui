@@ -9,6 +9,8 @@ import "./bk-calendar.js";
 import "./bk-cluster.js";
 import "./bk-input-date.js";
 import "./bk-input-date-range.js";
+import "./bk-input-month.js";
+import "./bk-input-week.js";
 import "./bk-input-time.js";
 import "./bk-fieldset.js";
 import "./bk-dialog.js";
@@ -24,7 +26,7 @@ type Args = {
 const meta = {
   title: "Forms/Input Date",
   component: "bk-input-date",
-  subcomponents: { BkInputDateRange: "bk-input-date-range", BkCalendar: "bk-calendar" },
+  subcomponents: { BkInputDateRange: "bk-input-date-range", BkInputMonth: "bk-input-month", BkInputWeek: "bk-input-week", BkCalendar: "bk-calendar" },
   args: {
     label: "Due date", hint: "Type a date or pick one from the calendar.", error: "", value: "2026-11-12", min: "", max: "",
     locale: "en-GB", weekNumbers: false, size: "md", required: false, disabled: false, readonly: false,
@@ -253,6 +255,34 @@ export const CalendarDayMarks: Story = {
     .dayInfo=${(iso: string) => (iso === "2026-12-24" || iso === "2026-12-25" ? { tone: "info", label: "Holiday" } : ["2026-12-03", "2026-12-10", "2026-12-17"].includes(iso) ? { tone: "danger", label: "Fully booked" } : iso === "2026-12-08" ? { tone: "success", label: "Few places left" } : undefined)}></bk-calendar>`,
 };
 
+/** `bk-input-month` takes a month, like `<input type="month">`: the value is `yyyy-mm`, and the popup is a grid of months. */
+export const Month: Story = {
+  parameters: { width: "sm" },
+  render: () => html`<bk-input-month label="Report month" name="month" locale="en-GB" value="2026-11" min="2026-01" max="2027-06"
+    hint="Type a month (mm/yyyy) or pick one."></bk-input-month>`,
+};
+
+/** `bk-input-week` takes an ISO week, like `<input type="week">`: the value is `2026-W46`. A pick in the calendar selects the whole week; `week-numbers` shows the numbers. */
+export const Week: Story = {
+  parameters: { width: "sm" },
+  render: () => html`<bk-input-week label="Sprint" name="sprint" locale="en-GB" value="2026-W46" week-numbers
+    hint="Type a week number and a year, or pick a week."></bk-input-week>`,
+};
+
+/** `selection="week"` picks a whole ISO week: the rows start on Monday, the pointer shows the week, and `value` is `2026-W46`. */
+export const CalendarWeek: Story = {
+  name: "Calendar: a week",
+  render: () => html`<bk-calendar selection="week" week-numbers locale="en-GB" value="2026-W46"
+    @change=${(e: Event) => toast(`Picked ${(e.target as BkCalendar).value}`)}></bk-calendar>`,
+};
+
+/** `selection="month"` shows the grid of months and picks a month: `value` is `2026-11`. The heading switches to the years. */
+export const CalendarMonth: Story = {
+  name: "Calendar: a month",
+  render: () => html`<bk-calendar selection="month" locale="en-GB" value="2026-11"
+    @change=${(e: Event) => toast(`Picked ${(e.target as BkCalendar).value}`)}></bk-calendar>`,
+};
+
 /** Hover, keyboard focus (on the text and on the calendar button), invalid, disabled and required, for one date and for a range; then the days of the calendar. */
 export const States: Story = {
   name: "States",
@@ -273,6 +303,12 @@ export const States: Story = {
     <bk-input-date-range label="Range, Invalid" error="Something is wrong." locale="en-GB" start-value="2026-11-01" end-value="2026-11-07"></bk-input-date-range>
     <bk-input-date-range label="Range, Disabled" disabled locale="en-GB" start-value="2026-11-01" end-value="2026-11-07"></bk-input-date-range>
     <bk-input-date-range label="Range, Required" required locale="en-GB"></bk-input-date-range>
+    <bk-input-month label="Month, Default" locale="en-GB" value="2026-11"></bk-input-month>
+    <bk-input-month data-state="focus" label="Month, Focus" locale="en-GB" value="2026-11"></bk-input-month>
+    <bk-input-month label="Month, Invalid" error="Something is wrong." locale="en-GB" value="2026-11"></bk-input-month>
+    <bk-input-week label="Week, Default" locale="en-GB" value="2026-W46"></bk-input-week>
+    <bk-input-week data-state="focus" label="Week, Focus" locale="en-GB" value="2026-W46"></bk-input-week>
+    <bk-input-week label="Week, Disabled" disabled locale="en-GB" value="2026-W46"></bk-input-week>
   </bk-grid>
   <bk-cluster align="start">
     <bk-stack><strong>Rest, min and max</strong>
@@ -289,6 +325,10 @@ export const States: Story = {
       <bk-calendar range size="sm" locale="en-GB" start-value="2026-11-09" end-value="2026-11-18"></bk-calendar></bk-stack>
     <bk-stack><strong>Range, hover in range</strong>
       <bk-calendar data-state="hover" data-state-part='.cell[data-key="2026-11-12"]' range size="sm" locale="en-GB" start-value="2026-11-09" end-value="2026-11-18"></bk-calendar></bk-stack>
+    <bk-stack><strong>Week, hover on a day</strong>
+      <bk-calendar data-state="hover" data-state-part='.cell[data-key="2026-11-25"]' selection="week" size="sm" locale="en-GB" value="2026-W46"></bk-calendar></bk-stack>
+    <bk-stack><strong>Month, keyboard focus</strong>
+      <bk-calendar data-state="focus" data-state-part='.cell[tabindex="0"]' selection="month" size="sm" locale="en-GB" value="2026-11"></bk-calendar></bk-stack>
   </bk-cluster></bk-stack>`,
 };
 
