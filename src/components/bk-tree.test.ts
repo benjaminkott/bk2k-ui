@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "./bk-tree.js";
-import type { BkTree } from "./bk-tree.js";
+import type { BkTree, TreeMoveDetail, TreeRenameDetail } from "./bk-tree.js";
 import type { BkTreeItem } from "./bk-tree-item.js";
 import { frames } from "../test-utils.js";
 const internals = (el: Element) => (el as unknown as { internals: ElementInternals }).internals;
@@ -323,3 +323,275 @@ describe("bk-tree: lazy children, multiple selection, load more", () => {
     expect(internals(more).ariaSetSize).toBe("2");
   });
 });
+
+async function keyOn(el: HTMLElement, k: string, init: KeyboardEventInit = {}) {
+  el.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, composed: true, cancelable: true, ...init }));
+  await settle();
+}
+const live = () => document.querySelector("[data-bk-announcer]")?.textContent ?? "";
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+function collectMoves(tree: BkTree) {
+  const events: CustomEvent<TreeMoveDetail>[] = [];
+  tree.addEventListener("move", (e) => events.push(e as CustomEvent<TreeMoveDetail>));
+  return events;
+}
+function pointer(target: EventTarget, type: string, x: number, y: number, pointerType = "mouse") {
+  target.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, pointerId: 7, pointerType, isPrimary: true, button: 0, bubbles: true, composed: true, cancelable: true }));
+}
+/** Drags the row of `from` to the point at the fraction `f` of the height of the row of `to`. */
+async function dragTo(from: BkTreeItem, to: BkTreeItem, f: number, { release = true, hold = 0 } = {}) {
+  const row = from.shadowRoot!.querySelector(".row")!;
+  const a = from.rowBox();
+  const sx = a.left + 20, sy = a.top + a.height / 2;
+  pointer(row, "pointerdown", sx, sy);
+  pointer(row, "pointermove", sx, sy + 6);
+  const b = to.rowBox();
+  pointer(row, "pointermove", b.left + 40, b.top + b.height * f);
+  await frames(2);
+  if (hold) await wait(hold);
+  if (release) pointer(row, "pointerup", b.left + 40, b.top + b.height * f);
+  await settle();
+}
+
+describe("bk-tree move", () => {
+  it("describes the keys of move and rename on each item", async () => {
+    const tree = await mount(markup.replace("<bk-tree ", "<bk-tree reorderable renamable "));
+    expect(internals(item(tree, "lib")).ariaDescription).toContain("F2");
+    expect(internals(item(tree, "lib")).ariaDescription).toContain("X");
+    // A disabled item can neither move nor be renamed.
+    expect(internals(item(tree, "main.ts")).ariaDescription).toBeNull();
+    tree.reorderable = false;
+    tree.renamable = false;
+    await tree.updateComplete;
+    await item(tree, "lib").updateComplete;
+    expect(internals(item(tree, "lib")).ariaDescription).toBeNull();
+  });
+
+  it("keyboard: Ctrl+X picks up, the arrow keys choose a place, Enter drops and fires move", async () => {
+    const tree = await mount(markup.replace("<bk-tree ", "<bk-tree reorderable "));
+    const moves = collectMoves(tree);
+    const index = item(tree, "index.ts");
+    index.focus();
+    await keyOn(index, "x", { ctrlKey: true });
+    expect(index.dragging).toBe(true);
+    // The place at the start is the place of the item: before its next sibling.
+    expect(item(tree, "main.ts").dropPosition).toBe("before");
+    await wait(80);
+    expect(live()).toContain("index.ts picked up");
+    await keyOn(index, "ArrowUp");
+    expect(item(tree, "lib").dropPosition).toBe("into");
+    expect(item(tree, "main.ts").dropPosition).toBe("");
+    await keyOn(index, "ArrowUp");
+    expect(item(tree, "lib").dropPosition).toBe("before");
+    await wait(80);
+    expect(live()).toBe("index.ts, before lib.");
+    await keyOn(index, "Enter");
+    expect(moves).toHaveLength(1);
+    const d = moves[0].detail;
+    expect([d.item, d.target, d.position, d.parent, d.index]).toEqual([index, item(tree, "lib"), "before", item(tree, "src"), 0]);
+    expect(moves[0].cancelable).toBe(true);
+    expect(index.dragging).toBe(false);
+    expect(item(tree, "lib").dropPosition).toBe("");
+    // Controlled: the tree does not move the node.
+    expect(item(tree, "src").childItems.map((i) => i.label)).toEqual(["lib", "index.ts", "main.ts"]);
+  });
+
+  it("uncontrolled: a drop into a closed branch moves the node and opens the branch", async () => {
+    const tree = await mount(markup.replace("<bk-tree ", "<bk-tree reorderable uncontrolled "));
+    const moves = collectMoves(tree);
+    const readme = item(tree, "README.md");
+    readme.focus();
+    await keyOn(readme, "x", { ctrlKey: true });
+    expect(item(tree, "docs").dropPosition).toBe("after");
+    await keyOn(readme, "ArrowUp");
+    expect(item(tree, "docs").dropPosition).toBe("into");
+    await keyOn(readme, " ");
+    expect(moves[0].detail).toMatchObject({ position: "into", parent: item(tree, "docs"), index: 1 });
+    expect(item(tree, "docs").childItems.map((i) => i.label)).toEqual(["guide.md", "README.md"]);
+    expect(item(tree, "docs").expanded).toBe(true);
+    await frames(2);
+    expect(document.activeElement).toBe(readme);
+    expect(internals(readme).ariaLevel).toBe("2");
+  });
+
+  it("Escape cancels; a cancelled move keeps the node", async () => {
+    const tree = await mount(markup.replace("<bk-tree ", "<bk-tree reorderable uncontrolled "));
+    const moves = collectMoves(tree);
+    const readme = item(tree, "README.md");
+    readme.focus();
+    await keyOn(readme, "x", { ctrlKey: true });
+    await keyOn(readme, "Home");
+    expect(item(tree, "src").dropPosition).toBe("before");
+    await keyOn(readme, "Escape");
+    expect(moves).toHaveLength(0);
+    expect(item(tree, "src").dropPosition).toBe("");
+    await wait(80);
+    expect(live()).toContain("Move cancelled");
+    tree.addEventListener("move", (e) => e.preventDefault());
+    await keyOn(readme, "x", { ctrlKey: true });
+    await keyOn(readme, "Home");
+    await keyOn(readme, "Enter");
+    expect(moves).toHaveLength(1);
+    expect([...tree.children].map((i) => (i as BkTreeItem).label)).toEqual(["src", "docs", "README.md"]);
+  });
+
+  it("no place into a leaf, a disabled item or the item itself; a fixed item cannot be picked up", async () => {
+    const tree = await mount(markup.replace("<bk-tree ", "<bk-tree reorderable ").replace('label="README.md"', 'label="README.md" leaf').replace('label="docs"', 'label="docs" fixed'));
+    const src = item(tree, "src");
+    src.focus();
+    await keyOn(src, "x", { ctrlKey: true });
+    const seen: string[] = [];
+    for (let k = 0; k < 10; k++) {
+      await keyOn(src, "ArrowDown");
+      for (const i of tree.items) if (i.dropPosition) seen.push(`${i.dropPosition} ${i.label}`);
+    }
+    await keyOn(src, "Escape");
+    // The items below src are not targets; README.md is a leaf.
+    expect(seen.some((s) => /lib|index|main|util/.test(s))).toBe(false);
+    expect(seen).toContain("into docs");
+    expect(seen).not.toContain("into README.md");
+    expect(seen.at(-1)).toBe("after README.md");
+    const docs = item(tree, "docs");
+    docs.focus();
+    await keyOn(docs, "x", { ctrlKey: true });
+    expect(docs.dragging).toBe(false);
+  });
+
+  it("right to left: the left arrow opens the branch at the place", async () => {
+    const tree = await mount(markup.replace("<bk-tree ", '<bk-tree dir="rtl" reorderable '));
+    const readme = item(tree, "README.md");
+    readme.focus();
+    await keyOn(readme, "x", { ctrlKey: true });
+    await keyOn(readme, "ArrowUp");
+    expect(item(tree, "docs").dropPosition).toBe("into");
+    await keyOn(readme, "ArrowLeft");
+    expect(item(tree, "docs").expanded).toBe(true);
+    await keyOn(readme, "ArrowRight");
+    expect(item(tree, "docs").expanded).toBe(false);
+    await keyOn(readme, "Escape");
+  });
+
+  it("pointer: the middle of a row drops into it, the upper quarter before it", async () => {
+    const tree = await mount(markup.replace("<bk-tree ", "<bk-tree reorderable uncontrolled "));
+    const moves = collectMoves(tree);
+    const readme = item(tree, "README.md");
+    await dragTo(readme, item(tree, "index.ts"), 0.5, { release: false });
+    expect(readme.dragging).toBe(true);
+    expect(item(tree, "index.ts").dropPosition).toBe("into");
+    expect(tree.shadowRoot!.querySelector("[part=ghost]")!.textContent).toBe("README.md");
+    await dragTo(readme, item(tree, "lib"), 0.1, { release: false });
+    expect(item(tree, "lib").dropPosition).toBe("before");
+    expect(item(tree, "index.ts").dropPosition).toBe("");
+    const row = readme.shadowRoot!.querySelector(".row")!;
+    const b = item(tree, "lib").rowBox();
+    pointer(row, "pointerup", b.left + 40, b.top + b.height * 0.1);
+    await settle();
+    expect(moves[0].detail).toMatchObject({ position: "before", target: item(tree, "lib"), parent: item(tree, "src"), index: 0 });
+    expect(item(tree, "src").childItems.map((i) => i.label)).toEqual(["README.md", "lib", "index.ts", "main.ts"]);
+    expect(tree.shadowRoot!.querySelector("[part=ghost]")).toBeNull();
+  });
+
+  it("pointer: a closed branch opens while an item stays over it; Escape cancels", async () => {
+    const tree = await mount(markup.replace("<bk-tree ", "<bk-tree reorderable "));
+    const moves = collectMoves(tree);
+    const readme = item(tree, "README.md");
+    await dragTo(readme, item(tree, "docs"), 0.5, { release: false, hold: 900 });
+    expect(item(tree, "docs").expanded).toBe(true);
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    pointer(readme, "pointerup", 0, 0);
+    await settle();
+    expect(moves).toHaveLength(0);
+    expect(readme.dragging).toBe(false);
+    expect(item(tree, "docs").dropPosition).toBe("");
+  });
+
+  it("a tree without reorderable does not drag", async () => {
+    const tree = await mount(markup);
+    const readme = item(tree, "README.md");
+    await dragTo(readme, item(tree, "lib"), 0.5, { release: false });
+    expect(readme.dragging).toBe(false);
+    pointer(readme, "pointerup", 0, 0);
+  });
+});
+
+describe("bk-tree rename", () => {
+  const field = (i: BkTreeItem) => i.shadowRoot!.querySelector<HTMLInputElement>("input[part=rename]");
+
+  it("F2 opens a field; Enter fires rename, the item takes the name and the focus returns", async () => {
+    const tree = await mount(markup.replace("<bk-tree ", "<bk-tree renamable "));
+    const renames: TreeRenameDetail[] = [];
+    tree.addEventListener("rename", (e) => renames.push((e as CustomEvent<TreeRenameDetail>).detail));
+    const lib = item(tree, "lib");
+    lib.focus();
+    await press(tree, "F2");
+    const input = field(lib)!;
+    expect(input).not.toBeNull();
+    expect(input.ariaLabel).toBe("New name for lib");
+    expect(lib.shadowRoot!.activeElement).toBe(input);
+    expect(input.selectionStart).toBe(0);
+    expect(input.selectionEnd).toBe(3);
+    input.value = " library ";
+    // Keys in the field do not move the focus in the tree.
+    await keyOn(input, "ArrowDown");
+    expect(document.activeElement).toBe(lib);
+    await keyOn(input, "Enter");
+    await lib.updateComplete;
+    expect(renames).toEqual([{ item: lib, value: "library", oldValue: "lib" }]);
+    expect(lib.label).toBe("library");
+    expect(field(lib)).toBeNull();
+    expect(document.activeElement).toBe(lib);
+    expect(lib.shadowRoot!.activeElement).toBeNull();
+  });
+
+  it("Escape cancels; a cancelled rename and an empty name keep the old name", async () => {
+    const tree = await mount(markup.replace("<bk-tree ", "<bk-tree renamable "));
+    const lib = item(tree, "lib");
+    lib.focus();
+    await press(tree, "F2");
+    field(lib)!.value = "other";
+    await keyOn(field(lib)!, "Escape");
+    await lib.updateComplete;
+    expect(lib.label).toBe("lib");
+    expect(document.activeElement).toBe(lib);
+    tree.addEventListener("rename", (e) => e.preventDefault(), { once: true });
+    lib.rename();
+    await lib.updateComplete;
+    field(lib)!.value = "other";
+    await keyOn(field(lib)!, "Enter");
+    expect(lib.label).toBe("lib");
+    lib.rename();
+    await lib.updateComplete;
+    field(lib)!.value = "  ";
+    await keyOn(field(lib)!, "Enter");
+    expect(lib.label).toBe("lib");
+  });
+
+  it("the focus leaving the field saves; F2 does nothing without renamable, rename() still works", async () => {
+    const tree = await mount(markup);
+    const lib = item(tree, "lib");
+    lib.focus();
+    await press(tree, "F2");
+    expect(field(lib)).toBeNull();
+    lib.rename();
+    await lib.updateComplete;
+    field(lib)!.value = "library";
+    item(tree, "src").focus();
+    await lib.updateComplete;
+    expect(lib.label).toBe("library");
+    expect(document.activeElement).toBe(item(tree, "src"));
+  });
+
+  it("a renaming link item is no link, and a click in the field does not select", async () => {
+    const tree = await mount(`<bk-tree aria-label="Pages" renamable><bk-tree-item label="Team" href="#team"></bk-tree-item></bk-tree>`);
+    const team = item(tree, "Team");
+    team.rename();
+    await team.updateComplete;
+    expect(team.shadowRoot!.querySelector("a")).toBeNull();
+    field(team)!.click();
+    expect(team.selected).toBe(false);
+    await keyOn(field(team)!, "Escape");
+    await team.updateComplete;
+    expect(team.shadowRoot!.querySelector("a")).not.toBeNull();
+  });
+});
+

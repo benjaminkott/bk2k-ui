@@ -3,11 +3,12 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
 import { LinkController } from "../internal/link.js";
-import { emitToggle } from "../internal/events.js";
+import { emitDetail, emitToggle } from "../internal/events.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
 import { checkboxSize } from "../internal/toggle-control.js";
-import type { BkTree } from "./bk-tree.js";
+import type { BkTree, TreeRenameDetail } from "./bk-tree.js";
+import { shortcutHint } from "../shortcuts.js";
 import "./bk-icon.js";
 import "./bk-spinner.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
@@ -47,10 +48,17 @@ export type { NavigateDetail } from "../internal/link.js";
  * In a `<bk-tree selection="multiple">` the row shows a check box: checked, mixed (some of the
  * items below are checked) or unchecked (`aria-checked`).
  *
+ * Move: in a `<bk-tree reorderable>` the user drags the item. `fixed` keeps the item in its place. `leaf` means that
+ * the item never contains items: the user cannot drop an item into it (a file in a file tree).
+ *
+ * Rename: `rename()` turns the label into a text field (F2 does the same in a `<bk-tree renamable>`). Call it from a
+ * menu action of the app. Enter or a click outside saves: the tree fires a cancelable `rename`. Escape cancels. After
+ * Enter or Escape the focus returns to the item.
+ *
  * Use it only inside a `<bk-tree>`. The tree handles the keyboard, the roving focus and the
  * selection. Styled by the `--bk-tree-*` tokens documented on `<bk-tree>`.
  *
- * i18n keys: `loading`.
+ * i18n keys: `loading`, `treeRenameField`, `cancel`.
  *
  * @slot - Child `<bk-tree-item>` elements.
  * @slot start - Leading content; the `icon` attribute is a shorthand for a `<bk-icon>` here.
@@ -61,9 +69,14 @@ export type { NavigateDetail } from "../internal/link.js";
  * @csspart loading - The loading row under an item with `loading`.
  * @csspart label - The label.
  * @csspart group - The children.
+ * @csspart rename - The text field while the user renames the item.
+ * @csspart drop-indicator - The line that shows where a dragged item drops (before or after the item).
  * @fires {ToggleEvent} toggle - A `ToggleEvent` (`oldState` / `newState`: "open" | "closed") when the user opens or closes the item. Does not bubble, like the native `toggle` of `<details>`.
  *
  * @fires {CustomEvent<NavigateDetail>} navigate - The user makes a plain click on the link (primary button, no modifier key, no other `target`, no `download`). `detail.href` is the resolved address. Bubbles, composed, cancelable: `preventDefault()` stops the browser, and the router of the app handles the navigation.
+ * @keyboard Enter - In the rename field: save the name. The focus returns to the item.
+ * @keyboard Escape - In the rename field: cancel. The focus returns to the item, and a dialog around the tree stays open.
+ * @a11y The `<bk-tree>` handles the keys of the item. The rename field is named "New name for {item}" and names the Escape key in its description.
  * @tag bk-tree-item
  */
 export class BkTreeItem extends LitElement {
@@ -81,6 +94,12 @@ export class BkTreeItem extends LitElement {
     target: {},
     rel: {},
     download: {},
+    fixed: { type: Boolean, reflect: true },
+    leaf: { type: Boolean, reflect: true },
+    renaming: { state: true },
+    dropPosition: { state: true },
+    dragging: { state: true },
+    instructions: { state: true },
     branch: { state: true },
     depth: { state: true },
     checkable: { state: true },
@@ -113,6 +132,18 @@ export class BkTreeItem extends LitElement {
   declare rel: string | undefined;
   /** Downloads the link target instead of opening it (the value is the file name). */
   declare download: string | undefined;
+  /** In a `<bk-tree reorderable>`: the user cannot drag the item. Other items can still drop before, after or into it. */
+  declare fixed: boolean;
+  /** The item never contains items: the user cannot drop an item into it. */
+  declare leaf: boolean;
+  /** The label is a text field: the user renames the item. `rename()` sets it. */
+  declare renaming: boolean;
+  /** Where a dragged item drops relative to this item: `before`, `after`, `into` or none. `<bk-tree>` sets it. */
+  declare dropPosition: "before" | "after" | "into" | "";
+  /** The user drags this item. `<bk-tree>` sets it. */
+  declare dragging: boolean;
+  /** The keyboard instructions for move and rename (the accessible description). `<bk-tree>` sets it. */
+  declare instructions: string;
   /** True when the item has child items. */
   protected declare branch: boolean;
   private declare depth: number;
@@ -139,6 +170,12 @@ export class BkTreeItem extends LitElement {
     this.loading = false;
     this.checkable = false;
     this.mixed = false;
+    this.fixed = false;
+    this.leaf = false;
+    this.renaming = false;
+    this.dropPosition = "";
+    this.dragging = false;
+    this.instructions = "";
     this.branch = false;
     this.depth = 0;
   }
@@ -198,9 +235,55 @@ export class BkTreeItem extends LitElement {
     emitToggle(this, open);
   }
 
+  /** Opens the text field to rename the item, as F2 does. Call it from a menu action of the app. */
+  rename() {
+    if (this.disabled || this.renaming) return;
+    this.renaming = true;
+  }
+
+  /** The box of the row, without the children. `<bk-tree>` reads it while the user drags. */
+  rowBox(): DOMRect {
+    return (this.renderRoot.querySelector(".row") ?? this).getBoundingClientRect();
+  }
+
+  private get renameInput() {
+    return this.renderRoot?.querySelector<HTMLInputElement>("input.rename") ?? null;
+  }
+
+  /**
+   * Closes the text field. With `save`, a changed and not empty name fires the cancelable `rename` on the tree, and
+   * unless the app cancels it, the item takes the name. With `refocus` the focus returns to the item.
+   */
+  private endRename(save: boolean, refocus: boolean) {
+    if (!this.renaming) return;
+    const value = (this.renameInput?.value ?? "").trim();
+    const oldValue = this.label;
+    this.renaming = false;
+    if (refocus) this.focus();
+    if (!save || !value || value === oldValue) return;
+    if (emitDetail<TreeRenameDetail>(this.tree ?? this, "rename", { item: this, value, oldValue }, true)) this.label = value;
+  }
+
+  private onRenameKey = (e: KeyboardEvent) => {
+    if (e.isComposing) return;
+    if (e.key === "Enter") {
+      e.preventDefault();
+      e.stopPropagation();
+      this.endRename(true, true);
+    } else if (e.key === "Escape") {
+      // A surrounding dialog stays open.
+      e.preventDefault();
+      e.stopPropagation();
+      this.endRename(false, true);
+    }
+  };
+
+  /** The focus leaves the field (Tab, a click outside): save. */
+  private onRenameBlur = () => this.endRename(true, false);
+
   static styles = [base, css`
     :host {
-      display: block; outline: none; font-family: var(--bk-tree-item-font-family, var(--bk-font));
+      display: block; position: relative; outline: none; font-family: var(--bk-tree-item-font-family, var(--bk-font));
       --_bk-tree-item-pad: var(--bk-row-pad);
       --_bk-tree-item-h: var(--bk-tree-item-height, max(var(--bk-space-6), calc(var(--bk-icon-sm) + 2 * var(--_bk-tree-item-pad))));
       --_bk-tree-item-chevron: var(--bk-tree-item-chevron-size, var(--bk-icon-sm));
@@ -265,13 +348,56 @@ export class BkTreeItem extends LitElement {
       :host([selected]:not([current]):not([disabled])) .row.checkable:hover { background: var(--bk-tree-item-hover-bg, var(--bk-hover)); color: var(--bk-tree-item-hover-fg, var(--bk-text)); }
     }
     :host([selected]:not([current]):not([disabled])) .row.checkable:active { background: var(--bk-tree-item-pressed-bg, var(--bk-pressed)); }
+    /* The dragged item and its children stay in place, dimmed. */
+    :host(:state(dragging)) { opacity: var(--bk-tree-item-dragging-opacity, var(--bk-disabled-opacity)); }
+    /* The target of a drop into the item. */
+    .row.drop-into {
+      background: var(--bk-tree-drop-bg, var(--bk-accent-soft));
+      box-shadow: inset 0 0 0 var(--bk-tree-drop-width, var(--bk-focus-width)) var(--bk-tree-drop-color, var(--bk-accent-solid));
+    }
+    /* The line before or after the item starts at the chevron of its level. "After" is below the children. */
+    .drop {
+      --_bk-tree-drop-w: var(--bk-tree-drop-width, var(--bk-focus-width));
+      position: absolute; z-index: 1; pointer-events: none;
+      inset-inline: calc(var(--bk-tree-item-padding, var(--bk-row-pad-inline)) + var(--_bk-tree-item-depth) * var(--bk-tree-indent, var(--bk-space-4))) 0;
+      block-size: var(--_bk-tree-drop-w); border-radius: var(--_bk-tree-drop-w);
+      background: var(--bk-tree-drop-color, var(--bk-accent-solid));
+    }
+    .drop.before { inset-block-start: calc(-1 * round(down, calc(var(--_bk-tree-drop-w) / 2), 1px)); }
+    .drop.after { inset-block-end: calc(-1 * round(up, calc(var(--_bk-tree-drop-w) / 2), 1px)); }
+    /* The field is the label, framed: its padding and border reach out from the text, and its negative margin gives
+       both back, so the text does not move. It fills the row between its edges. */
+    input.rename {
+      --_bk-tree-rename-px: var(--bk-tree-item-rename-padding, var(--bk-space-1));
+      --_bk-tree-rename-bw: var(--bk-field-border-width, var(--bk-border-width));
+      flex: 1; min-width: 0; align-self: stretch;
+      margin: var(--bk-tree-item-rename-inset, var(--bk-space-0)) calc(-1 * (var(--_bk-tree-rename-px) + var(--_bk-tree-rename-bw)));
+      padding: 0 var(--_bk-tree-rename-px);
+      border: var(--_bk-tree-rename-bw) solid var(--bk-field-border-focus, var(--bk-focus-color, var(--bk-accent-ring)));
+      border-radius: var(--bk-field-radius, var(--bk-radius-control, var(--bk-radius-md)));
+      background: var(--bk-field-bg, var(--bk-field-surface, var(--bk-surface)));
+      box-shadow: var(--bk-field-focus-ring, var(--bk-ring-focus));
+      font: inherit; letter-spacing: inherit; color: var(--bk-field-fg, var(--bk-text)); outline: none;
+    }
+    .row.renaming { cursor: default; }
     @media (forced-colors: active) {
+      .drop { forced-color-adjust: none; background: Highlight; }
+      .row.drop-into { outline: var(--bk-tree-drop-width, var(--bk-focus-width)) solid Highlight; outline-offset: calc(-1 * var(--bk-tree-drop-width, var(--bk-focus-width))); }
+      input.rename { border-color: Highlight; }
       .check { border-color: CanvasText; }
       :host([selected]) .check, .check.mixed { background: Highlight; border-color: Highlight; color: HighlightText; }
       :host([selected]) .row:not(.checkable), :host([current]) .row { forced-color-adjust: none; background: Highlight; color: HighlightText; }
       :host(:focus-visible) .row { outline-color: Highlight; }
     }
   `];
+
+  /** The field opened after the first render: it takes the focus. A field rendered open from the start waits for the user. */
+  private focusField = false;
+
+  protected willUpdate(changed: PropertyValues) {
+    super.willUpdate(changed);
+    if (changed.has("renaming") && this.renaming && this.hasUpdated) this.focusField = true;
+  }
 
   protected updated(changed: PropertyValues) {
     super.updated(changed);
@@ -284,6 +410,17 @@ export class BkTreeItem extends LitElement {
     i.ariaBusy = this.loading ? "true" : null;
     i.ariaCurrent = this.current ? "page" : null;
     i.ariaDisabled = this.disabled ? "true" : null;
+    i.ariaDescription = this.instructions || null;
+    if (changed.has("dragging")) {
+      if (this.dragging) i.states.add("dragging");
+      else i.states.delete("dragging");
+    }
+    if (this.focusField) {
+      this.focusField = false;
+      const input = this.renameInput;
+      input?.focus();
+      input?.select();
+    }
   }
 
   private onSlotChange() {
@@ -297,6 +434,8 @@ export class BkTreeItem extends LitElement {
   }
 
   private onClick(e: MouseEvent) {
+    // A click in the field places the caret: no selection, no toggle.
+    if (this.renaming && e.composedPath().includes(this.renameInput!)) return;
     if (this.disabled) {
       e.preventDefault();
       return;
@@ -338,12 +477,18 @@ export class BkTreeItem extends LitElement {
       <span class="chevron" part="chevron">${this.isBranch ? html`<bk-icon name="chevron-right"></bk-icon>` : nothing}</span>
       ${box}
       <slot name="start">${this.icon ? html`<bk-icon class="icon" name=${this.icon}></bk-icon>` : nothing}</slot>
-      <span class="label" part="label">${this.label}</span>
+      ${this.renaming
+        ? html`<input class="rename" part="rename" .value=${this.label} aria-label=${this.i18n.t("treeRenameField", { item: this.label })}
+            aria-description=${shortcutHint(this.i18n.t("cancel"), "Escape", { locale: this.i18n.locale })}
+            @keydown=${this.onRenameKey} @blur=${this.onRenameBlur}>`
+        : html`<span class="label" part="label">${this.label}</span>`}
       <slot name="end"></slot>`;
     const style = { "--_bk-tree-item-depth": String(this.depth) };
     const rel = this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined);
-    const cls = `row ${this.checkable ? "checkable" : ""}`;
-    return html`${this.href
+    const cls = `row ${this.checkable ? "checkable" : ""} ${this.dropPosition === "into" ? "drop-into" : ""} ${this.renaming ? "renaming" : ""}`;
+    const line = this.dropPosition === "before" || this.dropPosition === "after";
+    // While the user renames a link, the row is not a link: a click in the field must not follow it.
+    return html`${line ? html`<div class="drop ${this.dropPosition}" part="drop-indicator" style=${styleMap(style)} aria-hidden="true"></div>` : nothing}${this.href && !this.renaming
         ? html`<a class=${cls} part="row" style=${styleMap(style)} href=${this.links.href(this.href)} target=${ifDefined(this.target)} rel=${ifDefined(rel)}
             download=${ifDefined(this.download)} tabindex="-1" @click=${this.onLinkClick}>${row}</a>`
         : html`<div class=${cls} part="row" style=${styleMap(style)} @click=${this.onClick}>${row}</div>`}

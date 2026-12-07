@@ -2,6 +2,8 @@
 import { registerTextPart } from "../../../../i18n.js";
 
 registerTextPart("de", "components/bk-tree-item", {
+  cancel: "Abbrechen",
   loading: "Lädt…",
   remove: "Entfernen",
+  treeRenameField: "Neuer Name für {item}",
 });

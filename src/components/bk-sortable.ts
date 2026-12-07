@@ -2,7 +2,7 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { LocalizeController } from "../i18n.js";
 import { setTriggerAria } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
-import { DRAG_THRESHOLD, EDITABLE, preventEvent, suppressClick } from "../internal/drag.js";
+import { DRAG_THRESHOLD, EDITABLE, LONG_PRESS, TOUCH_SLOP, autoScroll, preventEvent, scrollParents, suppressClick } from "../internal/drag.js";
 import { emitDetail } from "../internal/events.js";
 import { handleMenu, handleMenuStyles, openHandleMenu, type HandleAction } from "../internal/handle-menu.js";
 // The handle menu loads its elements late. This element imports them: its menu is there at once.
@@ -73,12 +73,6 @@ const lists = new Set<BkSortable>();
 const claimed = new WeakSet<Event>();
 
 const FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]";
-/** A touch that moves this far (px) before the long press scrolls the page. */
-const TOUCH_SLOP = 8;
-const LONG_PRESS = 300;
-/** Auto-scroll: edge zone and top speed in px per frame. */
-const EDGE = 48;
-const SPEED = 18;
 
 /*
  * Items are light DOM: their cursor, touch behaviour and lifted look are set from the document (or
@@ -846,39 +840,6 @@ export class BkSortable extends LitElement {
 
   render() {
     return html`<slot @slotchange=${() => this.syncItems()}></slot>${this.renderPlaceholder()}${this.renderSortable()}`;
-  }
-}
-
-/** Scroll containers around `el` (crossing shadow roots), innermost first, then the page. */
-function scrollParents(el: Element) {
-  const out: Element[] = [];
-  let n: Node | null = el;
-  while (n) {
-    n = (n as Element).assignedSlot ?? n.parentNode ?? null;
-    if (n instanceof ShadowRoot) n = n.host;
-    if (!(n instanceof Element) || n === document.documentElement || n === document.body) break;
-    const s = getComputedStyle(n);
-    if (/(auto|scroll|overlay)/.test(s.overflowY + s.overflowX)) out.push(n);
-  }
-  if (document.scrollingElement) out.push(document.scrollingElement);
-  return out;
-}
-
-/** Scrolls the innermost container whose edge the pointer is near (and that can still scroll that way). */
-function autoScroll(scrollers: Element[], x: number, y: number) {
-  for (const s of scrollers) {
-    const page = s === document.scrollingElement;
-    const r = page ? { top: 0, left: 0, bottom: innerHeight, right: innerWidth } : s.getBoundingClientRect();
-    if (!page && (x < r.left || x > r.right || y < r.top || y > r.bottom)) continue;
-    const speed = (d: number) => (d < EDGE ? Math.ceil(SPEED * (1 - Math.max(d, 0) / EDGE)) : 0);
-    const dy = speed(r.bottom - y) - speed(y - r.top);
-    const dx = speed(r.right - x) - speed(x - r.left);
-    const canY = (dy > 0 && s.scrollTop + s.clientHeight < s.scrollHeight) || (dy < 0 && s.scrollTop > 0);
-    const canX = (dx > 0 && s.scrollLeft + s.clientWidth < s.scrollWidth) || (dx < 0 && s.scrollLeft > 0);
-    if (canY || canX) {
-      s.scrollBy(canX ? dx : 0, canY ? dy : 0);
-      return;
-    }
   }
 }
 

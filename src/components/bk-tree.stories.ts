@@ -1,12 +1,17 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
-import { html } from "lit";
+import { html, render, type TemplateResult } from "lit";
+import { repeat } from "lit/directives/repeat.js";
 import "./bk-tree.js";
 import "./bk-tree-item.js";
-import type { BkTree } from "./bk-tree.js";
+import type { BkTree, TreeMoveDetail } from "./bk-tree.js";
 import type { BkTreeItem } from "./bk-tree-item.js";
+import "./bk-button.js";
+import "./bk-cluster.js";
 import "./bk-grid.js";
+import "./bk-stack.js";
+import "./bk-text.js";
 
-type Args = { selection: string };
+type Args = { selection: string; uncontrolled?: boolean };
 
 const files = html`
   <bk-tree-item label="fileadmin" icon="folder" expanded>
@@ -37,9 +42,11 @@ const meta = {
   argTypes: {
    
     selection: { control: "inline-radio", options: ["single", "multiple"] },
+    // The Playground moves the nodes itself (`uncontrolled`): a control of it would change nothing on screen.
+    uncontrolled: { control: false },
   },
   parameters: { width: "sm" },
-  render: (a) => html`<bk-tree aria-label="Files" selection=${a.selection}>${files}</bk-tree>`,
+  render: (a) => html`<bk-tree aria-label="Files" uncontrolled selection=${a.selection}>${files}</bk-tree>`,
 } satisfies Meta<Args>;
 export default meta;
 type Story = StoryObj<Args>;
@@ -149,7 +156,107 @@ export const LoadMore: Story = {
   </bk-tree>`,
 };
 
-/** Hover, pressed and keyboard focus on a row, selected and current rows; with check boxes: checked and mixed; loading. */
+/**
+ * `reorderable`: drag a row before, after or into another row. On touch, press the row a moment first. Over a closed
+ * folder the folder opens. With the keyboard, press Ctrl+X (⌘X on a Mac), choose a place with the arrow keys and
+ * press Enter. The files are `leaf` items: nothing drops into them. "config" is `fixed`: it stays where it is.
+ * This tree is `uncontrolled` (static markup): it moves the nodes itself.
+ */
+export const Move: Story = {
+  render: () => html`<bk-tree aria-label="Files" reorderable uncontrolled>
+    <bk-tree-item label="fileadmin" icon="folder" expanded>
+      <bk-tree-item label="images" icon="folder">
+        <bk-tree-item label="header.jpg" icon="image" leaf></bk-tree-item>
+        <bk-tree-item label="team.png" icon="image" leaf></bk-tree-item>
+      </bk-tree-item>
+      <bk-tree-item label="downloads" icon="folder"></bk-tree-item>
+      <bk-tree-item label="robots.txt" icon="description" leaf></bk-tree-item>
+    </bk-tree-item>
+    <bk-tree-item label="config" icon="folder" fixed>
+      <bk-tree-item label="settings.php" icon="description" leaf></bk-tree-item>
+    </bk-tree-item>
+    <bk-tree-item label="composer.json" icon="description" leaf></bk-tree-item>
+  </bk-tree>`,
+};
+
+type Page = { id: string; label: string; children: Page[] };
+const pages = (): Page[] => [
+  { id: "home", label: "Home", children: [
+    { id: "about", label: "About us", children: [{ id: "team", label: "Team", children: [] }, { id: "jobs", label: "Jobs", children: [] }] },
+    { id: "products", label: "Products", children: [] },
+    { id: "contact", label: "Contact", children: [] },
+  ] },
+  { id: "imprint", label: "Imprint", children: [] },
+];
+
+/**
+ * The app controls the tree: `move` gives the new `parent` and `index`, and the app moves the page in its data and
+ * renders again. Lit keeps the nodes by `repeat` with the key of each page.
+ *
+ * ```js
+ * const onMove = (e) => {
+ *   const { item, parent, index } = e.detail;
+ *   const page = remove(pages, item.value);
+ *   (parent ? find(pages, parent.value).children : pages).splice(index, 0, page);
+ *   update();
+ * };
+ * ```
+ */
+export const MoveLitRendered: Story = {
+  name: "Move (Lit-rendered)",
+  render: () => {
+    const host = document.createElement("div");
+    const data = pages();
+    const find = (list: Page[], id: string): [Page[], number] | null => {
+      for (const [k, p] of list.entries()) {
+        if (p.id === id) return [list, k];
+        const hit = find(p.children, id);
+        if (hit) return hit;
+      }
+      return null;
+    };
+    const onMove = (e: CustomEvent<TreeMoveDetail>) => {
+      const { item, parent, index } = e.detail;
+      const [from, at] = find(data, item.value!)!;
+      const [page] = from.splice(at, 1);
+      const hit = parent && find(data, parent.value!);
+      const to = hit ? hit[0][hit[1]].children : data;
+      to.splice(index, 0, page);
+      update();
+    };
+    const node = (p: Page): TemplateResult => html`<bk-tree-item value=${p.id} label=${p.label} icon="description">
+      ${repeat(p.children, (c) => c.id, node)}</bk-tree-item>`;
+    const outline = (list: Page[]): string => list.map((p) => (p.children.length ? `${p.label} (${outline(p.children)})` : p.label)).join(", ");
+    const update = () => render(html`<bk-stack>
+      <bk-tree aria-label="Pages" reorderable @move=${onMove}>${repeat(data, (p) => p.id, node)}</bk-tree>
+      <bk-text variant="caption" muted>Pages in the data: ${outline(data)}</bk-text>
+    </bk-stack>`, host);
+    update();
+    return host;
+  },
+};
+
+/** Opens the field of the selected item: an app calls `rename()` from its own menu or button. */
+const renameSelected = (e: Event) => (e.currentTarget as HTMLElement).closest("bk-stack")?.querySelector("bk-tree")?.selectedItem?.rename();
+
+/**
+ * `renamable`: F2 turns the label of the focused item into a text field. Enter or a click outside saves, Escape
+ * cancels. The tree fires a cancelable `rename`. The button calls `rename()` on the selected item, as a menu of the app would.
+ */
+export const Rename: Story = {
+  render: () => html`<bk-stack>
+    <bk-tree aria-label="Files" renamable>
+      <bk-tree-item label="reports" icon="folder" expanded>
+        <bk-tree-item label="summary.pdf" icon="description" selected></bk-tree-item>
+        <bk-tree-item label="budget.xlsx" icon="description"></bk-tree-item>
+      </bk-tree-item>
+      <bk-tree-item label="notes.md" icon="description"></bk-tree-item>
+    </bk-tree>
+    <bk-cluster><bk-button size="sm" icon="edit" @click=${renameSelected}>Rename selected item</bk-button></bk-cluster>
+  </bk-stack>`,
+};
+
+/** Hover, pressed and keyboard focus on a row, selected and current rows; with check boxes: checked and mixed; loading; the drop line and tint, a dragged item, the rename field. */
 export const States: Story = {
   parameters: { width: "2xl" },
   render: () => html`<bk-grid min="180px" class="demo-grid-start">
@@ -167,6 +274,11 @@ export const States: Story = {
     </bk-tree-item></bk-tree>
     <bk-tree aria-label="Loading item"><bk-tree-item label="Loading" icon="folder" has-children expanded loading></bk-tree-item></bk-tree>
     <bk-tree aria-label="Loading tree" loading><bk-tree-item label="More below" icon="description"></bk-tree-item></bk-tree>
+    <bk-tree aria-label="Drop before"><bk-tree-item label="Drop before" icon="description" .dropPosition=${"before"}></bk-tree-item></bk-tree>
+    <bk-tree aria-label="Drop into"><bk-tree-item label="Drop into" icon="folder" .dropPosition=${"into"}></bk-tree-item></bk-tree>
+    <bk-tree aria-label="Drop after"><bk-tree-item label="Drop after" icon="description" .dropPosition=${"after"}></bk-tree-item></bk-tree>
+    <bk-tree aria-label="Dragged"><bk-tree-item label="Dragged" icon="description" .dragging=${true}></bk-tree-item></bk-tree>
+    <bk-tree aria-label="Renaming" renamable><bk-tree-item label="Renaming" icon="description" .renaming=${true}></bk-tree-item></bk-tree>
   </bk-grid>`,
 };
 
