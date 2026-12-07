@@ -10,9 +10,6 @@ import { allowedFormats, normalizeColor, type BkColorPanel, type ColorFormat, ty
 import "./bk-color-panel.js";
 import "./bk-icon.js";
 import "./bk-swatch.js";
-// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
-import "../icons/set/chevron-down.js";
-// end of icons
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-input-color.js";
 import "#bk/i18n/parts/de/components/bk-input-color.js";
@@ -50,7 +47,7 @@ let uid = 0;
  * a colour stays in the field, and the field shows "Enter a valid colour." and is invalid (`badInput`,
  * the `invalid` attribute) until the user corrects it. Leaving the field keeps the text and the error,
  * as a native field keeps a bad entry. Escape restores the last valid colour and removes the error.
- * The swatch is then the only button that opens the panel. The box shows no chevron: it is a text field, not a choice.
+ * The swatch is then the only button that opens the panel.
  *
  * Extras in the box (the shared text field extras of `bk-input-text`): `clearable` shows a clear
  * button while there is a colour; it sets the value to "" (no colour) and fires `input` and
@@ -58,7 +55,7 @@ let uid = 0;
  * value. The `icon` attribute puts an icon in the `start` slot.
  *
  * @slot start - Leading content inside the box, after the swatch.
- * @slot end - Trailing content inside the box, before the chevron, for example a `<bk-button variant="ghost">`.
+ * @slot end - Trailing content at the end of the box, for example a `<bk-button variant="ghost">`.
  * @csspart field - Wrapper of label, box and hint.
  * @csspart label - The `<label>`.
  * @csspart box - The bordered box.
@@ -69,7 +66,6 @@ let uid = 0;
  * @csspart prefix - The `prefix` text.
  * @csspart suffix - The `suffix` text.
  * @csspart clear-button - The clear button of `clearable`.
- * @csspart chevron - The dropdown icon (not with `editable`).
  * @csspart popup - The popup dialog (the overlay surface).
  * @csspart panel - The `<bk-color-panel>` in the popup.
  * @csspart hint - Hint text.
@@ -77,7 +73,6 @@ let uid = 0;
  * @cssprop --bk-input-color-swatch-gap - Gap around the swatch in the box, on every side (default 2px: a fixed gap that does not scale with --bk-space-scale). The swatch fills the rest of the height of the box.
  * @cssprop --bk-input-color-swatch-ring - Hairline at the edge of the swatch in the box (default --bk-line-ink: translucent, so the colour stays clean).
  * @cssprop --bk-input-color-swatch-radius - Corner radius of the swatch in the box (default: concentric with the corner of the box).
- * @cssprop --bk-input-color-chevron-color - Chevron colour (default --bk-text-muted).
  * @cssprop --bk-input-color-popup-bg - Popup background (default --bk-layer-overlay-bg).
  * @cssprop --bk-input-color-popup-border - Popup border colour (default --bk-layer-overlay-border).
  * @cssprop --bk-input-color-popup-radius - Popup corner radius (default --bk-radius-md).
@@ -194,7 +189,7 @@ export class BkInputColor extends TextField {
       cursor: inherit; outline: none; -webkit-tap-highlight-color: transparent;
     }
     .trigger::before { content: ""; position: absolute; inset: 0; border-radius: inherit; }
-    /* What follows the trigger stays clickable above its cover; the chevron is part of the trigger's area. */
+    /* What follows the trigger stays clickable above its cover. */
     .action, ::slotted([slot="end"]) { position: relative; }
     .affix { cursor: inherit; }
     /* The swatch takes the real height of the box less the gap, whatever the text makes of that height. */
@@ -205,8 +200,6 @@ export class BkInputColor extends TextField {
     }
     .value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .placeholder { color: var(--bk-field-placeholder, var(--bk-text-faint)); }
-    .chevron { flex: none; color: var(--bk-input-color-chevron-color, var(--bk-text-muted)); --bk-icon-size: var(--_bk-control-icon); transition: rotate var(--bk-duration-fast) var(--bk-ease); }
-    :is(.trigger, .pick)[aria-expanded="true"] ~ .chevron { rotate: 180deg; }
 
     /* The popup is the overlay surface; the panel inside is content (the --bk-color-panel-* tokens inherit into it). */
     [popover] {
@@ -222,7 +215,6 @@ export class BkInputColor extends TextField {
       inline-size: var(--bk-input-color-popup-width, var(--bk-popup-width-sm));
       font-size: var(--bk-type-body);
     }
-    @media (prefers-reduced-motion: reduce) { .chevron { transition: none; } }
   `];
 
   /** The button of the box, or the text field of `editable`. */
@@ -471,7 +463,6 @@ export class BkInputColor extends TextField {
         </button>
         ${this.renderClear()}
         ${this.renderEnd()}
-        <bk-icon class="chevron" part="chevron" name="chevron-down"></bk-icon>
       </div>`;
     return html`${this.renderField(box)}
       <div popover="auto" part="popup" role="dialog" id=${popupId} aria-label=${this.label ? `${choose}: ${this.label}` : choose}

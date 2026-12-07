@@ -15,6 +15,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - `bk-pane`: the header and the footer are in the scroll area of the content and stay at its edges (sticky). Content
   that fills the pane keeps them outside. An own filling element needs `flex: 1`; `block-size: 100%` alone is not
   enough.
+- `bk-input-color`: the box has no chevron, also without `editable`. The part `chevron` and the token
+  `--bk-input-color-chevron-color` are removed. Remove CSS that styles them.
 
 ### New
 

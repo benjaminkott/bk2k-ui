@@ -275,6 +275,11 @@ describe("bk-input-color", () => {
     expect($(el, ".value").textContent).toBe("No colour");
   });
 
+  it("the box has no chevron: the swatch shows that it opens a colour panel", async () => {
+    const el = await mount<BkInputColor>(`<bk-input-color label="Colour" value="#336699"></bk-input-color>`);
+    expect(el.shadowRoot!.querySelector("bk-icon")).toBeNull();
+  });
+
   it("opens the panel on click, focuses the area, Esc closes and returns focus", async () => {
     const el = await mount<BkInputColor>(`<bk-input-color label="Colour" value="#336699"></bk-input-color>`);
     const box = $(el, "#control");
