@@ -1440,6 +1440,8 @@ Rules:
 - Set `sheet="never"` on a popover over a canvas or a 3D view (floating tools, a layer menu). By
   default a `bk-popover` becomes a bottom sheet on a phone. The sheet covers the view and puts a
   scrim over it, so the user cannot see the change that the tool makes.
+- A `bk-dialog` is a bottom sheet on a phone by default, as a `bk-popover` is. Do not build an own sheet for a
+  dialog. Set `sheet="never"` only for a dialog whose content needs the centred box.
 - If the structure causes a problem, change the library. Do not correct it with calculations or
   with CSS in one app.
 

@@ -324,7 +324,7 @@ Serve the folder (`node_modules/@bk2k/ui/dist/standalone`) and add the loader to
 
 - `auto.js` loads the file of each `bk-*` element that is in the page, and of those that the page adds later. A page
   can also load single files itself (`bk-button.js`). `all.js` is the whole library with its functions.
-- Four small files contain the functions of the library, each with the elements that it renders. Load one of them
+- Five small files contain the functions of the library, each with the elements that it renders. Load one of them
   instead of `all.js` (about 2.4 MB):
 
   | File | Exports | With its imports, before compression |
@@ -333,6 +333,7 @@ Serve the folder (`node_modules/@bk2k/ui/dist/standalone`) and add the loader to
   | `confirm.js` | `confirmDialog()`, `chooseDialog()`, `promptDialog()` | about 240 kB |
   | `appearance.js` | `initAppearance()`, `setTheme()`, `setPalette()`, `setTextScale()`, the getters | about 50 kB |
   | `links.js` | `setLinkResolver()`, `resolveHref()`, `installLinkDelegation()` (see "Routers and localised links") | about 1 kB |
+  | `modal.js` | `isModalOpen()`, `onModalChange()` (see "Open modals") | about 1 kB |
 
   ```html
   <script type="module">
@@ -657,7 +658,7 @@ A React 19 app uses the elements directly. The package has their JSX types in `j
 | `bk-link` | text link, a real `<a>` in the size of the text around it: `variant="standalone"` (accent, faint underline, full underline on hover; for the end of a row), `inline` (the colour of the text, underlined; in a sentence) or `quiet` (muted, no underline at rest; for a list of links such as the link columns of a footer); `target="_blank"` shows the `external` icon and says "(opens in a new tab)" (`::part(new-tab)` hides the icon) |
 | `bk-alert` | inline message with `tone`, `heading`, actions, `dismissible`, `banner`; `variant="soft"` tints the whole box in the tone; `variant="inline"` has no box (icon and text in the tone), for a short status next to a button ("Saved.", with `live`); `live` announces it once when it is inserted and when the text changes; `autofocus` moves the focus to it once when it renders (after a redirect), as a named region |
 | `bk-alert-offline` | the band that says the connection is lost and, for 3 seconds, that it is back (a live `bk-alert banner`); put it in the `banner` slot; `OnlineController` is exported for your own components |
-| `bk-dialog` | modal; `open`, `show()`, `close(value)`; children with `data-close value="…"` close it; a `<form method="dialog">` inside closes it on submit (the value of the submit button is the return value); `alert` (or `role="alert"`) makes it an alert dialog (`alertdialog`, focus on Cancel, no dismiss on the backdrop); `floating` (+ `resizable`, `persist-key`): a non-modal window that the user moves by its header (arrow keys and click-then-click are the single-pointer ways); `<button commandfor="id" command="show-modal">` opens it without script (also `close`, `request-close`, `--show`, `--hide`, `--toggle`); with `size="full"` (or `--bk-dialog-height`) the body takes the height that the header and the footer leave: content with `block-size: 100%` fills it, taller content scrolls in the body |
+| `bk-dialog` | modal; `open`, `show()`, `close(value)`; children with `data-close value="…"` close it; a `<form method="dialog">` inside closes it on submit (the value of the submit button is the return value); `alert` (or `role="alert"`) makes it an alert dialog (`alertdialog`, focus on Cancel, no dismiss on the backdrop); `floating` (+ `resizable`, `persist-key`): a non-modal window that the user moves by its header (arrow keys and click-then-click are the single-pointer ways); `<button commandfor="id" command="show-modal">` opens it without script (also `close`, `request-close`, `--show`, `--hide`, `--toggle`); below `--bk-sheet-below` (40rem) it is a bottom sheet: the full width on the bottom edge, round corners at the top, the body scrolls and the footer stays (`sheet="never\|always"`; `size="full"` is a sheet only with `always`, `floating` never); the first focus goes to the `[autofocus]` element, else to the first enabled and visible form field (native or form-associated, also in the open shadow root of a component of the app), else to the dialog; with `size="full"` (or `--bk-dialog-height`) the body takes the height that the header and the footer leave: content with `block-size: 100%` fills it, taller content scrolls in the body |
 | `bk-drawer` | modal panel that slides in from an edge (`placement` start, end, top or bottom; `size`); otherwise it is a `bk-dialog`; `swipe` with `placement="bottom"` makes a bottom sheet: drag handle (`handle` part), swipe down to close, snap to the heights of `--bk-drawer-detents`; the drawer avoids the safe areas of the device |
 | `bk-toast` | one notification as inline content (tone, heading, actions, dismiss) |
 | `bk-toast-group` + `toast()` | notifications; `toast("Saved", { tone: "success" })`; a toast with an `action` or `loading` stays until the user dismisses it or the app updates it (`duration` 0); inside an open modal dialog the toaster moves into the dialog (also a `bk-dialog` or `bk-drawer` in a shadow root, for example the navigation drawer of `bk-shell-app`, and also with toasts that show already), so the toasts are not inert; `toast()` returns a handle (call it or `close()` to hide, `update(message, options)` to change); `toast.promise(promise, { loading, success, error })`; a toast with the message, tone, heading and action label of a toast that shows replaces it: its timer starts again, the group announces it again (at most once in each second), and `toast()` returns its handle; `duplicate: true` shows a new toast in all cases; a `loading` toast is never equal to another; `stacked` folds toasts into a deck that opens on hover and focus; `max` (default 5) limits the toasts on screen: a new toast dismisses the oldest toasts that have a timer, and toasts without a timer wait behind a line "N more notifications"; a swipe toward the edge dismisses a toast (the close button is the alternative); timers wait while the tab is hidden; the group avoids the notch and the keyboard (`--bk-safe-*`, `--bk-keyboard-inset`) |
@@ -1276,6 +1277,33 @@ The rule of the library for `a[data-row-link]` is in a cascade layer. A global r
 Elements with a choice (`bk-tabs`, `bk-pagination`, `bk-steps-item`, `bk-tree`) fire their `select`
 first. A cancelled `select` stops the link, and `navigate` does not fire. `bk-folder-browser` fires its own
 `navigate` with `detail.path`, without `href`.
+
+## Open modals
+
+`@bk2k/ui/modal.js` tells an app whether a modal is open. Use it for work that must wait while the user is in a
+dialog, for example a reload of the page after a deploy.
+
+- `isModalOpen()` returns `true` while a modal is open. It knows `bk-dialog` (not `floating`), `bk-drawer`, the
+  drawers of `bk-shell-app`, `confirmDialog()`, `chooseDialog()`, `promptDialog()`, `bk-command-palette` and
+  `bk-lightbox`, also in a shadow root. It also sees a native modal `<dialog>` of the document. On the server it
+  returns `false`.
+- `onModalChange(listener)` calls `listener(true)` when the first modal opens and `listener(false)` when the last
+  modal closes. A second modal on top of the first one does not call it. It returns the function that stops the
+  listener. It does not see a native `<dialog>` of the app: the platform has no event for it.
+- The module fires no event. The `open` and `close` events of each dialog do not bubble, like the native `<dialog>`.
+
+```ts
+import { isModalOpen, onModalChange } from "@bk2k/ui/modal.js";
+
+function reloadWhenFree() {
+  if (!isModalOpen()) return location.reload();
+  const stop = onModalChange((open) => {
+    if (open) return;
+    stop();
+    location.reload();
+  });
+}
+```
 
 ## Shortcuts
 

@@ -256,7 +256,7 @@ export class BkCommandPalette extends LitElement {
   }
 
   render() {
-    return html`<bk-dialog bare exportparts="dialog" heading=${this.label || this.i18n.t("commandPalette")} .open=${this.open}
+    return html`<bk-dialog bare sheet="never" exportparts="dialog" heading=${this.label || this.i18n.t("commandPalette")} .open=${this.open}
         @open=${this.onDialogOpen} @close=${this.onDialogClose}>
       <bk-command-menu part="menu" autofocus exportparts="search, input, listbox, group, option, empty, footer"
           .items=${this.items} .search=${this.search} .query=${this.query} recent-key=${this.recentKey ?? nothing}

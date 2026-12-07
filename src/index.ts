@@ -17,6 +17,7 @@ export * from "./shortcuts.js";
 export * from "./format.js";
 export * from "./transition.js";
 export * from "./links.js";
+export { isModalOpen, onModalChange } from "./modal.js";
 export { StateController, stateFor, webStorageAdapter, urlAdapter, type UrlAdapterOptions, type StateAdapter, type StateChangeDetail, type StateControllerOptions, type StateHandle, type StateScope } from "./internal/state.js";
 export { OnlineController } from "./internal/online.js";
 export { LoadingController } from "./internal/loading.js";

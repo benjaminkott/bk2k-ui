@@ -9,17 +9,17 @@ import "./bk-input-text.js";
 import "./bk-select.js";
 import "./bk-stack.js";
 
-type Args = { heading: string; description: string; size: string; dismissible: boolean };
+type Args = { heading: string; description: string; size: string; dismissible: boolean; sheet: string };
 
 const open = (e: Event) => ((e.target as HTMLElement).nextElementSibling as BkDialog).show();
 
 const meta = {
   title: "Overlays/Dialog",
   component: "bk-dialog",
-  args: { heading: "Rename project", description: "The new name shows everywhere the project is linked.", size: "md", dismissible: true },
-  argTypes: { size: { control: "inline-radio", options: ["sm", "md", "lg", "full"] } },
+  args: { heading: "Rename project", description: "The new name shows everywhere the project is linked.", size: "md", dismissible: true, sheet: "auto" },
+  argTypes: { size: { control: "inline-radio", options: ["sm", "md", "lg", "full"] }, sheet: { control: "inline-radio", options: ["auto", "never", "always"] } },
   render: (a) => html`<bk-button @click=${open}>Open dialog</bk-button>
-    <bk-dialog heading=${a.heading} description=${a.description} size=${a.size} .dismissible=${a.dismissible}
+    <bk-dialog heading=${a.heading} description=${a.description} size=${a.size} sheet=${a.sheet} .dismissible=${a.dismissible}
       @close=${(e: CustomEvent) => toast(`closed with "${e.detail.returnValue}"`)}>
       <bk-input-text label="Name" value="Design review"></bk-input-text>
       <bk-button slot="footer" data-close value="cancel">Cancel</bk-button>
@@ -144,6 +144,28 @@ export const Floating: Story = {
   render: () => html`<bk-button icon="edit-note" @click=${open}>Open the notes</bk-button>
     <bk-dialog floating resizable heading="Notes" persist-key="story-notes">
       <p>The page behind stays usable. Esc closes the window.</p>
+    </bk-dialog>`,
+};
+
+/**
+ * Below the width `--bk-sheet-below` (default 40rem) the dialog is a bottom sheet: the full width on the bottom
+ * edge, round corners at the top only, and it rises from the bottom. The body scrolls, and the footer stays visible.
+ * `sheet="always"` shows it on every width; `sheet="never"` keeps the centred dialog on a phone.
+ */
+export const AsASheet: Story = {
+  name: "As a sheet",
+  render: () => html`<bk-button icon="tune" @click=${open}>Open the settings</bk-button>
+    <bk-dialog sheet="always" heading="Project settings" description="The changes apply to all artifacts of the project.">
+      <bk-stack>
+        <bk-input-text label="Name" value="Design review"></bk-input-text>
+        <bk-input-text label="Description" value="Mockups and notes for the review in June."></bk-input-text>
+        <bk-select label="Access" value="team"><option value="private">Private</option><option value="team">Team</option><option value="public">Public</option></bk-select>
+        <bk-input-text label="Owner" value="Alex Rivera"></bk-input-text>
+        <bk-input-text label="Contact" type="email" value="alex@example.com"></bk-input-text>
+        <bk-input-text label="Expires after (days)" type="number" value="30"></bk-input-text>
+      </bk-stack>
+      <bk-button slot="footer" data-close value="cancel">Cancel</bk-button>
+      <bk-button slot="footer" data-close value="save" variant="solid" tone="accent">Save</bk-button>
     </bk-dialog>`,
 };
 

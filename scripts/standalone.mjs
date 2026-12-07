@@ -4,7 +4,7 @@
 // folder. Here every element is a file that contains all that it needs: bk-button.js, bk-input-text.js, …,
 // with the code they share (lit, the tokens, the internals) in chunks/. auto.js loads the file of
 // each bk-* element of the page (src/auto.ts), all.js is the whole library. toast.js, confirm.js, appearance.js,
-// bind.js and links.js contain the functions of the library, for a page that needs a function but not all of all.js. tokens.css, reset.css and fonts.css
+// bind.js, links.js and modal.js contain the functions of the library, for a page that needs a function but not all of all.js. tokens.css, reset.css and fonts.css
 // (with fonts/) lie beside them, so the folder is all a server has to serve.
 //
 // Run after tsc: it bundles what tsc wrote to dist/.
@@ -29,6 +29,8 @@ entry["confirm"] = "dist/components/confirm.js";
 entry["bind"] = "dist/bind.js";
 // setLinkResolver(): the resolver of the links of all elements. The elements share its state through a chunk.
 entry["links"] = "dist/links.js";
+// isModalOpen() and onModalChange(): the dialogs report to them through a chunk that they share.
+entry["modal"] = "dist/modal.js";
 // theme.ts and appearance.ts are two modules: one entry contains both, from a module that the plugin makes up. Vite
 // turns the name of an entry into a path, so the plugin compares the end of the path.
 entry["appearance"] = "virtual:bk-appearance";
@@ -100,7 +102,7 @@ copyFileSync("THIRD-PARTY-LICENSES.txt", join(out, "THIRD-PARTY-LICENSES.txt"));
 const files = [];
 const walk = (dir) => readdirSync(dir).forEach((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : files.push(join(dir, f))));
 walk(out);
-const missing = [...elements, "auto", "all", "i18n-de", "icons", "toast", "confirm", "appearance", "bind", "links"].filter((name) => !files.includes(join(out, `${name}.js`)));
+const missing = [...elements, "auto", "all", "i18n-de", "icons", "toast", "confirm", "appearance", "bind", "links", "modal"].filter((name) => !files.includes(join(out, `${name}.js`)));
 if (missing.length) fail(`no file for ${missing.join(", ")}.`);
 const kb = (n) => `${Math.round(n / 1024)} kB`;
 const size = (f) => statSync(f).size;

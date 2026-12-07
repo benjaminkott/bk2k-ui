@@ -442,7 +442,7 @@ export class BkLightbox extends LitElement {
 
   render() {
     return html`<div class="gallery" part="gallery"><slot @slotchange=${this.onSlotChange}></slot></div>
-      <bk-dialog bare exportparts="dialog" heading=${this.label || this.i18n.t("imageViewer")} .open=${this.open}
+      <bk-dialog bare sheet="never" exportparts="dialog" heading=${this.label || this.i18n.t("imageViewer")} .open=${this.open}
           @open=${this.onDialogOpen} @close=${this.onDialogClose}>
         <bk-image-viewer part="viewer" autofocus immersive .items=${this.view} .index=${this.index} ?filmstrip=${this.filmstrip} ?loop=${this.loop}
             ?pageable=${this.pageable} ?first=${this.first} ?last=${this.last} .position=${this.position} .total=${this.total}

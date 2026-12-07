@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
+import { LitElement, html } from "lit";
 import "./bk-dialog.js";
+import "./bk-input-text.js";
+import "./bk-button.js";
 import type { BkDialog } from "./bk-dialog.js";
 import { confirmDialog, promptDialog } from "./confirm.js";
 
@@ -570,3 +573,192 @@ describe("confirmDialog action", () => {
   });
 });
 
+
+describe("bk-dialog bottom sheet", () => {
+  const root = document.documentElement;
+  const markup = `<bk-dialog heading="Filters"><div style="block-size: 300vh">Long content</div>
+    <button slot="footer" data-close>Done</button></bk-dialog>`;
+  const finish = (el: BkDialog) => Promise.all(native(el).getAnimations().map((a) => a.finished));
+  afterEach(() => root.style.removeProperty("--bk-sheet-below"));
+
+  it("below --bk-sheet-below the dialog sits on the bottom edge, fills the width and has round corners only at the top", async () => {
+    root.style.setProperty("--bk-sheet-below", "100000px");
+    const el = await mount(markup);
+    el.show();
+    await el.updateComplete;
+    await finish(el);
+    const d = native(el);
+    expect(d.hasAttribute("data-sheet")).toBe(true);
+    const r = d.getBoundingClientRect();
+    expect(Math.round(r.bottom)).toBe(innerHeight);
+    expect(Math.round(r.left)).toBe(0);
+    expect(Math.round(r.width)).toBe(document.documentElement.clientWidth);
+    const cs = getComputedStyle(d);
+    expect(parseFloat(cs.borderTopLeftRadius)).toBeGreaterThan(0);
+    expect(parseFloat(cs.borderTopRightRadius)).toBeGreaterThan(0);
+    expect(parseFloat(cs.borderBottomLeftRadius)).toBe(0);
+    expect(parseFloat(cs.borderBottomRightRadius)).toBe(0);
+    // The body scrolls; the footer stays inside the viewport.
+    const body = el.shadowRoot!.querySelector<HTMLElement>(".body")!;
+    expect(body.scrollHeight).toBeGreaterThan(body.clientHeight);
+    const footer = el.shadowRoot!.querySelector<HTMLElement>(".footer")!.getBoundingClientRect();
+    expect(footer.bottom).toBeLessThanOrEqual(innerHeight + 0.5);
+    expect(r.top).toBeGreaterThan(0);
+  });
+
+  it("the sheet rises from the bottom edge", async () => {
+    root.style.setProperty("--bk-sheet-below", "100000px");
+    const el = await mount(markup);
+    el.show();
+    await el.updateComplete;
+    const rise = native(el).getAnimations().find((a) => (a as CSSTransition).transitionProperty === "translate");
+    expect(rise).toBeTruthy();
+  });
+
+  it("auto is centred above the width; never stays centred; always is a sheet on every width", async () => {
+    root.style.setProperty("--bk-sheet-below", "0px");
+    const el = await mount(`<bk-dialog heading="Filters"><p>Body</p></bk-dialog>`);
+    expect(el.sheet).toBe("auto");
+    expect(el.hasAttribute("sheet")).toBe(false);
+    el.show();
+    await el.updateComplete;
+    expect(native(el).hasAttribute("data-sheet")).toBe(false);
+    el.close();
+    await el.updateComplete;
+    el.sheet = "always";
+    el.show();
+    await el.updateComplete;
+    expect(native(el).hasAttribute("data-sheet")).toBe(true);
+    el.close();
+    await el.updateComplete;
+    root.style.setProperty("--bk-sheet-below", "100000px");
+    el.sheet = "never";
+    el.show();
+    await el.updateComplete;
+    expect(native(el).hasAttribute("data-sheet")).toBe(false);
+  });
+
+  it("follows a change of the window size while it is open", async () => {
+    root.style.setProperty("--bk-sheet-below", "0px");
+    const el = await mount(`<bk-dialog heading="Filters"><p>Body</p></bk-dialog>`);
+    el.show();
+    await el.updateComplete;
+    expect(native(el).hasAttribute("data-sheet")).toBe(false);
+    root.style.setProperty("--bk-sheet-below", "100000px");
+    window.dispatchEvent(new Event("resize"));
+    expect(native(el).hasAttribute("data-sheet")).toBe(true);
+  });
+
+  it("size full, a floating dialog and a drawer are not a sheet in auto", async () => {
+    root.style.setProperty("--bk-sheet-below", "100000px");
+    await import("./bk-drawer.js");
+    for (const markup of [`<bk-dialog size="full" heading="A"></bk-dialog>`, `<bk-dialog floating heading="B"></bk-dialog>`, `<bk-drawer heading="C"></bk-drawer>`]) {
+      const host = document.createElement("div");
+      host.innerHTML = markup;
+      document.body.append(host);
+      const el = host.firstElementChild as BkDialog;
+      await el.updateComplete;
+      el.show();
+      await el.updateComplete;
+      expect(el.shadowRoot!.querySelector("dialog")!.hasAttribute("data-sheet"), markup).toBe(false);
+      el.close();
+      await el.updateComplete;
+    }
+  });
+});
+
+/** A component of an app that renders its fields in its own shadow root (a settings form). */
+class TestSettingsForm extends LitElement {
+  static properties = { focusSecond: { type: Boolean, attribute: "focus-second" } };
+  declare focusSecond: boolean;
+  constructor() {
+    super();
+    this.focusSecond = false;
+  }
+  render() {
+    return html`<p>Settings</p><bk-button>Help</bk-button><slot></slot>
+      <bk-input-text label="Name"></bk-input-text><bk-input-text label="Email" ?autofocus=${this.focusSecond}></bk-input-text>`;
+  }
+}
+customElements.define("test-settings-form", TestSettingsForm);
+
+/** A field of an app: a form-associated custom element with the constraint validation API. */
+class TestField extends HTMLElement {
+  static formAssociated = true;
+  private internals = this.attachInternals();
+  get validity() { return this.internals.validity; }
+  constructor() {
+    super();
+    this.tabIndex = 0;
+  }
+  connectedCallback() {
+    this.textContent = "field";
+  }
+}
+customElements.define("test-field", TestField);
+
+describe("bk-dialog first focus", () => {
+  const open = async (markup: string) => {
+    const el = await mount(markup);
+    el.show();
+    await el.updateComplete;
+    await new Promise((r) => requestAnimationFrame(r));
+    await settle();
+    return el;
+  };
+  /** The element that has the focus, inside shadow roots. */
+  const focused = () => {
+    let a = document.activeElement;
+    while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement;
+    return a;
+  };
+  const inner = (field: Element) => field.shadowRoot!.querySelector("input")!;
+
+  it("focuses the first field in the shadow root of a component of the app, not a button before it", async () => {
+    const el = await open(`<bk-dialog heading="Settings"><test-settings-form></test-settings-form>
+      <button slot="footer" data-close>Done</button></bk-dialog>`);
+    const name = el.querySelector("test-settings-form")!.shadowRoot!.querySelector("bk-input-text")!;
+    expect(focused()).toBe(inner(name));
+  });
+
+  it("finds an [autofocus] element in the shadow root of a component of the app before the first field", async () => {
+    const el = await open(`<bk-dialog heading="Settings"><input aria-label="Search"><test-settings-form focus-second></test-settings-form></bk-dialog>`);
+    const email = el.querySelector("test-settings-form")!.shadowRoot!.querySelectorAll("bk-input-text")[1];
+    expect(focused()).toBe(inner(email));
+  });
+
+  it("takes the fields in the order in which they render: slotted content at the place of its slot", async () => {
+    const el = await open(`<bk-dialog heading="Settings"><test-settings-form><test-field></test-field></test-settings-form></bk-dialog>`);
+    expect(document.activeElement).toBe(el.querySelector("test-field"));
+  });
+
+  it("finds a form-associated field of the app, and skips disabled, hidden and inert fields", async () => {
+    const el = await open(`<bk-dialog heading="Edit"><input disabled aria-label="A"><input hidden aria-label="B"><input type="hidden">
+      <div inert><input aria-label="C"></div><fieldset disabled><test-field id="off"></test-field></fieldset><test-field id="on"></test-field></bk-dialog>`);
+    expect(document.activeElement).toBe(el.querySelector("#on"));
+  });
+
+  it("finds the field of a component that renders in the same task as the dialog opens", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    host.innerHTML = `<bk-dialog heading="Settings"><test-settings-form></test-settings-form></bk-dialog>`;
+    const el = host.querySelector("bk-dialog")!;
+    el.show();
+    await el.updateComplete;
+    await new Promise((r) => requestAnimationFrame(r));
+    await settle();
+    const name = el.querySelector("test-settings-form")!.shadowRoot!.querySelector("bk-input-text")!;
+    expect(focused()).toBe(inner(name));
+  });
+
+  it("an alert dialog still focuses Cancel before a field", async () => {
+    const el = await open(`<bk-dialog alert heading="Rename?"><test-settings-form></test-settings-form>
+      <button slot="footer" data-close value="cancel">Cancel</button><button slot="footer" data-close value="ok">OK</button></bk-dialog>`);
+    expect(document.activeElement).toBe(el.querySelector('[value="cancel"]'));
+  });
+
+  it("without a field the dialog itself has the focus", async () => {
+    const el = await open(`<bk-dialog heading="Info"><p>Text</p><bk-button>More</bk-button></bk-dialog>`);
+    expect(focused()).toBe(native(el));
+  });
+});

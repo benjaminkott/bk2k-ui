@@ -143,6 +143,10 @@
       "types": "./dist/links.d.ts",
       "default": "./dist/links.js"
     },
+    "./modal.js": {
+      "types": "./dist/modal.d.ts",
+      "default": "./dist/modal.js"
+    },
     "./testing.js": {
       "types": "./dist/testing.d.ts",
       "default": "./dist/testing.js"

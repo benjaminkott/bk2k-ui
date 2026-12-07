@@ -311,7 +311,7 @@ describe("bk-dialog", () => {
   });
 
   it("a heading alone that wraps: the start visual, its first line and the close button share one middle line", async () => {
-    const dialog = await mount<BkDialog>(`<bk-dialog open style="--bk-dialog-width: 360px"
+    const dialog = await mount<BkDialog>(`<bk-dialog open sheet="never" style="--bk-dialog-width: 360px"
       heading="End “A session with a title long enough to wrap onto three lines”?"><span slot="start" style="display:block;width:44px;height:44px"></span></bk-dialog>`);
     await new Promise((r) => setTimeout(r, 50));
     const mid = (r: DOMRect) => r.top + r.height / 2;

@@ -77,9 +77,9 @@ export type DrawerPlacement = "start" | "end" | "top" | "bottom";
  * @a11y A modal dialog like `<bk-dialog>`: focus trap, Escape, a name from `heading`. The handle of a sheet is a focusable `separator`. A click on it moves to the next height, so the sheet needs no drag.
  */
 export class BkDrawer extends BkDialog {
-  /** `floating` and its options (`resizable`, `persist-key`, the move and resize labels) are for the dialog only. */
+  /** `floating` and its options (`resizable`, `persist-key`, the move and resize labels) and `sheet` are for the dialog only. */
   static properties = {
-    ...Object.fromEntries(Object.entries(BkDialog.properties).filter(([k]) => !["floating", "resizable", "persistKey", "moveLabel", "resizeLabel"].includes(k))) as typeof BkDialog.properties,
+    ...Object.fromEntries(Object.entries(BkDialog.properties).filter(([k]) => !["floating", "resizable", "persistKey", "moveLabel", "resizeLabel", "sheet"].includes(k))) as typeof BkDialog.properties,
     placement: { reflect: true, useDefault: true },
     swipe: { type: Boolean, reflect: true },
   };
@@ -96,7 +96,7 @@ export class BkDrawer extends BkDialog {
   /** The detent heights in px. The drawer reads them when a gesture starts (see `readDetents`). */
   private detents: number[] = [];
   /** Current height of the sheet in px. */
-  private sheet = 0;
+  private sheetHeight = 0;
   private drag?: { id: number; y: number; h: number; moves: { t: number; y: number }[]; onHandle: boolean };
 
   constructor() {
@@ -107,6 +107,11 @@ export class BkDrawer extends BkDialog {
 
   /** A drawer is always modal. */
   protected get nonModal() {
+    return false;
+  }
+
+  /** A drawer has its own placement: it is never the bottom sheet of `bk-dialog` (`swipe` makes its own sheet). */
+  protected get sheetAllowed() {
     return false;
   }
 
@@ -201,7 +206,7 @@ export class BkDrawer extends BkDialog {
   }
 
   private setSheet(h: number) {
-    this.sheet = h;
+    this.sheetHeight = h;
     this.sheetDialog?.style.setProperty("height", `${h}px`);
     this.handle?.setAttribute("aria-valuenow", String(Math.round((h / innerHeight) * 100)));
   }
@@ -248,7 +253,7 @@ export class BkDrawer extends BkDialog {
     if ((e.target as Element).closest?.("button, bk-button, a, input")) return;
     const dialog = this.sheetDialog!;
     this.readDetents();
-    this.drag = { id: e.pointerId, y: e.clientY, h: this.sheet || dialog.offsetHeight, moves: [{ t: e.timeStamp, y: e.clientY }], onHandle: e.currentTarget === this.handle };
+    this.drag = { id: e.pointerId, y: e.clientY, h: this.sheetHeight || dialog.offsetHeight, moves: [{ t: e.timeStamp, y: e.clientY }], onHandle: e.currentTarget === this.handle };
     dialog.classList.add("dragging");
     const move = (ev: PointerEvent) => {
       const d = this.drag;
@@ -277,7 +282,7 @@ export class BkDrawer extends BkDialog {
   /** A tap on the handle moves to the next detent, and from the last detent to the first. */
   private step() {
     const list = this.detents;
-    const at = list.reduce((best, h, k) => (Math.abs(h - this.sheet) < Math.abs(list[best] - this.sheet) ? k : best), 0);
+    const at = list.reduce((best, h, k) => (Math.abs(h - this.sheetHeight) < Math.abs(list[best] - this.sheetHeight) ? k : best), 0);
     this.setSheet(list[(at + 1) % list.length]);
   }
 
@@ -287,7 +292,7 @@ export class BkDrawer extends BkDialog {
     const last = moves[moves.length - 1];
     // px/ms, downwards positive; a gesture shorter than one frame has no speed.
     const v = last.t - first.t >= 16 ? (last.y - first.y) / (last.t - first.t) : 0;
-    const projected = this.sheet - v * 120;
+    const projected = this.sheetHeight - v * 120;
     const lowest = this.detents[0];
     if (projected < lowest / 2 && this.dismissible) {
       if (emitLifecycle(this, "cancel", true)) {
@@ -302,7 +307,7 @@ export class BkDrawer extends BkDialog {
   private onHandleKey(e: KeyboardEvent) {
     if (!this.sheetOn) return;
     const list = this.readDetents();
-    const at = list.reduce((best, h, k) => (Math.abs(h - this.sheet) < Math.abs(list[best] - this.sheet) ? k : best), 0);
+    const at = list.reduce((best, h, k) => (Math.abs(h - this.sheetHeight) < Math.abs(list[best] - this.sheetHeight) ? k : best), 0);
     const to = e.key === "ArrowUp" ? Math.min(list.length - 1, at + 1) : e.key === "ArrowDown" ? Math.max(0, at - 1)
       : e.key === "Home" ? 0 : e.key === "End" ? list.length - 1 : -1;
     if (to < 0) return;

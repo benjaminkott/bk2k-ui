@@ -1,7 +1,9 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
-import { deepActiveElement, setTriggerAria } from "../internal/anchor.js";
+import { deepActiveElement, setTriggerAria, sheetActive } from "../internal/anchor.js";
+import { firstFocusTarget } from "../internal/first-focus.js";
+import type { SheetMode } from "../internal/popover-base.js";
 import { commandOf, installCommandFallback } from "../internal/command.js";
 import { BackdropPress } from "../internal/backdrop.js";
 import { emitLifecycle } from "../internal/events.js";
@@ -32,6 +34,8 @@ export interface FloatingState {
 }
 
 installCommandFallback();
+
+export type { SheetMode } from "../internal/popover-base.js";
 
 export interface DialogCloseDetail {
   /** The `value` of the element that closed the dialog. It is "" for Esc, the backdrop and the close button. */
@@ -96,6 +100,13 @@ export interface DialogCloseDetail {
  *
  * i18n keys: `moveWindow`, `resizeWindow` (names of the two handles); `move-label` and `resize-label` override them.
  *
+ * **Bottom sheet.** Below the width `--bk-sheet-below` (default 40rem), the dialog is a bottom sheet, as `bk-popover` is.
+ * It fills the width, sits on the bottom edge, has round corners only at the top and rises from the bottom. The body
+ * scrolls, and the header and the footer stay visible. The sheet stays clear of the safe area and the on-screen
+ * keyboard. `sheet="never"` keeps the centred dialog. `sheet="always"` makes it a sheet on every width. The dialog reads
+ * the width when it opens and when the window changes its size. A `floating` dialog and `size="full"` are a sheet only
+ * with `sheet="always"` (`floating` never).
+ *
  * In a dialog with a height (`size="full"` or `--bk-dialog-height`), the body takes the height that the header and the footer
  * leave. Content with `block-size: 100%` fills it, for example `<bk-model-viewer fill>`. Taller content scrolls in the body.
  *
@@ -131,6 +142,8 @@ export interface DialogCloseDetail {
  * @cssprop --bk-dialog-floating-min-width - Minimum width of a floating dialog (default --bk-popup-width-sm).
  * @cssprop --bk-dialog-floating-offset - Distance from the viewport edge when the dialog opens (default --bk-space-4).
  * @cssprop --bk-dialog-heading-size - Heading size (default --bk-type-h3).
+ * @cssprop --bk-dialog-sheet-radius - Radius of the top corners of the bottom sheet (default --bk-dialog-radius, that is --bk-radius-xl).
+ * @cssprop --bk-dialog-sheet-max-height - Maximum height of the bottom sheet (default 90% of the viewport, less the top safe area).
  * @fires {CustomEvent<DialogCloseDetail>} close - Fires after the dialog closes. `event.detail.returnValue` says how. The CustomEvent does not bubble.
  * @fires {Event} cancel - Fires before the dialog closes by Esc, the backdrop, the close button or a `data-close` button with `value="cancel"`. Cancel it to keep the dialog open. Does not bubble.
  * @fires {Event} open - Fires after the dialog opens. Does not bubble.
@@ -138,7 +151,7 @@ export interface DialogCloseDetail {
  * @keyboard Escape - Close the dialog (fires a cancelable `cancel`; not with `dismissible="false"`).
  * @keyboard Tab, Shift + Tab - Move the focus inside the dialog. It does not leave the dialog (not with `floating`).
  * @keyboard Arrow keys - On the move button or the resize handle of a floating dialog: move or resize it (Shift: larger steps).
- * @a11y A native modal `<dialog>` in the top layer: the page behind is inert. It gets its name from `heading`. The first focus is on the `[autofocus]` element, else the first field. An alert dialog (`alert`) is an `alertdialog` and focuses the least destructive action. When the dialog closes, the focus returns to the element that opened it.
+ * @a11y A native modal `<dialog>` in the top layer: the page behind is inert. It gets its name from `heading`. The first focus is on the `[autofocus]` element, else the first enabled and visible form field (native or form-associated, also in the open shadow root of a component in the content). An alert dialog (`alert`) is an `alertdialog` and focuses the least destructive action. When the dialog closes, the focus returns to the element that opened it.
  * @tag bk-dialog
  */
 export class BkDialog extends LitElement {
@@ -157,6 +170,7 @@ export class BkDialog extends LitElement {
     persistKey: { attribute: "persist-key" },
     moveLabel: { attribute: "move-label" },
     resizeLabel: { attribute: "resize-label" },
+    sheet: { reflect: true, useDefault: true },
     placing: { state: true },
   };
 
@@ -188,6 +202,8 @@ export class BkDialog extends LitElement {
   declare moveLabel: string | undefined;
   /** Accessible name of the resize handle (default: i18n `resizeWindow`). */
   declare resizeLabel: string | undefined;
+  /** On a narrow screen: `auto` (default) a bottom sheet below `--bk-sheet-below`, `never` the centred dialog, `always` a sheet. */
+  declare sheet: SheetMode;
   /** The handle that waits for a click on the page: the single-pointer way to move or resize. */
   protected declare placing: "move" | "resize" | null;
 
@@ -208,6 +224,7 @@ export class BkDialog extends LitElement {
     this.floating = false;
     this.resizable = false;
     this.placing = null;
+    this.sheet = "auto";
     this.addEventListener("command", (e) => this.onCommand(e));
     this.addEventListener("submit", (e) => this.onSubmit(e as SubmitEvent));
     this.addEventListener("click", (e) => {
@@ -276,6 +293,20 @@ export class BkDialog extends LitElement {
     }
     dialog[open]::backdrop { opacity: 1; }
     @starting-style { dialog[open]::backdrop { opacity: 0; } }
+
+    /* The bottom sheet: the full width on the bottom edge, round corners at the top only. It rises from the bottom
+       (with reduced motion every duration is 0). The body scrolls; the header and the footer stay. */
+    dialog[data-sheet] {
+      --_bk-dialog-sheet-r: var(--bk-dialog-sheet-radius, var(--bk-dialog-radius, var(--bk-radius-xl)));
+      inset: 0 0 var(--bk-keyboard-inset, 0px); margin: auto 0 0; width: 100%; max-width: none;
+      max-height: min(var(--bk-dialog-sheet-max-height, 90dvh), calc(100dvh - var(--bk-keyboard-inset, 0px) - var(--bk-safe-top) - var(--bk-space-4)));
+      padding-inline: var(--bk-safe-start) var(--bk-safe-end); padding-block-end: var(--bk-safe-bottom);
+      border-radius: var(--_bk-dialog-sheet-r) var(--_bk-dialog-sheet-r) 0 0; border-block-end-width: 0;
+      opacity: 1; scale: 1; translate: 0 100%;
+    }
+    dialog[data-sheet][open] { translate: 0 0; }
+    @starting-style { dialog[data-sheet][open] { opacity: 1; scale: 1; translate: 0 100%; } }
+    dialog[data-sheet]:dir(rtl) { padding-inline: var(--bk-safe-end) var(--bk-safe-start); }
 
     /* floating: a window above the page. Not modal: no backdrop; the overlay layer, not the modal one. */
     :host([floating]) dialog {
@@ -374,6 +405,7 @@ export class BkDialog extends LitElement {
     if (this.dialog) trackModal(this.dialog, false);
     this.stopPlacing();
     window.removeEventListener("resize", this.onViewport);
+    window.removeEventListener("resize", this.onSheetViewport);
   }
 
   /** Opens the dialog: modal, or non-modal with `floating`. */
@@ -437,6 +469,8 @@ export class BkDialog extends LitElement {
         this.restoreFloating();
         window.addEventListener("resize", this.onViewport, { passive: true });
       } else {
+        this.applySheet();
+        window.addEventListener("resize", this.onSheetViewport, { passive: true });
         d.showModal();
         lockScroll(this);
         // Toasts and announcements move into the topmost modal, also when it is in a shadow root.
@@ -452,6 +486,7 @@ export class BkDialog extends LitElement {
       trackModal(d, false);
       this.stopPlacing();
       window.removeEventListener("resize", this.onViewport);
+      window.removeEventListener("resize", this.onSheetViewport);
       if (hadFocus && this.opener instanceof HTMLElement && this.opener.isConnected) this.opener.focus({ preventScroll: true });
       this.opener = null;
       this.syncCommandSource();
@@ -461,21 +496,54 @@ export class BkDialog extends LitElement {
   }
 
   /**
-   * Focus the [autofocus] child, else (alert) the cancel button, else the first field in the body,
-   * else the dialog itself (not the close button).
+   * The element of the first focus: the [autofocus] element, else (alert) the cancel button, else the first enabled
+   * and visible form field. The searches go into the open shadow roots of the content (see `firstFocusTarget`).
    */
+  private firstTarget(): HTMLElement | null {
+    const d = this.dialog;
+    const found = d && firstFocusTarget(d);
+    if (found?.hasAttribute("autofocus")) return found;
+    if (this.alert) {
+      const answer = this.querySelector<HTMLElement>('[data-close][value="cancel"]') ?? this.querySelector<HTMLElement>("[data-close]");
+      if (answer) return answer;
+    }
+    return found;
+  }
+
+  /** Focuses the first target, else the dialog itself (not the close button). */
   private focusFirst() {
-    const target = this.querySelector<HTMLElement>("[autofocus]")
-      ?? (this.alert ? this.querySelector<HTMLElement>('[data-close][value="cancel"]') ?? this.querySelector<HTMLElement>("[data-close]") : null)
-      ?? this.querySelector<HTMLElement>("bk-input-text, bk-select, input, select, textarea");
-    if (!target) return this.dialog?.focus();
-    target.focus();
-    // A dialog built and opened in one task has no rendered buttons yet and a hidden footer: try again once they are there.
-    // (the dialog itself holds focus meanwhile)
-    if (document.activeElement !== target) {
-      void this.updateComplete.then(() => requestAnimationFrame(() => { if (this.open && document.activeElement === this) target.focus(); }));
+    const target = this.firstTarget();
+    if (target) target.focus();
+    else this.dialog?.focus();
+    // A dialog built and opened in one task has no rendered buttons yet and a hidden footer, and a component of the
+    // app in the content has not rendered its fields yet. Search again once they are there.
+    if (!target || deepActiveElement() !== target) {
+      void this.updateComplete.then(() => requestAnimationFrame(() => {
+        // Only while the focus is in the dialog's own parts: the user did not move it yet.
+        if (!this.open || document.activeElement !== this) return;
+        const again = this.firstTarget();
+        if (again && deepActiveElement() !== again) again.focus();
+      }));
     }
   }
+
+  /** Whether the dialog can be a bottom sheet. A drawer has its own placement. */
+  protected get sheetAllowed() {
+    return !this.nonModal;
+  }
+
+  /** Marks the native dialog as a bottom sheet (`data-sheet`) by `sheet` and the width of the viewport. */
+  private applySheet() {
+    const d = this.dialog;
+    if (!d) return;
+    const mode = !this.sheetAllowed ? "never" : this.size === "full" && this.sheet === "auto" ? "never" : this.sheet;
+    d.toggleAttribute("data-sheet", sheetActive(d, mode));
+  }
+
+  /** The window changed its size (a phone turns): the dialog is a sheet again or not. */
+  private onSheetViewport = () => {
+    if (this.open) this.applySheet();
+  };
 
   /** Esc, backdrop or close button. */
   private dismiss() {

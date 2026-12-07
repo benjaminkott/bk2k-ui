@@ -8,6 +8,13 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 - `bk-avatar`: the initials are no longer text in the shadow root. A test of the app that reads them from
   `textContent` reads `data-initials` of `::part(initials)` instead.
+- `bk-dialog` is a bottom sheet below `--bk-sheet-below` (default 40rem), as `bk-popover` is: the full width on the
+  bottom edge, round corners at the top only, and it rises from the bottom. The body scrolls, and the footer stays
+  visible. This changes the look of every dialog on a phone, also of `confirmDialog()`. Remove an own sheet of the app.
+  Set `sheet="never"` on a dialog that must stay centred, or set `--bk-sheet-below` to another width.
+- `bk-dialog`: the first focus also finds a field in the open shadow root of a component of the app, and any
+  form-associated field with `validity`. A dialog with such a field focuses it now, not the dialog. Remove code that
+  moves the focus there after `open`.
 - An app that builds its bridge file with Vite sets `build.cssTarget` to browsers that know `light-dark()` (USAGE.md,
   "Light/dark"). With the default target, the minifier replaces `light-dark()`, and a dark scope inside a light page
   gets the light colours.
@@ -53,6 +60,11 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - `bk-toast-group`: the group announces a repeated toast again, at most once in each second, so a repeated error is
   news again and a quick series makes no flood of announcements.
 
+- `modal.js` (new): `isModalOpen()` and `onModalChange(listener)` tell an app whether a modal is open: `bk-dialog`,
+  `bk-drawer`, the drawers of `bk-shell-app`, `confirmDialog()` and the other modals of the library. For example, an
+  app waits with a reload until the user closes the dialog.
+- `bk-dialog`: the attribute `sheet` (`auto`, `never`, `always`) and the tokens `--bk-dialog-sheet-radius` and
+  `--bk-dialog-sheet-max-height`.
 - `bk-shell-app`: the slot `nav-panel` is a second navigation level between the sidebar and the content, for example
   a tree. `nav-panel-collapsed` and `data-nav-panel-toggle` hide it; it is independent of the rail. On a narrow screen
   it is a drawer. The user resizes it by drag, arrow keys or the edge menu (`nav-panel-width`,
