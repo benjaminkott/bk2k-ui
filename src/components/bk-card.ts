@@ -446,7 +446,7 @@ export class BkCard extends LitElement {
     const selectInHeader = this.selectable && !media;
     const header = s.has("header") || s.has("actions") || s.has("start") || !!this.heading || !!this.description || selectInHeader;
     const described = !s.has("header") && !!this.description;
-    const single = (!s.has("header") && !described) || !!this.querySelector(':scope > bk-skeleton[slot="header"]');
+    const single = (!s.has("header") && !described) || !!lightDom(this)?.querySelector(':scope > bk-skeleton[slot="header"]');
     const content = html`
       <div class="media" part="media" ?inert=${this.busyState.inert} ?hidden=${!s.has("media")} style=${styleMap({ "--_bk-card-ratio": this.mediaRatio || undefined })}>
         <slot name="media" class="pic"></slot>

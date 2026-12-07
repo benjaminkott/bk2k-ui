@@ -33,6 +33,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### Fixes
 
+- Server rendering: `bk-input-color` with a `value` and `bk-card` threw on the server (`CSS.supports` and a read of
+  the light DOM). Both render now.
 - `bk-page-header`: the actions are never wider than the header. Before, a wide row of actions made the header wider
   than its container.
 - `bk-input-inline`: in a container that is as wide as its content (a heading in a flex row), the text is not cut

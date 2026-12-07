@@ -51,8 +51,11 @@ const clipped = (c: Rgba): Rgba => [clip(c[0]), clip(c[1]), clip(c[2]), clip(c[3
  */
 export function parseCssColor(text: string): Rgba | null {
   const t = text.trim().toLowerCase();
-  if (!t || KEYWORDS.has(t) || !CSS.supports("color", t)) return null;
+  if (!t || KEYWORDS.has(t)) return null;
   const direct = parseColor(t);
+  // A server has no CSS and no canvas. It reads only the formats of parseColor: hex, rgb(), oklch(), color(srgb …).
+  if (typeof CSS === "undefined") return valid(direct) ? clipped(direct) : null;
+  if (!CSS.supports("color", t)) return null;
   if (valid(direct)) return clipped(direct);
   // The browser converts the rest: canvas serialises sRGB colours as hex or rgba().
   ctx ??= document.createElement("canvas").getContext("2d", { willReadFrequently: true });
