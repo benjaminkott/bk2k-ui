@@ -38,6 +38,9 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - `bk-button`, `bk-chip`, `bk-icon-tile`: a solid accent fill with a gradient (`--bk-gradient` above 0) starts at the
   outer edge of the transparent border. Before, the gradient repeated into the border, and a line of the end colour
   showed at the start edge.
+- The standalone build loads faster. Each file imports all chunks that it needs, also the indirect ones, at its
+  top. A browser loads them at once and not one level after the other (up to 9 levels for an element). On a page
+  with `auto.js` and a latency of 400 ms, the elements are ready about 25 % sooner.
 - `bk-page-header`: the actions are never wider than the header. Before, a wide row of actions made the header wider
   than its container.
 - `bk-input-inline`: in a container that is as wide as its content (a heading in a flex row), the text is not cut

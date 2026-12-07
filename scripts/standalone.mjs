@@ -8,8 +8,8 @@
 // (with fonts/) lie beside them, so the folder is all a server has to serve.
 //
 // Run after tsc: it bundles what tsc wrote to dist/.
-import { copyFileSync, cpSync, readdirSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { copyFileSync, cpSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
 import { build } from "vite";
 
 const out = "dist/standalone";
@@ -63,6 +63,33 @@ for (const chunk of chunks) {
   const outside = [...chunk.imports, ...chunk.dynamicImports].filter((name) => !written.has(name));
   if (outside.length) fail(`${chunk.fileName} imports ${outside.join(", ")}, which is not in the build.`);
 }
+// A browser finds the imports of a file only when it has the file. A chain of chunks that import chunks costs one
+// round trip for each step (up to 9 for an element). So each file also imports all chunks that it needs indirectly,
+// at its top. Then the browser loads them all at once, one round trip after the file. The added imports have the
+// order in which the browser runs the modules anyway (depth first, each module after its imports). So the order
+// of the side effects (define, the tokens) does not change.
+const graph = new Map(chunks.map((c) => [c.fileName, c.imports]));
+const order = (file) => {
+  const seen = new Set([file]);
+  const list = [];
+  const visit = (f) => {
+    if (seen.has(f)) return;
+    seen.add(f);
+    for (const g of graph.get(f) ?? []) visit(g);
+    list.push(f);
+  };
+  for (const g of graph.get(file)) visit(g);
+  return list;
+};
+for (const chunk of chunks) {
+  const indirect = order(chunk.fileName).filter((f) => !chunk.imports.includes(f));
+  if (!indirect.length) continue;
+  const path = join(out, chunk.fileName);
+  const from = dirname(chunk.fileName);
+  const lines = indirect.map((f) => `import "./${relative(from, f)}";`).join("\n");
+  writeFileSync(path, `${lines}\n${readFileSync(path, "utf8")}`);
+}
+
 copyFileSync("dist/tokens.css", join(out, "tokens.css"));
 copyFileSync("dist/reset.css", join(out, "reset.css"));
 // The fonts (scripts/fonts.mjs): fonts.css finds its files in fonts/ beside it.
