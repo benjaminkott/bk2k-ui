@@ -56,6 +56,9 @@ export type MessageStatus = "sending" | "streaming" | "error";
  * - The `actions` slot (copy, retry, rate) shows under the message while the pointer is over the message
  *   or the message has the focus, and always on touch screens. An action with `data-reveal="false"` always shows.
  *   The actions stay in the Tab order. When one action gets the focus, the row shows.
+ * - The `end` slot puts content at the end of the header row, after the author and the meta. It needs no row of its
+ *   own, so use it for the actions of a dense thread (comments in a side panel). It shows like the `actions` slot:
+ *   on hover or focus, always on touch screens, and always with `data-reveal="false"`.
  *
  * Composition: a message is content, not a container. The bubble is a small surface on purpose.
  * It is part of what the message says (who speaks), like the fill of a chip. It has no shadow,
@@ -69,6 +72,7 @@ export type MessageStatus = "sending" | "streaming" | "error";
  * @slot header - Rich author content (icon, name, model chip). It replaces the `author` text.
  * @slot meta - Meta after the author (a `bk-time-relative`, "edited"). It replaces the formatted `time`.
  * @slot actions - Buttons for the message (copy, retry, rate). They show on hover or focus.
+ * @slot end - Content at the end of the header row, for example the actions of a dense thread. It shows on hover or focus.
  * @slot status - A custom status line. It replaces the built-in line of `status`.
  * @csspart base - The `article` (the row of `start` and the message).
  * @csspart start - Wrapper element of the `start` slot.
@@ -79,6 +83,7 @@ export type MessageStatus = "sending" | "streaming" | "error";
  * @csspart status - The status line.
  * @csspart retry-button - The retry button of `status="error"`.
  * @csspart actions - Wrapper element of the actions.
+ * @csspart end - Wrapper element of the `end` slot, at the end of the header row.
  * @cssprop --bk-message-gap - Gap between header, content, status and actions (default --bk-space-1).
  * @cssprop --bk-message-start-gap - Gap between the `start` slot and the message (default --bk-space-3).
  * @cssprop --bk-message-fg - Text colour of the content (default --bk-text).
@@ -162,8 +167,9 @@ export class BkMessage extends LitElement {
     .main { flex: 1; min-width: 0; display: grid; gap: var(--_bk-message-gap); justify-items: start; grid-template-columns: minmax(0, 1fr); }
     .main > * { max-inline-size: 100%; }
 
-    .header {
-      display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-message-header-gap, var(--bk-space-1));
+    .header { display: flex; align-items: center; gap: var(--bk-message-header-gap, var(--bk-space-1)); }
+    .byline {
+      flex: 1; min-inline-size: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-message-header-gap, var(--bk-space-1));
       font-size: var(--bk-message-header-font-size, var(--bk-text-xs)); line-height: var(--bk-line-height-tight);
       color: var(--bk-message-header-fg, var(--bk-text-muted));
     }
@@ -196,7 +202,7 @@ export class BkMessage extends LitElement {
     /* A user bubble sits at the end of the row; its pointed corner is next to the author, at the top end. */
     :host([from="user"]:not([variant="plain"])) .message { flex-direction: row-reverse; }
     :host([from="user"]:not([variant="plain"])) .main { justify-items: end; }
-    :host([from="user"]:not([variant="plain"])) .header { justify-content: flex-end; }
+    :host([from="user"]:not([variant="plain"])) .byline { justify-content: flex-end; }
     :host([variant="bubble"][from="user"]) .content, :host([from="user"]:is([variant="auto"], :not([variant]))) .content {
       border-start-start-radius: var(--bk-message-bubble-radius, var(--bk-radius-xl));
       border-start-end-radius: var(--bk-message-bubble-corner-radius, var(--bk-radius-xs));
@@ -233,12 +239,13 @@ export class BkMessage extends LitElement {
     @media (prefers-reduced-motion: reduce) { .typing i { animation: none; opacity: 0.6; } }
 
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-message-actions-gap, var(--bk-space-0)); }
-    .actions ::slotted(*) { transition: opacity var(--bk-duration-fast) var(--bk-ease); }
+    .end { flex: none; display: flex; align-items: center; gap: var(--bk-message-actions-gap, var(--bk-space-0)); }
+    .actions ::slotted(*), .end ::slotted(*) { transition: opacity var(--bk-duration-fast) var(--bk-ease); }
     /* Hidden until the message is hovered or holds focus; touch screens always show them. The row keeps its
        space, so nothing moves on hover. The actions stay focusable: Tab shows the row. */
     @media (hover: hover) {
-      .actions ::slotted(:not([data-reveal="false"])) { opacity: 0; }
-      :host(:hover) .actions ::slotted(*), :host(:focus-within) .actions ::slotted(*) { opacity: 1; }
+      :is(.actions, .end) ::slotted(:not([data-reveal="false"])) { opacity: 0; }
+      :host(:hover) :is(.actions, .end) ::slotted(*), :host(:focus-within) :is(.actions, .end) ::slotted(*) { opacity: 1; }
     }
     @media (forced-colors: active) {
       :host([variant="bubble"]) .content, :host([from="user"]:is([variant="auto"], :not([variant]))) .content { border-color: CanvasText; }
@@ -299,10 +306,13 @@ export class BkMessage extends LitElement {
     return html`<div class="message" part="base" role="article" aria-label=${label} aria-busy=${ifDefined(streaming ? "true" : undefined)}>
       <div class="start" part="start" ?hidden=${!s.has("start")}><slot name="start"></slot></div>
       <div class="main" part="main">
-        <div class="header" part="header" ?hidden=${!hasAuthor && !hasMeta}>
-          <slot name="header">${this.author}</slot>
-          ${hasAuthor && hasMeta ? html`<span aria-hidden="true">·</span>` : nothing}
-          <slot name="meta">${date ? html`<time part="time" datetime=${this.time}>${this.shortTime(date)}</time>` : nothing}</slot>
+        <div class="header" part="header" ?hidden=${!hasAuthor && !hasMeta && !s.has("end")}>
+          <div class="byline">
+            <slot name="header">${this.author}</slot>
+            ${hasAuthor && hasMeta ? html`<span aria-hidden="true">·</span>` : nothing}
+            <slot name="meta">${date ? html`<time part="time" datetime=${this.time}>${this.shortTime(date)}</time>` : nothing}</slot>
+          </div>
+          <div class="end" part="end" ?hidden=${!s.has("end")}><slot name="end"></slot></div>
         </div>
         <div class=${s.has("") ? "content has-text" : "content"} part="content" ?hidden=${!s.has("") && !streaming}><slot></slot>${streaming
           ? html`<span class="typing" role="img" aria-label=${this.i18n.t("messageWriting")}><i></i><i></i><i></i></span>` : nothing}</div>

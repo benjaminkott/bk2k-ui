@@ -75,7 +75,19 @@ describe("bk-message", () => {
 
   it("empty slots take no space", async () => {
     const el = await mount<BkMessage>(`<bk-message>x</bk-message>`, "bk-message");
-    for (const part of ["start", "status", "actions"]) expect(el.shadowRoot!.querySelector<HTMLElement>(`[part=${part}]`)!.hidden).toBe(true);
+    for (const part of ["start", "status", "actions", "end"]) expect(el.shadowRoot!.querySelector<HTMLElement>(`[part=${part}]`)!.hidden).toBe(true);
+  });
+
+  it("the end slot sits at the end of the header row and shows the header also without author and time", async () => {
+    const el = await mount<BkMessage>(`<bk-message author="Alex Rivera">Text<bk-button slot="end" size="sm" label="Edit">E</bk-button></bk-message>`, "bk-message");
+    await new Promise((r) => requestAnimationFrame(r));
+    const header = el.shadowRoot!.querySelector<HTMLElement>("[part=header]")!;
+    const end = el.shadowRoot!.querySelector<HTMLElement>("[part=end]")!;
+    expect(end.hidden).toBe(false);
+    expect(header.contains(end)).toBe(true);
+    expect(Math.round(end.getBoundingClientRect().right)).toBe(Math.round(header.getBoundingClientRect().right));
+    const bare = await mount<BkMessage>(`<bk-message>Text<bk-button slot="end" size="sm" label="Edit">E</bk-button></bk-message>`, "bk-message");
+    expect(bare.shadowRoot!.querySelector<HTMLElement>("[part=header]")!.hidden).toBe(false);
   });
 
   it("the first block of the content has no gap above it, also after an element of a named slot", async () => {

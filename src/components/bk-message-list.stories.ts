@@ -117,6 +117,30 @@ export const Slots: Story = {
 };
 
 /**
+ * The `end` slot puts the actions at the end of the header row. A dense thread, for example the comments in a side
+ * panel, needs no extra row for them. They show on hover or focus, as the `actions` slot does.
+ */
+export const ActionsInTheHeader: Story = {
+  name: "Actions in the header",
+  parameters: { width: "sm" },
+  render: () => {
+    const comment = (name: string, minutes: number, text: string) => html`<bk-message variant="plain" author=${name}>
+      <bk-avatar slot="start" name=${name} size="sm" decorative></bk-avatar>
+      <bk-time-relative slot="meta" datetime=${new Date(Date.now() - minutes * 60_000).toISOString()}></bk-time-relative>
+      <bk-button slot="end" variant="ghost" size="sm" icon="format-quote" label="Quote"></bk-button>
+      <bk-button slot="end" variant="ghost" size="sm" icon="edit" label="Edit"></bk-button>
+      <bk-button slot="end" variant="ghost" size="sm" icon="delete" label="Delete"></bk-button>
+      ${text}
+    </bk-message>`;
+    return html`<bk-message-list label="Comments">
+      ${comment("Alex Rivera", 180, "The second chart needs a legend.")}
+      ${comment("Sam Okafor", 95, "Added. It also shows the units now.")}
+      ${comment("Alex Rivera", 12, "Thanks, looks good.")}
+    </bk-message-list>`;
+  },
+};
+
+/**
  * `status`: `sending` while your message is on the way; `error` when it did not arrive, with a
  * retry button (`retry` event); `streaming` while the reply streams in (typing dots, `aria-busy`).
  */
