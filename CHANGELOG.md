@@ -107,6 +107,10 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   revision number or a hash.
 - `bk-calendar-month` (new): a month of events. An event over several days is a bar across the days. A full day
   shows "+N more" with a popup of the day. On a narrow container, the month shows dots and a list of the chosen day.
+- `bk-calendar-month` and `bk-calendar-week`: `movable` lets the user move events by drag, by a long press on touch
+  and by keyboard (Ctrl+X, the arrow keys, Enter). The calendar fires a cancelable `move`
+  (`{ event, start, end, oldStart, oldEnd }`), and the app sets the new times (`uncontrolled` lets the calendar set
+  them). In the week, the lower edge of an event changes its end. `fixed` on a `bk-calendar-event` keeps it in place.
 - `bk-calendar`: `selection="week"` and `selection="month"` select a whole week (with its week number) or a month.
   `bk-input-week` and `bk-input-month` (new) are the fields for them.
 - `bk-input-duration` (new): a duration in hours and minutes. The value is ISO 8601 (`PT1H30M`).
