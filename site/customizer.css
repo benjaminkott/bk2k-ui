@@ -1,0 +1,20 @@
+/* The customizer of the site pages and of the example pages: a floating button with the knobs above it. */
+/* The knobs over the page: one fixed width, so the panel keeps its width when a group opens or closes.
+   A percentage would follow the content of the popover. On a small screen the width of the viewport limits it. */
+.knobs { inline-size: min(26rem, 100vw - 2 * var(--bk-space-8)); }
+/* Below 40rem the popover is a bottom sheet with the width of the viewport. */
+@media (width < 40rem) { .knobs { inline-size: auto; } }
+/* The panel may use the height of the viewport above the button. Each tab has the height of the highest one,
+   so the panel keeps its size when the tab changes. */
+.customizer { --bk-popover-max-height: calc(100dvh - 7rem); --bk-popover-max-width: calc(100vw - 2 * var(--bk-space-4)); }
+/* The content of the open panel has the height of the tallest tab (a closed panel keeps display: block for find-in-page). */
+.knob-panel > * { min-block-size: 24rem; }
+
+
+/* The customizer floats in the end corner, clear of the safe areas, as the back-to-top button does. */
+.customizer {
+  position: fixed;
+  z-index: var(--bk-z-dropdown);
+  inset-inline-end: calc(var(--bk-space-4) + var(--bk-safe-end, 0px));
+  inset-block-end: calc(var(--bk-space-4) + var(--bk-safe-bottom, 0px));
+}

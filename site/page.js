@@ -1,0 +1,51 @@
+// The behaviour of the site pages: the theme, the knobs, and the demos of the pages that have them.
+import { customize } from "./customize.js";
+
+const root = document.documentElement;
+const $ = (id) => document.getElementById(id);
+const THEME = "bk2k-site-theme";
+
+// The theme: light or dark on the root. It stays when the visitor goes to another page.
+const themeButton = $("theme");
+themeButton.pressed = root.dataset.theme === "dark";
+themeButton.addEventListener("click", () => {
+  const dark = root.dataset.theme !== "dark";
+  root.dataset.theme = dark ? "dark" : "light";
+  themeButton.pressed = dark;
+  localStorage.setItem(THEME, root.dataset.theme);
+});
+
+// The knobs set the global tokens on :root. The look applies on every page of the site.
+customize({ target: () => root, selector: ":root", persist: true });
+
+// The buttons in the page open the knobs too. "Try the look" in the hero of the home page moves to the cards first.
+$("open-customize")?.addEventListener("click", () => $("customize").show());
+$("try-look")?.addEventListener("click", () => {
+  $("try")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  $("customize").show();
+});
+
+// The demo form: "Book" shows the FormData as JSON. The form does not send.
+const form = $("demo-form");
+form?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  $("form-data").textContent = JSON.stringify(Object.fromEntries(new FormData(form)), null, 2);
+});
+form?.addEventListener("reset", () => {
+  $("form-data").textContent = '{ "submit": "the form to see its data" }';
+});
+
+// The keys of the controls in the section "Keyboard": a list for bk-kbd-shortcuts (the page registers no shortcuts).
+const keys = [
+  ["Select", "ArrowDown", "Open the list, or move to the next option"],
+  ["Select", "Enter", "Select the option and close the list"],
+  ["Select", "Escape", "Close the list without a change"],
+  ["Tabs", "ArrowRight", "Select the next tab"],
+  ["Tabs", "Home", "Select the first tab"],
+  ["Radio group", "ArrowRight", "Check the next option"],
+  ["Slider", "ArrowRight", "Raise the value by one step"],
+  ["Slider", "PageUp", "Raise the value by a large step"],
+  ["Menu", "Enter", "Open the menu, or run the command"],
+  ["Menu", "Escape", "Close the menu"],
+];
+if ($("keys")) $("keys").shortcuts = keys.map(([group, k, label], i) => ({ id: `k${i}`, group, keys: k, label }));

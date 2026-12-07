@@ -4,8 +4,9 @@ Generic, composable web components with a token-based theme, built with [Lit](ht
 They work in any page and with any framework: an element is a tag, its look is a set of CSS
 custom properties.
 
-**[Storybook](https://benjaminkott.github.io/bk2k-ui/)** shows every component, the tokens, the
-presets and five complete example apps.
+**[The site](https://benjaminkott.github.io/bk2k-ui/)** shows 13 complete example apps and websites. Its knobs and
+presets change the look of each page live. **[Storybook](https://benjaminkott.github.io/bk2k-ui/storybook/)** shows
+every component with its options, states and tokens.
 
 ```html
 <bk-card heading="Profile">

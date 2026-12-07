@@ -190,6 +190,7 @@
     "storybook": "cem analyze && storybook dev -p ${STORYBOOK_PORT:-6020} --no-open",
     "build": "node scripts/element-tags.mjs --check && rm -rf dist && tsc -p tsconfig.build.json && node scripts/strip-css-comments.mjs && node scripts/fonts.mjs && node scripts/tokens-css.mjs && node scripts/reset-css.mjs && node scripts/standalone.mjs && cem analyze && node scripts/jsx-types.mjs && node scripts/slim-dist.mjs",
     "build-storybook": "cem analyze && storybook build",
+    "build-site": "vite build site",
     "analyze": "cem analyze",
     "typecheck": "cem analyze && tsc --noEmit",
     "test": "cem analyze && vitest run",

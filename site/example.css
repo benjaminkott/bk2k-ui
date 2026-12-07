@@ -1,0 +1,9 @@
+/* The page of an example app: the example fills the viewport, as the app does. */
+body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: var(--bk-font); }
+#app { container-type: inline-size; }
+/* The switch between the screens of the example floats in the start corner, clear of the safe areas. */
+.example-bar {
+  position: fixed; z-index: var(--bk-z-dropdown);
+  inset-inline-start: calc(var(--bk-space-4) + var(--bk-safe-left, 0px));
+  inset-block-end: calc(var(--bk-space-4) + var(--bk-safe-bottom, 0px));
+}

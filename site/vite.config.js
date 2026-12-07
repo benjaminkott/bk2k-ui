@@ -1,0 +1,66 @@
+// Builds the home page as an app builds its pages: `npx vite build site` (see PLAN.md).
+// The page uses the built library in ../dist, as an app uses the package from npm.
+import { readFileSync } from "node:fs";
+import { basename } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const dist = fileURLToPath(new URL("../dist/", import.meta.url));
+// The example pages render the example stories from the sources, as Storybook does (.storybook/main.ts).
+const src = fileURLToPath(new URL("../src/", import.meta.url));
+
+/** `#bk/…` in a source module resolves to the sources, as in Storybook. In dist/ the imports of package.json apply. */
+const sourceImports = {
+  name: "bk-source-imports",
+  enforce: "pre",
+  resolveId(id, importer) {
+    if (!id.startsWith("#bk/") || !importer?.startsWith(src)) return null;
+    // The German texts load only with the condition bk-lang-de: without it they are empty, as in an app.
+    if (id.startsWith("#bk/i18n/parts/de/")) return `${src}internal/empty.ts`;
+    return `${src}${id.slice(4).replace(/\.js$/, ".ts")}`;
+  },
+};
+
+/**
+ * The parts that each page shares (partials/*.html): `<!-- include:header -->`. The navigation item of the page gets
+ * `current`.
+ */
+const partials = {
+  name: "bk-partials",
+  transformIndexHtml: {
+    order: "pre",
+    handler(html, ctx) {
+      const page = basename(ctx.filename);
+      return html
+        .replace(/<!-- include:([a-z-]+) -->/g, (_, name) => readFileSync(new URL(`partials/${name}.html`, import.meta.url), "utf8").trimEnd())
+        .replace(`<bk-nav-item href="./${page}"`, `<bk-nav-item href="./${page}" current`);
+    },
+  },
+};
+const PAGES = ["index", "examples", "theming", "platform", "start", "example"];
+
+export default {
+  base: "./",
+  plugins: [partials, sourceImports],
+  resolve: {
+    alias: [
+      { find: /^@bk2k\/ui\/(bk-[a-z-]+\.js)$/, replacement: `${dist}components/$1` },
+      { find: /^@bk2k\/ui\/(.+\.css)$/, replacement: `${dist}$1` },
+      { find: /^@bk2k\/ui\/([a-z-]+\.js)$/, replacement: `${dist}$1` },
+    ],
+  },
+  // Keep light-dark() and relative colours (USAGE.md, "Light/dark"). The assets are next to the pages: a url() in a
+  // custom property (a photo backdrop of an example) resolves against the page, not against the stylesheet.
+  build: { outDir: "dist", emptyOutDir: true, assetsDir: "", cssTarget: ["chrome123", "edge123", "firefox128", "safari18"], modulePreload: { polyfill: false },
+    rollupOptions: {
+      // Few files instead of one for each module: the library, the icons and Lit each in one chunk.
+      output: { advancedChunks: { groups: [
+        { name: "icons", test: /[\\/]dist[\\/]icons[\\/]set[\\/]/ },
+        { name: "lit", test: /[\\/]node_modules[\\/](lit|lit-html|lit-element|@lit)[\\/]/ },
+        { name: "bk", test: /[\\/]dist[\\/]/ },
+        // The example pages: the library from the sources in one chunk, each example (its stories, pages and data) in its own.
+        { name: "bk-src-icons", test: /[\\/]src[\\/]icons[\\/]set[\\/]/ },
+        { name: "bk-src", test: /[\\/]src[\\/](?!stories[\\/])/ },
+        { name: "fonts", test: /[\\/]node_modules[\\/]@fontsource/ },
+      ] } },
+      input: Object.fromEntries(PAGES.map((p) => [p, fileURLToPath(new URL(`${p}.html`, import.meta.url))])) } },
+};

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Theming · bk2k UI</title>
+  <meta name="description" content="Six base colours and a few knobs make the complete look of an app, in light and dark.">
+<!-- include:head -->
+</head>
+<body>
+<bk-shell-app>
+<!-- include:header -->
+
+  <bk-page-hero class="reading" data-bk-scope align="start">
+    <bk-text slot="eyebrow" variant="eyebrow">Theming</bk-text>
+    <span slot="heading">Your look, in <bk-text variant="inherit" gradient>six colours and a few knobs.</bk-text></span>
+    The look of each element is a set of CSS custom properties. Set the base colours and the knobs once. Every element follows, in light and dark.
+    <bk-button slot="actions" variant="solid" tone="accent" size="lg" id="try-look" icon="tune">Customize</bk-button>
+    <bk-button slot="actions" size="lg" href="./examples.html">See the examples</bk-button>
+  </bk-page-hero>
+  <!-- The knobs change these cards -->
+  <bk-page-section class="reading on-fade" data-bk-scope heading="Try the knobs" description="Open Customize and change the knobs. These cards and the whole site follow, in light and dark. The look stays when you go to another page.">
+    <bk-text slot="eyebrow" variant="eyebrow">Playground</bk-text>
+    <bk-button slot="actions" id="open-customize" icon="tune">Customize</bk-button>
+      <bk-grid min="20rem">
+        <bk-card heading="Invite people" description="They get an email with a link.">
+          <bk-tabs slot="actions" value="team" size="sm" label="Scope">
+            <bk-tabs-item value="team">Team</bk-tabs-item>
+            <bk-tabs-item value="guests">Guests</bk-tabs-item>
+          </bk-tabs>
+          <bk-stack>
+            <bk-input-text label="Email" type="email" placeholder="alex.rivera@example.com" required></bk-input-text>
+            <bk-select label="Role" value="editor">
+              <option value="viewer">Viewer</option>
+              <option value="editor">Editor</option>
+              <option value="admin">Admin</option>
+            </bk-select>
+            <bk-cluster>
+              <bk-chip tone="accent">Design</bk-chip>
+              <bk-chip tone="info">Docs</bk-chip>
+              <bk-chip tone="success">Release</bk-chip>
+              <bk-chip tone="attention">Review</bk-chip>
+            </bk-cluster>
+            <bk-switch checked>Send a copy to me</bk-switch>
+          </bk-stack>
+          <bk-button slot="footer" variant="solid" tone="accent" icon="send">Send the invitation</bk-button>
+          <bk-button slot="footer">Cancel</bk-button>
+        </bk-card>
+        <bk-card heading="Release 2.4" description="Three of five checks passed.">
+          <bk-chip slot="actions" tone="attention">Waits for you</bk-chip>
+          <bk-stack>
+            <bk-progress label="Checks" value="3" max="5"></bk-progress>
+            <bk-alert tone="warning" heading="One check is slow">The visual check takes longer than usual.</bk-alert>
+            <bk-cluster>
+              <bk-button variant="soft" tone="accent">Soft</bk-button>
+              <bk-button variant="outline">Outline</bk-button>
+              <bk-button variant="ghost">Ghost</bk-button>
+            </bk-cluster>
+          </bk-stack>
+          <bk-button slot="footer" variant="solid" tone="accent">Approve</bk-button>
+          <bk-button slot="footer">Details</bk-button>
+        </bk-card>
+        <bk-card heading="Signups" description="The last 14 days">
+          <bk-segmented slot="actions" size="sm" value="week" aria-label="Range">
+            <bk-segmented-item value="day">Day</bk-segmented-item>
+            <bk-segmented-item value="week">Week</bk-segmented-item>
+            <bk-segmented-item value="month">Month</bk-segmented-item>
+          </bk-segmented>
+          <bk-stack>
+            <bk-grid min="8rem">
+              <bk-stat label="Signups" value="1284" delta="0.18" delta-format='{"style":"percent"}'></bk-stat>
+              <bk-stat label="Churn" value="0.021" value-format='{"style":"percent","maximumFractionDigits":1}' delta="-0.004" delta-format='{"style":"percent","maximumFractionDigits":1}'></bk-stat>
+            </bk-grid>
+            <bk-chart-sparkline label="Signups per day" values="12,18,21,19,24,9,6,15,22,26,23,29,11,8"></bk-chart-sparkline>
+            <bk-meter label="Storage" value="0.72" low="0.6" high="0.85" optimum="0.2" show-value></bk-meter>
+          </bk-stack>
+        </bk-card>
+        <bk-card heading="Team" description="Three people in the project.">
+          <bk-button slot="actions" variant="ghost" size="sm" icon="add">Invite</bk-button>
+          <bk-table flush>
+            <table>
+              <thead><tr><th>Name</th><th>Role</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td><bk-cluster nowrap><bk-avatar size="sm" name="Alex Rivera" status="online"></bk-avatar>Alex Rivera</bk-cluster></td><td>Owner</td><td><bk-chip size="sm" tone="success">Active</bk-chip></td></tr>
+                <tr><td><bk-cluster nowrap><bk-avatar size="sm" name="Sam Lee"></bk-avatar>Sam Lee</bk-cluster></td><td>Editor</td><td><bk-chip size="sm" tone="attention">Invited</bk-chip></td></tr>
+                <tr><td><bk-cluster nowrap><bk-avatar size="sm" name="Kim Novak"></bk-avatar>Kim Novak</bk-cluster></td><td>Viewer</td><td><bk-chip size="sm" tone="danger">Locked</bk-chip></td></tr>
+              </tbody>
+            </table>
+          </bk-table>
+        </bk-card>
+        <bk-card heading="Notices" description="The tones of the library.">
+          <bk-stack>
+            <bk-alert tone="info" heading="A new version">Version 2.5 is ready to install.</bk-alert>
+            <bk-alert tone="success" heading="Backup done">All files are safe.</bk-alert>
+            <bk-alert tone="danger" heading="Payment failed">Update the card to keep the plan.</bk-alert>
+          </bk-stack>
+        </bk-card>
+        <bk-card heading="Preferences" description="Controls in their states.">
+          <bk-stack>
+            <bk-checkbox checked>Email me a summary</bk-checkbox>
+            <bk-checkbox>Show beta features</bk-checkbox>
+            <bk-switch checked>Sync on mobile data</bk-switch>
+            <bk-input-slider label="Text size" value="60" show-value></bk-input-slider>
+            <bk-input-text label="Display name" value="Alex" disabled></bk-input-text>
+          </bk-stack>
+          <bk-button slot="footer" variant="solid" tone="accent">Save</bk-button>
+          <bk-button slot="footer" variant="ghost">Reset</bk-button>
+        </bk-card>
+      </bk-grid>
+  </bk-page-section>
+
+  <!-- The groups of knobs -->
+  <bk-page-section class="reading" data-bk-scope layer="sunken" heading="Six colours and a few knobs" description="The library derives every other colour from the base colours, in light and dark. The knobs set the form.">
+    <bk-text slot="eyebrow" variant="eyebrow">Tokens</bk-text>
+    <bk-grid min="16rem">
+      <bk-feature heading="Colour"><bk-icon-tile slot="media" icon="palette" variant="outline" size="lg"></bk-icon-tile>The accent, a second accent, the grey, and success, warning, danger and info. Text keeps a contrast of 4.5:1.</bk-feature>
+      <bk-feature heading="Gradient"><bk-icon-tile slot="media" icon="tune" variant="outline" size="lg"></bk-icon-tile>Solid fills can run from the accent to the second accent. Tints and a glow give surfaces a hint of colour.</bk-feature>
+      <bk-feature heading="Shape"><bk-icon-tile slot="media" icon="extension" variant="outline" size="lg"></bk-icon-tile>Corners, spacing, the height of controls and the space between the bands of a page.</bk-feature>
+      <bk-feature heading="Depth"><bk-icon-tile slot="media" icon="visibility" variant="outline" size="lg"></bk-icon-tile>Shadows, the lift of surfaces, the strength of lines and the lightness of the page in each theme.</bk-feature>
+      <bk-feature heading="Type and motion"><bk-icon-tile slot="media" icon="chat" variant="outline" size="lg"></bk-icon-tile>The weight of headings, more contrast and the speed of motion. Reduced motion always applies.</bk-feature>
+      <bk-feature heading="Components"><bk-icon-tile slot="media" icon="check-circle" variant="outline" size="lg"></bk-icon-tile>Each component reads its own tokens, such as --bk-button-radius. They fall back to the global ones.</bk-feature>
+    </bk-grid>
+  </bk-page-section>
+
+  <!-- The bridge file -->
+  <bk-page-section class="reading" data-bk-scope layout="split" heading="One file for the look of your app" description="The bridge file sets the base colours and the knobs. Copy it from the CSS tab of Customize. The CSS of your app always has priority over the library.">
+    <bk-text slot="eyebrow" variant="eyebrow">Bridge file</bk-text>
+    <bk-code heading="bk.css" language="css" copyable>:root {
+  --bk-accent: #4f46e5;
+  --bk-accent-2: #ec4899;
+  --bk-gradient: 1;
+  --bk-radius-scale: 1.4;
+}
+
+/* A part of the page with its own look. */
+.marketing[data-bk-scope] {
+  --bk-accent: #0d9488;
+}</bk-code>
+  </bk-page-section>
+
+<!-- include:footer -->
+</bk-shell-app>
+
+<!-- include:customizer -->
+</body>
+</html>

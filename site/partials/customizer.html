@@ -1,0 +1,84 @@
+<!-- The knobs, outside the frame, so the main content of the shell stays a page of sections. A floating button in
+     the end corner, with a non-modal popover above it. On a phone the popover is a bottom sheet. -->
+<bk-popover id="customize" class="customizer" label="Customize" placement="top-end">
+  <bk-button slot="trigger" floating tone="accent" size="lg" icon="tune">Customize</bk-button>
+  <!-- Each knob sets one token (data-token) on the root of the look. data-default is the default of the library: the
+       CSS block of the site lists only the values that differ from it. data-kind names the preset that sets the knob. -->
+  <bk-stack class="knobs">
+    <bk-tabs value="presets" size="sm" label="Knobs">
+      <bk-tabs-item value="presets">Presets</bk-tabs-item>
+      <bk-tabs-item value="colour">Colour</bk-tabs-item>
+      <bk-tabs-item value="gradient">Gradient</bk-tabs-item>
+      <bk-tabs-item value="shape">Shape</bk-tabs-item>
+      <bk-tabs-item value="depth">Depth</bk-tabs-item>
+      <bk-tabs-item value="type">Type</bk-tabs-item>
+      <bk-tabs-item value="css">CSS</bk-tabs-item>
+      <!-- The presets of the library (palettes.js, looks.js). A palette sets the knobs of colour and gradient, a look the
+           others. A knob that the preset does not set goes back to the default of the library. -->
+      <bk-tabs-panel value="presets" class="knob-panel">
+        <bk-stack>
+          <bk-select id="preset-palette" label="Palette" hint="Sets the colours and the gradient."></bk-select>
+          <bk-select id="preset-look" label="Look" hint="Sets the corners, the spacing, the depth and the type."></bk-select>
+          <bk-text variant="small" muted>Change any knob after a preset. The CSS tab shows the result.</bk-text>
+        </bk-stack>
+      </bk-tabs-panel>
+      <bk-tabs-panel value="colour" class="knob-panel">
+        <bk-stack>
+          <bk-input-color editable data-kind="palette" data-token="--bk-accent" data-default="oklch(0.55 0.2 264)" label="Accent" value="#4f46e5" format="hex"></bk-input-color>
+          <bk-input-color editable data-kind="palette" data-token="--bk-accent-2" data-default="var(--bk-accent)" label="Second accent" hint="Buttons use a darker shade of it, so their white text stays readable." value="#ec4899" format="hex"></bk-input-color>
+          <bk-input-color editable data-kind="palette" data-token="--bk-neutral" data-default="oklch(0.55 0.006 286)" label="Grey" hint="The hue of all greys, lines and surfaces." value="#74737d" format="hex"></bk-input-color>
+        </bk-stack>
+      </bk-tabs-panel>
+      <bk-tabs-panel value="gradient" class="knob-panel">
+        <bk-stack>
+          <bk-input-slider data-kind="palette" data-token="--bk-gradient" data-default="0" label="Gradient to the second accent" hint="0: one colour. 1: the buttons end in the second accent." min="0" max="1" step="0.1" value="1" show-value></bk-input-slider>
+          <bk-input-slider data-kind="palette" data-token="--bk-gradient-angle" data-default="120deg" data-unit="deg" label="Angle of the gradient" min="0" max="360" step="15" value="120" show-value></bk-input-slider>
+          <bk-input-slider data-kind="palette" data-token="--bk-tint" data-default="0" label="Tints" hint="0: translucent. 1: light and vivid." min="0" max="1" step="0.1" value="0" show-value></bk-input-slider>
+          <bk-input-slider data-kind="palette" data-token="--bk-glow-strength" data-default="0" label="Glow under buttons" min="0" max="1" step="0.1" value="0" show-value></bk-input-slider>
+        </bk-stack>
+      </bk-tabs-panel>
+      <bk-tabs-panel value="shape" class="knob-panel">
+        <bk-stack>
+          <bk-input-slider data-kind="look" data-token="--bk-radius-scale" data-default="1.4" label="Corners" min="0" max="3" step="0.1" value="1.4" show-value></bk-input-slider>
+          <bk-switch data-kind="look" data-token="--bk-radius-chip" data-on="var(--bk-radius-full)">Chips as pills</bk-switch>
+          <bk-input-slider data-kind="look" data-token="--bk-space-scale" data-default="1" label="Spacing" min="0.7" max="1.4" step="0.05" value="1.1" show-value></bk-input-slider>
+          <bk-input-slider data-kind="look" data-token="--bk-control-scale" data-default="1" label="Height of controls" min="0.8" max="1.3" step="0.05" value="1" show-value></bk-input-slider>
+          <bk-input-slider data-kind="look" data-token="--bk-section-scale" data-default="1" label="Space between the bands" min="0.75" max="2.5" step="0.25" value="2" show-value></bk-input-slider>
+        </bk-stack>
+      </bk-tabs-panel>
+      <bk-tabs-panel value="depth" class="knob-panel">
+        <bk-stack>
+          <bk-input-slider data-kind="look" data-token="--bk-shadow-strength" data-default="1.5" label="Shadows" min="0" max="3" step="0.1" value="1.5" show-value></bk-input-slider>
+          <bk-input-slider data-kind="look" data-token="--bk-surface-lift" data-default="0.06" label="Lift of surfaces" min="0" max="0.15" step="0.01" value="0.06" show-value></bk-input-slider>
+          <bk-input-slider data-kind="look" data-token="--bk-line-strength" data-default="1" label="Lines" min="0" max="2" step="0.1" value="1" show-value></bk-input-slider>
+          <bk-input-slider data-kind="look" data-token="--bk-bg-light" data-default="0.985" label="Page in the light theme" min="0.9" max="1" step="0.005" value="0.985" show-value></bk-input-slider>
+          <bk-input-slider data-kind="look" data-token="--bk-bg-dark" data-default="0.15" label="Page in the dark theme" min="0.05" max="0.3" step="0.01" value="0.15" show-value></bk-input-slider>
+        </bk-stack>
+      </bk-tabs-panel>
+      <bk-tabs-panel value="type" class="knob-panel">
+        <bk-stack>
+          <bk-select data-kind="look" data-token="--bk-weight-heading" data-default="var(--bk-weight-semibold)" label="Weight of headings" value="var(--bk-weight-semibold)">
+            <option value="var(--bk-weight-light)">Light</option>
+            <option value="var(--bk-weight-regular)">Regular</option>
+            <option value="var(--bk-weight-medium)">Medium</option>
+            <option value="var(--bk-weight-semibold)">Semibold</option>
+            <option value="var(--bk-weight-bold)">Bold</option>
+            <option value="var(--bk-weight-extrabold)">Extra bold</option>
+          </bk-select>
+          <bk-switch data-kind="look" data-token="--bk-contrast" data-on="1">More contrast</bk-switch>
+          <bk-input-slider data-kind="look" data-token="--bk-motion" data-default="1" label="Motion" hint="0: no transitions." min="0" max="2" step="0.25" value="1" show-value></bk-input-slider>
+        </bk-stack>
+      </bk-tabs-panel>
+      <bk-tabs-panel value="css" class="knob-panel">
+      <bk-code id="bridge" heading="bk.css" language="css" copyable wrap>:root {
+    --bk-accent: #4f46e5;
+    --bk-accent-2: #ec4899;
+    --bk-gradient: 1;
+    --bk-space-scale: 1.1;
+    --bk-section-scale: 2;
+  }</bk-code>
+      </bk-tabs-panel>
+    </bk-tabs>
+    <bk-bar><bk-button slot="end" id="reset-look" variant="ghost" icon="history">Reset the look</bk-button></bk-bar>
+  </bk-stack>
+</bk-popover>

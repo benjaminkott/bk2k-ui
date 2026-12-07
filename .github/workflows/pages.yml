@@ -1,0 +1,58 @@
+# Builds the site and Storybook on every push to main and publishes them on GitHub Pages.
+# The site (site/) is at the root, Storybook is in storybook/. The site forwards old Storybook links (?path=…).
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      # The site uses the built library in dist/, as an app uses the package.
+      - run: npm run build
+      - run: npm run build-site
+      # The posters of the examples: screenshots of the built example pages (Playwright and ffmpeg).
+      - run: npx playwright install --with-deps chromium
+      - run: sudo apt-get install -y ffmpeg
+      - name: Make the posters of the examples
+        run: |
+          npx vite preview site --port 4173 --strictPort &
+          for i in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 1; done
+          node site/posters.mjs http://localhost:4173/
+          kill %1
+      # Build the site again with the new posters, then put Storybook into it.
+      - run: npm run build-site
+      - run: npm run build-storybook
+      - run: cp -r storybook-static site/dist/storybook
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Platform · bk2k UI</title>
+  <meta name="description" content="Form-associated fields, WAI-ARIA keyboard patterns, server rendering and translations in every element.">
+<!-- include:head -->
+</head>
+<body>
+<bk-shell-app>
+<!-- include:header -->
+
+  <bk-page-hero class="reading" data-bk-scope align="start">
+    <bk-text slot="eyebrow" variant="eyebrow">Platform</bk-text>
+    <span slot="heading">Elements that <bk-text variant="inherit" gradient>behave like the platform.</bk-text></span>
+    The fields take part in the forms of the browser. The events and methods have the native names. Each control has the keys of its WAI-ARIA pattern.
+  </bk-page-hero>
+  <!-- Forms -->
+  <bk-page-section id="forms" class="reading" data-bk-scope layout="split" heading="Forms like the platform" description="The fields are form-associated. FormData, validation, reset and the native events work without glue code.">
+    <bk-text slot="eyebrow" variant="eyebrow">Forms</bk-text>
+    <bk-grid ratio="1:1" min="18rem">
+      <bk-card heading="Book a slot">
+        <form id="demo-form">
+          <bk-stack>
+            <bk-input-text name="name" label="Name" required></bk-input-text>
+            <bk-input-date name="date" label="Date" required></bk-input-date>
+            <bk-input-number name="people" label="People" value="2" min="1" max="12"></bk-input-number>
+            <bk-radio-group name="room" label="Room" value="small">
+              <bk-radio value="small">Small room</bk-radio>
+              <bk-radio value="large">Large room</bk-radio>
+            </bk-radio-group>
+            <bk-checkbox name="coffee" value="yes">Coffee for everybody</bk-checkbox>
+            <bk-cluster>
+              <bk-button type="submit" variant="solid" tone="accent">Book</bk-button>
+              <bk-button type="reset">Reset</bk-button>
+            </bk-cluster>
+          </bk-stack>
+        </form>
+      </bk-card>
+      <bk-code id="form-data" heading="new FormData(form)" language="json">{ "submit": "the form to see its data" }</bk-code>
+    </bk-grid>
+  </bk-page-section>
+
+  <!-- Keyboard -->
+  <bk-page-section id="keyboard" class="reading" data-bk-scope layer="sunken" layout="split" heading="Made for the keyboard" description="Each control follows its WAI-ARIA pattern: roles, names, focus and the full set of keys. Move to a control with Tab and use the keys in the list.">
+    <bk-text slot="eyebrow" variant="eyebrow">Accessibility</bk-text>
+    <bk-grid ratio="1:1" min="18rem" align="start">
+      <bk-card heading="Try the keys">
+        <bk-stack>
+          <bk-select label="Country" value="de">
+            <option value="at">Austria</option>
+            <option value="be">Belgium</option>
+            <option value="dk">Denmark</option>
+            <option value="fr">France</option>
+            <option value="de">Germany</option>
+            <option value="it">Italy</option>
+            <option value="nl">Netherlands</option>
+            <option value="es">Spain</option>
+          </bk-select>
+          <bk-tabs value="week" label="Range">
+            <bk-tabs-item value="day">Day</bk-tabs-item>
+            <bk-tabs-item value="week">Week</bk-tabs-item>
+            <bk-tabs-item value="month">Month</bk-tabs-item>
+            <bk-tabs-item value="year">Year</bk-tabs-item>
+          </bk-tabs>
+          <bk-radio-group label="Notifications" value="mentions" orientation="horizontal">
+            <bk-radio value="all">All</bk-radio>
+            <bk-radio value="mentions">Mentions</bk-radio>
+            <bk-radio value="none">None</bk-radio>
+          </bk-radio-group>
+          <bk-input-slider label="Volume" value="40" min="0" max="100" step="5"></bk-input-slider>
+          <bk-cluster>
+            <bk-menu>
+              <bk-button slot="trigger" icon-end="chevron-down">Actions</bk-button>
+              <bk-menu-item value="edit" icon="edit" shortcut="Mod+E">Edit</bk-menu-item>
+              <bk-menu-item value="duplicate" icon="copy" shortcut="Mod+D">Duplicate</bk-menu-item>
+              <bk-menu-item value="download" icon="download">Download</bk-menu-item>
+              <bk-menu-item value="delete" icon="delete" tone="danger">Delete</bk-menu-item>
+            </bk-menu>
+          </bk-cluster>
+        </bk-stack>
+      </bk-card>
+      <bk-kbd-shortcuts id="keys"></bk-kbd-shortcuts>
+    </bk-grid>
+  </bk-page-section>
+
+  <!-- More of the platform -->
+  <bk-page-section class="reading" data-bk-scope heading="Also part of each element" description="The checks of the library test these for every component before a release.">
+    <bk-text slot="eyebrow" variant="eyebrow">Accessibility</bk-text>
+    <bk-grid min="16rem">
+      <bk-feature heading="Server rendering"><bk-icon-tile slot="media" icon="download" variant="outline" size="lg"></bk-icon-tile>Every component renders on a server with Lit SSR. A framework that hydrates finds the same attributes.</bk-feature>
+      <bk-feature heading="Right to left"><bk-icon-tile slot="media" icon="arrow-forward" variant="outline" size="lg"></bk-icon-tile>The layout and the arrow keys follow the writing direction of the page.</bk-feature>
+      <bk-feature heading="Contrast"><bk-icon-tile slot="media" icon="visibility" variant="outline" size="lg"></bk-icon-tile>Text has a contrast of at least 4.5:1 in both themes. Forced colours keep each part visible.</bk-feature>
+      <bk-feature heading="Translations"><bk-icon-tile slot="media" icon="chat" variant="outline" size="lg"></bk-icon-tile>Each built-in text is in English and German. Numbers and dates use the locale of the page.</bk-feature>
+      <bk-feature heading="Touch"><bk-icon-tile slot="media" icon="extension" variant="outline" size="lg"></bk-icon-tile>Targets have at least 24 px, and 44 px on a touch screen. The visible control keeps its size.</bk-feature>
+      <bk-feature heading="Motion"><bk-icon-tile slot="media" icon="tune" variant="outline" size="lg"></bk-icon-tile>Motion shows a change that the user caused. With reduced motion, the elements do not animate.</bk-feature>
+    </bk-grid>
+  </bk-page-section>
+
+<!-- include:footer -->
+</bk-shell-app>
+
+<!-- include:customizer -->
+</body>
+</html>

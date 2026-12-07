@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Get started · bk2k UI</title>
+  <meta name="description" content="Install bk2k UI, compose a first screen and set its look.">
+<!-- include:head -->
+</head>
+<body>
+<bk-shell-app>
+<!-- include:header -->
+
+  <bk-page-hero class="reading" data-bk-scope align="start">
+    <bk-text slot="eyebrow" variant="eyebrow">Get started</bk-text>
+    <span slot="heading">Three steps to <bk-text variant="inherit" gradient>your first screen.</bk-text></span>
+    Install the package, compose the screen from the elements, and set the look in one stylesheet. No framework is necessary.
+  </bk-page-hero>
+  <!-- Install -->
+  <bk-page-section class="reading" data-bk-scope layout="split" heading="Install" description="Install the package, or load the standalone build on a page without a bundler.">
+    <bk-text slot="eyebrow" variant="eyebrow">Step 1</bk-text>
+    <bk-tabs value="bundler" label="Way of use">
+      <bk-tabs-item value="bundler">With a bundler</bk-tabs-item>
+      <bk-tabs-item value="html">Without a bundler</bk-tabs-item>
+      <bk-tabs-panel value="bundler">
+        <bk-stack>
+          <bk-code variant="terminal" copyable>npm install lit @bk2k/ui</bk-code>
+          <bk-code language="ts" copyable>import "@bk2k/ui";              // all components
+import "@bk2k/ui/bk-button.js"; // or only what a view needs</bk-code>
+        </bk-stack>
+      </bk-tabs-panel>
+      <bk-tabs-panel value="html">
+        <bk-code language="html" copyable>&lt;link rel="stylesheet" href="/assets/bk/tokens.css" data-bk-tokens&gt;
+&lt;link rel="stylesheet" href="/assets/bk/fonts.css"&gt;
+&lt;script type="module" src="/assets/bk/auto.js"&gt;&lt;/script&gt;</bk-code>
+      </bk-tabs-panel>
+    </bk-tabs>
+  </bk-page-section>
+
+  <!-- A first screen -->
+  <bk-page-section class="reading" data-bk-scope layer="sunken" layout="split" heading="Compose a screen" description="The frame of the app, a page header and the content. Each part is a tag. The guide shows the structure of a screen.">
+    <bk-text slot="eyebrow" variant="eyebrow">Step 2</bk-text>
+    <bk-code language="html" copyable>&lt;bk-shell-app&gt;
+  &lt;bk-brand slot="header" href="/"&gt;Backoffice&lt;/bk-brand&gt;
+  &lt;bk-nav slot="nav" label="Main"&gt;
+    &lt;bk-nav-item href="/" icon="dashboard" current&gt;Dashboard&lt;/bk-nav-item&gt;
+    &lt;bk-nav-item href="/people" icon="group"&gt;People&lt;/bk-nav-item&gt;
+  &lt;/bk-nav&gt;
+  &lt;bk-page-header heading="Dashboard"&gt;
+    &lt;bk-button slot="actions" variant="solid" tone="accent"&gt;New report&lt;/bk-button&gt;
+  &lt;/bk-page-header&gt;
+  &lt;bk-card heading="Signups"&gt;…&lt;/bk-card&gt;
+&lt;/bk-shell-app&gt;</bk-code>
+  </bk-page-section>
+
+  <!-- Set the look -->
+  <bk-page-section class="reading" data-bk-scope layout="split" heading="Set the look" description="Put the base colours and the knobs in one stylesheet, the bridge file. Customize makes it for you.">
+    <bk-text slot="eyebrow" variant="eyebrow">Step 3</bk-text>
+    <bk-stack>
+      <bk-code heading="bk.css" language="css" copyable>:root {
+  --bk-accent: #4f46e5;
+  --bk-radius-scale: 1.4;
+}</bk-code>
+      <bk-cluster><bk-button href="./theming.html" icon-end="arrow-forward">About theming</bk-button></bk-cluster>
+    </bk-stack>
+  </bk-page-section>
+
+  <!-- The documentation -->
+  <bk-page-section class="reading" data-bk-scope layer="sunken" heading="Read more">
+    <bk-grid min="16rem">
+      <bk-card href="https://github.com/benjaminkott/bk2k-ui/blob/main/USAGE.md" heading="Usage" description="The reference: every element, token and helper."></bk-card>
+      <bk-card href="https://github.com/benjaminkott/bk2k-ui/blob/main/BUILDING.md" heading="Building a screen" description="The roles of the parts, the structure of a page and the recipes."></bk-card>
+      <bk-card href="storybook/" heading="Components" description="Storybook: each element with its options, states and tokens."></bk-card>
+      <bk-card href="https://github.com/benjaminkott/bk2k-ui/blob/main/CHANGELOG.md" heading="Changelog" description="The changes of each release, and what an app must change."></bk-card>
+    </bk-grid>
+  </bk-page-section>
+
+<!-- include:footer -->
+</bk-shell-app>
+
+<!-- include:customizer -->
+</body>
+</html>

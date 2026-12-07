@@ -1,0 +1,32 @@
+/*
+ * The bridge file of the home page: the base colours and knobs, as an app keeps them.
+ * The knobs of the playground start with these values and change them on :root.
+ */
+:root {
+  --bk-accent: #4f46e5;
+  --bk-accent-2: #ec4899;
+  --bk-gradient: 1;
+  --bk-space-scale: 1.1;
+  --bk-section-scale: 2;
+  /* An airy frame: a higher header with a larger mark and name. */
+  --bk-height-header: calc(var(--bk-control-md) + var(--bk-space-10));
+  --bk-height-header-narrow: calc(var(--bk-control-md) + var(--bk-space-5));
+  --bk-brand-mark-size: var(--bk-control-md);
+  --bk-brand-font-size: var(--bk-text-lg);
+  --bk-padding-container: var(--bk-space-6);
+  --bk-app-header-width: var(--bk-width-page);
+  --bk-app-nav-align: center;
+}
+
+/* The bands of the page read at 16px, and the large headings grow with the width. */
+.reading[data-bk-scope] {
+  --bk-text-scale: 1.143;
+  --bk-type-fluid: 1;
+}
+
+/* The band after the hero fades from a soft accent tint into the page. */
+.on-fade { --bk-page-section-backdrop: linear-gradient(var(--bk-backdrop-tint), transparent); }
+
+/* The wolf head of bk2k follows the accent: the right half in the accent, the left half a lighter step of it. */
+.wolf-main { fill: var(--bk-accent); }
+.wolf-light { fill: color-mix(in oklch, var(--bk-accent), white 25%); }

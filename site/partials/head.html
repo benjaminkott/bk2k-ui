@@ -1,0 +1,17 @@
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#4f46e5">
+  <!-- The tokens first: the elements find them and add no second copy. Then the fonts and the bridge file. -->
+  <link rel="stylesheet" href="../dist/tokens.css" data-bk-tokens>
+  <link rel="stylesheet" href="../dist/fonts.css">
+  <link rel="stylesheet" href="./bk.css">
+  <link rel="stylesheet" href="./customizer.css">
+  <script type="module" src="./main.js"></script>
+  <script>
+    // The look that the visitor made with the knobs applies on every page, before the first paint (customize.js).
+    try {
+      const look = JSON.parse(localStorage.getItem("bk2k-site-look") || "{}");
+      for (const [token, value] of Object.entries(look.tokens ?? {})) document.documentElement.style.setProperty(token, value);
+      const theme = localStorage.getItem("bk2k-site-theme");
+      if (theme) document.documentElement.dataset.theme = theme;
+    } catch {}
+  </script>

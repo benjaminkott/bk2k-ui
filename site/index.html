@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>bk2k UI: web components with a token-based theme</title>
+  <meta name="description" content="Composable Lit web components. Six base colours and a few knobs make a complete look in light and dark.">
+<!-- include:head -->
+  <script>
+    // Old Storybook links (/?path=/story/…) go to the new address of Storybook.
+    if (new URLSearchParams(location.search).has("path")) location.replace("storybook/" + location.search + location.hash);
+  </script>
+</head>
+<body>
+<bk-shell-app>
+<!-- include:header -->
+
+  <!-- Hero -->
+  <bk-page-hero class="reading" data-bk-scope align="start">
+    <bk-text slot="eyebrow" variant="eyebrow">Lit web components · MIT</bk-text>
+    <span slot="heading">Web components that <bk-text variant="inherit" gradient>take the look of your app.</bk-text> <bk-text variant="inherit" muted>Six colours, a few knobs, done.</bk-text></span>
+    Each element is a tag. Its look is a set of CSS custom properties. It works in any page and with any framework, also on a page that a server renders.
+    <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="./start.html" icon-end="arrow-forward">Get started</bk-button>
+    <bk-button slot="actions" size="lg" id="try-look">Try the look</bk-button>
+    <span slot="proof"><bk-icon name="check" size="sm"></bk-icon>Only lit as a dependency</span>
+    <span slot="proof"><bk-icon name="check" size="sm"></bk-icon>WCAG 2.2 AA</span>
+    <span slot="proof"><bk-icon name="check" size="sm"></bk-icon>Server rendering</span>
+    <span slot="proof"><bk-icon name="check" size="sm"></bk-icon>English and German</span>
+    <bk-card slot="media" heading="Weekly report" description="Signups in the last 14 days">
+      <bk-chip slot="actions" tone="success">+18 %</bk-chip>
+      <bk-stack>
+        <bk-stat label="Signups" value="1284" delta="0.18" delta-format='{"style":"percent"}'></bk-stat>
+        <bk-chart-sparkline label="Signups per day" variant="bar" values="12,18,21,19,24,9,6,15,22,26,23,29,11,8"></bk-chart-sparkline>
+      </bk-stack>
+      <bk-button slot="footer" variant="solid" tone="accent">Send the report</bk-button>
+      <bk-button slot="footer">Later</bk-button>
+    </bk-card>
+  </bk-page-hero>
+
+  <!-- Make it yours: the knobs change this page -->
+  <bk-page-section id="try" class="reading on-fade" data-bk-scope heading="Make it yours" description="Open Customize and change the knobs. The whole page follows, in light and dark. The CSS under the knobs is the bridge file of your app.">
+    <bk-text slot="eyebrow" variant="eyebrow">Try it</bk-text>
+    <bk-button slot="actions" id="open-customize" icon="tune">Customize</bk-button>
+    <bk-button slot="actions" variant="ghost" href="./theming.html" icon-end="arrow-forward">About theming</bk-button>
+      <bk-grid min="20rem">
+        <bk-card heading="Invite people" description="They get an email with a link.">
+          <bk-tabs slot="actions" value="team" size="sm" label="Scope">
+            <bk-tabs-item value="team">Team</bk-tabs-item>
+            <bk-tabs-item value="guests">Guests</bk-tabs-item>
+          </bk-tabs>
+          <bk-stack>
+            <bk-input-text label="Email" type="email" placeholder="alex.rivera@example.com" required></bk-input-text>
+            <bk-select label="Role" value="editor">
+              <option value="viewer">Viewer</option>
+              <option value="editor">Editor</option>
+              <option value="admin">Admin</option>
+            </bk-select>
+            <bk-cluster>
+              <bk-chip tone="accent">Design</bk-chip>
+              <bk-chip tone="info">Docs</bk-chip>
+              <bk-chip tone="success">Release</bk-chip>
+              <bk-chip tone="attention">Review</bk-chip>
+            </bk-cluster>
+            <bk-switch checked>Send a copy to me</bk-switch>
+          </bk-stack>
+          <bk-button slot="footer" variant="solid" tone="accent" icon="send">Send the invitation</bk-button>
+          <bk-button slot="footer">Cancel</bk-button>
+        </bk-card>
+        <bk-card heading="Release 2.4" description="Three of five checks passed.">
+          <bk-chip slot="actions" tone="attention">Waits for you</bk-chip>
+          <bk-stack>
+            <bk-progress label="Checks" value="3" max="5"></bk-progress>
+            <bk-alert tone="warning" heading="One check is slow">The visual check takes longer than usual.</bk-alert>
+            <bk-cluster>
+              <bk-button variant="soft" tone="accent">Soft</bk-button>
+              <bk-button variant="outline">Outline</bk-button>
+              <bk-button variant="ghost">Ghost</bk-button>
+            </bk-cluster>
+          </bk-stack>
+          <bk-button slot="footer" variant="solid" tone="accent">Approve</bk-button>
+          <bk-button slot="footer">Details</bk-button>
+        </bk-card>
+        <bk-card heading="Signups" description="The last 14 days">
+          <bk-segmented slot="actions" size="sm" value="week" aria-label="Range">
+            <bk-segmented-item value="day">Day</bk-segmented-item>
+            <bk-segmented-item value="week">Week</bk-segmented-item>
+            <bk-segmented-item value="month">Month</bk-segmented-item>
+          </bk-segmented>
+          <bk-stack>
+            <bk-grid min="8rem">
+              <bk-stat label="Signups" value="1284" delta="0.18" delta-format='{"style":"percent"}'></bk-stat>
+              <bk-stat label="Churn" value="0.021" value-format='{"style":"percent","maximumFractionDigits":1}' delta="-0.004" delta-format='{"style":"percent","maximumFractionDigits":1}'></bk-stat>
+            </bk-grid>
+            <bk-chart-sparkline label="Signups per day" values="12,18,21,19,24,9,6,15,22,26,23,29,11,8"></bk-chart-sparkline>
+            <bk-meter label="Storage" value="0.72" low="0.6" high="0.85" optimum="0.2" show-value></bk-meter>
+          </bk-stack>
+        </bk-card>
+      </bk-grid>
+  </bk-page-section>
+
+  <!-- Examples: three of them, and the way to all -->
+  <bk-page-section class="reading" data-bk-scope layer="sunken" heading="Complete apps and sites" description="Thirteen examples, made only of library elements and a few knobs each. Each one is a real page.">
+    <bk-text slot="eyebrow" variant="eyebrow">Examples</bk-text>
+    <bk-button slot="actions" href="./examples.html" icon-end="arrow-forward">All 13 examples</bk-button>
+    <bk-grid min="18rem">
+      <bk-card href="example.html?app=studio" heading="Studio" description="A workspace app: dashboard, projects, a gallery and the settings." media-ratio="16/10">
+        <img slot="media" src="examples/studio.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
+      </bk-card>
+      <bk-card href="example.html?app=thimbleoak" heading="Thimbleoak" description="A furniture workshop: a shop with a mega menu, products, team and journal." media-ratio="16/10">
+        <img slot="media" src="examples/thimbleoak.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
+      </bk-card>
+      <bk-card href="example.html?app=metrics" heading="Metrics" description="Analytics: a KPI strip, charts, reports with filters, funnels and alerts." media-ratio="16/10">
+        <img slot="media" src="examples/metrics.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
+      </bk-card>
+    </bk-grid>
+  </bk-page-section>
+
+  <!-- Features -->
+  <bk-page-section id="features" class="reading" data-bk-scope heading="Small parts, one role each" description="Containers give a surface, controls give function, layout parts arrange.">
+    <bk-grid min="16rem">
+      <bk-feature heading="Composable"><bk-icon-tile slot="media" icon="extension" variant="outline" size="lg"></bk-icon-tile>Slots and small primitives instead of large components with many options.</bk-feature>
+      <bk-feature heading="Like the platform"><bk-icon-tile slot="media" icon="check-circle" variant="outline" size="lg"></bk-icon-tile>Native events, form association, methods with the names of the platform.</bk-feature>
+      <bk-feature heading="Themable by tokens"><bk-icon-tile slot="media" icon="tune" variant="outline" size="lg"></bk-icon-tile>Six base colours and a set of knobs. The CSS of the app always has priority.</bk-feature>
+      <bk-feature heading="Accessible"><bk-icon-tile slot="media" icon="visibility" variant="outline" size="lg"></bk-icon-tile>WAI-ARIA keyboard patterns, contrast in both themes, forced colours, right to left.</bk-feature>
+      <bk-feature heading="Translatable"><bk-icon-tile slot="media" icon="chat" variant="outline" size="lg"></bk-icon-tile>Every built-in text in English and German. An app can replace each one.</bk-feature>
+      <bk-feature heading="Light"><bk-icon-tile slot="media" icon="download" variant="outline" size="lg"></bk-icon-tile>Each component is its own import. Elements that a feature needs load late.</bk-feature>
+    </bk-grid>
+  </bk-page-section>
+
+  <!-- The other pages -->
+  <bk-page-section class="reading" data-bk-scope layer="sunken" heading="Built on the platform" description="Forms, keyboard, server rendering and translations work as the browser expects.">
+    <bk-text slot="eyebrow" variant="eyebrow">Platform</bk-text>
+    <bk-grid min="16rem">
+      <bk-card href="./platform.html#forms" heading="Forms" description="Fields that the form of the browser knows: FormData, validation and reset."></bk-card>
+      <bk-card href="./platform.html#keyboard" heading="Keyboard" description="Each control follows its WAI-ARIA pattern, with the full set of keys."></bk-card>
+      <bk-card href="./start.html" heading="Get started" description="Install the package, or add three lines of HTML to a page."></bk-card>
+    </bk-grid>
+  </bk-page-section>
+
+  <!-- Call to action -->
+  <bk-page-section class="reading" data-bk-scope band="accent-2" variant="soft">
+    <bk-page-cta variant="plain" heading="Build your first screen">
+      Install the package, set six colours and compose the page from the elements. The guide shows the structure of a screen.
+      <bk-button slot="actions" variant="solid" tone="accent" href="https://github.com/benjaminkott/bk2k-ui/blob/main/BUILDING.md">Read the guide</bk-button>
+      <bk-button slot="actions" href="storybook/">Browse the components</bk-button>
+    </bk-page-cta>
+  </bk-page-section>
+
+<!-- include:footer -->
+</bk-shell-app>
+
+<!-- include:customizer -->
+</body>
+</html>
