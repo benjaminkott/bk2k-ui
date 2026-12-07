@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../../src/internal/late/bk-prose.ts"],
+  "sourcesContent": ["import type { LateParts } from \"../late.js\";\n\n/** The Source/Preview switch of a Markdown code block in bk-prose. The condition `bk-static` replaces this module with static.ts. */\nexport const lateParts: LateParts = {\n  \"bk-segmented\": () => import(\"../../components/bk-segmented.js\"),\n  \"bk-segmented-item\": () => import(\"../../components/bk-segmented-item.js\"),\n};\n"],
+  "mappings": "AAGO,MAAM,YAAuB;EAClC,gBAAgB,MAAM,OAAO,kCAAkC;EAC/D,qBAAqB,MAAM,OAAO,uCAAuC;;",
+  "names": []
+}

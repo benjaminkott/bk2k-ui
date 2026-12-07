@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../../src/internal/late/bk-shell-app.ts"],
+  "sourcesContent": ["import type { LateParts } from \"../late.js\";\n\n/** The drawer of bk-shell-app on a narrow screen. The condition `bk-static` replaces this module with static.ts. */\nexport const lateParts: LateParts = {\n  \"bk-drawer\": () => import(\"../../components/bk-drawer.js\"),\n};\n"],
+  "mappings": "AAGO,MAAM,YAAuB;EAClC,aAAa,MAAM,OAAO,+BAA+B;;",
+  "names": []
+}
