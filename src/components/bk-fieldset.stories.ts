@@ -79,6 +79,7 @@ export const RichLegend: Story = {
  * group, or a count. It is not part of the legend, so the name of the group stays the legend.
  */
 export const Actions: Story = {
+  parameters: { width: "lg" },
   render: () => html`<bk-fieldset legend="People with access through the project" hint="The project gives these people access to every page.">
     <bk-button slot="actions" size="sm" variant="ghost" icon-end="arrow-forward" href="#">Change on the project</bk-button>
     <bk-checkbox name="owner" checked disabled>Alex Rivera (owner)</bk-checkbox>
