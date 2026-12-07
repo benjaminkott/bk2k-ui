@@ -945,6 +945,303 @@ Rules:
 Mistakes that agents made:
 - Each app built its own section element with an eyebrow, a heading and an intro, with its own sizes and spaces.
 
+### Board
+
+**Job:** the user moves work through stages and sees how much work each stage contains.
+**Story:** `Patterns/Board`.
+
+```html
+<bk-scroll axis="inline" label="Board columns">
+  <bk-cluster nowrap align="start">
+    <bk-surface layer="sunken" padding="3" class="column">
+      <bk-stack>
+        <bk-bar>
+          <bk-text variant="h3" level="2">In progress</bk-text>
+          <bk-chip slot="end" size="sm" tone="warning" icon="warning">4 of 3<bk-visually-hidden>, over the limit</bk-visually-hidden></bk-chip>
+        </bk-bar>
+        <bk-sortable group="board" label="In progress" @reorder="…">
+          <bk-card padding="sm" variant="elevated" data-sortable-label="Fix the export">
+            <bk-stack>
+              <bk-bar>
+                <bk-text strong>Fix the export</bk-text>
+                <bk-button slot="end" data-sortable-handle icon="drag-indicator" size="sm" variant="ghost" label="Move Fix the export"></bk-button>
+              </bk-bar>
+              <bk-cluster><bk-chip size="sm" tone="danger">Bug</bk-chip></bk-cluster>
+              <bk-bar>
+                <bk-cluster><bk-avatar size="xs" name="Alex Rivera"></bk-avatar>Alex Rivera</bk-cluster>
+                <bk-chip slot="end" size="sm" icon="schedule" variant="text">Dec 5</bk-chip>
+              </bk-bar>
+            </bk-stack>
+          </bk-card>
+        </bk-sortable>
+      </bk-stack>
+    </bk-surface>
+  </bk-cluster>
+</bk-scroll>
+```
+
+Rules:
+- Each column is a `bk-sortable` with the same `group`. The `reorder` event has `fromList` and `toList`. The app moves
+  the card in its data and renders again. Use `repeat` with the id of the card.
+- An empty column keeps a drop area: `--bk-sortable-min-block-size: var(--bk-control-lg)`.
+- The column shows the count and the limit in a chip. Over the limit the tone is `warning`, and the chip says it in text.
+  The tone alone is not enough.
+- Every card has a handle button with a name, so the user can move it with the keyboard.
+- The columns keep their width and the row scrolls sideways, also on a phone. Do not wrap the columns.
+- A column is a sunken surface that contains cards. A card does not contain a card.
+
+### Sign in and access screens
+
+**Job:** the user proves who they are, or learns why they cannot continue.
+**Story:** `Patterns/Sign In`.
+
+```html
+<bk-shell-centered>
+  <bk-brand slot="header" href="/">Paylark</bk-brand>
+  <bk-card heading="Enter your code" description="Open your authenticator app and enter the 6-digit code." level="1">
+    <form>
+      <bk-stack>
+        <bk-input-code name="code" label="Verification code" length="6" required></bk-input-code>
+        <bk-button variant="solid" tone="accent" type="submit" block>Verify</bk-button>
+        <bk-button variant="ghost" block>Use a recovery code</bk-button>
+      </bk-stack>
+    </form>
+  </bk-card>
+  <span slot="footer"><bk-link href="/help" variant="quiet">Help</bk-link></span>
+</bk-shell-centered>
+```
+
+Rules:
+- Every screen is one task in `bk-shell-centered`. A form is a `bk-card` with a heading. A message (link sent, session
+  expired, account suspended) is a `bk-empty-state` on the app background.
+- Each screen has one primary action. Other ways out are `bk-link`s and ghost buttons.
+- Use the field types and the `autocomplete` values of the platform (`username`, `current-password`, `new-password`), so
+  password managers work.
+- The code field is `bk-input-code`. Do not use six `bk-input-text` fields.
+- Do not say which part of the credentials is wrong. An error says what the user can do.
+- A message says what happened, what the user can do and who can help. The suspended screen names a way to reach support.
+
+### Error pages
+
+**Job:** the user cannot see the page, understands why, and finds a way forward.
+**Story:** `Patterns/Error Pages`.
+
+```html
+<bk-shell-centered>
+  <bk-brand slot="header" href="/">Paylark</bk-brand>
+  <bk-stack align="center">
+    <bk-empty-state icon="search-off" heading="We cannot find this page" level="1">
+      The link may be old, or the page has moved.
+      <bk-input-text slot="actions" type="search" aria-label="Search the site" clearable></bk-input-text>
+      <bk-button slot="actions" variant="solid" tone="accent" icon="home">Back to the start</bk-button>
+    </bk-empty-state>
+    <bk-text variant="caption" muted>Error 404</bk-text>
+  </bk-stack>
+</bk-shell-centered>
+```
+
+Rules:
+- An error page is one `bk-empty-state` in `bk-shell-centered`. The heading says what happened in plain words. The code is a small
+  caption.
+- 404: offer a search and a way to the start. 500: say that the fault is on the server side, offer to try again and show
+  a reference for support. Maintenance: say when the service returns (`bk-time-countdown format="text"`) and link the status
+  page. Coming soon: say what comes and when, and offer one action.
+- Use one primary action on each page.
+
+### Invoice
+
+**Job:** the user reads an invoice and acts on it, or writes a new invoice with a total that updates while they type.
+**Story:** `Patterns/Invoice`.
+
+```html
+<bk-stack>
+  <bk-page-header heading="Invoice 2026-0142" description="Issued on December 1, 2026. Due on December 15, 2026.">
+    <bk-chip slot="badges" size="sm" tone="warning" dot>Open</bk-chip>
+    <bk-button slot="actions" variant="solid" tone="accent" icon="send">Send reminder</bk-button>
+  </bk-page-header>
+  <bk-grid min="18rem" align="start">
+    <bk-card heading="From" level="2">…</bk-card>
+    <bk-card heading="Bill to" level="2">…</bk-card>
+    <bk-card heading="Details" level="2"><bk-facts layout="rows">…</bk-facts></bk-card>
+  </bk-grid>
+  <bk-table surface label="Positions">
+    <table>
+      <thead><tr><th scope="col">Description</th><th scope="col" data-type="number">Amount</th></tr></thead>
+      <tbody><tr><th scope="row">Design workshop</th><td data-type="number">€2,400.00</td></tr></tbody>
+      <tfoot><tr><th scope="row">Total</th><td data-type="number"><bk-text strong tabular>€2,856.00</bk-text></td></tr></tfoot>
+    </table>
+  </bk-table>
+</bk-stack>
+```
+
+Rules:
+- The status is a chip in `badges`: `success` paid, `warning` open, `danger` overdue. Put the main action in `actions`.
+- The parties and the facts are cards in a `bk-grid`. The positions are one `bk-table surface`. The totals are in the `tfoot`.
+- Write money with `Intl.NumberFormat` (`style: "currency"`) in the locale and the currency of the invoice. Right-align numbers
+  with `data-type="number"` and use `tabular` for a number outside a table.
+- In the form, each position is a row of the table with a field in each cell. Each field has an `aria-label`. "Add position" adds a
+  row. The remove button has the name of the position and is disabled for the last row.
+- Keep the positions in the data of the app and render again on `input`. Use `repeat` with an id, so the focus stays in the field.
+- Do not announce the total on each key. Show it in text next to the button that saves.
+
+### Inbox
+
+**Job:** the user reads messages folder by folder and acts on the open message.
+**Story:** `Patterns/Inbox`.
+
+```html
+<bk-shell-app>
+  <bk-brand slot="header" href="/">Postbox</bk-brand>
+  <bk-nav slot="sidebar" label="Folders">
+    <bk-nav-item href="/inbox" icon="inbox" count="2" current>Inbox</bk-nav-item>
+    <bk-nav-item href="/sent" icon="send">Sent</bk-nav-item>
+  </bk-nav>
+  <bk-split stack-below="720" sizes="38 62" show="list">
+    <bk-panel heading="Inbox" description="4 messages" level="1" data-min="300" data-keep-size>
+      <bk-input-text slot="toolbar" type="search" aria-label="Search messages" clearable></bk-input-text>
+      <bk-item-group label="Messages" selection="single" divided>
+        <bk-item value="m1" unread description="Here is the draft for Thursday.">
+          <bk-avatar slot="start" size="sm" name="Sam Ortega"></bk-avatar>
+          Sam Ortega: Quarterly planning
+          <bk-text slot="end" variant="small" muted tabular>9:14</bk-text>
+        </bk-item>
+      </bk-item-group>
+    </bk-panel>
+    <bk-panel heading="Quarterly planning" description="Sam Ortega · 9:14" level="2" data-min="360">
+      <bk-button slot="actions" variant="solid" tone="accent" icon="send">Reply</bk-button>
+      <bk-menu slot="actions" placement="bottom-end">…</bk-menu>
+      <bk-stack><bk-text>Hi Alex, …</bk-text></bk-stack>
+    </bk-panel>
+  </bk-split>
+</bk-shell-app>
+```
+
+Rules:
+- The folders are the sections of the app, so they are the `bk-nav` of the sidebar. `count` shows the unread messages. On a phone the shell
+  puts them in its drawer.
+- The messages and the open message are a list and detail (see "List and detail"). The split shows one pane on a compact width.
+- `unread` marks a new message. Opening a message marks it as read, and the count of its folder changes.
+- A folder without messages shows a `bk-empty-state`. A message that the user did not choose yet shows an empty state in the detail pane.
+
+### Files
+
+**Job:** the user browses folders, finds a file and uploads files.
+**Story:** `Patterns/Files`.
+
+```html
+<bk-shell-app>
+  <bk-brand slot="header" href="/">Cloudbox</bk-brand>
+  <bk-split stack-below="720" sizes="26 74" show="list">
+    <bk-panel heading="Folders" level="1" data-min="220" data-keep-size>
+      <bk-tree label="Folders">
+        <bk-tree-item label="My drive" icon="hard-drive" value="/" expanded>
+          <bk-tree-item label="Documents" icon="folder" value="/Documents" selected></bk-tree-item>
+        </bk-tree-item>
+      </bk-tree>
+      <bk-meter slot="footer" label="Storage" value="6.4" max="15" show-value value-text="6.4 of 15 GB used"></bk-meter>
+    </bk-panel>
+    <bk-panel heading="Documents" description="3 items" level="2" data-min="360">
+      <bk-button slot="actions" type="file" multiple variant="solid" tone="accent" icon="upload">Upload</bk-button>
+      <bk-stack slot="toolbar">
+        <bk-breadcrumbs label="Path"><a href="/">My drive</a><span>Documents</span></bk-breadcrumbs>
+        <bk-bar>
+          <bk-input-text type="search" aria-label="Search in this folder" clearable></bk-input-text>
+          <bk-segmented slot="end" label="View" value="list">
+            <bk-segmented-item value="list" icon="view-agenda" label="List"></bk-segmented-item>
+            <bk-segmented-item value="grid" icon="apps" label="Tiles"></bk-segmented-item>
+          </bk-segmented>
+        </bk-bar>
+      </bk-stack>
+      <bk-drop-target accept="Files">
+        <bk-table surface hover-rows label="Files">…</bk-table>
+      </bk-drop-target>
+    </bk-panel>
+  </bk-split>
+</bk-shell-app>
+```
+
+Rules:
+- The folders are a `bk-tree`. Its `select` opens the folder. The path is `bk-breadcrumbs`.
+- The view (list or tiles) is a `bk-segmented`. The list is a `bk-table`. The tiles are `bk-card`s in a `bk-grid`. Both show the same data.
+- `bk-drop-target accept="Files"` wraps the content, and the `Upload` button (`type="file"`) does the same without a drag. Read the files
+  from `event.dataTransfer.files` and from `button.files`.
+- A folder without files shows a dashed `bk-empty-state` that names both ways to upload.
+- `Move` opens a `bk-dialog` with a `bk-folder-browser`. The app sets `path` and `folders` in the `navigate` event.
+
+### Call
+
+**Job:** the user talks to several people, controls the call and writes in the chat.
+**Story:** `Patterns/Call`.
+
+```html
+<bk-shell-app aside-open>
+  <bk-brand slot="header" href="/">Huddle</bk-brand>
+  <bk-button slot="header-end" variant="ghost" icon="chat" label="Chat" data-aside-toggle></bk-button>
+  <bk-pane label="Weekly sync">
+    <bk-grid min="16rem" fit>
+      <bk-surface layer="sunken" padding="8" radius="lg" bordered>
+        <bk-stack align="center">
+          <bk-avatar size="xl" name="Sam Ortega" active></bk-avatar>
+          <bk-text strong>Sam Ortega</bk-text>
+        </bk-stack>
+      </bk-surface>
+    </bk-grid>
+    <bk-toolbar slot="footer" label="Call controls" variant="floating">
+      <bk-button variant="ghost" icon="volume-off" pressed>Mute</bk-button>
+      <bk-button variant="solid" tone="danger" icon="call">Leave</bk-button>
+    </bk-toolbar>
+  </bk-pane>
+  <bk-panel slot="aside" heading="Chat" level="2">
+    <bk-message-list label="Chat">…</bk-message-list>
+    <bk-composer slot="footer" label="Message to the call"></bk-composer>
+  </bk-panel>
+</bk-shell-app>
+```
+
+Rules:
+- A tile shows the video of the person, or the avatar and the name when the camera is off. `active` on the avatar marks who speaks.
+  A tile also says "Muted" in text.
+- The controls are one `bk-toolbar`: one tab stop, arrow keys inside. A control with a state uses `pressed`. The end button has `tone="danger"`.
+- The chat is the aside, closed on a phone. Do not put the chat over the tiles.
+- Add the video itself in the app (a `video` element in the tile). The library has no element for a live stream.
+
+### Roles, audit log and status
+
+**Job:** an administrator sets what each role can do, checks who changed what, and sees the state of the services.
+**Story:** `Patterns/Permissions`.
+
+```html
+<bk-table surface label="Permissions by role">
+  <table>
+    <thead><tr><th scope="col" data-pin="start">Permission</th><th scope="col" data-type="number">Admin</th></tr></thead>
+    <tbody>
+      <tr><th scope="rowgroup" colspan="2" data-pin="start"><bk-text variant="eyebrow">Content</bk-text></th></tr>
+      <tr><th scope="row" data-pin="start">Edit pages</th><td data-type="number"><bk-checkbox aria-label="Admin can edit pages" checked></bk-checkbox></td></tr>
+    </tbody>
+  </table>
+</bk-table>
+
+<bk-lines>
+  <bk-bar>
+    <bk-cluster nowrap><bk-status-dot tone="warning" label="Degraded performance" pulse></bk-status-dot><bk-text strong>API</bk-text></bk-cluster>
+    <bk-text slot="end" variant="small" muted>Degraded performance · 99.91% uptime</bk-text>
+  </bk-bar>
+  <bk-chart-tracker bare start-label="90 days ago" end-label="Today" .data=${days}></bk-chart-tracker>
+</bk-lines>
+<bk-timeline label="Incidents">
+  <bk-timeline-item tone="warning" heading="Slow responses of the API" time="2026-12-07T09:30:00" description="…"></bk-timeline-item>
+</bk-timeline>
+```
+
+Rules:
+- In the matrix, the roles are the columns and the permissions are the rows. Group the rows with a `rowgroup` heading. The first column is `data-pin="start"`.
+- Each checkbox has an `aria-label` with the role and the permission. A role that nobody can change has disabled checkboxes.
+- The audit log is a `bk-table` with a search field and a select above it. Show the count of the rows that match. A filter that excludes everything shows
+  the `empty` slot with a `bk-empty-state`.
+- On the status page, a `bk-alert` states the overall state. Each service shows a `bk-status-dot` with a `label`, the state as text and its uptime as a
+  `bk-chart-tracker`. Incidents are a `bk-timeline`, newest first.
+- Never use colour alone for a state. The dot has a label, and the text says the state.
+
 ### Brand-colour site
 
 **Job:** a brand with one strong colour shows its products on a page in that colour.
