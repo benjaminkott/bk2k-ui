@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
+import "./bk-button.js";
 import "./bk-card.js";
 import "./bk-checkbox.js";
 import "./bk-fieldset.js";
@@ -70,6 +71,19 @@ export const RichLegend: Story = {
       <bk-radio value="viewer">Viewer</bk-radio><bk-radio value="editor">Editor</bk-radio>
     </bk-radio-group>
     <bk-checkbox name="notify" checked>Notify by email</bk-checkbox>
+  </bk-fieldset>`,
+};
+
+/**
+ * The `actions` slot puts content at the end of the legend row: a link to the place where the user changes the
+ * group, or a count. It is not part of the legend, so the name of the group stays the legend.
+ */
+export const Actions: Story = {
+  render: () => html`<bk-fieldset legend="People with access through the project" hint="The project gives these people access to every page.">
+    <bk-button slot="actions" size="sm" variant="ghost" icon-end="arrow-forward" href="#">Change on the project</bk-button>
+    <bk-checkbox name="owner" checked disabled>Alex Rivera (owner)</bk-checkbox>
+    <bk-checkbox name="editor" checked>Sam Okafor</bk-checkbox>
+    <bk-checkbox name="viewer">Kim Laurent</bk-checkbox>
   </bk-fieldset>`,
 };
 

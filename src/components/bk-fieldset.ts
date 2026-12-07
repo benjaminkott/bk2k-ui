@@ -49,9 +49,12 @@ function isFormControl(el: Element) {
  *
  * @slot - The fields.
  * @slot legend - Rich legend content instead of `legend`.
+ * @slot actions - Content at the end of the legend row, for example a link button or a count. It is not part of the
+ *   legend, so it does not change the name of the group.
  * @slot hint - Rich hint content instead of `hint`, for example with inline `<code>`. The group uses it as its description.
  * @csspart base - The `<fieldset>`.
  * @csspart legend - The legend.
+ * @csspart actions - The wrapper of the `actions` slot, at the end of the legend row.
  * @csspart hint - The hint text.
  * @csspart error - The group's error message.
  * @csspart body - The element that stacks the fields.
@@ -111,7 +114,16 @@ export class BkFieldset extends LitElement {
 
   static styles = [base, fieldStyles, css`
     :host { display: block; }
-    fieldset { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+    /* A grid: the legend and the actions share the first row. A floated legend is a grid item, and it stays the first
+       legend of the fieldset, so it still names the group. */
+    fieldset {
+      margin: 0; padding: 0; border: 0; min-inline-size: 0;
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--bk-space-cluster);
+    }
+    fieldset > * { grid-column: 1 / -1; }
+    fieldset > legend { float: inline-start; grid-column: 1; grid-row: 1; align-self: center; }
+    fieldset > .actions { grid-column: 2; grid-row: 1; display: flex; align-items: center; gap: var(--bk-space-cluster); }
+    .actions ::slotted(*) { margin-block: min(0px, calc((1lh - var(--bk-control-sm)) / 2)); }
     legend {
       padding: 0;
       font-size: var(--bk-fieldset-legend-font-size, var(--bk-type-body));
@@ -185,6 +197,7 @@ export class BkFieldset extends LitElement {
         aria-label=${hasLegend ? nothing : (this.getAttribute("aria-label") ?? nothing)}
         aria-describedby=${described ? "message" : nothing}>
       <legend part="legend" ?hidden=${!hasLegend}><slot name="legend">${this.legend}</slot>${this.required ? requiredMarker(this.i18n.t("required")) : nothing}</legend>
+      <div class="actions" part="actions" ?hidden=${!this.slots.has("actions")}><slot name="actions"></slot></div>
       ${message}
       <div class="body ${hasLegend || described ? "" : "first"}" part="body"><slot></slot></div>
     </fieldset>`;

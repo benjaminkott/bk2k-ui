@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { page } from "vitest/browser";
 import "./bk-button.js";
 import "./bk-fieldset.js";
 import "./bk-input-text.js";
@@ -34,6 +35,19 @@ describe("bk-fieldset", () => {
     await el.updateComplete;
     expect(el.shadowRoot!.querySelector("#message")!.textContent).toBe("Enter a full address.");
     expect(el.shadowRoot!.querySelector("[part=error]")).not.toBeNull();
+  });
+
+  it("the actions sit at the end of the legend row and are not part of the name of the group", async () => {
+    const el = await mount<BkFieldset>(`<bk-fieldset legend="People with access"><bk-button slot="actions" size="sm" variant="ghost">Change</bk-button><bk-input-text label="Name"></bk-input-text></bk-fieldset>`);
+    const legend = el.shadowRoot!.querySelector("legend")!.getBoundingClientRect();
+    const actions = el.shadowRoot!.querySelector<HTMLElement>("[part=actions]")!;
+    expect(actions.hidden).toBe(false);
+    const box = actions.getBoundingClientRect();
+    expect(Math.round(box.right)).toBe(Math.round(el.getBoundingClientRect().right));
+    expect(Math.abs((box.top + box.bottom) / 2 - (legend.top + legend.bottom) / 2)).toBeLessThan(1);
+    await expect.element(page.getByRole("group", { name: "People with access", exact: true })).toBeInTheDocument();
+    const bare = await mount<BkFieldset>(`<bk-fieldset legend="Contact"><bk-input-text label="Name"></bk-input-text></bk-fieldset>`);
+    expect(bare.shadowRoot!.querySelector<HTMLElement>("[part=actions]")!.hidden).toBe(true);
   });
 
   it("disabled disables native and library controls, which then submit nothing", async () => {
