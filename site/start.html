@@ -13,7 +13,7 @@
 
   <bk-page-hero class="reading" data-bk-scope align="start">
     <bk-text slot="eyebrow" variant="eyebrow">Get started</bk-text>
-    <span slot="heading">Four steps to <bk-text variant="inherit" gradient>your first screen.</bk-text></span>
+    <span slot="heading">Build <bk-text variant="inherit" gradient>your first screen.</bk-text></span>
     Install the package, compose the screen, set its look and choose its languages. No framework is necessary.
   </bk-page-hero>
   <!-- The state of the library -->
@@ -29,33 +29,62 @@
       <bk-tabs-item value="html">Without a bundler</bk-tabs-item>
       <bk-tabs-panel value="bundler">
         <bk-stack>
-          <bk-code variant="terminal" copyable>npm install lit @bk2k/ui</bk-code>
-          <bk-code language="ts" copyable>import "@bk2k/ui";              // all components
-import "@bk2k/ui/bk-button.js"; // or only what a view needs</bk-code>
+          <bk-text>This example uses Vite. Run these commands in your project folder.</bk-text>
+          <bk-code variant="terminal" copyable>npm install lit @bk2k/ui
+npm install --save-dev vite</bk-code>
+          <bk-code heading="src/main.ts" language="ts" copyable>import "@bk2k/ui";
+import "./bk.css";</bk-code>
+          <bk-text>The first import loads all components. For a smaller bundle, replace it with these imports for the screen below.</bk-text>
+          <bk-code heading="Component imports" language="ts" copyable>import "@bk2k/ui/bk-brand.js";
+import "@bk2k/ui/bk-button.js";
+import "@bk2k/ui/bk-card.js";
+import "@bk2k/ui/bk-page-header.js";
+import "@bk2k/ui/bk-shell-app.js";</bk-code>
         </bk-stack>
       </bk-tabs-panel>
       <bk-tabs-panel value="html">
-        <bk-code language="html" copyable>&lt;link rel="stylesheet" href="/assets/bk/tokens.css" data-bk-tokens&gt;
+        <bk-stack>
+          <bk-code variant="terminal" copyable>npm install lit @bk2k/ui</bk-code>
+          <bk-text>Copy the entire node_modules/@bk2k/ui/dist/standalone/ folder to your server at /assets/bk/. Keep its subfolders, including fonts and chunks.</bk-text>
+          <bk-code heading="Page head" language="html" copyable>&lt;link rel="stylesheet" href="/assets/bk/tokens.css" data-bk-tokens&gt;
 &lt;link rel="stylesheet" href="/assets/bk/fonts.css"&gt;
+&lt;link rel="stylesheet" href="/bk.css"&gt;
 &lt;script type="module" src="/assets/bk/auto.js"&gt;&lt;/script&gt;</bk-code>
+          <bk-text>Serve the page over HTTP. The loader defines each component that the page uses. Your server must serve JavaScript files as JavaScript.</bk-text>
+          <bk-link href="https://github.com/benjaminkott/bk2k-ui/blob/main/USAGE.md#pages-without-a-bundler">Standalone reference and CDN example</bk-link>
+        </bk-stack>
       </bk-tabs-panel>
     </bk-tabs>
   </bk-page-section>
 
   <!-- A first screen -->
-  <bk-page-section class="reading" data-bk-scope layer="sunken" layout="split" heading="Compose a screen" description="The frame of the app, a page header and the content. Each part is a tag. The guide shows the structure of a screen.">
+  <bk-page-section class="reading" data-bk-scope layer="sunken" layout="split" heading="Compose a screen" description="Save this page as index.html in your project folder. It loads the tokens and fonts before the components.">
     <bk-text slot="eyebrow" variant="eyebrow">Step 2</bk-text>
-    <bk-code language="html" copyable>&lt;bk-shell-app&gt;
-  &lt;bk-brand slot="header" href="/"&gt;Backoffice&lt;/bk-brand&gt;
-  &lt;bk-nav slot="nav" label="Main"&gt;
-    &lt;bk-nav-item href="/" icon="dashboard" current&gt;Dashboard&lt;/bk-nav-item&gt;
-    &lt;bk-nav-item href="/people" icon="group"&gt;People&lt;/bk-nav-item&gt;
-  &lt;/bk-nav&gt;
-  &lt;bk-page-header heading="Dashboard"&gt;
-    &lt;bk-button slot="actions" variant="solid" tone="accent"&gt;New report&lt;/bk-button&gt;
-  &lt;/bk-page-header&gt;
-  &lt;bk-card heading="Signups"&gt;…&lt;/bk-card&gt;
-&lt;/bk-shell-app&gt;</bk-code>
+    <bk-stack>
+      <bk-code heading="index.html (Vite)" language="html" copyable>&lt;!doctype html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;
+  &lt;meta charset="utf-8"&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+  &lt;title&gt;Backoffice&lt;/title&gt;
+  &lt;link rel="stylesheet" href="/node_modules/@bk2k/ui/dist/tokens.css" data-bk-tokens&gt;
+  &lt;link rel="stylesheet" href="/node_modules/@bk2k/ui/dist/fonts.css"&gt;
+  &lt;script type="module" src="/src/main.ts"&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;bk-shell-app&gt;
+    &lt;bk-brand slot="header" href="/"&gt;Backoffice&lt;/bk-brand&gt;
+    &lt;bk-page-header heading="Dashboard"&gt;&lt;/bk-page-header&gt;
+    &lt;bk-card heading="Your first screen"&gt;
+      The components use the tokens of your app.
+      &lt;bk-button slot="footer" href="https://example.com"&gt;Open a page&lt;/bk-button&gt;
+    &lt;/bk-card&gt;
+  &lt;/bk-shell-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</bk-code>
+      <bk-text>Without a bundler, keep the body and replace the head links and script with those from Step 1.</bk-text>
+      <bk-link href="https://github.com/benjaminkott/bk2k-ui/blob/main/BUILDING.md">Read the screen composition guide</bk-link>
+    </bk-stack>
   </bk-page-section>
 
   <!-- Set the look -->
@@ -66,6 +95,9 @@ import "@bk2k/ui/bk-button.js"; // or only what a view needs</bk-code>
   --bk-accent: #4f46e5;
   --bk-radius-scale: 1.4;
 }</bk-code>
+      <bk-text>Save this file as src/bk.css for Vite, or as /bk.css on your server without a bundler.</bk-text>
+      <bk-code heading="Start Vite" variant="terminal" copyable>npx vite</bk-code>
+      <bk-text>Open the local address that Vite prints. The page now shows your first screen.</bk-text>
       <bk-cluster><bk-button href="./theming.html" icon-end="arrow-forward">About theming</bk-button></bk-cluster>
     </bk-stack>
   </bk-page-section>
@@ -87,6 +119,17 @@ registerTranslations("fr", {
 registerTranslations("de", {
   notifications: "Mitteilungen",
 });</bk-code>
+      <bk-code heading="Switch the language" language="ts" copyable>document.documentElement.lang = "fr";</bk-code>
+      <bk-text>Register translations in your entry script. Registration adds texts; lang selects the language. Components render again when you change the document language.</bk-text>
+      <bk-text>The French example translates only the listed keys. Missing texts fall back to English. Regional locales use their language catalog before English.</bk-text>
+      <bk-code heading="Plural messages" language="ts" copyable>registerTranslations("fr", {
+  filesSelected: {
+    "=0": "Aucun fichier",
+    one: "{count} fichier",
+    other: "{count} fichiers",
+  },
+});</bk-code>
+      <bk-text>Keep placeholders such as {count} and {item}. Include other in each plural message. TypeScript completes the available translation keys.</bk-text>
       <bk-text>Text supplied by your app—headings, labels and slot content—stays in the app's own translation system. Per-instance attributes such as close-label override the catalog.</bk-text>
       <bk-cluster><bk-button href="https://github.com/benjaminkott/bk2k-ui/blob/main/USAGE.md#translations" icon-end="arrow-forward">Translation reference</bk-button></bk-cluster>
     </bk-stack>

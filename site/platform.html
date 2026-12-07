@@ -38,7 +38,34 @@
           </bk-stack>
         </form>
       </bk-card>
-      <bk-code id="form-data" heading="new FormData(form)" language="json">{ "submit": "the form to see its data" }</bk-code>
+      <bk-stack>
+        <bk-code id="form-data" heading="new FormData(form)" language="json">{ "submit": "the form to see its data" }</bk-code>
+        <bk-code heading="Read the form" language="ts" copyable>const form = document.querySelector&lt;HTMLFormElement&gt;("#demo-form")!;
+
+form.addEventListener("submit", (event) =&gt; {
+  event.preventDefault();
+  const data = new FormData(form);
+  console.log(Object.fromEntries(data));
+});</bk-code>
+        <bk-text>The browser checks required fields before submit. Each field needs a name to appear in FormData. Unchecked checkboxes have no entry.</bk-text>
+        <bk-code heading="Form markup" language="html" copyable>&lt;form id="demo-form"&gt;
+  &lt;bk-stack&gt;
+    &lt;bk-input-text name="name" label="Name" required&gt;&lt;/bk-input-text&gt;
+    &lt;bk-input-date name="date" label="Date" required&gt;&lt;/bk-input-date&gt;
+    &lt;bk-input-number name="people" label="People" value="2" min="1" max="12"&gt;&lt;/bk-input-number&gt;
+    &lt;bk-radio-group name="room" label="Room" value="small"&gt;
+      &lt;bk-radio value="small"&gt;Small room&lt;/bk-radio&gt;
+      &lt;bk-radio value="large"&gt;Large room&lt;/bk-radio&gt;
+    &lt;/bk-radio-group&gt;
+    &lt;bk-checkbox name="coffee" value="yes"&gt;Coffee for everybody&lt;/bk-checkbox&gt;
+    &lt;bk-cluster&gt;
+      &lt;bk-button type="submit"&gt;Book&lt;/bk-button&gt;
+      &lt;bk-button type="reset"&gt;Reset&lt;/bk-button&gt;
+    &lt;/bk-cluster&gt;
+  &lt;/bk-stack&gt;
+&lt;/form&gt;</bk-code>
+        <bk-link href="https://github.com/benjaminkott/bk2k-ui/blob/main/USAGE.md#forms-behave-like-native-forms">Form reference</bk-link>
+      </bk-stack>
     </bk-grid>
   </bk-page-section>
 

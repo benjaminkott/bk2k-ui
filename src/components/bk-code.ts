@@ -160,8 +160,8 @@ function ranges(set: Set<number>): [number, number][] {
  * failed command) with the danger border and text. `copyable` adds a button that copies the text and
  * announces "Copied" to screen readers.
  *
- * - **Header**: `heading` is the only caption: the name of a file, or "Input" and "Result". The component cuts it at its start, so the file name at its
- *   end stays visible. `level` makes it a real heading. The language shows after it. The `actions` slot
+ * - **Header**: `heading` is the only caption: the name of a file, or "Input" and "Result". Long headings wrap to show their full text.
+ *   `level` makes it a real heading. The language shows after it. The `actions` slot
  *   places buttons in the header, before the copy button (open the file, apply the change).
  * - **Lines**: `line-numbers` numbers the lines, from `start-line` (default 1). The numbers are
  *   not part of the text: a selection and the copy button use the code only. `highlight` marks
@@ -468,12 +468,10 @@ export class BkCode extends LitElement {
     .header.file:not(.buttons) { padding-block: var(--bk-space-2); }
     .language { flex: 1; min-width: 0; color: var(--_bk-code-muted); font-size: var(--bk-text-xs); }
     .header.file .language { flex: none; }
-    /* The heading is cut at its start: the file name at its end stays. */
     .heading {
-      flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: end;
+      flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere;
       font: inherit; font-size: var(--bk-text-xs); font-weight: var(--bk-weight-medium); color: var(--bk-code-heading-fg, var(--_bk-code-fg));
     }
-    :host(:dir(rtl)) .heading { direction: ltr; }
     .actions { display: flex; align-items: center; gap: var(--bk-space-0); flex: none; }
     pre {
       margin: 0; padding: var(--_bk-code-pad-b) var(--_bk-code-pad-i); overflow: auto; max-block-size: var(--bk-code-max-height, none);

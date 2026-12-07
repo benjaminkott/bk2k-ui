@@ -94,6 +94,7 @@ export const HeadingAndTone: Story = {
   name: "Heading and tone",
   render: () => html`<bk-stack>
     <bk-code heading="Command" wrap>$ npm test</bk-code>
+    <bk-code heading="Add a language or change wording" language="ts" copyable>document.documentElement.lang = "fr";</bk-code>
     <bk-code heading="Result" tone="danger" wrap>FAIL src/api.test.ts › saves the form
 Expected 200, received 500</bk-code>
   </bk-stack>`,
@@ -127,7 +128,7 @@ export const Live: Story = {
 };
 
 /**
- * A file header and lines: `heading` is the file name (cut at its start, so the name stays), the `actions` slot puts
+ * A file header and lines: `heading` is the file name (long names wrap), the `actions` slot puts
  * buttons in the header. `line-numbers` from `start-line`; `highlight` marks lines. A selection and the copy button
  * take the code without the numbers.
  */

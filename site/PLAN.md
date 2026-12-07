@@ -65,12 +65,12 @@ shared parts (`site/partials/*.html`, `<!-- include:… -->`); the build marks t
 
 | Page | Content |
 |---|---|
-| Home (`index.html`) | hero with a live card; "Make it yours" (two cards that follow the knobs); three examples and "All 13 examples"; the features; three cards to Forms, Keyboard and Get started; the call to action on the band of the second accent |
-| Examples (`examples.html`) | a hero; one mixed list of the 13 examples (apps and websites in turn): `bk-card` links with a poster (`site/public/examples/<app>.webp`, `loading="lazy"`) and a chip "App" or "Website" over it |
+| Home (`index.html`) | hero with a live card; "Make it yours" (cards that follow the knobs); selected examples and "All examples"; the features; cards to Forms, Keyboard and Get started; the call to action on the band of the second accent |
+| Examples (`examples.html`) | a hero; one mixed list of examples (apps and websites in turn): `bk-card` links with a poster (`site/public/examples/<app>.webp`, `loading="lazy"`) and a chip "App" or "Website" over it |
 | Example (`example.html?app=…&screen=…`) | the example as a real page. A floating `bk-toolbar` in the start corner: "bk2k UI", a `bk-select` of the screens, a link to the story. The customizer is there too: the knobs start with the look of the example (a probe resolves `light-dark()`) and write only the changed tokens on its root |
 | Theming (`theming.html`) | a hero with "Customize"; six cards that follow the knobs (a form, a release, stats with a chart and a meter, a team table, alerts in three tones, preferences); the groups of knobs (`bk-feature`); the bridge file |
 | Platform (`platform.html`) | a hero; the form with its `FormData`; the keyboard (a card of controls and a `bk-kbd-shortcuts`); six features (server rendering, right to left, contrast, translations, touch, motion) |
-| Get started (`start.html`) | a hero; step 1 install (tabs: with and without a bundler); step 2 compose a screen; step 3 set the look; cards to Usage, Building a screen, Components and Changelog |
+| Get started (`start.html`) | a hero; install (Vite files or standalone folder); a complete HTML page; the stylesheet and start command; translations, language switching and plurals; cards to Usage, Building a screen, Components and Changelog |
 
 The customizer (a `bk-popover` above a floating button in the end corner) is on every page. It has the tab Presets (a palette and a look of the library, `palettes.js` and `looks.js`, as in Storybook)
 and 20 knobs in the tabs Colour, Gradient, Shape, Depth, Type, then CSS. A palette sets the knobs of colour and

@@ -102,6 +102,25 @@ describe("bk-code", () => {
     expect(pre.scrollTop).toBe(0);
   });
 
+  it("shows a long heading in full beside the language and copy button in a narrow block", async () => {
+    const el = await mount<BkCode>(`<bk-code heading="Add a language or change wording" language="ts" copyable>x</bk-code>`);
+    el.style.width = "280px";
+    for (const dir of ["ltr", "rtl"]) {
+      el.dir = dir;
+      const heading = el.shadowRoot!.querySelector<HTMLElement>("[part=heading]")!;
+      const range = document.createRange();
+      range.selectNodeContents(heading);
+      const box = heading.getBoundingClientRect();
+      const lines = [...range.getClientRects()];
+      expect(lines.length).toBeGreaterThan(1);
+      for (const line of lines) {
+        expect(line.left).toBeGreaterThanOrEqual(box.left - 1);
+        expect(line.right).toBeLessThanOrEqual(box.right + 1);
+        expect(line.bottom).toBeLessThanOrEqual(box.bottom + 1);
+      }
+    }
+  });
+
   it("heading is the caption in the header and the danger tone marks it", async () => {
     const el = await mount<BkCode>(`<bk-code language="bash" heading="Result" tone="danger">fail</bk-code>`);
     expect(el.shadowRoot!.querySelector("[part=heading]")!.textContent).toBe("Result");
