@@ -693,6 +693,21 @@ describe("bk-combobox search", () => {
     return { search, pending };
   }
 
+  it("autoselect with allow-custom highlights the first result of the search", async () => {
+    const el = await mount(`<bk-combobox label="To" multiple allow-custom autoselect></bk-combobox>`);
+    const { search, pending } = controlledSearch([{ value: "mina@example.com", label: "Mina Okafor" }]);
+    el.search = search;
+    input(el).focus();
+    await type(el, "mi");
+    await vi.waitFor(() => expect(pending.length).toBeGreaterThan(0));
+    pending.splice(0).forEach((p) => p.answer());
+    await vi.waitFor(() => expect(el.loading).toBe(false));
+    await el.updateComplete;
+    expect(active(el)).toBe("Mina Okafor");
+    await type(el, "{Enter}");
+    expect(el.values).toEqual(["mina@example.com"]);
+  });
+
   it("options and option children give the label of the current value; they do not show as results", async () => {
     const el = await mount(`<bk-combobox label="Article" value="103266"></bk-combobox>`);
     const { search, pending } = controlledSearch([{ value: "7", label: "Shelf" }]);
@@ -843,6 +858,34 @@ describe("bk-combobox: an entry of addresses", () => {
     expect(added).toEqual(["jonas@example.com", "jonas", "jonas"]);
     expect(input(el).value).toBe("jonas");
     expect(labels(el)).toEqual(["Add “jonas”"]);
+  });
+
+  it("autoselect: typing highlights the first suggestion, Enter and Tab pick it; the Add row and unmatched text still add", async () => {
+    const { el, added } = await addresses("autoselect");
+    input(el).focus();
+    await type(el, "mi");
+    expect(active(el)).toBe("Mina Okafor");
+    await type(el, "{Enter}");
+    expect(el.values).toEqual(["mina@example.com"]);
+    expect(input(el).value).toBe("");
+    await type(el, "al");
+    expect(active(el)).toBe("Alex Rivera");
+    await type(el, "{Tab}");
+    expect(el.values).toEqual(["mina@example.com", "alex@example.com"]);
+    // No suggestion matches: nothing is highlighted, and Enter adds the text.
+    input(el).focus();
+    await type(el, "kim@example.com");
+    expect(active(el)).toBeNull();
+    await type(el, "{Enter}");
+    expect(el.values).toEqual(["mina@example.com", "alex@example.com", "kim@example.com"]);
+    expect(added).toEqual(["kim@example.com"]);
+  });
+
+  it("without autoselect, typing highlights nothing", async () => {
+    const { el } = await addresses();
+    input(el).focus();
+    await type(el, "mi");
+    expect(active(el)).toBeNull();
   });
 
   it("the event bubbles, is composed and gives the text; an option needs no add", async () => {

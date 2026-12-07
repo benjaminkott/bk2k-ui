@@ -2,6 +2,14 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## Unreleased
+
+### New
+
+- `bk-combobox`: `autoselect` highlights the first suggestion while the user types, also with `allow-custom`, so Enter
+  and Tab pick it (an address field that completes names). The "Add" row, and Enter on a text that no suggestion
+  matches, still add the typed text. Without the attribute nothing changes.
+
 ## 0.7.10
 
 ### Fixes

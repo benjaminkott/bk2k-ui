@@ -183,6 +183,22 @@ export const People: Story = {
   </bk-combobox>`,
 };
 
+/**
+ * `autoselect`: while you type, the first person that matches is highlighted, so Enter and Tab take them, as an
+ * address field that completes names does. Type "pr" and press Enter. A text that matches nobody ("kim@example.com")
+ * is added as it is.
+ */
+export const PeopleAutoselect: Story = {
+  name: "People (autoselect)",
+  render: () => html`<bk-combobox label="Share with" multiple allow-custom autoselect separators=", ;" placeholder="Name or address…"
+      @add=${checkAddress}>
+    <option value="mina@example.com" data-avatar="" data-description="mina@example.com">Mina Okafor</option>
+    <option value="jonas@example.com" data-avatar="" data-description="jonas@example.com">Jonas Lindqvist</option>
+    <option value="priya@example.com" data-avatar="" data-description="priya@example.com">Priya Raman</option>
+    <option value="alex@example.com" data-avatar="" data-description="alex@example.com">Alex Rivera</option>
+  </bk-combobox>`,
+};
+
 /** 10 000 options: typing filters them in the locale of the page, and the list renders only the rows in view. */
 export const LongList: Story = {
   name: "Long list",

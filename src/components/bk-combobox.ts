@@ -77,7 +77,9 @@ type Row = ComboboxOption & { custom?: boolean };
  *   (on Enter or when the field loses focus). A text that is the label or the value of an option picks that option.
  *   While the text matches no option exactly, the list ends with an "Add “text”" row that commits it (`add-label`
  *   overrides the text, and `{query}` is the typed text). Without `allow-custom`, the combobox discards text that
- *   matches no option on blur.
+ *   matches no option on blur. No suggestion is highlighted while the user types, so Enter adds the typed text.
+ *   `autoselect` highlights the first suggestion instead, so Enter and Tab pick it, as an address field that
+ *   completes names does. Enter adds the typed text when no suggestion matches it.
  * - **Validation of free text**: before free text becomes a value, the combobox fires a cancelable `add` event
  *   (`detail.value`). Cancel it to refuse the text, for example an address that is not valid. The text then stays in
  *   the field, also when the field loses focus, and the value does not change. Set `error` to tell the user why.
@@ -176,6 +178,7 @@ export class BkCombobox extends ChoiceField {
     readonly: { type: Boolean, reflect: true },
     type: { reflect: true, useDefault: true },
     allowCustom: { type: Boolean, reflect: true, attribute: "allow-custom" },
+    autoselect: { type: Boolean, reflect: true },
     max: { type: Number },
     enterKeyHint: { attribute: "enterkeyhint" },
     loading: { type: Boolean, reflect: true },
@@ -203,6 +206,12 @@ export class BkCombobox extends ChoiceField {
   declare open: boolean;
   /** Typed text that matches no option becomes the value (with `multiple`: a tag). */
   declare allowCustom: boolean;
+  /**
+   * With `allow-custom`: while the user types, the first suggestion is highlighted, so Enter and Tab pick it. The
+   * "Add" row and Enter on a text that no suggestion matches still add the typed text. Without `allow-custom` the first
+   * match is always highlighted.
+   */
+  declare autoselect: boolean;
   /** With `multiple`: the most values the user can choose. */
   declare max: number | undefined;
   /** Label of the Enter key on a phone keyboard, like the native `enterkeyhint`: `enter`, `done`, `go`, `next`, `previous`, `search`, `send`. */
@@ -255,6 +264,7 @@ export class BkCombobox extends ChoiceField {
     this.type = "text";
     this.open = false;
     this.allowCustom = false;
+    this.autoselect = false;
     this.enterKeyHint = "";
     this.loading = false;
     this.debounce = 150;
@@ -479,7 +489,7 @@ export class BkCombobox extends ChoiceField {
     this.searched = q;
     this.searching = false;
     this.loading = false;
-    if (this.expanded && this.query.trim() && !this.allowCustom) this.activeIndex = edgeOption(this.computeVisible(), 1);
+    if (this.expanded) this.activeIndex = this.typedHighlight(this.computeVisible());
   }
 
   /* ---------- value ---------- */
@@ -603,6 +613,17 @@ export class BkCombobox extends ChoiceField {
     this.commit(this.selection.filter((x) => x !== v));
   }
 
+  /**
+   * The row to highlight after the user typed: the first match, unless the typed text may become a value
+   * (`allow-custom` without `autoselect`). With `autoselect` the first suggestion, never the "Add" row.
+   */
+  private typedHighlight(rows: Row[]): number {
+    if (!this.query.trim()) return -1;
+    if (!this.allowCustom) return edgeOption(rows, 1);
+    if (!this.autoselect) return -1;
+    return rows.findIndex((r) => !r.custom && !r.disabled);
+  }
+
   /* ---------- events ---------- */
 
   private onInput(e: Event) {
@@ -612,7 +633,7 @@ export class BkCombobox extends ChoiceField {
     this.query = this.text;
     if (!this.expanded) this.openList(0);
     this.visible = this.computeVisible();
-    this.activeIndex = this.query.trim() && !this.allowCustom ? edgeOption(this.visible, 1) : -1;
+    this.activeIndex = this.typedHighlight(this.visible);
     if (this.search) this.scheduleSearch();
   }
 
