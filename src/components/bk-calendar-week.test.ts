@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import "./bk-calendar-week.js";
-import type { BkCalendarWeek } from "./bk-calendar-week.js";
+import type { BkCalendarWeek, CalendarWeekMoveDetail } from "./bk-calendar-week.js";
 import { todayIso, addDays } from "./bk-calendar.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
@@ -207,6 +207,146 @@ describe("bk-calendar-week time zone", () => {
     // 08:00 UTC is 09:00 in Berlin.
     expect(time).toMatch(/09:00/);
     expect(time).toMatch(/10:00/);
+  });
+});
+
+describe("bk-calendar-week move", () => {
+  // Two days (24 and 25 November) fit the width of the test page.
+  const two = `value="2026-11-24" days="2" locale="en-GB" start-hour="8" end-hour="18" step="30"`;
+  const moveEvents = `<bk-calendar-event start="2026-11-24T09:00" end="2026-11-24T09:30">Standup</bk-calendar-event>
+    <bk-calendar-event start="2026-11-24T10:00" end="2026-11-24T12:00" tone="info">Review</bk-calendar-event>
+    <bk-calendar-event start="2026-11-25T14:00" end="2026-11-25T15:00" fixed>Board</bk-calendar-event>`;
+  const block = (el: BkCalendarWeek, title: string) =>
+    [...el.shadowRoot!.querySelectorAll<HTMLElement>(".events:not(.previews) .event")].find((b) => b.textContent!.includes(title))!;
+  const centre = (e: Element) => {
+    const r = e.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  };
+  function pointer(target: EventTarget, type: string, x: number, y: number) {
+    target.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, pointerId: 4, pointerType: "mouse", isPrimary: true, button: 0, bubbles: true, composed: true, cancelable: true }));
+  }
+  /** Presses `from` at the point `at` and drags it to the centre of the slot `d`, `s`. */
+  async function drag(el: BkCalendarWeek, from: Element, at: { x: number; y: number }, d: number, s: number, release = true) {
+    pointer(from, "pointerdown", at.x, at.y);
+    pointer(from, "pointermove", at.x, at.y + 6);
+    await el.updateComplete;
+    const target = centre(cell(el, d, s));
+    pointer(from, "pointermove", target.x, target.y);
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    await el.updateComplete;
+    if (release) pointer(from, "pointerup", target.x, target.y);
+    await el.updateComplete;
+  }
+  const top = (e: Element) => {
+    const r = e.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + 3 };
+  };
+  const moves = (el: BkCalendarWeek) => {
+    const log: CalendarWeekMoveDetail[] = [];
+    el.addEventListener("move", (e) => log.push((e as CustomEvent<CalendarWeekMoveDetail>).detail));
+    return log;
+  };
+
+  it("pointer: drags an event to another day and slot with a preview; it keeps its length", async () => {
+    const el = await mount(`<bk-calendar-week ${two} movable uncontrolled>${moveEvents}</bk-calendar-week>`);
+    const log = moves(el);
+    const standup = block(el, "Standup");
+    await drag(el, standup, top(standup), 1, 4, false);
+    expect(standup.classList.contains("dragging")).toBe(true);
+    const preview = el.shadowRoot!.querySelector<HTMLElement>("[part=preview]")!;
+    expect(preview.textContent).toMatch(/Standup\s*10:00/);
+    expect(preview.parentElement).toBe(el.shadowRoot!.querySelectorAll(".previews .lane")[1]);
+    const target = centre(cell(el, 1, 4));
+    pointer(standup, "pointerup", target.x, target.y);
+    await el.updateComplete;
+    expect(log[0]).toMatchObject({ start: "2026-11-25T10:00", end: "2026-11-25T10:30", oldStart: "2026-11-24T09:00", oldEnd: "2026-11-24T09:30" });
+    expect(el.querySelector("bk-calendar-event")!.getAttribute("end")).toBe("2026-11-25T10:30");
+    expect(el.shadowRoot!.querySelector("[part=preview]")).toBeNull();
+  });
+
+  it("pointer: a drag of the lower edge changes the end", async () => {
+    const el = await mount(`<bk-calendar-week ${two} movable>${moveEvents}</bk-calendar-week>`);
+    const log = moves(el);
+    const edge = block(el, "Review").querySelector("[part=resize]")!;
+    await drag(el, edge, centre(edge), 0, 9);
+    expect(log[0]).toMatchObject({ start: "2026-11-24T10:00", end: "2026-11-24T13:00" });
+    // Without uncontrolled the app sets the times.
+    expect(el.querySelectorAll("bk-calendar-event")[1].end).toBe("2026-11-24T12:00");
+    expect(block(el, "Board").querySelector("[part=resize]")).toBeNull();
+  });
+
+  it("keyboard: the arrow keys move the event, Shift + arrow changes the end, Enter drops", async () => {
+    const el = await mount(`<bk-calendar-week ${base} movable>${moveEvents}</bk-calendar-week>`);
+    const log = moves(el);
+    expect(block(el, "Standup").getAttribute("aria-description")).toContain("Shift");
+    block(el, "Standup").focus();
+    await press(el, "{Control>}x{/Control}{ArrowDown}{ArrowRight}{Shift>}{ArrowDown}{/Shift}");
+    expect(block(el, "Standup").classList.contains("dragging")).toBe(true);
+    expect(el.shadowRoot!.querySelector("[part=preview]")!.textContent).toMatch(/09:30\s*–\s*10:30/);
+    await press(el, "{Enter}");
+    expect(log).toHaveLength(1);
+    expect(log[0]).toMatchObject({ start: "2026-11-25T09:30", end: "2026-11-25T10:30" });
+  });
+
+  it("the property of an event draws again: the app sets the times in move", async () => {
+    const el = await mount(`<bk-calendar-week ${two} movable>${moveEvents}</bk-calendar-week>`);
+    el.addEventListener("move", (e) => {
+      const { event, start, end } = (e as CustomEvent<CalendarWeekMoveDetail>).detail;
+      event.start = start;
+      event.end = end;
+    });
+    block(el, "Standup").focus();
+    await press(el, "{Control>}x{/Control}{ArrowDown}{ArrowDown}{Enter}");
+    await settle();
+    await el.updateComplete;
+    expect(block(el, "Standup").querySelector(".event-time")!.textContent).toMatch(/10:00\s*–\s*10:30/);
+    await new Promise((r) => requestAnimationFrame(r));
+    await el.updateComplete;
+    expect(focused(el)?.textContent).toContain("Standup");
+  });
+
+  it("Escape cancels; a cancelled move keeps the event; a fixed event does not move", async () => {
+    const el = await mount(`<bk-calendar-week ${two} movable uncontrolled>${moveEvents}</bk-calendar-week>`);
+    const log = moves(el);
+    block(el, "Standup").focus();
+    await press(el, "{Control>}x{/Control}{ArrowDown}{Escape}");
+    expect(el.shadowRoot!.querySelector("[part=preview]")).toBeNull();
+    const standup = block(el, "Standup");
+    await drag(el, standup, top(standup), 1, 4, false);
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    pointer(standup, "pointerup", 0, 0);
+    await el.updateComplete;
+    const board = block(el, "Board");
+    await drag(el, board, top(board), 0, 4);
+    board.focus();
+    await press(el, "{Control>}x{/Control}{ArrowDown}{Enter}");
+    expect(log).toEqual([]);
+    el.addEventListener("move", (e) => e.preventDefault());
+    block(el, "Standup").focus();
+    await press(el, "{Control>}x{/Control}{ArrowDown}{Enter}");
+    expect(log).toHaveLength(1);
+    expect(el.querySelector("bk-calendar-event")!.getAttribute("start")).toBe("2026-11-24T09:00");
+  });
+
+  it("the arrow keys follow the writing direction", async () => {
+    const el = await mount(`<div dir="rtl"><bk-calendar-week ${base} movable>${moveEvents}</bk-calendar-week></div>`);
+    const log = moves(el);
+    block(el, "Standup").focus();
+    await press(el, "{Control>}x{/Control}{ArrowLeft}{Enter}");
+    expect(log[0].start).toBe("2026-11-25T09:00");
+  });
+
+  it("keeps the form of a time with an offset", async () => {
+    const el = await mount(`<bk-calendar-week value="2026-11-24" locale="en-GB" start-hour="8" end-hour="18" time-zone="Asia/Tokyo" movable>
+      <bk-calendar-event start="2026-11-24T00:00Z" end="2026-11-24T01:00Z">Sync</bk-calendar-event>
+      <bk-calendar-event start="2026-11-24T10:00:30+09:00" end="2026-11-24T11:00:30+09:00">Call</bk-calendar-event></bk-calendar-week>`);
+    const log = moves(el);
+    block(el, "Sync").focus();
+    await press(el, "{Control>}x{/Control}{ArrowDown}{ArrowRight}{Enter}");
+    expect(log[0]).toMatchObject({ start: "2026-11-25T00:30Z", end: "2026-11-25T01:30Z" });
+    block(el, "Call").focus();
+    await press(el, "{Control>}x{/Control}{ArrowUp}{Enter}");
+    expect(log[1]).toMatchObject({ start: "2026-11-24T09:30:30+09:00", end: "2026-11-24T10:30:30+09:00" });
   });
 });
 

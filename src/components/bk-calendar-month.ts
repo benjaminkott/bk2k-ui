@@ -7,7 +7,10 @@ import { emit, emitDetail } from "../internal/events.js";
 import { anchorPopover, popupOffset } from "../internal/anchor.js";
 import { base, popupSurface, srOnly } from "../internal/styles.js";
 import { mutationObserver } from "../internal/server.js";
-import { dayNumber, eventMinutes, wallClock } from "../internal/event-time.js";
+import { announce } from "../internal/announcer.js";
+import { scrollParents } from "../internal/drag.js";
+import { EventDrag, arrowStep, isDrop, isPickUp, pickUpKeys } from "../internal/event-move.js";
+import { dayNumber, eventMinutes, shiftEventTime, wallClock } from "../internal/event-time.js";
 import { addDays, addMonths, dateLocaleData, dateParts, daysIn, utc, validIso } from "./bk-calendar.js";
 import type { BkCalendarEvent } from "./bk-calendar-event.js";
 import "./bk-button.js";
@@ -32,9 +35,33 @@ export interface CalendarMonthSelectDetail {
   event?: BkCalendarEvent;
 }
 
+export interface CalendarMonthMoveDetail {
+  /** The event that the user moved. */
+  event: BkCalendarEvent;
+  /** The new start, in the form of the old one: a day stays a day, a time keeps its offset. */
+  start: string;
+  /** The new end (empty when the event has no end). The event keeps its length. */
+  end: string;
+  /** The start before the move. */
+  oldStart: string;
+  /** The end before the move. */
+  oldEnd: string;
+}
+
+/** A move of an event: the event, the days that it moves, and how (a pointer drag or the keys). */
+interface Moving {
+  ev: MonthEvent;
+  days: number;
+  mode: "pointer" | "keys";
+  /** The day (day number) under the pointer at the press. */
+  grab: number;
+}
+
 /** An event of the month, read from a `bk-calendar-event`. Minutes are wall-clock minutes since 1970-01-01. */
 interface MonthEvent {
   event: BkCalendarEvent;
+  /** The place of the event among the children (the key of its bars). */
+  index: number;
   title: string;
   /** Start and end, minutes; the end is exclusive. */
   s: number;
@@ -58,6 +85,8 @@ interface Bar {
 
 /** The bars of one week row, the bars that show, and the number of hidden events per day. */
 interface WeekLayout {
+  /** All bars of the row, also the hidden ones. */
+  all: Bar[];
   shown: Bar[];
   more: number[];
   /** The events of each day, in the order of the day list. */
@@ -115,9 +144,19 @@ function lanes(bars: Omit<Bar, "lane">[]): Bar[] {
  * - **Narrow**: in a container narrower than 36rem the bars do not fit. Then each day shows a dot for each event (up to three),
  *   and a list under the grid shows the events of the focused day. A tap on a day shows its events; a second tap chooses it.
  *
- * The component does not move an event by drag. The app handles `select` (`detail.event`) and opens its own editor.
+ * - **Move**: with `movable` the user moves an event to other days. A mouse or a pen drags the bar; on touch, a long press
+ *   starts the drag. A preview bar shows the new days, and Escape cancels. With the keyboard, Ctrl+X (⌘X on a Mac) on an
+ *   event picks it up, the arrow keys choose the days, Enter, Space or Ctrl+V drops, and Escape or Tab cancels. A live region
+ *   announces each step. The event keeps its length and its time of day. A `fixed` or `disabled` event does not move. The
+ *   bars move only on a wide container: on a narrow one the list shows the events.
+ * - **The data belongs to the app**: a drop fires a cancelable `move` with `{ event, start, end, oldStart, oldEnd }`. The app
+ *   sets `start` and `end` of the event (in its data, then the markup). With `uncontrolled` (static markup) the calendar sets
+ *   them itself, unless the app cancels the event. The new values keep the form of the old ones.
  *
- * i18n keys: `previousMonth`, `nextMonth`, `today`, `eventsMore`, `eventsMoreLabel`, `eventCount`, `allDay`, `noEvents`.
+ * To edit an event, the app handles `select` (`detail.event`) and opens its own editor.
+ *
+ * i18n keys: `previousMonth`, `nextMonth`, `today`, `eventsMore`, `eventsMoreLabel`, `eventCount`, `allDay`, `noEvents`,
+ * `calendarMonthMoveInstructions`, `calendarMovePickedUp`, `calendarMoveTarget`, `calendarMoved`, `calendarMoveCancelled`.
  *
  * @keyboard ←, → - Move to the day before or after (mirrored in right-to-left text).
  * @keyboard ↑, ↓ - Move to the same day a week before or after.
@@ -126,7 +165,12 @@ function lanes(bars: Omit<Bar, "lane">[]): Bar[] {
  * @keyboard PageUp, PageDown - The previous or next month (with Shift: year).
  * @keyboard Enter, Space - Choose the day or the days (fires `select`).
  * @keyboard Escape - Clear the chosen days, or close the popup of a day.
- * @a11y WAI-ARIA APG grid: one Tab stop in the days (roving). Column headers name the weekdays. The name of a day includes its number of events, and `aria-current="date"` marks today. The events are buttons after the grid, named with their title and time, at least `--bk-target-min` high. The "+2 more" button opens a non-modal dialog that lists the events of the day.
+ * @keyboard Ctrl + X, Meta + X - On an event, with `movable`: pick up the event to move it (⌘X on a Mac).
+ * @keyboard ←, → - With an event picked up: one day earlier or later (mirrored in right-to-left text).
+ * @keyboard ↑, ↓ - With an event picked up: one week earlier or later.
+ * @keyboard Enter, Space, Ctrl + V - With an event picked up: drop it.
+ * @keyboard Escape, Tab - With an event picked up: cancel the move.
+ * @a11y WAI-ARIA APG grid: one Tab stop in the days (roving). Column headers name the weekdays. The name of a day includes its number of events, and `aria-current="date"` marks today. The events are buttons after the grid, named with their title and time, at least `--bk-target-min` high. The "+2 more" button opens a non-modal dialog that lists the events of the day. With `movable` each event that can move describes its keys (`aria-description`), and a live region announces the pick-up, each new place and the result.
  * @tag bk-calendar-month
  * @slot - `<bk-calendar-event>` elements (read as data, not rendered).
  * @csspart header - The row with the title and the buttons.
@@ -140,6 +184,7 @@ function lanes(bars: Omit<Bar, "lane">[]): Bar[] {
  * @csspart more - The "+2 more" button.
  * @csspart popup - The popup with the events of one day.
  * @csspart agenda - The list of the events of the focused day on a narrow container.
+ * @csspart preview - A bar that shows the new days of an event during a move.
  * @cssprop --bk-calendar-month-head-height - Height of the weekday headings (default --bk-control-sm).
  * @cssprop --bk-calendar-month-number-size - Size of the circle of a day number (default --bk-control-sm).
  * @cssprop --bk-calendar-month-day-padding - Padding inside a day (default --bk-space-1).
@@ -160,6 +205,10 @@ function lanes(bars: Omit<Bar, "lane">[]): Bar[] {
  * @cssprop --bk-calendar-month-popup-radius - Corner radius of the popup (default --bk-radius-md).
  * @cssprop --bk-calendar-month-popup-shadow - Shadow of the popup (default --bk-layer-overlay-shadow).
  * @cssprop --bk-calendar-month-popup-padding - Padding of the popup (default --bk-space-2).
+ * @cssprop --bk-calendar-month-preview-border - Colour of the dashed frame of the preview bar during a move (default --bk-accent-solid).
+ * @cssprop --bk-calendar-month-preview-shadow - Shadow of the preview bar (default --bk-layer-raised-shadow).
+ * @cssprop --bk-calendar-month-event-dragging-fg - Text colour of the bar of the moved event during the move (default --bk-text-muted).
+ * @cssprop --bk-calendar-month-event-dragging-border - Colour of the dashed frame of the moved event (default --bk-line-strong).
  * @cssprop --bk-calendar-event-radius - Corner radius of an event (default --bk-radius-sm).
  * @cssprop --bk-calendar-event-padding - Inline padding inside an event (default --bk-space-1-5).
  * @cssprop --bk-calendar-event-font-size - Text size in an event (default --bk-text-xs).
@@ -167,6 +216,7 @@ function lanes(bars: Omit<Bar, "lane">[]): Bar[] {
  * @cssprop --bk-calendar-event-fg - Event text colour (default the text colour of its tone).
  * @cssprop --bk-calendar-event-border - Event border colour (default the solid colour of its tone).
  * @fires {CustomEvent<CalendarMonthSelectDetail>} select - The user chooses a day, several days or an event: `CustomEvent<{ start, end, event? }>`. It bubbles and is cancelable: `preventDefault()` stops the marking of the days.
+ * @fires {CustomEvent<CalendarMonthMoveDetail>} move - `CustomEvent<{ event, start, end, oldStart, oldEnd }>` when the user drops an event on other days. It bubbles and is cancelable: with `uncontrolled`, cancel it to keep the event; else the app sets `start` and `end`.
  * @fires {Event} change - The user moved to another month (`value` changed).
  */
 export class BkCalendarMonth extends LitElement {
@@ -176,7 +226,10 @@ export class BkCalendarMonth extends LitElement {
     firstDay: { type: Number, attribute: "first-day" },
     locale: {},
     timeZone: { attribute: "time-zone" },
+    movable: { type: Boolean, reflect: true },
+    uncontrolled: { type: Boolean, reflect: true },
     childEvents: { state: true },
+    moving: { state: true },
     focusDay: { state: true },
     sel: { state: true },
     moreDay: { state: true },
@@ -191,7 +244,13 @@ export class BkCalendarMonth extends LitElement {
   declare locale: string | undefined;
   /** IANA time zone (`Europe/Berlin`) of the month: "today" uses it, and the month shows events with an offset or `Z` in it. Default: the zone of the browser. */
   declare timeZone: string | undefined;
+  /** The user can move events to other days (drag, or Ctrl+X and the arrow keys). */
+  declare movable: boolean;
+  /** For static markup: after a `move` that the app does not cancel, the calendar sets `start` and `end` of the event. */
+  declare uncontrolled: boolean;
   private declare childEvents: BkCalendarEvent[];
+  /** The event that the user moves, and the days of the move. */
+  private declare moving: Moving | undefined;
   /** The day that has the Tab stop ("" = `value`). */
   private declare focusDay: string;
   /** The chosen days, `from` and `to` inclusive (ISO). */
@@ -214,10 +273,19 @@ export class BkCalendarMonth extends LitElement {
   private timer?: ReturnType<typeof setInterval>;
   private observer = mutationObserver(() => (this.childEvents = this.readEvents()));
   private readonly i18n = new LocalizeController(this);
+  /** The event under a press, until the drag starts. */
+  private pressed?: MonthEvent;
+  private readonly dragger = new EventDrag({
+    dragStart: (x, y) => this.dragStart(x, y),
+    dragMove: (x, y) => this.dragMove(x, y),
+    dragEnd: (commit) => this.finishMove(commit),
+  }, () => scrollParents(this));
 
   constructor() {
     super();
     this.maxEvents = 3;
+    this.movable = false;
+    this.uncontrolled = false;
     this.childEvents = [];
     this.focusDay = "";
     this.moreDay = "";
@@ -261,6 +329,8 @@ export class BkCalendarMonth extends LitElement {
     clearInterval(this.timer);
     this.stopAnchor?.();
     this.stopAnchor = undefined;
+    this.dragger.cancel();
+    this.moving = undefined;
   }
 
   static styles = [base, srOnly, popupSurface, css`
@@ -357,6 +427,21 @@ export class BkCalendarMonth extends LitElement {
     @media (hover: hover) { .more:hover { background: var(--bk-hover); color: var(--bk-text); } }
     .more:active, .event:not([aria-disabled="true"]):active { background: var(--bk-pressed); }
     .event:focus, .more:focus, .item:focus { outline: none; }
+    .event.movable { -webkit-touch-callout: none; touch-action: manipulation; }
+    /*
+     * The moved event stays in place, dimmed: muted text that keeps 4.5:1 and a dashed frame. No opacity: it takes the
+     * text below the contrast minimum. The preview bar has the colours of the event, a dashed frame and a shadow.
+     */
+    .event.dragging {
+      background: none; color: var(--bk-calendar-month-event-dragging-fg, var(--bk-text-muted));
+      border-style: dashed; border-color: var(--bk-calendar-month-event-dragging-border, var(--bk-line-strong));
+    }
+    .previews .event { pointer-events: none; cursor: inherit; }
+    .event.preview {
+      outline: var(--bk-focus-width) dashed var(--bk-calendar-month-preview-border, var(--bk-accent-solid)); outline-offset: calc(-1 * var(--bk-focus-width));
+      box-shadow: var(--bk-calendar-month-preview-shadow, var(--bk-layer-raised-shadow));
+    }
+    .root.dragging, .root.dragging .event { cursor: grabbing; }
     .event:focus-visible, .more:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); z-index: 1; }
 
     /* The events of one day as a list: in the popup and under the grid on a narrow container. */
@@ -396,6 +481,8 @@ export class BkCalendarMonth extends LitElement {
       .event { forced-color-adjust: none; border-color: CanvasText; background: Canvas; color: CanvasText; }
       .dot { forced-color-adjust: none; background: CanvasText; }
       .day:focus-visible, .event:focus-visible, .more:focus-visible, .item:focus-visible { outline: 2px solid Highlight; }
+      .event.dragging { color: GrayText; border-color: GrayText; }
+      .event.preview { outline-color: Highlight; }
     }
   `];
 
@@ -432,7 +519,7 @@ export class BkCalendarMonth extends LitElement {
   /** The events with their minutes and days; events that do not parse are left out. */
   private get events(): MonthEvent[] {
     const out: MonthEvent[] = [];
-    for (const event of this.childEvents) {
+    for (const [index, event] of this.childEvents.entries()) {
       const startDay = validIso(event.start), endDay = validIso(event.end);
       const allDay = !!startDay;
       const s = startDay ? dayNumber(startDay) * 1440 : eventMinutes(event.start, this.timeZone);
@@ -441,7 +528,7 @@ export class BkCalendarMonth extends LitElement {
       // An event without an end, or with the end at its start, is a moment: it shows on its day.
       if (!Number.isFinite(e) || e === s) e = s + 1;
       if (e < s) continue;
-      out.push({ event, title: event.textContent?.trim() ?? "", s, e, first: Math.floor(s / 1440), last: Math.floor((e - 1) / 1440), allDay });
+      out.push({ event, index, title: event.textContent?.trim() ?? "", s, e, first: Math.floor(s / 1440), last: Math.floor((e - 1) / 1440), allDay });
     }
     return out.sort((a, b) => a.first - b.first || Number(b.allDay) - Number(a.allDay) || (b.last - b.first) - (a.last - a.first) || a.s - b.s);
   }
@@ -460,7 +547,7 @@ export class BkCalendarMonth extends LitElement {
       const shown = bars.filter((b) => { for (let i = b.from; i <= b.to; i++) if (b.lane >= limit[i]) return false; return true; });
       const more = counts.map((c, i) => c - shown.filter((b) => b.from <= i && b.to >= i).length);
       const perDay = [0, 1, 2, 3, 4, 5, 6].map((i) => inRow.filter((ev) => ev.first <= d0 + i && ev.last >= d0 + i));
-      out.push({ shown, more, perDay });
+      out.push({ all: bars, shown, more, perDay });
     }
     return out;
   }
@@ -657,6 +744,159 @@ export class BkCalendarMonth extends LitElement {
     emitDetail<CalendarMonthSelectDetail>(this, "select", { start: ev.event.start, end: ev.event.end, event: ev.event }, true);
   }
 
+  /* ---------- moving an event ---------- */
+
+  /** Whether the user can move an event: `movable`, and the event is not `fixed` or `disabled`. */
+  private canMove(event: BkCalendarEvent) {
+    return this.movable && !event.disabled && !event.fixed;
+  }
+
+  /** The event of a bar. */
+  private eventOf(target: EventTarget | null) {
+    const bar = (target as Element | null)?.closest?.<HTMLElement>(".event[data-event]");
+    return bar ? this.events.find((ev) => ev.index === +bar.dataset.event!) : undefined;
+  }
+
+  /** The day (day number) under a point, or NaN. A layout read: only during a drag. */
+  private dayAt(x: number, y: number) {
+    const cell = this.shadowRoot?.elementsFromPoint(x, y).find((el) => el.matches(".day")) as HTMLElement | undefined;
+    return cell ? dayNumber(cell.dataset.day!) : NaN;
+  }
+
+  /** The days of a move, limited so that the event keeps at least one day in the grid. */
+  private clampDays(ev: MonthEvent, days: number) {
+    const list = this.dayList;
+    return Math.max(dayNumber(list[0]) - ev.last, Math.min(dayNumber(list[list.length - 1]) - ev.first, days));
+  }
+
+  /** The event after a move by `days`. */
+  private shifted(ev: MonthEvent, days: number): MonthEvent {
+    return { ...ev, s: ev.s + days * 1440, e: ev.e + days * 1440, first: ev.first + days, last: ev.last + days };
+  }
+
+  /** The days and the time of an event, for the announcements of a move. */
+  private whenText(ev: MonthEvent) {
+    const loc = this.loc;
+    if (ev.allDay) return ev.first === ev.last ? loc.full.format(ev.s * 60000) : loc.long.formatRange(ev.s * 60000, ev.last * 86400000);
+    return format(loc.locale, "when", { dateStyle: "long", timeStyle: "short" }).formatRange(ev.s * 60000, ev.e * 60000);
+  }
+
+  private onBarPointerDown(e: PointerEvent) {
+    if (!this.movable || this.moving || this.dragger.busy) return;
+    const ev = this.eventOf(e.target);
+    if (!ev || !this.canMove(ev.event)) return;
+    this.pressed = ev;
+    this.dragger.press(e);
+  }
+
+  private dragStart(x: number, y: number) {
+    const ev = this.pressed;
+    if (!ev) return;
+    const grab = this.dayAt(x, y);
+    this.moving = { ev, days: 0, mode: "pointer", grab: Number.isFinite(grab) ? grab : ev.first };
+  }
+
+  private dragMove(x: number, y: number) {
+    const m = this.moving;
+    const day = this.dayAt(x, y);
+    if (m?.mode !== "pointer" || !Number.isFinite(day)) return;
+    const days = this.clampDays(m.ev, day - m.grab);
+    if (days !== m.days) this.moving = { ...m, days };
+  }
+
+  private onBarKeydown(e: KeyboardEvent) {
+    const m = this.moving;
+    if (m?.mode === "keys") {
+      this.keyStep(e, m);
+      return;
+    }
+    if (m || !this.movable || !isPickUp(e)) return;
+    const ev = this.eventOf(e.target);
+    if (!ev || !this.canMove(ev.event)) return;
+    e.preventDefault();
+    this.moving = { ev, days: 0, mode: "keys", grab: ev.first };
+    announce(this.i18n.t("calendarMovePickedUp", { item: ev.title }), { source: this });
+  }
+
+  /** A key while an event is picked up: the arrow keys choose the days, Enter drops, Escape and Tab cancel. */
+  private keyStep(e: KeyboardEvent, m: Moving) {
+    if (e.key === "Tab") {
+      this.finishMove(false);
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.key === "Escape") {
+      this.finishMove(false);
+      return;
+    }
+    if (isDrop(e)) {
+      // The release of Space must not click the event.
+      if (e.key === " ") e.target?.addEventListener("keyup", (k) => k.preventDefault(), { once: true });
+      this.finishMove(true);
+      return;
+    }
+    const step = arrowStep(e, this.matches(":dir(rtl)"));
+    if (!step) return;
+    const days = this.clampDays(m.ev, m.days + step.x + 7 * step.y);
+    if (days === m.days) return;
+    this.moving = { ...m, days };
+    announce(this.i18n.t("calendarMoveTarget", { item: m.ev.title, when: this.whenText(this.shifted(m.ev, days)) }), { source: this });
+  }
+
+  /** The focus leaves the event during a keyboard move: cancel. */
+  private onBarFocusOut() {
+    if (this.moving?.mode === "keys") this.finishMove(false);
+  }
+
+  /** Ends a move. With `commit`, a drop on other days fires `move` and, with `uncontrolled`, sets the new times. */
+  private finishMove(commit: boolean) {
+    const m = this.moving;
+    this.pressed = undefined;
+    if (!m) return;
+    this.moving = undefined;
+    const { ev } = m;
+    const event = ev.event;
+    const keyboard = m.mode === "keys";
+    const cancelled = () => {
+      if (keyboard) announce(this.i18n.t("calendarMoveCancelled", { item: ev.title }), { source: this });
+    };
+    if (!commit || !m.days) {
+      cancelled();
+      return;
+    }
+    const delta = m.days * 1440, zone = this.timeZone;
+    const detail: CalendarMonthMoveDetail = {
+      event, start: shiftEventTime(event.start, delta, zone), end: shiftEventTime(event.end, delta, zone), oldStart: event.start, oldEnd: event.end,
+    };
+    const hadFocus = !!this.shadowRoot?.activeElement?.matches(".event");
+    if (!emitDetail<CalendarMonthMoveDetail>(this, "move", detail, true)) {
+      cancelled();
+      return;
+    }
+    announce(this.i18n.t("calendarMoved", { item: ev.title, when: this.whenText(this.shifted(ev, m.days)) }), { source: this });
+    if (this.uncontrolled) {
+      event.setAttribute("start", detail.start);
+      if (detail.end) event.setAttribute("end", detail.end);
+    }
+    // The bars draw again (here or after the app sets the times): the focus goes to the bar of the moved event.
+    if (keyboard || hadFocus) {
+      requestAnimationFrame(async () => {
+        await this.updateComplete;
+        const bar = this.renderRoot.querySelector<HTMLElement>(`.event[data-event="${this.childEvents.indexOf(event)}"]`);
+        if (bar && this.shadowRoot!.activeElement !== bar) bar.focus(keyboard ? {} : ({ preventScroll: true, focusVisible: false } as FocusOptions));
+      });
+    }
+  }
+
+  protected willUpdate(changed: PropertyValues) {
+    super.willUpdate(changed);
+    if (changed.has("movable") && !this.movable && this.moving) {
+      this.dragger.cancel();
+      this.moving = undefined;
+    }
+  }
+
   /* ---------- the popup of a day ---------- */
 
   private get popup() {
@@ -710,6 +950,8 @@ export class BkCalendarMonth extends LitElement {
 
   private renderBars(weeks: WeekLayout[], days: string[]) {
     const items = [];
+    const moving = this.moving?.ev.event;
+    const instructions = this.movable ? this.i18n.t("calendarMonthMoveInstructions", { keys: pickUpKeys(this.i18n.locale) }) : "";
     for (let w = 0; w < weeks.length; w++) {
       const { shown, more } = weeks[w];
       // The order of the Tab stops: by day, then by row.
@@ -719,8 +961,11 @@ export class BkCalendarMonth extends LitElement {
           const ev = bar.ev;
           const time = !bar.before && ev.first === ev.last ? this.startTime(ev) : "";
           // The space after the time separates the words of the visible text (WCAG 2.5.3); the flex row does not show it.
-          items.push(html`<button type="button" part="event" class="event tone ${ev.event.tone}${bar.before ? " before" : ""}${bar.after ? " after" : ""}"
-              aria-disabled=${ifDefined(ev.event.disabled ? "true" : undefined)} aria-label=${this.eventLabel(ev, time)} @click=${() => this.onEventClick(ev)}
+          const movable = this.canMove(ev.event);
+          items.push(html`<button type="button" part="event" data-event=${ev.index}
+              class="event tone ${ev.event.tone}${bar.before ? " before" : ""}${bar.after ? " after" : ""}${movable ? " movable" : ""}${ev.event === moving ? " dragging" : ""}"
+              aria-disabled=${ifDefined(ev.event.disabled ? "true" : undefined)} aria-label=${this.eventLabel(ev, time)}
+              aria-description=${ifDefined(movable ? instructions : undefined)} @click=${() => this.onEventClick(ev)}
               style=${styleMap({ gridRow: String(w + 1), gridColumn: `${bar.from + 1} / span ${bar.to - bar.from + 1}`, "--_bk-calendar-month-lane": String(bar.lane) })}>
             ${time ? html`<span class="event-time" aria-hidden="true">${time}</span> ` : nothing}<span class="event-title" aria-hidden="true">${ev.title}</span>
           </button>`);
@@ -735,7 +980,23 @@ export class BkCalendarMonth extends LitElement {
         }
       }
     }
-    return html`<div class="events">${items}</div>`;
+    return html`<div class="events" @pointerdown=${this.onBarPointerDown} @keydown=${this.onBarKeydown} @focusout=${this.onBarFocusOut}>${items}</div>`;
+  }
+
+  /** The preview of a move: the bars of the event at the new days, in the lanes that it gets there. */
+  private renderPreview(days: string[], events: MonthEvent[]) {
+    const m = this.moving;
+    if (!m) return nothing;
+    const moved = this.shifted(m.ev, m.days);
+    const weeks = this.layout(days, events.map((ev) => (ev.event === m.ev.event ? moved : ev)));
+    const last = this.rows - 1;
+    return html`<div class="events previews" aria-hidden="true">${weeks.flatMap(({ all }, w) => all.filter((b) => b.ev === moved).map((bar) => {
+      const time = !bar.before && moved.first === moved.last ? this.startTime(moved) : "";
+      return html`<div part="preview" class="event preview tone ${moved.event.tone}${bar.before ? " before" : ""}${bar.after ? " after" : ""}"
+          style=${styleMap({ gridRow: String(w + 1), gridColumn: `${bar.from + 1} / span ${bar.to - bar.from + 1}`, "--_bk-calendar-month-lane": String(Math.min(bar.lane, last)) })}>
+        ${time ? html`<span class="event-time">${time}</span> ` : nothing}<span class="event-title">${moved.title}</span>
+      </div>`;
+    }))}</div>`;
   }
 
   render() {
@@ -751,7 +1012,7 @@ export class BkCalendarMonth extends LitElement {
     const title = loc.monthYear.format(utc(`${month}-01`));
     const n = days.length / 7;
     const more = this.moreDay;
-    return html`<div class="root" style=${styleMap({ "--_bk-calendar-month-rows": String(this.rows), "--_bk-calendar-month-weeks": String(n) })}>
+    return html`<div class="root${this.moving?.mode === "pointer" ? " dragging" : ""}" style=${styleMap({ "--_bk-calendar-month-rows": String(this.rows), "--_bk-calendar-month-weeks": String(n) })}>
       <div class="header" part="header">
         <h2 class="title" part="title" id="title" aria-live="polite">${title}</h2>
         <bk-button part="nav" class="nav-flip" variant="ghost" icon="chevron-left" label=${this.i18n.t("previousMonth")} @click=${() => this.move(-1)}></bk-button>
@@ -785,6 +1046,7 @@ export class BkCalendarMonth extends LitElement {
           </div>
         </div>
         ${this.renderBars(weeks, days)}
+        ${this.renderPreview(days, events)}
       </div>
       <section class="agenda" part="agenda" aria-labelledby="agenda-title">
         <h3 class="list-title" id="agenda-title">${loc.full.format(utc(tab))}</h3>

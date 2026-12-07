@@ -2,13 +2,22 @@ import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { addDays, todayIso } from "./bk-calendar.js";
+import type { CalendarWeekMoveDetail } from "./bk-calendar-week.js";
 import { toast } from "./bk-toast-group.js";
 import "./bk-calendar-event.js";
 import "./bk-calendar-week.js";
 import "./bk-grid.js";
 import "./bk-stack.js";
 
-type Args = { days: number; startHour: number; endHour: number; step: number; firstDay?: number; locale: string; timeZone?: string };
+type Args = { days: number; startHour: number; endHour: number; step: number; firstDay?: number; locale: string; timeZone?: string; movable: boolean; uncontrolled?: boolean };
+
+/** The app takes the new times of a moved event: here it sets them on the element. */
+function moved(e: CustomEvent<CalendarWeekMoveDetail>) {
+  const { event, start, end } = e.detail;
+  event.start = start;
+  event.end = end;
+  toast(`Moved: ${event.textContent}, ${start} to ${end}`);
+}
 
 /** The events of a demo week: the days are relative to the Monday of the current week, so the now line shows. */
 function week() {
@@ -34,8 +43,10 @@ const meta = {
   title: "Display/Calendar Week",
   component: "bk-calendar-week",
   subcomponents: { BkCalendarEvent: "bk-calendar-event" },
-  args: { days: 7, startHour: 8, endHour: 18, step: 30, locale: "en-GB" },
+  args: { days: 7, startHour: 8, endHour: 18, step: 30, locale: "en-GB", movable: false },
   argTypes: {
+    // The stories set the new times in `move` (the way of an app).
+    uncontrolled: { control: false },
     days: { control: { type: "number", min: 1, max: 7 } },
     startHour: { control: { type: "number", min: 0, max: 23 } },
     endHour: { control: { type: "number", min: 1, max: 24 } },
@@ -47,7 +58,7 @@ const meta = {
   },
   parameters: { width: "2xl" },
   render: (a) => html`<bk-calendar-week days=${a.days} start-hour=${a.startHour} end-hour=${a.endHour} step=${a.step} locale=${a.locale}
-      first-day=${ifDefined(a.firstDay)} @select=${(e: CustomEvent) => toast(`${e.detail.event ? "Event" : "Range"}: ${e.detail.start} to ${e.detail.end}`)}>${week()}</bk-calendar-week>`,
+      first-day=${ifDefined(a.firstDay)} ?movable=${a.movable} @move=${moved} @select=${(e: CustomEvent) => toast(`${e.detail.event ? "Event" : "Range"}: ${e.detail.start} to ${e.detail.end}`)}>${week()}</bk-calendar-week>`,
 } satisfies Meta<Args>;
 export default meta;
 type Story = StoryObj<Args>;
@@ -87,6 +98,21 @@ export const ChoosingARange: Story = {
   render: () => html`<bk-calendar-week locale="en-GB" @select=${(e: CustomEvent) => {
       if (!e.detail.event) toast(`New event ${e.detail.start} to ${e.detail.end}`);
     }}>${week()}</bk-calendar-week>`,
+};
+
+/**
+ * `movable`: drag an event to another day or time (on touch, after a long press); it snaps to the slots and keeps its
+ * length. A drag of the lower edge changes the end. With the keyboard, press Ctrl+X (⌘X) on an event: ←/→ choose the
+ * day, ↑/↓ the slot, Shift + ↑/↓ the end, Enter drops, Escape cancels. The app sets `start` and `end` in `move`.
+ * `fixed` keeps the "Board meeting" in place.
+ */
+export const Move: Story = {
+  render: () => html`<bk-calendar-week value="2026-11-23" days="5" start-hour="8" end-hour="17" step="30" locale="en-GB" movable @move=${moved}>
+    <bk-calendar-event start="2026-11-23T09:00" end="2026-11-23T09:30">Standup</bk-calendar-event>
+    <bk-calendar-event start="2026-11-24T10:00" end="2026-11-24T11:30" tone="info">Design review</bk-calendar-event>
+    <bk-calendar-event start="2026-11-25T13:00" end="2026-11-25T14:00" tone="success">Interview</bk-calendar-event>
+    <bk-calendar-event start="2026-11-26T15:00" end="2026-11-26T16:30" tone="neutral" fixed>Board meeting</bk-calendar-event>
+  </bk-calendar-week>`,
 };
 
 /** The focused slot, a chosen slot and a disabled event. */

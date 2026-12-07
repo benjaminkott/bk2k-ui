@@ -3,6 +3,11 @@ import { registerTextPart } from "../../../../i18n.js";
 
 registerTextPart("de", "components/bk-calendar-month", {
   allDay: "Ganztägig",
+  calendarMonthMoveInstructions: "Um den Termin zu verschieben, drücken Sie {keys}. Wählen Sie mit den Pfeiltasten den Tag und drücken Sie die Eingabetaste.",
+  calendarMoveCancelled: "Verschieben abgebrochen. {item} bleibt unverändert.",
+  calendarMovePickedUp: "{item} aufgenommen. Wählen Sie mit den Pfeiltasten die neue Zeit.",
+  calendarMoveTarget: "{item}, {when}.",
+  calendarMoved: "{item} auf {when} verschoben.",
   dialog: "Dialog",
   eventCount: { one: "{count} Termin", other: "{count} Termine" },
   eventsMore: { one: "+{count} weiterer", other: "+{count} weitere" },

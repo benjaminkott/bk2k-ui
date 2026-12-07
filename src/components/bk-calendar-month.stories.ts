@@ -2,13 +2,13 @@ import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { addDays, todayIso } from "./bk-calendar.js";
-import type { CalendarMonthSelectDetail } from "./bk-calendar-month.js";
+import type { CalendarMonthMoveDetail, CalendarMonthSelectDetail } from "./bk-calendar-month.js";
 import { toast } from "./bk-toast-group.js";
 import "./bk-calendar-event.js";
 import "./bk-calendar-month.js";
 import "./bk-stack.js";
 
-type Args = { maxEvents: number; firstDay?: number; locale: string; timeZone?: string };
+type Args = { maxEvents: number; firstDay?: number; locale: string; timeZone?: string; movable: boolean; uncontrolled?: boolean };
 
 /** The events of a demo month: the days are relative to the first day of the current month, so today shows. */
 function month(first = `${todayIso().slice(0, 7)}-01`) {
@@ -29,14 +29,17 @@ function month(first = `${todayIso().slice(0, 7)}-01`) {
     <bk-calendar-event start=${day(26)} end=${day(33)} tone="attention">Holiday</bk-calendar-event>`;
 }
 
+const moved = (e: CustomEvent<CalendarMonthMoveDetail>) => toast(`Moved: ${e.detail.event.textContent}, ${e.detail.start} to ${e.detail.end}`);
 const announce = (e: CustomEvent<CalendarMonthSelectDetail>) => toast(`${e.detail.event ? `Event: ${e.detail.event.textContent}` : "Days"}: ${e.detail.start} to ${e.detail.end}`);
 
 const meta = {
   title: "Display/Calendar Month",
   component: "bk-calendar-month",
   subcomponents: { BkCalendarEvent: "bk-calendar-event" },
-  args: { maxEvents: 3, locale: "en-GB" },
+  args: { maxEvents: 3, locale: "en-GB", movable: false },
   argTypes: {
+    // The stories have static markup: the calendar sets the new days itself.
+    uncontrolled: { control: false },
     maxEvents: { control: { type: "number", min: 1, max: 6 } },
     // A zone name has no look on its own: the events of the demo have no offset.
     timeZone: { control: false },
@@ -44,8 +47,8 @@ const meta = {
     firstDay: { control: { type: "number", min: 0, max: 7 } },
   },
   parameters: { width: "2xl" },
-  render: (a) => html`<bk-calendar-month max-events=${a.maxEvents} locale=${a.locale} first-day=${ifDefined(a.firstDay)}
-      @select=${announce}>${month()}</bk-calendar-month>`,
+  render: (a) => html`<bk-calendar-month max-events=${a.maxEvents} locale=${a.locale} first-day=${ifDefined(a.firstDay)} ?movable=${a.movable} uncontrolled
+      @select=${announce} @move=${moved}>${month()}</bk-calendar-month>`,
 } satisfies Meta<Args>;
 export default meta;
 type Story = StoryObj<Args>;
@@ -80,6 +83,22 @@ export const ChoosingDays: Story = {
   render: () => html`<bk-calendar-month locale="en-GB" @select=${(e: CustomEvent<CalendarMonthSelectDetail>) => {
       if (!e.detail.event) toast(`New event ${e.detail.start} to ${e.detail.end}`);
     }}>${month()}</bk-calendar-month>`,
+};
+
+/**
+ * `movable`: drag an event to other days (on touch, after a long press). With the keyboard, press Ctrl+X (⌘X) on an
+ * event, choose the days with the arrow keys and press Enter. The event keeps its length and its time of day. The
+ * release fires `move`; Escape cancels. `fixed` keeps the "Audit" in place. With `uncontrolled` the calendar sets the
+ * new days itself; without it, the app sets `start` and `end` in `move`.
+ */
+export const Move: Story = {
+  render: () => html`<bk-calendar-month value="2026-11-12" locale="en-GB" movable uncontrolled @move=${moved}>
+    <bk-calendar-event start="2026-11-04" end="2026-11-06" tone="success">Team offsite</bk-calendar-event>
+    <bk-calendar-event start="2026-11-10T09:00" end="2026-11-10T10:00">Kick-off</bk-calendar-event>
+    <bk-calendar-event start="2026-11-12T14:00" end="2026-11-12T15:30" tone="info">Design review</bk-calendar-event>
+    <bk-calendar-event start="2026-11-17" end="2026-11-19" tone="neutral" fixed>Audit</bk-calendar-event>
+    <bk-calendar-event start="2026-11-26" end="2026-12-01" tone="attention">Holiday</bk-calendar-event>
+  </bk-calendar-month>`,
 };
 
 /** On a phone the bars do not fit: each day shows dots, and the list under the grid shows the events of the focused day. */

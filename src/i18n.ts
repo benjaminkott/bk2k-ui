@@ -250,6 +250,13 @@ export const en = {
   dateRangeInvalid: "Enter a start date and an end date.",
   // calendar legend, relative ranges, cascade, transfer list, week view
   calendarLegend: "Legend",
+  // moving an event in the week and month calendars
+  calendarMonthMoveInstructions: "To move the event, press {keys}. Choose the day with the arrow keys and press Enter.",
+  calendarWeekMoveInstructions: "To move the event, press {keys}. Choose the time with the arrow keys and press Enter. To change the end, use Shift and the up or down arrow.",
+  calendarMovePickedUp: "{item} picked up. Choose the new time with the arrow keys.",
+  calendarMoveTarget: "{item}, {when}.",
+  calendarMoved: "{item} moved to {when}.",
+  calendarMoveCancelled: "Move cancelled. {item} stays at its time.",
   dateRangeRelativeInvalid: "Enter two dates or a relative range such as now-15m to now.",
   dateRangeOrder: "The start must be before the end.",
   recentRanges: "Recent",

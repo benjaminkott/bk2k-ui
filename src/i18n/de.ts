@@ -194,6 +194,13 @@ export const de: Messages = {
   dateRangeInvalid: "Geben Sie ein Start- und ein Enddatum ein.",
   // wave 3: calendar legend, relative ranges, cascade, transfer list, week view
   calendarLegend: "Legende",
+  // moving an event in the week and month calendars
+  calendarMonthMoveInstructions: "Um den Termin zu verschieben, drücken Sie {keys}. Wählen Sie mit den Pfeiltasten den Tag und drücken Sie die Eingabetaste.",
+  calendarWeekMoveInstructions: "Um den Termin zu verschieben, drücken Sie {keys}. Wählen Sie mit den Pfeiltasten die Zeit und drücken Sie die Eingabetaste. Um das Ende zu ändern, verwenden Sie die Umschalttaste und den Pfeil nach oben oder unten.",
+  calendarMovePickedUp: "{item} aufgenommen. Wählen Sie mit den Pfeiltasten die neue Zeit.",
+  calendarMoveTarget: "{item}, {when}.",
+  calendarMoved: "{item} auf {when} verschoben.",
+  calendarMoveCancelled: "Verschieben abgebrochen. {item} bleibt unverändert.",
   dateRangeRelativeInvalid: "Geben Sie zwei Daten oder einen relativen Zeitraum wie now-15m bis now ein.",
   dateRangeOrder: "Der Start muss vor dem Ende liegen.",
   recentRanges: "Zuletzt verwendet",

@@ -6,7 +6,10 @@ import { define } from "../internal/define.js";
 import { emit, emitDetail } from "../internal/events.js";
 import { base, srOnly } from "../internal/styles.js";
 import { addDays, dateLocaleData, utc, validIso } from "./bk-calendar.js";
-import { dayNumber, eventMinutes, stampOf, wallClock } from "../internal/event-time.js";
+import { dayNumber, eventMinutes, shiftEventTime, stampOf, wallClock } from "../internal/event-time.js";
+import { announce } from "../internal/announcer.js";
+import { scrollParents } from "../internal/drag.js";
+import { EventDrag, arrowStep, isDrop, isPickUp, pickUpKeys } from "../internal/event-move.js";
 import type { BkCalendarEvent } from "./bk-calendar-event.js";
 import "./bk-button.js";
 import "./bk-calendar-event.js";
@@ -31,11 +34,43 @@ export interface CalendarWeekSelectDetail {
   event?: BkCalendarEvent;
 }
 
+export interface CalendarWeekMoveDetail {
+  /** The event that the user moved, or whose end the user changed. */
+  event: BkCalendarEvent;
+  /** The new start, in the form of the old one: a time keeps its offset. */
+  start: string;
+  /** The new end. A move keeps the length of the event. */
+  end: string;
+  /** The start before the move. */
+  oldStart: string;
+  /** The end before the move. */
+  oldEnd: string;
+}
+
+/** A move of an event: its minutes, the minutes that the start moves, the minutes that the end moves in addition, and how. */
+interface Moving {
+  event: BkCalendarEvent;
+  title: string;
+  s: number;
+  e: number;
+  delta: number;
+  length: number;
+  mode: "pointer" | "keys";
+  /** A pointer drag of the end of the event. */
+  resize: boolean;
+  /** The slot under the pointer at the press. */
+  grab: { d: number; s: number };
+}
+
 /** One piece of an event inside one day: its minutes from the top of the day grid, and its lane. */
 interface Segment {
   event: BkCalendarEvent;
+  /** The place of the event among the children (the key of its blocks). */
+  index: number;
   from: number;
   to: number;
+  /** The piece contains the end of the event. */
+  ends: boolean;
   lane: number;
   lanes: number;
 }
@@ -75,6 +110,13 @@ function timeFormat(locale: string) {
   return f;
 }
 const clock = (locale: string, minutes: number) => timeFormat(locale).format(Date.UTC(2000, 0, 1, 0, minutes));
+const whenFormats = new Map<string, Intl.DateTimeFormat>();
+/** The day and the times of a range of wall-clock minutes, for the announcements of a move. */
+function whenText(locale: string, start: number, end: number) {
+  let f = whenFormats.get(locale);
+  if (!f) whenFormats.set(locale, (f = new Intl.DateTimeFormat(locale, { dateStyle: "full", timeStyle: "short", timeZone: "UTC" })));
+  return f.formatRange(start * 60000, end * 60000);
+}
 const hourLabel = (locale: string, hour: number) => new Intl.DateTimeFormat(locale, { hour: "numeric", timeZone: "UTC" }).format(Date.UTC(2000, 0, 1, hour));
 
 /**
@@ -102,9 +144,19 @@ const hourLabel = (locale: string, hour: number) => new Intl.DateTimeFormat(loca
  *   (`{ start, end }`). Unless the app cancels it, the range stays marked until Escape or the next choice.
  * - **Now**: a line in the column of today. It moves every minute. It shows only while today and the time are in view.
  *
- * The component does not move an event by drag. The app handles `select` (`detail.event`) and opens its own editor.
+ * - **Move**: with `movable` the user moves an event to another day or time. A mouse or a pen drags the block; on touch, a long
+ *   press starts the drag. The move snaps to the slots (`step`) and keeps the length. A drag of the lower edge of a block changes
+ *   its end. A preview block shows the new time, and Escape cancels. With the keyboard, Ctrl+X (⌘X on a Mac) on an event picks it
+ *   up. ←/→ choose the day, ↑/↓ the slot, Shift + ↑/↓ the end. Enter, Space or Ctrl+V drops, Escape or Tab cancels. A live region
+ *   announces each step. A `fixed` or `disabled` event does not move.
+ * - **The data belongs to the app**: a drop fires a cancelable `move` with `{ event, start, end, oldStart, oldEnd }`. The app
+ *   sets `start` and `end` of the event (in its data, then the markup). With `uncontrolled` (static markup) the calendar sets
+ *   them itself, unless the app cancels the event. The new values keep the form of the old ones (a time with an offset keeps it).
  *
- * i18n keys: `weekView`, `weekPrevious`, `weekNext`, `today`.
+ * To edit an event, the app handles `select` (`detail.event`) and opens its own editor.
+ *
+ * i18n keys: `weekView`, `weekPrevious`, `weekNext`, `today`, `calendarWeekMoveInstructions`, `calendarMovePickedUp`,
+ * `calendarMoveTarget`, `calendarMoved`, `calendarMoveCancelled`.
  *
  * @keyboard ←, → - Move to the day before or after (mirrored in right-to-left text).
  * @keyboard ↑, ↓ - Move to the slot before or after.
@@ -113,7 +165,13 @@ const hourLabel = (locale: string, hour: number) => new Intl.DateTimeFormat(loca
  * @keyboard Enter, Space - Choose the slot or the range (fires `select`).
  * @keyboard PageUp, PageDown - Previous and next week.
  * @keyboard Escape - Clear the range.
- * @a11y WAI-ARIA APG grid: one Tab stop in the cells (roving). Column headers name the days and row headers name the times. `aria-current="date"` marks today. Events are buttons after the grid, named with their title and time, at least `--bk-target-min` high (a short event extends into the next slot). The now line is decoration.
+ * @keyboard Ctrl + X, Meta + X - On an event, with `movable`: pick up the event to move it (⌘X on a Mac).
+ * @keyboard ←, → - With an event picked up: the day before or after (mirrored in right-to-left text).
+ * @keyboard ↑, ↓ - With an event picked up: one slot earlier or later.
+ * @keyboard Shift + ↑, Shift + ↓ - With an event picked up: end one slot earlier or later.
+ * @keyboard Enter, Space, Ctrl + V - With an event picked up: drop it.
+ * @keyboard Escape, Tab - With an event picked up: cancel the move.
+ * @a11y WAI-ARIA APG grid: one Tab stop in the cells (roving). Column headers name the days and row headers name the times. `aria-current="date"` marks today. Events are buttons after the grid, named with their title and time, at least `--bk-target-min` high (a short event extends into the next slot). The now line is decoration. With `movable` each event that can move describes its keys (`aria-description`), and a live region announces the pick-up, each new time and the result. The keyboard can do all that the pointer does, also the change of the end.
  * @tag bk-calendar-week
  * @slot - `<bk-calendar-event>` elements (read as data, not rendered).
  * @csspart header - The row with the title and the buttons.
@@ -125,6 +183,8 @@ const hourLabel = (locale: string, hour: number) => new Intl.DateTimeFormat(loca
  * @csspart cell - A slot.
  * @csspart event - An event block.
  * @csspart now - The line for the current time.
+ * @csspart resize - The lower edge of a movable event: a drag changes the end.
+ * @csspart preview - A block that shows the new time of an event during a move.
  * @cssprop --bk-calendar-week-slot-height - Height of one slot, at least 24px of target (default --bk-space-8).
  * @cssprop --bk-calendar-week-day-width - Minimum width of a day column (default 4 × --bk-space-8); the week scrolls sideways below it.
  * @cssprop --bk-calendar-week-time-width - Width of the time column (default --bk-space-16).
@@ -136,6 +196,11 @@ const hourLabel = (locale: string, hour: number) => new Intl.DateTimeFormat(loca
  * @cssprop --bk-calendar-week-now - Colour of the now line (default --bk-danger-solid).
  * @cssprop --bk-calendar-week-time-color - Colour of the time labels (default --bk-text-muted).
  * @cssprop --bk-calendar-week-title-size - Size of the range title (default --bk-text-md).
+ * @cssprop --bk-calendar-week-resize-height - Height of the lower edge of a movable event that changes its end (default --bk-space-1-5).
+ * @cssprop --bk-calendar-week-preview-border - Colour of the dashed frame of the preview block during a move (default --bk-accent-solid).
+ * @cssprop --bk-calendar-week-preview-shadow - Shadow of the preview block (default --bk-layer-raised-shadow).
+ * @cssprop --bk-calendar-week-event-dragging-fg - Text colour of the block of the moved event during the move (default --bk-text-muted).
+ * @cssprop --bk-calendar-week-event-dragging-border - Colour of the dashed frame of the moved event (default --bk-line-strong).
  * @cssprop --bk-calendar-event-radius - Corner radius of an event (default --bk-radius-sm).
  * @cssprop --bk-calendar-event-padding - Padding inside an event (default --bk-space-1-5).
  * @cssprop --bk-calendar-event-gap - Space between an event and the edge of its lane or the next event (default 0: the borders of the events separate them, and no strip of a slot is too small to click).
@@ -144,6 +209,7 @@ const hourLabel = (locale: string, hour: number) => new Intl.DateTimeFormat(loca
  * @cssprop --bk-calendar-event-fg - Event text colour (default the text colour of its tone).
  * @cssprop --bk-calendar-event-border - Event border colour (default the solid colour of its tone).
  * @fires {CustomEvent<CalendarWeekSelectDetail>} select - The element fires `CustomEvent<{ start, end, event? }>` when the user chooses a slot, a range or an event. It bubbles and is cancelable: `preventDefault()` stops the marking of the range.
+ * @fires {CustomEvent<CalendarWeekMoveDetail>} move - `CustomEvent<{ event, start, end, oldStart, oldEnd }>` when the user drops an event at another time or changes its end. It bubbles and is cancelable: with `uncontrolled`, cancel it to keep the event; else the app sets `start` and `end`.
  * @fires {Event} change - The user moved to another week (`value` changed).
  */
 export class BkCalendarWeek extends LitElement {
@@ -156,7 +222,10 @@ export class BkCalendarWeek extends LitElement {
     firstDay: { type: Number, attribute: "first-day" },
     locale: {},
     timeZone: { attribute: "time-zone" },
+    movable: { type: Boolean, reflect: true },
+    uncontrolled: { type: Boolean, reflect: true },
     childEvents: { state: true },
+    moving: { state: true },
     pos: { state: true },
     sel: { state: true },
     tick: { state: true },
@@ -176,7 +245,13 @@ export class BkCalendarWeek extends LitElement {
   declare locale: string | undefined;
   /** IANA time zone (`Europe/Berlin`) of the grid: "today" and the now line use it. The grid shows events with an offset or `Z` (`2026-11-24T09:00Z`) in this zone. Events without an offset are wall-clock times and the grid does not convert them. Default: the zone of the browser. */
   declare timeZone: string | undefined;
+  /** The user can move events to another day or time and change their end (drag, or Ctrl+X and the arrow keys). */
+  declare movable: boolean;
+  /** For static markup: after a `move` that the app does not cancel, the calendar sets `start` and `end` of the event. */
+  declare uncontrolled: boolean;
   private declare childEvents: BkCalendarEvent[];
+  /** The event that the user moves, and the minutes of the move. */
+  private declare moving: Moving | undefined;
   /** The slot that has the Tab stop: day column and slot row. */
   private declare pos: { d: number; s: number } | undefined;
   /** The chosen slots in one day, `from` and `to` inclusive. */
@@ -192,10 +267,22 @@ export class BkCalendarWeek extends LitElement {
   private timer?: ReturnType<typeof setInterval>;
   private observer = mutationObserver(() => (this.childEvents = this.readEvents()));
   private readonly i18n = new LocalizeController(this);
+  /** The press on an event, until the drag starts. */
+  private pressed?: { event: BkCalendarEvent; resize: boolean };
+  private readonly dragger = new EventDrag({
+    dragStart: (x, y) => this.dragStart(x, y),
+    dragMove: (x, y) => this.dragMove(x, y),
+    dragEnd: (commit) => this.finishMove(commit),
+  }, () => {
+    const scroll = this.renderRoot.querySelector(".scroll");
+    return scroll ? [scroll, ...scrollParents(scroll)] : scrollParents(this);
+  });
 
   constructor() {
     super();
     this.days = 7;
+    this.movable = false;
+    this.uncontrolled = false;
     this.startHour = 8;
     this.endHour = 18;
     this.step = 30;
@@ -242,6 +329,8 @@ export class BkCalendarWeek extends LitElement {
     super.disconnectedCallback();
     this.observer.disconnect();
     clearInterval(this.timer);
+    this.dragger.cancel();
+    this.moving = undefined;
   }
 
   static styles = [base, srOnly, css`
@@ -313,6 +402,24 @@ export class BkCalendarWeek extends LitElement {
     @media (hover: hover) { .event:not([aria-disabled="true"]):hover { background: linear-gradient(var(--bk-hover) 0 0) var(--bk-calendar-event-bg, var(--_bk-calendar-week-ev-bg)); } }
     .event:focus { outline: none; }
     .event:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); z-index: 1; }
+    .event.movable { -webkit-touch-callout: none; touch-action: manipulation; }
+    .resize { position: absolute; inset-inline: 0; inset-block-end: 0; block-size: var(--bk-calendar-week-resize-height, var(--bk-space-1-5)); cursor: ns-resize; }
+    /*
+     * The moved event stays in place, dimmed: muted text that keeps 4.5:1 and a dashed frame. No opacity: it takes the
+     * text below the contrast minimum. The preview block has the colours of the event, a dashed frame and a shadow.
+     */
+    .event.dragging {
+      background: none; color: var(--bk-calendar-week-event-dragging-fg, var(--bk-text-muted));
+      border-style: dashed; border-color: var(--bk-calendar-week-event-dragging-border, var(--bk-line-strong));
+    }
+    .previews .event { pointer-events: none; cursor: inherit; }
+    .event.preview {
+      inset-inline: 0;
+      outline: var(--bk-focus-width) dashed var(--bk-calendar-week-preview-border, var(--bk-accent-solid)); outline-offset: calc(-1 * var(--bk-focus-width));
+      box-shadow: var(--bk-calendar-week-preview-shadow, var(--bk-layer-raised-shadow));
+    }
+    .frame.dragging, .frame.dragging .event { cursor: grabbing; }
+    .frame.resizing, .frame.resizing .event { cursor: ns-resize; }
     .event.short { flex-direction: row; align-items: center; gap: var(--bk-space-1-5); }
     .event.short .event-title { flex: 0 0 auto; }
     .event.short .event-time { flex: 0 1 auto; min-inline-size: 0; }
@@ -332,6 +439,8 @@ export class BkCalendarWeek extends LitElement {
       .event { border-color: CanvasText; forced-color-adjust: none; background: Canvas; color: CanvasText; }
       .now { border-color: Highlight; }
       .cell:focus-visible, .event:focus-visible { outline: 2px solid Highlight; }
+      .event.dragging { color: GrayText; border-color: GrayText; }
+      .event.preview { outline-color: Highlight; }
     }
   `];
 
@@ -527,6 +636,172 @@ export class BkCalendarWeek extends LitElement {
     emitDetail<CalendarWeekSelectDetail>(this, "select", { start: ev.start, end: ev.end, event: ev }, true);
   }
 
+  /* ---------- moving an event ---------- */
+
+  /** Whether the user can move an event: `movable`, and the event is not `fixed` or `disabled`. */
+  private canMove(event: BkCalendarEvent) {
+    return this.movable && !event.disabled && !event.fixed;
+  }
+
+  /** The event of a block. */
+  private eventOf(target: EventTarget | null) {
+    const block = (target as Element | null)?.closest?.<HTMLElement>(".event[data-event]");
+    return block ? this.childEvents[+block.dataset.event!] : undefined;
+  }
+
+  /** The slot under a point. A layout read: only during a drag. */
+  private placeAt(x: number, y: number) {
+    const cell = this.shadowRoot?.elementsFromPoint(x, y).find((el) => el.matches(".cell")) as HTMLElement | undefined;
+    return cell ? { d: +cell.dataset.d!, s: +cell.dataset.s! } : undefined;
+  }
+
+  private beginMove(event: BkCalendarEvent, mode: Moving["mode"], resize: boolean, grab: Moving["grab"]): Moving | undefined {
+    const s = this.minutes(event.start), e = this.minutes(event.end);
+    return s < e ? { event, title: event.textContent?.trim() ?? "", s, e, delta: 0, length: 0, mode, resize, grab } : undefined;
+  }
+
+  /** Whether the moved event starts in a shown day and keeps a part in the visible hours of that day. */
+  private fits(m: Moving, delta: number, length: number) {
+    const d0 = dayNumber(this.dayList[0]);
+    const start = m.s + delta, end = m.e + delta + length;
+    const day = Math.floor(start / 1440);
+    return day >= d0 && day < d0 + this.dayCount && start - day * 1440 < this.to * 60 && end - day * 1440 > this.from * 60;
+  }
+
+  /** The shortest end change: the event keeps at least one slot (or its length, when it is shorter). */
+  private minLength(m: Moving) {
+    const length = m.e - m.s;
+    return Math.min(this.slotMinutes, length) - length;
+  }
+
+  private onEventPointerDown(e: PointerEvent) {
+    if (!this.movable || this.moving || this.dragger.busy) return;
+    const event = this.eventOf(e.target);
+    if (!event || !this.canMove(event)) return;
+    this.pressed = { event, resize: !!(e.target as Element).closest?.(".resize") };
+    this.dragger.press(e);
+  }
+
+  private dragStart(x: number, y: number) {
+    const p = this.pressed;
+    const grab = this.placeAt(x, y);
+    if (!p || !grab) return;
+    this.moving = this.beginMove(p.event, "pointer", p.resize, grab);
+  }
+
+  private dragMove(x: number, y: number) {
+    const m = this.moving;
+    const p = this.placeAt(x, y);
+    if (m?.mode !== "pointer" || !p) return;
+    const shift = (p.d - m.grab.d) * 1440 + (p.s - m.grab.s) * this.slotMinutes;
+    if (m.resize) {
+      const length = Math.max(this.minLength(m), shift);
+      if (length !== m.length) this.moving = { ...m, length };
+    } else if (shift !== m.delta && this.fits(m, shift, 0)) {
+      this.moving = { ...m, delta: shift };
+    }
+  }
+
+  private onEventKeydown(e: KeyboardEvent) {
+    const m = this.moving;
+    if (m?.mode === "keys") {
+      this.keyStep(e, m);
+      return;
+    }
+    if (m || !this.movable || !isPickUp(e)) return;
+    const event = this.eventOf(e.target);
+    if (!event || !this.canMove(event)) return;
+    const moving = this.beginMove(event, "keys", false, { d: 0, s: 0 });
+    if (!moving) return;
+    e.preventDefault();
+    this.moving = moving;
+    announce(this.i18n.t("calendarMovePickedUp", { item: moving.title }), { source: this });
+  }
+
+  /** A key while an event is picked up: ←/→ the day, ↑/↓ the slot, Shift + ↑/↓ the end, Enter drops, Escape and Tab cancel. */
+  private keyStep(e: KeyboardEvent, m: Moving) {
+    if (e.key === "Tab") {
+      this.finishMove(false);
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.key === "Escape") {
+      this.finishMove(false);
+      return;
+    }
+    if (isDrop(e)) {
+      // The release of Space must not click the event.
+      if (e.key === " ") e.target?.addEventListener("keyup", (k) => k.preventDefault(), { once: true });
+      this.finishMove(true);
+      return;
+    }
+    const step = arrowStep(e, this.matches(":dir(rtl)"));
+    if (!step) return;
+    let { delta, length } = m;
+    if (e.shiftKey) {
+      if (!step.y) return;
+      length = Math.max(this.minLength(m), length + step.y * this.slotMinutes);
+    } else {
+      delta += step.x * 1440 + step.y * this.slotMinutes;
+    }
+    if ((delta === m.delta && length === m.length) || !this.fits(m, delta, length)) return;
+    this.moving = { ...m, delta, length };
+    announce(this.i18n.t("calendarMoveTarget", { item: m.title, when: whenText(this.loc.locale, m.s + delta, m.e + delta + length) }), { source: this });
+  }
+
+  /** The focus leaves the event during a keyboard move: cancel. */
+  private onEventFocusOut() {
+    if (this.moving?.mode === "keys") this.finishMove(false);
+  }
+
+  /** Ends a move. With `commit`, a drop at another time fires `move` and, with `uncontrolled`, sets the new times. */
+  private finishMove(commit: boolean) {
+    const m = this.moving;
+    this.pressed = undefined;
+    if (!m) return;
+    this.moving = undefined;
+    const { event, title } = m;
+    const keyboard = m.mode === "keys";
+    const cancelled = () => {
+      if (keyboard) announce(this.i18n.t("calendarMoveCancelled", { item: title }), { source: this });
+    };
+    if (!commit || (!m.delta && !m.length)) {
+      cancelled();
+      return;
+    }
+    const zone = this.timeZone;
+    const detail: CalendarWeekMoveDetail = {
+      event, start: shiftEventTime(event.start, m.delta, zone), end: shiftEventTime(event.end, m.delta + m.length, zone), oldStart: event.start, oldEnd: event.end,
+    };
+    const hadFocus = !!this.shadowRoot?.activeElement?.matches(".event");
+    if (!emitDetail<CalendarWeekMoveDetail>(this, "move", detail, true)) {
+      cancelled();
+      return;
+    }
+    announce(this.i18n.t("calendarMoved", { item: title, when: whenText(this.loc.locale, m.s + m.delta, m.e + m.delta + m.length) }), { source: this });
+    if (this.uncontrolled) {
+      event.setAttribute("start", detail.start);
+      event.setAttribute("end", detail.end);
+    }
+    // The blocks draw again (here or after the app sets the times): the focus goes to the block of the moved event.
+    if (keyboard || hadFocus) {
+      requestAnimationFrame(async () => {
+        await this.updateComplete;
+        const block = this.renderRoot.querySelector<HTMLElement>(`.event[data-event="${this.childEvents.indexOf(event)}"]`);
+        if (block && this.shadowRoot!.activeElement !== block) block.focus(keyboard ? {} : ({ preventScroll: true, focusVisible: false } as FocusOptions));
+      });
+    }
+  }
+
+  protected willUpdate(changed: PropertyValues) {
+    super.willUpdate(changed);
+    if (changed.has("movable") && !this.movable && this.moving) {
+      this.dragger.cancel();
+      this.moving = undefined;
+    }
+  }
+
   /* ---------- rendering ---------- */
 
   private renderEvents(days: string[]) {
@@ -534,27 +809,51 @@ export class BkCalendarWeek extends LitElement {
     const topMin = this.from * 60, total = (this.to - this.from) * 60;
     const lanes = days.map((day) => {
       const dayStart = dayNumber(day) * 1440 + topMin, dayEnd = dayNumber(day) * 1440 + this.to * 60;
-      const segs = this.childEvents.flatMap((event) => {
+      const segs = this.childEvents.flatMap((event, index) => {
         const s = this.minutes(event.start), e = this.minutes(event.end);
         if (!(s < e)) return [];
         const from = Math.max(s, dayStart), to = Math.min(e, dayEnd);
-        return from < to ? [{ event, from: from - dayStart, to: to - dayStart }] : [];
+        return from < to ? [{ event, index, from: from - dayStart, to: to - dayStart, ends: to === e }] : [];
       });
       return layout(segs);
     });
-    return html`<div class="events">${lanes.map((segs) => html`<div class="lane">${segs.map((s) => {
+    const moving = this.moving?.event;
+    const instructions = this.movable ? this.i18n.t("calendarWeekMoveInstructions", { keys: pickUpKeys(this.i18n.locale) }) : "";
+    return html`<div class="events" @pointerdown=${this.onEventPointerDown} @keydown=${this.onEventKeydown} @focusout=${this.onEventFocusOut}>${lanes.map((segs) => html`<div class="lane">${segs.map((s) => {
       const range = new Intl.DateTimeFormat(loc, { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).formatRange(
         Date.UTC(2000, 0, 1, 0, this.minutes(s.event.start) % 1440), Date.UTC(2000, 0, 1, 0, this.minutes(s.event.end) % 1440 || 1440));
       const title = s.event.textContent?.trim() ?? "";
-      return html`<button type="button" part="event" class="event ${s.event.tone}${s.to - s.from < 1.5 * this.slotMinutes ? " short" : ""}" aria-disabled=${ifDefined(s.event.disabled ? "true" : undefined)}
+      const movable = this.canMove(s.event);
+      return html`<button type="button" part="event" data-event=${s.index}
+          class="event ${s.event.tone}${s.to - s.from < 1.5 * this.slotMinutes ? " short" : ""}${movable ? " movable" : ""}${s.event === moving ? " dragging" : ""}"
+          aria-disabled=${ifDefined(s.event.disabled ? "true" : undefined)} aria-description=${ifDefined(movable ? instructions : undefined)}
           @click=${() => this.onEventClick(s.event)}
           style=${styleMap({
             insetBlockStart: `${(s.from / total) * 100}%`, blockSize: `${((s.to - s.from) / total) * 100}%`,
             insetInlineStart: `calc(${(s.lane / s.lanes) * 100}% + var(--_bk-calendar-week-ev-gap))`, inlineSize: `calc(${100 / s.lanes}% - 2 * var(--_bk-calendar-week-ev-gap))`,
           })}>
         <span class="event-title">${title}</span><span class="event-time">${range}</span>
+        ${movable && s.ends ? html`<span class="resize" part="resize" aria-hidden="true"></span>` : nothing}
       </button>`;
     })}</div>`)}</div>`;
+  }
+
+  /** The preview of a move: the event at the new time, one block in each day that it covers. */
+  private renderPreview(days: string[]) {
+    const m = this.moving;
+    if (!m) return nothing;
+    const start = m.s + m.delta, end = m.e + m.delta + m.length;
+    const top = this.from * 60, total = (this.to - this.from) * 60;
+    const range = new Intl.DateTimeFormat(this.loc.locale, { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).formatRange(
+      Date.UTC(2000, 0, 1, 0, start % 1440), Date.UTC(2000, 0, 1, 0, end % 1440 || 1440));
+    return html`<div class="events previews" aria-hidden="true">${days.map((day) => {
+      const dayStart = dayNumber(day) * 1440 + top;
+      const from = Math.max(start, dayStart), to = Math.min(end, dayStart + total);
+      return html`<div class="lane">${from < to ? html`<div part="preview" class="event preview ${m.event.tone}${to - from < 1.5 * this.slotMinutes ? " short" : ""}"
+          style=${styleMap({ insetBlockStart: `${((from - dayStart) / total) * 100}%`, blockSize: `${((to - from) / total) * 100}%` })}>
+        <span class="event-title">${m.title}</span><span class="event-time">${range}</span>
+      </div>` : nothing}</div>`;
+    })}</div>`;
   }
 
   private renderNow(days: string[]) {
@@ -587,7 +886,7 @@ export class BkCalendarWeek extends LitElement {
         <span class="nav-next"><bk-button part="nav" variant="ghost" icon="chevron-right" label=${this.i18n.t("weekNext")} @click=${() => this.move(1)}></bk-button></span>
       </div>
       <div class="scroll">
-        <div class="frame" style=${styleMap({ "--_bk-calendar-week-days": String(n) })}>
+        <div class="frame${this.moving?.mode === "pointer" ? (this.moving.resize ? " resizing" : " dragging") : ""}" style=${styleMap({ "--_bk-calendar-week-days": String(n) })}>
         <div class="grid" part="grid" role="grid" aria-labelledby="title" aria-rowcount=${slots + 1} aria-colcount=${n + 1}
             @pointerdown=${this.onPointerDown} @pointerover=${this.onPointerOver} @pointerup=${this.onPointerUp} @pointercancel=${() => (this.drag = undefined)}
             @click=${this.onCellClick}>
@@ -618,6 +917,7 @@ export class BkCalendarWeek extends LitElement {
         </div>
         ${this.renderEvents(days)}
         ${this.renderNow(days)}
+        ${this.renderPreview(days)}
         </div>
       </div>
       <slot></slot>`;
