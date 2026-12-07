@@ -59,7 +59,6 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   `copyByHandTouch`, `copyByHandDone`). `CopyFailedDetail` is exported from it.
 - `bk-toast-group`: the group announces a repeated toast again, at most once in each second, so a repeated error is
   news again and a quick series makes no flood of announcements.
-
 - `modal.js` (new): `isModalOpen()` and `onModalChange(listener)` tell an app whether a modal is open: `bk-dialog`,
   `bk-drawer`, the drawers of `bk-shell-app`, `confirmDialog()` and the other modals of the library. For example, an
   app waits with a reload until the user closes the dialog.
@@ -106,7 +105,6 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   no list of its own. A `--bk-avatar-size` on the group also sizes the "+N".
 - `bk-chip`: the token `--bk-chip-font-family` sets the font of a chip, for example `var(--bk-font-mono)` for a
   revision number or a hash.
-
 - `bk-calendar-month` (new): a month of events. An event over several days is a bar across the days. A full day
   shows "+N more" with a popup of the day. On a narrow container, the month shows dots and a list of the chosen day.
 - `bk-calendar`: `selection="week"` and `selection="month"` select a whole week (with its week number) or a month.
@@ -124,7 +122,6 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - Patterns with a recipe in BUILDING.md each: Board, Sign In, Error Pages, Invoice, Inbox, Files, Call, Permissions
   (a matrix of roles, an audit log, a system status) and Scheduling (time slots, opening hours, a 0 to 10 scale with
   `bk-segmented`).
-
 - `bk-combobox`: before free text of `allow-custom` becomes a value, the combobox fires a cancelable `add`
   (`detail.value`). Cancel it to refuse the text, for example an address that is not valid. The text stays in the
   field, also on blur, and the app can set `error`.
