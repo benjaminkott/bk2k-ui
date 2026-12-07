@@ -1149,7 +1149,7 @@ grouped/stacked/percent), `bk-chart-line` (+ `variant="area"`; reference lines a
 `bk-stat-group` (a wrapping row of stats, `divided` by hairlines),
 `bk-chart-legend`.
 
-More charts: `bk-chart-area` (stacked layers over time, `variant="percent"` for shares), `bk-chart-scatter` (dots and bubbles: `x`, `y`, `size`, `group`), `bk-chart-heatmap` (cells coloured by a value on a five-step ramp), `bk-chart-calendar` (one value per day in week columns), `bk-chart-tracker` (a row of states over time: uptime, runs), and `bk-chart-mark` (children of line, area and bar charts: a target `value`, a band `from`/`to`, `axis="category"` for an event or a window; `short` draws a short text such as a number in a pill at an event, and `label` is the full name; `active` highlights the mark). In `bk-chart-line`, an event mark is a button. The chart fires `mark` with `{ kind, mark, id, value, label }` (`kind` is `enter`, `leave` or `select`). It fires when the pointer or the focus moves to the mark or leaves it, and on a click, Enter or Space. Use this event to link the marks with a table of the app.
+More charts: `bk-chart-area` (stacked layers over time, `variant="percent"` for shares), `bk-chart-donut` (one whole of two to five parts as a ring: a legend with the shares beside it, the default slot in the centre, `show-total` for the sum there; `variant="thin"` is a progress ring with round ends, `variant="pie"` a full disc; `max`, `rest-label`, `tone` and `caption` as on `bk-chart-stacked-bar`), `bk-chart-funnel` (the stages of a process as centred bars that narrow: the value and the share of the first stage at the end of each row, the conversion from one stage to the next in the band between the bars), `bk-chart-scatter` (dots and bubbles: `x`, `y`, `size`, `group`), `bk-chart-heatmap` (cells coloured by a value on a five-step ramp), `bk-chart-calendar` (one value per day in week columns), `bk-chart-tracker` (a row of states over time: uptime, runs), and `bk-chart-mark` (children of line, area and bar charts: a target `value`, a band `from`/`to`, `axis="category"` for an event or a window; `short` draws a short text such as a number in a pill at an event, and `label` is the full name; `active` highlights the mark). In `bk-chart-line`, an event mark is a button. The chart fires `mark` with `{ kind, mark, id, value, label }` (`kind` is `enter`, `leave` or `select`). It fires when the pointer or the focus moves to the mark or leaves it, and on a click, Enter or Space. Use this event to link the marks with a table of the app.
 
 ```html
 <bk-surface padding="4">
@@ -1194,6 +1194,9 @@ More charts: `bk-chart-area` (stacked layers over time, `variant="percent"` for 
   `Intl.NumberFormat` options (the default is the plain number format of the locale).
 - `detail="<field>"` on `bk-chart-bar` shows a second label under each category (a date, for example).
   `detail-label` names its column in the data table.
+- Bars and a line on `bk-chart-bar`: a series with `type: "line"` draws a line with dots over the bars (revenue as bars,
+  the margin as a line). `axis: "end"` gives it a value axis at the end of the plot, and `format` gives a series its
+  own `Intl.NumberFormat` options. A horizontal chart draws every series as bars.
 - A null value on `bk-chart-bar` draws no bar, only a short outline at the baseline. A category without any value
   has no link or button, and its name says "no value".
 - `bk-stat` shows numbers in full (242,118). `notation="compact"` shortens them from 10,000 (242.1K).

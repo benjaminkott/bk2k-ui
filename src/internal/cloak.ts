@@ -25,7 +25,7 @@ export const cloakTags: readonly string[] = [
   "bk-attachment", "bk-avatar", "bk-avatar-group", "bk-badge", "bk-bar", "bk-brand", "bk-breadcrumbs",
   "bk-button", "bk-button-copy", "bk-button-group", "bk-button-share", "bk-button-top", "bk-calendar",
   "bk-calendar-event", "bk-calendar-week", "bk-card", "bk-carousel", "bk-carousel-controls", "bk-carousel-item", "bk-chart-area",
-  "bk-chart-bar", "bk-chart-bar-list", "bk-chart-bridge", "bk-chart-bullet", "bk-chart-calendar",
+  "bk-chart-bar", "bk-chart-bar-list", "bk-chart-bridge", "bk-chart-bullet", "bk-chart-calendar", "bk-chart-donut", "bk-chart-funnel",
   "bk-chart-heatmap", "bk-chart-histogram", "bk-chart-legend", "bk-chart-line", "bk-chart-mark",
   "bk-chart-scatter", "bk-chart-sparkline", "bk-chart-stacked-bar", "bk-chart-tracker", "bk-chart-waterfall",
   "bk-checkbox", "bk-checkbox-group", "bk-chip", "bk-chip-group", "bk-cluster", "bk-code", "bk-code-diff",

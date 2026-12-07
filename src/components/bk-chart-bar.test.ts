@@ -501,3 +501,39 @@ describe("bk-chart-bar links of a week, missing values and the second label", ()
     expect($$(el, "div.cat")[0].getAttribute("aria-label")).toBe("Fri, Dec 4, Views: kein Wert");
   });
 });
+
+describe("bk-chart-bar with a line series", () => {
+  const months = [{ q: "Jan", revenue: 4000, margin: 0.2 }, { q: "Feb", revenue: 5000, margin: 0.25 }, { q: "Mar", revenue: 4500, margin: null }];
+  const combo = [{ key: "revenue", label: "Revenue" }, { key: "margin", label: "Margin", type: "line", axis: "end", format: { style: "percent" } }];
+
+  it("draws the line over the bars, with its own axis at the end and its own format", async () => {
+    const el = await chart(``, months, combo);
+    expect($$(el, "path.mark").length).toBe(3);
+    const line = el.shadowRoot!.querySelector<SVGPathElement>("path.series-line")!;
+    expect(line.getAttribute("d")!.match(/[ML]/g)).toEqual(["M", "L"]);
+    expect($$(el, "circle.dot").length).toBe(2);
+    const ticks = $$(el, "text.tick").map((t) => t.textContent!);
+    expect(ticks.some((t) => t.endsWith("%"))).toBe(true);
+    // The end ticks stand on the gridlines of the start axis.
+    const ys = (anchor: string) => $$(el, `text.tick[text-anchor="${anchor}"]`).map((t) => Math.round(Number(t.getAttribute("y")) * 100) / 100).sort((a, b) => a - b);
+    expect(ys("start")).toEqual(ys("end"));
+    const hits = $$(el, ".hit");
+    expect(hits.map((h) => h.getAttribute("aria-label"))).toContain("Feb, Margin: 25%");
+    expect(hits.map((h) => h.getAttribute("aria-label"))).toContain("Mar, Margin: no value");
+    expect($$(el, "table tbody tr")[0].textContent!.replace(/\s+/g, " ")).toContain("20%");
+    const legend = el.shadowRoot!.querySelector<HTMLElement & { items: { marker?: string }[] }>("bk-chart-legend")!;
+    expect(legend.items.map((i) => i.marker)).toEqual([undefined, "line"]);
+  });
+
+  it("keeps the line out of the stack and its total", async () => {
+    const el = await chart(`mode="stacked"`, months, [{ key: "revenue", label: "Revenue" }, { key: "margin", label: "Margin", type: "line", axis: "end" }]);
+    expect($$(el, "path.mark").length).toBe(3);
+    expect($$(el, "table thead th").map((t) => t.textContent!.trim())).toEqual(["Category", "Revenue", "Margin"]);
+  });
+
+  it("draws every series as bars in a horizontal chart", async () => {
+    const el = await chart(`orientation="horizontal"`, months, combo);
+    expect(el.shadowRoot!.querySelector("path.series-line")).toBeNull();
+    expect($$(el, "path.mark").length).toBe(5);
+  });
+});

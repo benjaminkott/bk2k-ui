@@ -15,9 +15,9 @@ const coverage = [{ label: "Fresh", value: 1180 }, { label: "Stale", value: 420 
 type Args = { heading: string; description: string; variant: string; show: string; bare: boolean; max: number };
 
 /**
- * One whole split into ≤ 6 parts. Built instead of a donut: the dataviz references deprioritise
- * donuts and pies (angles and arcs compare worse than lengths) and answer part-to-whole with a
- * segmented bar, ranked bars or a stacked bar chart.
+ * One whole split into ≤ 6 parts. The dataviz references prefer a segmented bar to a donut or a pie:
+ * a length is easier to compare than an angle. For a ring (a progress ring, a whole beside its
+ * legend), use `bk-chart-donut`.
  */
 const meta = {
   title: "Charts/Stacked Bar",

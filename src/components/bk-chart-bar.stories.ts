@@ -121,6 +121,22 @@ export const Compare: Story = {
     .data=${week} .compare=${week.map((w, i) => ({ views: Math.round(w.views * (0.7 + (i % 3) * 0.17)) }))} .series=${[{ key: "views", label: "Views" }]}></bk-chart-bar>`,
 };
 
+const months = [
+  { month: "Jan", revenue: 42_000, margin: 0.18 }, { month: "Feb", revenue: 46_500, margin: 0.21 }, { month: "Mar", revenue: 51_200, margin: 0.19 },
+  { month: "Apr", revenue: 48_900, margin: 0.24 }, { month: "May", revenue: 55_300, margin: 0.27 }, { month: "Jun", revenue: 58_900, margin: 0.26 },
+];
+
+/**
+ * Bars and a line: a series with `type: "line"` draws a line over the bars. With `axis: "end"` it has its own value
+ * axis at the end, and `format` gives it its own number format (here a percentage).
+ */
+export const BarsAndLine: Story = {
+  name: "Bars and a line",
+  render: () => html`<bk-chart-bar heading="Revenue and margin" description="Per month, 2026" x="month" x-label="Month"
+    .valueFormat=${{ style: "currency", currency: "EUR", maximumFractionDigits: 0 }} .data=${months}
+    .series=${[{ key: "revenue", label: "Revenue" }, { key: "margin", label: "Margin", type: "line", axis: "end", format: { style: "percent", maximumFractionDigits: 1 } }]}></bk-chart-bar>`,
+};
+
 /**
  * `tooltip-fields` lists more fields of the row in the tooltip, in the data table and in the name of each bar. The chart does not draw them.
  * Give `{ key, label, format }` objects to name a field and to set its number format.

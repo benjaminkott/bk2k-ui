@@ -35,6 +35,12 @@ export interface ChartSeries {
   hidden?: boolean;
   /** In a `bk-chart-line`: `break` or `connect` for this series. It overrides the `gaps` attribute of the chart. */
   gaps?: "break" | "connect";
+  /** In a vertical `bk-chart-bar`: `line` draws the series as a line with dots over the bars (default `bar`). */
+  type?: "bar" | "line";
+  /** In a `bk-chart-bar`: `end` gives a line series the value axis at the end of the plot (default `start`, the axis of the bars). */
+  axis?: "start" | "end";
+  /** In a `bk-chart-bar`: Intl.NumberFormat options of the values of this series (default: the `value-format` of the chart). */
+  format?: Intl.NumberFormatOptions;
 }
 
 export type ChartRow = Record<string, unknown>;
@@ -105,6 +111,17 @@ export function seriesSlot(s: Colored, i: number): number {
   if (s.color) return 0;
   const slot = s.slot ?? i + 1;
   return slot >= 1 && slot <= CHART_SLOTS ? slot : 0;
+}
+
+/** The colour of a part of a whole: its `color`, then its `slot`, then the solid colour of its `tone`, then the slot of its position. */
+export function partColor(p: Colored & { tone?: string }, i: number): string {
+  if (p.color || p.slot !== undefined || !p.tone) return seriesColor(p, i);
+  return `var(--bk-${p.tone}-solid)`;
+}
+
+/** The slot of a part for the textures in forced colours: a part with a tone has none. */
+export function partSlot(p: Colored & { tone?: string }, i: number): number {
+  return !p.color && p.slot === undefined && p.tone ? 0 : seriesSlot(p, i);
 }
 
 /** The series in effect: the given ones, else every numeric field of the first row except `x`. */
@@ -203,15 +220,21 @@ export class ChartController implements ReactiveController {
   height = 0;
   specs: MarkSpecs = DEFAULT_SPECS;
   tooltip: TooltipModel | null = null;
+  /** The extra tokens of the host in px (the `extra` of the constructor), read with the mark specs. */
+  extra: Record<string, number> = {};
   private ro?: ResizeObserver;
   private el?: Element | null;
   private tipPos = { left: 0, top: 0, below: false, beside: false, align: "center" as "start" | "center" | "end" };
   private readonly host: Host;
   private readonly selector: string;
+  private readonly extraTokens: Record<string, number>;
 
-  constructor(host: Host, selector = ".plot") {
+  /** `extra` maps more length tokens of the host to their fallbacks in px (`{ "--bk-chart-donut-width": 24 }`). */
+  constructor(host: Host, selector = ".plot", extra: Record<string, number> = {}) {
     this.host = host;
     this.selector = selector;
+    this.extraTokens = extra;
+    this.extra = { ...extra };
     host.addController(this);
   }
 
@@ -286,6 +309,7 @@ export class ChartController implements ReactiveController {
       indicator: Math.max(1, px("--bk-chart-indicator-width", px("--bk-indicator-width", 2))),
       font: cs.fontFamily || DEFAULT_SPECS.font,
     };
+    this.extra = Object.fromEntries(Object.entries(this.extraTokens).map(([name, fallback]) => [name, px(name, fallback)]));
     probe.remove();
   }
 

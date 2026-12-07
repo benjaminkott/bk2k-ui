@@ -27,6 +27,8 @@ export interface ChartLegendItem {
   value?: string;
   /** `hatched` stripes the swatch, as the chart draws a reserve. `dashed` breaks a line swatch, and `outlined` hollows a rect swatch, as a chart draws a comparison. */
   pattern?: "hatched" | "dashed" | "outlined";
+  /** The swatch of this entry, when it differs from the `marker` of the legend (a line in a chart of bars). */
+  marker?: "rect" | "line" | "dot";
   /** Makes the entry a toggle button (`aria-pressed`): `true` shows the series, and `false` hides it. Leave it out for a plain entry. */
   pressed?: boolean;
 }
@@ -130,6 +132,9 @@ export class BkChartLegend extends LitElement {
     .sw.dashed { background: repeating-linear-gradient(90deg, var(--_bk-chart-c) 0 3px, transparent 3px 5px); }
     :host([marker="line"]) .sw { height: var(--bk-chart-line-width); border-radius: var(--bk-radius-full); }
     :host([marker="dot"]) .sw { width: var(--bk-chart-marker-size); height: var(--bk-chart-marker-size); border-radius: var(--bk-radius-full); }
+    .sw.rect { width: var(--bk-chart-legend-swatch, var(--bk-space-3)); height: var(--bk-space-2-5); border-radius: var(--bk-space-0); }
+    .sw.line { width: var(--bk-chart-legend-swatch, var(--bk-space-3)); height: var(--bk-chart-line-width); border-radius: var(--bk-radius-full); }
+    .sw.dot { width: var(--bk-chart-marker-size); height: var(--bk-chart-marker-size); border-radius: var(--bk-radius-full); }
     /* A toggle entry: the text keeps its place, the tint of hover and press reaches past it; the hit area is at least --bk-target-min. */
     .entry {
       position: relative; display: inline-flex; align-items: center; gap: var(--bk-space-1-5); min-width: 0;
@@ -152,7 +157,7 @@ export class BkChartLegend extends LitElement {
     return html`<ul part="list" aria-label=${this.label || chartT(locale, "chartLegend")}>
       ${this.items.map((it, i) => {
         const name = html`${it.value ? html`<span class="value" part="value">${it.value}</span>` : nothing}<span class="label">${it.label}</span>`;
-        const content = html`<span class="sw ${it.pattern ?? ""}" part="swatch" aria-hidden="true" style=${styleMap({ "--_bk-chart-c": seriesColor(it, i) })}></span>${it.caption
+        const content = html`<span class="sw ${it.pattern ?? ""} ${it.marker ?? ""}" part="swatch" aria-hidden="true" style=${styleMap({ "--_bk-chart-c": seriesColor(it, i) })}></span>${it.caption
           ? html`<span class="text"><span class="name">${name}</span><span class="caption" part="caption">${it.caption}</span></span>`
           : name}`;
         if (it.pressed === undefined) return html`<li part="item" class=${it.caption ? "captioned" : ""}>${content}</li>`;

@@ -7,7 +7,7 @@ import { adoptChartTokens } from "../charts/chart-tokens.js";
 import { chartT } from "../charts/i18n.js";
 import { formatPercent, formatShare, formatValue } from "../charts/format.js";
 import { categorySummary } from "../charts/summary.js";
-import { ChartController, chartStyles, measureText, renderFrame, roundRectPath, seriesColor, seriesSlot, textureDefs, type TableModel } from "../charts/frame.js";
+import { ChartController, chartStyles, measureText, partColor, partSlot, renderFrame, roundRectPath, textureDefs, type TableModel } from "../charts/frame.js";
 import "./bk-chart-legend.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-chart-stacked-bar.js";
@@ -32,17 +32,6 @@ export interface ChartStackedBarPart {
   tone?: ChartStackedBarTone;
   /** `hatched` stripes the part in its colour instead of filling it (a reserve, a buffer). */
   pattern?: "hatched";
-}
-
-/** The colour of a part: `color`, then `slot`, then `tone`, then the slot of its position. */
-function partColor(p: ChartStackedBarPart, i: number): string {
-  if (p.color || p.slot !== undefined || !p.tone) return seriesColor(p, i);
-  return `var(--bk-${p.tone}-solid)`;
-}
-
-/** The slot of a part for the textures in forced colours: a part with a tone has none. */
-function partSlot(p: ChartStackedBarPart, i: number): number {
-  return !p.color && p.slot === undefined && p.tone ? 0 : seriesSlot(p, i);
 }
 
 interface Seg { i: number; x: number; w: number; share: number; part: ChartStackedBarPart; color: string; slot: number }

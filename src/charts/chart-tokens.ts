@@ -1,6 +1,7 @@
 /**
  * Chart tokens: colours and mark specs shared by every chart component (bk-chart-bar,
- * bk-chart-line, bk-chart-sparkline, bk-chart-histogram, bk-chart-stacked-bar, bk-stat, bk-chart-legend).
+ * bk-chart-line, bk-chart-sparkline, bk-chart-histogram, bk-chart-stacked-bar, bk-chart-donut, bk-chart-funnel, bk-stat,
+ * bk-chart-legend).
  *
  * It stays in its own module until the maintainers merge it into tokens.ts; every chart module calls
  * adoptChartTokens(), which adopts the block as a constructed sheet after the global tokens (same @layer,
@@ -79,6 +80,7 @@ export const chartTokensCss = String.raw`
     --bk-chart-height: 240px;          /* plot height of vertical charts (axis band included) */
     --bk-chart-segment-tall: 28px;     /* tall segmented bar */
     --bk-chart-segment-thin: 8px;      /* thin segmented bar */
+    --bk-chart-donut-size: 200px;      /* largest diameter of a donut or pie */
     --bk-chart-hero-size: calc(48px * var(--bk-text-scale)); /* hero figure (bk-stat size="lg") */
     --bk-chart-label-size: var(--bk-text-xs);  /* axis ticks, direct labels */
   }

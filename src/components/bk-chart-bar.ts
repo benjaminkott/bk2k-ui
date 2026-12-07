@@ -10,7 +10,7 @@ import { adoptChartTokens } from "../charts/chart-tokens.js";
 import { chartT } from "../charts/i18n.js";
 import { resolveFields, fieldLabel, fieldValue, tooltipFieldsConverter, type ChartField } from "../charts/fields.js";
 import { axisFormatter, formatPercent, formatTime, formatValue } from "../charts/format.js";
-import { bandScale, linearScale, niceTicks } from "../charts/scale.js";
+import { bandScale, linearScale, niceStep, niceTicks, type Ticks } from "../charts/scale.js";
 import { Brush } from "../charts/brush.js";
 import { markExtent, markStyles, marksSummary, readMarks, renderMarks } from "../charts/marks.js";
 import { categorySummary, changeText } from "../charts/summary.js";
@@ -64,6 +64,24 @@ interface Bar {
   ax: number; ay: number;
   /** The outline of a bar without a value (empty without one). */
   stub: string;
+  /** A point of a line series (`type: "line"`): the box is its dot. */
+  line?: boolean;
+}
+
+/**
+ * Round ticks for the end axis that stand on the gridlines of the start axis: the same number of intervals and zero at
+ * the same place. Null when the values do not fit that frame (a negative value where the start axis has no room below zero).
+ */
+function alignedTicks(start: Ticks, lo: number, hi: number): Ticks | null {
+  const m = Math.round((start.max - start.min) / start.step);
+  const z = Math.round(-start.min / start.step);
+  lo = Math.min(0, lo);
+  hi = Math.max(0, hi);
+  if ((hi > 0 && m - z <= 0) || (lo < 0 && z <= 0)) return null;
+  const raw = Math.max(hi > 0 ? hi / (m - z) : 0, lo < 0 ? -lo / z : 0);
+  const step = niceStep(raw || 1, 1);
+  const ticks = Array.from({ length: m + 1 }, (_, k) => Number(((k - z) * step).toPrecision(12)));
+  return { min: ticks[0], max: ticks[m], step, ticks };
 }
 
 /**
@@ -96,6 +114,17 @@ interface Bar {
  * `{ category, index }`. When no listener cancels the event, the category becomes `current`. `current` marks the chosen
  * category. Its bars keep their colour, its label is bold, and a mark (--bk-chart-bar-current-mark) stands under its
  * label. The bars of the other categories use `--bk-chart-bar-rest`.
+ *
+ * **Bars and a line.** A series with `type: "line"` draws a line with a dot on each category over the bars (revenue as
+ * bars, the margin as a line). With `axis: "end"`, the line has its own value axis at the end of the plot. Its ticks
+ * stand on the gridlines of the bars when the values allow it. `format` gives a series its own Intl options (a margin in
+ * percent). In `percent` mode, a line always uses the end axis. A horizontal chart draws every series as bars. The
+ * line is not part of a stack, of the total, of `compare` or of the value labels.
+ *
+ * ```html
+ * <bk-chart-bar heading="Revenue and margin" x="month" .data=${rows}
+ *   .series=${[{ key: "revenue", label: "Revenue" }, { key: "margin", label: "Margin", type: "line", axis: "end", format: { style: "percent" } }]}></bk-chart-bar>
+ * ```
  *
  * **Missing values.** A value that is null or undefined draws no bar. A short outline at the baseline shows the place
  * of the bar. A category without any value has no link or button, and its name says "no value".
@@ -151,6 +180,10 @@ interface Bar {
  * @cssprop --bk-chart-bar-current-mark - Colour of the mark under the label of the `current` category (default --bk-accent-solid).
  * @cssprop --bk-chart-indicator-width - Thickness of the mark under the label of the `current` category (default --bk-indicator-width).
  * @cssprop --bk-chart-bar-detail - Colour of the second label (`detail`) under a category (default --bk-chart-label).
+ * @cssprop --bk-chart-line-width - Width of a line series (default 2px).
+ * @cssprop --bk-chart-marker-size - Diameter of the dots of a line series (default 8px).
+ * @cssprop --bk-chart-ring - Width of the ring around the dots of a line series (default 2px).
+ * @cssprop --bk-chart-surface - Colour of the ring around the dots: the surface that the chart is on (default --bk-ground).
  * @cssprop --bk-chart-bar-stub - Colour of the outline that marks a bar without a value (default --bk-chart-axis).
  * @cssprop --bk-chart-category-hover - Background of the link or button of a category under the pointer (default --bk-hover).
  * @cssprop --bk-chart-category-radius - Radius of the link or button of a category (default --bk-radius-sm).
@@ -424,7 +457,12 @@ export class BkChartBar extends LitElement {
     text.detail { fill: var(--bk-chart-bar-detail, var(--bk-chart-label)); }
     .current-mark { fill: var(--bk-chart-bar-current-mark, var(--bk-accent-solid)); }
     .stub { fill: none; stroke: var(--bk-chart-bar-stub, var(--bk-chart-axis)); stroke-width: 1; }
+    .series-line { fill: none; stroke: var(--_bk-chart-c); stroke-width: var(--bk-chart-line-width); stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
+    .dot { fill: var(--_bk-chart-c); stroke: var(--bk-chart-surface, var(--bk-ground, var(--bk-layer-raised-bg))); stroke-width: var(--bk-chart-ring); pointer-events: none; }
+    .dot.hot { fill: oklch(from var(--_bk-chart-c) calc(l + 0.07) c h); }
+    .dot.rest { fill: var(--bk-chart-bar-rest, var(--bk-chart-other)); }
     @media (forced-colors: active) {
+      .series-line { stroke: Highlight; } .dot, .dot.hot, .dot.rest { fill: Highlight; stroke: Canvas; }
       .ghost { fill: none; stroke: CanvasText; } .selection { fill: Highlight; stroke: Highlight; }
       .mark.rest { fill: GrayText; }
       .current-mark { fill: Highlight; }
@@ -446,6 +484,21 @@ export class BkChartBar extends LitElement {
 
   private fmt(v: number | null) {
     return formatValue(this.i18n.locale, v, this.valueFormat);
+  }
+
+  /** A value of the series `se`: its own `format`, else the `value-format` of the chart. */
+  private fmtSeries(se: ChartSeries | undefined, v: number | null) {
+    return formatValue(this.i18n.locale, v, se?.format ?? this.valueFormat);
+  }
+
+  /** True when the chart draws the series as a line: `type: "line"` in a vertical chart. */
+  private isLine(se: ChartSeries): boolean {
+    return se.type === "line" && this.orientation !== "horizontal";
+  }
+
+  /** The number of series that the chart draws as bars. */
+  private get barSeriesCount(): number {
+    return this.effectiveSeries.filter((se) => !this.isLine(se)).length;
   }
 
   protected willUpdate(changed: PropertyValues) {
@@ -472,20 +525,34 @@ export class BkChartBar extends LitElement {
     const stacked = this.mode !== "grouped";
     // A previous period beside each bar (grouped bars only): a ghost bar of half the thickness
     const cmpRows = this.compare?.length && !stacked && !this.contiguous ? this.compare : null;
-    const ghostOf = (i: number, j: number) => (cmpRows ? num(cmpRows[this.viewStart + i]?.[series[j].key]) : null);
+    const percent = this.mode === "percent";
+    // Line series (`type: "line"`, vertical only) draw a line over the bars: on the end axis with `axis: "end"`, always in percent mode.
+    const isLine = series.map((se) => this.isLine(se));
+    const onEnd = series.map((se, j) => isLine[j] && (se.axis === "end" || percent));
+    const barPos: number[] = [];
+    let kb = 0;
+    series.forEach((_, j) => { barPos[j] = isLine[j] ? -1 : kb++; });
+    const ghostOf = (i: number, j: number) => (cmpRows && !isLine[j] ? num(cmpRows[this.viewStart + i]?.[series[j].key]) : null);
     const gh = cmpRows ? 0.5 : 0;
     const marks = readMarks(this);
-    const percent = this.mode === "percent";
     const values = rows.map((r) => series.map((se) => num(r[se.key])));
-    const totals = values.map((vs) => vs.reduce<number>((a, v) => a + (v && v > 0 ? v : 0), 0));
-    const negTotals = values.map((vs) => vs.reduce<number>((a, v) => a + (v && v < 0 ? v : 0), 0));
+    const totals = values.map((vs) => vs.reduce<number>((a, v, j) => a + (!isLine[j] && v && v > 0 ? v : 0), 0));
+    const negTotals = values.map((vs) => vs.reduce<number>((a, v, j) => a + (!isLine[j] && v && v < 0 ? v : 0), 0));
     const locale = this.i18n.locale;
 
     // Value domain
     let lo = 0, hi = 0;
     if (percent) hi = 1;
     else if (stacked) { lo = Math.min(0, ...negTotals); hi = Math.max(0, ...totals); }
-    else for (const vs of values) for (const v of vs) if (v !== null) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    else for (const vs of values) vs.forEach((v, j) => { if (v !== null && !isLine[j]) { lo = Math.min(lo, v); hi = Math.max(hi, v); } });
+    // A line on the start axis shares the domain of the bars; a line on the end axis has its own.
+    let lo2 = 0, hi2 = 0;
+    for (const vs of values) vs.forEach((v, j) => {
+      if (v === null || !isLine[j]) return;
+      if (onEnd[j]) { lo2 = Math.min(lo2, v); hi2 = Math.max(hi2, v); } else { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    });
+    const hasEnd = onEnd.some(Boolean);
+    const endFormat = series.find((_, j) => onEnd[j])?.format ?? this.valueFormat;
     if (cmpRows && !percent) for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const g = ghostOf(i, j); if (g !== null) { lo = Math.min(lo, g); hi = Math.max(hi, g); } }
     const ext = percent ? null : markExtent(marks);
     if (ext) { lo = Math.min(lo, ext[0]); hi = Math.max(hi, ext[1]); }
@@ -501,7 +568,7 @@ export class BkChartBar extends LitElement {
     const markSpace = this.marksCurrent ? s.clear + s.indicator : 0;
     const groupThick = (band: number) => {
       if (this.contiguous) return { t: Math.max(1, band - s.gap), groupW: Math.max(1, band - s.gap) };
-      const per = stacked ? 1 : Math.max(1, k);
+      const per = stacked ? 1 : Math.max(1, kb);
       const pad = gh ? s.gap : 0;
       const t = Math.max(1, Math.min(s.barMax, (band * 0.72 - s.gap * (per - 1) - per * pad) / (per * (1 + gh))));
       return { t, groupW: per * (t * (1 + gh) + pad) + (per - 1) * s.gap };
@@ -511,6 +578,7 @@ export class BkChartBar extends LitElement {
     let H: number, x0: number, x1: number, y0: number, y1: number;
     const labelPad = this.labels ? fs + 4 + s.clear + s.gap : 0;
     let ticks, fmtTick: (v: number) => string;
+    let ticks2: Ticks | null = null, fmtTick2: (v: number) => string = (v) => String(v);
     if (!horizontal) {
       H = this.chart.height;
       y0 = Math.max(labelPad, fs / 2 + 2);
@@ -521,8 +589,13 @@ export class BkChartBar extends LitElement {
       const tickW = Math.max(...ticks.ticks.map((t) => measureText(fmtTick(t), fs, font)));
       x0 = this.variant === "minimal" ? 0 : Math.ceil(tickW + 8);
       x1 = W - 4;
+      if (hasEnd) {
+        ticks2 = alignedTicks(ticks, lo2, hi2) ?? niceTicks(lo2, hi2, ticks.ticks.length - 1);
+        fmtTick2 = axisFormatter(locale, ticks2.ticks, endFormat);
+        if (this.variant !== "minimal") x1 = W - Math.ceil(Math.max(...ticks2.ticks.map((t) => measureText(fmtTick2(t), fs, font))) + 8);
+      }
     } else {
-      const per = stacked ? 1 : Math.max(1, k);
+      const per = stacked ? 1 : Math.max(1, kb);
       const groupW = this.contiguous ? s.barMax : per * (s.barMax * (1 + gh) + (gh ? s.gap : 0)) + (per - 1) * s.gap;
       // The labels sit around the centre of the row: the category, the second label and the mark must fit.
       const reach = (hasDetail ? lineStep / 2 + fs / 2 : fs / 2) + markSpace;
@@ -544,16 +617,18 @@ export class BkChartBar extends LitElement {
 
     // Direct series labels: stacked columns with 2–4 series, at the last category (right margin).
     let seriesLabels: { j: number; y: number; text: string }[] = [];
-    if (!horizontal && stacked && k >= 2 && k <= 4 && n > 0 && this.seriesLabels !== "none") {
-      const maxW = Math.max(...series.map((se) => measureText(se.label, fs, font)));
+    if (!horizontal && stacked && !hasEnd && kb >= 2 && kb <= 4 && n > 0 && this.seriesLabels !== "none") {
+      const maxW = Math.max(...series.filter((_, j) => !isLine[j]).map((se) => measureText(se.label, fs, font)));
       if (W - x0 - (maxW + 12) >= 200) {
         x1 = W - (maxW + 12);
-        seriesLabels = series.map((se, j) => ({ j, y: 0, text: se.label }));
+        seriesLabels = series.map((se, j) => ({ j, y: 0, text: se.label })).filter((l) => !isLine[l.j]);
       }
     }
 
     // A minimal chart draws no value axis: the scale ends at the data, so the longest bar fills the plot.
     if (this.variant === "minimal" && !percent && hi > lo) ticks = { ...ticks, min: Math.min(0, lo), max: Math.max(0, hi) };
+    if (ticks2 && this.variant === "minimal" && hi2 > lo2) ticks2 = { ...ticks2, min: Math.min(0, lo2), max: Math.max(0, hi2) };
+    const endScale = ticks2 ? linearScale([ticks2.min, ticks2.max], [y1, y0]) : null;
     const valueScale = horizontal ? linearScale([ticks.min, ticks.max], [x0, x1]) : linearScale([ticks.min, ticks.max], [y1, y0]);
     const bands = horizontal ? bandScale(n, [y0, y1]) : bandScale(n, [x0, x1]);
     const { t, groupW } = groupThick(bands.width);
@@ -564,10 +639,17 @@ export class BkChartBar extends LitElement {
     for (let i = 0; i < n; i++) {
       const start = bands.center(i) - groupW / 2;
       let pos = 0, neg = 0;
-      const lastPos = stacked ? values[i].reduce<number>((a, v, j) => (v && v > 0 ? j : a), -1) : -1;
-      const lastNeg = stacked ? values[i].reduce<number>((a, v, j) => (v && v < 0 ? j : a), -1) : -1;
+      const lastPos = stacked ? values[i].reduce<number>((a, v, j) => (!isLine[j] && v && v > 0 ? j : a), -1) : -1;
+      const lastNeg = stacked ? values[i].reduce<number>((a, v, j) => (!isLine[j] && v && v < 0 ? j : a), -1) : -1;
       for (let j = 0; j < k; j++) {
         const raw = values[i][j];
+        if (isLine[j]) {
+          // A point of a line series: a dot on the centre of the category, its hit box at least --bk-chart-hit-min.
+          const cx = bands.center(i), py = raw === null ? zero : (onEnd[j] && endScale ? endScale : valueScale)(raw);
+          const m = s.marker, hs = Math.max(s.hitMin, m);
+          bars.push({ i, j, value: raw, share: 0, path: "", x: cx - m / 2, y: py - m / 2, w: m, h: m, hx: cx - hs / 2, hy: py - hs / 2, hw: hs, hh: hs, ax: cx, ay: py, stub: "", line: true });
+          continue;
+        }
         const total = totals[i] || 1;
         const v = raw === null ? null : percent ? Math.max(0, raw) / total : raw;
         const share = raw !== null && totals[i] ? Math.max(0, raw) / totals[i] : 0;
@@ -577,7 +659,7 @@ export class BkChartBar extends LitElement {
           else { a = neg; b = neg + v; first = neg === 0; neg = b; outer = j === lastNeg; }
         }
         const slot = t * (1 + gh) + (gh ? s.gap : 0);
-        const off = stacked ? start : start + j * (slot + s.gap) + (gh ? t * gh + s.gap : 0);
+        const off = stacked ? start : start + barPos[j] * (slot + s.gap) + (gh ? t * gh + s.gap : 0);
         let pa = valueScale(a), pb = valueScale(b);
         // Surface gap between stacked segments: trim the baseline side of every segment but the first.
         if (stacked && !first && v !== null && v !== 0) {
@@ -590,7 +672,7 @@ export class BkChartBar extends LitElement {
         if (!horizontal) {
           const y = Math.min(pa, pb), h = Math.abs(pb - pa);
           const end = !outer ? "none" : negative ? "bottom" : "top";
-          const hw = stacked ? Math.max(t, Math.min(s.hitMin, bands.width)) : Math.max(t + s.gap, Math.min(s.hitMin, bands.width / Math.max(1, k)));
+          const hw = stacked ? Math.max(t, Math.min(s.hitMin, bands.width)) : Math.max(t + s.gap, Math.min(s.hitMin, bands.width / Math.max(1, kb)));
           const hx = off + t / 2 - hw / 2;
           const [hy, hh] = stacked ? [y - s.gap / 2, Math.max(h + s.gap, 4)] : [y0, y1 - y0];
           bar = { i, j, value: raw, share, path: v === null ? "" : barPath(off, y, t, h, s.radius, end), x: off, y, w: t, h, hx, hy, hw, hh, ax: off + t / 2, ay: negative ? y + h : y, stub: "" };
@@ -629,7 +711,20 @@ export class BkChartBar extends LitElement {
       if (ys.some((y, idx) => idx && y - ys[idx - 1] < fs + 2)) seriesLabels = [];
     }
 
-    return { H, x0, x1, y0, y1, ticks, fmtTick, valueScale, bands, bars, ghosts, marks, cmp: !!cmpRows, t, zero, cats, details, hasDetail, empty, lineStep, values, totals, seriesLabels, horizontal, stacked, percent, series, n, k };
+    // The lines: one path per series, broken where a value is missing.
+    const lines = series.map((_, j) => {
+      if (!isLine[j]) return null;
+      let d = "", pen = false;
+      for (const b of bars) {
+        if (b.j !== j) continue;
+        if (b.value === null) { pen = false; continue; }
+        d += `${pen ? "L" : "M"}${b.ax},${b.ay}`;
+        pen = true;
+      }
+      return { j, d };
+    }).filter((l) => l !== null);
+
+    return { H, x0, x1, y0, y1, ticks, fmtTick, ticks2, fmtTick2, endScale, valueScale, bands, bars, ghosts, lines, marks, cmp: !!cmpRows, t, zero, cats, details, hasDetail, empty, lineStep, values, totals, seriesLabels, horizontal, stacked, percent, series, n, k, kb };
   }
 
   /* ---------------------------------------------------------------- interaction */
@@ -638,7 +733,7 @@ export class BkChartBar extends LitElement {
     const se = this.effectiveSeries[b.j];
     const cat = this.categoryName(this.viewRows[b.i]);
     const value = b.value === null ? chartT(this.i18n.locale, "chartNoValue")
-      : this.mode === "percent" ? `${formatPercent(this.i18n.locale, b.share, 1)} (${this.fmt(b.value)})` : this.fmt(b.value);
+      : this.mode === "percent" && !b.line ? `${formatPercent(this.i18n.locale, b.share, 1)} (${this.fmt(b.value)})` : this.fmtSeries(se, b.value);
     const text = chartT(this.i18n.locale, "chartMark", { category: cat, series: se?.label ?? "", value });
     return extras && this.extraFields.length ? `${text}; ${this.extraText(this.viewRows[b.i])}` : text;
   }
@@ -657,22 +752,24 @@ export class BkChartBar extends LitElement {
     const series = this.effectiveSeries;
     const row = this.viewRows[b.i];
     const locale = this.i18n.locale;
-    const total = series.reduce((a, se) => a + Math.max(0, num(row[se.key]) ?? 0), 0);
+    const total = series.reduce((a, se) => a + (this.isLine(se) ? 0 : Math.max(0, num(row[se.key]) ?? 0)), 0);
     const rows = series.map((se, j) => {
       const v = num(row[se.key]);
-      const value = this.mode === "percent" && v !== null ? `${formatPercent(locale, total ? Math.max(0, v) / total : 0, 1)} · ${this.fmt(v)}` : this.fmt(v);
-      return { label: se.label, value, color: seriesColor(se, j, series.length), marker: "rect" as const, active: j === b.j && series.length > 1 };
+      const line = this.isLine(se);
+      const value = this.mode === "percent" && v !== null && !line ? `${formatPercent(locale, total ? Math.max(0, v) / total : 0, 1)} · ${this.fmt(v)}` : this.fmtSeries(se, v);
+      return { label: se.label, value, color: seriesColor(se, j, series.length), marker: line ? "line" as const : "rect" as const, active: j === b.j && series.length > 1 };
     });
     if (this.layoutCache?.cmp) {
       const cmpLabel = this.compareLabel || chartT(locale, "chartPrevious");
       series.forEach((se, j) => {
+        if (this.isLine(se)) return;
         const before = num(this.compare![this.viewStart + b.i]?.[se.key] ?? null);
         const v = num(row[se.key]);
         const change = v !== null && before !== null ? ` (${changeText(locale, v, before, (n) => this.fmt(n))})` : "";
         rows.push({ label: series.length > 1 ? `${se.label} · ${cmpLabel}` : cmpLabel, value: this.fmt(before) + change, color: seriesColor(se, j, series.length), marker: "rect" as const, active: false });
       });
     }
-    if (this.mode !== "grouped" && series.length > 1) rows.push({ label: chartT(locale, "chartTotal"), value: this.fmt(total), color: "", marker: "rect", active: false });
+    if (this.mode !== "grouped" && this.barSeriesCount > 1) rows.push({ label: chartT(locale, "chartTotal"), value: this.fmt(total), color: "", marker: "rect", active: false });
     for (const f of this.extraFields) rows.push({ label: fieldLabel(f), value: fieldValue(locale, row, f), color: "", marker: "rect", active: false });
     return { title: this.categoryName(row), rows, x: b.ax, y: b.ay };
   }
@@ -798,12 +895,13 @@ export class BkChartBar extends LitElement {
   private tableModel(): TableModel {
     const locale = this.i18n.locale;
     const series = this.effectiveSeries;
-    const stacked = this.mode !== "grouped" && series.length > 1;
+    const stacked = this.mode !== "grouped" && this.barSeriesCount > 1;
     const cmp = !!this.compare?.length && this.mode === "grouped" && !this.contiguous;
+    const line = series.map((se) => this.isLine(se));
     const cmpLabel = this.compareLabel || chartT(locale, "chartPrevious");
     const columns = [this.xLabel || chartT(locale, "chartCategory")];
     if (this.detail) columns.push(this.detailLabel || chartT(locale, "chartDetail"));
-    for (const se of series) columns.push(se.label, ...(cmp ? [`${se.label} · ${cmpLabel}`, `${se.label} · ${chartT(locale, "chartChange")}`] : []));
+    series.forEach((se, j) => columns.push(se.label, ...(cmp && !line[j] ? [`${se.label} · ${cmpLabel}`, `${se.label} · ${chartT(locale, "chartChange")}`] : [])));
     if (stacked) columns.push(chartT(locale, "chartTotal"));
     const extra = this.extraFields;
     for (const f of extra) columns.push(fieldLabel(f));
@@ -812,13 +910,13 @@ export class BkChartBar extends LitElement {
       const cells = [this.category(r)];
       if (this.detail) cells.push(this.detailText(r));
       vs.forEach((v, j) => {
-        cells.push(this.fmt(v));
-        if (cmp) {
+        cells.push(this.fmtSeries(series[j], v));
+        if (cmp && !line[j]) {
           const before = num(this.compare![i]?.[series[j].key] ?? null);
           cells.push(this.fmt(before), v !== null && before !== null ? changeText(locale, v, before, (n) => this.fmt(n)) : "–");
         }
       });
-      if (stacked) cells.push(this.fmt(vs.reduce<number>((a, v) => a + (v ?? 0), 0)));
+      if (stacked) cells.push(this.fmt(vs.reduce<number>((a, v, j) => a + (line[j] ? 0 : v ?? 0), 0)));
       for (const f of extra) cells.push(fieldValue(locale, r, f));
       return cells;
     });
@@ -900,6 +998,10 @@ export class BkChartBar extends LitElement {
       });
     }
 
+    // The end axis of the line series: tick labels after the plot, on the gridlines of the start axis when they align.
+    const endTicks = L.ticks2 && L.endScale && !minimal
+      ? L.ticks2.ticks.map((t) => svg`<text class="tick" x=${L.x1 + 8} y=${L.endScale!(t)} dy="0.32em" text-anchor="start">${L.fmtTick2(t)}</text>`)
+      : [];
     const series = L.series;
     const hot = this.hot;
     const ghosts = L.ghosts.map((g) => svg`<path class="ghost" style=${styleMap({ "--_bk-chart-c": seriesColor(series[g.j], g.j, series.length) })} d=${g.path}></path>`);
@@ -920,6 +1022,10 @@ export class BkChartBar extends LitElement {
     const marks = L.bars.map((b) => b.path ? svg`<path class="mark ${hot && hot.i === b.i && hot.j === b.j ? "hot" : ""} ${anyCur && !cur[b.i] ? "rest" : ""}" data-slot=${seriesSlot(series[b.j], b.j)}
       style=${styleMap({ "--_bk-chart-c": seriesColor(series[b.j], b.j, series.length) })} d=${b.path}></path>` : svg``);
     const stubs = L.bars.map((b) => b.stub ? svg`<path class="stub" d=${b.stub}></path>` : svg``);
+    const lines = svg`${L.lines.map((l) => svg`<path class="series-line" data-slot=${seriesSlot(series[l.j], l.j)}
+      style=${styleMap({ "--_bk-chart-c": seriesColor(series[l.j], l.j, series.length) })} d=${l.d}></path>`)}${L.bars.filter((b) => b.line && b.value !== null).map((b) => svg`<circle
+      class="dot ${hot && hot.i === b.i && hot.j === b.j ? "hot" : ""} ${anyCur && !cur[b.i] ? "rest" : ""}" style=${styleMap({ "--_bk-chart-c": seriesColor(series[b.j], b.j, series.length) })}
+      cx=${b.ax} cy=${b.ay} r=${s.marker / 2}></circle>`)}`;
 
     // Value labels at bar ends (stack totals when stacked); skipped when they don't fit
     const valueLabels: TemplateResult[] = [];
@@ -931,8 +1037,9 @@ export class BkChartBar extends LitElement {
           const far = h ? col.reduce((a, b) => (b.x + b.w > a.x + a.w ? b : a)) : col.reduce((a, b) => (b.y < a.y ? b : a));
           return { b: far, v: tot, neg: false };
         }).filter((e) => e !== null)
-        : L.bars.filter((b) => b.value !== null).map((b) => ({ b, v: b.value as number, neg: (b.value as number) < 0 }));
-      const slot = h ? Infinity : L.stacked ? L.bands.width : L.t + s.gap + Math.max(0, (L.bands.width - (L.t + s.gap) * L.k) / L.k);
+        : L.bars.filter((b) => b.value !== null && !b.line).map((b) => ({ b, v: b.value as number, neg: (b.value as number) < 0 }));
+      const kb = Math.max(1, L.kb);
+      const slot = h ? Infinity : L.stacked ? L.bands.width : L.t + s.gap + Math.max(0, (L.bands.width - (L.t + s.gap) * kb) / kb);
       for (const e of ends) {
         if (!e) continue;
         const text = this.fmt(e.v);
@@ -981,8 +1088,8 @@ export class BkChartBar extends LitElement {
       return html`<div class="plot" part="plot" style=${styleMap(h ? { height: `${L.H}px` } : {})}>
         <svg width=${W} height=${L.H} aria-hidden="true">
           ${textureDefs()}
-          <g>${grid}${catLabels}</g>
-          <g>${markGeo.back}${ghosts}${marks}${stubs}${markGeo.front}</g>
+          <g>${grid}${endTicks}${catLabels}</g>
+          <g>${markGeo.back}${ghosts}${marks}${stubs}${lines}${markGeo.front}</g>
           <g>${valueLabels}${seriesLabels}</g>
         </svg>
         <div class="cats" role=${mode === "button" ? "toolbar" : "group"} aria-orientation=${ifDefined(mode === "button" ? (h ? "vertical" : "horizontal") : undefined)}
@@ -997,14 +1104,14 @@ export class BkChartBar extends LitElement {
     const ab = this.ring ? L.bars.find((b) => b.i === a.i && b.j === a.j) : undefined;
     const pad = 3;
     const ring = ab ? svg`<rect class="ring" x=${ab.x - pad} y=${ab.y - pad} width=${ab.w + 2 * pad}
-      height=${Math.max(ab.h, 1) + 2 * pad} rx=${s.radius + 2}></rect>` : nothing;
+      height=${Math.max(ab.h, 1) + 2 * pad} rx=${ab.line ? ab.w / 2 + pad : s.radius + 2}></rect>` : nothing;
 
     return html`<div class="plot" part="plot" style=${styleMap(h ? { height: `${L.H}px` } : {})}>
       <svg width=${W} height=${L.H} role="group" aria-label=${this.heading || chartT(locale, "chartData")}
         @keydown=${this.onKey} @pointerleave=${this.onLeave} @pointerdown=${this.onDown} @pointermove=${this.onMove} @pointerup=${this.onUp}>
         ${textureDefs()}
-        <g aria-hidden="true">${grid}${catLabels}</g>
-        <g aria-hidden="true">${markGeo.back}${selection}${ghosts}${marks}${stubs}${markGeo.front}</g>
+        <g aria-hidden="true">${grid}${endTicks}${catLabels}</g>
+        <g aria-hidden="true">${markGeo.back}${selection}${ghosts}${marks}${stubs}${lines}${markGeo.front}</g>
         <g aria-hidden="true">${valueLabels}${seriesLabels}</g>
         <g>${hits}</g>
         ${ring}
@@ -1021,11 +1128,12 @@ export class BkChartBar extends LitElement {
     const fmt = (v: number | null) => this.fmt(v);
     const names = rows.map((r) => this.category(r));
     const parts: string[] = [];
-    if (this.mode !== "grouped" && series.length > 1) {
-      const items = rows.map((r, i) => ({ name: names[i], value: series.reduce((a, se) => a + Math.max(0, num(r[se.key]) ?? 0), 0) }));
+    if (this.mode !== "grouped" && this.barSeriesCount > 1) {
+      const items = rows.map((r, i) => ({ name: names[i], value: series.reduce((a, se) => a + (this.isLine(se) ? 0 : Math.max(0, num(r[se.key]) ?? 0)), 0) }));
       parts.push(categorySummary(locale, this.heading || chartT(locale, "chartTotal"), items, fmt));
+      series.filter((se) => this.isLine(se)).slice(0, 2).forEach((se) => parts.push(categorySummary(locale, se.label, rows.map((r, i) => ({ name: names[i], value: num(r[se.key]) })), (v) => this.fmtSeries(se, v))));
     } else {
-      series.slice(0, 3).forEach((se) => parts.push(categorySummary(locale, se.label, rows.map((r, i) => ({ name: names[i], value: num(r[se.key]) })), fmt)));
+      series.slice(0, 3).forEach((se) => parts.push(categorySummary(locale, se.label, rows.map((r, i) => ({ name: names[i], value: num(r[se.key]) })), (v) => this.fmtSeries(se, v))));
     }
     if (this.compare?.length && this.mode === "grouped" && !this.contiguous) {
       const now = rows.reduce((a, r) => a + (num(r[series[0].key]) ?? 0), 0);
@@ -1049,7 +1157,7 @@ export class BkChartBar extends LitElement {
   render() {
     const locale = this.i18n.locale;
     const series = this.effectiveSeries;
-    const items: ChartLegendItem[] = series.map((s, i) => ({ label: s.label, color: seriesColor(s, i, series.length) }));
+    const items: ChartLegendItem[] = series.map((s, i) => ({ label: s.label, color: seriesColor(s, i, series.length), ...(this.isLine(s) ? { marker: "line" as const } : {}) }));
     if (this.compare?.length && this.mode === "grouped" && !this.contiguous) items.push({ label: this.compareLabel || chartT(locale, "chartPrevious"), color: items[0]?.color, pattern: "outlined" });
     const legend = items.length >= 2
       ? html`<bk-chart-legend marker="rect" .items=${items}></bk-chart-legend>`
