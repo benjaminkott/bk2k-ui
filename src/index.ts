@@ -240,3 +240,5 @@ export * from "./components/bk-carousel-item.js";
 export * from "./components/bk-carousel-controls.js";
 export * from "./components/bk-input-rating.js";
 export * from "./components/bk-input-code.js";
+
+export * from "./components/bk-float.js";

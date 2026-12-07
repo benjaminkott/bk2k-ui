@@ -10,12 +10,3 @@
 /* Each tab has one height, so the panel keeps its size and its place when the tab changes. A longer tab scrolls in the
    panel. (A closed panel keeps display: block for find-in-page.) */
 .knob-panel > * { min-block-size: min(28rem, 100dvh - 16rem); }
-
-
-/* The customizer floats in the end corner, clear of the safe areas, as the back-to-top button does. */
-.customizer {
-  position: fixed;
-  z-index: var(--bk-z-dropdown);
-  inset-inline-end: calc(var(--bk-space-4) + var(--bk-safe-end, 0px));
-  inset-block-end: calc(var(--bk-space-4) + var(--bk-safe-bottom, 0px));
-}

@@ -49,4 +49,5 @@ import "@bk2k/ui/bk-text.js";
 import "@bk2k/ui/bk-meter.js";
 import "@bk2k/ui/bk-table.js";
 import "@bk2k/ui/bk-avatar.js";
+import "@bk2k/ui/bk-float.js";
 import "./page.js";

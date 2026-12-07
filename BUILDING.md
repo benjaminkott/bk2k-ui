@@ -41,6 +41,21 @@ recipes run.
   the drawer), or while the columns are narrower than `stack-above`. The shell is then a page: the document scrolls,
   the header stays in view, and `scroll-key` restores the position. Do not change the workspace with CSS of the app.
 
+## Floating actions
+
+Wrap a normal button or toolbar in `bk-float` to place it over a page. The default is the bottom-end
+corner of the viewport, with safe-area clearance; `placement="top-start|top-center|top-end|center-start|center-end|bottom-start|bottom-center|bottom-end"`
+uses logical start/end, including RTL. Keep the wrapper in the appropriate theme scope and in a sensible
+DOM order. Reserve room so it does not cover important content. It does not move focus or add a role.
+For a floating group with a surface, compose `bk-surface layer="overlay"` inside the wrapper.
+`contained` places it inside the nearest positioned ancestor (`position: relative`), without viewport safe areas.
+
+```html
+<bk-float>
+  <bk-button variant="solid" tone="accent">Upload documents</bk-button>
+</bk-float>
+```
+
 ## Choose the container
 
 | You need | Use | Not |

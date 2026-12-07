@@ -117,6 +117,8 @@ document.getElementById("app").addEventListener("click", (e) => {
 // Customize is the last control of the toolbar: a small ghost button, and its panel opens above the toolbar.
 // Lit leaves the popover alone when the toolbar renders again: it is after the last part of the template.
 const popover = document.getElementById("customize");
+const floatingPlacement = popover.closest("bk-float");
 popover.placement = "top";
 Object.assign(popover.querySelector(":scope > bk-button"), { floating: false, size: "sm", variant: "ghost" });
 document.querySelector("#bar bk-toolbar").append(popover);
+floatingPlacement?.remove();

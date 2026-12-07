@@ -2,6 +2,13 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## Unreleased
+
+### New
+
+- `bk-float`: a placement wrapper for normal buttons, toolbars and surfaces. Logical corners and edge centres, viewport safe areas
+  and `contained` placement inside a positioned region. The website customizer now uses it.
+
 ## 0.7.11
 
 ### New

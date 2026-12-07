@@ -44,13 +44,10 @@ The following tasks remain, in dependency order:
 
 Completion requires the shared source or comparison test, the story, and passing checks of the page and its interactions.
 
-## Proposal awaiting a decision
+## Shared floating placement
 
-The site positions the customizer with CSS in `customizer.css`. Its trigger uses `bk-button floating`.
-That attribute supplies the appearance, not the position in the viewport.
-
-The original plan proposed a generic library feature for corner placement. No such feature was added for this site.
-Decide whether another use needs it before extending the library API. This proposal does not block the site checks.
+- [x] Add `bk-float`, a generic placement wrapper with logical corners and edge centres, viewport safe areas and contained placement.
+- [x] Use it for the site customizer with a normal button. Surfaces are composed separately when needed.
 
 ## Current structure
 

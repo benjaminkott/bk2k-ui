@@ -75,6 +75,7 @@ export const lateParts: LateParts = {
   "bk-feature": () => import("../../components/bk-feature.js"),
   "bk-fieldset": () => import("../../components/bk-fieldset.js"),
   "bk-filter-bar": () => import("../../components/bk-filter-bar.js"),
+  "bk-float": () => import("../../components/bk-float.js"),
   "bk-folder-browser": () => import("../../components/bk-folder-browser.js"),
   "bk-footnote": () => import("../../components/bk-footnote.js"),
   "bk-footnotes": () => import("../../components/bk-footnotes.js"),

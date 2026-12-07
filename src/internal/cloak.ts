@@ -32,7 +32,7 @@ export const cloakTags: readonly string[] = [
   "bk-code-stack", "bk-color-panel", "bk-columns", "bk-combobox", "bk-command-menu", "bk-command-palette",
   "bk-composer", "bk-delta", "bk-diagram", "bk-dialog", "bk-disclosure", "bk-divider", "bk-drawer",
   "bk-drop-target", "bk-empty-state", "bk-error-summary", "bk-facts", "bk-facts-item", "bk-feature", "bk-fieldset",
-  "bk-filter-bar", "bk-folder-browser", "bk-footnote", "bk-footnotes", "bk-footnotes-item", "bk-form-guard", "bk-form-steps", "bk-grid", "bk-icon",
+  "bk-filter-bar", "bk-float", "bk-folder-browser", "bk-footnote", "bk-footnotes", "bk-footnotes-item", "bk-form-guard", "bk-form-steps", "bk-grid", "bk-icon",
   "bk-icon-tile", "bk-image-compare", "bk-image-crop", "bk-image-editor", "bk-image-viewer", "bk-input-code",
   "bk-input-color", "bk-input-date", "bk-input-date-range", "bk-input-duration", "bk-input-file", "bk-input-group",
   "bk-input-inline", "bk-input-month", "bk-input-number", "bk-input-rating", "bk-input-rich", "bk-input-search",

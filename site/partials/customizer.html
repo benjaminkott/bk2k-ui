@@ -1,7 +1,8 @@
 <!-- The knobs, outside the frame, so the main content of the shell stays a page of sections. A floating button in
      the end corner, with a non-modal popover above it. On a phone the popover is a bottom sheet. -->
+<bk-float>
 <bk-popover id="customize" class="customizer" label="Customize" placement="top-end">
-  <bk-button slot="trigger" floating tone="accent" size="lg" icon="tune">Customize</bk-button>
+  <bk-button slot="trigger" variant="solid" tone="accent" size="lg" icon="tune">Customize</bk-button>
   <!-- Each knob sets one token (data-token) on the root of the look. data-default is the default of the library: the
        CSS block of the site lists only the values that differ from it. data-kind names the preset that sets the knob. -->
   <bk-stack class="knobs">
@@ -97,3 +98,5 @@
     </bk-bar>
   </bk-stack>
 </bk-popover>
+
+</bk-float>
