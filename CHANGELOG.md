@@ -9,6 +9,14 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - `bk-combobox`: `autoselect` highlights the first suggestion while the user types, also with `allow-custom`, so Enter
   and Tab pick it (an address field that completes names). The "Add" row, and Enter on a text that no suggestion
   matches, still add the typed text. Without the attribute nothing changes.
+- `bk-prose`: a code block in Markdown (`markdown`, `md`, `mdown`) has a Source/Preview switch when `parse` is set. The
+  source shows first. The preview renders the text with `parse`. Copy copies the unchanged source in both views. A
+  Markdown block in a preview shows only its source. Parts `markdown` and `preview`, tokens `--bk-prose-preview-*`.
+
+### Fixes
+
+- `bk-prose`: a closing code fence has no info string (CommonMark). Inside a ``` fence, a line "```js" does not close
+  it, so a fence of four backticks with inner code blocks stays one block.
 
 ## 0.7.10
 
