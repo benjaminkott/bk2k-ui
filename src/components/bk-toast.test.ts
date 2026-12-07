@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import "./bk-button.js";
 import "./bk-toast.js";
@@ -20,8 +20,15 @@ async function mount(markup: string): Promise<BkToast> {
 }
 const $ = (el: Element, sel: string) => el.shadowRoot!.querySelector<HTMLElement>(sel)!;
 
+// Vitest runs test files in parallel pages. A page in the background has `document.hidden`, and the group then holds
+// its timers. Each test starts with a visible page, so the timers of a toast run.
+beforeEach(() => {
+  Object.defineProperty(document, "hidden", { value: false, configurable: true });
+});
+
 afterEach(() => {
   document.body.innerHTML = "";
+  delete (document as unknown as Record<string, unknown>).hidden;
 });
 
 describe("bk-toast", () => {
