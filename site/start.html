@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Get started · bk2k UI</title>
-  <meta name="description" content="Install bk2k UI, compose a first screen and set its look.">
+  <meta name="description" content="Install bk2k UI, compose a first screen, set its look and add translations.">
 <!-- include:head -->
 </head>
 <body>
@@ -13,8 +13,8 @@
 
   <bk-page-hero class="reading" data-bk-scope align="start">
     <bk-text slot="eyebrow" variant="eyebrow">Get started</bk-text>
-    <span slot="heading">Three steps to <bk-text variant="inherit" gradient>your first screen.</bk-text></span>
-    Install the package, compose the screen from the elements, and set the look in one stylesheet. No framework is necessary.
+    <span slot="heading">Four steps to <bk-text variant="inherit" gradient>your first screen.</bk-text></span>
+    Install the package, compose the screen, set its look and choose its languages. No framework is necessary.
   </bk-page-hero>
   <!-- The state of the library -->
   <bk-page-section class="reading" data-bk-scope>
@@ -70,8 +70,30 @@ import "@bk2k/ui/bk-button.js"; // or only what a view needs</bk-code>
     </bk-stack>
   </bk-page-section>
 
+  <!-- Add translations -->
+  <bk-page-section id="translations" class="reading" data-bk-scope layer="sunken" layout="split" heading="Add translations" description="The closest lang attribute selects the language. English is built in; German ships with the library, and an app can add or override every built-in text.">
+    <bk-text slot="eyebrow" variant="eyebrow">Step 4</bk-text>
+    <bk-stack>
+      <bk-code heading="Set the language" language="html" copyable>&lt;html lang="de"&gt;</bk-code>
+      <bk-code heading="Load German on the first paint" language="ts" copyable>import "@bk2k/ui/i18n/de.js";</bk-code>
+      <bk-code heading="Add a language or change wording" language="ts" copyable>import { registerTranslations } from "@bk2k/ui/i18n.js";
+
+registerTranslations("fr", {
+  close: "Fermer",
+  dismiss: "Ignorer",
+  removeItem: "Retirer {item}",
+});
+
+registerTranslations("de", {
+  notifications: "Mitteilungen",
+});</bk-code>
+      <bk-text>Text supplied by your app—headings, labels and slot content—stays in the app's own translation system. Per-instance attributes such as close-label override the catalog.</bk-text>
+      <bk-cluster><bk-button href="https://github.com/benjaminkott/bk2k-ui/blob/main/USAGE.md#translations" icon-end="arrow-forward">Translation reference</bk-button></bk-cluster>
+    </bk-stack>
+  </bk-page-section>
+
   <!-- The documentation -->
-  <bk-page-section class="reading" data-bk-scope layer="sunken" heading="Read more">
+  <bk-page-section class="reading" data-bk-scope heading="Read more">
     <bk-grid min="16rem">
       <bk-card href="https://github.com/benjaminkott/bk2k-ui/blob/main/USAGE.md" heading="Usage" description="The reference: every element, token and helper."></bk-card>
       <bk-card href="https://github.com/benjaminkott/bk2k-ui/blob/main/BUILDING.md" heading="Building a screen" description="The roles of the parts, the structure of a page and the recipes."></bk-card>
