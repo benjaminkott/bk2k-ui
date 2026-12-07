@@ -43,7 +43,9 @@ describe("bk-message", () => {
     expect([el.variant, el.hasAttribute("variant")]).toEqual(["auto", false]);
     expect(el.getAttribute("from")).toBe("user");
     // A user bubble sits at the end of the row.
-    expect(getComputedStyle(article(el)).flexDirection).toBe("row-reverse");
+    const content = el.shadowRoot!.querySelector("[part=content]")!.getBoundingClientRect();
+    expect(Math.round(content.right)).toBe(Math.round(article(el).getBoundingClientRect().right));
+    expect(content.left).toBeGreaterThan(article(el).getBoundingClientRect().left);
     const bg = getComputedStyle(el.shadowRoot!.querySelector("[part=content]")!).backgroundColor;
     expect(bg).not.toBe("rgba(0, 0, 0, 0)");
     el.variant = "plain";

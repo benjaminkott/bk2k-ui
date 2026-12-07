@@ -162,12 +162,23 @@ export class BkMessage extends LitElement {
       --_bk-message-gap: var(--bk-message-gap, var(--bk-space-1));
     }
     :host([from="user"]) { --_bk-message-bubble-bg: var(--bk-message-user-bubble-bg, var(--bk-accent-soft)); }
-    .message { display: flex; align-items: flex-start; gap: var(--bk-message-start-gap, var(--bk-space-3)); min-width: 0; }
-    .start { flex: none; display: flex; }
-    .main { flex: 1; min-width: 0; display: grid; gap: var(--_bk-message-gap); justify-items: start; grid-template-columns: minmax(0, 1fr); }
+    /* The start column and the main column share their rows (subgrid): the avatar is in the first row, centred on
+       the header row when there is a header, else at the top of the content. */
+    .message {
+      display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; min-width: 0;
+      column-gap: var(--bk-message-start-gap, var(--bk-space-3));
+    }
+    .message.has-start { grid-template-columns: auto minmax(0, 1fr); }
+    .start { grid-row: 1; grid-column: 1; display: flex; }
+    .message.headed .start { align-self: center; }
+    .main {
+      grid-column: -2; grid-row: 1 / span 4; min-width: 0; display: grid; grid-template-rows: subgrid; row-gap: 0;
+      justify-items: start; grid-template-columns: minmax(0, 1fr);
+    }
     .main > * { max-inline-size: 100%; }
+    .main > :not([hidden]) ~ :not([hidden]) { margin-block-start: var(--_bk-message-gap); }
 
-    .header { display: flex; align-items: center; gap: var(--bk-message-header-gap, var(--bk-space-1)); }
+    .header { justify-self: stretch; display: flex; align-items: center; gap: var(--bk-message-header-gap, var(--bk-space-1)); }
     .byline {
       flex: 1; min-inline-size: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-message-header-gap, var(--bk-space-1));
       font-size: var(--bk-message-header-font-size, var(--bk-text-xs)); line-height: var(--bk-line-height-tight);
@@ -200,7 +211,9 @@ export class BkMessage extends LitElement {
       border-start-start-radius: var(--bk-message-bubble-corner-radius, var(--bk-radius-xs));
     }
     /* A user bubble sits at the end of the row; its pointed corner is next to the author, at the top end. */
-    :host([from="user"]:not([variant="plain"])) .message { flex-direction: row-reverse; }
+    :host([from="user"]:not([variant="plain"])) .message.has-start { grid-template-columns: minmax(0, 1fr) auto; }
+    :host([from="user"]:not([variant="plain"])) .start { grid-column: 2; }
+    :host([from="user"]:not([variant="plain"])) .main { grid-column: 1; }
     :host([from="user"]:not([variant="plain"])) .main { justify-items: end; }
     :host([from="user"]:not([variant="plain"])) .byline { justify-content: flex-end; }
     :host([variant="bubble"][from="user"]) .content, :host([from="user"]:is([variant="auto"], :not([variant]))) .content {
@@ -211,8 +224,9 @@ export class BkMessage extends LitElement {
     :host([status="error"]:is([variant], :not([variant]))) .content { border-color: var(--bk-message-error-border, var(--bk-danger-solid)); }
 
     /* System: a centred note of the app. */
-    :host([from="system"]) .message { justify-content: center; }
-    :host([from="system"]) .main { flex: 0 1 auto; justify-items: center; text-align: center; }
+    :host([from="system"]) .message { justify-content: center; grid-template-columns: auto; }
+    :host([from="system"]) .message.has-start { grid-template-columns: auto auto; }
+    :host([from="system"]) .main { justify-items: center; text-align: center; }
     :host([from="system"]) .content {
       justify-self: center; color: var(--bk-message-system-fg, var(--bk-text-muted)); font-size: var(--bk-message-system-font-size, var(--bk-type-small));
     }
@@ -303,10 +317,11 @@ export class BkMessage extends LitElement {
     const hasMeta = !!date || s.has("meta");
     const builtInStatus = this.status === "sending" || this.status === "error";
     const streaming = this.status === "streaming";
-    return html`<div class="message" part="base" role="article" aria-label=${label} aria-busy=${ifDefined(streaming ? "true" : undefined)}>
+    const headed = hasAuthor || hasMeta || s.has("end");
+    return html`<div class="message ${s.has("start") ? "has-start" : ""} ${headed ? "headed" : ""}" part="base" role="article" aria-label=${label} aria-busy=${ifDefined(streaming ? "true" : undefined)}>
       <div class="start" part="start" ?hidden=${!s.has("start")}><slot name="start"></slot></div>
       <div class="main" part="main">
-        <div class="header" part="header" ?hidden=${!hasAuthor && !hasMeta && !s.has("end")}>
+        <div class="header" part="header" ?hidden=${!headed}>
           <div class="byline">
             <slot name="header">${this.author}</slot>
             ${hasAuthor && hasMeta ? html`<span aria-hidden="true">·</span>` : nothing}
