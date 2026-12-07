@@ -45,7 +45,7 @@ const tile = (p: (typeof PEOPLE)[number]) => html`<bk-surface layer="sunken" pad
   <bk-stack align="center">
     <bk-avatar size="xl" name=${p.name} ?active=${p.speaking}></bk-avatar>
     <bk-text strong>${p.name}</bk-text>
-    ${p.muted ? html`<bk-chip size="sm" icon="volume-off">Muted</bk-chip>` : ""}
+    ${p.muted ? html`<bk-chip size="sm" icon="mic-off">Muted</bk-chip>` : ""}
   </bk-stack>
 </bk-surface>`;
 
@@ -56,12 +56,13 @@ const call = (open: boolean) => html`<bk-shell-app ?aside-open=${open}>
   <bk-pane label="Weekly sync">
     <bk-grid min="16rem" fit align="stretch">${PEOPLE.map(tile)}</bk-grid>
     <bk-toolbar slot="footer" label="Call controls" variant="floating">
-      <bk-button variant="ghost" icon="volume-off" pressed>Mute</bk-button>
-      <bk-button variant="ghost" icon="desktop-windows">Share screen</bk-button>
+      <bk-button variant="ghost" icon="mic-off" pressed>Mute</bk-button>
+      <bk-button variant="ghost" icon="videocam">Camera</bk-button>
+      <bk-button variant="ghost" icon="screen-share">Share screen</bk-button>
       <bk-button variant="ghost" icon="group">People</bk-button>
       <bk-button variant="ghost" icon="more-horiz" label="More"></bk-button>
       <bk-divider></bk-divider>
-      <bk-button variant="solid" tone="danger" icon="call">Leave</bk-button>
+      <bk-button variant="solid" tone="danger" icon="call-end">Leave</bk-button>
     </bk-toolbar>
   </bk-pane>
   <bk-panel slot="aside" heading="Chat" level="2">

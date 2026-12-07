@@ -68,6 +68,8 @@ const ICONS = {
   // Image editing: the tools of bk-image-editor.
   "rotate-left": "rotate_left", "rotate-right": "rotate_right", "flip": "flip", "undo": "undo", "redo": "redo", "crop": "crop", "straighten": "straighten",
   "compare": "compare", "center-focus": "filter_center_focus", "crop-rotate": "crop_rotate",
+  // Calls: the controls of a video call.
+  "mic": "mic", "mic-off": "mic_off", "videocam": "videocam", "videocam-off": "videocam_off", "call-end": "call_end", "screen-share": "screen_share", "front-hand": "front_hand",
 };
 
 // One module per icon (src/icons/set/<name>.ts): a component imports the icons that it draws, an app the icons that

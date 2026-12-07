@@ -212,4 +212,10 @@ export const iconLoaders: Readonly<Record<string, () => Promise<unknown>>> = {
   "compare": () => import("./set/compare.js"),
   "center-focus": () => import("./set/center-focus.js"),
   "crop-rotate": () => import("./set/crop-rotate.js"),
+  "mic": () => import("./set/mic.js"),
+  "mic-off": () => import("./set/mic-off.js"),
+  "videocam": () => import("./set/videocam.js"),
+  "videocam-off": () => import("./set/videocam-off.js"),
+  "call-end": () => import("./set/call-end.js"),
+  "screen-share": () => import("./set/screen-share.js"),
 };

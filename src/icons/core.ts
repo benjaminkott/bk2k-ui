@@ -211,6 +211,12 @@ import { icon as i_straighten } from "./set/straighten.js";
 import { icon as i_compare } from "./set/compare.js";
 import { icon as i_center_focus } from "./set/center-focus.js";
 import { icon as i_crop_rotate } from "./set/crop-rotate.js";
+import { icon as i_mic } from "./set/mic.js";
+import { icon as i_mic_off } from "./set/mic-off.js";
+import { icon as i_videocam } from "./set/videocam.js";
+import { icon as i_videocam_off } from "./set/videocam-off.js";
+import { icon as i_call_end } from "./set/call-end.js";
+import { icon as i_screen_share } from "./set/screen-share.js";
 
 export const coreIcons = {
   "add": i_add,
@@ -423,6 +429,12 @@ export const coreIcons = {
   "compare": i_compare,
   "center-focus": i_center_focus,
   "crop-rotate": i_crop_rotate,
+  "mic": i_mic,
+  "mic-off": i_mic_off,
+  "videocam": i_videocam,
+  "videocam-off": i_videocam_off,
+  "call-end": i_call_end,
+  "screen-share": i_screen_share,
 } as const;
 
 export type CoreIconName = keyof typeof coreIcons;

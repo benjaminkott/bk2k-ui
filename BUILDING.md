@@ -1187,8 +1187,8 @@ Rules:
       </bk-surface>
     </bk-grid>
     <bk-toolbar slot="footer" label="Call controls" variant="floating">
-      <bk-button variant="ghost" icon="volume-off" pressed>Mute</bk-button>
-      <bk-button variant="solid" tone="danger" icon="call">Leave</bk-button>
+      <bk-button variant="ghost" icon="mic-off" pressed>Mute</bk-button>
+      <bk-button variant="solid" tone="danger" icon="call-end">Leave</bk-button>
     </bk-toolbar>
   </bk-pane>
   <bk-panel slot="aside" heading="Chat" level="2">
