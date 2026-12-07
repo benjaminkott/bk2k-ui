@@ -2,12 +2,22 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
-## Unreleased
+## 0.7.12
 
 ### New
 
 - `bk-float`: a placement wrapper for normal buttons, toolbars and surfaces. Logical corners and edge centres, viewport safe areas
   and `contained` placement inside a positioned region. The website customizer now uses it.
+- `bk-message`: the slot `end` puts content at the end of the header row, after the author and the meta. It shows on
+  hover or focus, as `actions` does, and needs no row of its own: the actions of a dense thread.
+- `bk-fieldset`: the slot `actions` puts content at the end of the legend row, for example a link button or a count.
+  It is not part of the legend, so the name of the group stays the legend.
+
+### Fixes
+
+- `bk-message`: the avatar in `start` is centred on the header row. Before, it was at the top and up to 4.5 px off.
+  The header row is now as high as the avatar, so the content of a message with an avatar and a header moves down by a
+  few pixels.
 
 ## 0.7.11
 
