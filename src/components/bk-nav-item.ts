@@ -7,6 +7,7 @@ import { base, countBadge, interactive, srOnly } from "../internal/styles.js";
 import "./bk-icon.js";
 import "./bk-tooltip.js";
 import { lightDom, resizeObserver } from "../internal/server.js";
+import { ownText } from "../internal/own-text.js";
 import { LocalizeController, localeOf } from "../i18n.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/description.js";
@@ -442,7 +443,8 @@ export class BkNavItem extends LitElement {
       else this.internals.states.delete(state);
     }
     // The label text names the link and fills the tooltip in the rail (read only, no writes).
-    this.text = [...(lightDom(this)?.childNodes ?? [])].filter((n) => !(n instanceof Element && n.slot)).map((n) => n.textContent ?? "").join("").replace(/\s+/g, " ").trim();
+    const light = lightDom(this);
+    this.text = light ? ownText(light).replace(/\s+/g, " ").trim() : "";
     this.hasDescription = !!this.description || !!lightDom(this)?.querySelector(':scope > [slot="description"]');
     // Empty icon / end boxes would still take a flex gap.
     this.hasStart = !!this.icon || !!lightDom(this)?.querySelector(':scope > [slot="start"]');

@@ -4,6 +4,7 @@ import { live } from "lit/directives/live.js";
 import { define } from "../internal/define.js";
 import { emit, emitDetail } from "../internal/events.js";
 import { lightDom, mutationObserver } from "../internal/server.js";
+import { ownText } from "../internal/own-text.js";
 import { submitImplicitly } from "../internal/submit.js";
 import { pastedTags, tagFieldStyles } from "../internal/tags.js";
 import { TextField } from "../internal/text-field.js";
@@ -21,9 +22,9 @@ export type InputTagsAddDetail = { value: string };
 /** `detail` of the `remove` event: the value of the tag, and the slotted chip (undefined for a chip of the element). */
 export type InputTagsRemoveDetail = { value: string; chip?: BkChip };
 
-/** The text of a slotted chip: its text nodes and the elements without a `slot` (not the `start` and `end` content). */
+/** The text of a slotted chip: its text nodes and the elements without a `slot` (not the `start` and `end` content, not Lit's marker comments). */
 function chipText(chip: Element) {
-  return [...chip.childNodes].filter((n) => !(n instanceof Element && n.slot)).map((n) => n.textContent ?? "").join("").trim();
+  return ownText(chip).trim();
 }
 
 /** One list format for each locale: the description of the tags. */

@@ -75,6 +75,19 @@ describe("bk-nav", () => {
     await vi.waitFor(() => expect(link(item).ariaDescription).toBe("Text to image"));
   });
 
+  it("the label in the rail is the text of the item, not the marker comments of a template library", async () => {
+    // Lit renders `<bk-nav-item>${label}</bk-nav-item>` with comments around the text: `<!--?lit$123$-->`.
+    const nav = await mount(`<bk-nav><bk-nav-item href="#a" icon="home"><!--?lit$126388358$-->MCP<!----></bk-nav-item><bk-nav-item href="#b" icon="inbox">Inbox</bk-nav-item></bk-nav>`);
+    const [item] = [...nav.querySelectorAll<BkNavItem>("bk-nav-item")];
+    nav.collapsed = true;
+    await nav.updateComplete;
+    await item.updateComplete;
+    const railTip = item.shadowRoot!.querySelector("bk-tooltip")!;
+    await railTip.updateComplete;
+    expect(railTip.querySelector("[slot=content]")!.textContent!.trim()).toBe("MCP");
+    expect(link(item).getAttribute("aria-label")).toBe("MCP");
+  });
+
   it("a link with target=_blank shows the external icon and says that it opens a new tab, also in the rail", async () => {
     const nav = await mount(`<bk-nav><bk-nav-item href="https://example.com" target="_blank" icon="home">Docs</bk-nav-item><bk-nav-item href="#b" icon="inbox">Inbox</bk-nav-item></bk-nav>`);
     const [ext, plain] = [...nav.querySelectorAll<BkNavItem>("bk-nav-item")];
