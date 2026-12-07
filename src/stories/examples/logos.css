@@ -6,3 +6,8 @@
 .demo-logo-stroke-on-accent { stroke: var(--bk-on-accent); }
 .demo-logo-stop-accent { stop-color: var(--bk-accent-solid); }
 .demo-logo-stop-accent-2 { stop-color: oklch(from var(--bk-accent-solid) calc(l + 0.13) calc(c * 0.7) calc(h - 63)); }
+/* The page shows through a hole of the logo (the centre of a record). */
+.demo-logo-page { fill: var(--bk-bg); }
+/* A small sun on a label in the accent: the colour of the page on the accent, so it reads on any palette. */
+.demo-logo-sun { fill: var(--bk-on-accent); }
+.demo-logo-stroke-sun { stroke: var(--bk-on-accent); }

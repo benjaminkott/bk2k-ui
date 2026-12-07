@@ -27,7 +27,7 @@ const mediaRow = (r: (typeof rows)[number], reversed = false) => html`<bk-grid r
 export const homePage = () => html`
   <bk-page-hero class="reading" data-bk-scope align="start">
     <span slot="heading">Payroll that runs itself. <bk-text variant="inherit" muted>You check, approve and pay.</bk-text></span>
-    Example Payroll calculates pay, taxes and benefits for the whole team, files the reports and sends each payslip. You keep the final say.
+    Paylark calculates pay, taxes and benefits for the whole team, files the reports and sends each payslip. You keep the final say.
     <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#" icon-end="arrow-forward">Start free trial</bk-button>
     <bk-button slot="actions" size="lg" href="#">Book a demo</bk-button>
     ${proof.map(([icon, text]) => html`<span slot="proof"><bk-icon name=${icon} size="sm"></bk-icon>${text}</span>`)}
@@ -35,7 +35,7 @@ export const homePage = () => html`
   </bk-page-hero>
 
   <bk-page-section class="reading on-fade" data-bk-scope layout="split" heading="Why teams switch" description="Three reasons from the teams that moved their payroll from spreadsheets.">
-    <bk-text slot="eyebrow" variant="eyebrow">Why Example Payroll</bk-text>
+    <bk-text slot="eyebrow" variant="eyebrow">Why Paylark</bk-text>
     <bk-link slot="actions" href="#">Read their stories</bk-link>
     <bk-grid fit min="14rem">
       ${reasons.map((f) => html`<bk-feature heading=${f.name}>
@@ -103,7 +103,7 @@ export const homePage = () => html`
     </bk-accordion>
   </bk-page-section>
 
-  <bk-page-section class="reading" data-bk-scope layer="sunken" align="center" heading="Run your next pay run with Example Payroll"
+  <bk-page-section class="reading" data-bk-scope layer="sunken" align="center" heading="Run your next pay run with Paylark"
       description="Start a free trial of 30 days. Import the team from a spreadsheet, and the first run is ready in one afternoon.">
     <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#" icon-end="arrow-forward">Start free trial</bk-button>
     <bk-button slot="actions" size="lg" href="#">Book a demo</bk-button>

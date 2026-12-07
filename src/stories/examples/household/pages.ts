@@ -53,7 +53,7 @@ const plan = (p: (typeof plans)[number]) => {
 export const homePage = () => html`
   <bk-page-hero class="reading" data-bk-scope align="start">
     <span slot="heading">Your household paperwork, sorted. <bk-text variant="inherit" muted>Bills, contracts and taxes in one place.</bk-text></span>
-    Take a photo of a letter. Example Household files it, tells you what to pay and when, and keeps the receipts ready for the tax return.
+    Take a photo of a letter. Hearthfile files it, tells you what to pay and when, and keeps the receipts ready for the tax return.
     <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#" icon-end="arrow-forward">Start for free</bk-button>
     <bk-button slot="actions" size="lg" href="#">See how it works</bk-button>
     <span slot="proof"><bk-rating value=${rating.value} size="sm"></bk-rating>${rating.text}</span>
@@ -82,7 +82,7 @@ export const homePage = () => html`
     </bk-grid>
   </bk-page-section>
 
-  <bk-page-section class="reading" data-bk-scope heading="Loved by busy homes" description="People who sort their papers with Example Household.">
+  <bk-page-section class="reading" data-bk-scope heading="Loved by busy homes" description="People who sort their papers with Hearthfile.">
     <bk-grid fit min="18rem">
       ${testimonials.map((t) => html`<bk-card>
         <bk-testimonial name=${t.name} byline=${t.byline}>

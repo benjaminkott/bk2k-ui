@@ -120,6 +120,7 @@ const pressedConverter = {
  * @cssprop --bk-button-font-weight - Label weight (default --bk-weight-medium).
  * @cssprop --bk-button-letter-spacing - Label letter spacing.
  * @cssprop --bk-button-text-transform - Label text transform.
+ * @cssprop --bk-button-font - Font family of the label, for example a condensed face of the brand (default: the font of the app).
  * @cssprop --bk-button-border-width - Border width (default 1px).
  * @cssprop --bk-button-gap - Space between icon and label (default --bk-space-1-5; -sm: --bk-space-1, -lg: --bk-space-2).
  * @cssprop --bk-button-gap-sm - Space between icon and label at size sm.
@@ -553,6 +554,7 @@ export class BkButton extends LitElement implements AriaForwarding, CustomSubmit
       min-width: var(--_bk-button-h); height: var(--_bk-button-h); padding: 0 var(--_bk-button-px); margin: 0;
       font: inherit; font-size: var(--_bk-button-fs); font-weight: var(--bk-button-font-weight, var(--bk-control-weight, var(--bk-weight-medium)));
       letter-spacing: var(--bk-button-letter-spacing, normal); text-transform: var(--bk-button-text-transform, none);
+      font-family: var(--bk-button-font, inherit);
       line-height: 1; white-space: nowrap;
       color: var(--_bk-button-fg); background: var(--_bk-button-bg); background-origin: border-box; border: var(--bk-button-border-width, var(--bk-border-width)) solid var(--_bk-button-bd);
       border-radius: var(--_bk-button-group-radius, var(--bk-button-radius, var(--bk-radius-control, var(--bk-radius-md)))); box-shadow: var(--bk-button-shadow, var(--_bk-button-shadow));

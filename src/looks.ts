@@ -11,6 +11,12 @@
  *   applyLook({ "--bk-radius-scale": "0.5" });
  *
  * A look is also a plain list of properties: copy it into the CSS of an app.
+ *
+ * A look mixes several things. Two smaller presets each set one of them, so an app can combine them freely (for
+ * example a dense round app): a shape (`shapes`: the corners, the lines and the shadows) and a density (`densities`:
+ * the spacing, the height of the controls and the space between the bands). The fonts are typefaces.ts.
+ *
+ *   applyShape("round"); applyDensity("dense");
  */
 
 import type { PaletteName } from "./palettes.js";
@@ -145,7 +151,107 @@ export const looks = {
 
 export type LookName = keyof typeof looks;
 
+/** A preset of one part of the form: a shape or a density. */
+export interface FormPreset {
+  label: string;
+  description: string;
+  tokens: LookTokens;
+}
+
+/**
+ * The knobs of a shape with the values of the library. Each shape starts from this complete set, so it replaces the
+ * corners, the lines and the shadows that an app or a look set before.
+ */
+const shapeBase: LookTokens = {
+  "--bk-radius-scale": "1.4",
+  "--bk-radius-control": "var(--bk-radius-md)",
+  "--bk-radius-chip": "var(--bk-radius-sm)",
+  "--bk-line-strength": "1",
+  "--bk-shadow-strength": "1.5",
+  "--bk-control-shadow-strength": "1",
+};
+
+/** Shapes: the corners, the lines and the shadows. No spacing, no colour, no font. */
+export const shapes = {
+  square: {
+    label: "Square",
+    description: "No corners, strong lines, no shadows: a poster or a newspaper.",
+    tokens: { ...shapeBase, "--bk-radius-scale": "0", "--bk-radius-chip": "var(--bk-radius-xs)", "--bk-line-strength": "1.6", "--bk-shadow-strength": "0", "--bk-control-shadow-strength": "0" },
+  },
+  sharp: {
+    label: "Sharp",
+    description: "Small corners, firm lines, few shadows: a technical tool.",
+    tokens: { ...shapeBase, "--bk-radius-scale": "0.5", "--bk-radius-chip": "var(--bk-radius-xs)", "--bk-line-strength": "1.3", "--bk-shadow-strength": "0.4" },
+  },
+  default: {
+    label: "Default",
+    description: "The corners, the lines and the shadows of the library.",
+    tokens: shapeBase,
+  },
+  round: {
+    label: "Round",
+    description: "Round corners, round chips, quiet lines, soft shadows.",
+    tokens: { ...shapeBase, "--bk-radius-scale": "1.8", "--bk-radius-chip": "var(--bk-radius-full)", "--bk-line-strength": "0.7", "--bk-shadow-strength": "1.3" },
+  },
+  pill: {
+    label: "Pill",
+    description: "Pill controls and chips, round corners, quiet lines: friendly and soft.",
+    tokens: { ...shapeBase, "--bk-radius-scale": "2", "--bk-radius-control": "var(--bk-radius-full)", "--bk-radius-chip": "var(--bk-radius-full)", "--bk-line-strength": "0.6", "--bk-shadow-strength": "1.3" },
+  },
+} satisfies Record<string, FormPreset>;
+
+export type ShapeName = keyof typeof shapes;
+
+/** The knobs of a density with the values of the library. Each density sets all of them. */
+const densityBase: LookTokens = {
+  "--bk-space-scale": "1",
+  "--bk-control-scale": "1",
+  "--bk-section-scale": "1",
+};
+
+/** Densities: the spacing, the height of the controls and the space between the bands. No corners, no colour, no font. */
+export const densities = {
+  dense: {
+    label: "Dense",
+    description: "Less space and compact controls: tables, dashboards and tools with much data.",
+    tokens: { ...densityBase, "--bk-space-scale": "0.85", "--bk-control-scale": "0.9", "--bk-section-scale": "0.75" },
+  },
+  default: {
+    label: "Default",
+    description: "The spacing and the controls of the library.",
+    tokens: densityBase,
+  },
+  airy: {
+    label: "Airy",
+    description: "More space, larger controls and more space between the bands: a site or a calm app.",
+    tokens: { ...densityBase, "--bk-space-scale": "1.15", "--bk-control-scale": "1.08", "--bk-section-scale": "1.5" },
+  },
+} satisfies Record<string, FormPreset>;
+
+export type DensityName = keyof typeof densities;
+
 const applied = new WeakMap<HTMLElement, string[]>();
+const appliedShape = new WeakMap<HTMLElement, string[]>();
+const appliedDensity = new WeakMap<HTMLElement, string[]>();
+
+/** Sets a list of properties on an element and removes the properties that the same preset set before. */
+function setTokens(tokens: LookTokens, el: HTMLElement, memory: WeakMap<HTMLElement, string[]>): LookTokens {
+  for (const name of memory.get(el) ?? []) el.style.removeProperty(name);
+  for (const [name, value] of Object.entries(tokens)) el.style.setProperty(name, value);
+  memory.set(el, Object.keys(tokens));
+  if (el !== el.ownerDocument.documentElement && !el.hasAttribute("data-theme")) el.setAttribute("data-bk-scope", "");
+  return tokens;
+}
+
+/** Sets a shape (by name, or a list of properties) on an element. Apply it after a look: the last one wins. */
+export function applyShape(shape: ShapeName | LookTokens, el: HTMLElement = document.documentElement): LookTokens {
+  return setTokens(typeof shape === "string" ? shapes[shape].tokens : shape, el, appliedShape);
+}
+
+/** Sets a density (by name, or a list of properties) on an element. Apply it after a look: the last one wins. */
+export function applyDensity(density: DensityName | LookTokens, el: HTMLElement = document.documentElement): LookTokens {
+  return setTokens(typeof density === "string" ? densities[density].tokens : density, el, appliedDensity);
+}
 
 /**
  * Sets a look (by name, or a list of properties) on an element. The function first removes
@@ -153,10 +259,5 @@ const applied = new WeakMap<HTMLElement, string[]>();
  * `data-bk-scope`, so the colours and sizes derive again inside it.
  */
 export function applyLook(look: LookName | LookTokens, el: HTMLElement = document.documentElement): LookTokens {
-  const tokens: LookTokens = typeof look === "string" ? looks[look].tokens : look;
-  for (const name of applied.get(el) ?? []) el.style.removeProperty(name);
-  for (const [name, value] of Object.entries(tokens)) el.style.setProperty(name, value);
-  applied.set(el, Object.keys(tokens));
-  if (el !== el.ownerDocument.documentElement && !el.hasAttribute("data-theme")) el.setAttribute("data-bk-scope", "");
-  return tokens;
+  return setTokens(typeof look === "string" ? looks[look].tokens : look, el, applied);
 }

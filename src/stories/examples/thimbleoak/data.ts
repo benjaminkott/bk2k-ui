@@ -193,12 +193,12 @@ export const team = [
 export const departments = ["All", "Workshop", "Studio", "Shop", "Office"];
 
 export const jobs = [
-  { id: "cabinet", title: "Cabinet maker", department: "Workshop", place: "Example Valley", type: "Full time", days: 4 },
-  { id: "upholstery", title: "Upholsterer", department: "Workshop", place: "Example Valley", type: "Full time", days: 12 },
-  { id: "apprentice", title: "Apprentice in joinery", department: "Workshop", place: "Example Valley", type: "Apprenticeship, 3 years", days: 20 },
-  { id: "potter", title: "Studio potter", department: "Studio", place: "Example Valley", type: "Part time, 30 hours", days: 9 },
-  { id: "shop", title: "Shop assistant", department: "Shop", place: "Example City", type: "Part time, 20 hours", days: 2 },
-  { id: "service", title: "Customer service lead", department: "Office", place: "Example Valley or remote", type: "Full time", days: 31 },
+  { id: "cabinet", title: "Cabinet maker", department: "Workshop", place: "Elmbrook", type: "Full time", days: 4 },
+  { id: "upholstery", title: "Upholsterer", department: "Workshop", place: "Elmbrook", type: "Full time", days: 12 },
+  { id: "apprentice", title: "Apprentice in joinery", department: "Workshop", place: "Elmbrook", type: "Apprenticeship, 3 years", days: 20 },
+  { id: "potter", title: "Studio potter", department: "Studio", place: "Elmbrook", type: "Part time, 30 hours", days: 9 },
+  { id: "shop", title: "Shop assistant", department: "Shop", place: "Wrenfield", type: "Part time, 20 hours", days: 2 },
+  { id: "service", title: "Customer service lead", department: "Office", place: "Elmbrook or remote", type: "Full time", days: 31 },
 ];
 
 export const benefits = [
@@ -247,8 +247,8 @@ export const articleBody = [
 /* ---------------------------------------------------------------- contact */
 
 export const locations = [
-  { name: "Workshop and shop", kind: "workshop", hue: 34, address: "1 Dairy Lane, Example Valley", hours: "Tue to Sat, 10:00 to 18:00", note: "Tours of the workshop on Saturdays at 11:00." },
-  { name: "City showroom", kind: "shop", hue: 210, address: "24 Market Street, Example City", hours: "Thu to Sat, 11:00 to 19:00", note: "Ten pieces to sit on, and the full range of fabrics." },
+  { name: "Workshop and shop", kind: "workshop", hue: 34, address: "1 Dairy Lane, Elmbrook", hours: "Tue to Sat, 10:00 to 18:00", note: "Tours of the workshop on Saturdays at 11:00." },
+  { name: "City showroom", kind: "shop", hue: 210, address: "24 Market Street, Wrenfield", hours: "Thu to Sat, 11:00 to 19:00", note: "Ten pieces to sit on, and the full range of fabrics." },
 ] as const;
 
 export const faq = [

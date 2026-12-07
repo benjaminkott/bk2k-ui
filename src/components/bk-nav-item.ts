@@ -130,6 +130,9 @@ export function navLook(el: Element): { collapsed: boolean; horizontal: boolean 
  * @csspart initial - The first letter of the label that an item without an icon shows in the rail.
  * @csspart new-tab - The icon after the label of a link with `target="_blank"`.
  * @csspart hint - The hint in the tooltip.
+ * @cssprop --bk-nav-item-font - Font family of the label (default: the font of the app).
+ * @cssprop --bk-nav-item-transform - Text transform of the label, for example `uppercase` (default none).
+ * @cssprop --bk-nav-item-tracking - Letter spacing of the label (default normal).
  * @cssprop --bk-nav-item-new-tab-size - Size of the icon of a link with `target="_blank"` (default --bk-icon-xs).
  *
  * @fires {CustomEvent<NavigateDetail>} navigate - The user makes a plain click on the link (primary button, no modifier key, no other `target`, no `download`). `detail.href` is the resolved address. Bubbles, composed, cancelable: `preventDefault()` stops the browser, and the router of the app handles the navigation.
@@ -299,7 +302,8 @@ export class BkNavItem extends LitElement {
     :host([current]) .icon { color: var(--bk-nav-item-current-icon-color, var(--bk-accent-text)); }
     bk-icon, ::slotted(bk-icon) { --bk-icon-size: var(--bk-nav-item-icon-size, var(--bk-icon-sm)); }
     /* The ellipsis cuts the end of the label only: an accent above a capital is never cut off at the top. */
-    .label { flex: 1; min-width: 0; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; }
+    .label { text-transform: var(--bk-nav-item-transform, none); letter-spacing: var(--bk-nav-item-tracking, normal); font-family: var(--bk-nav-item-font, inherit);
+      flex: 1; min-width: 0; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; }
     /*
      * The row's content is not hit by the pointer: a press on it lands on the link. Chromium starts no link drag from
      * text that is slotted into a link in a shadow root, so a row that an app drags (a session into a group) would only

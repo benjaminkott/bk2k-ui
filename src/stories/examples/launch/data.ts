@@ -23,11 +23,11 @@ export const services = [
 export const traffic = [1.8, 1.6, 1.5, 1.7, 2.2, 2.9, 3.6, 4.1, 4.4, 4.2, 4.8, 5.3].map((k, i) => ({ hour: `${String(8 + i).padStart(2, "0")}:00`, requests: Math.round(k * 1000) }));
 
 /** The customers on the logo wall: invented marks from the other examples. */
-export const customers = ["Thimbleoak", "Acme", "Metrics", "Commons", "Example Payroll"] as const;
+export const customers = ["Thimbleoak", "Acme", "Metrics", "Commons", "Paylark"] as const;
 
 /** The platform in six cells. */
 export const features = [
-  { icon: "bolt", name: "Deploy on every push", text: "Example Cloud builds each commit, runs the checks and puts the change online in less than a minute." },
+  { icon: "bolt", name: "Deploy on every push", text: "Driftdeck builds each commit, runs the checks and puts the change online in less than a minute." },
   { icon: "visibility", name: "A preview for each change", text: "Each pull request gets its own address, with its own database branch and its own secrets." },
   { icon: "history", name: "Roll back in one step", text: "Every release stays ready. Go back to the last good release while you look for the cause." },
   { icon: "language", name: "Run in 18 regions", text: "Put each service near its users. The platform moves the traffic when a region fails." },

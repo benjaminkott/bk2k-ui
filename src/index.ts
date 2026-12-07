@@ -12,6 +12,7 @@ export * from "./appearance.js";
 export { copyText, copyTextOrThrow } from "./clipboard.js";
 export * from "./elevation.js";
 export * from "./looks.js";
+export * from "./typefaces.js";
 export * from "./shortcuts.js";
 export * from "./format.js";
 export * from "./transition.js";

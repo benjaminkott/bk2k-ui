@@ -7,7 +7,7 @@ import "./bk.css";
 import { householdLogo } from "../logos.js";
 
 /** The name of the product with its logo. */
-export const brand = (slot: string) => html`<bk-brand slot=${slot} href="#">${householdLogo()}Example Household</bk-brand>`;
+export const brand = (slot: string) => html`<bk-brand slot=${slot} href="#">${householdLogo()}Hearthfile</bk-brand>`;
 
 /** The footer of the site: the brand with one sentence, the link columns and the legal row. */
 const footer = html`<bk-page-footer slot="footer">
@@ -16,7 +16,7 @@ const footer = html`<bk-page-footer slot="footer">
   ${footerLinks.map((column) => html`<bk-page-footer-column heading=${column.label}>
     ${column.links.map((name) => html`<bk-link variant="quiet" href="#">${name}</bk-link>`)}
   </bk-page-footer-column>`)}
-  <span slot="legal">© 2026 Example Household Ltd.</span>
+  <span slot="legal">© 2026 Hearthfile Ltd.</span>
   <span slot="notes">Prices include VAT.</span>
   <bk-link slot="legal-end" variant="quiet" href="#">Privacy</bk-link>
   <bk-link slot="legal-end" variant="quiet" href="#">Terms</bk-link>

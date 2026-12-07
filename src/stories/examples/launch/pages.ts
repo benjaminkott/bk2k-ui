@@ -10,7 +10,7 @@ import "../../../index.js";
  * The background changes only where the topic changes: the product, the features, the code, the proof, the action.
  */
 
-const logos = { Thimbleoak: thimbleoakLogo, Acme: acmeLogo, Metrics: metricsLogo, Commons: commonsLogo, "Example Payroll": payrollLogo };
+const logos = { Thimbleoak: thimbleoakLogo, Acme: acmeLogo, Metrics: metricsLogo, Commons: commonsLogo, "Paylark": payrollLogo };
 
 const requestSeries = [{ key: "requests", label: "Requests per minute" }];
 
@@ -53,7 +53,7 @@ const preview = html`<bk-card slot="media" class="preview" data-bk-scope variant
 export const launchPage = () => html`
   <bk-page-hero class="reading on-grid" data-bk-scope>
     <span slot="heading">Ship the whole stack from one push. <bk-text variant="inherit" muted>Builds, previews and production on one platform.</bk-text></span>
-    Example Cloud builds every commit, gives each change a preview and runs your services in 18 regions. Your team writes code. The platform does the rest.
+    Driftdeck builds every commit, gives each change a preview and runs your services in 18 regions. Your team writes code. The platform does the rest.
     <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#" icon-end="arrow-forward">Start for free</bk-button>
     <bk-button slot="actions" size="lg" href="#" icon="book-2">Read the docs</bk-button>
     ${proof.map(([icon, text]) => html`<span slot="proof"><bk-icon name=${icon} size="sm"></bk-icon>${text}</span>`)}
@@ -62,7 +62,7 @@ export const launchPage = () => html`
 
   <bk-page-section class="reading" data-bk-scope size="sm" align="center">
     <bk-stack>
-      <bk-text variant="small" muted>More than 9,000 teams run their services on Example Cloud.</bk-text>
+      <bk-text variant="small" muted>More than 9,000 teams run their services on Driftdeck.</bk-text>
       <bk-logo-wall>
         ${customers.map((name) => html`<bk-brand>${logos[name]()}${name}</bk-brand>`)}
       </bk-logo-wall>
@@ -70,7 +70,7 @@ export const launchPage = () => html`
   </bk-page-section>
 
   <bk-page-section class="reading" data-bk-scope layer="sunken" align="center" heading="Everything between a push and production"
-      description="One platform for the whole way. Keep your tools: Example Cloud takes the steps that nobody wants to own.">
+      description="One platform for the whole way. Keep your tools: Driftdeck takes the steps that nobody wants to own.">
     <bk-grid variant="divided" cols="3" min="18rem">
       ${features.map((f) => html`<bk-feature heading=${f.name}>
         <bk-icon-tile slot="media" icon=${f.icon} variant="outline" size="lg"></bk-icon-tile>${f.text}
@@ -112,7 +112,7 @@ export const launchPage = () => html`
     </bk-testimonial>
   </bk-page-section>
 
-  <bk-page-section class="reading on-glow" data-bk-scope align="center" heading="Ship your next change on Example Cloud"
+  <bk-page-section class="reading on-glow" data-bk-scope align="center" heading="Ship your next change on Driftdeck"
       description="Connect a repository and see the first preview in five minutes. Teams of five use it for free.">
     <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#" icon-end="arrow-forward">Start for free</bk-button>
     <bk-button slot="actions" size="lg" href="#">Talk to an engineer</bk-button>

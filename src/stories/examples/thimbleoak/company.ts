@@ -19,7 +19,7 @@ const callToAction = (heading: string, text: string, primary: string, secondary:
 
 /** The text of the story as a CMS gives it. */
 const story = `<p>In 2009 Mara Lind built a bench for her kitchen from the boards of an old barn. A neighbour asked for a second one, and a friend of the neighbour for a table. Three years later four people worked in her garage, and the garage was too small.</p>
-      <p>We moved into a dairy at the edge of Example Valley. The cold rooms became the drying store for the wood, the milk hall the workshop. We still work there, and you can visit us on any Saturday.</p>
+      <p>We moved into a dairy at the edge of Elmbrook. The cold rooms became the drying store for the wood, the milk hall the workshop. We still work there, and you can visit us on any Saturday.</p>
       <p>We make few products and change them rarely. A chair that we drew in 2012 is still in the range, and we still have the parts to repair it.</p>`;
 
 export const aboutPage = () => html`
@@ -155,7 +155,7 @@ export const jobPage = () => html`
   <bk-page-section>
     <bk-breadcrumbs slot="breadcrumbs"><a href="#">Careers</a><a href="#">Workshop</a><span>Cabinet maker</span></bk-breadcrumbs>
     <bk-page-header heading="Cabinet maker" description="Build our tables and shelves from the board to the last coat of oil.">
-      <span slot="meta">Workshop · Example Valley · Full time</span>
+      <span slot="meta">Workshop · Elmbrook · Full time</span>
       <span slot="meta">Posted <bk-time-relative datetime=${daysAgo(4)}></bk-time-relative></span>
       <bk-button slot="actions" variant="solid" tone="accent" href="#apply">Apply now</bk-button>
     </bk-page-header>

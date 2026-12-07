@@ -42,19 +42,20 @@ export const commonsLogo = (slot = "start") => html`<svg slot=${slot} viewBox="0
   <circle cx="19.5" cy="12" r="2.6" class="demo-logo-accent" />
 </svg>`;
 
-/** Example Payroll: a payslip on a round tile in the accent, the lines in the text colour on the accent. */
+/** Paylark: a lark on a round tile in the accent, the bird in the text colour on the accent, its wing in the accent. */
 export const payrollLogo = (slot = "start") => html`<svg slot=${slot} viewBox="0 0 24 24" aria-hidden="true">
   <rect width="24" height="24" rx="7" class="demo-logo-accent" />
-  <rect x="6.5" y="6.5" width="7" height="2.5" rx="1.25" class="demo-logo-on-accent" />
-  <rect x="6.5" y="11" width="11" height="2.5" rx="1.25" class="demo-logo-on-accent" opacity=".7" />
-  <rect x="6.5" y="15.5" width="11" height="2.5" rx="1.25" class="demo-logo-on-accent" />
+  <path class="demo-logo-on-accent" d="M4.5 18.5 7 16c-1-3.5 1.5-6.5 5-6.5h.6c.6-1.9 2.2-3 4-3 1.3 0 2.3.6 2.9 1.5l1.5.5-1.4.9c.1 4.8-3 8.6-7.6 8.6H9.5z" />
+  <path class="demo-logo-accent" d="M9 13.5c1.8-1.6 4.4-1.7 6.2-.4-1.6 1.9-4.2 2.1-6.2.4z" />
+  <circle cx="16.8" cy="8.9" r=".8" class="demo-logo-accent" />
 </svg>`;
 
-/** Example Cloud: a cloud of three round lobes on a tile in the accent, with a spark in the accent. */
+/** Driftdeck: a deck of three cards that drift to the side, on a tile in the accent. */
 export const cloudLogo = (slot = "start") => html`<svg slot=${slot} viewBox="0 0 24 24" aria-hidden="true">
   <rect width="24" height="24" rx="7" class="demo-logo-accent" />
-  <path class="demo-logo-on-accent" d="M7.5 17.5a3.5 3.5 0 0 1-.4-7A5 5 0 0 1 16.8 9a4.25 4.25 0 0 1-.3 8.5z" />
-  <path class="demo-logo-accent" d="M12.75 9.5 10 13.5h2l-.75 3 2.75-4h-2z" />
+  <rect x="4.5" y="5.5" width="10" height="3.5" rx="1.75" class="demo-logo-on-accent" opacity=".45" />
+  <rect x="7" y="10.25" width="10" height="3.5" rx="1.75" class="demo-logo-on-accent" opacity=".7" />
+  <rect x="9.5" y="15" width="10" height="3.5" rx="1.75" class="demo-logo-on-accent" />
 </svg>`;
 
 /** Harbour House: a low sun over two waves, the sun in the second accent, the waves in the text colour. */
@@ -63,16 +64,32 @@ export const harbourLogo = (slot = "start") => html`<svg slot=${slot} viewBox="0
   <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M2.5 15.5q2.4-2 4.75 0t4.75 0 4.75 0 4.75 0M2.5 20q2.4-2 4.75 0t4.75 0 4.75 0 4.75 0" />
 </svg>`;
 
-/** Example Household: a house on a round tile in the accent, with a folded sheet in the second accent. */
+/** Hearthfile: a sheet with a folded corner on a round tile in the accent, a small flame in the second accent on it. */
 export const householdLogo = (slot = "start") => html`<svg slot=${slot} viewBox="0 0 24 24" aria-hidden="true">
   <rect width="24" height="24" rx="8" class="demo-logo-accent" />
-  <path class="demo-logo-on-accent" d="M12 4.5 4.5 11v8.5h15V11z" />
-  <path class="demo-logo-accent-2" d="M9 12.5h6v7H9z" />
+  <path class="demo-logo-on-accent" d="M7.5 4.5h6.5l4.5 4.5v9.5a1 1 0 0 1-1 1h-10a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1z" />
+  <path class="demo-logo-accent" opacity=".35" d="M14 4.5V9h4.5z" />
+  <path class="demo-logo-accent-2" d="M12 18c-2 0-3.3-1.4-3.3-3.1 0-1.5.9-2.4 1.5-3.5.3.9.8 1.4 1.3 1.5-.1-1.8.6-3.3 1.9-4.2-.1 1.8 1.9 3.3 1.9 5.9 0 2-1.3 3.4-3.3 3.4z" />
 </svg>`;
 
-/** Example Settle: two strokes that meet on a square tile in the accent, the strokes in the text colour on the accent. */
+/** Tallyway: a tally of five, four strokes and one across, in the text colour on a square tile in the accent. */
 export const settleLogo = (slot = "start") => html`<svg slot=${slot} viewBox="0 0 24 24" aria-hidden="true">
   <rect width="24" height="24" rx="5" class="demo-logo-accent" />
-  <path class="demo-logo-stroke-on-accent" d="M6.5 9h11M6.5 15h11" fill="none" stroke-width="2.4" stroke-linecap="round" />
-  <circle cx="17.5" cy="15" r="2.2" class="demo-logo-on-accent" opacity=".6" />
+  <path class="demo-logo-stroke-on-accent" d="M7.5 6.5v11M10.5 6.5v11M13.5 6.5v11M16.5 6.5v11" fill="none" stroke-width="2" stroke-linecap="round" />
+  <path class="demo-logo-stroke-on-accent" d="M5 15.5 19 8.5" fill="none" stroke-width="2.2" stroke-linecap="round" opacity=".75" />
+</svg>`;
+
+/**
+ * Lemonwave: a black record with its grooves and a gloss, the label a slice of lemon in the accent, and the hole in the
+ * colour of the page. The black stays fixed, as the record is black; the label follows the palette.
+ */
+export const recordsLogo = (slot = "start") => html`<svg slot=${slot} viewBox="0 0 32 32" aria-hidden="true">
+  <circle cx="16" cy="16" r="15.5" fill="#141414" />
+  <circle cx="16" cy="16" r="12.5" fill="none" stroke="#3a3a3a" stroke-width=".7" />
+  <circle cx="16" cy="16" r="10.5" fill="none" stroke="#3a3a3a" stroke-width=".7" />
+  <path d="M5.5 9.5A12.5 12.5 0 0 1 12 4.2" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.6" stroke-linecap="round" />
+  <circle cx="16" cy="16" r="8" class="demo-logo-accent" />
+  <circle cx="16" cy="16" r="6.4" fill="none" class="demo-logo-stroke-sun" stroke-width=".9" />
+  <path d="M16 16L21.60 16.00 M16 16L19.96 19.96 M16 16L16.00 21.60 M16 16L12.04 19.96 M16 16L10.40 16.00 M16 16L12.04 12.04 M16 16L16.00 10.40 M16 16L19.96 12.04" class="demo-logo-stroke-sun" stroke-width=".9" stroke-linecap="round" />
+  <circle cx="16" cy="16" r="1.4" class="demo-logo-page" />
 </svg>`;

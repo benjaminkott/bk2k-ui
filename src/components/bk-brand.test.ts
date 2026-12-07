@@ -25,6 +25,16 @@ describe("bk-brand", () => {
     expect(a.getAttribute("download")).toBe("a.txt");
   });
 
+  it("a long name ends with an ellipsis, and the name does not clip the top and the bottom of its glyphs", async () => {
+    const b = await mount<BkBrand>(`<bk-brand style="width: 60px">A very long name of a brand</bk-brand>`, "bk-brand");
+    const name = b.shadowRoot!.querySelector<HTMLElement>(".name")!;
+    const cs = getComputedStyle(name);
+    expect(cs.textOverflow).toBe("ellipsis");
+    expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
+    // a tall display font draws above and below the line box: only the inline axis clips
+    expect(cs.overflowY).toBe("visible");
+  });
+
   it("is plain text without href", async () => {
     const b = await mount<BkBrand>(`<bk-brand>Name</bk-brand>`, "bk-brand");
     expect(b.shadowRoot!.querySelector("a")).toBeNull();

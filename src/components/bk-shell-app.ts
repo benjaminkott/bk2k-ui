@@ -93,8 +93,12 @@ const SIDEBAR_SLOTS = ["sidebar-header", "sidebar", "sidebar-footer"];
 const FILLING = new Set(["bk-pane", "bk-split", "bk-columns"]);
 /** Bands of a page: they run edge to edge and limit their content to its width. */
 const BANDS = new Set(["bk-page-section", "bk-page-hero"]);
-/** Elements in the main slot that are not page content. */
-const NOT_CONTENT = new Set(["style", "script", "template", "link", "meta"]);
+/**
+ * Elements in the main slot that are not page content: markup without a box, and elements that only show over the
+ * page (a toast group, a dialog, a drawer, a palette, a lightbox). A page of sections stays a page of sections with them.
+ */
+const NOT_CONTENT = new Set(["style", "script", "template", "link", "meta",
+  "bk-toast-group", "bk-dialog", "bk-drawer", "bk-command-palette", "bk-lightbox"]);
 /** A search field in the header: it gets narrower while the header has no room. */
 const SEARCH = `bk-input-search, bk-input-text[type="search"], bk-combobox[type="search"], [data-header-search]`;
 /** The height of the header: the optional token, else its default. */

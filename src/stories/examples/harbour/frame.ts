@@ -33,7 +33,7 @@ const footer = html`<bk-page-footer slot="footer">
     ${column.links.map((name) => html`<bk-link variant="quiet" href="#">${name}</bk-link>`)}
   </bk-page-footer-column>`)}
   <span slot="legal">© 2026 Harbour House.</span>
-  <span slot="notes">Cliff Road 4, Example Bay.</span>
+  <span slot="notes">Cliff Road 4, Saltmere.</span>
   <bk-link slot="legal-end" variant="quiet" href="#">Privacy</bk-link>
   <bk-link slot="legal-end" variant="quiet" href="#">Terms</bk-link>
   <bk-link slot="legal-end" variant="quiet" href="#">Imprint</bk-link>

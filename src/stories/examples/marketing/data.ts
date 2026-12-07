@@ -99,7 +99,7 @@ export const proof = [
 /** Why teams switch: three features stacked beside the introduction. */
 export const reasons = [
   { icon: "bolt", name: "A pay run in minutes", text: "Hours, overtime and time off come in from the time sheets. You check the totals and approve the run." },
-  { icon: "receipt", name: "Taxes filed for you", text: "Example Payroll calculates the taxes and the contributions, files the reports and pays the offices on time." },
+  { icon: "receipt", name: "Taxes filed for you", text: "Paylark calculates the taxes and the contributions, files the reports and pays the offices on time." },
   { icon: "group", name: "One record for each employee", text: "Contracts, bank details and documents stay in one place. A change applies from the next pay run." },
 ];
 
@@ -115,7 +115,7 @@ export const features = [
 
 /** The rows of picture and text. */
 export const rows: { scene: Scene; eyebrow: string; name: string; text: string; link: string }[] = [
-  { scene: "globe", eyebrow: "Global teams", name: "Pay people in more than 40 countries", text: "Each country has its own rules for taxes, holidays and payslips. Example Payroll knows them and keeps them up to date.", link: "See the countries" },
+  { scene: "globe", eyebrow: "Global teams", name: "Pay people in more than 40 countries", text: "Each country has its own rules for taxes, holidays and payslips. Paylark knows them and keeps them up to date.", link: "See the countries" },
   { scene: "phone", eyebrow: "Employee app", name: "Payslips and time off in one app", text: "Employees find their payslips, ask for time off and update their bank details. You get fewer questions by mail.", link: "Explore the app" },
   { scene: "shield", eyebrow: "Security", name: "Ready for every audit", text: "Each change has a name and a time. Export the log of a year with one click when the auditors ask for it.", link: "Read about security" },
 ];
@@ -148,7 +148,7 @@ export const resources: { scene: Scene; kind: string; name: string; text: string
 
 export const faq: [string, string][] = [
   ["How long does the move from another provider take?", "Most teams run their first pay run within two weeks. You import the employees from a spreadsheet, and the team helps you check the first run."],
-  ["Can I try Example Payroll before I pay?", "Yes. The trial runs for 30 days with all the features of the Team plan. You do not need a credit card."],
+  ["Can I try Paylark before I pay?", "Yes. The trial runs for 30 days with all the features of the Team plan. You do not need a credit card."],
   ["Who approves a pay run?", "You name the approvers. A pay run goes out only after each of them approves it."],
   ["Where do you keep the data?", "The data stays in data centres in the EU. The service encrypts it at rest and in transit."],
   ["Can I change the plan later?", "Yes. A change applies from the next month, and the price changes with it."],

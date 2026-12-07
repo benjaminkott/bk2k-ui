@@ -225,6 +225,8 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
      *   --bk-current-tint   current nav item and checked segment: 0 = neutral, 1 = accent tint
      *   --bk-canvas-chroma  how much colour the canvas gives the light page and its surfaces
      *                       (0 = grey, 0.35 = default, a hint of the canvas; 1 = the full canvas)
+     *   --bk-canvas-vivid   optional: 1 = the dark page keeps the full chroma of --bk-canvas, a page in the
+     *                       colour of the brand (with data-theme="dark"); 0 = a calm dark tint (default)
      *   --bk-field-fill     field background: 0 = surface, 1 = page colour (a well)
      *   --bk-glow-strength  coloured glow under solid buttons (0 = none, 1 = clear)
      *   --bk-gradient       accent fills (solid accent buttons, solid accent chips, bars) run
@@ -572,11 +574,12 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
      * The canvas as the dark page: little chroma, and least for yellow, olive and orange, which turn
      * brown and look dirty when they are dark. Cool hues (navy, petrol, violet) keep more.
      * A dark band (bk-page-section band="ink") sets --bk-dark-true: 1 and keeps the chroma of its colour.
+     * The optional knob --bk-canvas-vivid: 1 keeps the full chroma of the canvas: a page in the colour of the brand.
      */
-    --bk-canvas-dark: oklch(from ${hueSafe("var(--bk-canvas, oklch(from var(--_bk-neutral) l calc(c * 0.5) h))")} l calc(min(c, calc(0.035 + 0.035 * var(--bk-dark-true, 0))) * (var(--bk-dark-true, 0) + (1 - var(--bk-dark-true, 0)) * (1 - 0.8 * max(0, cos((h - 85) * 1deg))))) h);
+    --bk-canvas-dark: oklch(from ${hueSafe("var(--bk-canvas, oklch(from var(--_bk-neutral) l calc(c * 0.5) h))")} l calc(min(c, calc(0.035 + 0.035 * var(--bk-dark-true, 0) + 0.4 * var(--bk-canvas-vivid, 0))) * (max(var(--bk-dark-true, 0), var(--bk-canvas-vivid, 0)) + (1 - max(var(--bk-dark-true, 0), var(--bk-canvas-vivid, 0))) * (1 - 0.8 * max(0, cos((h - 85) * 1deg))))) h);
     /* The dark values of some roles, in both themes: the dark theme takes them, and the media surfaces
        (--bk-media-*) take them in the light theme too. */
-    --bk-dark-surface-modal: oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + 2.5 * var(--bk-surface-lift)) min(calc(c * 1.3), 0.045) h);
+    --bk-dark-surface-modal: oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + 2.5 * var(--bk-surface-lift)) min(calc(c * 1.3), calc(0.045 + max(0, c - 0.045) * var(--bk-canvas-vivid, 0))) h);
     --bk-dark-text: oklch(from ${hueSafe("var(--bk-ink, oklch(from var(--_bk-neutral) l calc(c * 0.5) h))")} max(0.93, l) calc(min(c, 0.025) * (1 - 0.8 * max(0, cos((h - 85) * 1deg)))) h);
     --bk-dark-text-muted: oklch(from var(--_bk-neutral) max(calc(0.74 + 0.1 * var(--bk-contrast)), calc(var(--bk-base-dark) + 0.52)) calc(c * 0.8) h);
     /* Surfaces, page background up to floating layers */
@@ -585,10 +588,10 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
        panel, a surface, a dialog, a band with a background) sets it to its own background, so a halo, a ring or a gap
        of a chart or a diagram takes the colour of what is behind it. */
     --bk-ground: var(--bk-bg);
-    --bk-surface: light-dark(oklch(from var(--_bk-neutral) 1 0 h), oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + var(--bk-surface-lift)) min(calc(c * 1.2), 0.045) h));
-    --bk-surface-2: light-dark(oklch(from var(--bk-canvas-tint) calc(var(--bk-base-light) - 0.02) min(calc(c * 1.67), 0.025) h), oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + 0.08) min(calc(c * 1.3), 0.045) h));
-    --bk-surface-3: light-dark(oklch(from var(--bk-canvas-tint) calc(var(--bk-base-light) - 0.055) min(calc(c * 2.33), 0.03) h), oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + 0.13) min(calc(c * 1.5), 0.045) h));
-    --bk-surface-float: light-dark(oklch(from var(--_bk-neutral) 1 0 h), oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + 2 * var(--bk-surface-lift)) min(calc(c * 1.3), 0.045) h));
+    --bk-surface: light-dark(oklch(from var(--_bk-neutral) 1 0 h), oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + var(--bk-surface-lift)) min(calc(c * 1.2), calc(0.045 + max(0, c - 0.045) * var(--bk-canvas-vivid, 0))) h));
+    --bk-surface-2: light-dark(oklch(from var(--bk-canvas-tint) calc(var(--bk-base-light) - 0.02) min(calc(c * 1.67), 0.025) h), oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + 0.08) min(calc(c * 1.3), calc(0.045 + max(0, c - 0.045) * var(--bk-canvas-vivid, 0))) h));
+    --bk-surface-3: light-dark(oklch(from var(--bk-canvas-tint) calc(var(--bk-base-light) - 0.055) min(calc(c * 2.33), 0.03) h), oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + 0.13) min(calc(c * 1.5), calc(0.045 + max(0, c - 0.045) * var(--bk-canvas-vivid, 0))) h));
+    --bk-surface-float: light-dark(oklch(from var(--_bk-neutral) 1 0 h), oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + 2 * var(--bk-surface-lift)) min(calc(c * 1.3), calc(0.045 + max(0, c - 0.045) * var(--bk-canvas-vivid, 0))) h));
     --bk-surface-modal: light-dark(oklch(from var(--_bk-neutral) 1 0 h), var(--bk-dark-surface-modal));
     --bk-scrim: light-dark(oklch(from var(--_bk-neutral) 0.2 c h / 0.4), oklch(0 0 0 / 0.6));
 

@@ -19,7 +19,7 @@ const brands = () => html`
   <bk-brand>${acmeLogo()}Acme</bk-brand>
   <bk-brand>${metricsLogo()}Metrics</bk-brand>
   <bk-brand>${commonsLogo()}Commons</bk-brand>
-  <bk-brand>${payrollLogo()}Example Payroll</bk-brand>`;
+  <bk-brand>${payrollLogo()}Paylark</bk-brand>`;
 
 /** The marks of five customers: muted, grey and at the size of the lead text. Each row stands in the centre. */
 export const Playground: Story = {

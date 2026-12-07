@@ -224,7 +224,7 @@ const reachUs = html`<bk-card slot="media" variant="elevated" heading="Reach us 
     <bk-facts-item label="Support"><bk-link href="mailto:support@example.com">support@example.com</bk-link></bk-facts-item>
     <bk-facts-item label="Phone">+1 555 0100</bk-facts-item>
     <bk-facts-item label="Hours">Mon to Fri, 9:00 to 18:00</bk-facts-item>
-    <bk-facts-item label="Office" wide>Acme, Inc. · 100 Example Street · Example City</bk-facts-item>
+    <bk-facts-item label="Office" wide>Acme, Inc. · 100 Linden Street · Wrenfield</bk-facts-item>
     <bk-facts-item label="Answer time" wide>One working day. One hour on the Scale plan.</bk-facts-item>
   </bk-facts>
 </bk-card>`;

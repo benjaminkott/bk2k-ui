@@ -77,7 +77,7 @@ export const solutionPage = () => html`
   <bk-page-hero class="reading on-cross" data-bk-scope align="start">
     <bk-text slot="eyebrow" variant="eyebrow">Solutions for logistics</bk-text>
     <span slot="heading">Pay carriers on the day the goods arrive, <bk-text variant="inherit" muted>not 60 days later.</bk-text></span>
-    Example Settle connects the shipment, the invoice and the proof of delivery. When all three agree, the platform pays
+    Tallyway connects the shipment, the invoice and the proof of delivery. When all three agree, the platform pays
     the carrier. Your team checks only the exceptions.
     <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#" icon-end="arrow-forward">Talk to sales</bk-button>
     <bk-button slot="actions" size="lg" href="#flows">See the flows</bk-button>
@@ -102,14 +102,14 @@ export const solutionPage = () => html`
   </bk-page-section>
 
   <bk-page-section class="reading" data-bk-scope layer="sunken" layout="split" heading="A freight network pays 1,200 carriers each week"
-      description="Example Haulage moved all its carrier payments to Example Settle in one quarter.">
+      description="Northcart Haulage moved all its carrier payments to Tallyway in one quarter.">
     <bk-text slot="eyebrow" variant="eyebrow">Customer story</bk-text>
     <bk-link slot="actions" href="#">Read the story</bk-link>
     <bk-stack>
       <bk-stat size="xl" order="value-first" value="0.94" value-format='{"style":"percent"}'
         label="of carrier invoices are paid on the day of the delivery."></bk-stat>
       <bk-divider></bk-divider>
-      <bk-testimonial size="lg" name="Alex Rivera" byline="Head of finance, Example Haulage">
+      <bk-testimonial size="lg" name="Alex Rivera" byline="Head of finance, Northcart Haulage">
         Our carriers called about their payments every day. Now the money is there before the truck is back at the depot.
         <bk-avatar slot="avatar" name="Alex Rivera" size="lg" decorative></bk-avatar>
       </bk-testimonial>

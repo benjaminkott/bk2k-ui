@@ -1,5 +1,5 @@
 /*
- * The look of the Example Payroll site: its one bridge file of bk tokens (see "Look of an app" in AGENTS.md).
+ * The look of the Paylark site: its one bridge file of bk tokens (see "Look of an app" in AGENTS.md).
  * A teal accent with a warm amber as the second accent of the pictures, cool greys, round corners,
  * semibold headings and more space between the bands. The navigation stands in the middle of the header.
  * An app sets the same properties on :root. The example sets them on its root (.payroll, a scope).

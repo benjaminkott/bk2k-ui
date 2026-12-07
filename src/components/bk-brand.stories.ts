@@ -51,9 +51,10 @@ export const CustomLogo: Story = {
   </bk-stack>`,
 };
 
-/** Hover and keyboard focus of a linked brand. */
+/** Hover, press and keyboard focus of a linked brand. A logo has no fill under the pointer: only the focus ring shows. */
 export const States: Story = {
   render: () => html`<bk-stack align="start">
-    ${["hover", "active", "focus"].map((state) => html`<bk-brand href="#" data-state=${state}><bk-icon slot="start" name="bolt"></bk-icon>${state}</bk-brand>`)}
+    ${["hover", "active"].map((state) => html`<bk-brand href="#" data-state=${state} data-state-still><bk-icon slot="start" name="bolt"></bk-icon>${state}</bk-brand>`)}
+    <bk-brand href="#" data-state="focus"><bk-icon slot="start" name="bolt"></bk-icon>focus</bk-brand>
   </bk-stack>`,
 };

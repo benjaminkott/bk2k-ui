@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const APPS = ["studio", "metrics", "pages-editor", "workbench", "library", "site", "thimbleoak", "harbour", "commons", "marketing", "launch", "solution", "household"];
+const APPS = ["studio", "metrics", "pages-editor", "workbench", "library", "site", "thimbleoak", "harbour", "commons", "marketing", "launch", "solution", "household", "records"];
 const [base = "http://localhost:6032/", ...only] = process.argv.slice(2);
 const out = fileURLToPath(new URL("public/examples/", import.meta.url));
 mkdirSync(out, { recursive: true });

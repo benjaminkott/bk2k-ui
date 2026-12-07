@@ -875,7 +875,7 @@ Rules:
   <bk-stack>
     <bk-stat size="xl" order="value-first" value="0.94" value-format='{"style":"percent"}' label="…"></bk-stat>
     <bk-divider></bk-divider>
-    <bk-testimonial size="lg" name="Alex Rivera" byline="Head of finance, Example Haulage">
+    <bk-testimonial size="lg" name="Alex Rivera" byline="Head of finance, Northcart Haulage">
       …the quote, without quotation marks…
       <bk-avatar slot="avatar" name="Alex Rivera" size="lg" decorative></bk-avatar>
     </bk-testimonial>
@@ -945,6 +945,39 @@ Rules:
 Mistakes that agents made:
 - Each app built its own section element with an eyebrow, a heading and an intro, with its own sizes and spaces.
 
+### Brand-colour site
+
+**Job:** a brand with one strong colour shows its products on a page in that colour.
+**Story:** `Examples/Records`.
+
+```css
+/* bk.css: the page is the second accent, the accent marks the actions, the third accent colours one band. */
+.records {
+  color-scheme: dark;
+  --bk-accent: oklch(0.88 0.16 92);
+  --bk-accent-2: oklch(0.6 0.19 46);
+  --bk-accent-3: oklch(0.42 0.08 205);
+  --bk-canvas: var(--bk-accent-2);
+  --bk-canvas-vivid: 1;
+  --bk-bg-dark: 0.52;
+  --bk-accent-light: 1;
+  --bk-surface-lift: 0;
+}
+:root[data-theme="dark"] .records { --bk-canvas: oklch(from var(--bk-accent-2) 0.3 calc(c * 0.25) h); --bk-canvas-vivid: 0; --bk-bg-dark: 0.17; }
+/* The products are light cards on the colour. */
+.records .sleeve { --bk-ink: var(--bk-accent-2); --bk-accent: var(--bk-accent-2); --bk-accent-light: 0; }
+```
+
+Rules:
+- The page uses the dark scheme: light text on the colour. `--bk-canvas-vivid: 1` keeps the full colour, also on the
+  surfaces and in the drawer. `--bk-surface-lift: 0` keeps a layer in the colour of the page.
+- The accent is a light second colour (`--bk-accent-light: 1`): the solid buttons, the current item and the numbers.
+- The products are light cards (`data-theme="light"`) in the brand colour. A picture of a whole product (a cover) has
+  its own fixed corners.
+- One band can use the third accent (`band="accent-3"`). The other bands stay on the page colour.
+- In the dark theme the page is a deep tone of the brand colour, and the brand colour becomes the accent.
+- Two fonts: a display font for the wordmark and the headings, a text font for the text and, in capitals, the labels.
+
 ## Look of an app
 
 - Apps share the components. Apps do not share one look.
@@ -952,6 +985,10 @@ Mistakes that agents made:
 - Colour is an accent. It marks the actions, the links and the current item, the logo, badges and
   pictures. The page, the sections, icon tiles, eyebrows and kickers stay neutral. A colour band is
   the exception: at most one on a site, not one on each page.
+- Exception: a brand-colour page. A site of a brand with one strong colour (a record label, an event) can have the whole
+  page in that colour. The page uses the dark scheme (light text on the colour), `--bk-canvas` is the brand colour and
+  `--bk-canvas-vivid: 1` keeps its full chroma. The accent stays a second colour for the actions; one band can use a third
+  accent. In the dark theme the page is a deep, dark tone of the brand colour. `Examples/Records` shows it.
 - Banned as decoration: gradient text, a gradient or glow behind a hero, gradient buttons, a tinted
   tile in a different tone over each feature. A tone has a meaning (`warning` is a risk), never
   variety.
@@ -975,7 +1012,7 @@ Mistakes that agents made:
   `--bk-surface-lift`, `--bk-radius-scale`, `--bk-text-scale`, `--bk-shadow-strength`,
   `--bk-space-scale`, `--bk-section-scale`, `--bk-type-fluid`, `--bk-control-scale`, `--bk-line-strength`, `--bk-motion`, `--bk-tint`,
   `--bk-control-shadow-strength`, `--bk-line-translucent`, `--bk-accent-light`, `--bk-current-tint`,
-  `--bk-canvas-chroma`, `--bk-field-fill`, `--bk-glow-strength`, `--bk-gradient`,
+  `--bk-canvas-chroma`, `--bk-canvas-vivid`, `--bk-field-fill`, `--bk-glow-strength`, `--bk-gradient`,
   `--bk-gradient-angle`, `--bk-contrast`, and the optional knobs `--bk-radius-control|chip|container`,
   `--bk-label-transform|tracking|weight|size|color`, `--bk-group-label-transform|tracking|weight|size|color`,
   `--bk-control-weight`, `--bk-radius-row`, `--bk-padding-container`, `--bk-font-heading`,
@@ -983,7 +1020,9 @@ Mistakes that agents made:
   `--bk-app-nav-align` (`center`: the top nav of `bk-shell-app` in the middle of the header), `--bk-height-header-nav`
   (the height of the nav row of `nav-placement="below"`). "Theming: tokens only" in USAGE.md describes what each does.
 - The looks in `looks.js` are made only of knobs of form, the palettes in `palettes.js` only of
-  colours and their knobs. An app can start from one of them.
+  colours and their knobs. The shapes and the densities in `looks.js` each set one part of the form, and
+  `typefaces.js` sets a font for the headings and a font for the text. An app can start from any of them.
+- An app uses one or two fonts: one for the headings and one for the text. The labels use one of the two.
 - The preferences of the look that the user chooses (theme, reduce animations, underline links) go into one menu:
   the menu of the theme in the sidebar footer. USAGE.md ("Theming: tokens only", the table of settings) shows it.
 - The palette sets the colours of the chart series (`--bk-chart-1` … `--bk-chart-8`). A chart with

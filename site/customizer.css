@@ -7,8 +7,9 @@
 /* The panel may use the height of the viewport above the button. Each tab has the height of the highest one,
    so the panel keeps its size when the tab changes. */
 .customizer { --bk-popover-max-height: calc(100dvh - 7rem); --bk-popover-max-width: calc(100vw - 2 * var(--bk-space-4)); }
-/* The content of the open panel has the height of the tallest tab (a closed panel keeps display: block for find-in-page). */
-.knob-panel > * { min-block-size: 24rem; }
+/* Each tab has one height, so the panel keeps its size and its place when the tab changes. A longer tab scrolls in the
+   panel. (A closed panel keeps display: block for find-in-page.) */
+.knob-panel > * { min-block-size: min(28rem, 100dvh - 16rem); }
 
 
 /* The customizer floats in the end corner, clear of the safe areas, as the back-to-top button does. */

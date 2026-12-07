@@ -1,5 +1,5 @@
 /*
- * The look of the Example Settle site: its one bridge file of bk tokens (see "Look of an app" in AGENTS.md).
+ * The look of the Tallyway site: its one bridge file of bk tokens (see "Look of an app" in AGENTS.md).
  * A quiet, editorial look: a deep blue accent, warm greys, small corners, no shadows, light headings
  * and more space between the bands. Lines separate the parts, not surfaces.
  * An app sets the same properties on :root. The example sets them on its root (.settle, a scope).

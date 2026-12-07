@@ -516,7 +516,7 @@ describe("bk-page-section", () => {
         const h = host.querySelector("bk-page-section")!.shadowRoot!.querySelector(".heading")!;
         return Math.round(h.getBoundingClientRect().height / parseFloat(getComputedStyle(h).lineHeight));
       };
-      const heading = "Run your next pay run with Example Payroll and keep the final say";
+      const heading = "Run your next pay run with Paylark and keep the final say";
       const at = (knobs: string) => mount(`<div style="container-type: inline-size; width: 1920px"><bk-page-section data-bk-scope style="${knobs}" heading="${heading}">x</bk-page-section></div>`);
       const small = lines(await at(""));
       document.body.innerHTML = "";

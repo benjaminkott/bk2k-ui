@@ -1,5 +1,6 @@
 // The behaviour of the site pages: the theme, the knobs, and the demos of the pages that have them.
 import { customize } from "./customize.js";
+import { THEME_CHANGE_EVENT } from "@bk2k/ui/theme.js";
 
 const root = document.documentElement;
 const $ = (id) => document.getElementById(id);
@@ -13,7 +14,10 @@ themeButton.addEventListener("click", () => {
   root.dataset.theme = dark ? "dark" : "light";
   themeButton.pressed = dark;
   localStorage.setItem(THEME, root.dataset.theme);
+  dispatchEvent(new CustomEvent(THEME_CHANGE_EVENT, { detail: root.dataset.theme }));
 });
+// The theme control of the customizer changes the theme too.
+addEventListener(THEME_CHANGE_EVENT, () => { themeButton.pressed = root.dataset.theme === "dark"; });
 
 // The knobs set the global tokens on :root. The look applies on every page of the site.
 customize({ target: () => root, selector: ":root", persist: true });

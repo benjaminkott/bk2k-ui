@@ -17,6 +17,9 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   enough.
 - `bk-input-color`: the box has no chevron, also without `editable`. The part `chevron` and the token
   `--bk-input-color-chevron-color` are removed. Remove CSS that styles them.
+- `bk-brand`: a linked brand has no background under the pointer and when pressed. The pointer cursor and the focus
+  ring stay. To get the fill back, set `--bk-brand-hover-bg: var(--bk-hover)` and
+  `--bk-brand-active-bg: var(--bk-pressed)`.
 
 ### New
 
@@ -30,11 +33,32 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   on the overflow. So the actions and the menu of a page header are one row: on a phone the buttons move into the
   menu. `variant="outline"` gives the "More" button the look of the buttons beside it. The overflow measures again when
   a visible item changes its width.
+- `looks.js`: two smaller presets that an app combines freely. `shapes` (square, sharp, default, round, pill) set the
+  corners, the lines and the shadows; `densities` (dense, default, airy) set the spacing, the height of the controls
+  and the space between the bands. `applyShape()` and `applyDensity()` apply them, after a look.
+- `typefaces.js` (new): two fonts, chosen freely. `applyFonts({ heading, text })` sets a font for the headings (with
+  the display text and the labels) and a font for the text. `fonts` lists them: Inter, IBM Plex Sans, Source Serif for
+  both roles; Barlow Condensed, Bagel Fat One, JetBrains Mono and IBM Plex Mono for the headings. Each role sets a
+  complete set of fonts, weights, case and tracking, so it replaces what an app or a look set. The app loads the fonts.
+- The knob `--bk-canvas-vivid` (`0` to `1`) keeps the full colour of `--bk-canvas` on a dark page and its surfaces. With
+  it, a page can have the brand colour (a brand-colour page, BUILDING.md "Look of an app").
+- Tokens for the type of the frame: `--bk-brand-font` and `--bk-brand-transform` (`bk-brand`),
+  `--bk-nav-item-font`, `--bk-nav-item-transform` and `--bk-nav-item-tracking` (`bk-nav-item`), `--bk-button-font`
+  (`bk-button`). The heading of `bk-page-section` follows `--bk-style-heading`, `--bk-transform-heading` and
+  `--bk-features-heading`, as the other headings do.
+- Storybook: the toolbar has Shape, Density, Headings and Text beside Look and Palette. `Examples/Records` is a record
+  label (Lemonwave) on a page in its own orange, with a shop, artists, a journal and a club. The examples have short
+  invented names (Paylark, Driftdeck, Hearthfile, Tallyway, Lemonwave) and new logos.
 - Storybook: `Examples/Pages` has a page layout screen with a page tree in the navigation panel, a dark frame, tools of
   the header in the drawer on a phone, and pages that all scroll in a `bk-pane` with a sticky page header.
 
 ### Fixes
 
+- `bk-brand`: a display font with tall glyphs keeps the tops and the bottoms of its letters. The name clips only on
+  the inline axis, for its ellipsis.
+- `bk-shell-app`: a `bk-toast-group`, `bk-dialog`, `bk-drawer`, `bk-command-palette` or `bk-lightbox` in the main slot
+  does not stop a page of sections. Before, the content got the inset of an app view and did not align with the
+  header and the footer.
 - `bk-tabs`: in a parent that takes the size of its content (the `actions` of a `bk-card`), tabs in the More menu
   came back no more when the room was there again. The row now asks for the room of all its tabs.
 - Server rendering: `bk-input-color` with a `value` and `bk-card` threw on the server (`CSS.supports` and a read of

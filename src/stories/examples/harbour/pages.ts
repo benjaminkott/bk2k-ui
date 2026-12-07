@@ -50,7 +50,7 @@ const booking = html`<form @submit=${submit("A real site now shows the free room
 export const homePage = () => html`
   <bk-page-hero class="cover" align="start" heading="A stone house at the edge of the sea.">
     <img slot="background" src=${photos.coast.src} alt="" fetchpriority="high" />
-    <bk-text slot="eyebrow" variant="eyebrow">Example Bay · Open all year</bk-text>
+    <bk-text slot="eyebrow" variant="eyebrow">Saltmere · Open all year</bk-text>
     Nine rooms, a long table and a sauna on the cliff. Come for the quiet, the cold water and the light at the end of the day.
     <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#">Book a stay</bk-button>
     <bk-button slot="actions" variant="outline" size="lg" href="#" icon-end="arrow-forward">See the rooms</bk-button>

@@ -42,7 +42,7 @@ export const payouts: ChartBarListRow[] = [
 export const flows = [
   {
     value: "carriers", tab: "Carriers", name: "Pay on proof of delivery",
-    text: "The driver scans the delivery note. Example Settle checks the rate against the contract and pays the carrier on the same day.",
+    text: "The driver scans the delivery note. Tallyway checks the rate against the contract and pays the carrier on the same day.",
     link: "See carrier payments",
   },
   {
@@ -60,7 +60,7 @@ export const flows = [
 /** The controls for the finance team: a row of three features. */
 export const features = [
   { icon: "verified", name: "Rules from each contract", text: "Rates, surcharges and tolerances come from the contract. An invoice outside the rules waits for a person." },
-  { icon: "account-tree", name: "Approvals that you define", text: "Name the approvers for each amount and each country. Example Settle asks them in order." },
+  { icon: "account-tree", name: "Approvals that you define", text: "Name the approvers for each amount and each country. Tallyway asks them in order." },
   { icon: "history", name: "A complete audit trail", text: "Each document, check and approval has a name and a time. Export the trail of a year in one file." },
 ];
 

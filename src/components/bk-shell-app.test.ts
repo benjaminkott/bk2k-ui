@@ -901,6 +901,14 @@ describe("bk-shell-app modes", () => {
     expect(getComputedStyle($(s, "main")).paddingLeft).toBe("7px");
   });
 
+  it("a page of sections stays one with a toast group or a dialog in the main slot: they show over the page", async () => {
+    const s = await mountMarkup("1400px", `<bk-shell-app><span slot="header">Brand</span>
+      <bk-page-section>A</bk-page-section><bk-toast-group></bk-toast-group><bk-dialog heading="Note">Text</bk-dialog></bk-shell-app>`);
+    await settled();
+    expect(s.sections).toBe(true);
+    expect(s.querySelector("bk-page-section")!.getBoundingClientRect().width).toBe(s.getBoundingClientRect().width);
+  });
+
   it("header priority: items give way lowest first while the header does not fit, and come back", async () => {
     const chip = (id: string, p: string) => `<div id="${id}" data-header-priority="${p}" style="width:200px;flex:none">${id}</div>`;
     const host = document.createElement("div");

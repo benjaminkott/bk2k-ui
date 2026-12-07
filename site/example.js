@@ -8,6 +8,10 @@ import "@fontsource/ibm-plex-sans/500.css";
 import "@fontsource/ibm-plex-sans/600.css";
 import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource-variable/source-serif-4";
+import "@fontsource/bagel-fat-one";
+import "@fontsource/barlow-condensed/500.css";
+import "@fontsource/barlow-condensed/600.css";
+import "@fontsource/barlow-condensed/700.css";
 import { html, render } from "lit";
 import "../src/components/bk-button.ts";
 import "../src/components/bk-select.ts";
@@ -84,14 +88,21 @@ const routes = {
     [/^(Read our story|Visit the workshop|Book a tour)$/, "about"], [/^Meet the team$/, "team"], [/^See open positions$/, "careers"],
     [/^(Cabinet maker|Upholsterer|Apprentice|Studio potter|Shop assistant|Customer service)/, "job"], [/ min read |^Read the story$|^Read about the work$/, "article"],
     [/^(Write to us|Directions|Delivery|Returns|Care and repair guides)$/, "contact"]],
+  records: [[/^(Browse releases|All releases)$/, "releases"], [/^(Long Summer|Always summer|Sea and salt|Holidays|Pink clouds|Breakfast club|Night drive|Low tide|Second summer|Releases …)$/, "release"],
+    [/^(Alex Rivera|The Tides|Marine|Les Palmes|Nuage|Petit Matin)$/, "artist"], [/^(Read the story|How we press a record|A week with the windows open|Ten records for a grey Sunday|Why the sleeve matters)$/, "article"],
+    [/^(Join the club|Join now|Club Records|Choose .*|Playlists|Listening nights)$/, "club"], [/^(About|Send us a demo|Contact)$/, "journal"]],
   harbour: [[/^The house$/, "home"], [/^(See the rooms|All rooms|Book .*|Offers|See the offers)$/, "rooms"], [/ min read |^(Journal|All stories|About the kitchen|Kitchen)$/, "article"], [/^See the photos$/, "gallery"]],
 };
-const target = (el) => {
-  if (el.localName === "bk-brand") return screens[0].id;
-  const text = (el.getAttribute("label") || el.textContent).trim().replace(/\s+/g, " ");
+const route = (text) => {
   const named = screens.find((s) => s.name.toLowerCase() === text.toLowerCase());
   if (named) return named.id;
   return (routes[app] ?? []).find(([pattern, id]) => pattern.test(text) && screens.some((s) => s.id === id))?.[1];
+};
+/** The screen of a link: by its label or its text, else by the heading of a card. */
+const target = (el) => {
+  if (el.localName === "bk-brand") return screens[0].id;
+  const texts = [el.getAttribute("label") || el.textContent, el.getAttribute("heading")].filter(Boolean).map((t) => t.trim().replace(/\s+/g, " "));
+  for (const text of texts) { const id = route(text); if (id) return id; }
 };
 document.getElementById("app").addEventListener("click", (e) => {
   // The link of the app (not the inner <a> of a component): the first element in the document with an href.

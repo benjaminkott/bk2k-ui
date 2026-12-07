@@ -360,6 +360,15 @@ Run checks only through these commands. Do not write your own chains of check co
   `data-spacing-ok`.
 - Measure a visual change. Do not only look at it: a screenshot does not show a gap of 4 px instead of 8 px.
   Measure the visible icons and text, not the boxes of the buttons: a ghost button has padding around its icon.
+- Test each visual change at all viewport sizes: 390 px (phone), 768 px (tablet), 1280 px and 1920 px. Test each size
+  in the light and in the dark theme. A change that looks correct at one width can break at another width.
+- At each size, make sure that no text is cut off. Look for these faults:
+  - Glyphs that the box clips (the top or the bottom of the letters, often with a display font or a tight line height).
+  - An ellipsis or a cut where the room for the full text is there.
+  - Text under another element, or text outside its container.
+  A label, a heading, a brand and a button show their full text. Fix the cause in the component, not in the story.
+- Measure that the edges of a page align at each width: the content of the header, of each band and of the footer start
+  and end on the same lines.
 - `make a11y`, `controls`, `states`, `bars` and `spacing` alone check all stories. Add
   `ARGS=--changed` or `ARGS="--filter=<prefix>"` to check fewer. `make visual` alone checks only the touched
   stories (see above).
@@ -570,6 +579,8 @@ half-done files of another, and a finished task goes to `main` at once.
 
 **Examples**
 - Examples are generic. An example shows no real app, product, brand, project or person.
+- An example app has a short invented name: one word, two or three syllables (`Paylark`, `Tallyway`, `Lemonwave`).
+  Do not name it "Example …" or after its kind ("Example Records"). Check that the name is not a known brand or product.
 - The same applies to the content of stories, tests and documentation: use neutral names
   (`backoffice`, `Alex Rivera`, `example.com`). Code, docs and commit messages also never name a real app, brand or
   product.

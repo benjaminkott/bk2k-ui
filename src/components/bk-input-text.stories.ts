@@ -87,7 +87,7 @@ export const Slots: Story = {
 export const Clearable: Story = {
   render: () => html`<bk-stack class="demo-w-sm">
     <bk-input-text type="search" clearable aria-label="Search projects" placeholder="Search projects…" value="atlas"></bk-input-text>
-    <bk-input-text label="Customer" clearable value="Example GmbH"></bk-input-text>
+    <bk-input-text label="Customer" clearable value="Northcart GmbH"></bk-input-text>
   </bk-stack>`,
 };
 

@@ -42,12 +42,14 @@ export type { NavigateDetail } from "../internal/link.js";
  * @cssprop --bk-brand-fg - Text colour (default --bk-text).
  * @cssprop --bk-brand-font-size - Font size of the name (default --bk-text-md).
  * @cssprop --bk-brand-font-weight - Font weight of the name (default --bk-weight-semibold).
+ * @cssprop --bk-brand-font - Font family of the name, for a wordmark in the display face (default: the font of the app).
+ * @cssprop --bk-brand-transform - Text transform of the name, for example `uppercase` (default none).
  * @cssprop --bk-brand-mark-box - Width of the box that centres the mark (default: the width of the mark; `<bk-shell-app>` sets it in the sidebar, so marks of any size are over the nav icons).
  * @cssprop --bk-brand-mark-size - Height of a slotted `img` or `svg` (the width follows its ratio), size of a slotted `bk-icon` (default --bk-icon-lg).
- * @cssprop --bk-brand-padding - Space around a link for its hover background and focus ring; it needs no space in the layout (default --bk-space-1).
- * @cssprop --bk-brand-radius - Corners of the hover background and focus ring (default --bk-radius-sm).
- * @cssprop --bk-brand-hover-bg - Background of a hovered link (default --bk-hover).
- * @cssprop --bk-brand-active-bg - Background of a pressed link (default --bk-pressed).
+ * @cssprop --bk-brand-padding - Space around a link for its focus ring (and an optional hover background); it needs no space in the layout (default --bk-space-1).
+ * @cssprop --bk-brand-radius - Corners of the focus ring and of an optional hover background (default --bk-radius-sm).
+ * @cssprop --bk-brand-hover-bg - Background of a hovered link (default transparent: a logo has no hover fill).
+ * @cssprop --bk-brand-active-bg - Background of a pressed link (default transparent).
  *
  * @fires {CustomEvent<NavigateDetail>} navigate - The user makes a plain click on the link (primary button, no modifier key, no other `target`, no `download`). `detail.href` is the resolved address. Bubbles, composed, cancelable: `preventDefault()` stops the browser, and the router of the app handles the navigation.
  * @tag bk-brand
@@ -89,15 +91,18 @@ export class BkBrand extends LitElement {
     .brand {
       position: relative; display: flex; align-items: center; gap: var(--bk-brand-gap, var(--bk-space-2)); min-width: 0;
       font-size: var(--bk-brand-font-size, var(--bk-text-md)); font-weight: var(--bk-brand-font-weight, var(--bk-weight-semibold));
+      font-family: var(--bk-brand-font, inherit); text-transform: var(--bk-brand-transform, none);
       color: var(--bk-brand-fg, var(--bk-text)); text-decoration: none;
     }
     a.brand {
       padding: var(--bk-brand-padding, var(--bk-space-1)); margin: calc(-1 * var(--bk-brand-padding, var(--bk-space-1)));
       border-radius: var(--bk-brand-radius, var(--bk-radius-sm));
-      --_bk-interactive-hover: var(--bk-brand-hover-bg, var(--bk-hover));
-      --_bk-interactive-pressed: var(--bk-brand-active-bg, var(--bk-pressed));
+      /* A logo link has no fill under the pointer: the pointer cursor and the focus ring are enough. */
+      --_bk-interactive-hover: var(--bk-brand-hover-bg, transparent);
+      --_bk-interactive-pressed: var(--bk-brand-active-bg, transparent);
     }
-    .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* Clip only the inline axis: the ellipsis still works, and a tall display font keeps the tops and bottoms of its glyphs. */
+    .name { min-width: 0; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; }
     .mark { display: grid; place-items: center; flex: none; inline-size: var(--bk-brand-mark-box, auto); }
     /* A logo takes the mark size as its height and keeps its ratio: a wide logo stays wide. */
     ::slotted(img), ::slotted(svg) { inline-size: auto; block-size: var(--bk-brand-mark-size, var(--bk-icon-lg)); }

@@ -969,6 +969,7 @@ Each knob changes one quality of all components:
 | `--bk-line-translucent` | `0` | `1` = translucent ink lines that are visible on any surface |
 | `--bk-accent-light` | `0` | `1` = light accent fills with dark text (light theme) |
 | `--bk-current-tint` | `0` | current nav item and checked segment: `0` = neutral, `1` = accent tint |
+| `--bk-canvas-vivid` | unset (`0`) | `1` = the dark page and its surfaces keep the full colour of `--bk-canvas` (a brand-colour page) |
 | `--bk-canvas-chroma` | `0.35` | the amount of colour that `--bk-canvas` adds to the light page and its surfaces (`0` = grey, `1` = the full canvas) |
 | `--bk-field-fill` | `0` | field background: `0` = surface, `1` = page colour (a well) |
 | `--bk-glow-strength` | `0` | coloured glow under solid buttons |
@@ -1011,6 +1012,17 @@ Use `applyLook("sharp")` or `applyLook("soft", element)`. Any look works with an
 names the palette that the look was made with (`applyLook("editorial"); applyPalette("fiery-ocean")`).
 Storybook shows the looks under Foundations/Looks. The toolbar sets a look and a palette for every
 story. Use a look as an example: an app sets its own 10 to 15 properties in CSS.
+
+**Shapes and densities:** a look mixes several things. Two smaller presets in `looks.js` each set one of them, so an
+app combines them freely (for example a dense round app). A shape sets the corners, the lines and the shadows
+(`square`, `sharp`, `default`, `round`, `pill`). A density sets the spacing, the height of the controls and the space
+between the bands (`dense`, `default`, `airy`). Use `applyShape("round"); applyDensity("dense")` after a look.
+
+**Fonts:** `@bk2k/ui/typefaces.js` sets two fonts, chosen freely: a font for the headings (with the display text and
+the labels) and a font for the text. Use `applyFonts({ heading: "serif", text: "inter" })`. A role without a font keeps
+the fonts of the app. `fonts` lists the fonts: `inter`, `plex`, `serif` for both roles; `condensed`, `bagel`, `mono`,
+`plex-mono` for the headings only. `headingTokens()` and `textTokens()` return the properties for the bridge file. The
+library loads only Inter and JetBrains Mono. The app loads the other fonts, for example with Fontsource.
 
 **Other global tokens:** `--bk-font`, `--bk-font-mono`, `--bk-text-{2xs..3xl}`, `--bk-text-scale`,
 `--bk-weight-{thin,light,regular,medium,semibold,bold,extrabold}` (200 to 800), `--bk-leading-{tight,body,heading,display,solid}`,

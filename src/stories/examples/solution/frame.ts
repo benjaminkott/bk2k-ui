@@ -7,7 +7,7 @@ import "./bk.css";
 import { settleLogo } from "../logos.js";
 
 /** The name of the product with its logo. */
-const brand = (slot: string) => html`<bk-brand slot=${slot} href="#">${settleLogo()}Example Settle</bk-brand>`;
+const brand = (slot: string) => html`<bk-brand slot=${slot} href="#">${settleLogo()}Tallyway</bk-brand>`;
 
 /** The footer of the site: the brand with one sentence, the link columns and the legal row. */
 const footer = html`<bk-page-footer slot="footer">
@@ -16,7 +16,7 @@ const footer = html`<bk-page-footer slot="footer">
   ${footerLinks.map((column) => html`<bk-page-footer-column heading=${column.label}>
     ${column.links.map((name) => html`<bk-link variant="quiet" href="#">${name}</bk-link>`)}
   </bk-page-footer-column>`)}
-  <span slot="legal">© 2026 Example Settle Ltd.</span>
+  <span slot="legal">© 2026 Tallyway Ltd.</span>
   <bk-link slot="legal-end" variant="quiet" href="#">Privacy</bk-link>
   <bk-link slot="legal-end" variant="quiet" href="#">Terms</bk-link>
   <bk-link slot="legal-end" variant="quiet" href="#">Imprint</bk-link>

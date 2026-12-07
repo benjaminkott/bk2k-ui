@@ -43,7 +43,7 @@ export const homePage = () => html`
       <bk-stack>
         <bk-text variant="eyebrow">Since 2009</bk-text>
         <bk-text variant="h2" level="2">It started with one bench in a garage.</bk-text>
-        <bk-text variant="lead" muted>Mara Lind built a bench for her kitchen. A neighbour asked for a second one. Today twenty-two people make our furniture in an old dairy at the edge of Example Valley.</bk-text>
+        <bk-text variant="lead" muted>Mara Lind built a bench for her kitchen. A neighbour asked for a second one. Today twenty-two people make our furniture in an old dairy at the edge of Elmbrook.</bk-text>
         <bk-cluster>
           <bk-button href="#" icon-end="arrow-forward">Read our story</bk-button>
           <bk-button variant="ghost" href="#">Meet the team</bk-button>
