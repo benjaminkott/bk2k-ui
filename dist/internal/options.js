@@ -1,0 +1,291 @@
+import { css, html, nothing } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
+import { styleMap } from "./style-map.js";
+import { groupLabel } from "./styles.js";
+import "../components/bk-avatar.js";
+import "../components/bk-icon.js";
+import "../components/bk-skeleton.js";
+import "../icons/set/check.js";
+import "../icons/set/description.js";
+import "../icons/set/label.js";
+import "../icons/set/remove.js";
+function optionData(o, group, groupDisabled = false) {
+  return {
+    value: o.value,
+    label: o.label || o.textContent?.trim() || o.value,
+    disabled: o.disabled || groupDisabled,
+    icon: o.dataset.icon,
+    avatar: o.dataset.avatar,
+    description: o.dataset.description,
+    group,
+    meta: o.dataset.meta,
+    badge: o.dataset.badge,
+    status: o.dataset.status
+  };
+}
+function readOptions(host) {
+  const list = [];
+  for (const el of host.children) {
+    if (el instanceof HTMLOptionElement)
+      list.push(optionData(el));
+    else if (el instanceof HTMLOptGroupElement)
+      for (const o of el.querySelectorAll("option"))
+        list.push(optionData(o, el.label, el.disabled));
+  }
+  return list;
+}
+function stepOption(opts, from, dir, count = 1) {
+  let i = from;
+  let result = from;
+  while (count > 0) {
+    i += dir;
+    if (i < 0 || i >= opts.length)
+      break;
+    if (!opts[i].disabled) {
+      result = i;
+      count--;
+    }
+  }
+  return result;
+}
+function edgeOption(opts, dir) {
+  return stepOption(opts, dir === 1 ? -1 : opts.length, dir);
+}
+const collators = /* @__PURE__ */ new Map();
+function collator(locale) {
+  const key = locale || "";
+  let c = collators.get(key);
+  if (!c) {
+    c = new Intl.Collator(locale || void 0, { sensitivity: "base", usage: "search" });
+    collators.set(key, c);
+  }
+  return c;
+}
+const lenientLanguages = /* @__PURE__ */ new Set(["de"]);
+const root = new Intl.Collator("en", { sensitivity: "base" });
+const fold = (s) => s.normalize("NFD").replace(/\p{M}/gu, "");
+function equal(a, b, locale) {
+  if (collator(locale).compare(a, b) === 0)
+    return true;
+  const language = (locale || "").split("-")[0].toLowerCase();
+  return lenientLanguages.has(language) && root.compare(fold(a), fold(b)) === 0;
+}
+const units = (s) => s.match(/\P{M}\p{M}*/gu) ?? [];
+const words = (query) => query.trim().split(/\s+/).filter(Boolean);
+function sameText(a, b, locale) {
+  return equal(a.trim(), b.trim(), locale);
+}
+function matchRanges(label, query, locale) {
+  const q = words(query);
+  if (!q.length)
+    return [];
+  const parts = units(label);
+  const at = [0];
+  for (const p of parts)
+    at.push(at[at.length - 1] + p.length);
+  const ranges = [];
+  for (const w of q) {
+    const n = units(w).length;
+    const lengths = [n, n - 1, n + 1].filter((l) => l > 0);
+    let found = null;
+    for (let s = 0; s < parts.length && !found; s++) {
+      for (const l of lengths) {
+        if (s + l > parts.length)
+          continue;
+        if (equal(label.slice(at[s], at[s + l]), w, locale)) {
+          found = [at[s], at[s + l]];
+          break;
+        }
+      }
+    }
+    if (!found)
+      return null;
+    ranges.push(found);
+  }
+  ranges.sort((a, b) => a[0] - b[0]);
+  const merged = [];
+  for (const r of ranges) {
+    const last = merged.at(-1);
+    if (last && r[0] <= last[1])
+      last[1] = Math.max(last[1], r[1]);
+    else
+      merged.push([...r]);
+  }
+  return merged;
+}
+function matchesText(text, query, locale) {
+  return matchRanges(text, query, locale) !== null;
+}
+function optionRows(opts) {
+  const rows = [];
+  let group;
+  let n = 0;
+  opts.forEach((o, i) => {
+    if (i === 0 || o.group !== group) {
+      group = o.group;
+      if (group !== void 0)
+        rows.push({ group, n: n++ });
+      else
+        n++;
+    }
+    rows.push(i);
+  });
+  return rows;
+}
+function rowOfOption(rows, i) {
+  if (i < 0)
+    return -1;
+  for (let r = Math.min(i, rows.length - 1); r < rows.length; r++)
+    if (rows[r] === i)
+      return r;
+  return -1;
+}
+function renderOptions(opts, c) {
+  const real = opts.length - (opts[0]?.all ? 1 : 0);
+  const described = opts.some((o) => o.description);
+  const row = (i, place = false) => {
+    const o = opts[i];
+    const all = !!o.all;
+    const pos = place && !all ? i + 1 - (opts[0]?.all ? 1 : 0) : void 0;
+    return html`<div role="option" part="option" id="${c.prefix}-opt-${i}" data-value=${all ? nothing : o.value}
+        class="option ${i === c.active ? "active" : ""} ${o.group ? "grouped" : ""} ${all ? "all" : ""}"
+        aria-selected=${all ? nothing : c.selected(o) ? "true" : "false"} aria-checked=${all ? c.allState ?? "false" : nothing}
+        aria-disabled=${ifDefined(o.disabled ? "true" : void 0)}
+        aria-posinset=${ifDefined(pos)} aria-setsize=${ifDefined(pos === void 0 ? void 0 : real)}
+        @click=${(e) => c.pick(i, e)} @mousemove=${c.hover ? () => c.hover(i) : nothing}>
+      ${o.icon ? html`<bk-icon class="icon" name=${o.icon}></bk-icon>` : nothing}
+      ${o.avatar !== void 0 ? html`<bk-avatar class="avatar" size="sm" name=${o.label} src=${ifDefined(o.avatar || void 0)} decorative></bk-avatar>` : nothing}
+      ${o.status ? html`<span class="status" style=${styleMap({ "--_bk-options-status": `var(--bk-${o.status}-solid)` })}></span>` : nothing}
+      <span class="text"><span class="label">${c.label && !all ? c.label(o) : o.label}</span>${o.description ? html`<span class="description" part="description">${o.description}</span>` : nothing}</span>
+      ${o.meta ? html`<span class="meta" part="meta">${o.meta}</span>` : nothing}
+      ${o.badge ? html`<span class="badge" part="badge">${o.badge}</span>` : nothing}
+      ${c.check === false ? nothing : html`<bk-icon class="check" part="check" name=${all && c.allState === "mixed" ? "remove" : "check"}></bk-icon>`}
+    </div>`;
+  };
+  const v = c.virtual;
+  if (v?.active) {
+    const rows = c.rows ?? optionRows(opts);
+    const out = [];
+    for (let r = v.start; r < v.end && r < rows.length; r++) {
+      const it = rows[r];
+      out.push(typeof it === "number" ? row(it, true) : html`<div class="group-label" part="group" id="${c.prefix}-group-${it.n}" role="presentation">${it.group}</div>`);
+    }
+    return html`<div class="vtrack ${described ? "described" : ""}" style=${styleMap({ blockSize: `${v.total}px` })}>
+      <div class="vwindow" style=${styleMap({ transform: `translateY(${v.offset}px)` })}>${out}</div>
+    </div>`;
+  }
+  const blocks = [];
+  opts.forEach((o, i) => {
+    const last = blocks.at(-1);
+    if (last && last.group === o.group)
+      last.items.push(i);
+    else
+      blocks.push({ group: o.group, items: [i] });
+  });
+  return html`${blocks.map((b, n) => b.group === void 0 ? b.items.map((i) => row(i)) : html`<div role="group" aria-labelledby="${c.prefix}-group-${n}">
+        <div class="group-label" part="group" id="${c.prefix}-group-${n}" role="presentation">${b.group}</div>
+        ${b.items.map((i) => row(i))}
+      </div>`)}`;
+}
+function renderListEnd(loading) {
+  return html`${loading ? html`<div class="loading-row" part="loading" aria-hidden="true"><bk-skeleton></bk-skeleton></div>` : nothing}<div class="sentinel" aria-hidden="true"></div>`;
+}
+const optionStyles = css`
+  ${groupLabel}
+  .group-label { --_bk-group-label-color: var(--bk-listbox-group-color); }
+  [role="option"] {
+    display: flex; align-items: center; gap: var(--bk-listbox-option-gap, var(--bk-row-gap));
+    min-height: var(--_bk-opt-height, var(--bk-row-height));
+    padding: var(--_bk-opt-pad-block, var(--bk-space-1)) var(--bk-listbox-option-padding-inline, var(--bk-row-pad-inline));
+    border-radius: var(--bk-listbox-option-radius, var(--bk-row-radius));
+    font-size: var(--_bk-opt-font, var(--bk-listbox-option-font-size, var(--bk-type-body))); line-height: var(--bk-line-height-tight);
+    cursor: pointer; white-space: nowrap; user-select: none; -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--bk-duration-fast), color var(--bk-duration-fast);
+  }
+  [role="option"].grouped { padding-inline-start: var(--bk-space-4); }
+  [role="option"] .text { flex: 1; min-width: 0; display: grid; gap: var(--bk-space-0); }
+  [role="option"] .label, [role="option"] .description { overflow: hidden; text-overflow: ellipsis; }
+  [role="option"] .description {
+    font-size: var(--bk-text-xs); font-weight: var(--bk-weight-regular);
+    color: var(--bk-listbox-option-description-color, var(--bk-text-muted));
+  }
+  [role="option"] .check { flex: none; visibility: hidden; color: var(--_bk-opt-selected-fg, var(--bk-accent-text)); --bk-icon-size: var(--bk-icon-sm); }
+  [role="option"] .status {
+    flex: none; inline-size: var(--bk-listbox-option-status-size, var(--bk-space-2)); aspect-ratio: 1;
+    /* The dot stands in the column of an icon, so rows with a dot and rows with an icon share a start edge. */
+    margin-inline: calc((var(--bk-icon-sm) - var(--bk-listbox-option-status-size, var(--bk-space-2))) / 2);
+    border-radius: var(--bk-radius-full); background: var(--_bk-options-status);
+  }
+  @media (forced-colors: active) { [role="option"] .status { background: CanvasText; } }
+  [role="option"] .meta {
+    flex: none; max-inline-size: 40%; overflow: hidden; text-overflow: ellipsis;
+    font-size: var(--bk-text-xs); font-weight: var(--bk-weight-regular);
+    color: var(--bk-listbox-option-meta-color, var(--bk-text-muted));
+  }
+  [role="option"] .badge {
+    flex: none; padding: 0 var(--bk-space-1-5); line-height: var(--bk-line-height-body);
+    font-size: var(--bk-text-xs); font-weight: var(--bk-weight-medium);
+    color: var(--bk-listbox-option-badge-fg, var(--bk-text-muted));
+    background: var(--bk-listbox-option-badge-bg, var(--bk-neutral-soft));
+    border-radius: var(--bk-radius-chip, var(--bk-radius-sm));
+  }
+  [role="option"] .avatar { flex: none; }
+  [role="option"] .icon { flex: none; color: var(--bk-listbox-option-icon-color, var(--bk-text-muted)); --bk-icon-size: var(--bk-icon-sm); }
+  [role="option"][aria-selected="true"] {
+    color: var(--_bk-opt-selected-fg, var(--bk-accent-text)); font-weight: var(--_bk-opt-selected-weight, var(--bk-weight-medium));
+    background: var(--_bk-opt-selected-bg, transparent);
+  }
+  [role="option"][aria-selected="true"] .check, [role="option"]:is([aria-checked="true"], [aria-checked="mixed"]) .check { visibility: inherit; }
+  /* "Select all" stands apart from the options it chooses. */
+  [role="option"].all { font-weight: var(--bk-listbox-select-all-font-weight, var(--bk-weight-medium)); }
+  @media (hover: hover) {
+    [role="option"]:not([aria-disabled="true"]):hover { background: var(--_bk-opt-hover, var(--bk-hover)); }
+  }
+  [role="option"].active { background: var(--_bk-opt-active, var(--bk-hover)); }
+  [role="option"]:not([aria-disabled="true"]):active { background: var(--_bk-opt-pressed, var(--bk-pressed)); }
+  [role="option"][aria-disabled="true"] { opacity: var(--bk-disabled-opacity); cursor: not-allowed; }
+
+  /* A virtual list: a track of the full height, the rendered window moved into place. Every row has one height. */
+  .vtrack {
+    position: relative;
+    --_bk-options-vrow: var(--bk-listbox-virtual-row-height, var(--_bk-opt-height, var(--bk-row-height)));
+  }
+  .vtrack.described {
+    --_bk-options-vrow: var(--bk-listbox-virtual-row-height, calc(var(--_bk-opt-height, var(--bk-row-height)) + round(up, calc(var(--bk-text-xs) * var(--bk-leading-tight)), 1px)));
+  }
+  .vwindow { position: absolute; inset-inline: 0; inset-block-start: 0; display: grid; gap: var(--_bk-options-gap, 0px); }
+  .vwindow > [role="option"], .vwindow > .group-label { block-size: var(--_bk-options-vrow); min-block-size: 0; overflow: hidden; }
+  .vwindow > .group-label { display: flex; align-items: flex-end; }
+
+  /* The end of a list that loads more. */
+  .loading-row {
+    display: flex; align-items: center; min-height: var(--_bk-opt-height, var(--bk-row-height));
+    padding: var(--_bk-opt-pad-block, var(--bk-space-1)) var(--bk-listbox-option-padding-inline, var(--bk-row-pad-inline));
+  }
+  .loading-row bk-skeleton { flex: 1; --bk-skeleton-width: var(--bk-listbox-loading-width, 60%); }
+  /* It covers the last stretch of the list: the list loads more when that stretch comes into view. */
+  .sentinel {
+    block-size: var(--_bk-loadmore-distance, var(--bk-space-16)); margin-block-start: calc(-1 * var(--_bk-loadmore-distance, var(--bk-space-16)));
+    pointer-events: none;
+  }
+
+  @media (forced-colors: active) {
+    [role="option"].active { outline: 2px solid Highlight; outline-offset: -2px; }
+    [role="option"]:is([aria-selected="true"], [aria-checked="true"], [aria-checked="mixed"]) .check { color: Highlight; }
+    [role="option"][aria-disabled="true"] { color: GrayText; opacity: 1; }
+  }
+`;
+export {
+  edgeOption,
+  matchRanges,
+  matchesText,
+  optionRows,
+  optionStyles,
+  readOptions,
+  renderListEnd,
+  renderOptions,
+  rowOfOption,
+  sameText,
+  stepOption
+};
+//# sourceMappingURL=options.js.map
