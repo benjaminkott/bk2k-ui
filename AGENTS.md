@@ -550,6 +550,13 @@ file, stories, tests and commit messages.
 - Commit when the owner accepts the task and `make check` passes. Commit to `main`. Do not make branches,
   except the temporary worktree branches of "Parallel work". Never push a branch. Never open a pull request.
 - One task is one commit on `main`, so the owner can judge each step by itself.
+- Start a commit message with the affected component, file or area, followed by a colon.
+  Describe the change or the resulting behaviour in English and in the present tense.
+  Use the names of the repository: `bk-dialog:`, `Site:`, `AGENTS.md:`, `Examples/Library:`.
+  For example: `Site: Get started explains how an app adds translations`.
+  Do not use Conventional Commit prefixes such as `feat:`, `fix:` or `docs(site):`.
+  Separate related changes with a semicolon. Keep each description specific; avoid messages such as `Fix bugs` or `Update docs`.
+  Release commits use `Release v<version>`.
 - A commit message has no `Co-Authored-By` line and no other line that names a tool or an agent.
 
 **Parallel work**
