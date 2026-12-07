@@ -53,7 +53,12 @@ describe("bk-pane", () => {
     await frame();
     expect(Math.round(header.getBoundingClientRect().top)).toBe(Math.round(pane.getBoundingClientRect().top));
     expect(Math.round(part(pane, "footer").getBoundingClientRect().bottom)).toBe(Math.round(pane.getBoundingClientRect().bottom));
-    expect(getComputedStyle(header).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    // The background is a layer behind the header that reaches over the gap: content goes out of view a gap below the text.
+    const layer = getComputedStyle(header, "::before");
+    expect(layer.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    const gap = parseFloat(getComputedStyle(body).rowGap);
+    expect(gap).toBeGreaterThan(0);
+    expect(parseFloat(layer.bottom)).toBe(-gap);
     const split = await mount(`<bk-pane><div slot="header">h</div><bk-split><div>a</div><div>b</div></bk-split></bk-pane>`);
     const filled = split.querySelector("bk-pane")!;
     expect(part(filled, "body").contains(part(filled, "header"))).toBe(false);

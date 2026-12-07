@@ -141,6 +141,18 @@ describe("bk-chip copy", () => {
     expect(el.shadowRoot!.querySelector("bk-icon")!.getAttribute("name")).toBe("check");
   });
 
+  it("a copy-label without the visible text gets the text after it (WCAG 2.5.3)", async () => {
+    const host = await mount(`<bk-chip copy copy-label="Copy the page ID">ID 42</bk-chip><bk-chip copy copy-label="Copy ID 42 now">ID 42</bk-chip>`);
+    const [a, b] = [...host.querySelectorAll("bk-chip")] as Chip[];
+    expect(button(a).getAttribute("aria-label")).toBe("Copy the page ID: ID 42");
+    expect(button(b).getAttribute("aria-label")).toBe("Copy ID 42 now");
+  });
+
+  it("the name ignores comments in the text, such as the markers of a Lit template", async () => {
+    const host = await mount(`<bk-chip copy>ID <!--?lit$1$-->42</bk-chip>`);
+    expect(button(host.querySelector("bk-chip")!).getAttribute("aria-label")).toBe("Copy ID 42");
+  });
+
   it("copies copy-text instead of the label", async () => {
     const write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
     const host = await mount(`<bk-chip copy copy-text="#benchy">Bracket</bk-chip>`);

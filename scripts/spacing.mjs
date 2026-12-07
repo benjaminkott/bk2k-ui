@@ -145,15 +145,19 @@ const scan = (page) => page.evaluate(() => {
     const s = getComputedStyle(el);
     // A tint with round corners (a row tint, a pill, a card) stands free and keeps off a line. Regions with square
     // corners meet their lines by design (table cells, panes, panels in a frame); so do boxes placed on a grid.
-    if (!tinted(s) || !(px(s.borderTopLeftRadius) > 0) || s.position === "absolute" || s.position === "fixed") continue;
+    const round = px(s.borderTopLeftRadius) > 0 || px(s.borderTopRightRadius) > 0;
+    if (!tinted(s) || !round || s.position === "absolute" || s.position === "fixed") continue;
     const r = el.getBoundingClientRect();
     if (cut(el, r) || scrolls(el)) continue;
     for (const line of lines) {
-      if (line.el === el || contains(el, line.el) || contains(line.el, el) && !(px(s.borderTopLeftRadius) > 0)) continue;
+      if (line.el === el || contains(el, line.el) || contains(line.el, el) && !round) continue;
       if (Math.min(r.right, line.right) - Math.max(r.left, line.left) < 8) continue;
-      const fullWidth = r.left <= line.left + 1 && r.right >= line.right - 1 && !(px(s.borderTopLeftRadius) > 0);
+      const fullWidth = r.left <= line.left + 1 && r.right >= line.right - 1 && !round;
       if (fullWidth) continue;
       const gap = Math.min(Math.abs(r.top - line.y), Math.abs(r.bottom - line.y));
+      // Only the side at the line counts: a work area with a round corner at the top meets the status bar below it.
+      const side = Math.abs(r.top - line.y) <= Math.abs(r.bottom - line.y) ? "Top" : "Bottom";
+      if (!(px(s[`border${side}LeftRadius`]) > 0 || px(s[`border${side}RightRadius`]) > 0)) continue;
       if (gap < LINE_GAP && r.top - 0.5 <= line.y + LINE_GAP && r.bottom + 0.5 >= line.y - LINE_GAP) { found.add(`${name(el)} touches the line of ${name(line.el)} (${gap.toFixed(0)}px)`); break; }
     }
   }

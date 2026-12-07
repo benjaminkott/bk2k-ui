@@ -8,11 +8,10 @@ export type { MenuSelectDetail } from "./bk-menu.js";
 import "./bk-button.js";
 import "./bk-menu.js";
 import "./bk-menu-item.js";
-import { lightDom, resizeObserver } from "../internal/server.js";
+import { lightDom, mutationObserver, resizeObserver } from "../internal/server.js";
 import { emitDetail } from "../internal/events.js";
 import "./bk-menu-divider.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
-import "../icons/set/menu.js";
 import "../icons/set/more-horiz.js";
 // end of icons
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
@@ -20,6 +19,10 @@ import "#bk/i18n/parts/en/components/bk-overflow.js";
 import "#bk/i18n/parts/de/components/bk-overflow.js";
 import "#bk/i18n/parts/load/components/bk-overflow.js";
 // end of texts
+
+/** The attributes of an entry that its copy in the menu shows. */
+const ENTRY_ATTRIBUTES = ["slot", "value", "tone", "href", "disabled", "aria-label", "label",
+  "icon"];
 
 /**
  * A row of items that adapts to the width: the items that do not fit move into a "More" menu, in order.
@@ -49,7 +52,7 @@ import "#bk/i18n/parts/load/components/bk-overflow.js";
  * i18n key: `more` (name of the button; `more-label` overrides it).
  *
  * @slot - The items.
- * @slot menu - `bk-menu-item` and `bk-menu-divider` elements that are always in the "More" menu.
+ * @slot menu - `bk-menu-item` and `bk-menu-divider` elements that are always in the "More" menu. The overflow shows a copy of each entry in the menu, not the entry itself.
  * @csspart base - The row.
  * @csspart more - The "More" menu of the items that do not fit.
  * @fires {CustomEvent<MenuSelectDetail>} select - The user chose an entry of the `menu` slot. `detail` is `{ value, item }`.
@@ -76,6 +79,9 @@ export class BkOverflow extends LitElement {
 
   private i18n = new LocalizeController(this);
   private resizer = resizeObserver(() => this.schedule());
+  /** The entries of the menu slot are not slotted (a menu item outside of a menu is wrong in the accessibility tree).
+      A new, removed or changed entry renders the menu again. */
+  private entryChanges = mutationObserver(() => this.requestUpdate());
   /** A visible item that changes its width (it upgrades, loads a font, changes its label) needs a new measure. */
   private itemSizes = resizeObserver((entries) => {
     if (entries.some((e) => !(e.target as HTMLElement).hidden && Math.abs((e.borderBoxSize[0]?.inlineSize ?? 0) - (this.widths.get(e.target) ?? 0)) > 0.5)) this.schedule();
@@ -97,7 +103,6 @@ export class BkOverflow extends LitElement {
     :host { display: block; min-inline-size: 0; position: relative; }
     .row { display: flex; align-items: center; gap: var(--bk-overflow-gap, var(--bk-space-cluster)); min-inline-size: 0; }
     ::slotted(*) { flex: none; }
-    slot[name="menu"] { display: none; }
     /* Without items in the menu the button keeps its room for measuring but does not show. */
     .more { flex: none; display: flex; }
     .more.off { position: absolute; inset-block-start: 0; inset-inline-end: 0; visibility: hidden; pointer-events: none; }
@@ -106,11 +111,13 @@ export class BkOverflow extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     this.resizer.observe(this);
+    this.entryChanges.observe(this, { childList: true, subtree: true, characterData: true, attributeFilter: ENTRY_ATTRIBUTES });
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     this.resizer.disconnect();
+    this.entryChanges.disconnect();
     this.itemSizes.disconnect();
     cancelAnimationFrame(this.frame);
   }
@@ -213,7 +220,6 @@ export class BkOverflow extends LitElement {
         ${hidden.length && entries.length ? html`<bk-menu-divider></bk-menu-divider>` : nothing}
         ${entries.map(entry)}
       </bk-menu>
-      <slot name="menu" @slotchange=${() => this.requestUpdate()}></slot>
     </div>`;
   }
 }

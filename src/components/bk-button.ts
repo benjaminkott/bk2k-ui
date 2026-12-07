@@ -522,8 +522,11 @@ export class BkButton extends LitElement implements AriaForwarding, CustomSubmit
       --_bk-button-lift-hover: var(--bk-button-solid-lift-hover);
       --_bk-button-shadow-hover: var(--bk-button-solid-shadow-hover);
     }
+    /* Hover changes the fill through the variable that the control reads, not with its own background shorthand: a
+       rule with the shorthand from var() and a longhand after it serialises without values, and a copy of it (the
+       pseudo-states tool of Storybook) loses the hover. */
     @media (hover: hover) {
-      :host([variant="solid"]:not([disabled], :disabled, [pressed]:not([pressed="false"]))) .control:hover:not([aria-disabled="true"]) { background: var(--_bk-button-fill-hover, var(--_bk-button-solid-hover)); background-origin: border-box; }
+      :host([variant="solid"]:not([disabled], :disabled, [pressed]:not([pressed="false"]))) .control:hover:not([aria-disabled="true"]) { --_bk-button-bg: var(--_bk-button-fill-hover, var(--_bk-button-solid-hover)); }
     }
     :host([variant="soft"]) { --_bk-button-bg: var(--_bk-button-soft); --_bk-button-bd: transparent; --_bk-button-shadow: none; }
     :host([variant="ghost"]) { --_bk-button-bg: var(--bk-button-ghost-bg, transparent); --_bk-button-bd: transparent; --_bk-button-hover: var(--_bk-button-tint); --_bk-button-shadow: none; }

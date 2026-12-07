@@ -526,7 +526,15 @@ export class BkInputTime extends TextField {
       caret-color: transparent; outline: none; text-align: center; -webkit-tap-highlight-color: transparent;
     }
     .segment::before { content: ""; position: absolute; inset-inline: 0; inset-block: min(0px, calc((100% - var(--bk-target-min)) / 2)); }
-    .segment[data-seg="hour"], .segment[data-seg="minute"], .segment[data-seg="second"] { min-inline-size: 2ch; }
+    /* A number segment is a target of at least --bk-target-floor (WCAG 2.5.8). The first one reaches into the field
+       padding by the extra width, so its digits line up with the text of the other fields. */
+    .segment[data-seg="hour"], .segment[data-seg="minute"], .segment[data-seg="second"] {
+      --_bk-input-time-seg-w: max(calc(2ch + 2 * var(--_bk-input-time-seg-pad)), var(--bk-target-floor));
+      min-inline-size: var(--_bk-input-time-seg-w);
+    }
+    .segments > .segment:is([data-seg="hour"], [data-seg="minute"], [data-seg="second"]):first-child {
+      margin-inline-start: calc((2ch - var(--_bk-input-time-seg-w)) / 2);
+    }
     .segment::selection { background: transparent; }
     .segment.empty { color: var(--bk-input-time-placeholder, var(--bk-field-placeholder, var(--bk-text-faint))); }
     .segment:focus {

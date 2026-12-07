@@ -452,10 +452,13 @@ export class BkInputDuration extends TextField {
       --_bk-input-duration-seg-pad: var(--bk-input-duration-segment-padding, var(--bk-space-0));
     }
     /* The first text lines up with the text of the other fields; the focus box of the segment reaches into the field padding. */
-    .segments > .segment:first-child { margin-inline-start: calc(-1 * var(--_bk-input-duration-seg-pad)); }
+    .segments > .segment:first-child { margin-inline-start: calc((2ch - var(--_bk-input-duration-seg-w)) / 2); }
     .segment {
       display: inline-flex; align-items: center; justify-content: center; position: relative; min-block-size: var(--bk-space-6);
-      min-inline-size: 2ch; padding-inline: var(--_bk-input-duration-seg-pad);
+      padding-inline: var(--_bk-input-duration-seg-pad);
+      /* A segment is a target of at least --bk-target-floor (WCAG 2.5.8). */
+      --_bk-input-duration-seg-w: max(calc(2ch + 2 * var(--_bk-input-duration-seg-pad)), var(--bk-target-floor));
+      min-inline-size: var(--_bk-input-duration-seg-w);
       border-radius: var(--bk-input-duration-segment-radius, var(--bk-radius-xs));
       caret-color: transparent; outline: none; text-align: center; -webkit-tap-highlight-color: transparent;
     }

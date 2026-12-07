@@ -18,7 +18,8 @@ import "#bk/i18n/parts/load/components/bk-scroll.js";
  * <bk-scroll axis="block" label="Recent files"><bk-menu-list>…</bk-menu-list></bk-scroll>
  * ```
  *
- * Give the element a height (`max-block-size`) or, for `axis="inline"`, let its container limit the width. While the
+ * Give the element a height (`max-block-size`) or, for `axis="inline"`, let its container limit the width. With
+ * `axis="inline"` the content keeps its natural width (`max-content`): a row of columns does not shrink. While the
  * content overflows, the scroll area is a named region. The user can focus it with Tab and scroll it with the arrow keys, Page Up and
  * Page Down. It works in right-to-left text: the inline shadows are at the inline start and end. In forced colours a hairline
  * replaces each shadow.
@@ -68,6 +69,8 @@ export class BkScroll extends LitElement {
     }
     :host(:is([axis="block"], :not([axis]))) .viewport { overflow-block: auto; overflow-inline: hidden; }
     :host([axis="inline"]) .viewport { overflow-inline: auto; overflow-block: hidden; }
+    /* Content that runs sideways keeps its natural width: it does not shrink to the width of the area (a row of columns). */
+    :host([axis="inline"]) ::slotted(*) { min-inline-size: max-content; }
     :host([axis="both"]) .viewport { overflow: auto; }
     .viewport:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     /* The shadows: lie over the edges, never catch the pointer; shown by the scroll position (scroll-driven animation). */

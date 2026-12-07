@@ -72,7 +72,7 @@ export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" |
  * <bk-chip>Bracket <span slot="end">#3</span></bk-chip>
  * ```
  *
- * i18n keys: `copyItem` (name, "Copy {item}"), `copied`, `copyFailed`, `removed`, `restoreItem`. `copy-label` overrides the name of a copy chip, `restore-label` the name of the restore button.
+ * i18n keys: `copyItem` (name, "Copy {item}"), `copyItemLabel` (a `copy-label` with the text of the chip), `copied`, `copyFailed`, `removed`, `restoreItem`. `copy-label` overrides the name of a copy chip, `restore-label` the name of the restore button.
  *
  * @slot - Text.
  * @slot start - Leading content, for example a `<bk-icon>` or `<bk-avatar>`.
@@ -168,7 +168,7 @@ export class BkChip extends LitElement {
   declare copy: boolean;
   /** The text that a `copy` chip copies (default: the text of the chip). */
   declare copyText: string | undefined;
-  /** Accessible name of a `copy` chip (default: i18n `copyItem`, "Copy {item}" with the chip text and the count). */
+  /** Accessible name of a `copy` chip (default: i18n `copyItem`, "Copy {item}" with the chip text and the count). A label without the text of the chip gets the text after it (i18n `copyItemLabel`), so the name contains the visible text. */
   declare copyLabel: string | undefined;
   /** A number or short text after the text of the chip, for example the uses of a tag. It comes before the `end` slot. */
   declare count: string | undefined;
@@ -325,7 +325,8 @@ export class BkChip extends LitElement {
 
   /** The text of the chip: the default slot, without the `start` and `end` slots. */
   private slotText(inEnd: boolean) {
-    const nodes = [...(lightDom(this)?.childNodes ?? [])].filter((n) => (n instanceof Element && n.getAttribute("slot") === "end") === inEnd && !(!inEnd && n instanceof Element && n.hasAttribute("slot")));
+    // Text and elements only: a comment (the markers of a Lit template) is no text of the chip.
+    const nodes = [...(lightDom(this)?.childNodes ?? [])].filter((n) => (n instanceof Element || n instanceof Text)).filter((n) => (n instanceof Element && n.getAttribute("slot") === "end") === inEnd && !(!inEnd && n instanceof Element && n.hasAttribute("slot")));
     return nodes.map((n) => n.textContent ?? "").join(" ").replace(/\s+/g, " ").trim();
   }
 
@@ -341,8 +342,13 @@ export class BkChip extends LitElement {
   private renderCopy() {
     // The name holds the visible text, the chip text, the count and the text of the end slot, in order (WCAG 2.5.3).
     const item = [this.itemText, this.count, this.slotText(true)].filter(Boolean).join(" ");
+    // A `copy-label` that does not contain the visible text gets it after the label ("Copy the page ID: ID 42").
+    const plain = (text: string) => text.replace(/\s+/g, " ").trim().toLowerCase();
+    const label = this.copyLabel;
+    const name = !label ? this.i18n.t("copyItem", { item })
+      : plain(label).includes(plain(this.itemText)) ? label : this.i18n.t("copyItemLabel", { label, item: this.itemText });
     const state = this.clip.failed ? this.i18n.t("copyFailed") : this.clip.copied ? this.i18n.t("copied") : "";
-    return html`<button class="link" part="copy" type="button" aria-label=${this.copyLabel || this.i18n.t("copyItem", { item })}
+    return html`<button class="link" part="copy" type="button" aria-label=${name}
       @click=${() => this.copyToClipboard()}><span class="label"><slot></slot></span></button>${this.count
       // The count and the end slot stand beside the button, not in it: the visible text of the button is the chip text, and its name
       // ("Copy PLA 12") holds them, so a screen reader does not read them twice. A click on them copies too.

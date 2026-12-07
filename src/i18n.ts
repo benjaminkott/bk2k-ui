@@ -661,6 +661,7 @@ export const en = {
   copied: "Copied",
   copyFailed: "Cannot copy.",
   copyItem: "Copy {item}",
+  copyItemLabel: "{label}: {item}",
   // file drop
   fileDropPrompt: "Drop a file here or",
   fileDropPromptMany: "Drop files here or",

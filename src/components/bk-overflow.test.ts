@@ -76,6 +76,12 @@ describe("bk-overflow", () => {
     menu.dispatchEvent(new CustomEvent("select", { detail: { value: `m0` }, bubbles: true, composed: true, cancelable: true }));
     expect(detail?.value).toBe("copy");
     expect(detail?.item).toBe(el.querySelector('[value="copy"]'));
+    // The entries of the app are not in a slot: a menu item outside of a menu has no place in the accessibility tree.
+    expect(el.querySelector('[value="copy"]')!.assignedSlot).toBeNull();
+    // A change of an entry renders the menu again.
+    el.querySelector('[value="copy"]')!.textContent = "Copy address";
+    await settled(el);
+    expect([...menu.querySelectorAll("bk-menu-item")].map((i) => i.textContent!.trim())).toContain("Copy address");
   });
 
   it("with menu entries the button shows and the items keep its room", async () => {

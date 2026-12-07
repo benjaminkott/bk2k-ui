@@ -7,6 +7,7 @@ registerTextPart("en", "components/bk-chip", {
   copy: "Copy",
   copyFailed: "Cannot copy.",
   copyItem: "Copy {item}",
+  copyItemLabel: "{label}: {item}",
   opensInNewTab: "(opens in a new tab)",
   remove: "Remove",
   removeItem: "Remove {item}",

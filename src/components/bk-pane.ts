@@ -175,7 +175,16 @@ export class BkPane extends LitElement {
     .body:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     /* Content that scrolls: the regions are in the scroll area, sticky at its edges; the content has the pane padding. */
     .body.all { padding: 0; gap: var(--bk-pane-gap, var(--bk-space-flow)); }
-    .body.all > .region { position: sticky; z-index: 1; background: var(--bk-pane-header-bg, var(--bk-ground)); }
+    /* The background of a sticky region reaches over the gap to the content: content that scrolls under the header
+       goes out of view a gap below its text, not at the text. The background is on a layer behind the region, so it
+       takes no space. */
+    .body.all > .region { position: sticky; z-index: 1; }
+    .body.all > .region::before {
+      content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none;
+      background: var(--bk-pane-header-bg, var(--bk-ground));
+    }
+    .body.all > .region.top::before { inset-block-end: calc(-1 * var(--bk-pane-gap, var(--bk-space-flow))); }
+    .body.all > .region.bottom::before { inset-block-start: calc(-1 * var(--bk-pane-gap, var(--bk-space-flow))); }
     .body.all > .region.top { inset-block-start: 0; }
     .body.all > .region.bottom { inset-block-end: 0; }
     .body.all > .content { flex: 1 0 auto; display: flex; flex-direction: column; padding: var(--bk-pane-padding, 0); }
