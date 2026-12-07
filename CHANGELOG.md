@@ -20,6 +20,13 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - `bk-brand`: a linked brand has no background under the pointer and when pressed. The pointer cursor and the focus
   ring stay. To get the fill back, set `--bk-brand-hover-bg: var(--bk-hover)` and
   `--bk-brand-active-bg: var(--bk-pressed)`.
+- `bk-tree`: the token `--bk-tree-item-dragging-opacity` is removed. A dragged item has a dashed border and muted
+  text: `--bk-tree-item-dragging-fg` and `--bk-tree-item-dragging-border` set them.
+- `bk-radio-group variant="card"`: horizontal cards that wrap onto more rows are on a grid
+  (`--bk-radio-group-card-min-width`). Before, the cards of the last row stretched.
+- `bk-input-time` and `bk-input-duration`: each segment is at least as wide as `--bk-target-min`. A time field is a few
+  pixels wider.
+- `bk-scroll axis="inline"`: the content keeps its natural width. Before, it shrank to the width of the scroll area.
 
 ### New
 
@@ -52,6 +59,24 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - Storybook: `Examples/Pages` has a page layout screen with a page tree in the navigation panel, a dark frame, tools of
   the header in the drawer on a phone, and pages that all scroll in a `bk-pane` with a sticky page header.
 
+- `bk-calendar-month` (new): a month of events. An event over several days is a bar across the days. A full day
+  shows "+N more" with a popup of the day. On a narrow container, the month shows dots and a list of the chosen day.
+- `bk-calendar`: `selection="week"` and `selection="month"` select a whole week (with its week number) or a month.
+  `bk-input-week` and `bk-input-month` (new) are the fields for them.
+- `bk-input-duration` (new): a duration in hours and minutes. The value is ISO 8601 (`PT1H30M`).
+- `bk-table`: detail rows that span all columns (`renderDetail`, `expandedKeys`, `expandAll()`, `collapseAll()`), also
+  with virtual rows. Row groups (one `tbody` for each group) with subtotal rows. The user can collapse a group. In card
+  mode a group shows its heading.
+- `bk-tree`: `reorderable` lets the user move items by drag and drop and by keyboard (Ctrl+X, then Ctrl+V). The tree
+  fires `move` (cancelable). `renamable` lets the user rename an item in place with F2 (`rename()`, event `rename`).
+- `bk-chart-donut` (new): a ring, a thin progress ring or a pie. `bk-chart-funnel` (new): stages with the conversion
+  of each step. `bk-chart-bar`: a series with `type: "line"` and `axis: "end"` is a line on a second axis.
+- `bk-shell-app busy` shows a loading bar at the top of the content during a navigation.
+- Icons for calls: `mic`, `mic-off`, `videocam`, `videocam-off`, `call-end`, `screen-share`, `front-hand`.
+- Patterns with a recipe in BUILDING.md each: Board, Sign In, Error Pages, Invoice, Inbox, Files, Call, Permissions
+  (a matrix of roles, an audit log, a system status) and Scheduling (time slots, opening hours, a 0 to 10 scale with
+  `bk-segmented`).
+
 ### Fixes
 
 - `bk-brand`: a display font with tall glyphs keeps the tops and the bottoms of its letters. The name clips only on
@@ -73,6 +98,11 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   than its container.
 - `bk-input-inline`: in a container that is as wide as its content (a heading in a flex row), the text is not cut
   off. The pencil keeps its room after the text.
+- `bk-overflow`: the entries of the menu are not in a hidden slot. The menu has the role `menu`, and it updates when
+  the text of an entry changes.
+- `bk-chip copy`: the name of the copy button contains the visible text of the chip.
+- `bk-pane`: the background of the header covers the gap below it. Scrolled content does not show directly at the
+  text of the header.
 
 - Storybook: the published build keeps `light-dark()` in the bridge files of the examples. The hero of
   `Examples/Harbour` on its photo has light text again. The dev server does not watch `.run/` and `dist/`.
