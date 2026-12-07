@@ -96,6 +96,7 @@ export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" |
  * @cssprop --bk-chip-transform-{sm|md|lg} - Text transform of a chip of this size (default --bk-chip-transform).
  * @cssprop --bk-chip-tracking-{sm|md|lg} - Letter spacing of a chip of this size (default --bk-chip-tracking).
  * @cssprop --bk-chip-font-weight - Text weight (default --bk-weight-medium).
+ * @cssprop --bk-chip-font-family - Font of the text and the count (default --bk-font). For a revision number, a hash or a key use `var(--bk-font-mono)`.
  * @cssprop --bk-chip-dot-size - Diameter of the `dot` (default --bk-space-1-5).
  * @cssprop --bk-chip-remove-size - Visible size of the remove button; its target is at least --bk-target-min (default --bk-icon-sm).
  * @cssprop --bk-chip-remove-fg - Colour of the remove button (default: the chip text colour, at least 3:1).
@@ -255,6 +256,7 @@ export class BkChip extends LitElement {
       height: var(--bk-chip-height, var(--_bk-chip-h)); padding: 0 var(--_bk-chip-px);
       border-radius: var(--bk-chip-radius, var(--bk-radius-chip, var(--bk-radius-sm))); border: var(--bk-border-width) solid var(--bk-chip-border, transparent);
       background: var(--_bk-chip-bg); color: var(--_bk-chip-fg);
+      font-family: var(--bk-chip-font-family, var(--bk-font));
       font-size: var(--bk-chip-font-size, var(--_bk-chip-fs)); font-weight: var(--bk-chip-font-weight, var(--bk-control-weight, var(--bk-weight-medium)));
       text-transform: var(--_bk-chip-tt); letter-spacing: var(--_bk-chip-ls);
       line-height: 1; white-space: nowrap;

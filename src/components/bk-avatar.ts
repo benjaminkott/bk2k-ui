@@ -50,6 +50,7 @@ function initials(name: string) {
  * @tag bk-avatar
  * @slot - Custom content instead of initials (for example a `<bk-icon>`).
  * @csspart image - The `<img>`.
+ * @csspart initials - The initials. They are generated content (`::before`), not text.
  * @csspart status - The status dot (a `<bk-status-dot>`: its tokens `--bk-status-dot-{tone}` set the colours).
  * @cssprop --bk-avatar-size - Diameter (default from `size`: --bk-avatar-size-xs|sm|md|lg|xl, 20 / 24 / 32 / 40 / 56px).
  * @cssprop --bk-avatar-radius - Corner radius (default 50%; shape="square": --bk-radius-md).
@@ -118,6 +119,7 @@ export class BkAvatar extends LitElement {
       font-size: calc(var(--_bk-avatar-size) * 0.38); font-weight: var(--bk-weight-semibold); letter-spacing: 0.02em; line-height: 1;
       user-select: none;
     }
+    .initials::before { content: attr(data-initials); }
     ${hueSelector} { --_bk-hue-bg: var(--_bk-hue-soft); --_bk-hue-fg: var(--_bk-hue-text); }
     :host([size="xs"]) { --_bk-avatar-size: var(--bk-avatar-size, var(--bk-avatar-size-xs)); --_bk-avatar-status-min: var(--bk-space-2); }
     :host([size="sm"]) { --_bk-avatar-size: var(--bk-avatar-size, var(--bk-avatar-size-sm)); --_bk-avatar-status-min: var(--bk-space-2); }
@@ -154,14 +156,19 @@ export class BkAvatar extends LitElement {
 
   /**
    * `<bk-avatar-group>` calls this method: `hidden` hides an avatar beyond `max`, `layer` puts earlier avatars on top.
+   * `inAction`: the group is the content of a button or a link, whose label names it. The avatar is then decorative.
    * The avatar shows its place through its own states: the group writes no attributes on the avatars of the app.
    */
-  setGroupPlace(o: { hidden: boolean; layer: number }) {
+  setGroupPlace(o: { hidden: boolean; layer: number; inAction?: boolean }) {
     const s = this.internals.states;
     o.hidden ? s.add("group-hidden") : s.delete("group-hidden");
     s.add("group-layer");
     setHostVars(this, { "--_bk-avatar-layer": String(o.layer) });
+    if (!!o.inAction !== this.inAction) { this.inAction = !!o.inAction; this.requestUpdate(); }
   }
+
+  /** The avatar is in a group that is the content of a button or a link: it is decorative. */
+  private inAction = false;
 
   /** True while a `<bk-avatar-group>` hides the avatar beyond its `max`. */
   get groupHidden() {
@@ -173,11 +180,12 @@ export class BkAvatar extends LitElement {
     if (changed.has("name")) setHostVars(this, { "--_bk-hue-h": String(nameHue(this.name)) });
     // Every update, not only on name/status changes: a locale change re-renders without changed properties.
     const i = this.internals;
-    i.ariaHidden = this.decorative ? "true" : null;
-    i.role = this.decorative ? null : "img";
+    const decorative = this.decorative || this.inAction;
+    i.ariaHidden = decorative ? "true" : null;
+    i.role = decorative ? null : "img";
     const status = this.status ? this.i18n.t(`presence_${this.status}`) : "";
     const active = this.active ? this.i18n.t("avatarActive") : "";
-    i.ariaLabel = this.decorative ? null : [this.name || this.i18n.t("avatar"), status, active].filter(Boolean).join(", ");
+    i.ariaLabel = decorative ? null : [this.name || this.i18n.t("avatar"), status, active].filter(Boolean).join(", ");
   }
 
   /** At xs and sm the dot is too small for a symbol. */
@@ -187,7 +195,9 @@ export class BkAvatar extends LitElement {
 
   render() {
     const text = initials(this.name);
-    return html`${defaultSlot(this.slots, text || html`<bk-icon name="person"></bk-icon>`)}
+    // The initials are a picture of the name, and the name of the avatar says it. So they are generated content, not text:
+    // assistive technology does not read them, and a button with a label around avatars has no other visible text.
+    return html`${defaultSlot(this.slots, text ? html`<span class="initials" part="initials" aria-hidden="true" data-initials=${text}></span>` : html`<bk-icon name="person"></bk-icon>`)}
       ${this.src && !this.failed
         ? html`<img part="image" src=${this.src} alt="" loading="lazy" decoding="async" @error=${() => (this.failed = true)} />`
         : nothing}

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import "./bk-avatar.js";
+import "./bk-avatar-group.js";
 import "./bk-button.js";
 import "./bk-surface.js";
 import "./bk-cluster.js";
@@ -219,6 +220,21 @@ export const Avatar: Story = {
     </bk-menu>
     <bk-button variant="ghost" size="lg"><bk-avatar name="Mina Okafor"></bk-avatar></bk-button>
     <bk-button variant="outline"><bk-avatar name="Design" shape="square"></bk-avatar></bk-button>
+  </bk-cluster>`,
+};
+
+/** An avatar group alone in the slot makes the faces one control. The avatars fill the height of the button, the button is round, and the "+N" is a plain count. `label` names the button and is its tooltip. */
+export const Faces: Story = {
+  render: () => html`<bk-cluster align="center">
+    <bk-button variant="ghost" size="sm" label="Show 5 people" aria-expanded="false">
+      <bk-avatar-group max="3"><bk-avatar name="Alex Rivera"></bk-avatar><bk-avatar name="Mina Okafor"></bk-avatar><bk-avatar name="Jonas Lindqvist"></bk-avatar><bk-avatar name="Priya Raman"></bk-avatar><bk-avatar name="Sam Okoye"></bk-avatar></bk-avatar-group>
+    </bk-button>
+    <bk-button variant="outline" label="Share with 2 people">
+      <bk-avatar-group><bk-avatar name="Alex Rivera"></bk-avatar><bk-avatar name="Mina Okafor"></bk-avatar></bk-avatar-group>
+    </bk-button>
+    <bk-button variant="ghost" size="lg" href="#people" label="Open the people of the team">
+      <bk-avatar-group max="2"><bk-avatar name="Alex Rivera"></bk-avatar><bk-avatar name="Mina Okafor"></bk-avatar><bk-avatar name="Jonas Lindqvist"></bk-avatar></bk-avatar-group>
+    </bk-button>
   </bk-cluster>`,
 };
 

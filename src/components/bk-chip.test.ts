@@ -27,6 +27,18 @@ describe("bk-chip border", () => {
   });
 });
 
+describe("bk-chip font", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("--bk-chip-font-family sets the font of the text and the count; without it the chip uses --bk-font", async () => {
+    const host = await mount(`<bk-chip id="a" style="--bk-font: serif">a</bk-chip><bk-chip id="b" count="3" style="--bk-chip-font-family: monospace">#12</bk-chip>`);
+    expect(base(host.querySelector("#a")!).fontFamily).toBe("serif");
+    const b = host.querySelector("#b")!;
+    expect(base(b).fontFamily).toBe("monospace");
+    expect(getComputedStyle(b.shadowRoot!.querySelector(".count")!).fontFamily).toBe("monospace");
+  });
+});
+
 describe("bk-chip overflow", () => {
   afterEach(() => (document.body.innerHTML = ""));
 

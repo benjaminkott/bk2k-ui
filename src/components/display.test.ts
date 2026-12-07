@@ -23,7 +23,7 @@ afterEach(() => (document.body.innerHTML = ""));
 describe("bk-avatar", () => {
   it("shows initials and is named by the person", async () => {
     const a = await mount<BkAvatar>(`<bk-avatar name="Ada Lindholm" status="online"></bk-avatar>`);
-    expect(a.shadowRoot!.textContent).toContain("AL");
+    expect(a.shadowRoot!.querySelector(".initials")!.getAttribute("data-initials")).toBe("AL");
     expect(internals(a).role).toBe("img");
     expect(internals(a).ariaLabel).toBe("Ada Lindholm, online");
   });

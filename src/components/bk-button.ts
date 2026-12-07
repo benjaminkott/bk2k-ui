@@ -78,6 +78,10 @@ const pressedConverter = {
  * the button round. This is the trigger of an account menu. The avatar gives the button its name: do not set
  * `label`, and do not make the avatar `decorative`.
  *
+ * **Faces**: a `<bk-avatar-group>` alone in the default slot makes the whole group one control, for example "show the people
+ * of this document". The avatars fill the height of the button, the button is round, and the "+N" of the group is a
+ * plain count. Set `label`: it is the accessible name ("Show 5 people") and the tooltip.
+ *
  * **Count and dot**: an icon-only button can have a `count` (a badge at its corner, capped at `99+`; 0 or unset
  * shows none) or a `dot` (new activity, for example an unread bell). Both are part of the accessible description ("3 new").
  *
@@ -110,7 +114,7 @@ const pressedConverter = {
  * closes the overlay. `hide-tooltip` turns the tooltip off, and the native `title` with it, for a button that is in a
  * tooltip of the app. The name stays the `aria-label`.
  *
- * @slot - Label. Or only an icon or a `<bk-avatar>` (an icon-only button).
+ * @slot - Label. Or only an icon or a `<bk-avatar>` (an icon-only button). Or only a `<bk-avatar-group>` (a button of faces).
  * @slot start - Leading content, usually a `<bk-icon>`.
  * @slot end - Trailing content, for example an icon or a `<bk-chip>` count.
  * @csspart control - The native `<button>` or `<a>`.
@@ -163,7 +167,7 @@ const pressedConverter = {
  * @cssprop --bk-button-padding-block - Block padding of a `block` button whose label wraps (default --bk-space-1-5).
  * @cssprop --bk-button-floating-radius - Corner radius of `floating` (default --bk-radius-full).
  * @cssprop --bk-button-icon-size - Icon size of an icon-only button (default: the icon size of `size`).
- * @cssprop --bk-button-avatar-inset - Space around an avatar in the button (default --bk-space-0).
+ * @cssprop --bk-button-avatar-inset - Space around an avatar or an avatar group in the button (default --bk-space-0).
  * @cssprop --bk-button-count-bg - Background of the count badge (default --bk-count-bg).
  * @cssprop --bk-button-count-fg - Text colour of the count badge (default --bk-count-fg).
  * @cssprop --bk-button-count-ring - Ring that separates the badge and the dot from the button (default --bk-surface).
@@ -299,6 +303,8 @@ export class BkButton extends LitElement implements AriaForwarding, CustomSubmit
   private i18n = new LocalizeController(this);
   /** The default slot contains only icons or an avatar, no text. */
   private visualOnly = false;
+  /** The default slot contains only a `<bk-avatar-group>`: a button of faces. */
+  private faces = false;
 
   private links = new LinkController(this);
 
@@ -606,6 +612,9 @@ export class BkButton extends LitElement implements AriaForwarding, CustomSubmit
     /* Computed here: in the avatar, --_bk-button-h is a variable of the avatar's own. */
     .icon-only { --_bk-button-avatar: calc(var(--_bk-button-h) - 2 * var(--bk-button-avatar-inset, var(--bk-space-0))); }
     .icon-only ::slotted(bk-avatar) { --bk-avatar-size: var(--_bk-button-avatar); }
+    /* A group of faces fills the height too; the inset is its space on every side. */
+    .faces { padding-inline: var(--bk-button-avatar-inset, var(--bk-space-0)); --_bk-button-avatar: calc(var(--_bk-button-h) - 2 * var(--bk-button-avatar-inset, var(--bk-space-0))); }
+    .faces ::slotted(bk-avatar-group) { --bk-avatar-size: var(--_bk-button-avatar); }
     /* Count and dot sit at the top end corner of the square, outside it. */
     .count, .dot {
       position: absolute; inset-block-start: calc(-1 * var(--bk-button-count-offset, var(--bk-space-1))); inset-inline-end: calc(-1 * var(--bk-button-count-offset, var(--bk-space-1)));
@@ -676,9 +685,11 @@ export class BkButton extends LitElement implements AriaForwarding, CustomSubmit
     const text = nodes.some((n) => n.nodeType === Node.TEXT_NODE && !!n.textContent?.trim());
     const visual = !text && elements.length > 0 && elements.every((el) => VISUAL.has(el.localName));
     const avatar = elements.find((el) => el.localName === "bk-avatar");
-    this.internals.states[visual && avatar && avatar.getAttribute("shape") !== "square" ? "add" : "delete"]("round");
-    if (visual !== this.visualOnly || this.collapsible) {
+    const faces = !text && elements.length === 1 && elements[0].localName === "bk-avatar-group";
+    this.internals.states[(visual && avatar && avatar.getAttribute("shape") !== "square") || faces ? "add" : "delete"]("round");
+    if (visual !== this.visualOnly || faces !== this.faces || this.collapsible) {
       this.visualOnly = visual;
+      this.faces = faces;
       this.requestUpdate();
     }
   }
@@ -690,6 +701,7 @@ export class BkButton extends LitElement implements AriaForwarding, CustomSubmit
       if (this.iconOnly && !this.label && !this.querySelector(":scope > bk-avatar[name]:not([decorative])")) {
         console.warn(`<${this.localName}> shows only an icon and needs a label: it is the accessible name and tooltip.`, this);
       }
+      if (this.faces && !this.label) console.warn(`<${this.localName}> shows only an avatar group and needs a label: it is the accessible name.`, this);
     });
   }
 
@@ -734,7 +746,7 @@ export class BkButton extends LitElement implements AriaForwarding, CustomSubmit
       ${!this.iconOnly ? nothing : this.countText ? html`<span class="count" part="count" aria-hidden="true" data-count=${this.countText}></span>` : this.dot ? html`<span class="dot" part="count" aria-hidden="true"></span>` : nothing}`;
     const start = !this.iconOnly && (!!this.icon || this.slots.has("start"));
     const end = !this.iconOnly && (!!this.iconEnd || this.slots.has("end"));
-    const cls = `control${this.loader.visible ? " spinning" : ""}${this.iconOnly ? " icon-only" : ""}${start ? " has-start" : ""}${end ? " has-end" : ""}`;
+    const cls = `control${this.loader.visible ? " spinning" : ""}${this.iconOnly ? " icon-only" : ""}${this.faces ? " faces" : ""}${start ? " has-start" : ""}${end ? " has-end" : ""}`;
     const reason = this.disabledReason || undefined;
     const inactive = this.inactive;
     const off = !!reason || this.loading; // off, but focusable
@@ -742,10 +754,10 @@ export class BkButton extends LitElement implements AriaForwarding, CustomSubmit
     // A collapsible button keeps its text as name and tooltip, since the text can be hidden.
     const name = this.label ?? (this.collapsible ? lightDom(this)?.textContent?.replace(/\s+/g, " ").trim() || undefined : undefined);
     // With a reason the built-in tooltip shows the name and the reason instead of a native title.
-    // An icon-only button shows its name in a real tooltip (hover and keyboard focus, not touch): a native title never shows on focus.
+    // An icon-only button and a button of faces show their name in a real tooltip (hover and keyboard focus, not touch): a native title never shows on focus.
     // Not in an overlay (a close button that gets focus when it opens): the tip would swallow the first Esc, which closes it. The title stays there.
     // The tooltip itself stays quiet while the button is the trigger of an open popup.
-    const labelTip = !reason && !f.hideTitle && !this.hideTooltip && !this.inOverlay && this.iconOnly && name ? name : undefined;
+    const labelTip = !reason && !f.hideTitle && !this.hideTooltip && !this.inOverlay && (this.iconOnly || this.faces) && name ? name : undefined;
     const title = f.hideTitle || this.hideTooltip || reason || labelTip ? undefined : name;
     const popup = ifDefined(f.haspopup ?? undefined);
     const expanded = ifDefined(f.expanded === null ? (this.hostExpanded ?? undefined) : String(f.expanded));

@@ -83,6 +83,17 @@ export const Border: Story = {
   </bk-cluster>`,
 };
 
+/** `--bk-chip-font-family` sets the font of the chip. A revision number, a hash or a key uses the monospace font, so the digits line up. */
+export const Monospace: Story = {
+  argTypes: fixed,
+  render: () => html`<bk-cluster align="center" style="--bk-chip-font-family: var(--bk-font-mono)">
+    <bk-chip>#12</bk-chip>
+    <bk-chip tone="accent">#13</bk-chip>
+    <bk-chip variant="outline">a1b2c3d</bk-chip>
+    <bk-chip size="sm" count="3">#9</bk-chip>
+  </bk-cluster>`,
+};
+
 /** `icon` puts an icon before the label. */
 export const WithIcon: Story = { name: "With icon", args: { label: "Private", tone: "neutral", icon: "visibility-off", dot: false } };
 

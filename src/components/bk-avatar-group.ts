@@ -15,6 +15,9 @@ import "#bk/i18n/parts/de/components/bk-avatar-group.js";
 import "#bk/i18n/parts/load/components/bk-avatar-group.js";
 // end of texts
 
+/** The controls that make a group their content. */
+const ACTIONS = "a[href], button, bk-button, [role=button], [role=link]";
+
 /**
  * A row of avatars: the people of a team, the people in a document, the people on a call.
  *
@@ -31,17 +34,29 @@ import "#bk/i18n/parts/load/components/bk-avatar-group.js";
  *   people (avatar, name and status), so the user can see who they are.
  * - `label` names the group ("Team"). The element is then a `group` for assistive technology.
  *
+ * **The whole group as one action.** Put the group alone into a `<bk-button>`. The button is then one control with
+ * the faces: a link with `href`, or a button that opens a dialog or shows a list. Give the button a `label` (its
+ * accessible name, "Show 5 people"). It passes `aria-expanded` and `pressed` to its control, as any button does.
+ * The avatars fill the height of the button, and the button is round. In a button or a link the "+N" is a plain
+ * count: it opens no list of its own.
+ *
+ * ```html
+ * <bk-button variant="ghost" label="Show 5 people" aria-expanded="false" @click=${toggle}>
+ *   <bk-avatar-group max="3">…</bk-avatar-group>
+ * </bk-button>
+ * ```
+ *
  * i18n keys: `moreCount` (the name of the "+N" button), `morePeople` (the name of the list).
  *
  * @slot - `<bk-avatar>` elements.
- * @csspart more - The "+N" button.
+ * @csspart more - The "+N" button (in a button or a link: the "+N" count).
  * @csspart list - The list of the hidden people in the popover.
  * @cssprop --bk-avatar-group-overlap - Negative start margin that makes the avatars overlap (default 15% of the size of the avatars).
  * @cssprop --bk-avatar-group-gap - Space between the avatars of `variant="spread"` (default --bk-space-1).
  * @cssprop --bk-avatar-group-more-bg - Background of the "+N" button (default --bk-surface-3).
  * @cssprop --bk-avatar-group-more-fg - Text colour of the "+N" button (default --bk-text-muted).
  *
- * @a11y With `label` the row is a `group` with that name. Each avatar is an image named with its person and status. The "+N" button names the number ("Show 3 more people") and opens a non-modal dialog with a list of the hidden people.
+ * @a11y With `label` the row is a `group` with that name. Each avatar is an image named with its person and status. The "+N" button names the number ("Show 3 more people") and opens a non-modal dialog with a list of the hidden people. In a button or a link (`<bk-button>`, `<a href>`, `<button>`) the group is content of that control: the "+N" is not a second control, and it is not text of the name. The avatars are decorative there: the `label` of the button names the people and says the number.
  * @tag bk-avatar-group
  */
 export class BkAvatarGroup extends LitElement {
@@ -89,6 +104,12 @@ export class BkAvatarGroup extends LitElement {
     /* Hover and press lie over the surface of the button, as an overlay. */
     @media (hover: hover) { .more:hover { color: var(--bk-text); background-image: linear-gradient(var(--bk-hover), var(--bk-hover)); } }
     .more:active { background-image: linear-gradient(var(--bk-pressed), var(--bk-pressed)); }
+    /* In a button or a link: the count only, the control around it shows hover, press and focus. */
+    .count { cursor: inherit; }
+    /* The number is generated content, in the flow of the circle (not the hit area of the "+N" button). */
+    .count::before { content: attr(data-count); position: static; inset: auto; }
+    @media (hover: hover) { .count:hover { color: var(--bk-avatar-group-more-fg, var(--bk-text-muted)); background-image: none; } }
+    .count:active { background-image: none; }
     .more:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
     .list { display: block; min-inline-size: var(--bk-popup-min-width, 12rem); }
     @media (forced-colors: active) { .more { border: var(--bk-border-width) solid ButtonText; } }
@@ -96,6 +117,14 @@ export class BkAvatarGroup extends LitElement {
 
   private i18n = new LocalizeController(this);
   private avatars: BkAvatar[] = [];
+  /** The group is the content of a button or a link: the "+N" is a count, not a control. Read on connect. */
+  private inAction = false;
+
+  connectedCallback() {
+    super.connectedCallback();
+    const inAction = !!this.parentElement?.closest(ACTIONS);
+    if (inAction !== this.inAction) { this.inAction = inAction; this.layout(); }
+  }
 
   protected willUpdate(changed: PropertyValues) {
     if (changed.has("max")) this.layout();
@@ -114,16 +143,20 @@ export class BkAvatarGroup extends LitElement {
   private layout() {
     const { avatars } = this;
     const max = this.max ?? Infinity;
-    avatars.forEach((a, i) => a.setGroupPlace?.({ hidden: i >= max, layer: avatars.length - i }));
+    avatars.forEach((a, i) => a.setGroupPlace?.({ hidden: i >= max, layer: avatars.length - i, inAction: this.inAction }));
     this.hiddenCount = Math.max(0, avatars.length - max);
     // The "+N" takes the size of the avatars.
-    setHostVars(this, { "--_bk-avatar-group-size": `var(--bk-avatar-size-${avatars[0]?.getAttribute("size") || "md"})` });
+    // --bk-avatar-size sizes every avatar (a button sets it to fill its height), so it sizes the "+N" too.
+    setHostVars(this, { "--_bk-avatar-group-size": `var(--bk-avatar-size, var(--bk-avatar-size-${avatars[0]?.getAttribute("size") || "md"}))` });
     this.requestUpdate();
   }
 
   render() {
     const hidden = this.avatars.filter((a) => a.groupHidden);
-    return html`<slot @slotchange=${this.onSlot}></slot>${this.hiddenCount
+    const count = this.hiddenCount;
+    // The name of the control says the number. So the "+N" is generated content, not text of the name.
+    if (count && this.inAction) return html`<slot @slotchange=${this.onSlot}></slot><span class="more count" part="more" aria-hidden="true" data-count=${`+${count}`}></span>`;
+    return html`<slot @slotchange=${this.onSlot}></slot>${count
       ? html`<bk-popover label=${this.i18n.t("morePeople")}>
           <button slot="trigger" class="more" part="more" type="button"
             aria-label=${this.i18n.t("moreCount", { count: this.hiddenCount })}>+${this.hiddenCount}</button>

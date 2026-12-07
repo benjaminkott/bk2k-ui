@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "./bk-avatar.js";
 import "./bk-avatar-group.js";
+import "./bk-button.js";
+import type { BkButton } from "./bk-button.js";
 import type { BkAvatar } from "./bk-avatar.js";
 import type { BkAvatarGroup } from "./bk-avatar-group.js";
 const internals = (el: Element) => (el as unknown as { internals: ElementInternals }).internals;
@@ -25,22 +27,18 @@ describe("bk-avatar", () => {
     await settle();
     await el.updateComplete;
     // The browser does not paint the fallback of a slot that has nodes: the initials must show.
-    const walker = document.createTreeWalker(el.shadowRoot!, NodeFilter.SHOW_TEXT);
-    const widths: number[] = [];
-    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-      if (!n.textContent!.includes("AL")) continue;
-      const range = document.createRange();
-      range.selectNodeContents(n);
-      widths.push(range.getBoundingClientRect().width);
-    }
-    expect(Math.max(0, ...widths)).toBeGreaterThan(0);
+    const shown = [...el.shadowRoot!.querySelectorAll<HTMLElement>(".initials")].filter((n) => n.getBoundingClientRect().width > 0);
+    expect(shown.length).toBe(1);
+    expect(getComputedStyle(shown[0], "::before").content).toBe('"AL"');
   });
 
   it("is an image named by name and presence, decorative on request", async () => {
     const el = await mount<BkAvatar>(`<bk-avatar name="Ada Lindholm" status="online"></bk-avatar>`);
     expect(internals(el).role).toBe("img");
     expect(internals(el).ariaLabel).toBe("Ada Lindholm, online");
-    expect(el.shadowRoot!.textContent).toContain("AL");
+    // The name says the person: the initials are generated content, no text of their own (also not of a decorative avatar).
+    expect(el.shadowRoot!.querySelector(".initials")!.getAttribute("data-initials")).toBe("AL");
+    expect(el.shadowRoot!.textContent).not.toContain("AL");
     el.decorative = true;
     await el.updateComplete;
     expect(internals(el).ariaHidden).toBe("true");
@@ -77,9 +75,7 @@ describe("bk-avatar-group", () => {
     const [first, second] = [...el.querySelectorAll<BkAvatar>("bk-avatar")];
     await second.updateComplete;
     expect(second.getBoundingClientRect().left).toBeLessThan(first.getBoundingClientRect().right);
-    const range = document.createRange();
-    range.selectNodeContents(second.shadowRoot!.querySelector("slot")!);
-    const text = range.getBoundingClientRect();
+    const text = second.shadowRoot!.querySelector(".initials")!.getBoundingClientRect();
     const box = second.getBoundingClientRect();
     expect(Math.abs((text.left + text.right) / 2 - (box.left + box.right) / 2)).toBeLessThan(1);
   });
@@ -163,6 +159,75 @@ describe("bk-avatar-group: label, spread and the list of hidden people", () => {
     await settle();
     const [a, b] = [...el.querySelectorAll("bk-avatar")].map((x) => x.getBoundingClientRect());
     expect(b.left).toBeGreaterThan(a.right);
+  });
+});
+
+describe("bk-avatar-group as one action", () => {
+  const faces = `<bk-avatar-group max="2"><bk-avatar name="Alex Rivera" size="sm"></bk-avatar><bk-avatar name="Mina Okafor" size="sm"></bk-avatar>
+    <bk-avatar name="Jonas Lindqvist" size="sm"></bk-avatar><bk-avatar name="Priya Raman" size="sm"></bk-avatar></bk-avatar-group>`;
+  const ready = async (button: BkButton) => {
+    await settle();
+    const group = button.querySelector("bk-avatar-group")!;
+    await group.updateComplete;
+    await button.updateComplete;
+    return { group, control: button.shadowRoot!.querySelector<HTMLElement>("[part=control]")! };
+  };
+
+  it("in a bk-button the whole group is one button with the name of the label, and +N is a plain count", async () => {
+    const button = await mount<BkButton>(`<bk-button variant="ghost" label="Show 5 people" aria-expanded="false">${faces}</bk-button>`);
+    const { group, control } = await ready(button);
+    expect(control.localName).toBe("button");
+    expect(control.getAttribute("aria-label")).toBe("Show 5 people");
+    expect(control.getAttribute("aria-expanded")).toBe("false");
+    expect(group.shadowRoot!.querySelector("bk-popover, button")).toBe(null);
+    const more = group.shadowRoot!.querySelector("[part=more]")!;
+    expect(more.localName).toBe("span");
+    expect(getComputedStyle(more, "::before").content).toBe('"+2"');
+    expect(more.getAttribute("aria-hidden")).toBe("true");
+    // The label names the people: the avatars are decorative in the control, and no attribute of the app changes.
+    const avatar = group.querySelector("bk-avatar")!;
+    await avatar.updateComplete;
+    expect([internals(avatar).role, internals(avatar).ariaLabel, internals(avatar).ariaHidden]).toEqual([null, null, "true"]);
+    expect(avatar.hasAttribute("decorative")).toBe(false);
+    let clicks = 0;
+    button.addEventListener("click", () => clicks++);
+    (more as HTMLElement).click();
+    expect(clicks).toBe(1);
+    button.setAttribute("aria-expanded", "true");
+    await button.updateComplete;
+    expect(control.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("the avatars and the +N fill the height of the button, and the button is round", async () => {
+    const button = await mount<BkButton>(`<bk-button size="sm" label="Show 5 people">${faces}</bk-button>`);
+    const { group, control } = await ready(button);
+    expect(button.matches(":state(round)")).toBe(true);
+    const h = control.getBoundingClientRect().height;
+    const avatar = group.querySelector("bk-avatar")!.getBoundingClientRect();
+    const more = group.shadowRoot!.querySelector("[part=more]")!.getBoundingClientRect();
+    const inset = parseFloat(getComputedStyle(control).paddingInlineStart);
+    expect(avatar.height).toBe(h - 2 * inset);
+    expect(more.height).toBe(avatar.height);
+    expect(getComputedStyle(control).borderTopLeftRadius).not.toBe("0px");
+    // The number stands in the middle of its circle.
+    const count = group.shadowRoot!.querySelector("[part=more]")!;
+    expect(getComputedStyle(count, "::before").position).toBe("static");
+  });
+
+  it("with href the whole group is one link; pressed sets aria-pressed", async () => {
+    const link = await mount<BkButton>(`<bk-button href="/people" label="People">${faces}</bk-button>`);
+    expect((await ready(link)).control.localName).toBe("a");
+    document.body.innerHTML = "";
+    const toggle = await mount<BkButton>(`<bk-button pressed="false" label="People">${faces}</bk-button>`);
+    expect((await ready(toggle)).control.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("in a native link of the app the +N is a plain count too", async () => {
+    const a = await mount<HTMLAnchorElement>(`<a href="/people">${faces}</a>`);
+    await settle();
+    const group = a.querySelector("bk-avatar-group")!;
+    await group.updateComplete;
+    expect(group.shadowRoot!.querySelector("[part=more]")!.localName).toBe("span");
   });
 });
 

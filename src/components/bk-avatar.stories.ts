@@ -3,6 +3,9 @@ import { html } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import "./bk-avatar.js";
 import "./bk-avatar-group.js";
+import "./bk-button.js";
+import "./bk-item.js";
+import "./bk-item-group.js";
 import "./bk-cluster.js";
 import "./bk-stack.js";
 
@@ -105,6 +108,35 @@ export const GroupActive: Story = {
 export const GroupWithoutMax: Story = {
   name: "Group without max",
   render: () => html`<bk-avatar-group label="Team">${members()}</bk-avatar-group>`,
+};
+
+/** The people list below the faces: the button of the faces shows and hides it, and says the state with `aria-expanded`. */
+const toggleList = (e: Event) => {
+  const button = e.currentTarget as HTMLElement;
+  const open = button.getAttribute("aria-expanded") !== "true";
+  button.setAttribute("aria-expanded", String(open));
+  (button.closest("bk-cluster")!.nextElementSibling as HTMLElement).hidden = !open;
+};
+
+/**
+ * The whole group as one control: put it alone into a `bk-button`. The button has the `label` as its name and tooltip,
+ * and is round. The "+N" is a plain count. A button shows or hides a list (`aria-expanded`); with `href` it is a link.
+ */
+export const GroupAsOneAction: Story = {
+  name: "Group as one action",
+  render: () => html`<bk-stack>
+    <bk-cluster>
+      <bk-button variant="ghost" size="sm" label="Show 7 people" aria-expanded="false" @click=${toggleList}>
+        <bk-avatar-group max="4">${members("sm")}</bk-avatar-group>
+      </bk-button>
+    </bk-cluster>
+    <bk-item-group label="People" hidden>${people.map((name) => html`<bk-item><bk-avatar slot="start" size="sm" decorative name=${name}></bk-avatar>${name}</bk-item>`)}</bk-item-group>
+    <bk-cluster>
+      <bk-button variant="outline" href="#people" label="Open the people of the team">
+        <bk-avatar-group max="3">${members()}</bk-avatar-group>
+      </bk-button>
+    </bk-cluster>
+  </bk-stack>`,
 };
 
 /** A picture with a status dot. */

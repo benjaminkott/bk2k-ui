@@ -6,6 +6,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### Changes that need a line in the app
 
+- `bk-avatar`: the initials are no longer text in the shadow root. A test of the app that reads them from
+  `textContent` reads `data-initials` of `::part(initials)` instead.
 - An app that builds its bridge file with Vite sets `build.cssTarget` to browsers that know `light-dark()` (USAGE.md,
   "Light/dark"). With the default target, the minifier replaces `light-dark()`, and a dark scope inside a light page
   gets the light colours.
@@ -58,6 +60,19 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   invented names (Paylark, Driftdeck, Hearthfile, Tallyway, Lemonwave) and new logos.
 - Storybook: `Examples/Pages` has a page layout screen with a page tree in the navigation panel, a dark frame, tools of
   the header in the drawer on a phone, and pages that all scroll in a `bk-pane` with a sticky page header.
+- `bk-drop-target`: one state for each accepted type of the drag, for example `:state(receiving-application-x-card)`
+  or `:state(receiving-files)` (`receivingState()` makes the name). `receivingTypes` lists the types. So one target
+  shows an item and a group over it in two ways.
+- `bk-drop-target scope="page"` receives an accepted drag anywhere on the page. While the drag is over the page, its
+  content shows in an overlay (parts `overlay` and `panel`, tokens `--bk-drop-target-overlay-*` and
+  `--bk-drop-target-panel-*`), and a drop anywhere fires `drop` on the target. Use it to drop files on a page.
+- `bk-button`: a `bk-avatar-group` alone in the slot makes the faces one control (a link with `href`, or a button
+  with `aria-expanded` or `pressed`). The avatars fill the height of the button, the button is round, and `label` is
+  its name and tooltip.
+- `bk-avatar-group`: in a button or a link (`bk-button`, `<a href>`, `<button>`) the "+N" is a plain count and opens
+  no list of its own. A `--bk-avatar-size` on the group also sizes the "+N".
+- `bk-chip`: the token `--bk-chip-font-family` sets the font of a chip, for example `var(--bk-font-mono)` for a
+  revision number or a hash.
 
 - `bk-calendar-month` (new): a month of events. An event over several days is a bar across the days. A full day
   shows "+N more" with a popup of the day. On a narrow container, the month shows dots and a list of the chosen day.
@@ -79,6 +94,12 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### Fixes
 
+- `bk-avatar`: the initials are generated content (part `initials`), not text. The name of the avatar says the
+  person. Before, a `decorative` avatar gave its initials to assistive technology as text, and a button with a `label`
+  around avatars failed the check that the visible text is part of the name.
+- `bk-drop-target`: `accept` compares the types without case. A browser gives the types of `setData()` in lower
+  case, so `accept="application/x-Card"` did not match before. The outline also goes away when the drag ends
+  somewhere else, on Escape, and when no `dragover` comes for a second (a drag that left through a frame).
 - `bk-brand`: a display font with tall glyphs keeps the tops and the bottoms of its letters. The name clips only on
   the inline axis, for its ellipsis.
 - `bk-shell-app`: a `bk-toast-group`, `bk-dialog`, `bk-drawer`, `bk-command-palette` or `bk-lightbox` in the main slot
