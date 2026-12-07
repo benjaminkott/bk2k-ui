@@ -2,6 +2,7 @@
 // Each knob sets one token (data-token) on the root of the look: :root on the site, the root element of an example there.
 // A preset of the library (a palette, a look) sets the knobs of its kind (data-kind) and its other tokens. A knob that
 // the preset does not set goes back to the default of the library (data-default). The visitor can then change each knob.
+import { html } from "lit";
 import { looks } from "@bk2k/ui/looks.js";
 import { palettes, paletteVars } from "@bk2k/ui/palettes.js";
 
@@ -28,6 +29,33 @@ const fill = (select, own, entries) => {
   }));
 };
 
+/** The row of a palette in the select: three swatches (accent, second accent, grey) before the name. */
+const paletteRow = (option, label) => {
+  const c = palettes[option.value]?.colors;
+  if (!c) return label;
+  const dot = (color) => html`<span style="inline-size: 0.875rem; block-size: 0.875rem; border-radius: 50%; background: ${color}; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12)"></span>`;
+  return html`<span style="display: inline-flex; align-items: center; gap: 0.5rem">
+    <span style="display: inline-flex; gap: 0.125rem">${dot(c.accent)}${dot(c["accent-2"] ?? c.accent)}${dot(c.neutral)}</span>${label}</span>`;
+};
+/** The row of a look in the select: a small card with a control in its corners, lines and shadow, and "Aa" in its type. */
+const lookRow = (option, label) => {
+  const t = looks[option.value]?.tokens;
+  if (!t) return label;
+  const scale = Number(t["--bk-radius-scale"] ?? 1.4);
+  const line = Number(t["--bk-line-strength"] ?? 1);
+  const shadow = Number(t["--bk-shadow-strength"] ?? 1.5);
+  const pill = /radius-full/.test(t["--bk-radius-control"] ?? "") || /radius-full/.test(t["--bk-radius-chip"] ?? "");
+  const edge = `rgb(128 128 128 / ${Math.min(1, 0.3 + 0.35 * line)})`;
+  const font = t["--bk-font-heading"] ?? t["--bk-font-display"] ?? t["--bk-font"] ?? "inherit";
+  const weight = t["--bk-weight-heading"] ?? "var(--bk-weight-semibold)";
+  return html`<span style="display: inline-flex; align-items: center; gap: 0.5rem">
+    <span style="position: relative; inline-size: 3rem; block-size: 1.875rem; flex: none; border: 1px solid ${edge}; border-radius: ${(scale * 6).toFixed(1)}px;
+      box-shadow: 0 1px ${(shadow * 2).toFixed(1)}px rgb(0 0 0 / ${(shadow * 0.18).toFixed(2)}); background: var(--bk-layer-raised-bg, Canvas)">
+      <span style="position: absolute; inset-inline-start: 0.3125rem; inset-block-end: 0.3125rem; inline-size: 1.5rem; block-size: 0.625rem; border-radius: ${pill ? "999px" : `${(scale * 2.5).toFixed(1)}px`}; background: var(--bk-accent-solid, currentColor)"></span>
+    </span>
+    <span style="inline-size: 1.5rem; flex: none; font-family: ${font}; font-weight: ${weight}">Aa</span>${label}</span>`;
+};
+
 /**
  * @param {{ target: () => HTMLElement, selector: string, persist?: boolean, own?: string }} o
  * `persist` keeps the look in localStorage for every page of the site. On the site the CSS tab lists each value that
@@ -41,6 +69,9 @@ export function customize({ target, selector, persist = false, own = "The look o
   const lookSelect = document.getElementById("preset-look");
   fill(paletteSelect, own, Object.entries(palettes));
   fill(lookSelect, own, Object.entries(looks).filter(([name]) => name !== "default"));
+  // Each preset shows a small preview in its row and in the closed box.
+  if (paletteSelect) Object.assign(paletteSelect, { renderOption: paletteRow, renderValue: (o) => paletteRow(o, o.label) });
+  if (lookSelect) Object.assign(lookSelect, { renderOption: lookRow, renderValue: (o) => lookRow(o, o.label) });
 
   let saved = {};
   try { saved = persist ? JSON.parse(localStorage.getItem(STORE) || "{}") : {}; } catch {}
