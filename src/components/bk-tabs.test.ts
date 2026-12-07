@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 // The icons that the tests name as an app would: the whole set.
 import "../icons/core.js";
+import "./bk-card.js";
 import "./bk-tabs.js";
 import type { BkTabsItem } from "./bk-tabs-item.js";
 import type { BkTabsPanel } from "./bk-tabs-panel.js";
@@ -332,6 +333,25 @@ describe("bk-tabs: overflow", () => {
     expect(changes).toBe(1);
     expect(hiddenValues(el)).not.toContain(target);
     expect(all(el).panels.find((p) => p.value === target)!.hidden).toBe(false);
+  });
+
+  it("in the actions of a card, the tabs come back when the room is there again", async () => {
+    // The actions take the size of their content. A tab in the More menu takes no space, so without the sizer the
+    // row keeps its narrow size when the room is there again.
+    const host = document.createElement("div");
+    // A moment of the load (fonts, a late style) can make the row narrow: max-width stands for it.
+    host.innerHTML = `<div style="width: 420px"><bk-card heading="Invite people" description="They get an email with a link.">
+      <bk-tabs slot="actions" size="sm" label="Scope" style="max-width: 100px"><bk-tabs-item value="team">Team</bk-tabs-item><bk-tabs-item value="guests">Guests</bk-tabs-item></bk-tabs>
+      Body</bk-card></div>`;
+    document.body.append(host);
+    await settled(host);
+    const el = host.querySelector("bk-tabs")!;
+    await settleLayout(el);
+    expect(hiddenValues(el)).toEqual(["guests"]);
+    el.style.removeProperty("max-width");
+    await settleLayout(el);
+    await settleLayout(el);
+    expect(hiddenValues(el)).toEqual([]);
   });
 
   it("widening the row brings tabs back", async () => {

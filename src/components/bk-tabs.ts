@@ -17,6 +17,7 @@ import type { BkMenuItem } from "./bk-menu-item.js";
 import "./bk-button.js";
 import "./bk-icon.js";
 import { mutationObserver, resizeObserver, lightDom } from "../internal/server.js";
+import { styleMap } from "../internal/style-map.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/add.js";
 import "../icons/set/more-horiz.js";
@@ -301,6 +302,10 @@ export class BkTabs extends LitElement {
       position: relative; overflow-x: hidden;
     }
     /* A tab that does not fit leaves the row but keeps its size, so the row can measure it. */
+    /* The sizer has the width of the tabs in the "More" menu, but it can shrink to nothing. So the row still asks for
+       the room of all tabs: a parent that takes the size of its content (the actions of a card) gives it, and the tabs
+       come back. */
+    .sizer { flex: 0 1 auto; inline-size: var(--_bk-tabs-sizer, 0px); min-width: 0; visibility: hidden; }
     /* overflow="scroll": the row scrolls sideways, without a visible scroll bar. */
     :host([overflow="scroll"]:not([orientation="vertical"])) .list {
       overflow-x: auto; scrollbar-width: none; overscroll-behavior-inline: contain; scroll-snap-type: inline proximity;
@@ -577,12 +582,15 @@ export class BkTabs extends LitElement {
     const gap = parseFloat(getComputedStyle(list).columnGap) || 0;
     const barGap = parseFloat(getComputedStyle(bar).columnGap) || 0;
     const end = root!.querySelector<HTMLElement>(".end");
-    const room = bar.clientWidth > 0 ? bar.clientWidth - (end ? end.offsetWidth + barGap : 0) : 0;
-    const widths = new Map(this.tabs.map((t) => [t, t.offsetWidth]));
+    // Fractions of a pixel: rounded widths can say that a row does not fit when it fits.
+    const width = (e: Element) => e.getBoundingClientRect().width;
+    const barWidth = width(bar);
+    const room = barWidth > 0 ? barWidth - (end ? width(end) + barGap : 0) : 0;
+    const widths = new Map(this.tabs.map((t) => [t, width(t)]));
     const old = this.sizes;
-    const same = old && old.room === room && old.more === more.offsetWidth + barGap && old.gap === gap && old.widths.size === widths.size
+    const same = old && old.room === room && old.more === width(more) + barGap && old.gap === gap && old.widths.size === widths.size
       && [...widths].every(([t, w]) => old.widths.get(t) === w);
-    this.sizes = { room, more: more.offsetWidth + barGap, gap, widths };
+    this.sizes = { room, more: width(more) + barGap, gap, widths };
     if (!same) this.requestUpdate();
   }
 
@@ -592,7 +600,8 @@ export class BkTabs extends LitElement {
     if (!sizes || sizes.room <= 0 || this.orientation === "vertical" || this.overflow === "scroll" || this.tabs.length < 2) return [];
     const widths = this.tabs.map((t) => sizes.widths.get(t) ?? 0);
     const total = widths.reduce((a, b) => a + b, 0) + sizes.gap * (widths.length - 1);
-    if (total <= sizes.room) return [];
+    // The layout rounds to fractions of a pixel: a row that has the width of its tabs can measure a little less.
+    if (total <= sizes.room + 0.5) return [];
     const avail = sizes.room - sizes.more;
     const selected = this.tabs.findIndex((t, i) => keyOf(t, i) === this.value);
     const shown = new Set<number>();
@@ -604,11 +613,18 @@ export class BkTabs extends LitElement {
     for (let i = 0; i < this.tabs.length; i++) {
       if (shown.has(i)) continue;
       const next = used + (shown.size ? sizes.gap : 0) + widths[i];
-      if (next > avail) break;
+      if (next > avail + 0.5) break;
       shown.add(i);
       used = next;
     }
     return this.tabs.filter((_, i) => !shown.has(i));
+  }
+
+  /** The width of the tabs in the "More" menu, with their gaps: the row asks for this room in addition. */
+  private overflowWidth() {
+    const sizes = this.sizes;
+    if (!sizes) return 0;
+    return this.overflowed.reduce((sum, t) => sum + (sizes.widths.get(t) ?? 0) + sizes.gap, 0);
   }
 
   /** The tab of an entry of the "More" menu. */
@@ -688,10 +704,11 @@ export class BkTabs extends LitElement {
 
   render() {
     const vertical = this.orientation === "vertical";
+    const sizer = this.overflowed.length ? html`<span class="sizer" aria-hidden="true" style=${styleMap({ "--_bk-tabs-sizer": `${this.overflowWidth()}px` })}></span>` : nothing;
     const list = this.linkMode
-      ? html`<nav class="list" part="tablist" aria-label=${ifDefined(this.label)}><slot name="tab"></slot></nav>`
+      ? html`<nav class="list" part="tablist" aria-label=${ifDefined(this.label)}><slot name="tab"></slot>${sizer}</nav>`
       : html`<div class="list" part="tablist" role="tablist" aria-orientation=${vertical ? "vertical" : "horizontal"}
-          aria-label=${ifDefined(this.label)}><slot name="tab"></slot></div>`;
+          aria-label=${ifDefined(this.label)}><slot name="tab"></slot>${sizer}</div>`;
     const entries = this.menuOpen ? this.menuTabs : this.overflowed;
     const more = html`<bk-menu class="more ${entries.length ? "" : "off"}" part="more" placement="bottom-end" @select=${this.onMoreSelect}
         @click=${{ handleEvent: this.onMoreClick, capture: true }} @navigate=${this.onMoreNavigate} @open=${this.onMoreOpen} @close=${this.onMoreClose}>

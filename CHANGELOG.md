@@ -35,6 +35,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### Fixes
 
+- `bk-tabs`: in a parent that takes the size of its content (the `actions` of a `bk-card`), tabs in the More menu
+  came back no more when the room was there again. The row now asks for the room of all its tabs.
 - Server rendering: `bk-input-color` with a `value` and `bk-card` threw on the server (`CSS.supports` and a read of
   the light DOM). Both render now.
 - `bk-button`, `bk-chip`, `bk-icon-tile`: a solid accent fill with a gradient (`--bk-gradient` above 0) starts at the
