@@ -1,14 +1,18 @@
-import { LitElement, css, html, type PropertyValues } from "lit";
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 import type { MenuSelectDetail } from "./bk-menu.js";
+export type { MenuSelectDetail } from "./bk-menu.js";
 import "./bk-button.js";
 import "./bk-menu.js";
 import "./bk-menu-item.js";
-import { resizeObserver } from "../internal/server.js";
+import { lightDom, resizeObserver } from "../internal/server.js";
+import { emitDetail } from "../internal/events.js";
+import "./bk-menu-divider.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/menu.js";
 import "../icons/set/more-horiz.js";
 // end of icons
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
@@ -37,12 +41,19 @@ import "#bk/i18n/parts/load/components/bk-overflow.js";
  * - **Measuring.** A `ResizeObserver` measures once per change of size, in a frame, never in `render()`. The
  *   items have their natural width when measured. When the row becomes wider, the items return.
  * - **Focus.** If the focused item moves into the menu, focus moves to the "More" button.
+ * - **Menu entries.** A `<bk-menu-item slot="menu">` (and a `<bk-menu-divider slot="menu">`) is always in the "More"
+ *   menu, after the items that do not fit. Then the "More" button always shows. A choice of such an entry fires `select`
+ *   on the overflow, with the `value` and the `item` of the entry, as a `<bk-menu>` does. So the row and the menu of a
+ *   header are one control: on a narrow screen the buttons move into the same menu.
  *
  * i18n key: `more` (name of the button; `more-label` overrides it).
  *
  * @slot - The items.
+ * @slot menu - `bk-menu-item` and `bk-menu-divider` elements that are always in the "More" menu.
  * @csspart base - The row.
  * @csspart more - The "More" menu of the items that do not fit.
+ * @fires {CustomEvent<MenuSelectDetail>} select - The user chose an entry of the `menu` slot. `detail` is `{ value, item }`.
+ *   The event bubbles and is cancelable.
  * @cssprop --bk-overflow-gap - Space between the items (default --bk-space-cluster).
  * @a11y The menu button is a real button with `aria-haspopup="menu"`; the menu follows the APG menu button pattern (see `<bk-menu>`). Hidden items are out of the tab order and the accessibility tree.
  * @tag bk-overflow
@@ -51,6 +62,7 @@ export class BkOverflow extends LitElement {
   static properties = {
     moreLabel: { attribute: "more-label" },
     size: { reflect: true, useDefault: true },
+    variant: { reflect: true, useDefault: true },
     overflowed: { state: true },
   };
 
@@ -58,10 +70,18 @@ export class BkOverflow extends LitElement {
   declare moreLabel: string | undefined;
   /** Size of the "More" button: `sm`, `md` (default) or `lg`. */
   declare size: "sm" | "md" | "lg";
+  /** Variant of the "More" button: `ghost` (default) or `outline` (beside outline buttons). */
+  declare variant: "ghost" | "outline";
   private declare overflowed: HTMLElement[];
 
   private i18n = new LocalizeController(this);
   private resizer = resizeObserver(() => this.schedule());
+  /** A visible item that changes its width (it upgrades, loads a font, changes its label) needs a new measure. */
+  private itemSizes = resizeObserver((entries) => {
+    if (entries.some((e) => !(e.target as HTMLElement).hidden && Math.abs((e.borderBoxSize[0]?.inlineSize ?? 0) - (this.widths.get(e.target) ?? 0)) > 0.5)) this.schedule();
+  });
+  /** The width of each item at the last measure. */
+  private widths = new Map<Element, number>();
   private frame = 0;
   /** The items this element hid (so an item the app hid itself stays hidden). */
   private hiding = new Set<HTMLElement>();
@@ -69,6 +89,7 @@ export class BkOverflow extends LitElement {
   constructor() {
     super();
     this.size = "md";
+    this.variant = "ghost";
     this.overflowed = [];
   }
 
@@ -76,6 +97,7 @@ export class BkOverflow extends LitElement {
     :host { display: block; min-inline-size: 0; position: relative; }
     .row { display: flex; align-items: center; gap: var(--bk-overflow-gap, var(--bk-space-cluster)); min-inline-size: 0; }
     ::slotted(*) { flex: none; }
+    slot[name="menu"] { display: none; }
     /* Without items in the menu the button keeps its room for measuring but does not show. */
     .more { flex: none; display: flex; }
     .more.off { position: absolute; inset-block-start: 0; inset-inline-end: 0; visibility: hidden; pointer-events: none; }
@@ -89,6 +111,7 @@ export class BkOverflow extends LitElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     this.resizer.disconnect();
+    this.itemSizes.disconnect();
     cancelAnimationFrame(this.frame);
   }
 
@@ -97,9 +120,14 @@ export class BkOverflow extends LitElement {
     this.schedule();
   }
 
-  /** The items: direct children that the app did not hide itself. */
+  /** The items: direct children (not menu entries) that the app did not hide itself. */
   private get items() {
-    return [...this.children].filter((el): el is HTMLElement => el instanceof HTMLElement && (!el.hidden || this.hiding.has(el)));
+    return [...this.children].filter((el): el is HTMLElement => el instanceof HTMLElement && el.slot !== "menu" && (!el.hidden || this.hiding.has(el)));
+  }
+
+  /** The entries that are always in the menu. */
+  private get entries() {
+    return [...(lightDom(this)?.children ?? [])].filter((el) => el.slot === "menu" && /^bk-menu-(item|divider)$/.test(el.localName)) as HTMLElement[];
   }
 
   private schedule() {
@@ -120,11 +148,16 @@ export class BkOverflow extends LitElement {
     const items = this.items;
     const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
     const widths = items.map((el) => el.getBoundingClientRect().width);
-    const room = this.clientWidth;
+    this.itemSizes.disconnect();
+    this.widths.clear();
+    items.forEach((el, i) => { this.widths.set(el, widths[i]); this.itemSizes.observe(el); });
+    // With menu entries the "More" button always shows: the items have the room beside it.
+    const button = more.getBoundingClientRect().width + gap;
+    const room = this.clientWidth - (this.entries.length ? button : 0);
     const total = widths.reduce((a, b) => a + b, 0) + gap * Math.max(0, items.length - 1);
     let hidden: HTMLElement[] = [];
     if (room > 0 && total > room) {
-      const avail = room - more.getBoundingClientRect().width - gap;
+      const avail = this.clientWidth - button;
       // The items that stay: by priority (high first), then by place in the row.
       const order = items.map((el, i) => ({ i, p: Number(el.dataset.overflowPriority) || 1 })).sort((a, b) => b.p - a.p || a.i - b.i);
       const keep = new Set<number>();
@@ -152,7 +185,14 @@ export class BkOverflow extends LitElement {
 
   private onSelect = (e: CustomEvent<MenuSelectDetail>) => {
     e.stopPropagation(); // a choice in the row, not a command for the page
-    const el = this.overflowed[Number(e.detail.value)];
+    const value = String(e.detail.value);
+    if (value.startsWith("m")) {
+      // An entry of the menu slot: the overflow fires `select` with the entry, as a menu does.
+      const item = this.entries[Number(value.slice(1))];
+      if (item && !emitDetail(this, "select", { value: item.getAttribute("value") ?? "", item }, true)) e.preventDefault();
+      return;
+    }
+    const el = this.overflowed[Number(value)];
     if (!el) return;
     // A link opens through its href; the item gets the click so its listeners run.
     if (!el.hasAttribute("href")) el.click();
@@ -160,12 +200,20 @@ export class BkOverflow extends LitElement {
 
   render() {
     const hidden = this.overflowed;
+    const entries = this.entries;
+    const entry = (el: HTMLElement, i: number) => el.localName === "bk-menu-divider"
+      ? html`<bk-menu-divider></bk-menu-divider>`
+      : html`<bk-menu-item value=${`m${i}`} icon=${ifDefined(el.getAttribute("icon") ?? undefined)} tone=${ifDefined(el.getAttribute("tone") ?? undefined)}
+          href=${ifDefined(el.getAttribute("href") ?? undefined)} ?disabled=${el.hasAttribute("disabled")}>${this.nameOf(el)}</bk-menu-item>`;
     return html`<div class="row" part="base"><slot @slotchange=${() => this.schedule()}></slot>
-      <bk-menu class="more ${hidden.length ? "" : "off"}" part="more" placement="bottom-end" @select=${this.onSelect}>
-        <bk-button slot="trigger" variant="ghost" size=${this.size} icon="more-horiz" label=${this.moreLabel || this.i18n.t("more")}></bk-button>
+      <bk-menu class="more ${hidden.length || entries.length ? "" : "off"}" part="more" placement="bottom-end" @select=${this.onSelect}>
+        <bk-button slot="trigger" variant=${this.variant} size=${this.size} icon="more-horiz" label=${this.moreLabel || this.i18n.t("more")}></bk-button>
         ${hidden.map((el, i) => html`<bk-menu-item value=${String(i)} icon=${ifDefined(el.getAttribute("icon") ?? undefined)}
           href=${ifDefined(el.getAttribute("href") ?? undefined)} ?disabled=${el.hasAttribute("disabled")}>${this.nameOf(el)}</bk-menu-item>`)}
+        ${hidden.length && entries.length ? html`<bk-menu-divider></bk-menu-divider>` : nothing}
+        ${entries.map(entry)}
       </bk-menu>
+      <slot name="menu" @slotchange=${() => this.requestUpdate()}></slot>
     </div>`;
   }
 }

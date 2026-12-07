@@ -24,11 +24,17 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   `--bk-app-nav-panel-min`/`-max`). `persist-key` keeps its state and width.
 - The knob `--bk-app-frame-scheme: dark` gives the header and the sidebar of `bk-shell-app` their own colour scheme:
   a dark frame around a light content, in both themes.
+- `bk-overflow`: the slot `menu` contains `bk-menu-item`s that are always in the "More" menu. A choice fires `select`
+  on the overflow. So the actions and the menu of a page header are one row: on a phone the buttons move into the
+  menu. `variant="outline"` gives the "More" button the look of the buttons beside it. The overflow measures again when
+  a visible item changes its width.
 - Storybook: `Examples/Pages` has a page layout screen with a page tree in the navigation panel, a dark frame, tools of
   the header in the drawer on a phone, and pages that all scroll in a `bk-pane` with a sticky page header.
 
 ### Fixes
 
+- `bk-page-header`: the actions are never wider than the header. Before, a wide row of actions made the header wider
+  than its container.
 - `bk-input-inline`: in a container that is as wide as its content (a heading in a flex row), the text is not cut
   off. The pencil keeps its room after the text.
 

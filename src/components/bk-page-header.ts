@@ -143,7 +143,7 @@ export class BkPageHeader extends LitElement {
       --_bk-page-header-pad: var(--bk-page-header-padding-page, var(--bk-page-header-padding, 0));
     }
     .wrap {
-      display: grid; gap: var(--bk-page-header-gap, var(--bk-space-2)); padding: var(--_bk-page-header-pad);
+      display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--bk-page-header-gap, var(--bk-space-2)); padding: var(--_bk-page-header-pad);
       border-bottom: var(--bk-page-header-border, none);
     }
     :host([divider]) .wrap { border-bottom: var(--bk-page-header-border, var(--bk-border-width) solid var(--bk-line)); padding-bottom: var(--bk-page-header-divider-gap, var(--bk-space-5)); }
@@ -185,7 +185,8 @@ export class BkPageHeader extends LitElement {
     }
     .desc { margin: 0; max-width: var(--bk-page-header-measure, var(--bk-measure-subtitle)); color: var(--bk-page-header-description-color, var(--bk-text-muted)); font-size: var(--_bk-page-header-desc-size); line-height: var(--bk-line-height-body); }
     .meta { display: flex; flex-wrap: wrap; gap: var(--bk-space-2) var(--bk-space-4); font-size: var(--bk-text-sm); color: var(--bk-text-muted); }
-    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-cluster); }
+    /* The actions are never wider than the header: a row that adapts (bk-overflow) gets the width to measure. */
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-cluster); min-width: 0; max-width: 100%; }
     @container (max-width: 520px) { .actions { width: 100%; } }
   `];
 

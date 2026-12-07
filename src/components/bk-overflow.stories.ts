@@ -2,19 +2,25 @@ import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import "./bk-button.js";
 import "./bk-chip.js";
+import "./bk-menu-divider.js";
+import "./bk-menu-item.js";
 import "./bk-overflow.js";
 
-type Args = { size: string; moreLabel?: string };
+type Args = { size: string; variant: string; moreLabel?: string };
 
 const actions = ["Bold", "Italic", "Underline", "Link", "Quote", "Code", "Table"];
 
 const meta = {
   title: "Actions/Overflow",
   component: "bk-overflow",
-  args: { size: "md" },
-  argTypes: { size: { control: "inline-radio", options: ["sm", "md", "lg"] }, moreLabel: { control: false } },
+  args: { size: "md", variant: "ghost" },
+  argTypes: {
+    size: { control: "inline-radio", options: ["sm", "md", "lg"] },
+    variant: { control: "inline-radio", options: ["ghost", "outline"] },
+    moreLabel: { control: false },
+  },
   parameters: { width: "sm" },
-  render: (a) => html`<bk-overflow size=${a.size}>
+  render: (a) => html`<bk-overflow size=${a.size} variant=${a.variant}>
     ${actions.map((name) => html`<bk-button variant="outline" size=${a.size}>${name}</bk-button>`)}
   </bk-overflow>`,
 } satisfies Meta<Args>;
@@ -47,5 +53,22 @@ export const Links: Story = {
     <bk-button variant="ghost" href="#members">Members</bk-button>
     <bk-button variant="ghost" disabled>Billing</bk-button>
     <bk-button variant="ghost" href="#settings">Settings</bk-button>
+  </bk-overflow>`,
+};
+
+/**
+ * The actions of a page header: the `menu` slot contains entries that are always in the More menu. On a narrow
+ * screen the buttons move into the same menu, after a divider. `variant="outline"` matches the buttons beside it.
+ */
+export const MenuEntries: Story = {
+  name: "Menu entries",
+  render: () => html`<bk-overflow variant="outline" more-label="More page actions">
+    <bk-button icon="external" href="#">View page</bk-button>
+    <bk-button icon="tune">Page properties</bk-button>
+    <bk-button icon="history">History</bk-button>
+    <bk-menu-item slot="menu" value="copy" icon="link">Copy link</bk-menu-item>
+    <bk-menu-item slot="menu" value="reload" icon="refresh">Reload</bk-menu-item>
+    <bk-menu-divider slot="menu"></bk-menu-divider>
+    <bk-menu-item slot="menu" value="hide" icon="visibility-off">Hide page</bk-menu-item>
   </bk-overflow>`,
 };

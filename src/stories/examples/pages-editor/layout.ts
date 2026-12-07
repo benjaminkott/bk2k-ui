@@ -36,30 +36,29 @@ const layoutHeader = () => html`<bk-page-header slot="header" class="editor-head
     <bk-text variant="small" muted>${pageFacts.type} · ${elements.length} elements in ${layoutAreas.length} areas</bk-text>
     <bk-chip size="sm" copy copy-text=${String(pageFacts.id)} copy-label="Copy the page ID">ID ${pageFacts.id}</bk-chip>
   </bk-cluster>
-  <bk-select slot="actions" class="toolbar-field" aria-label="Language" value="de"
-      @change=${(e: Event) => toast(`Language: ${languages[(e.currentTarget as HTMLElement & { value: string }).value]}`)}>
-    <bk-icon slot="start" name="language"></bk-icon>
-    <option value="en" data-description="Default language">English</option>
-    <option value="de">German</option>
-    <option value="fr">French</option>
-  </bk-select>
-  <bk-segmented slot="actions" aria-label="View" value="columns"
-      @change=${(e: Event) => toast(`View: ${(e.currentTarget as HTMLElement & { value: string }).value === "columns" ? "Columns" : "Languages side by side"}`)}>
-    <bk-segmented-item value="columns" icon="view-column" label="Columns"></bk-segmented-item>
-    <bk-segmented-item value="languages" icon="language" label="Languages side by side"></bk-segmented-item>
-  </bk-segmented>
-  <bk-button slot="actions" icon="external" href="#" target="_blank" collapse>View page</bk-button>
-  <bk-button slot="actions" icon="tune" collapse>Page properties</bk-button>
-  <bk-menu slot="actions" placement="bottom-end"
+  <bk-overflow slot="actions" variant="outline" more-label="More page actions"
       @select=${(e: CustomEvent<MenuSelectDetail>) => toast(e.detail.value === "cache" ? "Page cache cleared" : `${e.detail.value}`, { tone: "success" })}>
-    <bk-button slot="trigger" variant="outline" icon="more-vert" label="More page actions"></bk-button>
-    <bk-menu-item value="cache" icon="bolt">Clear the cache of the page</bk-menu-item>
-    <bk-menu-item value="Link copied" icon="link">Copy link</bk-menu-item>
-    <bk-menu-item value="Note added" icon="edit-note">Add a note</bk-menu-item>
-    <bk-menu-item value="Page reloaded" icon="refresh">Reload</bk-menu-item>
-    <bk-menu-divider></bk-menu-divider>
-    <bk-menu-item value="Page hidden" icon="visibility-off">Hide page</bk-menu-item>
-  </bk-menu>
+    <bk-select class="toolbar-field" aria-label="Language" value="de" data-overflow-priority="3"
+        @change=${(e: Event) => toast(`Language: ${languages[(e.currentTarget as HTMLElement & { value: string }).value]}`)}>
+      <bk-icon slot="start" name="language"></bk-icon>
+      <option value="en" data-description="Default language">English</option>
+      <option value="de">German</option>
+      <option value="fr">French</option>
+    </bk-select>
+    <bk-segmented aria-label="View" value="columns" data-overflow-priority="3"
+        @change=${(e: Event) => toast(`View: ${(e.currentTarget as HTMLElement & { value: string }).value === "columns" ? "Columns" : "Languages side by side"}`)}>
+      <bk-segmented-item value="columns" icon="view-column" label="Columns"></bk-segmented-item>
+      <bk-segmented-item value="languages" icon="language" label="Languages side by side"></bk-segmented-item>
+    </bk-segmented>
+    <bk-button icon="external" href="#" target="_blank">View page</bk-button>
+    <bk-button icon="tune">Page properties</bk-button>
+    <bk-menu-item slot="menu" value="cache" icon="bolt">Clear the cache of the page</bk-menu-item>
+    <bk-menu-item slot="menu" value="Link copied" icon="link">Copy link</bk-menu-item>
+    <bk-menu-item slot="menu" value="Note added" icon="edit-note">Add a note</bk-menu-item>
+    <bk-menu-item slot="menu" value="Page reloaded" icon="refresh">Reload</bk-menu-item>
+    <bk-menu-divider slot="menu"></bk-menu-divider>
+    <bk-menu-item slot="menu" value="Page hidden" icon="visibility-off">Hide page</bk-menu-item>
+  </bk-overflow>
 </bk-page-header>`;
 
 /* ---------------------------------------------------------------- content elements */

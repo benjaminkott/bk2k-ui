@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "./bk-overflow.js";
 import "./bk-button.js";
+import "./bk-menu-item.js";
+import "./bk-menu-divider.js";
 import type { BkOverflow } from "./bk-overflow.js";
 import { settled } from "../test-utils.js";
 
@@ -54,5 +56,43 @@ describe("bk-overflow", () => {
     first.addEventListener("click", () => clicks++);
     more(el).dispatchEvent(new CustomEvent("select", { detail: { value: "0" }, bubbles: true, composed: true, cancelable: true }));
     expect(clicks).toBe(1);
+  });
+
+  it("menu entries stay in the menu after the hidden items; a choice fires select with the entry", async () => {
+    const { el } = await mount(260);
+    el.insertAdjacentHTML("beforeend", `<bk-menu-item slot="menu" value="copy">Copy link</bk-menu-item>
+      <bk-menu-divider slot="menu"></bk-menu-divider><bk-menu-item slot="menu" value="hide">Hide</bk-menu-item>`);
+    await settled(el);
+    await frames();
+    const gone = hidden(el);
+    expect(gone.length).toBeGreaterThan(0);
+    expect(gone).not.toContain("d");
+    const menu = more(el);
+    const entries = [...menu.querySelectorAll("bk-menu-item, bk-menu-divider")].map((i) => i.localName === "bk-menu-divider" ? "—" : i.textContent!.trim());
+    expect(entries.slice(-4)).toEqual(["—", "Copy link", "—", "Hide"]);
+    expect(entries.length).toBe(gone.length + 4);
+    let detail: { value: string; item: Element } | undefined;
+    el.addEventListener("select", (e) => { detail = (e as CustomEvent).detail; });
+    menu.dispatchEvent(new CustomEvent("select", { detail: { value: `m0` }, bubbles: true, composed: true, cancelable: true }));
+    expect(detail?.value).toBe("copy");
+    expect(detail?.item).toBe(el.querySelector('[value="copy"]'));
+  });
+
+  it("with menu entries the button shows and the items keep its room", async () => {
+    const { el } = await mount(900);
+    el.insertAdjacentHTML("beforeend", `<bk-menu-item slot="menu" value="copy">Copy link</bk-menu-item>`);
+    await settled(el);
+    await frames();
+    expect(more(el).classList.contains("off")).toBe(false);
+    const last = [...el.children].filter((c) => !(c as HTMLElement).hidden && !c.slot).at(-1)!;
+    expect(last.getBoundingClientRect().right).toBeLessThanOrEqual(more(el).getBoundingClientRect().left);
+  });
+
+  it("measures again when a visible item gets wider", async () => {
+    const { el } = await mount(520);
+    expect(hidden(el)).toEqual([]);
+    (document.getElementById("a") as HTMLElement).textContent = "Bold text with a long label";
+    await frames(6);
+    expect(hidden(el).length).toBeGreaterThan(0);
   });
 });
