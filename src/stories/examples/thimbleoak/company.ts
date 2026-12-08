@@ -236,7 +236,7 @@ export const contactPage = () => html`
   </bk-page-section>
 
   <bk-page-section layer="raised" heading="Visit us">
-    <bk-grid min="300px">
+    <bk-grid>
       ${locations.map((l) => html`<bk-card heading=${l.name} level="3" media-ratio="16/9">
         <img slot="media" src=${picture(l.kind, l.hue, "#c79a63", 960, 540)} alt="" />
         <bk-stack>

@@ -62,7 +62,7 @@ export const homePage = () => html`
   <bk-page-section layer="raised" size="sm">${booking}</bk-page-section>
 
   <bk-page-section>
-    <bk-grid ratio="1:1" min="300px" align="center">
+    <bk-grid ratio="1:1">
       ${picture(photos.dining, "4/3")}
       <bk-stack>
         <bk-text variant="eyebrow">The house</bk-text>
@@ -118,7 +118,7 @@ export const homePage = () => html`
 
 /** One room as a band: the photo beside the text, the facts and the booking. Every second room has the photo at the end. */
 const roomBand = (r: Room, i: number) => html`<bk-page-section layer=${i % 2 ? "raised" : "base"}>
-  <bk-grid ratio="3:2" min="300px" align="center" ?reversed=${i % 2 === 1}>
+  <bk-grid ratio="3:2" ?reversed=${i % 2 === 1}>
     ${picture(r.photo, "3/2")}
     <bk-stack>
       <bk-text variant="eyebrow">${r.view}</bk-text>
@@ -148,7 +148,7 @@ export const roomsPage = () => html`
   ${rooms.map(roomBand)}
 
   <bk-page-section heading="In every room">
-    <bk-grid min="200px">
+    <bk-grid>
       <bk-feature icon="chair" heading="Linen from the coast">Beds of washed linen and wool throws from a mill in the next valley.</bk-feature>
       <bk-feature icon="coffee" heading="Breakfast in bed">A tray with coffee, bread, butter and fruit, at the time you choose.</bk-feature>
       <bk-feature icon="do-not-disturb-on" heading="A quiet network">Wi-Fi in the library and the kitchen only. The rooms stay quiet.</bk-feature>

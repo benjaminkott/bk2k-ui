@@ -176,6 +176,11 @@ role:
   the footer gap supplies their spacing. Buttons stay at the end on the following row. To place text
   and actions beside each other, compose a `bk-bar slot="footer"` instead of adding local flex rules.
 
+- **The content selects the grid minimum.** A default `bk-grid` of only cards uses `--bk-grid-card-min` (three
+  columns in a page), a grid of only `bk-feature` items uses `--bk-grid-feature-min`. A `ratio` row of one picture
+  beside one block of text is a media row: its narrowest column is at least `--bk-width-panel` wide, and the text
+  is centred on the picture. Set `min` only for a deliberate other count, for example four small product cards in a row.
+
 - **Comparable cards share their content lines.** A default `bk-grid` of direct cards with a header,
   body and footer aligns those regions within each row. Longer headings and descriptions grow the shared
   header track; content and footer actions stay aligned without fixed heights. In one column each card

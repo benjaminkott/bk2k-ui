@@ -83,7 +83,7 @@ export const homePage = (opts: { steps?: "horizontal" | "vertical" } = {}) => ht
 
   <bk-page-section layer="sunken" heading="Everything between a push and production."
       description="One pipeline for the whole way. You keep the tools you have; Acme takes the steps nobody wants to own.">
-    <bk-grid min="320px">
+    <bk-grid>
       ${features.map((f) => html`<bk-card heading=${f.name} level="3">
         <bk-icon-tile slot="start" icon=${f.icon}></bk-icon-tile>
         <bk-text muted>${f.text}</bk-text>

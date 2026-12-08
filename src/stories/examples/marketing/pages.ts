@@ -12,7 +12,7 @@ import "../../../index.js";
  * its text. `bk-grid ratio="1:1"` puts both side by side where each half has room for `min`.
  * Each row is a section of its own: the sections join, so one section space stands between two rows.
  */
-const mediaRow = (r: (typeof rows)[number], reversed = false) => html`<bk-grid ratio="1:1" min="320px" align="center" ?reversed=${reversed}>
+const mediaRow = (r: (typeof rows)[number], reversed = false) => html`<bk-grid ratio="1:1" ?reversed=${reversed}>
   <bk-picture ratio="3/2">${scene(r.scene)}</bk-picture>
   <bk-stack>
     <bk-lines>
@@ -37,14 +37,14 @@ export const homePage = () => html`
   <bk-page-section class="reading on-fade" data-bk-scope layout="split" heading="Why teams switch" description="Three reasons from the teams that moved their payroll from spreadsheets.">
     <bk-text slot="eyebrow" variant="eyebrow">Why Paylark</bk-text>
     <bk-link slot="actions" href="#">Read their stories</bk-link>
-    <bk-grid min="14rem">
+    <bk-grid>
       ${reasons.map((f) => html`<bk-feature heading=${f.name}>
         <bk-icon-tile slot="media" icon=${f.icon} variant="outline" size="lg"></bk-icon-tile>${f.text}</bk-feature>`)}
     </bk-grid>
   </bk-page-section>
 
   <bk-page-section class="reading" data-bk-scope layer="sunken">
-    <bk-grid ratio="2:1" min="280px" align="center">
+    <bk-grid ratio="2:1">
       <bk-picture ratio="16/9">${scene("growth")}</bk-picture>
       <bk-stat size="xl" order="value-first" value="0.72" value-format='{"style":"percent"}'
         label="less time on each pay run, three months after the switch."></bk-stat>

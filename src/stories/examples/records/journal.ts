@@ -31,7 +31,7 @@ export const journalPage = () => {
     </bk-page-section>
 
     <bk-page-section class="reading" data-bk-scope>
-      <bk-grid ratio="3:2" min="18rem" align="center">
+      <bk-grid ratio="3:2">
         <bk-picture src=${cover(first.cover)} alt="" ratio="3/2"></bk-picture>
         <bk-stack>
           <bk-text variant="small">${kicker(first)}</bk-text>

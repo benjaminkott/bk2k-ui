@@ -16,6 +16,11 @@ import { LayoutController } from "../internal/layout.js";
  * `min` and --bk-grid-min still override the minimum; `label-position="start"`, `ratio` and `variant` keep
  * their own layout.
  *
+ * Other content selects its minimum too. A grid of only cards uses the card minimum (three columns in a page),
+ * a grid of only `bk-feature` items the feature minimum. A `ratio` row of a picture beside text is a media row:
+ * its narrowest column is at least as wide as a panel, and the text is centred on the picture. Set `min` or `align` only
+ * for a deliberate other layout.
+ *
  * Comparable cards share header, body and footer tracks within each row, so a long heading does not
  * move the neighbouring body out of alignment. This applies to direct cards with all three regions,
  * without media, eyebrow, spans or padding="none", in the default stretch grid. In a single column,
@@ -66,6 +71,9 @@ import { LayoutController } from "../internal/layout.js";
  * @cssprop --bk-grid-ratio-gap - Space between the items of a `ratio` row that are side by side, for example a picture and its text (default --bk-grid-gap, else 4 × --bk-page-space, else --bk-space-components).
  * @cssprop --bk-grid-gap - Gap between items (default --bk-space-components (2.5 × --bk-page-space when set); --bk-space-flow for text-box fields). Spacing is global: there is no gap for one element. Change the role token or this token in CSS.
  * @cssprop --bk-grid-min - Minimum column width in auto mode (default 240px). The `min` attribute of an instance has priority over it.
+ * @cssprop --bk-grid-card-min - Minimum column width in a grid of only cards (default 18rem). The min attribute and --bk-grid-min have priority.
+ * @cssprop --bk-grid-feature-min - Minimum column width in a grid of only `bk-feature` items (default 14rem). The min attribute and --bk-grid-min have priority.
+ * @cssprop --bk-grid-media-min - Minimum width of the narrowest column of a media row: a `ratio` row of a picture beside text (default --bk-width-panel). The min attribute and --bk-grid-min have priority.
  * @cssprop --bk-grid-field-min - Minimum column width in a grid of text-box fields (default half --bk-width-panel). The min attribute and --bk-grid-min have priority.
  * @cssprop --bk-grid-row - Height of a row (default auto: as high as its items). A bento grid sets a length.
  * @cssprop --bk-grid-line - Colour of the frame and of the hairlines with `variant="divided"` (default --bk-line).
@@ -194,6 +202,11 @@ export class BkGrid extends LitElement {
       :host([variant="divided"]) { border-color: CanvasText; }
       :host([variant="divided"]) ::slotted(*) { box-shadow: none; outline: var(--_bk-grid-line-width) solid CanvasText; }
     }
+    /* The kind of the items selects the minimum; no min or align attributes are needed. */
+    :host(:state(card-items)) { --_bk-grid-default-min: var(--bk-grid-card-min, 18rem); }
+    :host(:state(feature-items)) { --_bk-grid-default-min: var(--bk-grid-feature-min, 14rem); }
+    :host(:state(media-row)) { --_bk-grid-default-min: var(--bk-grid-media-min, var(--bk-width-panel)); }
+    :host(:state(media-row):not([align])) { align-items: center; }
     /* The structure selects the field rhythm; no min, cols or align attributes are needed. */
     :host(:state(fields)) { --_bk-grid-gap: var(--bk-grid-gap, var(--bk-space-flow)); --_bk-grid-default-min: var(--bk-grid-field-min, calc(var(--bk-width-panel) / 2)); }
     :host(:state(field-rows)) { row-gap: 0; }
@@ -274,6 +287,11 @@ export class BkGrid extends LitElement {
     };
   }
 
+  private mark(state: string, on: boolean) {
+    if (on) this.internals.states.add(state);
+    else this.internals.states.delete(state);
+  }
+
   protected willUpdate() {
     const dom = lightDom(this);
     const text = [...(dom?.childNodes ?? [])].some((node) => node.nodeType === 3 && !!node.textContent?.trim());
@@ -296,6 +314,14 @@ export class BkGrid extends LitElement {
       });
     if (cards) this.internals.states.add("cards");
     else this.internals.states.delete("cards");
+    const only = (tag: string) => !text && !this.ratio && !this.variant && items.length > 0
+      && items.every((el) => el.localName === tag && !el.hasAttribute("data-span"));
+    this.mark("card-items", only("bk-card"));
+    this.mark("feature-items", only("bk-feature"));
+    // A media row: one picture beside one block of text, side by side in a ratio row.
+    const media = (el: Element) => ["bk-picture", "img", "picture", "video"].includes(el.localName);
+    this.mark("media-row", !text && !!this.ratio && !this.variant && items.length === 2
+      && items.filter(media).length === 1);
     // A field may upgrade after the grid. It needs no import from this layout component.
     for (const el of items) {
       const tag = el.localName;

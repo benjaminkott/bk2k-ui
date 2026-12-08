@@ -83,7 +83,7 @@ export const homePage = () => html`
   </bk-page-section>
 
   <bk-page-section class="reading" data-bk-scope heading="Loved by busy homes" description="People who sort their papers with Hearthfile.">
-    <bk-grid min="18rem">
+    <bk-grid>
       ${testimonials.map((t) => html`<bk-card>
         <bk-testimonial name=${t.name} byline=${t.byline}>
           ${t.quote}<bk-avatar slot="avatar" name=${t.name} decorative></bk-avatar>
@@ -94,7 +94,7 @@ export const homePage = () => html`
 
   <bk-page-section class="reading" data-bk-scope layer="sunken" heading="A plan for every home"
       description="Start for free. Each paid plan starts with a free month, and you can cancel at any time.">
-    <bk-grid min="16rem">${plans.map(plan)}</bk-grid>
+    <bk-grid>${plans.map(plan)}</bk-grid>
   </bk-page-section>
 
   <bk-page-section class="reading" data-bk-scope layout="split" heading="Questions" description="The questions that people ask before they start.">

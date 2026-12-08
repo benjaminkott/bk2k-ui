@@ -29,7 +29,7 @@ export const journalPage = () => {
     </bk-page-section>
 
     <bk-page-section class="flush">
-      <bk-grid ratio="3:2" min="320px" align="center">
+      <bk-grid ratio="3:2">
         ${photo(picture(first.kind, first.hue, first.colour.hex, 1200, 800), "", "3/2")}
         <bk-stack>
           <bk-text variant="small" muted>${kicker(first)}</bk-text>

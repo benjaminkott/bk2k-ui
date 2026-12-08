@@ -103,7 +103,7 @@ const taskCard = (t: Task) => html`<bk-card href="#" heading=${t.title} tone=${t
 const group = (status: TaskStatus) => {
   const list = tasks.filter((t) => t.status === status);
   return html`<bk-page-section class="wb-group" size="sm" heading=${statusText[status]} description="${list.length} ${list.length === 1 ? "task" : "tasks"}" level="2">
-    <bk-grid min="300px">${list.map(taskCard)}</bk-grid>
+    <bk-grid>${list.map(taskCard)}</bk-grid>
   </bk-page-section>`;
 };
 
@@ -120,7 +120,7 @@ const firstRun = () => html`<bk-page-section>
   </bk-stack>
 </bk-page-section>
 <bk-page-section class="wb-group" heading="Or start with one of these" description="Each one opens a new task with the request filled in." level="2">
-  <bk-grid min="240px">
+  <bk-grid>
     ${suggestions.map((s) => html`<bk-card href="#" heading=${s.heading}>
       <bk-icon-tile slot="start" icon=${s.icon}></bk-icon-tile>
       <bk-icon slot="actions" name="arrow-forward" data-reveal></bk-icon>

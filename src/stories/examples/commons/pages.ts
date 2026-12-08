@@ -74,7 +74,7 @@ export const homePage = () => html`
   </bk-page-section>
 
   <bk-page-section layer="sunken">
-    <bk-grid ratio="1:1" min="320px" align="center">
+    <bk-grid ratio="1:1">
       <bk-picture ratio="4/3">${scene("desk", 4, 960, 720)}</bk-picture>
       <bk-stack>
         <bk-text variant="h2" level="2">How a migration runs</bk-text>
@@ -102,7 +102,7 @@ export const homePage = () => html`
       <bk-segmented-item value="monthly">Monthly</bk-segmented-item>
       <bk-segmented-item value="yearly">Yearly</bk-segmented-item>
     </bk-segmented>
-    <bk-grid min="240px">${plans.map(plan)}</bk-grid>
+    <bk-grid>${plans.map(plan)}</bk-grid>
   </bk-page-section>
 
   <bk-page-section heading="Who you work with">

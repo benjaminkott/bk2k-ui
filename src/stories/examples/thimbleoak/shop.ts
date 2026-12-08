@@ -38,7 +38,7 @@ export const homePage = () => html`
   </bk-page-section>
 
   <bk-page-section layer="raised">
-    <bk-grid ratio="1:1" min="300px" align="center">
+    <bk-grid ratio="1:1">
       ${photo(picture("workshop", 30, "#c79a63", 960, 720), "The bench in the workshop with tools and a chair frame", "4/3")}
       <bk-stack>
         <bk-text variant="eyebrow">Since 2009</bk-text>

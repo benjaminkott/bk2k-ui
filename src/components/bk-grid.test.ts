@@ -372,3 +372,43 @@ describe("bk-grid field composition", () => {
     expect(box(el.children[0]).top).toBeCloseTo(box(el.children[1]).top, 0);
   });
 });
+
+describe("bk-grid content minimum", () => {
+  const probe = (el: Element) => el.shadowRoot!.querySelector<HTMLElement>(".probe")!.getBoundingClientRect().width;
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+
+  it("a grid of only cards uses the card minimum, only features the feature minimum", async () => {
+    await import("./bk-card.js");
+    await import("./bk-feature.js");
+    document.body.innerHTML = `<div style="width:1000px">
+      <bk-grid id="cards"><bk-card heading="A">a</bk-card><bk-card heading="B">b</bk-card></bk-grid>
+      <bk-grid id="features"><bk-feature heading="A">a</bk-feature><bk-feature heading="B">b</bk-feature></bk-grid>
+      <bk-grid id="mixed"><bk-card heading="A">a</bk-card><div>b</div></bk-grid>
+      <bk-grid id="own" min="100px"><bk-card heading="A">a</bk-card></bk-grid></div>`;
+    await settled();
+    const grid = (id: string) => document.getElementById(id)!;
+    expect(probe(grid("cards"))).toBeCloseTo(18 * rem, 0);
+    expect(probe(grid("features"))).toBeCloseTo(14 * rem, 0);
+    expect(probe(grid("mixed"))).toBeCloseTo(240, 0);
+    expect(probe(grid("own"))).toBeCloseTo(100, 0);
+    grid("cards").style.setProperty("--bk-grid-card-min", "200px");
+    await expect.poll(() => probe(grid("cards"))).toBeCloseTo(200, 0);
+  });
+
+  it("a ratio row of a picture beside text centres the text and keeps a panel width", async () => {
+    await import("./bk-picture.js");
+    document.body.innerHTML = `<div style="width:1000px">
+      <bk-grid id="media" ratio="1:1"><bk-picture ratio="4/3"></bk-picture><div>Text</div></bk-grid>
+      <bk-grid id="start" ratio="1:1" align="start"><bk-picture ratio="4/3"></bk-picture><div>Text</div></bk-grid>
+      <bk-grid id="plain" ratio="1:1"><div>a</div><div>b</div></bk-grid></div>`;
+    await settled();
+    const grid = (id: string) => document.getElementById(id)!;
+    const panel = (() => { const d = document.createElement("div"); d.style.width = "var(--bk-width-panel)"; document.body.append(d); const w = d.getBoundingClientRect().width; d.remove(); return w; })();
+    expect(grid("media").matches(":state(media-row)")).toBe(true);
+    expect(getComputedStyle(grid("media")).alignItems).toBe("center");
+    expect(probe(grid("media"))).toBeCloseTo(panel, 0);
+    expect(getComputedStyle(grid("start")).alignItems).toBe("start");
+    expect(grid("plain").matches(":state(media-row)")).toBe(false);
+    expect(getComputedStyle(grid("plain")).alignItems).not.toBe("center");
+  });
+});

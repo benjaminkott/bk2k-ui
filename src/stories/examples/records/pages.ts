@@ -62,7 +62,7 @@ export const homePage = () => html`
 
   <bk-page-section class="reading" data-bk-scope heading="Playlists">
     <bk-text slot="eyebrow" variant="eyebrow" tone="accent">Chosen by the label</bk-text>
-    <bk-grid min="18rem">
+    <bk-grid>
       ${playlists.map((p) => html`<bk-card class="sleeve" data-theme="light" href="#" heading=${p.name} description=${p.text} level="3">
         <bk-chip slot="actions" size="sm" tone="neutral" variant="solid">${p.tracks} tracks</bk-chip>
         <bk-picture src=${cover(p.cover)} alt="" ratio="16/9"></bk-picture>

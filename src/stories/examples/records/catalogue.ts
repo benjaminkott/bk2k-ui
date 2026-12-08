@@ -117,7 +117,7 @@ export const releasePage = () => html`
 export const artistsPage = () => html`
   ${title("Artists", "Six bands and singers, from a balcony in the south to a garage by the sea.")}
   <bk-page-section class="reading" data-bk-scope>
-    <bk-grid min="18rem">${artists.map(artistCard)}</bk-grid>
+    <bk-grid>${artists.map(artistCard)}</bk-grid>
   </bk-page-section>
 `;
 
