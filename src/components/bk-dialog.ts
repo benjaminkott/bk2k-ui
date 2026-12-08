@@ -49,6 +49,8 @@ export interface DialogCloseDetail {
  * Open it with the `open` attribute or `show()`. Close it with `close(value)`. Any element inside
  * with a `data-close` attribute closes the dialog when the user clicks it. The `value` attribute of the element is
  * the return value. That keeps footers declarative:
+ * Nested dialogs and drawers handle their own close actions. Modals also stack as siblings in
+ * the native top layer: dismissing the current modal leaves the previous modal open and restores focus.
  *
  * ```html
  * <bk-dialog heading="Delete project?" open>
@@ -237,8 +239,9 @@ export class BkDialog extends LitElement {
     this.addEventListener("command", (e) => this.onCommand(e));
     this.addEventListener("submit", (e) => this.onSubmit(e as SubmitEvent));
     this.addEventListener("click", (e) => {
+      if (e.defaultPrevented || !this.ownsEvent(e)) return;
       const trigger = (e.composedPath() as Element[]).find((n) => n instanceof Element && n.hasAttribute?.("data-close"));
-      if (!trigger || !this.contains(trigger)) return;
+      if (!trigger) return;
       const value = trigger.getAttribute("value") ?? "";
       // A cancel button asks like Esc does: a guard (`bk-form-guard`) can keep the dialog open.
       if (value === "cancel" && !emitLifecycle(this, "cancel", true)) return;
@@ -581,12 +584,17 @@ export class BkDialog extends LitElement {
     this.close("");
   }
 
+  /** Events in a nested dialog (including drawers and shadow content) belong to that dialog alone. */
+  private ownsEvent(e: Event) {
+    return e.composedPath().find((node) => node instanceof BkDialog) === this;
+  }
+
   /**
    * Esc: the dialog consumes the key with `preventDefault()`, so the handler of an app can check `defaultPrevented`.
    * Content that consumed the key first (an open list) keeps the dialog open. The native close request does not start.
    */
   private onKeydown(e: KeyboardEvent) {
-    if (e.key !== "Escape" || e.defaultPrevented || e.isComposing || !this.open) return;
+    if (e.key !== "Escape" || e.defaultPrevented || e.isComposing || !this.open || !this.ownsEvent(e)) return;
     e.preventDefault();
     if (this.placing) this.stopPlacing();
     else this.dismiss();
@@ -598,7 +606,7 @@ export class BkDialog extends LitElement {
    */
   private onSubmit(e: SubmitEvent) {
     const form = e.target as HTMLFormElement;
-    if (e.defaultPrevented || !(form instanceof HTMLFormElement) || !this.open) return;
+    if (e.defaultPrevented || !(form instanceof HTMLFormElement) || !this.open || !this.ownsEvent(e)) return;
     const submitter = e.submitter as HTMLButtonElement | HTMLInputElement | null;
     const method = submitter?.hasAttribute("formmethod") ? submitter.formMethod : form.method;
     if (method !== "dialog") return;

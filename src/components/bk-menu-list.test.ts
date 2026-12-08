@@ -219,3 +219,34 @@ describe("bk-menu-item removable", () => {
     expect(item(l, "home").shadowRoot!.querySelector("[part=new-tab]")).toBeNull();
   });
 });
+
+
+it("updates the Tab stop when entries become disabled or hidden, including after reconnecting", async () => {
+  const l = await mount(markup);
+  const first = item(l, "rename");
+  const next = item(l, "duplicate");
+  const last = item(l, "delete");
+  const flush = async () => {
+    await settle();
+    await l.updateComplete;
+    await Promise.all(l.items.map(i => i.updateComplete));
+  };
+  first.disabled = true;
+  await flush();
+  expect(next.tabStop).toBe(true);
+  document.getElementById("before")!.focus();
+  await userEvent.keyboard("{Tab}");
+  expect(focusedItem()).toBe("duplicate");
+  next.hidden = true;
+  await flush();
+  expect(last.tabStop).toBe(true);
+  const parent = l.parentElement!;
+  l.remove();
+  parent.append(l);
+  last.disabled = true;
+  await flush();
+  expect(l.items.every(i => !i.tabStop)).toBe(true);
+  first.disabled = false;
+  await flush();
+  expect(first.tabStop).toBe(true);
+});

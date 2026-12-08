@@ -227,3 +227,30 @@ describe("bk-radio-group", () => {
     expect(boxes[2].right).toBeCloseTo(el.getBoundingClientRect().right, 0);
   });
 });
+
+
+it("selects, validates, submits and resets an empty-valued radio", async () => {
+  const form = await mount<HTMLFormElement>(`<form><bk-radio-group label="Mode" name="mode" required value="other">
+    <bk-radio value="">Default</bk-radio><bk-radio value="other">Other</bk-radio>
+  </bk-radio-group></form>`);
+  const g = form.querySelector("bk-radio-group")!;
+  const [empty, other] = radios(g);
+  empty.click();
+  await g.updateComplete;
+  await empty.updateComplete;
+  expect(g.selected).toBe(empty);
+  expect(empty.checked).toBe(true);
+  expect(g.checkValidity()).toBe(true);
+  expect(new FormData(form).get("mode")).toBe("");
+  other.focus();
+  await key(g, other, "ArrowUp");
+  expect(g.selected).toBe(empty);
+  form.reset();
+  await g.updateComplete;
+  expect(g.selected).toBe(other);
+  expect(new FormData(form).get("mode")).toBe("other");
+  g.value = "";
+  await g.updateComplete;
+  expect(g.selected).toBe(empty);
+  expect(new FormData(form).get("mode")).toBe("");
+});

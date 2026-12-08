@@ -80,12 +80,19 @@ export class SlotController implements ReactiveController {
   hostConnected() {
     // LitElement creates its shadow root in connectedCallback before controllers connect.
     this.host.shadowRoot?.addEventListener("slotchange", this.onSlotChange);
+    if (!this.seen.size) return;
+    // Reconnecting unchanged light DOM fires no slotchange. Restore the observers and also
+    // pick up content that changed while the host was disconnected.
+    queueMicrotask(() => {
+      if (!this.host.isConnected) return;
+      this.observeAssigned();
+      this.refreshAll();
+    });
   }
 
   hostDisconnected() {
     this.host.shadowRoot?.removeEventListener("slotchange", this.onSlotChange);
     this.hiddenObserver.disconnect();
-    this.seen.clear();
   }
 }
 

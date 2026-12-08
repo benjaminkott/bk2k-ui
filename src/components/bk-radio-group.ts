@@ -33,6 +33,8 @@ import "#bk/i18n/parts/load/components/bk-radio-group.js";
  *
  * Name it with `label` (visible), an outer `<label for>`, or `aria-label`. The initial value comes
  * from `value`, else from a `<bk-radio checked>`.
+ * A radio with `value=""` is the choice for the empty value (for example "Default"); it is selected
+ * when the group value is empty, satisfies `required` and submits an empty string.
  *
  * `readonly` shows the choice at full strength but accepts no new choice (an answer that the user
  * already gave). The arrow keys still move the focus so that the user can read the options.
@@ -158,7 +160,7 @@ export class BkRadioGroup extends FormControl {
   }
 
   protected formValue() {
-    return this.value || null;
+    return this.selected ? this.value : null;
   }
 
   protected resetValue() {
@@ -177,7 +179,7 @@ export class BkRadioGroup extends FormControl {
 
   /** The checked radio, if any. */
   get selected(): BkRadio | undefined {
-    return this.value ? this.radios.find((r) => r.value === this.value) : undefined;
+    return this.radios.find((r) => r.value === this.value);
   }
 
   /** Focuses the checked radio, or the first enabled one. */

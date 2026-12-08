@@ -45,3 +45,30 @@ it("SlotController does not count a hidden element as content", async () => {
   expect(await state()).toBe("|");
   el.remove();
 });
+
+
+it("SlotController restores slot state and hidden observers after reconnecting", async () => {
+  const el = document.createElement("slot-probe") as SlotProbe;
+  const footer = document.createElement("span");
+  footer.slot = "footer";
+  el.append(footer);
+  const state = async () => {
+    await new Promise(r => setTimeout(r, 0));
+    await el.updateComplete;
+    return el.slots.has("footer");
+  };
+  document.body.append(el);
+  expect(await state()).toBe(true);
+  el.remove();
+  footer.hidden = true;
+  document.body.append(el);
+  expect(await state()).toBe(false);
+  footer.hidden = false;
+  expect(await state()).toBe(true);
+  el.remove();
+  document.body.append(el);
+  await state();
+  footer.hidden = true;
+  expect(await state()).toBe(false);
+  el.remove();
+});

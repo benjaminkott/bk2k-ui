@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import { LitElement, html } from "lit";
 import "./bk-dialog.js";
+import "./bk-drawer.js";
 import "./bk-input-text.js";
 import "./bk-button.js";
 import "./bk-card.js";
@@ -876,5 +877,141 @@ describe("bk-dialog body", () => {
     const button = el.querySelector("bk-button")!.getBoundingClientRect();
     expect(Math.round(button.top - card.bottom)).toBe(Math.round(parseFloat(getComputedStyle(body).paddingBlockStart)));
     expect(parseFloat(getComputedStyle(footer).paddingBlockStart)).toBeGreaterThan(0);
+  });
+});
+
+
+describe("stacked dialogs", () => {
+  async function stack(innerTag = "bk-dialog", nested = true) {
+    const outer = await mount(`<bk-dialog heading="Outer"><button id="opener">Open details</button></bk-dialog>`);
+    const inner = document.createElement(innerTag) as BkDialog;
+    inner.heading = "Inner";
+    inner.innerHTML = `<form method="dialog"><input><button value="save">Save</button></form>
+      <button data-close value="done">Done</button><button data-close value="cancel">Cancel</button>`;
+    (nested ? outer : outer.parentElement!).append(inner);
+    await inner.updateComplete;
+    outer.show();
+    await outer.updateComplete;
+    const opener = outer.querySelector<HTMLButtonElement>("#opener")!;
+    opener.focus();
+    inner.show();
+    await inner.updateComplete;
+    return { outer, inner, opener };
+  }
+
+  for (const tag of ["bk-dialog", "bk-drawer"]) {
+    for (const nested of [true, false]) {
+      const context = `${tag}, ${nested ? "nested" : "siblings"}`;
+      it(`${context}: data-close closes only the current modal and restores focus`, async () => {
+        const { outer, inner, opener } = await stack(tag, nested);
+        let outerCloses = 0;
+        let innerCloses = 0;
+        outer.addEventListener("close", () => outerCloses++);
+        inner.addEventListener("close", () => innerCloses++);
+        inner.querySelector<HTMLButtonElement>('[value="done"]')!.click();
+        await inner.updateComplete;
+        await settle();
+        expect(inner.open).toBe(false);
+        expect(inner.returnValue).toBe("done");
+        expect(outer.open).toBe(true);
+        expect(outer.returnValue).toBe("");
+        expect(innerCloses).toBe(1);
+        expect(outerCloses).toBe(0);
+        expect(document.activeElement).toBe(opener);
+      });
+
+      it(`${context}: successive Esc presses close one modal at a time`, async () => {
+        const { outer, inner } = await stack(tag, nested);
+        inner.querySelector("input")!.focus();
+        await userEvent.keyboard("{Escape}");
+        await inner.updateComplete;
+        expect(inner.open).toBe(false);
+        expect(outer.open).toBe(true);
+        await userEvent.keyboard("{Escape}");
+        await outer.updateComplete;
+        expect(outer.open).toBe(false);
+      });
+    }
+  }
+
+  it("three nested modals close from top to bottom, one per Escape", async () => {
+    const { outer, inner } = await stack();
+    const top = document.createElement("bk-dialog");
+    top.heading = "Confirm";
+    top.innerHTML = "<input>";
+    inner.append(top);
+    await top.updateComplete;
+    top.show();
+    await top.updateComplete;
+    top.querySelector("input")!.focus();
+    await userEvent.keyboard("{Escape}");
+    await top.updateComplete;
+    expect([outer.open, inner.open, top.open]).toEqual([true, true, false]);
+    await userEvent.keyboard("{Escape}");
+    await inner.updateComplete;
+    expect([outer.open, inner.open, top.open]).toEqual([true, false, false]);
+    await userEvent.keyboard("{Escape}");
+    await outer.updateComplete;
+    expect([outer.open, inner.open, top.open]).toEqual([false, false, false]);
+  });
+
+  it("an inner modal inside an app shadow root owns its close actions", async () => {
+    const outer = await mount(`<bk-dialog heading="Outer"><div></div></bk-dialog>`);
+    const root = outer.querySelector("div")!.attachShadow({ mode: "open" });
+    const inner = document.createElement("bk-dialog");
+    inner.heading = "Inner";
+    inner.innerHTML = '<button data-close value="done">Done</button>';
+    root.append(inner);
+    await inner.updateComplete;
+    outer.show();
+    await outer.updateComplete;
+    inner.show();
+    await inner.updateComplete;
+    inner.querySelector("button")!.click();
+    await inner.updateComplete;
+    expect(inner.open).toBe(false);
+    expect(inner.returnValue).toBe("done");
+    expect(outer.open).toBe(true);
+  });
+
+  it("a prevented cancel in the inner modal keeps the entire stack open", async () => {
+    const { outer, inner } = await stack();
+    let outerCancels = 0;
+    outer.addEventListener("cancel", () => outerCancels++);
+    inner.addEventListener("cancel", (e) => e.preventDefault());
+    inner.querySelector<HTMLButtonElement>('[value="cancel"]')!.click();
+    await inner.updateComplete;
+    expect(inner.open).toBe(true);
+    expect(outer.open).toBe(true);
+    inner.querySelector("input")!.focus();
+    await userEvent.keyboard("{Escape}");
+    expect(inner.open).toBe(true);
+    expect(outer.open).toBe(true);
+    expect(outerCancels).toBe(0);
+  });
+
+  it("submitting the inner form closes only its dialog", async () => {
+    const { outer, inner } = await stack();
+    inner.querySelector("form")!.requestSubmit(inner.querySelector<HTMLButtonElement>('[value="save"]')!);
+    await inner.updateComplete;
+    expect(inner.open).toBe(false);
+    expect(inner.returnValue).toBe("save");
+    expect(outer.open).toBe(true);
+  });
+
+  it("the inner backdrop closes only the current modal", async () => {
+    const { outer, inner } = await stack();
+    clickBackdrop(inner);
+    await inner.updateComplete;
+    expect(inner.open).toBe(false);
+    expect(outer.open).toBe(true);
+  });
+
+  it("the built-in close button closes only the current modal", async () => {
+    const { outer, inner } = await stack();
+    inner.shadowRoot!.querySelector<HTMLElement>('bk-button.close')!.click();
+    await inner.updateComplete;
+    expect(inner.open).toBe(false);
+    expect(outer.open).toBe(true);
   });
 });

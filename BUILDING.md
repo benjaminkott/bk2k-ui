@@ -119,6 +119,10 @@ role:
 - Anything an overlay shows exists as inline content first: select → `bk-listbox`, date picker →
   `bk-calendar`, menu → `bk-menu-list`, palette → `bk-command-menu`, lightbox → `bk-image-viewer`,
   toast → `bk-toast`.
+- **Modal stacks use the native top layer.** Dialogs and drawers may be nested or siblings. Open
+  each with `show()`. Escape, the backdrop, the close button, `data-close` and a `method="dialog"`
+  form close only the current modal. A prevented `cancel` keeps it open without dismissing the
+  modal underneath. Closing returns focus to the opener in the previous modal.
 - **Spacing is global.** Layout primitives have no `gap` attribute. `bk-stack` uses
   `--bk-space-flow`, `bk-lines` `--bk-space-lines`, `bk-cluster` `--bk-space-cluster`, `bk-grid`
   `--bk-space-components`. If something needs other spacing, it is a different structure (a

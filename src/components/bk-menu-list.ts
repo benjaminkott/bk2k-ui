@@ -4,6 +4,7 @@ import { emitDetail } from "../internal/events.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
 import { Typeahead } from "../internal/typeahead.js";
+import { mutationObserver } from "../internal/server.js";
 import { BkMenuItem } from "./bk-menu-item.js";
 import "./bk-menu-divider.js";
 import "./bk-menu-label.js";
@@ -92,6 +93,18 @@ export class BkMenuList extends LitElement {
   private typeahead = new Typeahead();
   /** The item that is the Tab stop. */
   private current: BkMenuItem | null = null;
+  private itemsObserver = mutationObserver(() => this.requestUpdate());
+
+  connectedCallback() {
+    super.connectedCallback();
+    this.itemsObserver.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled", "hidden"] });
+    this.requestUpdate();
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.itemsObserver.disconnect();
+  }
 
   constructor() {
     super();
@@ -158,6 +171,11 @@ export class BkMenuList extends LitElement {
 
   protected updated() {
     this.syncTiles();
+    this.syncTabStop();
+    this.itemsObserver.disconnect();
+    this.itemsObserver.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled", "hidden"] });
+    // Re-slotted items can live outside this list's DOM subtree (for example in bk-menu).
+    for (const item of this.items) this.itemsObserver.observe(item, { attributes: true, attributeFilter: ["disabled", "hidden"] });
   }
 
   /** Sets the tile look on the items. */
@@ -267,7 +285,7 @@ export class BkMenuList extends LitElement {
   }
 
   render() {
-    return html`<slot @slotchange=${() => { this.syncTabStop(); this.syncTiles(); }}></slot>`;
+    return html`<slot @slotchange=${() => { this.syncTabStop(); this.syncTiles(); this.requestUpdate(); }}></slot>`;
   }
 }
 
