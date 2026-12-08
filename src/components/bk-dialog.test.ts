@@ -807,19 +807,22 @@ const layerMarkup = (theme: string, attrs = "") => `<div data-theme="${theme}">
 </div>`;
 
 describe("bk-dialog layers", () => {
-  it("steps its content up from its own colour; the dialog keeps the colour of the modal layer (dark)", async () => {
+  it("has the colour of the raised layer and steps its content up one level (dark)", async () => {
     const el = await mount(layerMarkup("dark"));
     el.show();
     await el.updateComplete;
     const page = el.parentElement!;
     const panel = bgOf(native(el));
     expect(getComputedStyle(native(el)).backgroundColor).toBe(tokenColor(page, "--bk-layer-modal-bg"));
-    expect(panel).toBeCloseTo(0.3, 2);
+    // The dialog has the colour of a card on the page; a card in it has the colour of a card in a layered surface.
+    expect(getComputedStyle(native(el)).backgroundColor).toBe(getComputedStyle(cardFrame(page.querySelector("#page-card")!)).backgroundColor);
+    expect(panel).toBeCloseTo(0.21, 2);
     const surface = bgOf(el.querySelector("#surface")!);
     const card = bgOf(cardFrame(el.querySelector("#card")!));
     expect(surface).toBeGreaterThan(panel);
     expect(card).toBeGreaterThan(panel);
-    expect(card).toBeCloseTo(0.36, 2);
+    expect(card).toBeCloseTo(0.27, 2);
+    expect(getComputedStyle(cardFrame(el.querySelector("#card")!)).backgroundColor).toBe(getComputedStyle(cardFrame(page.querySelector("#layered-card")!)).backgroundColor);
     // The base of the content has the lightness of the dialog.
     expect(lightness(tokenColor(el, "--bk-bg"))).toBe(panel);
   });
@@ -852,5 +855,22 @@ describe("bk-dialog layers", () => {
     expect(lightness(card.backgroundColor)).toBe(1);
     expect(card.backgroundColor).toBe(layered.backgroundColor);
     expect(card.borderTopColor).toBe(layered.borderTopColor);
+  });
+});
+
+describe("bk-dialog body", () => {
+  it("does not clip the shadow of a card at the end of the body, and keeps the gap to the footer", async () => {
+    const el = await mount(`<bk-dialog heading="Shadow"><bk-card>Card</bk-card><bk-button slot="footer">OK</bk-button></bk-dialog>`);
+    el.show();
+    await el.updateComplete;
+    const body = el.shadowRoot!.querySelector(".body")!;
+    const footer = el.shadowRoot!.querySelector(".footer")!;
+    const card = el.querySelector("bk-card")!.getBoundingClientRect();
+    const end = body.getBoundingClientRect().bottom;
+    // The visible part of the raised shadow (--bk-elev-1) and a focus ring end within --bk-space-2 (8px) under the card.
+    expect(end - card.bottom).toBeGreaterThanOrEqual(8);
+    const button = el.querySelector("bk-button")!.getBoundingClientRect();
+    expect(Math.round(button.top - card.bottom)).toBe(Math.round(parseFloat(getComputedStyle(body).paddingBlockStart)));
+    expect(parseFloat(getComputedStyle(footer).paddingBlockStart)).toBeGreaterThan(0);
   });
 });

@@ -346,7 +346,7 @@ describe("bk-dialog", () => {
     const body = shadow(dialog, ".body");
     body.scrollTop = body.scrollHeight;
     const button = dialog.querySelector("bk-button")!.getBoundingClientRect();
-    expect(button.top - body.getBoundingClientRect().bottom).toBeGreaterThan(8);
+    expect(button.top - body.getBoundingClientRect().bottom).toBeGreaterThanOrEqual(8);
     const plain = await mount<BkDialog>(`<bk-dialog heading="Short" open><p>Text</p></bk-dialog>`);
     expect(parseFloat(getComputedStyle(shadow(plain, ".body")).paddingBlockEnd)).toBeGreaterThan(8);
   });

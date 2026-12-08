@@ -111,7 +111,8 @@ export interface DialogCloseDetail {
  * **Layers.** The content steps up from the colour of the dialog, as in `<bk-surface layered>`. A card, a raised
  * `<bk-surface>` or a popup in the dialog is one step lighter than the dialog in the dark theme. In the light theme it
  * is white with the lines of a layered surface. The content does not need `layered`. The content level is the level of
- * the page plus 2.5 (the modal layer), or plus 2 with `floating` (the overlay layer). `--bk-dialog-bg` changes only the
+ * the page plus 1, or plus 2 with `floating` (the overlay layer). A modal dialog has the colour of the raised layer: the
+ * backdrop separates it from the page. `--bk-dialog-bg` changes only the
  * colour of the dialog, not the level of the content. With another colour, set `--bk-dialog-content-level` to the level
  * of that colour (for example 0 for the colour of the page).
  *
@@ -139,7 +140,7 @@ export interface DialogCloseDetail {
  * @cssprop --bk-dialog-margin - Position in the viewport (default auto = centred).
  * @cssprop --bk-dialog-backdrop-filter - Filter of the page behind (default none, for example var(--bk-blur-scrim)).
  * @cssprop --bk-dialog-bg - Background (default --bk-layer-modal-bg).
- * @cssprop --bk-dialog-content-level - Level of the content (`--bk-level`; default the level of the page plus 2.5, with `floating` plus 2).
+ * @cssprop --bk-dialog-content-level - Level of the content (`--bk-level`; default the level of the page plus 1, with `floating` plus 2).
  * @cssprop --bk-dialog-fg - Text colour (default --bk-text).
  * @cssprop --bk-dialog-radius - Corner radius (default --bk-radius-xl).
  * @cssprop --bk-dialog-shadow - Shadow (default --bk-layer-modal-shadow).
@@ -272,16 +273,18 @@ export class BkDialog extends LitElement {
     /*
      * The content steps up from the colour of the dialog. The dialog itself takes the colours of the page. The
      * header, the body and the footer derive the tokens of the level again (levelScope), one layer step above the page:
-     * 2.5 steps for the modal layer, 2 for the overlay layer (floating).
+     * 1 step for the modal layer (the colour of the raised layer), 2 for the overlay layer (floating).
      */
     .header, .body, .footer {
       --bk-level: var(--bk-dialog-content-level, var(--_bk-dialog-level));
       --bk-ground: var(--bk-dialog-bg, var(--bk-bg));
     }
     dialog {
-      --_bk-dialog-level: calc(var(--bk-level) + 2.5);
+      --_bk-dialog-level: calc(var(--bk-level) + 1);
       --_bk-dialog-w: var(--bk-dialog-width, var(--bk-dialog-width-md));
       --_bk-dialog-pad: var(--bk-dialog-padding, var(--bk-space-6));
+      --_bk-dialog-gap: var(--bk-dialog-gap, var(--bk-space-4));
+      --_bk-dialog-clear: min(calc(var(--_bk-dialog-gap) / 2), var(--bk-space-2));
       width: min(var(--_bk-dialog-w), var(--bk-dialog-max-width, calc(100% - 2 * var(--bk-space-4))));
       max-width: none; /* the width above is capped already; the UA cap of a modal dialog (100% - 2em - 6px) would cut it */
       max-height: var(--bk-dialog-max-height, calc(100dvh - 2 * var(--bk-space-8)));
@@ -385,15 +388,19 @@ export class BkDialog extends LitElement {
     /* The body takes the height that the header and the footer leave. In a dialog with a height (size="full",
        --bk-dialog-height) that height is definite: content with block-size: 100% fills it, taller content scrolls. */
     .body {
-      position: relative; flex: 1; min-block-size: 0; overflow: auto; overscroll-behavior: contain; padding: var(--bk-dialog-gap, var(--bk-space-4)) var(--_bk-dialog-pad);
+      position: relative; flex: 1; min-block-size: 0; overflow: auto; overscroll-behavior: contain; padding: var(--_bk-dialog-gap) var(--_bk-dialog-pad);
       color: var(--bk-text-muted); font-size: var(--bk-type-body); line-height: var(--bk-line-height-body);
     }
     .footer {
       display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--bk-space-cluster);
-      padding: var(--bk-dialog-gap, var(--bk-space-4)) var(--_bk-dialog-pad) var(--_bk-dialog-pad);
+      padding: calc(var(--_bk-dialog-gap) - var(--_bk-dialog-clear)) var(--_bk-dialog-pad) var(--_bk-dialog-pad);
     }
-    /* The space above the footer belongs to the footer: a body that scrolls does not run up to the buttons. */
-    .body.has-footer { padding-block-end: 0; }
+    /*
+     * The space between the body and the footer: the body keeps a part of it (--_bk-dialog-clear), so the shadow of a
+     * raised card and a focus ring at the end of the content stay inside the scroll area. The footer keeps the rest: a
+     * body that scrolls does not run up to the buttons. The distance from the content to the buttons stays the gap.
+     */
+    .body.has-footer { padding-block-end: var(--_bk-dialog-clear); }
     .header-empty { padding: 0; }
     :host([bare]) .header, :host([bare]) .footer { display: none; }
     :host([bare]) .body { padding: 0; display: flex; flex-direction: column; color: inherit; overflow: hidden; }

@@ -295,3 +295,7 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 
 /* A band with an image of the app under the veil in the page colour (Page/Section, Backdrops). */
 .demo-texture { --bk-page-section-backdrop: var(--bk-backdrop-veil), url("../src/stories/photos/texture.webp") center / cover; }
+
+/* Foundations/Layers: the name and the token of each layer; a static backdrop behind the modal panel. */
+.demo-layers-label { display: grid; gap: var(--bk-space-1); }
+.demo-layers-backdrop { padding: var(--bk-space-6); border-radius: var(--bk-radius-xl); background: var(--bk-scrim); }

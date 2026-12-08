@@ -17,7 +17,7 @@ const config: StorybookConfig = {
   storySorts: [{
     method: "alphabetical",
     order: [
-      "Foundations", ["Tokens", "Theming", "Presets", "Theme Builder", "Elevation & Surfaces", "Chart Colours", "Translations", "Content Guidelines", "Consistency"],
+      "Foundations", ["Tokens", "Theming", "Presets", "Theme Builder", "Elevation & Surfaces", "Layers", "Chart Colours", "Translations", "Content Guidelines", "Consistency"],
       "Layout", "Containers", "Page", "Navigation", "Actions", "Forms", "Display", "Conversation", "Feedback", "Overlays",
       "Drag & Drop", "Charts", "Patterns", "Examples",
     ],

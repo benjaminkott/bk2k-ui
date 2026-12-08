@@ -49,7 +49,7 @@ export type DrawerPlacement = "start" | "end" | "top" | "bottom";
  *
  * Like the dialog, it is behaviour around content: anything that shows in a drawer also works inline. The content
  * steps up from the colour of the drawer, as in the dialog: a card in a drawer is one step lighter than the drawer in
- * the dark theme (level of the page plus 2.5, `--bk-dialog-content-level` changes it).
+ * the dark theme (level of the page plus 1, `--bk-dialog-content-level` changes it).
  *
  * @slot - Body content.
  * @slot header - Custom header content. It replaces `heading` and `description`.
@@ -69,7 +69,7 @@ export type DrawerPlacement = "start" | "end" | "top" | "bottom";
  * @cssprop --bk-drawer-handle-height - Height of the handle bar (default --bk-space-1).
  * @cssprop --bk-drawer-radius - Radius of the two inner corners (default --bk-radius-xl).
  * @cssprop --bk-dialog-bg - Background (default --bk-layer-modal-bg); the other --bk-dialog-* tokens also apply.
- * @cssprop --bk-dialog-content-level - Level of the content (`--bk-level`; default the level of the page plus 2.5).
+ * @cssprop --bk-dialog-content-level - Level of the content (`--bk-level`; default the level of the page plus 1).
  * @fires {CustomEvent<DialogCloseDetail>} close - Fires after the drawer closes. `event.detail.returnValue` says how. Does not bubble.
  * @fires {Event} cancel - Fires before the drawer closes by Esc, the backdrop or the close button. Cancel it to keep the drawer open. Does not bubble.
  * @fires {Event} open - Fires after the drawer opens. Does not bubble.

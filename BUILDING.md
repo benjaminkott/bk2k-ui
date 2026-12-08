@@ -73,6 +73,9 @@ For a floating group with a surface, compose `bk-surface layer="overlay"` inside
 - Put a container around content only where the content needs a surface. Content on the page
   needs no card.
 - Do not nest cards. A card inside a card is a `bk-item-group`, a `bk-facts` or a `bk-fieldset`.
+- A modal layer (`bk-dialog`, `bk-drawer`, `bk-command-palette`) has the colour of the raised layer. Its backdrop
+  separates it from the page. A popover and a `floating` dialog have no backdrop: they are one step lighter (the
+  overlay layer). The story "Foundations/Layers" shows each layer with its token and its level.
 - The content of an overlay (`bk-dialog`, `bk-drawer`, `bk-popover`) steps up from the colour of the overlay, as in a
   `bk-surface layered`. A card or a raised `bk-surface` in a dialog is one step lighter than the dialog in the dark
   theme. Do not add `layered` in an overlay. The overlay derives again only the tokens that depend on the level

@@ -562,7 +562,7 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     --bk-row-spacing: var(--bk-space-0); /* between rows, so adjacent highlights stay apart */
     /* Lightness of the base at this level: --bk-bg-light/-dark on the page; one level up, the colour
        of a raised surface (white in light mode, one lift lighter in dark mode). The content of an overlay is
-       above level 1 (a dialog: 2.5): in light mode the base stays white, so every light token is that of level 1. */
+       above level 1 (a popover: 2): in light mode the base stays white, so every light token is that of level 1. */
     --bk-base-light: min(1, calc(var(--bk-bg-light) + var(--bk-level) * (1 - var(--bk-bg-light))));
     --bk-base-dark: calc(var(--bk-bg-dark) + var(--bk-level) * var(--bk-surface-lift));
     /* Hue and chroma of the light page (--bk-canvas) and of the dark page and the text (--bk-ink); default: tints of the neutral.
@@ -581,7 +581,6 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     --bk-canvas-dark: oklch(from ${hueSafe("var(--bk-canvas, oklch(from var(--_bk-neutral) l calc(c * 0.5) h))")} l calc(min(c, calc(0.035 + 0.035 * var(--bk-dark-true, 0) + 0.4 * var(--bk-canvas-vivid, 0))) * (max(var(--bk-dark-true, 0), var(--bk-canvas-vivid, 0)) + (1 - max(var(--bk-dark-true, 0), var(--bk-canvas-vivid, 0))) * (1 - 0.8 * max(0, cos((h - 85) * 1deg))))) h);
     /* The dark values of some roles, in both themes: the dark theme takes them, and the media surfaces
        (--bk-media-*) take them in the light theme too. */
-    --bk-dark-surface-modal: oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + 2.5 * var(--bk-surface-lift)) min(calc(c * 1.3), calc(0.045 + max(0, c - 0.045) * var(--bk-canvas-vivid, 0))) h);
     --bk-dark-text: oklch(from ${hueSafe("var(--bk-ink, oklch(from var(--_bk-neutral) l calc(c * 0.5) h))")} max(0.93, l) calc(min(c, 0.025) * (1 - 0.8 * max(0, cos((h - 85) * 1deg)))) h);
     --bk-dark-text-muted: oklch(from var(--_bk-neutral) max(calc(0.74 + 0.1 * var(--bk-contrast)), calc(var(--bk-base-dark) + 0.52)) calc(c * 0.8) h);
     /* Surfaces, page background up to floating layers */
@@ -594,7 +593,6 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     --bk-surface-2: light-dark(oklch(from var(--bk-canvas-tint) calc(var(--bk-base-light) - 0.02) min(calc(c * 1.67), 0.025) h), oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + 0.08) min(calc(c * 1.3), calc(0.045 + max(0, c - 0.045) * var(--bk-canvas-vivid, 0))) h));
     --bk-surface-3: light-dark(oklch(from var(--bk-canvas-tint) calc(var(--bk-base-light) - 0.055) min(calc(c * 2.33), 0.03) h), oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + 0.13) min(calc(c * 1.5), calc(0.045 + max(0, c - 0.045) * var(--bk-canvas-vivid, 0))) h));
     --bk-surface-float: light-dark(oklch(from var(--_bk-neutral) 1 0 h), oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + 2 * var(--bk-surface-lift)) min(calc(c * 1.3), calc(0.045 + max(0, c - 0.045) * var(--bk-canvas-vivid, 0))) h));
-    --bk-surface-modal: light-dark(oklch(from var(--_bk-neutral) 1 0 h), var(--bk-dark-surface-modal));
     --bk-scrim: light-dark(oklch(from var(--_bk-neutral) 0.2 c h / 0.4), oklch(0 0 0 / 0.6));
 
     /* Fill behind progress: meter, progress bar, switch when off */
@@ -644,7 +642,8 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     --bk-media-backdrop: oklch(from var(--bk-canvas-dark) var(--bk-bg-dark) c h / 0.94);
     --bk-on-media: var(--bk-dark-text);
     --bk-on-media-muted: var(--bk-dark-text-muted);
-    --bk-media-control-bg: oklch(from var(--bk-dark-surface-modal) l c h / 0.72); /* buttons over media, with --bk-glass */
+    /* Buttons over media, with --bk-glass: 2.5 lifts above the dark page, in both themes. */
+    --bk-media-control-bg: oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + 2.5 * var(--bk-surface-lift)) min(calc(c * 1.3), calc(0.045 + max(0, c - 0.045) * var(--bk-canvas-vivid, 0))) h / 0.72);
     --bk-media-line: light-dark(transparent, var(--bk-line)); /* edge of a media surface: a dark page is as dark as the surface */
 
     /*
@@ -661,6 +660,9 @@ ${elevation()}
      *   sunken   wells, tracks, disabled fields      raised   cards, panels, segmented thumb
      *   base     the page                            overlay  menus, popovers, listboxes, toasts
      *   sticky   app header / sidebar bars           modal    dialogs, drawers, command palette
+     * A modal layer has the colour of the raised layer: the backdrop separates it from the page. Its content steps
+     * up one level (a card in a dialog is as light as a card in <bk-surface layered>). The overlay layer has no
+     * backdrop, so it is one step lighter than the raised layer.
      * A sunken band of a page (bk-page-section, bk-page-footer) is a tray under the cards on it. In dark it is
      * darker than the page, so the cards on it stay the lighter layer (--bk-layer-sunken-band-bg). It goes at most
      * 0.04 below the page and stops at 0.12; a page darker than 0.14 gets a step of 0.02.
@@ -677,7 +679,7 @@ ${elevation()}
     --bk-layer-overlay-bg: var(--bk-surface-float);
     --bk-layer-overlay-border: var(--bk-layer-border);
     --bk-layer-overlay-shadow: var(--bk-elev-2);
-    --bk-layer-modal-bg: var(--bk-surface-modal);
+    --bk-layer-modal-bg: var(--bk-surface);
     --bk-layer-modal-border: var(--bk-layer-border);
     --bk-layer-modal-shadow: var(--bk-elev-3);
 
