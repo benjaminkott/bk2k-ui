@@ -137,7 +137,8 @@ export class BkMessageList extends LitElement {
       display: flex; align-items: center; gap: var(--bk-space-2); margin: 0;
       padding: var(--bk-space-1-5) var(--bk-message-list-pinned-padding-inline, var(--bk-space-4));
       border: 0; border-block-end: var(--bk-border-width) solid var(--bk-message-list-pinned-border, var(--bk-line));
-      background: var(--bk-message-list-pinned-bg, var(--bk-layer-sticky-bg)); color: var(--bk-text-muted);
+      /* Opaque also on hover: the tint lies over the background, and the messages below do not show through. */
+      --_bk-interactive-bg: var(--bk-message-list-pinned-bg, var(--bk-layer-sticky-bg)); color: var(--bk-text-muted);
       font: inherit; font-size: var(--bk-text-sm); text-align: start; cursor: pointer;
       --_bk-interactive-focus-offset: var(--bk-focus-offset-inset);
     }
@@ -297,7 +298,7 @@ export class BkMessageList extends LitElement {
     const pin = this.pinned;
     const pinText = pin ? (pin.textContent ?? "").replace(/\s+/g, " ").trim() : "";
     const pinTime = pin?.getAttribute("time");
-    return html`${pin ? html`<button class="pinned interactive" part="pinned" type="button" @click=${this.jumpToPinned}>
+    return html`${pin ? html`<button class="pinned interactive filled" part="pinned" type="button" @click=${this.jumpToPinned}>
         <span class="row"><bk-icon name="person"></bk-icon><span class="sr-only">${t("pinnedPrompt")}: </span><span class="text">${pinText}</span>
         ${pinTime ? html`<span class="time">${formatDateTime(pinTime, { timeStyle: "short", locale: this.i18n.locale })}</span>` : nothing}</span>
       </button>` : nothing}

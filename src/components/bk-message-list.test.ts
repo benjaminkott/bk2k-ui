@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { userEvent } from "vitest/browser";
 import "./bk-message-list.js";
 import "./bk-message.js";
 import type { BkMessageList } from "./bk-message-list.js";
@@ -99,5 +100,27 @@ describe("bk-message-list", () => {
     await frames(4);
     await el.updateComplete;
     expect(el.shadowRoot!.querySelector(".pinned .text")?.textContent).toBe("Fix the build");
+  });
+
+  it("the pinned bar stays opaque on hover and press: the tint lies over its background", async () => {
+    const host = document.createElement("div");
+    host.style.blockSize = "300px";
+    host.style.display = "flex";
+    host.innerHTML = `<bk-message-list pin-prompt style="flex: 1">${message(0, "user")}${
+      Array.from({ length: 10 }, (_, i) => message(i + 1)).join("")}</bk-message-list>`;
+    document.body.append(host);
+    const el = host.querySelector("bk-message-list")!;
+    await el.updateComplete;
+    await frames(4);
+    await el.updateComplete;
+    const pinned = el.shadowRoot!.querySelector<HTMLElement>(".pinned")!;
+    const alpha = (c: string) => { const m = c.match(/\/\s*([\d.]+)\)|rgba\([^)]*,\s*([\d.]+)\)/); return m ? parseFloat(m[1] ?? m[2]) : 1; };
+    const rest = getComputedStyle(pinned).backgroundColor;
+    expect(alpha(rest)).toBe(1);
+    await userEvent.hover(pinned);
+    const hover = getComputedStyle(pinned);
+    expect(hover.backgroundColor).toBe(rest);
+    expect(alpha(hover.backgroundColor)).toBe(1);
+    expect(hover.backgroundImage).toContain("linear-gradient");
   });
 });

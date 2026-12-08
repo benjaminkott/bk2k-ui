@@ -340,11 +340,26 @@ export const controlIcon = css`
  * Shared interaction states for clickable parts (class="interactive"): hover only on devices that
  * hover, pressed, keyboard focus ring, disabled. Components layer their own tokens on top via
  * --_bk-interactive-hover / --_bk-interactive-pressed.
+ *
+ * A part with a background of its own (an opaque bar over scrolling content, a chip) adds the class `filled` and sets
+ * its background in `--_bk-interactive-bg`. Hover and press then put their tint over that background. Without
+ * `filled`, the tint replaces the background, and a translucent tint lets the content below show through.
  */
 export const interactive = css`
   .interactive { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color var(--bk-duration-fast), color var(--bk-duration-fast), border-color var(--bk-duration-fast); }
   @media (hover: hover) { .interactive:hover:not([aria-disabled="true"]):not(:disabled) { background-color: var(--_bk-interactive-hover, var(--bk-hover)); } }
   .interactive:active:not([aria-disabled="true"]):not(:disabled) { background-color: var(--_bk-interactive-pressed, var(--bk-pressed)); }
+  .interactive.filled { background: var(--_bk-interactive-bg); }
+  @media (hover: hover) {
+    .interactive.filled:hover:not([aria-disabled="true"]):not(:disabled) {
+      background-color: var(--_bk-interactive-bg);
+      background-image: linear-gradient(var(--_bk-interactive-hover, var(--bk-hover)), var(--_bk-interactive-hover, var(--bk-hover)));
+    }
+  }
+  .interactive.filled:active:not([aria-disabled="true"]):not(:disabled) {
+    background-color: var(--_bk-interactive-bg);
+    background-image: linear-gradient(var(--_bk-interactive-pressed, var(--bk-pressed)), var(--_bk-interactive-pressed, var(--bk-pressed)));
+  }
   .interactive:focus { outline: none; }
   .interactive:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--_bk-interactive-focus-offset, var(--bk-focus-offset)); }
   .interactive:disabled, .interactive[aria-disabled="true"] { opacity: var(--bk-disabled-opacity); cursor: not-allowed; }

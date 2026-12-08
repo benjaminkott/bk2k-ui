@@ -2,6 +2,14 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.16
+
+### Fixes
+
+- The pinned prompt of `bk-message-list` stays opaque on hover and press. Before, the hover tint replaced its
+  background, and the messages below showed through its text. The shared `interactive` styles have the class `filled`
+  for a part with a background of its own (`--_bk-interactive-bg`): hover and press put their tint over it.
+
 ## 0.7.15
 
 ### Changes that need a line in the app
