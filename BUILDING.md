@@ -103,6 +103,13 @@ For a floating group with a surface, compose `bk-surface layer="overlay"` inside
 
 ## Composition model
 
+**Start without visual properties.** Choose elements, nest them and assign their content to slots. A normal
+composition needs no `align`, `padding`, `size`, `cols`, `min`, `fit` or local token overrides. Layouts remove
+browser block margins from direct native headings, paragraphs and lists. Their gap supplies the spacing; content components keep their own semantic spacing. A default `bk-grid` fills its row
+with the items it has and stacks them when they no longer fit. Container regions place their content;
+`bk-lines`, `bk-stack`, `bk-grid` and `bk-bar` fill a footer row. Keep visual properties for a deliberate
+layout requirement, not to repair the default composition. If the default needs a correction, fix the library.
+
 The interface is composed, never configured into big components. Every component has exactly one
 role:
 
@@ -495,7 +502,7 @@ Rules:
       <bk-stat label="Failed jobs" value="3" delta="-0.5" inverted></bk-stat>
     </bk-stat-group>
   </bk-card>
-  <bk-grid min="20rem">
+  <bk-grid>
     <bk-card heading="Jobs per day" level="2">
       <bk-chart-line x="date" show-summary></bk-chart-line>
     </bk-card>

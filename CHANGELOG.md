@@ -2,6 +2,21 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## Unreleased
+
+### Changes that need a line in the app
+
+- `bk-grid` without `cols` fills the row with the items it has. Remove `fit` that only enabled this default.
+  A grid with `cols` still reserves empty columns unless it has `fit`.
+- Layout primitives reset browser block margins on their direct native text children. Remove margin resets on headings and paragraphs
+  that only corrected browser spacing inside `bk-stack`, `bk-lines`, `bk-cluster`, `bk-bar` or `bk-grid`.
+
+### Fixes
+
+- `bk-lines` and `bk-grid` in a container footer fill the row, like `bk-stack` and `bk-bar`.
+- `Foundations/Consistency` demonstrates a grid of cards, fields, native paragraphs and footer regions without visual
+  properties or local token overrides.
+
 ## 0.7.14
 
 ### Changes that need a line in the app

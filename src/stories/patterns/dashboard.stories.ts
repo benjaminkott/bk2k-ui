@@ -87,7 +87,7 @@ export const DashboardWithFilters: StoryObj = {
         <bk-filter-bar .items=${narrowed.map((k) => ({ key: k, label: `Channel: ${CHANNELS.find((c) => c.key === k)!.label}` }))}
           @remove=${(e: CustomEvent<FilterBarRemoveDetail>) => { narrowed = narrowed.filter((k) => k !== e.detail.key); draw(); }}
           @clear=${(e: Event) => { narrowed = []; (e.currentTarget as BkFilterBar).items = []; draw(); }}></bk-filter-bar>
-        <bk-grid min="20rem">
+        <bk-grid>
           <bk-card>
             <bk-chart-line heading="Visits per day" description="Channels in the filter" level="2" x="date" x-label="Date" show-summary .data=${rows} .series=${shown}></bk-chart-line>
           </bk-card>

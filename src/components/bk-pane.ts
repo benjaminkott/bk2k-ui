@@ -58,7 +58,7 @@ const HEIGHT = new Set([...FILLING, "bk-tabs"]);
  * @slot - The content: scrolls, or fills the pane.
  * @slot header - Region above the content that stays in view: a page header, a toolbar, tabs.
  * @slot footer - Region under the content that stays in view: actions are at the end; block
- *   content (`div`, `p`, `bk-stack`, `bk-bar`, `bk-composer`) fills the row.
+ *   content (`div`, `p`, `bk-stack`, `bk-lines`, `bk-grid`, `bk-bar`, `bk-composer`) fills the row.
  * @csspart header - The header region.
  * @csspart body - The content area (the scroll container).
  * @csspart footer - The footer region.

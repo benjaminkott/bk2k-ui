@@ -42,6 +42,12 @@ export const base = css`
   }
 `;
 
+/** Layout owns the distance between its direct items, including native headings and paragraphs. */
+export const layoutItems = css`
+  ::slotted(*) { min-inline-size: 0; }
+  ::slotted(:is(h1, h2, h3, h4, h5, h6, p, blockquote, figure, pre, dl, ul, ol)) { margin-block: 0; }
+`;
+
 /**
  * The grip of a divider (a `role="separator"` that resizes, positioned): put
  * `<span class="bk-grip" aria-hidden="true"></span>` in it. Keyboard focus shows the grip in the
@@ -66,11 +72,11 @@ export const focusRing = css`
 `;
 
 /**
- * A `footer` region (class="footer"): block content (a div, p, stack, bar or composer) fills the row and
+ * A `footer` region (class="footer"): block content (a div, p, stack, lines, grid, bar or composer) fills the row and
  * lays itself out. Everything else stays an action at the end.
  */
 export const footerRegion = css`
-  .footer ::slotted(div), .footer ::slotted(p), .footer ::slotted(bk-stack), .footer ::slotted(bk-bar), .footer ::slotted(bk-composer) { flex: 1 1 100%; min-width: 0; }
+  .footer ::slotted(div), .footer ::slotted(p), .footer ::slotted(bk-stack), .footer ::slotted(bk-lines), .footer ::slotted(bk-grid), .footer ::slotted(bk-bar), .footer ::slotted(bk-composer) { flex: 1 1 100%; min-width: 0; }
 `;
 
 /**

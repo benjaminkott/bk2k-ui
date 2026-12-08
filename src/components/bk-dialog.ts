@@ -123,7 +123,7 @@ export interface DialogCloseDetail {
  * @slot - Body content.
  * @slot header - Custom header content. It replaces `heading` and `description`.
  * @slot start - Leading content of the header, before the heading, for example a `<bk-icon-tile>` that shows what the dialog is about.
- * @slot footer - Actions at the end. Block content (`div`, `p`, `bk-stack`, `bk-bar`, `bk-composer`) fills the
+ * @slot footer - Actions at the end. Block content (`div`, `p`, `bk-stack`, `bk-lines`, `bk-grid`, `bk-bar`, `bk-composer`) fills the
  *   row. For something at the start and actions at the end, use `<bk-bar slot="footer">`.
  * @csspart dialog - The native `<dialog>`.
  * @csspart header - The header row.

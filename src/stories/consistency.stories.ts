@@ -1,6 +1,12 @@
 import type { StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import "../components/bk-stack.js";
+import "../components/bk-lines.js";
+import "../components/bk-grid.js";
+import "../components/bk-bar.js";
+import "../components/bk-card.js";
+import "../components/bk-button.js";
+import "../components/bk-input-text.js";
 import { SIZES, controlRow } from "./consistency.js";
 
 /**
@@ -20,4 +26,43 @@ const themed = (theme: "light" | "dark") => html`<div data-theme=${theme} class=
 export const ControlRows: StoryObj = {
   name: "Control rows",
   render: () => html`<bk-stack>${themed("light")}${themed("dark")}</bk-stack>`,
+};
+
+/** Only elements, content and slots: no layout properties, token overrides or helper classes. */
+export const Composition: StoryObj = {
+  parameters: { width: "2xl" },
+  render: () => html`<bk-stack>
+    <bk-bar>
+      <h2>Project settings</h2>
+      <bk-button slot="end">View activity</bk-button>
+    </bk-bar>
+    <bk-grid>
+      <bk-card heading="Project details">
+        <bk-stack>
+          <bk-lines>
+            <p>Keep the project name and the contact address up to date.</p>
+            <p>Changes apply to everyone in the project.</p>
+          </bk-lines>
+          <bk-grid>
+            <bk-input-text label="Project name" value="Field notes"></bk-input-text>
+            <bk-input-text label="Contact address" value="team@example.com"></bk-input-text>
+          </bk-grid>
+        </bk-stack>
+        <bk-bar slot="footer">
+          <span>Your changes are visible to the team.</span>
+          <bk-button slot="end">Save changes</bk-button>
+        </bk-bar>
+      </bk-card>
+      <bk-card heading="Before you publish your project for the rest of the team">
+        <bk-lines>
+          <p>Check that the contact address belongs to your team.</p>
+          <p>You can update these details later.</p>
+        </bk-lines>
+        <bk-lines slot="footer">
+          <p>Need help?</p>
+          <p>Contact the project administrator.</p>
+        </bk-lines>
+      </bk-card>
+    </bk-grid>
+  </bk-stack>`,
 };

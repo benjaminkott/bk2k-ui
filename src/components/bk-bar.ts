@@ -1,4 +1,5 @@
 import { LitElement, css, html } from "lit";
+import { layoutItems } from "../internal/styles.js";
 import { define } from "../internal/define.js";
 import { SlotController } from "../internal/slots.js";
 import { resizeObserver } from "../internal/server.js";
@@ -130,7 +131,7 @@ export class BkBar extends LitElement {
     }
   }
 
-  static styles = css`
+  static styles = [layoutItems, css`
     :host {
       display: flex; flex-wrap: wrap; align-items: center; flex: 1 1 auto; min-width: 0;
       gap: var(--bk-bar-gap, var(--bk-space-cluster));
@@ -150,7 +151,7 @@ export class BkBar extends LitElement {
     /* With a start slot the default content fills the space between start and end. */
     .start.filled ::slotted(*) { flex: 1 1 auto; min-width: 0; }
     .end { margin-inline-start: auto; }
-  `;
+  `];
 
   render() {
     return html`<div class="lead" part="start-slot" ?hidden=${!this.slots.has("start")}><slot name="start" @slotchange=${this.fit}></slot></div>

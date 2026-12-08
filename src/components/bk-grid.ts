@@ -1,4 +1,5 @@
 import { LitElement, css, html } from "lit";
+import { layoutItems } from "../internal/styles.js";
 import { define } from "../internal/define.js";
 import { setHostVars } from "../internal/host-vars.js";
 import { resizeObserver } from "../internal/server.js";
@@ -6,7 +7,7 @@ import { LayoutController } from "../internal/layout.js";
 
 /**
  * Responsive grid. By default it fits as many columns as there is room for, each at least `min`
- * wide (no media queries needed). Set `cols` for a maximum number of columns. The grid shows at most `cols` columns, and
+ * wide (no media queries needed). With few items, they fill the row. Set `cols` for a maximum number of columns. The grid shows at most `cols` columns, and
  * fewer (down to one) when a column would be narrower than `min`. `cols="1"` is always one column.
  * In a narrow panel (two fields side by side in an inspector), the default `min` of 240px allows only one column.
  * Set a smaller `min` there, for example `<bk-grid cols="2" min="0px">`: the grid then keeps two columns.
@@ -76,7 +77,7 @@ export class BkGrid extends LitElement {
 
   /** Minimum column width for auto-fit, any CSS length. Default `240px`. */
   declare min: string | undefined;
-  /** The items fill the row: with few items, each item is wider. Without it, empty columns stay. */
+  /** With `cols`, the items fill unused columns too. Without `cols`, items always fill the row. */
   declare fit: boolean;
   /** Maximum number of equal columns. Columns drop when each would be narrower than `min`. */
   declare cols: number | undefined;
@@ -93,13 +94,13 @@ export class BkGrid extends LitElement {
   /** The items are in reverse order while they are side by side. The reading order stays the markup order. */
   declare reversed: boolean;
 
-  static styles = css`
+  static styles = [layoutItems, css`
     /* The min attribute sets --_bk-grid-min on the host (setHostVars). Without it, the token applies. */
     :host { --_bk-grid-min: var(--bk-grid-min, 240px); --_bk-grid-gap: var(--bk-grid-gap, var(--bk-space-components)); }
     :host {
       /* The align attribute is also a legacy HTML presentational hint that aligns text; only !important beats it. */
       display: grid; gap: var(--_bk-grid-gap); min-width: 0; text-align: inherit !important;
-      grid-template-columns: repeat(auto-fill, minmax(min(var(--_bk-grid-min), 100%), 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(var(--_bk-grid-min), 100%), 1fr));
       grid-auto-rows: var(--bk-grid-row, auto);
     }
     /* The gap is the only space between the cells: a margin of an item (the space above a bk-feature in a column) would move it off the lines of its row. */
@@ -176,7 +177,7 @@ export class BkGrid extends LitElement {
       position: sticky; align-self: start;
       inset-block-start: calc(var(--bk-shell-app-sticky-top, 0px) + var(--bk-grid-sticky-top, var(--bk-space-4)));
     }
-  `;
+  `];
 
   private internals = this.attachInternals();
   // The number of columns follows the width of the grid: count them when it changes.

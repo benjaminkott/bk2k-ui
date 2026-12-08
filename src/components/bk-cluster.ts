@@ -1,4 +1,5 @@
 import { LitElement, css, html } from "lit";
+import { layoutItems } from "../internal/styles.js";
 import { define } from "../internal/define.js";
 
 /**
@@ -30,7 +31,7 @@ export class BkCluster extends LitElement {
     this.nowrap = false;
   }
 
-  static styles = css`
+  static styles = [layoutItems, css`
     /* The align attribute is also a legacy HTML presentational hint that aligns text; only !important beats it. inherit = as if it weren't there. */
     :host { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-cluster-gap, var(--bk-space-cluster)); min-width: 0;
       /* A centred band (bk-page-section align="center") sets it for the rows in it. */
@@ -48,7 +49,7 @@ export class BkCluster extends LitElement {
     :host([align="end"]) { align-items: flex-end; }
     :host([align="baseline"]) { align-items: baseline; }
     :host([align="stretch"]) { align-items: stretch; }
-  `;
+  `];
 
   private internals = this.attachInternals();
 
