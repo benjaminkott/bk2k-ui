@@ -213,7 +213,7 @@ export const FieldStates: Story = {
 /** Hover, keyboard focus (focus-within ring on the box), invalid, disabled and required side by side, and the clear and reveal buttons. The clear button is not in the tab order, so it has no focus cell. */
 export const States: Story = {
   name: "States",
-  render: () => html`<bk-grid min="200px" class="demo-grid-start">
+  render: () => html`<bk-grid min="200px" align="start">
     <bk-input-text label="Default" placeholder="Text"></bk-input-text>
     <bk-input-text data-state="hover" label="Hover" placeholder="Text"></bk-input-text>
     <bk-input-text data-state="focus" label="Focus" placeholder="Text"></bk-input-text>

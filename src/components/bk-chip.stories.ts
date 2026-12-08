@@ -198,7 +198,7 @@ export const States: Story = {
       <bk-chip href="#" data-state="active" data-state-part="a">Link pressed</bk-chip>
       <bk-chip href="#" data-state="focus" data-state-part="a">Link focus</bk-chip>
     </bk-cluster>
-    <bk-grid min="200px" class="demo-grid-start">
+    <bk-grid min="200px" align="start">
       <bk-chip-group label="Rest" selection="multiple"><bk-chip>Rest</bk-chip></bk-chip-group>
       <bk-chip-group label="Hover" selection="multiple"><bk-chip data-state="hover">Hover</bk-chip></bk-chip-group>
       <bk-chip-group label="Pressed" selection="multiple"><bk-chip data-state="active">Pressed</bk-chip></bk-chip-group>

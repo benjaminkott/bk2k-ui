@@ -66,7 +66,7 @@ const submit = (e: SubmitEvent) => {
 /** Hover, focus (on the hours segment), invalid, disabled, read-only, required and empty. */
 export const States: Story = {
   parameters: { width: "2xl" },
-  render: () => html`<bk-grid min="180px" class="demo-grid-start">
+  render: () => html`<bk-grid min="180px" align="start">
     <bk-input-duration label="Default" locale="en-GB" value="PT1H30M"></bk-input-duration>
     <bk-input-duration data-state="hover" label="Hover" locale="en-GB" value="PT1H30M"></bk-input-duration>
     <bk-input-duration data-state="focus" label="Focus" locale="en-GB" value="PT1H30M"></bk-input-duration>

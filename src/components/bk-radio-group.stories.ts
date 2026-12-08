@@ -120,7 +120,7 @@ export const ReadOnly: Story = {
 
 /** Every cell shows the state a real pointer or Tab gives. */
 export const States: Story = {
-  render: () => html`<bk-grid min="200px" class="demo-grid-start">
+  render: () => html`<bk-grid min="200px" align="start">
     <bk-radio-group aria-label="Default"><bk-radio value="a">Default</bk-radio></bk-radio-group>
     <bk-radio-group aria-label="Hover"><bk-radio value="a" data-state="hover">Hover</bk-radio></bk-radio-group>
     <bk-radio-group aria-label="Pressed"><bk-radio value="a" data-state="active">Pressed</bk-radio></bk-radio-group>

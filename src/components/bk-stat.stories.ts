@@ -42,7 +42,7 @@ export const Playground: Story = {};
 export const KpiRow: Story = {
   name: "KPI row",
   parameters: { width: "2xl" },
-  render: () => html`<bk-grid min="200px">
+  render: () => html`<bk-grid>
     <bk-stat label="Monthly active users" value="12940" delta="0.084" delta-format='{"style":"percent"}' delta-label="vs September">
       <bk-chart-sparkline slot="chart" label="Monthly active users" .values=${[10200, 10480, 10900, 11050, 11320, 11800, 11760, 12100, 12350, 12500, 12710, 12940]}></bk-chart-sparkline></bk-stat>
     <bk-stat label="Revenue" value="48210" value-format='{"style":"currency","currency":"EUR","notation":"compact","maximumFractionDigits":1}'
@@ -75,7 +75,7 @@ export const Highlight: Story = {
 export const NotationAndChip: Story = {
   name: "Notation and chip",
   parameters: { width: "2xl" },
-  render: () => html`<bk-grid min="200px">
+  render: () => html`<bk-grid>
     <bk-stat label="Models" value="242118"></bk-stat>
     <bk-stat label="Models" value="242118" notation="compact"></bk-stat>
     <bk-stat label="Downloads" value="408775" delta="1240" delta-label="24 h" variant="chip"></bk-stat>
@@ -87,7 +87,7 @@ export const NotationAndChip: Story = {
 export const ReadyText: Story = {
   name: "Ready text",
   parameters: { width: "2xl" },
-  render: () => html`<bk-grid min="200px">
+  render: () => html`<bk-grid>
     <bk-stat label="Models" value="345867" value-text="345.867" delta="1240" delta-text="+1.240" delta-label="24 h"></bk-stat>
     <bk-stat label="Latency" value="0.42" value-text="0,42" unit="s" delta="-0.08" delta-text="−0,08" delta-label="24 h" inverted></bk-stat>
   </bk-grid>`,

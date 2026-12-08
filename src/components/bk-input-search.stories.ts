@@ -46,7 +46,7 @@ export const AsyncValues: Story = {
 /** Hover, focus, an error and a disabled field. */
 export const States: Story = {
   parameters: { width: "lg" },
-  render: () => html`<bk-grid min="260px" class="demo-grid-start">
+  render: () => html`<bk-grid min="260px" align="start">
     <bk-input-search label="Default" placeholder="Search…" .qualifiers=${qualifiers}></bk-input-search>
     <bk-input-search data-state="hover" data-state-part="input" label="Hover" placeholder="Search…" .qualifiers=${qualifiers}></bk-input-search>
     <bk-input-search data-state="focus" data-state-part="input" label="Focus" placeholder="Search…" .qualifiers=${qualifiers}></bk-input-search>

@@ -31,7 +31,7 @@ export const BrowserZone: Story = {
 /** Sizes, a required field, an error and a disabled field. */
 export const States: Story = {
   parameters: { width: "lg" },
-  render: () => html`<bk-grid min="240px" class="demo-grid-start">
+  render: () => html`<bk-grid min="240px" align="start">
     <bk-input-time-zone label="Default" value="Asia/Tokyo"></bk-input-time-zone>
     <bk-input-time-zone label="Small" size="sm" value="Asia/Tokyo"></bk-input-time-zone>
     <bk-input-time-zone label="Required" required value=""></bk-input-time-zone>

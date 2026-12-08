@@ -7,7 +7,7 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 ### Added
 
 - `bk-grid` selects its minimum from its content: only cards use `--bk-grid-card-min` (18rem), only `bk-feature`
-  items use `--bk-grid-feature-min` (14rem). A `ratio` row of one picture beside text is a media row: the narrowest
+  items use `--bk-grid-feature-min` (14rem), only `bk-stat` items use `--bk-grid-stat-min` (12.5rem). A `ratio` row of one picture beside text is a media row: the narrowest
   column is at least `--bk-grid-media-min` (default `--bk-width-panel`) wide, and the text is centred on the picture.
   The examples drop the `min` and `align` attributes that only made these layouts.
 

@@ -70,7 +70,7 @@ export const Preselected: Story = {
 /** Hover, keyboard focus, invalid, required and disabled. */
 export const States: Story = {
   parameters: { width: "2xl" },
-  render: () => html`<bk-grid min="260px" class="demo-grid-start">
+  render: () => html`<bk-grid min="260px" align="start">
     <bk-select-tree label="Default" placeholder="Choose…">${categories()}</bk-select-tree>
     <bk-select-tree data-state="hover" label="Hover" placeholder="Choose…">${categories()}</bk-select-tree>
     <bk-select-tree data-state="focus" label="Focus" placeholder="Choose…">${categories()}</bk-select-tree>

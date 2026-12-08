@@ -177,7 +177,8 @@ role:
   and actions beside each other, compose a `bk-bar slot="footer"` instead of adding local flex rules.
 
 - **The content selects the grid minimum.** A default `bk-grid` of only cards uses `--bk-grid-card-min` (three
-  columns in a page), a grid of only `bk-feature` items uses `--bk-grid-feature-min`. A `ratio` row of one picture
+  columns in a page), a grid of only `bk-feature` items uses `--bk-grid-feature-min`, a grid of only `bk-stat` items
+  uses `--bk-grid-stat-min`. A `ratio` row of one picture
   beside one block of text is a media row: its narrowest column is at least `--bk-width-panel` wide, and the text
   is centred on the picture. Set `min` only for a deliberate other count, for example four small product cards in a row.
 

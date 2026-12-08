@@ -115,7 +115,7 @@ export const LabelPosition: Story = {
 export const States: Story = {
   name: "States",
   parameters: { width: "lg" },
-  render: () => html`<bk-grid min="200px" class="demo-grid-start">
+  render: () => html`<bk-grid min="200px" align="start">
     <bk-input-number label="Default" value="4"></bk-input-number>
     <bk-input-number data-state="hover" data-state-part="input" label="Hover" value="4"></bk-input-number>
     <bk-input-number data-state="focus" data-state-part="input" label="Focus" value="4"></bk-input-number>

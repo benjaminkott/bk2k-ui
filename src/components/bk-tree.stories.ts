@@ -259,7 +259,7 @@ export const Rename: Story = {
 /** Hover, pressed and keyboard focus on a row, selected and current rows; with check boxes: checked and mixed; loading; the drop line and tint, a dragged item, the rename field. */
 export const States: Story = {
   parameters: { width: "2xl" },
-  render: () => html`<bk-grid min="180px" class="demo-grid-start">
+  render: () => html`<bk-grid min="180px" align="start">
     <bk-tree aria-label="Rest"><bk-tree-item label="Rest" icon="description"></bk-tree-item></bk-tree>
     <bk-tree aria-label="Hover" data-state="hover" data-state-part=".row"><bk-tree-item label="Hover" icon="description"></bk-tree-item></bk-tree>
     <bk-tree aria-label="Pressed" data-state="active" data-state-part=".row"><bk-tree-item label="Pressed" icon="description"></bk-tree-item></bk-tree>

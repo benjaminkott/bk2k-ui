@@ -377,18 +377,21 @@ describe("bk-grid content minimum", () => {
   const probe = (el: Element) => el.shadowRoot!.querySelector<HTMLElement>(".probe")!.getBoundingClientRect().width;
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
 
-  it("a grid of only cards uses the card minimum, only features the feature minimum", async () => {
+  it("a grid of only cards uses the card minimum, only features the feature minimum, only stats the stat minimum", async () => {
     await import("./bk-card.js");
     await import("./bk-feature.js");
+    await import("./bk-stat.js");
     document.body.innerHTML = `<div style="width:1000px">
       <bk-grid id="cards"><bk-card heading="A">a</bk-card><bk-card heading="B">b</bk-card></bk-grid>
       <bk-grid id="features"><bk-feature heading="A">a</bk-feature><bk-feature heading="B">b</bk-feature></bk-grid>
+      <bk-grid id="stats"><bk-stat label="A" value="1"></bk-stat><bk-stat label="B" value="2"></bk-stat></bk-grid>
       <bk-grid id="mixed"><bk-card heading="A">a</bk-card><div>b</div></bk-grid>
       <bk-grid id="own" min="100px"><bk-card heading="A">a</bk-card></bk-grid></div>`;
     await settled();
     const grid = (id: string) => document.getElementById(id)!;
     expect(probe(grid("cards"))).toBeCloseTo(18 * rem, 0);
     expect(probe(grid("features"))).toBeCloseTo(14 * rem, 0);
+    expect(probe(grid("stats"))).toBeCloseTo(12.5 * rem, 0);
     expect(probe(grid("mixed"))).toBeCloseTo(240, 0);
     expect(probe(grid("own"))).toBeCloseTo(100, 0);
     grid("cards").style.setProperty("--bk-grid-card-min", "200px");

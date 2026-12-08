@@ -17,7 +17,7 @@ import { LayoutController } from "../internal/layout.js";
  * their own layout.
  *
  * Other content selects its minimum too. A grid of only cards uses the card minimum (three columns in a page),
- * a grid of only `bk-feature` items the feature minimum. A `ratio` row of a picture beside text is a media row:
+ * a grid of only `bk-feature` items the feature minimum, and a grid of only `bk-stat` items the stat minimum. A `ratio` row of a picture beside text is a media row:
  * its narrowest column is at least as wide as a panel, and the text is centred on the picture. Set `min` or `align` only
  * for a deliberate other layout.
  *
@@ -73,6 +73,7 @@ import { LayoutController } from "../internal/layout.js";
  * @cssprop --bk-grid-min - Minimum column width in auto mode (default 240px). The `min` attribute of an instance has priority over it.
  * @cssprop --bk-grid-card-min - Minimum column width in a grid of only cards (default 18rem). The min attribute and --bk-grid-min have priority.
  * @cssprop --bk-grid-feature-min - Minimum column width in a grid of only `bk-feature` items (default 14rem). The min attribute and --bk-grid-min have priority.
+ * @cssprop --bk-grid-stat-min - Minimum column width in a grid of only `bk-stat` items, a row of key figures (default 12.5rem). The min attribute and --bk-grid-min have priority.
  * @cssprop --bk-grid-media-min - Minimum width of the narrowest column of a media row: a `ratio` row of a picture beside text (default --bk-width-panel). The min attribute and --bk-grid-min have priority.
  * @cssprop --bk-grid-field-min - Minimum column width in a grid of text-box fields (default half --bk-width-panel). The min attribute and --bk-grid-min have priority.
  * @cssprop --bk-grid-row - Height of a row (default auto: as high as its items). A bento grid sets a length.
@@ -205,6 +206,7 @@ export class BkGrid extends LitElement {
     /* The kind of the items selects the minimum; no min or align attributes are needed. */
     :host(:state(card-items)) { --_bk-grid-default-min: var(--bk-grid-card-min, 18rem); }
     :host(:state(feature-items)) { --_bk-grid-default-min: var(--bk-grid-feature-min, 14rem); }
+    :host(:state(stat-items)) { --_bk-grid-default-min: var(--bk-grid-stat-min, 12.5rem); }
     :host(:state(media-row)) { --_bk-grid-default-min: var(--bk-grid-media-min, var(--bk-width-panel)); }
     :host(:state(media-row):not([align])) { align-items: center; }
     /* The structure selects the field rhythm; no min, cols or align attributes are needed. */
@@ -318,6 +320,7 @@ export class BkGrid extends LitElement {
       && items.every((el) => el.localName === tag && !el.hasAttribute("data-span"));
     this.mark("card-items", only("bk-card"));
     this.mark("feature-items", only("bk-feature"));
+    this.mark("stat-items", only("bk-stat"));
     // A media row: one picture beside one block of text, side by side in a ratio row.
     const media = (el: Element) => ["bk-picture", "img", "picture", "video"].includes(el.localName);
     this.mark("media-row", !text && !!this.ratio && !this.variant && items.length === 2

@@ -306,7 +306,7 @@ const preview = (sort: { key: string; dir: string }, onSort: (d: TableSortDetail
       <bk-pagination slot="footer" total="64" page-size="6" page="2" show-summary></bk-pagination>
     </bk-card>
 
-    <bk-grid min="18rem">
+    <bk-grid>
       <bk-card heading="Activity" level="2">
         <bk-timeline label="Recent activity">
           ${activity.map((a, i) => html`<bk-timeline-item ?current=${i === 0}>

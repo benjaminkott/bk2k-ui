@@ -70,7 +70,7 @@ export const Detail: StoryObj = {
           <bk-menu-item value="void" icon="block" tone="danger">Void invoice</bk-menu-item>
         </bk-menu>
       </bk-page-header>
-      <bk-grid min="18rem" align="start">
+      <bk-grid align="start">
         <bk-card heading="From" level="2">
           <bk-lines>
             <bk-text strong>Lemon Row Studio</bk-text>

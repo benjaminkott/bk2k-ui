@@ -121,7 +121,7 @@ export const States: Story = {
 export const InAStat: Story = {
   argTypes: { label: { control: false }, note: { control: false } },
   render: () => html`<bk-stack>
-    <bk-grid min="200px">
+    <bk-grid>
       <bk-stat order="value-first" value="155"><span slot="value">up to 155 €<bk-footnote note="ss-price"></bk-footnote></span><span slot="label">a month for the team plan</span></bk-stat>
       <bk-stat value="4100" value-format='{"style":"currency","currency":"EUR","maximumFractionDigits":0}'><span slot="label">Average salary<bk-footnote note="ss-wages"></bk-footnote></span></bk-stat>
       <bk-stat value="2.1" unit="%"><span slot="label">Prices in a year<bk-footnote note="ss-cpi"></bk-footnote></span></bk-stat>

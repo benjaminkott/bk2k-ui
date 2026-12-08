@@ -161,7 +161,6 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 .demo-pad-lg { padding: var(--bk-space-5); }
 .demo-inline { display: inline-block; }
 /* State grids: cells keep their own height. */
-.demo-grid-start { align-items: start; }
 /* A fixed-height frame the content fills (image viewer): height via --demo-frame-height. */
 .demo-frame { block-size: var(--demo-frame-height, 20rem); }
 /* A taller frame: a conversation with its composer beside a second pane. */

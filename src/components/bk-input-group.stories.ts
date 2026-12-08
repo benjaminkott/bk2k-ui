@@ -45,7 +45,7 @@ export const Compose: Story = {
 /** A group that is required, has an error or is disabled. A disabled group disables its children. */
 export const States: Story = {
   parameters: { width: "lg" },
-  render: () => html`<bk-grid min="240px" class="demo-grid-start">
+  render: () => html`<bk-grid min="240px" align="start">
     <bk-input-group label="Default" hint="One hint for both parts.">
       <bk-input-number aria-label="Amount" value="30"></bk-input-number>
       <bk-select aria-label="Unit" value="min"><option value="min">minutes</option></bk-select>
