@@ -2,6 +2,36 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.13
+
+### Changes that need a line in the app
+
+- Content in `bk-dialog`, `bk-drawer` and `bk-popover` steps up from the colour of the overlay, as in a
+  `bk-surface layered`. A card or a surface in a dialog is one step lighter than the dialog in the dark theme. Remove
+  `layered` or `layer="overlay"` that an app set in a dialog only for this. `--bk-dialog-content-level` and
+  `--bk-popover-content-level` set the level of the content, for example after a change of `--bk-dialog-bg`.
+- Every box in the shadow tree of a component is border-box, also when the CSS of an app makes boxes content-box. With
+  such a reset, fields, selects and buttons were 2 px higher than `bk-segmented`, and a card with a set height was
+  2 px higher than its host. They now have the height of their size.
+
+### New
+
+- `bk-item-group surface`: a bordered list of rows in one element, with the tokens `--bk-item-group-bg`, `-border`,
+  `-radius`, `-shadow`, `-padding-block` and `-padding-inline`. Use `<bk-item-group surface divided>` instead of a
+  `bk-surface bordered` around a group.
+
+### Fixes
+
+- `bk-card` with `href`: a decorative icon in `actions` and the empty area of `actions` and `footer` let a click through
+  to the link. Before, a click on a pencil icon in `actions` did nothing.
+- `bk-nav-item`: a lead visual wider than an icon (an avatar, a logo) is centred on the icon column. It does not move
+  when the rail opens or closes.
+- `bk-nav-item` has list item semantics in its shadow DOM, also for audits that do not read `ElementInternals`.
+- `bk-shell-app` chooses its responsive frame before the first paint.
+- `bk-grid` and `bk-page-section` measure their layout in one batch before the paint. A page has fewer forced layouts.
+- In light mode, the base of a level above 1 is white (`min(1, …)`), so content in an overlay has the same light
+  colours as content in a layered surface.
+
 ## 0.7.12
 
 ### New
