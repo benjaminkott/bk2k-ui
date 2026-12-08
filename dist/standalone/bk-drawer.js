@@ -1,0 +1,219 @@
+import "./chunks/tokens-oFJsUuMP.js";
+import "./chunks/anchor-CNX3nt2F.js";
+import "./chunks/command-DsBfHD9-.js";
+import "./chunks/announcer-6tMlCOq1.js";
+import "./chunks/slots-DualW99_.js";
+import "./chunks/state-D6tbJjnn.js";
+import "./chunks/styles-3vLLuSM_.js";
+import "./chunks/scope-Bdhq68Hr.js";
+import "./chunks/if-defined-z_20pBRr.js";
+import "./chunks/link-B4wBIz9J.js";
+import "./chunks/loading-B37QBUkv.js";
+import "./chunks/registry-BTiSxoP0.js";
+import "./chunks/bk-icon-CebgjnQr.js";
+import "./bk-spinner.js";
+import "./chunks/resolve-length-CoBb_GtV.js";
+import "./chunks/shortcuts-D7-yA44n.js";
+import "./bk-kbd.js";
+import "./bk-tooltip.js";
+import "./chunks/submit-BjBGB8OW.js";
+import "./chunks/rolldown-runtime-BMBA7GOT.js";
+import "./chunks/label-cokyRPHN.js";
+import "./bk-button.js";
+import "./chunks/close-CcDDKPf9.js";
+import "./chunks/description-DXoJ8atg.js";
+import "./chunks/drag-indicator--UOafVoi.js";
+import { a as e, u as t } from "./chunks/lit-D8x-qXgH.js";
+import { c as n, l as r, t as i } from "./chunks/i18n-C25ICsGB.js";
+import { t as a } from "./chunks/define-CbD8c8_C.js";
+import { r as o } from "./chunks/events-CslF_ewR.js";
+import { t as s } from "./chunks/bk-dialog-CNbtbwJF.js";
+// dist/i18n/parts/load/components/bk-drawer.js
+r("en", "components/bk-drawer", {
+	cancel: "Cancel",
+	dialog: "Dialog",
+	resizeSheet: "Drag or tap to resize. Drag down to close."
+}), n("components/bk-drawer", { de: () => import("./chunks/bk-drawer-B4jKl9Cq.js") });
+// dist/components/bk-drawer.js
+var c = 8, l = class extends s {
+	static properties = {
+		...Object.fromEntries(Object.entries(s.properties).filter(([e]) => ![
+			"floating",
+			"resizable",
+			"persistKey",
+			"moveLabel",
+			"resizeLabel",
+			"sheet"
+		].includes(e))),
+		placement: {
+			reflect: !0,
+			useDefault: !0
+		},
+		swipe: {
+			type: Boolean,
+			reflect: !0
+		}
+	};
+	i18nDrawer = new i(this);
+	handle;
+	detents = [];
+	sheetHeight = 0;
+	drag;
+	constructor() {
+		super(), this.placement = "end", this.swipe = !1;
+	}
+	get nonModal() {
+		return !1;
+	}
+	get sheetAllowed() {
+		return !1;
+	}
+	get sheetOn() {
+		return this.swipe && this.placement === "bottom";
+	}
+	static styles = [...s.styles, t`
+    :host { --_bk-drawer-size: var(--bk-drawer-size, var(--bk-drawer-size-md)); --_bk-drawer-r: var(--bk-drawer-radius, var(--bk-radius-xl)); }
+    :host([size="sm"]) { --_bk-drawer-size: var(--bk-drawer-size, var(--bk-drawer-size-sm)); }
+    :host([size="lg"]) { --_bk-drawer-size: var(--bk-drawer-size, var(--bk-drawer-size-lg)); }
+    :host([size="full"]) { --_bk-drawer-size: 100vmax; } /* capped to the viewport below */
+
+    dialog {
+      --_bk-drawer-from: 100% 0;
+      margin: 0; max-width: none; max-height: none; border-radius: 0;
+      opacity: 1; scale: 1; translate: var(--_bk-drawer-from);
+      transition: translate var(--bk-duration) var(--bk-ease),
+        overlay var(--bk-duration) allow-discrete, display var(--bk-duration) allow-discrete;
+    }
+    dialog[open] { opacity: 1; scale: 1; translate: 0 0; }
+    @starting-style { dialog[open] { opacity: 1; scale: 1; translate: var(--_bk-drawer-from); } }
+
+    :host([placement="start"]) dialog, :host(:is([placement="end"], :not([placement]))) dialog {
+      width: min(var(--_bk-drawer-size), 100%); height: 100dvh; inset-block: 0;
+    }
+    /* Safe areas: the drawer pads itself on the edge it touches, so content never sits under a notch or a home bar. */
+    :host(:is([placement="end"], :not([placement]))) dialog { padding-inline-end: var(--bk-safe-end); }
+    :host([placement="start"]) dialog { padding-inline-start: var(--bk-safe-start); }
+    :host(:is([placement="end"], :not([placement])):dir(rtl)) dialog { padding-inline-end: var(--bk-safe-start); }
+    :host([placement="start"]:dir(rtl)) dialog { padding-inline-start: var(--bk-safe-end); }
+    :host([placement="top"]) dialog { padding-block-start: var(--bk-safe-top); }
+    :host([placement="bottom"]) dialog { padding-block-end: var(--bk-safe-bottom); }
+    :host(:is([placement="end"], :not([placement]))) dialog {
+      inset-inline: auto 0; border-start-start-radius: var(--_bk-drawer-r); border-end-start-radius: var(--_bk-drawer-r);
+    }
+    :host([placement="start"]) dialog {
+      --_bk-drawer-from: -100% 0;
+      inset-inline: 0 auto; border-start-end-radius: var(--_bk-drawer-r); border-end-end-radius: var(--_bk-drawer-r);
+    }
+    :host(:is([placement="end"], :not([placement])):dir(rtl)) dialog { --_bk-drawer-from: -100% 0; }
+    :host([placement="start"]:dir(rtl)) dialog { --_bk-drawer-from: 100% 0; }
+
+    :host([placement="top"]) dialog, :host([placement="bottom"]) dialog {
+      width: 100%; height: min(var(--_bk-drawer-size), 100dvh); inset-inline: 0;
+    }
+    :host([placement="bottom"]) dialog {
+      --_bk-drawer-from: 0 100%;
+      inset-block: auto 0; border-start-start-radius: var(--_bk-drawer-r); border-start-end-radius: var(--_bk-drawer-r);
+    }
+    :host([placement="top"]) dialog {
+      --_bk-drawer-from: 0 -100%;
+      inset-block: 0 auto; border-end-start-radius: var(--_bk-drawer-r); border-end-end-radius: var(--_bk-drawer-r);
+    }
+
+    /* The bottom sheet: the handle, and a height that follows the gesture. */
+    :host([swipe][placement="bottom"]) dialog {
+      transition: translate var(--bk-duration) var(--bk-ease), height var(--bk-duration) var(--bk-ease),
+        overlay var(--bk-duration) allow-discrete, display var(--bk-duration) allow-discrete;
+    }
+    :host([swipe][placement="bottom"]) dialog.dragging { transition: translate var(--bk-duration) var(--bk-ease), overlay var(--bk-duration) allow-discrete, display var(--bk-duration) allow-discrete; }
+    .handle {
+      flex: none; display: grid; place-items: center; min-block-size: var(--bk-target-min); cursor: grab; touch-action: none; user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .handle[hidden] { display: none; }
+    .handle::before {
+      content: ""; inline-size: var(--bk-drawer-handle-width, var(--bk-space-10)); block-size: var(--bk-drawer-handle-height, var(--bk-space-1));
+      border-radius: var(--bk-radius-full); background: var(--bk-drawer-handle-color, var(--bk-line-strong));
+    }
+    .handle:focus { outline: none; }
+    .handle:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
+    dialog.dragging .handle { cursor: grabbing; }
+    :host([swipe][placement="bottom"]) .header { touch-action: none; }
+    /* Reads --bk-drawer-detents as px: grid tracks resolve lengths and percentages. */
+    .probe { position: fixed; inset: 0 auto auto 0; inline-size: 0; block-size: 100dvh; display: grid; visibility: hidden; pointer-events: none; grid-template-rows: var(--bk-drawer-detents, 50% 90%); }
+    @media (prefers-reduced-motion: reduce) {
+      :host([swipe][placement="bottom"]) dialog { transition: translate var(--bk-duration) var(--bk-ease), overlay var(--bk-duration) allow-discrete, display var(--bk-duration) allow-discrete; }
+    }
+  `];
+	readDetents() {
+		let e = this.renderRoot.querySelector(".probe"), t = e ? getComputedStyle(e).gridTemplateRows.split(" ").map(parseFloat).filter((e) => e > 0) : [];
+		return this.detents = (t.length ? t : [innerHeight / 2]).map((e) => Math.min(e, innerHeight)).sort((e, t) => e - t), this.detents;
+	}
+	get sheetDialog() {
+		return this.renderRoot.querySelector("dialog");
+	}
+	setSheet(e) {
+		this.sheetHeight = e, this.sheetDialog?.style.setProperty("height", `${e}px`), this.handle?.setAttribute("aria-valuenow", String(Math.round(e / innerHeight * 100)));
+	}
+	render() {
+		return e`${super.render()}<div class="probe" aria-hidden="true"></div>`;
+	}
+	updated(e) {
+		if (super.updated(e), this.handle?.setAttribute("aria-label", this.i18nDrawer.t("resizeSheet")), !(e.has("swipe") || e.has("placement") || e.has("open"))) return;
+		let t = this.sheetDialog;
+		if (t) {
+			if (!this.handle) {
+				let e = document.createElement("div");
+				e.className = "handle", e.setAttribute("part", "handle"), e.setAttribute("role", "separator"), e.setAttribute("aria-orientation", "horizontal"), e.setAttribute("aria-valuemin", "0"), e.setAttribute("aria-valuemax", "100"), e.tabIndex = 0, e.addEventListener("pointerdown", (e) => this.onDown(e)), e.addEventListener("keydown", (e) => this.onHandleKey(e)), this.handle = e, t.prepend(e), t.querySelector(".header")?.addEventListener("pointerdown", (e) => this.onDown(e));
+			}
+			this.handle.hidden = !this.sheetOn, this.handle.setAttribute("aria-label", this.i18nDrawer.t("resizeSheet")), this.sheetOn ? this.open && (e.has("open") || e.has("swipe") || e.has("placement")) && this.setSheet(this.readDetents()[0]) : t.style.removeProperty("height");
+		}
+	}
+	onDown(e) {
+		if (!this.sheetOn || e.button !== 0 || this.drag || e.target.closest?.("button, bk-button, a, input")) return;
+		let t = this.sheetDialog;
+		this.readDetents(), this.drag = {
+			id: e.pointerId,
+			y: e.clientY,
+			h: this.sheetHeight || t.offsetHeight,
+			moves: [{
+				t: e.timeStamp,
+				y: e.clientY
+			}],
+			onHandle: e.currentTarget === this.handle
+		}, t.classList.add("dragging");
+		let n = (e) => {
+			let t = this.drag;
+			if (!t || e.pointerId !== t.id) return;
+			t.moves.push({
+				t: e.timeStamp,
+				y: e.clientY
+			}), t.moves.length > 6 && t.moves.shift();
+			let n = this.detents[this.detents.length - 1];
+			this.setSheet(Math.max(0, Math.min(n, t.h - (e.clientY - t.y))));
+		}, r = (e) => {
+			let i = this.drag;
+			i && e.pointerId === i.id && (window.removeEventListener("pointermove", n), window.removeEventListener("pointerup", r), window.removeEventListener("pointercancel", r), this.drag = void 0, t.classList.remove("dragging"), i.onHandle && e.type === "pointerup" && i.moves.every((e) => Math.abs(e.y - i.y) < c) ? this.step() : this.release(i.moves));
+		};
+		window.addEventListener("pointermove", n), window.addEventListener("pointerup", r), window.addEventListener("pointercancel", r);
+	}
+	step() {
+		let e = this.detents, t = e.reduce((t, n, r) => Math.abs(n - this.sheetHeight) < Math.abs(e[t] - this.sheetHeight) ? r : t, 0);
+		this.setSheet(e[(t + 1) % e.length]);
+	}
+	release(e) {
+		let t = e[0], n = e[e.length - 1], r = n.t - t.t >= 16 ? (n.y - t.y) / (n.t - t.t) : 0, i = this.sheetHeight - r * 120;
+		if (i < this.detents[0] / 2 && this.dismissible && o(this, "cancel", !0)) {
+			this.close("swipe");
+			return;
+		}
+		let a = this.detents.reduce((e, t) => Math.abs(t - i) < Math.abs(e - i) ? t : e);
+		this.setSheet(a);
+	}
+	onHandleKey(e) {
+		if (!this.sheetOn) return;
+		let t = this.readDetents(), n = t.reduce((e, n, r) => Math.abs(n - this.sheetHeight) < Math.abs(t[e] - this.sheetHeight) ? r : e, 0), r = e.key === "ArrowUp" ? Math.min(t.length - 1, n + 1) : e.key === "ArrowDown" ? Math.max(0, n - 1) : e.key === "Home" ? 0 : e.key === "End" ? t.length - 1 : -1;
+		r < 0 || (e.preventDefault(), this.setSheet(t[r]));
+	}
+};
+a("bk-drawer", l);
+export { l as BkDrawer };
