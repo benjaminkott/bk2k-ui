@@ -2,57 +2,7 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
-## Unreleased
-
-### Added
-
-- `bk-folder-browser`:
-  - The header is one row. The header is half as high, so more folders show. With `places`, the first step of the trail
-    (the root icon or the drive) opens the "Go to" menu: the root, then the places.
-  - The trail stays on one row. A path of more than four steps puts the steps between the root and the parent folder in
-    a menu (…); below `--bk-breakpoint-sm` the menu contains the parent folder too. A tooltip shows the full path of each step.
-  - The root step is an icon on the axis of the folder icons, with a hit area of full size.
-  - `creatable` (optional, default off) adds a "New folder" button. It opens a name row above the list and fires
-    `create` with `{ name, parent, path, done(error?) }`. The row is busy until the app calls `done()`; `done("message")`
-    shows the message as the field error. The element rejects an empty name, `.`, `..` and names with `/` or `\`.
-  - `filter` shows only the subfolders whose name contains it and marks the match. With `creatable`, a first row
-    "Create folder" creates a folder with the filter as its name.
-  - `pickable` adds a check to each row that picks the subfolder. It fires the cancelable `pick` with `{ path }`. For
-    the current folder, the app reads `path` in its own button (the footer of a dialog).
-  - The first row of the list opens the parent folder ("Up to …"), and Alt+↑ (⌘+↑ on a Mac) opens it too.
-    Mod+Enter picks the focused row; Enter still opens it.
-  - The new core icon `create-new-folder`.
-- `bk-breadcrumbs` `nowrap` keeps the trail on one row. The crumbs before the current one shrink to an ellipsis. The
-  current crumb keeps its full text up to `--bk-breadcrumbs-current-max` (60 %) of the row.
-
-- `bk-grid` selects its minimum from its content: only cards use `--bk-grid-card-min` (18rem), only `bk-feature`
-  items use `--bk-grid-feature-min` (14rem), only `bk-stat` items use `--bk-grid-stat-min` (12.5rem). A `ratio` row of one picture beside text is a media row: the narrowest
-  column is at least `--bk-grid-media-min` (default `--bk-width-panel`) wide, and the text is centred on the picture.
-  The examples drop the `min` and `align` attributes that only made these layouts.
-
-- The `breadcrumbs` region of `bk-page-header` is a row: a control before the trail (a toggle of the navigation)
-  keeps its width, and the trail fills the rest. Give each element `slot="breadcrumbs"`; no `bk-cluster` is needed.
-  The examples put their elements directly into `header-end`, `breadcrumbs` and `actions`. A ghost button at the end
-  of the header now aligns with the edge, as the shell intends.
-
-- A `sticky` `bk-page-section` directly after a section or a hero on the same background is the toolbar of that
-  content. It moves up to the space between a head and its content (`--bk-page-section-toolbar-space`, default
-  `--bk-page-section-gap`), not the space below one band plus the space of the next. A sticky band with a layer
-  of its own keeps both spaces.
-
-- The `header` region of `bk-composer` puts its items (attachments, chips) at the cluster gap
-  (`--bk-composer-header-gap`, default `--bk-space-cluster`). Before, it used the toolbar gap. Give each attachment
-  `slot="header"`; no `bk-cluster` is needed. The examples and stories also drop the clusters in card footers,
-  in the `end` slots of `bk-item` and `bk-bar` and in the `meta` slot of `bk-page-header`.
-
-- Optional `--bk-page-space` composes the inner rhythm of heroes, section headings and content, grids and
-  container stacks from one length unit. Text groups and form fields retain their semantic spacing.
-  Marketing, Launch, Solution and Household replace repeated spacing overrides with this scoped knob.
-
-### Fixed
-
-- `bk-input-color` in a field row of `bk-grid` (fields that share their rows): the swatch keeps its width. Before,
-  the swatch had no width and covered the start of the value.
+## 0.7.15
 
 ### Changes that need a line in the app
 
@@ -103,7 +53,55 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - Layout primitives reset browser block margins on their direct native text children. Remove margin resets on headings and paragraphs
   that only corrected browser spacing inside `bk-stack`, `bk-lines`, `bk-cluster`, `bk-bar` or `bk-grid`.
 
+### New
+
+- `bk-folder-browser`:
+  - The header is one row. The header is half as high, so more folders show. With `places`, the first step of the trail
+    (the root icon or the drive) opens the "Go to" menu: the root, then the places.
+  - The trail stays on one row. A path of more than four steps puts the steps between the root and the parent folder in
+    a menu (…); below `--bk-breakpoint-sm` the menu contains the parent folder too. A tooltip shows the full path of each step.
+  - The root step is an icon on the axis of the folder icons, with a hit area of full size.
+  - `creatable` (optional, default off) adds a "New folder" button. It opens a name row above the list and fires
+    `create` with `{ name, parent, path, done(error?) }`. The row is busy until the app calls `done()`; `done("message")`
+    shows the message as the field error. The element rejects an empty name, `.`, `..` and names with `/` or `\`.
+  - `filter` shows only the subfolders whose name contains it and marks the match. With `creatable`, a first row
+    "Create folder" creates a folder with the filter as its name.
+  - `pickable` adds a check to each row that picks the subfolder. It fires the cancelable `pick` with `{ path }`. For
+    the current folder, the app reads `path` in its own button (the footer of a dialog).
+  - The first row of the list opens the parent folder ("Up to …"), and Alt+↑ (⌘+↑ on a Mac) opens it too.
+    Mod+Enter picks the focused row; Enter still opens it.
+  - The new core icon `create-new-folder`.
+- `bk-breadcrumbs` `nowrap` keeps the trail on one row. The crumbs before the current one shrink to an ellipsis. The
+  current crumb keeps its full text up to `--bk-breadcrumbs-current-max` (60 %) of the row.
+
+- `bk-grid` selects its minimum from its content: only cards use `--bk-grid-card-min` (18rem), only `bk-feature`
+  items use `--bk-grid-feature-min` (14rem), only `bk-stat` items use `--bk-grid-stat-min` (12.5rem). A `ratio` row of one picture beside text is a media row: the narrowest
+  column is at least `--bk-grid-media-min` (default `--bk-width-panel`) wide, and the text is centred on the picture.
+  The examples drop the `min` and `align` attributes that only made these layouts.
+
+- The `breadcrumbs` region of `bk-page-header` is a row: a control before the trail (a toggle of the navigation)
+  keeps its width, and the trail fills the rest. Give each element `slot="breadcrumbs"`; no `bk-cluster` is needed.
+  The examples put their elements directly into `header-end`, `breadcrumbs` and `actions`. A ghost button at the end
+  of the header now aligns with the edge, as the shell intends.
+
+- A `sticky` `bk-page-section` directly after a section or a hero on the same background is the toolbar of that
+  content. It moves up to the space between a head and its content (`--bk-page-section-toolbar-space`, default
+  `--bk-page-section-gap`), not the space below one band plus the space of the next. A sticky band with a layer
+  of its own keeps both spaces.
+
+- The `header` region of `bk-composer` puts its items (attachments, chips) at the cluster gap
+  (`--bk-composer-header-gap`, default `--bk-space-cluster`). Before, it used the toolbar gap. Give each attachment
+  `slot="header"`; no `bk-cluster` is needed. The examples and stories also drop the clusters in card footers,
+  in the `end` slots of `bk-item` and `bk-bar` and in the `meta` slot of `bk-page-header`.
+
+- Optional `--bk-page-space` composes the inner rhythm of heroes, section headings and content, grids and
+  container stacks from one length unit. Text groups and form fields retain their semantic spacing.
+  Marketing, Launch, Solution and Household replace repeated spacing overrides with this scoped knob.
+
 ### Fixes
+
+- `bk-input-color` in a field row of `bk-grid` (fields that share their rows): the swatch keeps its width. Before,
+  the swatch had no width and covered the start of the value.
 
 - The Grid/Tokens story separates its demo action into a `bk-bar` after the content grid. An outer
   single-column grid supplies the component rhythm, so the gap to the button matches the grid gaps.
