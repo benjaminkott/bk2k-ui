@@ -3,6 +3,7 @@ import { LitElement, css, html, type PropertyValues, isServer } from "lit";
 import { define } from "../internal/define.js";
 import { SlotController } from "../internal/slots.js";
 import { base, headingRule } from "../internal/styles.js";
+import { LayoutController } from "../internal/layout.js";
 
 export type PageSectionWidth = "narrow" | "default" | "wide" | "prose" | "full";
 export type PageSectionBand = "ink" | "canvas" | "accent" | "accent-2" | "accent-3";
@@ -200,6 +201,7 @@ export class BkPageSection extends LitElement {
     heading: {},
     level: { type: Number, reflect: true, useDefault: true },
     description: {},
+    joined: { state: true },
   };
 
   /** Width of the content: `narrow` (reading), `default` (the page), `wide`, `full` (edge to edge). */
@@ -249,6 +251,7 @@ export class BkPageSection extends LitElement {
     this.heading = "";
     this.level = 2;
     this.description = "";
+    this.joined = null;
   }
 
   static styles = [base, headingRule, css`
@@ -420,7 +423,11 @@ export class BkPageSection extends LitElement {
    * The band before it on the same background (`sm`, `md`, `lg` of a section, or `hero`), or null:
    * no space above (see `.joined`).
    */
-  private joined: string | null = null;
+  declare private joined: string | null;
+  private measurements = new LayoutController(this, () => {
+    const joined = this.joinsPrevious();
+    return () => { this.joined = joined; };
+  });
   /** The next section when this one connected: it compares its background with this one's again. */
   private nextSection: BkPageSection | null = null;
 
@@ -486,10 +493,19 @@ export class BkPageSection extends LitElement {
     this.nextSection = null;
   }
 
-  protected updated() {
+  protected updated(changed: PropertyValues) {
+    // Applying a measured join only renders its class; it needs no further read.
+    if (changed.size === 1 && changed.has("joined")) return;
+    this.measurements.request();
     // A change of the background changes the space of the next section.
     const next = BkPageSection.sectionAfter(this);
-    if (next && next.joined !== next.joinsPrevious()) next.requestUpdate();
+    next?.measurements.request();
+  }
+
+  protected async getUpdateComplete() {
+    await super.getUpdateComplete();
+    await this.measurements.done;
+    return super.getUpdateComplete();
   }
 
   /** The kind of the band before it when it has the same background (see `joined`), else null. */
@@ -497,15 +513,15 @@ export class BkPageSection extends LitElement {
     // A hidden band before it does not show, so it does not join it.
     let prev = this.previousElementSibling;
     while (prev?.hasAttribute("hidden")) prev = prev.previousElementSibling;
+    if (!prev) return null;
     const key = this.surfaceKey;
-    if (key === null || !prev) return null;
+    if (key === null) return null;
     if (prev instanceof BkPageSection) return prev.surfaceKey === key ? prev.size ?? "md" : null;
     if (prev.localName === "bk-page-hero") return BkPageSection.heroKey(prev) === key ? "hero" : null;
     return null;
   }
 
   protected willUpdate(changed: PropertyValues<this>) {
-    this.joined = this.joinsPrevious();
     if (!changed.has("band")) return;
     // A band is a scope root: the scope block of the tokens selects the state, the host gets no attribute.
     this.band ? this.internals.states.add("bk-scope") : this.internals.states.delete("bk-scope");

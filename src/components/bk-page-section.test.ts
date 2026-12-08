@@ -287,6 +287,27 @@ describe("bk-page-section", () => {
     expect(pad()).not.toBe("0px");
   });
 
+  it("reads the reflected band and an overridden background before settling a join", async () => {
+    const host = await mount(`<bk-page-section id="a">A</bk-page-section><bk-page-section id="b">B</bk-page-section>`);
+    const a = host.querySelector<BkPageSection>("#a")!;
+    const b = host.querySelector<BkPageSection>("#b")!;
+    const joined = () => b.shadowRoot!.querySelector(".band")!.classList.contains("joined");
+    a.band = "accent";
+    b.band = "accent";
+    await Promise.all([a.updateComplete, b.updateComplete]);
+    expect(joined()).toBe(true);
+    a.style.setProperty("--bk-page-section-bg", "var(--bk-layer-raised-bg)");
+    a.requestUpdate();
+    await a.updateComplete;
+    await b.updateComplete;
+    expect(joined()).toBe(false);
+    a.style.removeProperty("--bk-page-section-bg");
+    a.requestUpdate();
+    await a.updateComplete;
+    await b.updateComplete;
+    expect(joined()).toBe(true);
+  });
+
   it("keeps the space of a section after a line", async () => {
     const host = await mount(`<div style="--bk-page-section-border: 1px solid"><bk-page-section>A</bk-page-section><bk-page-section id="b">B</bk-page-section></div>`);
     const b = host.querySelector<BkPageSection>("#b")!;

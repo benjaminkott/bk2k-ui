@@ -19,6 +19,19 @@ async function grid(width: number, attrs = 'min="100px"') {
 }
 
 describe("bk-grid spans", () => {
+  it("updates spans when min or cols changes without resizing the container", async () => {
+    const { el, items } = await grid(430);
+    el.min = "250px";
+    await el.updateComplete;
+    expect(el.matches(":state(cols-1)")).toBe(true);
+    expect(items[0].getBoundingClientRect().width).toBeCloseTo(430, 0);
+    el.min = "100px";
+    el.cols = 2;
+    await el.updateComplete;
+    expect(el.matches(":state(cols-2)")).toBe(true);
+    expect(items[3].getBoundingClientRect().width).toBeCloseTo(430, 0);
+  });
+
   it("an item with data-span and data-rows takes two columns and two rows", async () => {
     const { items } = await grid(430); // four columns of 100px
     const a = items[0].getBoundingClientRect();

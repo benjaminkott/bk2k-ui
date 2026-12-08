@@ -2,6 +2,7 @@ import { LitElement, css, html } from "lit";
 import { define } from "../internal/define.js";
 import { setHostVars } from "../internal/host-vars.js";
 import { resizeObserver } from "../internal/server.js";
+import { LayoutController } from "../internal/layout.js";
 
 /**
  * Responsive grid. By default it fits as many columns as there is room for, each at least `min`
@@ -179,7 +180,8 @@ export class BkGrid extends LitElement {
 
   private internals = this.attachInternals();
   // The number of columns follows the width of the grid: count them when it changes.
-  private sizes = resizeObserver(() => this.countColumns());
+  private layout = new LayoutController(this, () => this.measureColumns());
+  private sizes = resizeObserver(this.layout.request);
 
   connectedCallback() {
     super.connectedCallback();
@@ -196,24 +198,29 @@ export class BkGrid extends LitElement {
    * It counts as `auto-fill` does: the width and the gap against the minimum width of a column. The
    * computed track list does not do: it also holds the columns that a too wide item adds.
    */
-  private countColumns() {
+  private measureColumns() {
     const probe = this.renderRoot.querySelector<HTMLElement>(".probe");
     let n = 0;
     if (!this.ratio && this.variant !== "masonry" && probe) {
       const gap = parseFloat(getComputedStyle(this).columnGap) || 0;
       const min = probe.getBoundingClientRect().width;
-      n = Math.max(1, Math.floor((this.clientWidth + gap) / (Math.min(min, this.clientWidth) + gap)));
+      const width = this.clientWidth;
+      n = Math.max(1, Math.floor((width + gap) / (Math.min(min, width) + gap)));
       if (this.cols) n = Math.min(n, this.cols);
-    }
-    for (const k of [1, 2, 3]) {
-      if (n === k) this.internals.states.add(`cols-${k}`);
-      else this.internals.states.delete(`cols-${k}`);
     }
     // One column: every item starts at the same place in the row (a wrapped ratio row too).
     const items = this.renderRoot.querySelector("slot")?.assignedElements() as HTMLElement[] | undefined ?? [];
-    const one = items.length < 2 || items.every((i) => Math.abs(i.offsetLeft - items[0].offsetLeft) < 1);
-    if (one) this.internals.states.add("one-column");
-    else this.internals.states.delete("one-column");
+    const start = items[0]?.offsetLeft;
+    const one = items.length < 2 || items.every((i) => Math.abs(i.offsetLeft - start!) < 1);
+    // Column states change the layout too: finish every read before writing them.
+    return () => {
+      for (const k of [1, 2, 3]) {
+        if (n === k) this.internals.states.add(`cols-${k}`);
+        else this.internals.states.delete(`cols-${k}`);
+      }
+      if (one) this.internals.states.add("one-column");
+      else this.internals.states.delete("one-column");
+    };
   }
 
   protected updated() {
@@ -226,12 +233,18 @@ export class BkGrid extends LitElement {
     for (let i = 1; i <= 4; i++) vars[`--_bk-grid-own-s${i}`] = shares[i - 1] ? String(shares[i - 1] / least) : "1";
     setHostVars(this, vars);
     // A fixed count or a change of the mode changes the columns without a change of the width.
-    this.countColumns();
+    this.layout.request();
+  }
+
+  protected async getUpdateComplete() {
+    const result = await super.getUpdateComplete();
+    await this.layout.done;
+    return result;
   }
 
   render() {
-    // The probe has the minimum width of a column: `countColumns` reads it as a length in px.
-    return html`<slot @slotchange=${() => this.countColumns()}></slot><span class="probe" aria-hidden="true"></span>`;
+    // The probe resolves the minimum column width as a length in px.
+    return html`<slot @slotchange=${this.layout.request}></slot><span class="probe" aria-hidden="true"></span>`;
   }
 }
 
