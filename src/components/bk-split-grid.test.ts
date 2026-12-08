@@ -7,7 +7,8 @@ const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimat
 
 async function mount(markup: string, width = 1000, height = 400): Promise<BkSplitGrid> {
   const host = document.createElement("div");
-  host.style.cssText = `width:${width}px;height:${height}px;display:flex`;
+  // The test sets the steps of the width scale to round numbers.
+  host.style.cssText = `width:${width}px;height:${height}px;display:flex;--bk-width-xs:100px;--bk-width-sm:200px;--bk-width-lg:300px`;
   host.innerHTML = markup;
   document.body.append(host);
   const el = host.querySelector("bk-split-grid")!;
@@ -46,7 +47,7 @@ afterEach(() => {
 
 describe("bk-split-grid", () => {
   it("puts as many panes in a row as fit at min, the rest in the next row", async () => {
-    const el = await mount(`<bk-split-grid min="300">${panes(4)}</bk-split-grid>`);
+    const el = await mount(`<bk-split-grid min="lg">${panes(4)}</bk-split-grid>`);
     expect(el.fit).toBe(3);
     expect(el.columnCount).toBe(3);
     const b = boxes(el);
@@ -56,7 +57,7 @@ describe("bk-split-grid", () => {
   });
 
   it("fixes the columns with cols and shares the height with rows", async () => {
-    const el = await mount(`<bk-split-grid min="200" cols="2" rows="1">${panes(4)}</bk-split-grid>`);
+    const el = await mount(`<bk-split-grid min="sm" cols="2" rows="1">${panes(4)}</bk-split-grid>`);
     const b = boxes(el);
     expect(Math.round(b[0].width)).toBe(495);
     expect(Math.round(b[0].height)).toBe(400);
@@ -64,7 +65,7 @@ describe("bk-split-grid", () => {
   });
 
   it("follows an areas template and falls back when it does not fit", async () => {
-    const el = await mount(`<bk-split-grid min="300" areas="a b, a c">${panes(3)}</bk-split-grid>`);
+    const el = await mount(`<bk-split-grid min="lg" areas="a b, a c">${panes(3)}</bk-split-grid>`);
     let b = boxes(el);
     expect(Math.round(b[0].height)).toBe(400);
     expect(Math.round(b[1].height)).toBe(195);
@@ -78,7 +79,7 @@ describe("bk-split-grid", () => {
   });
 
   it("resizes the columns by keyboard, keeps min, and resets on double click", async () => {
-    const el = await mount(`<bk-split-grid min="200" default-sizes="2 1">${panes(2)}</bk-split-grid>`);
+    const el = await mount(`<bk-split-grid min="sm" default-sizes="2 1">${panes(2)}</bk-split-grid>`);
     expect(Math.round(boxes(el)[0].width)).toBe(660);
     const changes: SplitGridResizeDetail[] = [];
     el.addEventListener("change", (e) => changes.push((e as CustomEvent<SplitGridResizeDetail>).detail));
@@ -95,7 +96,7 @@ describe("bk-split-grid", () => {
   });
 
   it("resizes by pointer", async () => {
-    const el = await mount(`<bk-split-grid min="200">${panes(2)}</bk-split-grid>`);
+    const el = await mount(`<bk-split-grid min="sm">${panes(2)}</bk-split-grid>`);
     const d = dividers(el)[0];
     const box = d.getBoundingClientRect();
     pointer(d, "pointerdown", box.left + box.width / 2);
@@ -107,16 +108,16 @@ describe("bk-split-grid", () => {
   });
 
   it("keeps the widths per layout with persist-key", async () => {
-    let el = await mount(`<bk-split-grid min="200" persist-key="t1">${panes(2)}</bk-split-grid>`);
+    let el = await mount(`<bk-split-grid min="sm" persist-key="t1">${panes(2)}</bk-split-grid>`);
     await key(el, dividers(el)[0], "Home");
     expect(Math.round(boxes(el)[0].width)).toBe(200);
     document.body.innerHTML = "";
-    el = await mount(`<bk-split-grid min="200" persist-key="t1">${panes(2)}</bk-split-grid>`);
+    el = await mount(`<bk-split-grid min="sm" persist-key="t1">${panes(2)}</bk-split-grid>`);
     expect(Math.round(boxes(el)[0].width)).toBe(200);
   });
 
   it("restores the sizes property and ignores one of another length", async () => {
-    const el = await mount(`<bk-split-grid min="100">${panes(3)}</bk-split-grid>`);
+    const el = await mount(`<bk-split-grid min="xs">${panes(3)}</bk-split-grid>`);
     el.sizes = [1, 1, 2];
     await el.updateComplete;
     expect(Math.round(boxes(el)[2].width)).toBe(490);
@@ -126,7 +127,7 @@ describe("bk-split-grid", () => {
   });
 
   it("lets a pane with data-zoomed fill the element", async () => {
-    const el = await mount(`<bk-split-grid min="200">${panes(3)}</bk-split-grid>`);
+    const el = await mount(`<bk-split-grid min="sm">${panes(3)}</bk-split-grid>`);
     el.panes[1].toggleAttribute("data-zoomed", true);
     await settle();
     await el.updateComplete;
@@ -140,7 +141,7 @@ describe("bk-split-grid", () => {
   });
 
   it("stacks below stack-below", async () => {
-    const el = await mount(`<bk-split-grid stack-below="600" min="100">${panes(3)}</bk-split-grid>`, 500);
+    const el = await mount(`<bk-split-grid stack-below="md" min="xs">${panes(3)}</bk-split-grid>`, 500);
     const b = boxes(el);
     expect(Math.round(b[0].width)).toBe(500);
     expect(b[1].top).toBeGreaterThan(b[0].bottom);
@@ -153,7 +154,7 @@ describe("bk-split-grid", () => {
   });
 
   it("follows added and removed children", async () => {
-    const el = await mount(`<bk-split-grid min="100">${panes(2)}</bk-split-grid>`);
+    const el = await mount(`<bk-split-grid min="xs">${panes(2)}</bk-split-grid>`);
     const extra = document.createElement("div");
     extra.textContent = "new";
     el.append(extra);
@@ -169,7 +170,7 @@ describe("bk-split-grid", () => {
   });
 
   it("glides panes to their new place and fades them out with leave()", async () => {
-    const el = await mount(`<bk-split-grid min="200">${panes(3)}</bk-split-grid>`);
+    const el = await mount(`<bk-split-grid min="sm">${panes(3)}</bk-split-grid>`);
     el.prepend(el.panes[2]);
     await settle();
     await el.updateComplete;
@@ -182,7 +183,7 @@ describe("bk-split-grid", () => {
   });
 
   it("resize and change carry the sizes of both axes", async () => {
-    const el = await mount(`<bk-split-grid cols="2" min="100">${panes(2)}</bk-split-grid>`);
+    const el = await mount(`<bk-split-grid cols="2" min="xs">${panes(2)}</bk-split-grid>`);
     const seen: SplitGridResizeDetail[] = [];
     el.addEventListener("resize", (e) => seen.push((e as unknown as CustomEvent<SplitGridResizeDetail>).detail));
     await key(el, dividers(el)[0], "ArrowRight");
@@ -192,14 +193,14 @@ describe("bk-split-grid", () => {
   });
 
   it("moves a divider against the writing direction in right to left", async () => {
-    const el = await mount(`<bk-split-grid min="200" dir="rtl">${panes(2)}</bk-split-grid>`);
+    const el = await mount(`<bk-split-grid min="sm" dir="rtl">${panes(2)}</bk-split-grid>`);
     await key(el, dividers(el)[0], "ArrowLeft", { shiftKey: true });
     expect(el.sizes![0]).toBeCloseTo(0.6, 2);
   });
 
   describe("rows", () => {
     it("resizes the rows by keyboard, keeps min-row, and resets on double click", async () => {
-      const el = await mount(`<bk-split-grid cols="2" min="100" min-row="100">${panes(4)}</bk-split-grid>`);
+      const el = await mount(`<bk-split-grid cols="2" min="xs" min-row="xs">${panes(4)}</bk-split-grid>`);
       expect(Math.round(boxes(el)[0].height)).toBe(195);
       const d = rowDividers(el);
       expect(d.length).toBe(1);
@@ -218,7 +219,7 @@ describe("bk-split-grid", () => {
     });
 
     it("resizes a row by pointer", async () => {
-      const el = await mount(`<bk-split-grid cols="2" min="100" min-row="100">${panes(4)}</bk-split-grid>`);
+      const el = await mount(`<bk-split-grid cols="2" min="xs" min-row="xs">${panes(4)}</bk-split-grid>`);
       const d = rowDividers(el)[0];
       const box = d.getBoundingClientRect();
       const top = el.getBoundingClientRect().top;
@@ -231,7 +232,7 @@ describe("bk-split-grid", () => {
     });
 
     it("draws a divider only where two panes meet", async () => {
-      let el = await mount(`<bk-split-grid min="100" areas="a b, a c">${panes(3)}</bk-split-grid>`);
+      let el = await mount(`<bk-split-grid min="xs" areas="a b, a c">${panes(3)}</bk-split-grid>`);
       let b = boxes(el);
       expect(dividers(el).length).toBe(1);
       expect(Math.round(dividers(el)[0].getBoundingClientRect().height)).toBe(400);
@@ -239,7 +240,7 @@ describe("bk-split-grid", () => {
       expect(row.length).toBe(1);
       expect(row[0].getBoundingClientRect().left).toBeGreaterThanOrEqual(b[0].right);
       document.body.innerHTML = "";
-      el = await mount(`<bk-split-grid min="100" areas="a a, b c">${panes(3)}</bk-split-grid>`);
+      el = await mount(`<bk-split-grid min="xs" areas="a a, b c">${panes(3)}</bk-split-grid>`);
       b = boxes(el);
       expect(dividers(el).length).toBe(1);
       expect(dividers(el)[0].getBoundingClientRect().top).toBeGreaterThanOrEqual(b[0].bottom);
@@ -248,22 +249,22 @@ describe("bk-split-grid", () => {
     });
 
     it("keeps the heights with persist-key", async () => {
-      let el = await mount(`<bk-split-grid cols="2" min="100" min-row="100" persist-key="r1">${panes(4)}</bk-split-grid>`);
+      let el = await mount(`<bk-split-grid cols="2" min="xs" min-row="xs" persist-key="r1">${panes(4)}</bk-split-grid>`);
       await key(el, rowDividers(el)[0], "Home");
       expect(Math.round(boxes(el)[0].height)).toBe(100);
       document.body.innerHTML = "";
-      el = await mount(`<bk-split-grid cols="2" min="100" min-row="100" persist-key="r1">${panes(4)}</bk-split-grid>`);
+      el = await mount(`<bk-split-grid cols="2" min="xs" min-row="xs" persist-key="r1">${panes(4)}</bk-split-grid>`);
       expect(Math.round(boxes(el)[0].height)).toBe(100);
     });
 
     it("has no row dividers while the rows scroll", async () => {
-      const el = await mount(`<bk-split-grid cols="2" rows="1" min="100">${panes(4)}</bk-split-grid>`);
+      const el = await mount(`<bk-split-grid cols="2" rows="1" min="xs">${panes(4)}</bk-split-grid>`);
       expect(rowDividers(el).length).toBe(0);
       expect(dividers(el).length).toBe(1);
     });
 
     it("runs the column divider along the rows that scroll", async () => {
-      const el = await mount(`<bk-split-grid cols="2" rows="2" min="100">${panes(6)}</bk-split-grid>`);
+      const el = await mount(`<bk-split-grid cols="2" rows="2" min="xs">${panes(6)}</bk-split-grid>`);
       const b = boxes(el);
       const d = dividers(el)[0].getBoundingClientRect();
       expect(Math.round(d.top)).toBe(Math.round(b[0].top));
@@ -299,7 +300,7 @@ describe("bk-split-grid", () => {
     };
 
     it("starts a drag only after the threshold, so a click stays a click", async () => {
-      const el = await mount(`<bk-split-grid min="300">${handled(3)}</bk-split-grid>`);
+      const el = await mount(`<bk-split-grid min="lg">${handled(3)}</bk-split-grid>`);
       const h = heads(el)[0];
       const { x, y } = centre(h);
       let clicks = 0;
@@ -324,7 +325,7 @@ describe("bk-split-grid", () => {
     });
 
     it("the ghost stays inside the viewport at each edge", async () => {
-      const el = await mount(`<bk-split-grid min="300">${handled(3)}</bk-split-grid>`);
+      const el = await mount(`<bk-split-grid min="lg">${handled(3)}</bk-split-grid>`);
       const h = heads(el)[1];
       const at = h.getBoundingClientRect();
       const x0 = at.right - 4, y0 = at.top + at.height / 2;
@@ -345,7 +346,7 @@ describe("bk-split-grid", () => {
     });
 
     it("ignores a press on a control inside the handle", async () => {
-      const el = await mount(`<bk-split-grid min="300">${handled(3)}</bk-split-grid>`);
+      const el = await mount(`<bk-split-grid min="lg">${handled(3)}</bk-split-grid>`);
       const button = heads(el)[0].querySelector("button")!;
       const { x, y } = centre(button);
       press(button, "pointerdown", x, y);
@@ -356,7 +357,7 @@ describe("bk-split-grid", () => {
     });
 
     it("marks the pane under the pointer and fires reorder on the drop, without moving the nodes", async () => {
-      const el = await mount(`<bk-split-grid min="300">${handled(3)}</bk-split-grid>`);
+      const el = await mount(`<bk-split-grid min="lg">${handled(3)}</bk-split-grid>`);
       const before = el.panes;
       const reorders = record<SplitGridReorderDetail>(el, "reorder");
       const { x, y } = centre(before[2]);
@@ -373,7 +374,7 @@ describe("bk-split-grid", () => {
     });
 
     it("fires nothing on a drop on its own pane, and announces a cancelled reorder", async () => {
-      const el = await mount(`<bk-split-grid min="300">${handled(3)}</bk-split-grid>`);
+      const el = await mount(`<bk-split-grid min="lg">${handled(3)}</bk-split-grid>`);
       const reorders = record<SplitGridReorderDetail>(el, "reorder");
       const own = centre(el.panes[0]);
       await dragTo(el, 0, own.x, own.y + 20);
@@ -389,7 +390,7 @@ describe("bk-split-grid", () => {
     });
 
     it("fires dragoutside while outside, inside: true on the way back, and dropoutside on a release outside", async () => {
-      const el = await mount(`<bk-split-grid min="300">${handled(3)}</bk-split-grid>`);
+      const el = await mount(`<bk-split-grid min="lg">${handled(3)}</bk-split-grid>`);
       const outside = record<SplitGridDragOutsideDetail>(el, "dragoutside");
       const drops = record<SplitGridDropOutsideDetail>(el, "dropoutside");
       const reorders = record<SplitGridReorderDetail>(el, "reorder");
@@ -414,7 +415,7 @@ describe("bk-split-grid", () => {
     });
 
     it("cancels with Escape: only the end notice fires", async () => {
-      const el = await mount(`<bk-split-grid min="300">${handled(3)}</bk-split-grid>`);
+      const el = await mount(`<bk-split-grid min="lg">${handled(3)}</bk-split-grid>`);
       const outside = record<SplitGridDragOutsideDetail>(el, "dragoutside");
       const drops = record<SplitGridDropOutsideDetail>(el, "dropoutside");
       const reorders = record<SplitGridReorderDetail>(el, "reorder");
@@ -431,7 +432,7 @@ describe("bk-split-grid", () => {
     });
 
     it("moves a pane with the keyboard from a focusable handle", async () => {
-      const el = await mount(`<bk-split-grid min="300">${handled(3)}</bk-split-grid>`);
+      const el = await mount(`<bk-split-grid min="lg">${handled(3)}</bk-split-grid>`);
       const reorders = record<SplitGridReorderDetail>(el, "reorder");
       const h = heads(el)[0];
       h.focus();

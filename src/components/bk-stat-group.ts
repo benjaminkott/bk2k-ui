@@ -1,6 +1,7 @@
 import { LitElement, css, html, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { setHostVars } from "../internal/host-vars.js";
+import { isWidthStep } from "../internal/resolve-length.js";
 import { base } from "../internal/styles.js";
 
 /**
@@ -24,7 +25,7 @@ import { base } from "../internal/styles.js";
  * @tag bk-stat-group
  * @slot - The stats.
  * @csspart row - The wrapping row.
- * @cssprop --bk-stat-group-min - Minimum width of a stat (default 150px). The `min` attribute sets it.
+ * @cssprop --bk-stat-group-min - Minimum width of a stat (default 150px). The `min` attribute has priority.
  * @cssprop --bk-stat-group-gap - Gap between stats without `divided` (default --bk-space-components).
  * @cssprop --bk-stat-group-padding-block - Space above and below each stat with `divided` (default --bk-space-3).
  * @cssprop --bk-stat-group-padding-inline - Space before and after each stat with `divided` (default --bk-space-4).
@@ -38,8 +39,8 @@ export class BkStatGroup extends LitElement {
 
   /** Hairlines between the stats. */
   declare divided: boolean;
-  /** Minimum width of a stat, any CSS length. Default `150px`. */
-  declare min: string | undefined;
+  /** Minimum width of a stat, a step of the width scale: `2xs`, `xs`, `sm`, `md`, `lg`, `xl` (`--bk-width-*`). Unset: 150px. */
+  declare min: "2xs" | "xs" | "sm" | "md" | "lg" | "xl" | undefined;
 
   constructor() {
     super();
@@ -78,7 +79,7 @@ export class BkStatGroup extends LitElement {
   `];
 
   protected willUpdate(changed: PropertyValues<this>) {
-    if (changed.has("min")) setHostVars(this, { "--_bk-stat-group-min": this.min || "" });
+    if (changed.has("min")) setHostVars(this, { "--_bk-stat-group-min": isWidthStep(this.min) ? `var(--bk-width-${this.min})` : "" });
   }
 
   render() {

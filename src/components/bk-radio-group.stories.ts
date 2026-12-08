@@ -37,7 +37,7 @@ export const Playground: Story = {};
 
 /** `size` scales the circles and the labels. The radios take the size of their group. */
 export const Sizes: Story = {
-  render: () => html`<bk-grid cols="3" min="10rem" align="start">
+  render: () => html`<bk-grid cols="3" min="xs" align="start">
     ${(["sm", "md", "lg"] as const).map((size) => html`<bk-radio-group label=${size === "sm" ? "Small" : size === "md" ? "Medium" : "Large"} size=${size} value="b">
       <bk-radio value="a">One</bk-radio><bk-radio value="b">Two</bk-radio>
     </bk-radio-group>`)}
@@ -120,7 +120,7 @@ export const ReadOnly: Story = {
 
 /** Every cell shows the state a real pointer or Tab gives. */
 export const States: Story = {
-  render: () => html`<bk-grid min="200px" align="start">
+  render: () => html`<bk-grid min="sm" align="start">
     <bk-radio-group aria-label="Default"><bk-radio value="a">Default</bk-radio></bk-radio-group>
     <bk-radio-group aria-label="Hover"><bk-radio value="a" data-state="hover">Hover</bk-radio></bk-radio-group>
     <bk-radio-group aria-label="Pressed"><bk-radio value="a" data-state="active">Pressed</bk-radio></bk-radio-group>

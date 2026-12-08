@@ -40,7 +40,7 @@ export const SideBySide: StoryObj = {
   name: "Side by side",
   render: () => {
     registerTranslations("fr", { removeItem: "Retirer {item}", selectRequired: "Veuillez choisir un élément.", progress: "Progression" });
-    return html`<bk-grid min="240px">${sample("en")}${sample("de")}${sample("fr")}</bk-grid>`;
+    return html`<bk-grid min="md">${sample("en")}${sample("de")}${sample("fr")}</bk-grid>`;
   },
 };
 

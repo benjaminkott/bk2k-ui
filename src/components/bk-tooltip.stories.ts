@@ -4,15 +4,15 @@ import "./bk-button.js";
 import "./bk-cluster.js";
 import "./bk-tooltip.js";
 
-type Args = { content: string; placement: string; delay: number; offset: number; open: boolean; shortcut: string };
+type Args = { content: string; placement: string; delay: number; open: boolean; shortcut: string };
 
 const meta = {
   title: "Overlays/Tooltip",
   component: "bk-tooltip",
-  args: { content: "Copies a link anyone on the team can open", placement: "top", delay: 400, offset: 6, open: true, shortcut: "" },
+  args: { content: "Copies a link anyone on the team can open", placement: "top", delay: 400, open: true, shortcut: "" },
   argTypes: { placement: { control: "select", options: ["top", "top-start", "top-end", "bottom", "bottom-start", "bottom-end", "start", "end"] } },
   render: (a) => html`<div class="demo-tooltip-stage demo-tooltip-stage-wide">
-    <bk-tooltip content=${a.content} placement=${a.placement} delay=${a.delay} offset=${a.offset} ?open=${a.open} shortcut=${a.shortcut || nothing}>
+    <bk-tooltip content=${a.content} placement=${a.placement} delay=${a.delay} ?open=${a.open} shortcut=${a.shortcut || nothing}>
       <bk-button variant="ghost" icon="link" label="Copy link"></bk-button>
     </bk-tooltip>
   </div>`,
@@ -20,7 +20,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
-/** A tooltip on an icon button; change its text, placement and offset with the controls. */
+/** A tooltip on an icon button; change its text and placement with the controls. */
 export const Playground: Story = {};
 
 /** Tooltips on a row of icon buttons. */

@@ -22,7 +22,7 @@ afterEach(() => (document.body.innerHTML = ""));
 
 describe("bk-preview", () => {
   it("lays the page out at the viewport width and scales it to fill the box", async () => {
-    const el = await mount(`<bk-preview viewport="1280" label="The page"></bk-preview>`);
+    const el = await mount(`<bk-preview label="The page"></bk-preview>`);
     const done = loaded(el);
     el.srcdoc = page;
     await done;
@@ -51,7 +51,7 @@ describe("bk-preview", () => {
   });
 
   it("interactive: a stage that can be used, as wide as the viewport and smaller only in a narrower box", async () => {
-    const wide = await mount(`<bk-preview viewport="390" interactive label="On a phone"></bk-preview>`, "width:800px");
+    const wide = await mount(`<bk-preview viewport="phone" interactive label="On a phone"></bk-preview>`, "width:800px");
     wide.srcdoc = page;
     await wide.updateComplete;
     await frame();
@@ -65,7 +65,7 @@ describe("bk-preview", () => {
     // In the middle of the wider box.
     expect(Math.round(shown.left - box.left)).toBe(Math.round(box.right - shown.right));
     document.body.innerHTML = "";
-    const narrow = await mount(`<bk-preview viewport="390" interactive label="On a phone"></bk-preview>`, "width:195px");
+    const narrow = await mount(`<bk-preview viewport="phone" interactive label="On a phone"></bk-preview>`, "width:195px");
     narrow.srcdoc = page;
     await narrow.updateComplete;
     await frame();
@@ -88,7 +88,7 @@ describe("bk-preview", () => {
   });
 
   it("follows the size of its box and the element's own height with the ratio off", async () => {
-    const el = await mount(`<bk-preview viewport="1000" style="--bk-preview-ratio: auto; block-size: 300px"></bk-preview>`, "width:500px");
+    const el = await mount(`<bk-preview style="--bk-preview-viewport-desktop: 1000px; --bk-preview-ratio: auto; block-size: 300px"></bk-preview>`, "width:500px");
     el.srcdoc = page;
     await el.updateComplete;
     await frame();
@@ -104,7 +104,7 @@ describe("bk-preview", () => {
 describe("bk-preview facade", () => {
   it("shows a real play button and no page until it is activated; then the page gets the focus", async () => {
     const host = document.createElement("div");
-    host.innerHTML = `<bk-preview facade poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" srcdoc="<p>player</p>" viewport="640" label="Intro video"></bk-preview>`;
+    host.innerHTML = `<bk-preview facade poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" srcdoc="<p>player</p>" viewport="tablet" label="Intro video"></bk-preview>`;
     document.body.append(host);
     const el = host.querySelector("bk-preview")!;
     await el.updateComplete;

@@ -73,7 +73,7 @@ export const homePage = (opts: { steps?: "horizontal" | "vertical" } = {}) => ht
   <bk-page-section size="sm">
     <bk-stack>
       <bk-text variant="small" muted>More than 12,000 teams ship with Acme, from the first product to the public company.</bk-text>
-      <bk-grid min="160px">
+      <bk-grid min="xs">
         ${customers.map((name) => html`<bk-cluster nowrap>
           <bk-logo name=${name} decorative></bk-logo><bk-text strong muted overflow="nowrap">${name}</bk-text>
         </bk-cluster>`)}
@@ -92,7 +92,7 @@ export const homePage = (opts: { steps?: "horizontal" | "vertical" } = {}) => ht
   </bk-page-section>
 
   <bk-page-section heading="Built for the day it matters.">
-    <bk-stat-group divided min="200px">
+    <bk-stat-group divided min="sm">
       ${stats.map((s) => html`<bk-stat size="lg" order="value-first" label=${s.label} .value=${s.value} unit=${"unit" in s ? s.unit : nothing}
         .valueFormat=${s.format as Intl.NumberFormatOptions}></bk-stat>`)}
     </bk-stat-group>
@@ -159,7 +159,7 @@ export const pricingPage = () => html`
   </bk-page-hero>
 
   <bk-page-section>
-    <bk-grid min="230px">${plans.map(planCard)}</bk-grid>
+    <bk-grid min="md">${plans.map(planCard)}</bk-grid>
   </bk-page-section>
 
   <bk-page-section layer="sunken" heading="Every plan in detail.">
@@ -219,7 +219,7 @@ export const changelogPage = () => html`
 
 /** The facts of the company: the media of the contact hero. */
 const reachUs = html`<bk-card slot="media" variant="elevated" heading="Reach us directly" level="2">
-  <bk-facts min="180px">
+  <bk-facts min="xs">
     <bk-facts-item label="Sales"><bk-link href="mailto:sales@example.com">sales@example.com</bk-link></bk-facts-item>
     <bk-facts-item label="Support"><bk-link href="mailto:support@example.com">support@example.com</bk-link></bk-facts-item>
     <bk-facts-item label="Phone">+1 555 0100</bk-facts-item>
@@ -236,11 +236,11 @@ export const contactPage = () => html`
   </bk-page-hero>
 
   <bk-page-section>
-    <bk-grid ratio="3:2" min="320px" align="start">
+    <bk-grid ratio="3:2" min="lg" align="start">
       <form @submit=${submit("Message sent. We answer within one working day.")}>
         <bk-card heading="Send us a message" level="2">
           <bk-stack>
-            <bk-grid min="220px">
+            <bk-grid min="sm">
               <bk-input-text name="name" label="Name" required autocomplete="name"></bk-input-text>
               <bk-input-text name="email" type="email" label="Work email" required autocomplete="email" hint="We answer to this address."></bk-input-text>
             </bk-grid>

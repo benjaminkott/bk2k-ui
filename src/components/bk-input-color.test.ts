@@ -486,7 +486,7 @@ describe("bk-input-color editable", () => {
 
 describe("bk-input-color in a field row of bk-grid", () => {
   it("keeps the swatch as wide as it is high, before the text", async () => {
-    const grid = await mount(`<bk-grid cols="3" min="0px" style="width:460px">
+    const grid = await mount(`<bk-grid cols="3" min="none" style="width:460px">
       <bk-input-color editable size="sm" label="Accent" value="#3266e4" format="hex"></bk-input-color>
       <bk-input-color editable size="sm" label="Second accent" value="#3266e4" format="hex"></bk-input-color>
       <bk-input-color size="sm" label="Grey" value="#717175" format="hex"></bk-input-color></bk-grid>`);

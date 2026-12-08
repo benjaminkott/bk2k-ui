@@ -49,7 +49,7 @@ export const releasesPage = () => html`
           <option value="title">Title</option>
         </bk-select>
       </bk-bar>
-      <bk-grid min="15rem">${catalogue.map((r) => release(r, 2))}</bk-grid>
+      <bk-grid min="md">${catalogue.map((r) => release(r, 2))}</bk-grid>
       <bk-pagination page="1" total="32" page-size="8" show-summary label="Pages of releases"></bk-pagination>
     </bk-stack>
   </bk-page-section>
@@ -66,7 +66,7 @@ const addToCart = (e: SubmitEvent) => {
 export const releasePage = () => html`
   <bk-page-section class="reading" data-bk-scope>
     <bk-breadcrumbs slot="breadcrumbs"><a href="#">Releases</a><span>${record.title}</span></bk-breadcrumbs>
-    <bk-grid ratio="1:1" min="18rem" align="start">
+    <bk-grid ratio="1:1" min="lg" align="start">
       <bk-picture class="record" src=${sleeve(record.cover)} alt="The sleeve of ${record.title}, a low sun over the sea, with the record half out of it" ratio="3/2" loading="eager"></bk-picture>
       <bk-stack>
         <bk-lines>
@@ -106,7 +106,7 @@ export const releasePage = () => html`
 
   <bk-page-section class="reading" data-bk-scope heading="More from the label">
     <bk-button slot="actions" variant="outline" href="#">All releases</bk-button>
-    <bk-grid min="13rem">${catalogue.slice(4, 8).map((r) => release(r))}</bk-grid>
+    <bk-grid min="sm">${catalogue.slice(4, 8).map((r) => release(r))}</bk-grid>
   </bk-page-section>
 `;
 
@@ -126,7 +126,7 @@ export const artistPage = () => {
   return html`
     <bk-page-section class="reading" data-bk-scope>
       <bk-breadcrumbs slot="breadcrumbs"><a href="#">Artists</a><span>${a.name}</span></bk-breadcrumbs>
-      <bk-grid ratio="1:1" min="18rem" align="center">
+      <bk-grid ratio="1:1" min="lg" align="center">
         <bk-stack>
           <bk-text variant="eyebrow" tone="accent">${a.releases} releases · On tour</bk-text>
           <bk-text variant="display" level="1">${a.name}</bk-text>
@@ -141,7 +141,7 @@ export const artistPage = () => {
     </bk-page-section>
 
     <bk-page-section class="reading" data-bk-scope heading="Releases">
-      <bk-grid min="15rem">${catalogue.slice(0, 4).map((r) => release(r))}</bk-grid>
+      <bk-grid min="md">${catalogue.slice(0, 4).map((r) => release(r))}</bk-grid>
     </bk-page-section>
 
     <bk-page-section class="reading" data-bk-scope heading="On tour">

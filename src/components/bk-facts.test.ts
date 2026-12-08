@@ -128,7 +128,7 @@ describe("bk-facts min", () => {
     style.textContent = "bk-facts { --bk-facts-min: 100px; }";
     document.head.append(style);
     const items = `<bk-facts-item label="A">1</bk-facts-item><bk-facts-item label="B">2</bk-facts-item><bk-facts-item label="C">3</bk-facts-item>`;
-    const host = await mount(`<bk-facts min="250px">${items}</bk-facts><bk-facts>${items}</bk-facts>`, "600px");
+    const host = await mount(`<bk-facts min="md">${items}</bk-facts><bk-facts>${items}</bk-facts>`, "600px");
     const [own, app] = [...host.querySelectorAll("bk-facts")];
     // The number of items in the first row.
     const top = (c: Element) => Math.round(c.getBoundingClientRect().top);

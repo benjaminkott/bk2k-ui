@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
+import { breakpointStep, isBreakpointStep, isWidthStep, widthStep, type WidthStep } from "../internal/resolve-length.js";
 import { handleMenu, handleMenuStyles, openHandleMenu, type HandleAction } from "../internal/handle-menu.js";
 // The handle menu loads its elements late. This element imports them: its menu is there at once.
 import "./bk-menu-context.js";
@@ -69,23 +70,24 @@ export function parseSizes(value: string | null): number[] {
  * `orientation="vertical"`), with a draggable divider between each pair.
  *
  * ```html
- * <bk-split sizes="25 50 25" persist-key="editor-layout" stack-below="640">
- *   <aside data-min="180" data-collapsible>Files</aside>
+ * <bk-split sizes="25 50 25" persist-key="editor-layout" stack-below="md">
+ *   <aside data-min="xs" data-collapsible>Files</aside>
  *   <main data-min="30%">Editor</main>
- *   <section data-min="160px">Preview</section>
+ *   <section data-min="xs">Preview</section>
  * </bk-split>
  * ```
  *
  * - **Sizes** are fractions of the room the panes share. Set them with `sizes` (attribute: any
  *   numbers, `%` or `fr`; only the ratio counts) or the `sizes` property (an array). After the
  *   user resizes, `sizes` contains the current fractions (adding up to 1).
- * - **Minimum size** per pane: `data-min` in px (`"180"`, `"180px"`) or percent (`"20%"`).
+ * - **Minimum size** per pane: `data-min`, a step of the width scale (`2xs`, `xs`, `sm`, `md`, `lg`, `xl`: `--bk-width-*`)
+ *   or a percent of the room (`"20%"`).
  *   Dragging only moves the border between the two neighbouring panes; all others keep their size.
- * - **Maximum size** per pane: `data-max`, in px or percent like `data-min`.
+ * - **Maximum size** per pane: `data-max`, a step of the width scale or a percent, like `data-min`.
  * - **Panes that keep their size** (`data-keep-size`): while the split grows or shrinks, the pane
  *   keeps its size in px and the other panes absorb the change (a sidebar or a terminal beside a
  *   conversation). With `persist-key` the split saves its size in px too, one for each direction.
- *   `data-size` (px) is the start size while no size is known.
+ *   `data-size` (a step of the width scale) is the start size while no size is known.
  * - **Collapsible** panes (`data-collapsible`) snap to 0 when dragged below half their minimum;
  *   double-click or Enter on the divider restores them. A collapsed pane has `inert` and
  *   `data-collapsed` (a hook for your own styles).
@@ -116,7 +118,7 @@ export function parseSizes(value: string | null): number[] {
  *   of `<bk-shell-app>` it fills the screen. A split without a fixed height has the height of the pane.
  *
  *   ```html
- *   <bk-split stack-below="640" show="detail">
+ *   <bk-split stack-below="md" show="detail">
  *     <nav aria-label="Messages">…list…</nav>
  *     <article>…detail…</article>
  *   </bk-split>
@@ -124,9 +126,9 @@ export function parseSizes(value: string | null): number[] {
  * - `orientation="auto"` puts the panes side by side or on top of each other, whichever leaves more
  *   area for the panes after the first while every pane keeps its minimum: a terminal beside a
  *   conversation in a wide pane, under it in a tall one. Set the minimums per direction with
- *   `data-min-inline` and `data-min-block` (px; `data-min` for both). The property `axis` shows the
+ *   `data-min-inline` and `data-min-block` (steps of the width scale; `data-min` for both). The property `axis` shows the
  *   direction in use. The split sets the attribute `axis="vertical"` when the panes are on top of each other.
- * - Below `float-below` px of width (side by side only) a collapsible pane at either end floats:
+ * - Below the width of `float-below` (a step of the breakpoint scale) (side by side only) a collapsible pane at either end floats:
  *   it releases its room to its neighbour and is over the neighbour at the edge, like the aside of an app
  *   shell (a details column beside a conversation). It starts closed there and opens again as a
  *   column when the split is wide again, unless the user opened or closed it with `toggle()`: then it keeps that state
@@ -177,8 +179,8 @@ export class BkSplit extends LitElement {
     orientation: { reflect: true, useDefault: true },
     sizes: { converter: { fromAttribute: parseSizes, toAttribute: (v: number[]) => v.join(" ") } },
     persistKey: { attribute: "persist-key" },
-    stackBelow: { attribute: "stack-below", type: Number },
-    floatBelow: { attribute: "float-below", type: Number },
+    stackBelow: { attribute: "stack-below" },
+    floatBelow: { attribute: "float-below" },
     resizeLabel: { attribute: "resize-label" },
     show: { reflect: true },
     backLabel: { attribute: "back-label" },
@@ -191,10 +193,10 @@ export class BkSplit extends LitElement {
   declare sizes: number[];
   /** Saves the sizes in the app state (entry `split:<persist-key>`, see `<bk-app-state>`) and restores them. */
   declare persistKey: string | undefined;
-  /** Container width in px below which the panes stack in one column without dividers. */
-  declare stackBelow: number | undefined;
-  /** Container width in px below which a collapsible pane at an end floats over its neighbour. */
-  declare floatBelow: number | undefined;
+  /** The panes stack in one column without dividers below this width, a step of the breakpoint scale: `sm`, `md`, `lg`, `xl` (`--bk-breakpoint-*`). */
+  declare stackBelow: "sm" | "md" | "lg" | "xl" | undefined;
+  /** A collapsible pane at an end floats over its neighbour below this width, a step of the breakpoint scale. */
+  declare floatBelow: "sm" | "md" | "lg" | "xl" | undefined;
   /** Accessible name of the dividers; `{index}` is replaced with the number of the pane before it. */
   declare resizeLabel: string | undefined;
   /** In a stacked split: the pane to show, `list` (the first) or `detail` (the last). Unset: all panes. */
@@ -273,6 +275,7 @@ export class BkSplit extends LitElement {
   private sizer = resizeObserver(([entry]) => {
     const box = entry.contentRect;
     this.width = box.width;
+    this.readScale();
     this.updateAxis(box.width, box.height);
     this.updateStacked();
     this.updateFloating();
@@ -430,11 +433,47 @@ export class BkSplit extends LitElement {
     return this.orientation === "auto" ? this.autoAxis : this.orientation === "vertical" ? "vertical" : "horizontal";
   }
 
-  /** Minimum of pane i in px across a direction: data-min-inline / data-min-block, else data-min in px. */
+  /**
+   * A size of a pane: a step of the width scale in px, or a percent as a fraction of the room. `undefined` for no value.
+   * A component in a pane (a collapsed `bk-panel`) can set the property `splitMin` (px): the split reads it before `data-min`.
+   */
+  private paneSize(raw: string | undefined): { px: number } | { frac: number } | undefined {
+    const v = raw?.trim();
+    if (!v) return undefined;
+    if (v.endsWith("%")) {
+      const n = parseFloat(v);
+      return Number.isFinite(n) && n > 0 ? { frac: Math.min(n / 100, 1) } : undefined;
+    }
+    if (!isWidthStep(v)) return undefined;
+    this.stepPx[v] ??= widthStep(this, v);
+    return { px: this.stepPx[v] };
+  }
+
+  /** The minimum of pane i across a direction: `splitMin`, data-min-inline / data-min-block, else data-min. */
+  private paneMin(i: number, axis: "horizontal" | "vertical") {
+    const pane = this.panes[i] as (HTMLElement & { splitMin?: number }) | undefined;
+    if (pane?.splitMin) return { px: pane.splitMin };
+    const d = pane?.dataset;
+    return this.paneSize((axis === "vertical" ? d?.minBlock : d?.minInline) ?? d?.min);
+  }
+
+  /** Minimum of pane i in px across a direction (a percent counts as 0 here). */
   private minPx(i: number, axis: "horizontal" | "vertical") {
-    const d = this.panes[i]?.dataset;
-    const raw = (axis === "vertical" ? d?.minBlock : d?.minInline) ?? d?.min;
-    return raw && !raw.trim().endsWith("%") ? parseFloat(raw) || 0 : 0;
+    const min = this.paneMin(i, axis);
+    return min && "px" in min ? min.px : 0;
+  }
+
+  /** `stack-below` and `float-below` in px, resolved from the tokens of the breakpoint scale. */
+  private stackPx = 0;
+  private floatPx = 0;
+
+  /** The steps of the width scale in px, read once for each resize (a drag reads the minimums often). */
+  private stepPx: Partial<Record<WidthStep, number>> = {};
+
+  private readScale() {
+    this.stepPx = {};
+    this.stackPx = isBreakpointStep(this.stackBelow) ? breakpointStep(this, this.stackBelow) : 0;
+    this.floatPx = isBreakpointStep(this.floatBelow) ? breakpointStep(this, this.floatBelow) : 0;
   }
 
   /** With `auto`: side by side when the panes after the first get more area that way, else on top of each other. */
@@ -499,6 +538,7 @@ export class BkSplit extends LitElement {
     this.applyTemplate();
     this.syncDividers();
     this.syncInert();
+    if (changed.has("stackBelow") || changed.has("floatBelow")) this.readScale();
     if (changed.has("stackBelow")) this.updateStacked();
     if (changed.has("show")) this.onShow(changed.get("show") as SplitShow | undefined);
     if (changed.has("orientation")) this.reflectAxis();
@@ -538,7 +578,7 @@ export class BkSplit extends LitElement {
   };
 
   private updateStacked() {
-    const stacked = !!this.stackBelow && this.width > 0 && this.width < this.stackBelow;
+    const stacked = this.stackPx > 0 && this.width > 0 && this.width < this.stackPx;
     if (stacked === this.stacked) return;
     this.toggleAttribute("stacked", stacked);
     this.syncInert();
@@ -549,23 +589,18 @@ export class BkSplit extends LitElement {
 
   /** Minimum size of pane i as a fraction of the room (px need the room measured first). */
   private minOf(i: number) {
-    const d = this.panes[i]?.dataset;
-    const raw = ((this.axis === "vertical" ? d?.minBlock : d?.minInline) ?? d?.min)?.trim();
-    if (!raw) return 0;
-    const n = parseFloat(raw);
-    if (!Number.isFinite(n) || n <= 0) return 0;
-    if (raw.endsWith("%")) return Math.min(n / 100, 1);
-    return this.room > 0 ? Math.min(n / this.room, 1) : 0;
+    const min = this.paneMin(i, this.axis);
+    if (!min) return 0;
+    if ("frac" in min) return min.frac;
+    return this.room > 0 && min.px > 0 ? Math.min(min.px / this.room, 1) : 0;
   }
 
-  /** Maximum size of pane i as a fraction of the room: data-max in px or percent (none: 1). */
+  /** Maximum size of pane i as a fraction of the room: data-max, a step of the width scale or a percent (none: 1). */
   private maxOf(i: number) {
-    const raw = this.panes[i]?.dataset.max?.trim();
-    if (!raw) return 1;
-    const n = parseFloat(raw);
-    if (!Number.isFinite(n) || n <= 0) return 1;
-    if (raw.endsWith("%")) return Math.min(n / 100, 1);
-    return this.room > 0 ? Math.min(n / this.room, 1) : 1;
+    const max = this.paneSize(this.panes[i]?.dataset.max);
+    if (!max) return 1;
+    if ("frac" in max) return max.frac;
+    return this.room > 0 && max.px > 0 ? Math.min(max.px / this.room, 1) : 1;
   }
 
   private collapsible(i: number) {
@@ -584,7 +619,8 @@ export class BkSplit extends LitElement {
   /** The px a `data-keep-size` pane had in the current direction: measured here, else from the app state. */
   private keptPx(i: number) {
     const axis = this.axis;
-    const start = parseFloat(this.panes[i]?.dataset.size ?? "");
+    const size = this.paneSize(this.panes[i]?.dataset.size);
+    const start = size && "px" in size ? size.px : 0;
     return this.kept.get(i)?.[axis] ?? this.storedPx.value?.[axis]?.[i] ?? (start > 0 ? start : undefined);
   }
 
@@ -718,7 +754,7 @@ export class BkSplit extends LitElement {
   }
 
   private updateFloating() {
-    const floating = !!this.floatBelow && this.axis !== "vertical" && !this.stacked && this.width > 0 && this.width < this.floatBelow;
+    const floating = this.floatPx > 0 && this.axis !== "vertical" && !this.stacked && this.width > 0 && this.width < this.floatPx;
     if (floating === this.floating) return;
     this.toggleAttribute("floating", floating);
     // A pane nobody opened or closed starts closed when it floats, and open again as a column.

@@ -100,7 +100,7 @@ export const Head: Story = {
   render: () => html`<bk-page-section heading="Everything between a push and production." description="One pipeline for the whole way. You keep the tools you have.">
       <bk-text slot="eyebrow" variant="eyebrow" tone="accent">Step 1 of 3</bk-text>
       <bk-link slot="actions" href="#">All features</bk-link>
-      <bk-grid min="220px">${["Previews", "Rollbacks", "Secrets"].map((name) => html`<bk-card heading=${name} level="3"><bk-text muted>One part of the pipeline.</bk-text></bk-card>`)}</bk-grid>
+      <bk-grid min="sm">${["Previews", "Rollbacks", "Secrets"].map((name) => html`<bk-card heading=${name} level="3"><bk-text muted>One part of the pipeline.</bk-text></bk-card>`)}</bk-grid>
     </bk-page-section>
     <bk-page-section layer="sunken" heading="Built for the day it matters.">
       <bk-text slot="eyebrow" variant="eyebrow" tone="accent">Q3 2026</bk-text>
@@ -123,7 +123,7 @@ export const Centred: Story = {
       </bk-stack>
     </bk-page-section>
     <bk-page-section align="center" layer="sunken" heading="Built for the day it matters">
-      <bk-stat-group divided min="200px">
+      <bk-stat-group divided min="sm">
         <bk-stat size="lg" order="value-first" label="Uptime in the last twelve months" value="0.9999" value-format='{"style":"percent","maximumFractionDigits":2}'></bk-stat>
         <bk-stat size="lg" order="value-first" label="Deploys each day" value="41000"></bk-stat>
         <bk-stat size="lg" order="value-first" label="Regions" value="18"></bk-stat>

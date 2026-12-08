@@ -61,7 +61,7 @@ type Story = StoryObj;
 /** Every look in light and dark with the default colours, so only the form differs: two looks per row, each one's light and dark next to each other on one line. */
 export const AllLooks: Story = {
   name: "All looks",
-  render: () => html`<bk-grid cols="4" min="10rem" class="demo-look-grid">
+  render: () => html`<bk-grid cols="4" min="xs" class="demo-look-grid">
     ${(Object.keys(looks) as LookName[]).map((name) => html`${sample(name, "light")}${sample(name, "dark")}`)}
   </bk-grid>`,
 };
@@ -69,7 +69,7 @@ export const AllLooks: Story = {
 /** Each look with the palette it was made with (`palette` in looks.ts): `applyPalette()` for the colours, `applyLook()` for the form. Any other pair works as well. */
 export const WithTheirPalettes: Story = {
   name: "With their palettes",
-  render: () => html`<bk-grid cols="4" min="10rem" class="demo-look-grid">
+  render: () => html`<bk-grid cols="4" min="xs" class="demo-look-grid">
     ${(Object.keys(looks) as LookName[]).map((name) => html`${sample(name, "light", true)}${sample(name, "dark", true)}`)}
   </bk-grid>`,
 };

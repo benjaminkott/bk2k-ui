@@ -233,7 +233,7 @@ export const States: Story = {
     const row = (label: string, selected = false) => html`<bk-item-group label=${label} selection="multiple" .values=${selected ? ["a"] : []}>
       <bk-item value="a" icon="description" description="Row of a grid">${label}</bk-item>
     </bk-item-group>`;
-    return html`<bk-grid min="220px" align="start">
+    return html`<bk-grid min="sm" align="start">
       ${row("Rest")}
       <div data-state="hover" data-state-part=".row">${row("Hover")}</div>
       <div data-state="active" data-state-part=".row">${row("Pressed")}</div>

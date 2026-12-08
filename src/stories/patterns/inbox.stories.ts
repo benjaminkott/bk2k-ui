@@ -75,9 +75,9 @@ const inbox = () => {
         ${FOLDERS.map(([id, icon, name]) => html`<bk-nav-item href="#" icon=${icon} count=${ifDefined(unread(id) || undefined)} ?current=${folder === id}
           @navigate=${(e: Event) => { e.preventDefault(); folder = id; open = null; show = "list"; draw(); }}>${name}</bk-nav-item>`)}
       </bk-nav>
-      <bk-split stack-below="720" sizes="38 62" .show=${show}
+      <bk-split stack-below="md" sizes="38 62" .show=${show}
         @change=${(e: CustomEvent<{ show?: "list" | "detail" }>) => { if (e.detail.show) { show = e.detail.show; draw(); } }}>
-        <bk-panel heading=${FOLDERS.find(([id]) => id === folder)![2]} description=${`${shown.length} messages`} level="1" data-min="300" data-keep-size>
+        <bk-panel heading=${FOLDERS.find(([id]) => id === folder)![2]} description=${`${shown.length} messages`} level="1" data-min="lg" data-keep-size>
           <bk-input-text slot="toolbar" type="search" aria-label="Search messages" placeholder="Search messages" clearable
             @input=${(e: Event) => { query = (e.target as HTMLInputElement).value.trim().toLowerCase(); draw(); }}></bk-input-text>
           ${shown.length ? html`<bk-item-group label="Messages" selection="single" divided .values=${open ? [open] : []}
@@ -89,7 +89,7 @@ const inbox = () => {
             </bk-item>`)}
           </bk-item-group>` : html`<bk-empty-state icon="inbox" heading="No messages" size="sm">This folder is empty.</bk-empty-state>`}
         </bk-panel>
-        ${mail ? html`<bk-panel heading=${mail.subject} description=${`${mail.from} · ${mail.time}`} level="2" data-min="360">
+        ${mail ? html`<bk-panel heading=${mail.subject} description=${`${mail.from} · ${mail.time}`} level="2" data-min="lg">
           <bk-button slot="actions" variant="solid" tone="accent" icon="send">Reply</bk-button>
           <bk-button slot="actions" variant="ghost" icon="archive" label="Archive"></bk-button>
           <bk-menu slot="actions" placement="bottom-end">
@@ -102,7 +102,7 @@ const inbox = () => {
             ${mail.body.map((p) => html`<bk-text>${p}</bk-text>`)}
             ${mail.files.length ? html`<bk-cluster>${mail.files.map((f) => html`<bk-attachment name=${f}></bk-attachment>`)}</bk-cluster>` : ""}
           </bk-stack>
-        </bk-panel>` : html`<bk-panel heading="Message" level="2" data-min="360">
+        </bk-panel>` : html`<bk-panel heading="Message" level="2" data-min="lg">
           <bk-empty-state icon="mail" heading="Select a message">Choose a message in the list to read it.</bk-empty-state>
         </bk-panel>`}
       </bk-split>

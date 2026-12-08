@@ -46,8 +46,8 @@ export const dashboardPage = () => html`<bk-stack>
   </bk-page-header>
   <bk-alert tone="info" dismissible heading="New: shared component library">All apps now use the same buttons, dialogs and forms.
     <bk-button slot="actions" size="sm">Read the changelog</bk-button></bk-alert>
-  <bk-card><bk-stat-group divided min="9rem">${kpis.map(stat)}</bk-stat-group></bk-card>
-  <bk-grid ratio="3:2" min="320px">${barChart()}${activityList()}</bk-grid>
+  <bk-card><bk-stat-group divided min="2xs">${kpis.map(stat)}</bk-stat-group></bk-card>
+  <bk-grid ratio="3:2" min="lg">${barChart()}${activityList()}</bk-grid>
 </bk-stack>`;
 
 /* ---------------------------------------------------------------- projects list */
@@ -82,7 +82,7 @@ export const projectsPage = (empty = false) => html`<bk-stack>
   ${empty
     ? html`<bk-empty-state icon="folder" heading="No projects yet" variant="dashed">Projects group your artifacts and decide who can see them.
         <bk-button slot="actions" variant="solid" tone="accent" icon="add">Create your first project</bk-button></bk-empty-state>`
-    : html`<bk-grid min="280px">${projects.map(projectCard)}</bk-grid>`}
+    : html`<bk-grid min="md">${projects.map(projectCard)}</bk-grid>`}
 </bk-stack>`;
 
 /* ---------------------------------------------------------------- project detail */

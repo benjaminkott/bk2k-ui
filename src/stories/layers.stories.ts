@@ -49,7 +49,7 @@ type Story = StoryObj;
 export const Layers: Story = {
   render: () => html`<bk-stack class="demo-layers">
     ${level("Base", "--bk-layer-base-bg", "level 0, the page")}
-    <bk-grid cols="3" min="12rem" align="start">
+    <bk-grid cols="3" min="sm" align="start">
       <bk-surface layer="sunken" radius="lg">${level("Sunken", "--bk-layer-sunken-bg", "a well, no step")}</bk-surface>
       <bk-card heading="Card" level="3">${level("", "--bk-layer-raised-bg", "raised, level 1")}</bk-card>
       <bk-surface layer="overlay" radius="md">
@@ -62,7 +62,7 @@ export const Layers: Story = {
         </bk-stack>
       </bk-surface>
     </bk-grid>
-    <bk-grid cols="2" min="16rem" align="start">
+    <bk-grid cols="2" min="md" align="start">
       <bk-surface layered>
         <bk-stack>
           ${level("Layered surface", "bk-surface layered", "level 1, its content steps up")}

@@ -95,7 +95,7 @@ const drive = () => {
         </tbody>
       </table>
     </bk-table>`;
-    const tiles = html`<bk-grid min="11rem">
+    const tiles = html`<bk-grid min="xs">
       ${folders.map((f) => html`<bk-card padding="sm" href="#" label=${f.name} @navigate=${(e: Event) => { e.preventDefault(); path = join(path, f.name); draw(); }}>
         <bk-icon-tile slot="start" icon="folder" tone="accent"></bk-icon-tile>
         <bk-lines><bk-text strong>${f.name}</bk-text><bk-text variant="small" muted>${f.files.length + f.folders.length} items</bk-text></bk-lines>
@@ -107,15 +107,15 @@ const drive = () => {
     </bk-grid>`;
     render(html`<bk-shell-app>
       <bk-brand slot="header" href="#">Cloudbox</bk-brand>
-      <bk-split stack-below="720" sizes="26 74" .show=${show}
+      <bk-split stack-below="md" sizes="26 74" .show=${show}
         @change=${(e: CustomEvent<{ show?: "list" | "detail" }>) => { if (e.detail.show) { show = e.detail.show; draw(); } }}>
-        <bk-panel heading="Folders" level="1" data-min="220" data-keep-size>
+        <bk-panel heading="Folders" level="1" data-min="sm" data-keep-size>
           <bk-tree label="Folders" @select=${(e: CustomEvent<TreeSelectDetail>) => { path = e.detail.item.value ?? "/"; show = "detail"; draw(); }}>
             <bk-tree-item label="My drive" icon="hard-drive" value="/" ?selected=${path === "/"} expanded>${treeItems(ROOT, "/", path)}</bk-tree-item>
           </bk-tree>
           <bk-meter slot="footer" label="Storage" value="6.4" max="15" show-value value-text="6.4 of 15 GB used"></bk-meter>
         </bk-panel>
-        <bk-panel heading=${steps.at(-1) ?? "My drive"} description=${`${files.length + folders.length} items`} level="2" data-min="360">
+        <bk-panel heading=${steps.at(-1) ?? "My drive"} description=${`${files.length + folders.length} items`} level="2" data-min="lg">
           <bk-button slot="actions" type="file" multiple variant="solid" tone="accent" icon="upload" @change=${(e: Event) => add((e.currentTarget as unknown as { files: File[] }).files)}>Upload</bk-button>
           <bk-button slot="actions" icon="folder-open" @click=${() => { movePath = path; moveOpen = true; draw(); }}>Move</bk-button>
           <bk-stack slot="toolbar">

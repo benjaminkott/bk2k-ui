@@ -375,6 +375,21 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     --bk-width-wide: 1440px;    /* bk-page-section width="wide" */
     --bk-width-sidebar: 248px;
     --bk-width-panel: 320px;
+    /* The width scale of attributes: a minimum column width (bk-grid min), a column (bk-columns start-width),
+       a pane (data-min). An attribute takes the name (min="md"), never a length. */
+    --bk-width-2xs: 8rem;
+    --bk-width-xs: 10rem;
+    --bk-width-sm: 12.5rem;
+    --bk-width-md: 15rem;
+    --bk-width-lg: 20rem;
+    --bk-width-xl: 25rem;
+    /* The breakpoint scale of attributes: the width of an element below which its layout changes
+       (bk-split stack-below="md"). The collapse of bk-button, bk-select and bk-segmented-item uses the same
+       widths; a container query cannot read a token, so those stay fixed. */
+    --bk-breakpoint-sm: 480px;
+    --bk-breakpoint-md: 640px;
+    --bk-breakpoint-lg: 960px;
+    --bk-breakpoint-xl: 1200px;
     --bk-dialog-width-sm: 400px;
     --bk-dialog-width-md: 560px;
     --bk-dialog-width-lg: 800px;
@@ -406,6 +421,8 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
      * scope root (data-theme, data-bk-scope), and the defaults still follow the knobs of that scope.
      *   --bk-height-header       header height (unset: --bk-control-md + --bk-space-5, 56px at the default scale)
      *   --bk-height-header-narrow  header height below the breakpoint of the shell (unset: --bk-height-header)
+     *   --bk-app-breakpoint      shell width below which the navigation is a drawer (unset: 900px; the breakpoint attribute has priority)
+     *   --bk-app-aside-breakpoint  shell width below which the aside is an overlay (unset: 1200px; aside-breakpoint has priority)
      *   --bk-height-header-nav   the nav row of nav-placement="below" (unset: --bk-height-header)
      *   --bk-app-bg              app background (unset: --bk-layer-base-bg)
      *   --bk-app-header-border, --bk-app-sidebar-border, --bk-app-statusbar-border  lines between the regions (unset: --bk-line)

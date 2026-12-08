@@ -46,7 +46,7 @@ export const journalPage = () => {
         <bk-chip-group selection="single" label="Topic" value="All">
           ${["All", "Workshop", "Studio", "Repairs", "Textiles", "Design", "News"].map((t) => html`<bk-chip value=${t}>${t}</bk-chip>`)}
         </bk-chip-group>
-        <bk-grid min="320px">${rest.map((x) => articleCard(x))}</bk-grid>
+        <bk-grid min="lg">${rest.map((x) => articleCard(x))}</bk-grid>
         <bk-pagination page="1" total="42" page-size="6" show-summary label="Pages of articles"></bk-pagination>
       </bk-stack>
     </bk-page-section>
@@ -86,7 +86,7 @@ export const articlePage = () => {
     </bk-page-section>
 
     <bk-page-section layer="raised" heading="More from the journal">
-      <bk-grid min="300px">${articles.slice(1, 4).map((x) => articleCard(x, 3))}</bk-grid>
+      <bk-grid min="lg">${articles.slice(1, 4).map((x) => articleCard(x, 3))}</bk-grid>
     </bk-page-section>
   `;
 };

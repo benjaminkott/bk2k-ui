@@ -28,7 +28,7 @@ const shot = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.
 export const VideoFacade: StoryObj = {
   name: "Video facade",
   parameters: { width: "md" },
-  render: () => html`<bk-preview facade poster=${shot} srcdoc="<p>The player would load here.</p>" viewport="640" label="Intro video"></bk-preview>`,
+  render: () => html`<bk-preview facade poster=${shot} srcdoc="<p>The player would load here.</p>" viewport="tablet" label="Intro video"></bk-preview>`,
 };
 
 /** Audio with a transcript: the native player, and the text under it in a disclosure. */

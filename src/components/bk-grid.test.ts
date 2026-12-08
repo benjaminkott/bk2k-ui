@@ -9,8 +9,9 @@ afterEach(() => {
 });
 
 /** A grid of four items in a box of the given width; the first item spans two columns and two rows. */
-async function grid(width: number, attrs = 'min="100px"') {
-  document.body.innerHTML = `<div style="width:${width}px"><bk-grid ${attrs} style="--bk-grid-gap:10px;--bk-grid-row:50px">
+async function grid(width: number, attrs = 'min="xs"') {
+  // The test sets the steps of the width scale to round numbers.
+  document.body.innerHTML = `<div style="width:${width}px;--bk-width-xs:100px;--bk-width-sm:200px;--bk-width-md:250px;--bk-width-lg:300px"><bk-grid ${attrs} style="--bk-grid-gap:10px;--bk-grid-row:50px">
     <div data-span="2" data-rows="2">a</div><div>b</div><div>c</div><div data-span="4">d</div></bk-grid></div>`;
   await settled();
   await frames(2);
@@ -39,11 +40,11 @@ describe("bk-grid spans", () => {
 
   it("updates spans when min or cols changes without resizing the container", async () => {
     const { el, items } = await grid(430);
-    el.min = "250px";
+    el.min = "md";
     await el.updateComplete;
     expect(el.matches(":state(cols-1)")).toBe(true);
     expect(items[0].getBoundingClientRect().width).toBeCloseTo(430, 0);
-    el.min = "100px";
+    el.min = "xs";
     el.cols = 2;
     await el.updateComplete;
     expect(el.matches(":state(cols-2)")).toBe(true);
@@ -81,7 +82,7 @@ describe("bk-grid spans", () => {
 
 describe("bk-grid ratio", () => {
   it("puts --bk-grid-ratio-gap between the items of a ratio row", async () => {
-    document.body.innerHTML = `<div style="width:1000px"><bk-grid ratio="2:1" min="200px" style="--bk-grid-ratio-gap:40px">
+    document.body.innerHTML = `<div style="width:1000px"><bk-grid ratio="2:1" style="--bk-grid-ratio-gap:40px; --bk-grid-min: 200px">
       <div>a</div><div>b</div></bk-grid></div>`;
     await settled();
     await frames(2);
@@ -90,8 +91,8 @@ describe("bk-grid ratio", () => {
   });
 
   it("keeps the ratio when the items are grids with shares of their own", async () => {
-    document.body.innerHTML = `<div style="width:1000px"><bk-grid ratio="3:2" min="200px" style="--bk-grid-gap:0px">
-      <bk-grid cols="1"><div>a</div></bk-grid><bk-grid ratio="1:1" min="50px"><div>b</div><div>c</div></bk-grid></bk-grid></div>`;
+    document.body.innerHTML = `<div style="width:1000px"><bk-grid ratio="3:2" style="--bk-grid-gap:0px; --bk-grid-min: 200px">
+      <bk-grid cols="1"><div>a</div></bk-grid><bk-grid style="--bk-grid-min: 50px" ratio="1:1"><div>b</div><div>c</div></bk-grid></bk-grid></div>`;
     await settled();
     await frames(2);
     const outer = document.querySelector("bk-grid")!;
@@ -105,7 +106,7 @@ describe("bk-grid ratio", () => {
 
 describe("bk-grid sticky item", () => {
   it("ignores a CSS-hidden neighbour and updates sticky state without a host resize", async () => {
-    document.body.innerHTML = `<div style="width:640px"><bk-grid ratio="1:1" min="180px" align="start" style="height:320px">
+    document.body.innerHTML = `<div style="width:640px"><bk-grid ratio="1:1" align="start" style="height:320px; --bk-grid-min: 180px">
       <div>Results</div><div data-sticky>Inputs</div></bk-grid></div>`;
     await settled();
     const el = document.querySelector("bk-grid")!;
@@ -121,7 +122,7 @@ describe("bk-grid sticky item", () => {
   });
 
   it("keeps an item with data-sticky in view beside a long neighbour; stacked in one column it scrolls with the others", async () => {
-    document.body.innerHTML = `<div style="width:900px"><bk-grid ratio="2:3" align="start" min="200px">
+    document.body.innerHTML = `<div style="width:900px"><bk-grid style="--bk-grid-min: 200px" ratio="2:3" align="start">
       <div data-sticky>Inputs</div><div style="height:3000px">Results</div></bk-grid></div>`;
     await settled();
     await frames(2);
@@ -141,7 +142,7 @@ describe("bk-grid sticky item", () => {
 describe("bk-grid masonry", () => {
   it("packs items of different heights: an item starts at the end of the item above it plus the gap", async () => {
     const heights = [40, 120, 60, 30, 90, 50, 70, 20];
-    document.body.innerHTML = `<div style="width:620px"><bk-grid variant="masonry" min="200px" style="--bk-grid-gap:10px">
+    document.body.innerHTML = `<div style="width:620px"><bk-grid variant="masonry" style="--bk-grid-gap:10px; --bk-grid-min: 200px">
       ${heights.map((h, i) => `<div style="height:${h}px">${i}</div>`).join("")}</bk-grid></div>`;
     await settled();
     await frames(2);
@@ -156,7 +157,7 @@ describe("bk-grid masonry", () => {
   });
 
   it("the min attribute sets the width of a column without a style attribute on the host", async () => {
-    const { el } = await grid(600, 'min="250px"');
+    const { el } = await grid(600, 'min="md"');
     expect(getComputedStyle(el).gridTemplateColumns.split(" ")).toHaveLength(2);
     expect(el.getAttribute("style")).not.toContain("--bk-grid-min");
   });
@@ -164,19 +165,19 @@ describe("bk-grid masonry", () => {
 
 describe("bk-grid reversed", () => {
   async function pair(width: number, attrs: string) {
-    document.body.innerHTML = `<div style="width:${width}px"><bk-grid ${attrs} reversed style="--bk-grid-gap:10px"><div>a</div><div>b</div></bk-grid></div>`;
+    document.body.innerHTML = `<div style="width:${width}px;--bk-width-xs:100px;--bk-width-sm:200px;--bk-width-md:250px;--bk-width-lg:300px"><bk-grid ${attrs} reversed style="--bk-grid-gap:10px"><div>a</div><div>b</div></bk-grid></div>`;
     await settled();
     await frames(2);
     return [...document.querySelectorAll("bk-grid > div")].map((d) => d.getBoundingClientRect());
   }
 
   it("a ratio row shows the second item on the start side", async () => {
-    const [a, b] = await pair(400, 'ratio="1:1" min="100px"');
+    const [a, b] = await pair(400, 'ratio="1:1" min="xs"');
     expect(b.left).toBeLessThan(a.left);
   });
 
   it("stacked items keep the markup order", async () => {
-    for (const attrs of ['ratio="1:1" min="300px"', 'min="300px"']) {
+    for (const attrs of ['ratio="1:1" min="lg"', 'min="lg"']) {
       const [a, b] = await pair(320, attrs);
       expect(b.top).toBeGreaterThan(a.top);
       expect(Math.abs(a.left - b.left)).toBeLessThan(1);
@@ -186,17 +187,17 @@ describe("bk-grid reversed", () => {
 
 describe("bk-grid cols is a maximum", () => {
   const count = async (width: number, attrs: string) => {
-    document.body.innerHTML = `<div style="width:${width}px"><bk-grid ${attrs}><div>a</div><div>b</div><div>c</div><div>d</div></bk-grid></div>`;
+    document.body.innerHTML = `<div style="width:${width}px;--bk-width-xs:100px;--bk-width-sm:200px;--bk-width-md:250px;--bk-width-lg:300px"><bk-grid ${attrs}><div>a</div><div>b</div><div>c</div><div>d</div></bk-grid></div>`;
     await settled();
     await frames(2);
     return getComputedStyle(document.querySelector("bk-grid")!).gridTemplateColumns.split(" ").length;
   };
   it("shows cols columns when each is at least min wide", async () => {
-    expect(await count(1000, 'cols="3" min="200px"')).toBe(3);
+    expect(await count(1000, 'cols="3" min="sm"')).toBe(3);
   });
   it("drops columns when a column would be narrower than min", async () => {
-    expect(await count(500, 'cols="3" min="200px"')).toBe(2);
-    expect(await count(390, 'cols="3" min="200px"')).toBe(1);
+    expect(await count(500, 'cols="3" min="sm"')).toBe(2);
+    expect(await count(390, 'cols="3" min="sm"')).toBe(1);
   });
   it("keeps one column for cols=1", async () => {
     expect(await count(1000, 'cols="1"')).toBe(1);
@@ -236,7 +237,7 @@ describe("bk-grid divided", () => {
   for (const [width, columns, count] of [[401, 3, 5], [291, 2, 3]] as const) {
     it(`${columns} columns: neighbours share one hairline, and the empty cell of the last row stays blank`, async () => {
       document.body.innerHTML = `<div style="width:${width}px; padding: 3px; background: #fff">
-        <bk-grid variant="divided" min="120px" style="--bk-grid-line: rgb(255 0 0); --bk-grid-bg: #fff; --bk-grid-radius: 0px; --bk-grid-cell-padding: 8px">
+        <bk-grid variant="divided" style="--bk-grid-line: rgb(255 0 0); --bk-grid-bg: #fff; --bk-grid-radius: 0px; --bk-grid-cell-padding: 8px; --bk-grid-min: 120px">
         ${Array.from({ length: count }, () => `<div style="height: 40px"></div>`).join("")}</bk-grid></div>`;
       await settled();
       await frames(2);
@@ -262,7 +263,7 @@ describe("bk-grid divided", () => {
   }
 
   it("keeps its columns in a centred stack: a grid takes the whole width", async () => {
-    document.body.innerHTML = `<div style="width:640px"><bk-stack align="center"><bk-grid min="150px">
+    document.body.innerHTML = `<div style="width:640px"><bk-stack align="center"><bk-grid style="--bk-grid-min: 150px">
       <div>a</div><div>b</div><div>c</div></bk-grid></bk-stack></div>`;
     await settled();
     await frames(2);
@@ -315,7 +316,7 @@ describe("bk-grid field composition", () => {
 
   it("honours an explicit minimum and returns to the automatic field minimum", async () => {
     const { grid: el, items } = await fields();
-    el.min = "300px";
+    el.min = "lg";
     await el.updateComplete;
     expect(el.matches(":state(field-rows)")).toBe(false);
     expect(items[0].getBoundingClientRect().width).toBeCloseTo(500, 0);
@@ -386,14 +387,14 @@ describe("bk-grid content minimum", () => {
       <bk-grid id="features"><bk-feature heading="A">a</bk-feature><bk-feature heading="B">b</bk-feature></bk-grid>
       <bk-grid id="stats"><bk-stat label="A" value="1"></bk-stat><bk-stat label="B" value="2"></bk-stat></bk-grid>
       <bk-grid id="mixed"><bk-card heading="A">a</bk-card><div>b</div></bk-grid>
-      <bk-grid id="own" min="100px"><bk-card heading="A">a</bk-card></bk-grid></div>`;
+      <bk-grid id="own" min="xs"><bk-card heading="A">a</bk-card></bk-grid></div>`;
     await settled();
     const grid = (id: string) => document.getElementById(id)!;
     expect(probe(grid("cards"))).toBeCloseTo(18 * rem, 0);
     expect(probe(grid("features"))).toBeCloseTo(14 * rem, 0);
     expect(probe(grid("stats"))).toBeCloseTo(12.5 * rem, 0);
     expect(probe(grid("mixed"))).toBeCloseTo(240, 0);
-    expect(probe(grid("own"))).toBeCloseTo(100, 0);
+    expect(probe(grid("own"))).toBeCloseTo(10 * rem, 0);
     grid("cards").style.setProperty("--bk-grid-card-min", "200px");
     await expect.poll(() => probe(grid("cards"))).toBeCloseTo(200, 0);
   });

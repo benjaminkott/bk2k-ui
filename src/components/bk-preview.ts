@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { define } from "../internal/define.js";
+import { resolveLength } from "../internal/resolve-length.js";
 import { setHostVars } from "../internal/host-vars.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
@@ -23,7 +24,7 @@ import "#bk/i18n/parts/load/components/bk-preview.js";
  * <bk-card href="/projects/site">
  *   <bk-preview slot="media" src="https://view.example.com/site/" label="Home page of the site"></bk-preview>
  * </bk-card>
- * <bk-preview src="https://view.example.com/site/" viewport="390" interactive label="The site on a phone"></bk-preview>
+ * <bk-preview src="https://view.example.com/site/" viewport="phone" interactive label="The site on a phone"></bk-preview>
  * ```
  *
  * - Without `interactive` it is a picture of the page. It fills its box, ignores the pointer, cannot receive
@@ -55,6 +56,9 @@ import "#bk/i18n/parts/load/components/bk-preview.js";
  * @csspart poster - The picture of `poster`.
  * @csspart facade - The play button of a `facade`.
  * @csspart play - The round play mark in it.
+ * @cssprop --bk-preview-viewport-phone - Width of the page layout with `viewport="phone"` (default 390px).
+ * @cssprop --bk-preview-viewport-tablet - Width of the page layout with `viewport="tablet"` (default 768px).
+ * @cssprop --bk-preview-viewport-desktop - Width of the page layout with `viewport="desktop"` (default 1280px).
  * @cssprop --bk-preview-ratio - Width to height of the box (default 16 / 10; `auto`: the element's own `block-size`).
  * @cssprop --bk-preview-bg - Background behind the page and while it loads (default --bk-layer-sunken-bg).
  * @cssprop --bk-preview-poster-radius - Corner radius of the box and its poster (default 0: a card clips it).
@@ -68,7 +72,7 @@ export class BkPreview extends LitElement {
   static properties = {
     src: {},
     srcdoc: {},
-    viewport: { type: Number },
+    viewport: {},
     interactive: { type: Boolean, reflect: true },
     label: {},
     poster: {},
@@ -83,8 +87,8 @@ export class BkPreview extends LitElement {
   declare src: string | undefined;
   /** Markup of the page, instead of `src`. */
   declare srcdoc: string | undefined;
-  /** The width in px for the layout of the page (default 1280). */
-  declare viewport: number;
+  /** The screen that the page lays out for: `phone`, `tablet` or `desktop` (default). The widths are tokens. */
+  declare viewport: "phone" | "tablet" | "desktop";
   /** A stage: the page can be used and scrolled, and is never larger than `viewport`. */
   declare interactive: boolean;
   /** Accessible name: of the picture, or the title of the frame with `interactive`. */
@@ -107,7 +111,7 @@ export class BkPreview extends LitElement {
 
   constructor() {
     super();
-    this.viewport = 1280;
+    this.viewport = "desktop";
     this.interactive = false;
     this.label = "";
     this.loaded = false;
@@ -173,7 +177,9 @@ export class BkPreview extends LitElement {
   /** Scales the page to the box: a picture fills the box, a stage is never larger than the viewport. */
   private fit(width: number, height: number) {
     this.box = { width, height };
-    const viewport = this.viewport > 0 ? this.viewport : 1280;
+    const screen = this.viewport === "phone" || this.viewport === "tablet" ? this.viewport : "desktop";
+    const fallback = { phone: 390, tablet: 768, desktop: 1280 }[screen];
+    const viewport = Math.round(resolveLength(this, `var(--bk-preview-viewport-${screen}, ${fallback}px)`, fallback)) || fallback;
     if (width <= 0 || height <= 0) return;
     const fill = width / viewport;
     const scale = this.interactive || this.facade ? Math.min(1, fill) : fill;

@@ -150,7 +150,7 @@ export const NewInvoice: StoryObj = {
             <bk-button slot="actions" variant="solid" tone="accent" type="submit">Save draft</bk-button>
           </bk-page-header>
           <bk-card heading="Customer and dates" level="2">
-            <bk-grid min="14rem">
+            <bk-grid min="md">
               <bk-select name="customer" label="Customer" value="northwind" required>
                 <option value="northwind">Northwind Trading</option>
                 <option value="harbor">Harbor Cafe</option>

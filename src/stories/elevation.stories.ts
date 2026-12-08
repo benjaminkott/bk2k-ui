@@ -159,7 +159,7 @@ export const AppShell: Story = {
         <bk-pane>
           <bk-page-header slot="header" heading="Overview" level="2" description="The page sits on the base layer."></bk-page-header>
           <bk-stack>
-          <bk-grid min="220px">
+          <bk-grid min="sm">
             <bk-card heading="Card">${layer("raised", "bk-card")}</bk-card>
             <bk-card heading="Elevated" variant="elevated">${layer("overlay shadow", "variant=elevated")}</bk-card>
             <bk-card heading="Flat" variant="flat">${layer("sunken", "variant=flat")}</bk-card>

@@ -108,7 +108,7 @@ export const DateAndTime: Story = {
 export const States: Story = {
   name: "States",
   parameters: { width: "2xl" },
-  render: () => html`<bk-grid min="180px" align="start">
+  render: () => html`<bk-grid min="xs" align="start">
     <bk-input-time label="Default" locale="en-GB" value="09:30"></bk-input-time>
     <bk-input-time data-state="hover" label="Hover" locale="en-GB" value="09:30"></bk-input-time>
     <bk-input-time data-state="focus" label="Focus" locale="en-GB" value="09:30"></bk-input-time>

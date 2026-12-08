@@ -1,3 +1,4 @@
+import { isBreakpointStep, isWidthStep, resolveLength } from "../internal/resolve-length.js";
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
@@ -19,14 +20,15 @@ const INPUTS = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
 
 const sameSet = (a: Set<string>, b: Set<string>) => a.size === b.size && [...a].every((s) => b.has(s));
 /** A width attribute: a bare number means px, anything else is a CSS length. */
-const length = (v: string | undefined) => (v && /^\d+(\.\d+)?$/.test(v.trim()) ? `${v.trim()}px` : v || undefined);
+/** The width of a column of a step of the width scale, else undefined (the token applies). */
+const width = (v: string | undefined) => (isWidthStep(v) ? `var(--bk-width-${v})` : undefined);
 
 /**
  * A page of independently scrolling columns: an options or form column (`slot="start"`), the
  * content (default slot) and a details column (`slot="end"`). Empty columns take no space.
  *
  * ```html
- * <bk-columns start-width="360" scroll-key=${location.key}>
+ * <bk-columns start-width="xl" scroll-key=${location.key}>
  *   <form slot="start">…</form>
  *   <section>…results…</section>
  *   <aside slot="end">…details…</aside>
@@ -34,10 +36,10 @@ const length = (v: string | undefined) => (v && /^\d+(\.\d+)?$/.test(v.trim()) ?
  * ```
  *
  * The layout follows the width of the element, not the viewport:
- * - from `split-above` (default 1024px) every column fills the height of the element and scrolls on its own
+ * - from `split-above` (default `--bk-columns-split-above`, 1024px) every column fills the height of the element and scrolls on its own
  *   (`mode="split"`). Give the element a height: it fills its container with
  *   `block-size: 100%` (for example the main area of a workspace `<bk-shell-app>`);
- * - from `stack-above` (default 768px) the columns stack and scroll together in one area of the
+ * - from `stack-above` (default `--bk-columns-stack-above`, 768px) the columns stack and scroll together in one area of the
  *   height of the element (`mode="stack"`);
  * - below that they stack in the normal document flow, and the page scrolls (`mode="flow"`).
  *
@@ -66,6 +68,8 @@ const length = (v: string | undefined) => (v && /^\d+(\.\d+)?$/.test(v.trim()) ?
  * @csspart main - The content column.
  * @csspart content - The max-width box inside the content column.
  * @csspart end - The end column.
+ * @cssprop --bk-columns-split-above - Element width from which every column scrolls on its own (default 1024px). The `split-above` attribute has priority.
+ * @cssprop --bk-columns-stack-above - Element width from which the columns stack in one scroll area (default 768px). The `stack-above` attribute has priority.
  * @cssprop --bk-columns-start-width - Width of the start column (default 360px; the `start-width` attribute has priority).
  * @cssprop --bk-columns-end-width - Width of the end column (default 320px; the `end-width` attribute has priority).
  * @cssprop --bk-columns-padding - Padding inside every column (default --bk-space-6; --bk-space-4 in `flow`).
@@ -82,8 +86,8 @@ export class BkColumns extends LitElement {
   static properties = {
     startWidth: { attribute: "start-width" },
     endWidth: { attribute: "end-width" },
-    splitAbove: { attribute: "split-above", type: Number },
-    stackAbove: { attribute: "stack-above", type: Number },
+    splitAbove: { attribute: "split-above" },
+    stackAbove: { attribute: "stack-above" },
     scrollKey: { attribute: "scroll-key" },
     startLabel: { attribute: "start-label" },
     mainLabel: { attribute: "main-label" },
@@ -95,14 +99,14 @@ export class BkColumns extends LitElement {
     panelSides: { state: true },
   };
 
-  /** Width of the start column: px number or any CSS length (has priority over --bk-columns-start-width). */
-  declare startWidth: string | undefined;
-  /** Width of the end column: px number or any CSS length. */
-  declare endWidth: string | undefined;
-  /** Element width in px from which every column scrolls on its own (default 1024). */
-  declare splitAbove: number;
-  /** Element width in px from which the columns stack in one scroll area (default 768). Below: document flow. */
-  declare stackAbove: number;
+  /** Width of the start column, a step of the width scale: `2xs`, `xs`, `sm`, `md`, `lg`, `xl` (`--bk-width-*`). Unset: --bk-columns-start-width. */
+  declare startWidth: "2xs" | "xs" | "sm" | "md" | "lg" | "xl" | undefined;
+  /** Width of the end column, a step of the width scale. Unset: --bk-columns-end-width. */
+  declare endWidth: "2xs" | "xs" | "sm" | "md" | "lg" | "xl" | undefined;
+  /** Element width from which every column scrolls on its own, a step of the breakpoint scale: `sm`, `md`, `lg`, `xl` (`--bk-breakpoint-*`). Unset: --bk-columns-split-above (1024px). */
+  declare splitAbove: "sm" | "md" | "lg" | "xl" | undefined;
+  /** Element width from which the columns stack in one scroll area, a step of the breakpoint scale. Unset: --bk-columns-stack-above (768px). Below: document flow. */
+  declare stackAbove: "sm" | "md" | "lg" | "xl" | undefined;
   /** Key for the scroll positions; when it changes, the component saves the positions of the old key and restores those of the new key. */
   declare scrollKey: string | undefined;
   /** Name of the start column while it is a scrollable region (default: i18n `options`). */
@@ -127,14 +131,13 @@ export class BkColumns extends LitElement {
   private width = 0;
   private sizer = resizeObserver(([entry]) => {
     this.width = entry.contentRect.width;
+    this.readScale();
     this.updateMode();
   });
   private watch = mutationObserver(() => this.readCollapsed());
 
   constructor() {
     super();
-    this.splitAbove = 1024;
-    this.stackAbove = 768;
     this.mode = "flow";
     this.narrow = false;
     this.collapsedSides = new Set();
@@ -246,6 +249,17 @@ export class BkColumns extends LitElement {
     return this.i18n.t(key);
   }
 
+  /** `split-above` and `stack-above` in px, resolved from the tokens. */
+  private splitPx = 1024;
+  private stackPx = 768;
+
+  private readScale() {
+    const bp = (step: string | undefined, token: string, fallback: number) =>
+      resolveLength(this, isBreakpointStep(step) ? `--bk-breakpoint-${step}` : `var(${token}, ${fallback}px)`, fallback);
+    this.splitPx = bp(this.splitAbove, "--bk-columns-split-above", 1024);
+    this.stackPx = bp(this.stackAbove, "--bk-columns-stack-above", 768);
+  }
+
   private updateMode() {
     const w = this.width;
     if (this.narrow) {
@@ -253,7 +267,7 @@ export class BkColumns extends LitElement {
       return;
     }
     if (w <= 0) return;
-    const mode: ColumnsMode = w >= this.splitAbove ? "split" : w >= this.stackAbove ? "stack" : "flow";
+    const mode: ColumnsMode = w >= this.splitPx ? "split" : w >= this.stackPx ? "stack" : "flow";
     if (mode !== this.mode) this.mode = mode;
   }
 
@@ -284,6 +298,7 @@ export class BkColumns extends LitElement {
   }
 
   protected willUpdate(changed: PropertyValues<this>) {
+    if (changed.has("splitAbove") || changed.has("stackAbove")) this.readScale();
     if (changed.has("splitAbove") || changed.has("stackAbove") || changed.has("narrow")) this.updateMode();
   }
 
@@ -415,8 +430,8 @@ export class BkColumns extends LitElement {
     const s = this.slots;
     const fit = (side: string) => `${this.collapsedSides.has(side) ? "fit" : ""} ${this.panelSides.has(side) ? "flush" : ""}`;
     const widths = {
-      "--_bk-columns-sw": length(this.startWidth) ?? "var(--bk-columns-start-width, 360px)",
-      "--_bk-columns-ew": length(this.endWidth) ?? "var(--bk-columns-end-width, 320px)",
+      "--_bk-columns-sw": width(this.startWidth) ?? "var(--bk-columns-start-width, 360px)",
+      "--_bk-columns-ew": width(this.endWidth) ?? "var(--bk-columns-end-width, 320px)",
     };
     const sc = this.scrolling;
     const region = (c: string, name: string) => sc.has(c)

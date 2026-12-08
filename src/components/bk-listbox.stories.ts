@@ -168,7 +168,7 @@ export const CustomRows: Story = {
 export const States: Story = {
   render: () => {
     const one = (label: string) => html`<option value="a">${label}</option><option value="b">Selected</option>`;
-    return html`<bk-grid min="200px" align="start">
+    return html`<bk-grid min="sm" align="start">
       <bk-listbox label="Rest" value="b">${one("Rest")}</bk-listbox>
       <bk-listbox data-state="hover" data-state-part="[role=option]" label="Hover" value="b">${one("Hovered")}</bk-listbox>
       <bk-listbox data-state="active" data-state-part="[role=option]" label="Pressed" value="b">${one("Pressed")}</bk-listbox>

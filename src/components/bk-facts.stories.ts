@@ -11,8 +11,8 @@ const meta = {
   component: "bk-facts",
   subcomponents: { BkFactsItem: "bk-facts-item" },
   parameters: { width: "md" },
-  args: { min: "160px", layout: "columns" },
-  argTypes: { min: { control: "text" }, layout: { control: "inline-radio", options: ["columns", "rows"] } },
+  args: { min: "xs", layout: "columns" },
+  argTypes: { layout: { control: "inline-radio", options: ["columns", "rows"] } },
   render: (a) => html`<bk-facts min=${a.min} layout=${a.layout}>
     <bk-facts-item label="Material">PLA Basic</bk-facts-item>
     <bk-facts-item label="Weight">1000 g</bk-facts-item>

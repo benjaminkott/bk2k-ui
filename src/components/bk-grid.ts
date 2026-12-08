@@ -3,6 +3,7 @@ import { layoutItems } from "../internal/styles.js";
 import { define } from "../internal/define.js";
 import { styleMap } from "../internal/style-map.js";
 import { setHostVars } from "../internal/host-vars.js";
+import { isWidthStep } from "../internal/resolve-length.js";
 import { lightDom, mutationObserver, resizeObserver } from "../internal/server.js";
 import { LayoutController } from "../internal/layout.js";
 
@@ -46,7 +47,7 @@ import { LayoutController } from "../internal/layout.js";
  * `<bk-feature>`), not a container with a frame of its own.
  *
  * ```html
- * <bk-grid variant="divided" min="18rem">
+ * <bk-grid variant="divided" min="lg">
  *   <bk-feature heading="Previews">…</bk-feature>
  *   <bk-feature heading="Rollbacks">…</bk-feature>
  * </bk-grid>
@@ -85,6 +86,13 @@ import { LayoutController } from "../internal/layout.js";
  *
  * @tag bk-grid
  */
+/** The minimum of the `min` attribute: a step of the width scale, `none`, or the token and the default of the content. */
+function gridMin(min: string | undefined): string {
+  if (min === "none") return "0px";
+  if (isWidthStep(min)) return `var(--bk-width-${min})`;
+  return "var(--bk-grid-min, var(--_bk-grid-default-min, 240px))";
+}
+
 export class BkGrid extends LitElement {
   static properties = {
     min: { reflect: true },
@@ -96,8 +104,8 @@ export class BkGrid extends LitElement {
     fieldGaps: { state: true },
   };
 
-  /** Minimum column width for auto-fit, any CSS length. Default `240px`. */
-  declare min: string | undefined;
+  /** Minimum column width, a step of the width scale: `2xs`, `xs`, `sm`, `md`, `lg`, `xl` (`--bk-width-*`). `none`: no minimum, the columns of `cols` always share the row. Unset: the minimum that the content selects, else 240px. */
+  declare min: "2xs" | "xs" | "sm" | "md" | "lg" | "xl" | "none" | undefined;
   /** Maximum number of equal columns. Columns drop when each would be narrower than `min`. */
   declare cols: number | undefined;
   /** Shares of the items of a row, for example `3:2` (up to four items). The items stack when the narrowest item would be narrower than `min`. */
@@ -337,7 +345,7 @@ export class BkGrid extends LitElement {
   protected updated() {
     // Private variables in a `:host` rule of the shadow root, not in the `style` attribute (a strict CSP, hydration).
     // Every variable gets a value, so a nested grid does not inherit the values of its parent.
-    const vars: Record<string, string> = { "--_bk-grid-min": this.min || "var(--bk-grid-min, var(--_bk-grid-default-min, 240px))", "--_bk-grid-cols": String(this.cols || 1) };
+    const vars: Record<string, string> = { "--_bk-grid-min": gridMin(this.min), "--_bk-grid-cols": String(this.cols || 1) };
     // Shares relative to the smallest one: that column is `min` wide at least.
     const shares = (this.ratio ?? "").split(/[:\s]+/).map(Number).filter((n) => n > 0);
     const least = Math.min(...shares);

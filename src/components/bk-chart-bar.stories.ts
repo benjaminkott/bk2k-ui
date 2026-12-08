@@ -64,7 +64,7 @@ export const SingleSeries: Story = {
  * category labels only, values printed on the bars; tooltip, keyboard and table stay.
  */
 export const Minimal: Story = {
-  render: () => html`<bk-grid min="280px">
+  render: () => html`<bk-grid min="md">
     <bk-chart-bar variant="minimal" labels aria-label="Views per day" x="day" style="--bk-chart-height: 140px"
       .data=${week} .series=${[{ key: "views", label: "Views" }]}></bk-chart-bar>
     <bk-chart-bar variant="minimal" labels orientation="horizontal" aria-label="p95 latency by endpoint" x="path"
@@ -194,7 +194,7 @@ export const TableView: Story = {
 
 /** Narrow containers: category labels thin out instead of colliding. */
 export const Narrow: Story = {
-  render: () => html`<bk-grid min="260px">
+  render: () => html`<bk-grid min="md">
     <bk-chart-bar heading="Views per day" x="day" .data=${week} .series=${[{ key: "views", label: "Views" }]}></bk-chart-bar>
     <bk-chart-bar heading="By platform" x="q" .data=${quarters} .series=${platforms}></bk-chart-bar>
   </bk-grid>`,

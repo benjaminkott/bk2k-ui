@@ -34,7 +34,7 @@ const storyCard = (s: (typeof stories)[number]) => html`<bk-card href="#" headin
 
 /** The booking bar: the dates, the guests and the search. */
 const booking = html`<form @submit=${submit("A real site now shows the free rooms for these dates.")}>
-  <bk-grid ratio="3:1:1" min="10rem" align="end">
+  <bk-grid ratio="3:1:1" min="xs" align="end">
     <bk-input-date-range name="dates" label="Arrival and departure" required></bk-input-date-range>
     <bk-select name="guests" label="Guests" value="2" class="guests">
       <option value="1">1 guest</option>
@@ -78,7 +78,7 @@ export const homePage = () => html`
 
   <bk-page-section heading="Rooms" description="Each room looks at the sea or at the garden. None has a television.">
     <bk-link slot="actions" href="#">All rooms</bk-link>
-    <bk-grid min="260px" cols="3">${rooms.map(roomCard)}</bk-grid>
+    <bk-grid min="md" cols="3">${rooms.map(roomCard)}</bk-grid>
   </bk-page-section>
 
   <bk-page-section band="ink" heading="Days on the coast" description="Things to do between breakfast and dinner, or nothing at all.">
@@ -102,7 +102,7 @@ export const homePage = () => html`
 
   <bk-page-section heading="From the journal">
     <bk-link slot="actions" href="#">All stories</bk-link>
-    <bk-grid min="260px">${stories.map(storyCard)}</bk-grid>
+    <bk-grid min="md">${stories.map(storyCard)}</bk-grid>
   </bk-page-section>
 
   <bk-page-section>
@@ -186,7 +186,7 @@ export const articlePage = () => html`
   </bk-page-section>
 
   <bk-page-section layer="raised" heading="More stories">
-    <bk-grid min="260px" cols="3">${stories.slice(1).map(storyCard)}</bk-grid>
+    <bk-grid min="md" cols="3">${stories.slice(1).map(storyCard)}</bk-grid>
   </bk-page-section>
 `;
 

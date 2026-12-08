@@ -1,6 +1,7 @@
 import { LitElement, css, html, type PropertyValues } from "lit";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
+import { resolveLength } from "../internal/resolve-length.js";
 import { setHostVars } from "../internal/host-vars.js";
 import { base } from "../internal/styles.js";
 import "./bk-button.js";
@@ -15,11 +16,11 @@ import "#bk/i18n/parts/load/components/bk-button-top.js";
 
 /**
  * A button that scrolls a long page or list back to the top. It floats at the end edge
- * and shows after the user scrolls past `threshold` px.
+ * and shows after the user scrolls past `--bk-button-top-threshold` (default 600px).
  *
  * ```html
  * <bk-button-top></bk-button-top>
- * <bk-button-top for="log" threshold="300"></bk-button-top>
+ * <bk-button-top for="log"></bk-button-top>
  * ```
  *
  * It scrolls the document, or the element with the id in `for`. The scroll listener is passive and reads
@@ -33,6 +34,7 @@ import "#bk/i18n/parts/load/components/bk-button-top.js";
  * i18n key: `backToTop`; `label` overrides it.
  *
  * @csspart button - The inner `<bk-button>`.
+ * @cssprop --bk-button-top-threshold - Scroll distance after which the button shows (default 600px). The button reads it when it connects.
  * @cssprop --bk-button-top-offset - Distance from the end and bottom edge (default --bk-space-4).
  * @cssprop --bk-button-top-bg - Background (default --bk-layer-overlay-bg).
  * @cssprop --bk-button-top-shadow - Shadow (default --bk-layer-overlay-shadow).
@@ -44,7 +46,6 @@ import "#bk/i18n/parts/load/components/bk-button-top.js";
 export class BkButtonTop extends LitElement {
   static properties = {
     htmlFor: { attribute: "for" },
-    threshold: { type: Number },
     label: {},
     variant: { reflect: true, useDefault: true },
     size: { reflect: true, useDefault: true },
@@ -53,8 +54,6 @@ export class BkButtonTop extends LitElement {
 
   /** Id of the scroll container (default: the document). */
   declare htmlFor: string | undefined;
-  /** Scroll offset in px after which the button shows (default 600). */
-  declare threshold: number;
   /** Accessible name (default: i18n `backToTop`). */
   declare label: string | undefined;
   /** Visual weight as on `<bk-button>`. */
@@ -71,7 +70,6 @@ export class BkButtonTop extends LitElement {
 
   constructor() {
     super();
-    this.threshold = 600;
     this.variant = "outline";
     this.size = "md";
     this.shown = false;
@@ -94,8 +92,12 @@ export class BkButtonTop extends LitElement {
     }
   `];
 
+  /** `--bk-button-top-threshold` in px, read when the button connects (a scroll reads no style). */
+  private threshold = 600;
+
   connectedCallback() {
     super.connectedCallback();
+    this.threshold = resolveLength(this, "var(--bk-button-top-threshold, 600px)", 600);
     this.listen();
   }
 

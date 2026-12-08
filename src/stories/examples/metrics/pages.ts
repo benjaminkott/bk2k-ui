@@ -31,7 +31,7 @@ const overviewHeader = (interval: Interval, onInterval?: (value: Interval) => vo
 
 /** The KPI strip: one card, a stat for each number with its change and its trend. */
 const kpiStrip = () => html`<bk-card>
-  <bk-stat-group divided min="160px">
+  <bk-stat-group divided min="xs">
     ${kpis.map((k) => html`<bk-stat label=${k.label} .value=${k.value} unit=${k.unit ?? nothing} .valueFormat=${k.valueFormat}
         .delta=${k.delta} .deltaFormat=${k.deltaFormat} delta-label=${k.deltaLabel} ?inverted=${!!k.inverted}>
       <bk-chart-sparkline slot="chart" label="${k.label}, last 30 days" .values=${k.trend}></bk-chart-sparkline>
@@ -86,9 +86,9 @@ const sourcesCard = () => html`<bk-card heading="Sources" level="2">
 const overview = (interval: Interval, onInterval: (value: Interval) => void) => html`
   ${overviewHeader(interval, onInterval)}
   ${kpiStrip()}
-  <bk-grid ratio="2:1" min="300px">${visitorsCard(interval)}${audienceCard()}</bk-grid>
-  <bk-grid ratio="1:1" min="320px">${signupsCard()}${loadTimeCard()}</bk-grid>
-  <bk-grid ratio="1:1" min="480px">${topPagesCard()}${sourcesCard()}</bk-grid>`;
+  <bk-grid ratio="2:1" min="lg">${visitorsCard(interval)}${audienceCard()}</bk-grid>
+  <bk-grid ratio="1:1" min="lg">${signupsCard()}${loadTimeCard()}</bk-grid>
+  <bk-grid ratio="1:1" min="xl">${topPagesCard()}${sourcesCard()}</bk-grid>`;
 
 /**
  * The overview. The interval control redraws the page: the visitors chart follows it. A narrow
@@ -124,16 +124,16 @@ export const overviewLoadingPage = () => html`<bk-stack aria-busy="true">
   ${overviewHeader("day")}
   <bk-visually-hidden role="status">Loading the overview…</bk-visually-hidden>
   <bk-card>
-    <bk-stat-group divided min="160px">
+    <bk-stat-group divided min="xs">
       ${kpis.map(() => html`<bk-lines>${line(60, "sm")}${line(50, "lg")}${line(75, "sm")}<bk-skeleton variant="block" class="h-spark"></bk-skeleton></bk-lines>`)}
     </bk-stat-group>
   </bk-card>
-  <bk-grid ratio="2:1" min="300px">
+  <bk-grid ratio="2:1" min="lg">
     ${chartSkeleton(true)}
     <bk-card><bk-stack>${line(35)}${shareSkeleton()}<bk-divider></bk-divider>${shareSkeleton()}<bk-divider></bk-divider>${shareSkeleton()}</bk-stack></bk-card>
   </bk-grid>
-  <bk-grid ratio="1:1" min="320px">${chartSkeleton()}${chartSkeleton()}</bk-grid>
-  <bk-grid ratio="1:1" min="480px">${listSkeleton()}${listSkeleton()}</bk-grid>
+  <bk-grid ratio="1:1" min="lg">${chartSkeleton()}${chartSkeleton()}</bk-grid>
+  <bk-grid ratio="1:1" min="xl">${listSkeleton()}${listSkeleton()}</bk-grid>
 </bk-stack>`;
 
 /* ---------------------------------------------------------------- funnels, segments, retention */
@@ -160,7 +160,7 @@ const barsCard = (b: Bars) => html`<bk-card>
     <bk-chart-bar heading=${b.heading} description=${b.measure} level="2" orientation="horizontal" labels x=${b.x} x-label=${b.xLabel}
       .valueFormat=${b.format} .data=${b.data} .series=${[{ key: b.key, label: b.measure }]}></bk-chart-bar>
     <bk-divider></bk-divider>
-    <bk-stat-group min="120px">${b.stats.map((s) => html`<bk-stat size="sm" label=${s.label} .value=${s.value} unit=${s.unit ?? nothing}></bk-stat>`)}</bk-stat-group>
+    <bk-stat-group min="2xs">${b.stats.map((s) => html`<bk-stat size="sm" label=${s.label} .value=${s.value} unit=${s.unit ?? nothing}></bk-stat>`)}</bk-stat-group>
   </bk-stack>
 </bk-card>`;
 
@@ -197,21 +197,21 @@ const stepRates: Gauge[] = funnel.slice(1).map((s, i) => {
   return { label: `${funnel[i].step} → ${s.step.toLowerCase()}`, value: rate, note: `Target ${stepTargets[i]}%`, low: stepTargets[i] * 0.8, high: stepTargets[i] };
 });
 
-const funnelView = () => html`<bk-grid min="400px">
+const funnelView = () => html`<bk-grid min="xl">
   ${barsCard({ heading: "Sign-up funnel", measure: "People", x: "step", xLabel: "Step", key: "people", data: funnel, stats: funnelStats })}
   ${metersCard("Step conversion", "The share of people who go on to the next step.", stepRates)}
   ${mixCard("Devices by step", "Where the people of a step come from.", deviceNames, funnelDevices)}
   ${progressCard("Goals", "November, 21 of 30 days.", goals)}
 </bk-grid>`;
 
-const segmentsView = () => html`<bk-grid min="400px">
+const segmentsView = () => html`<bk-grid min="xl">
   ${barsCard({ heading: "Visitors by plan", measure: "Visitors", x: "plan", xLabel: "Plan", key: "visitors", data: planVisitors, stats: segmentStats })}
   ${mixCard("Plans by region", "Active accounts and their plans.", planNames, regionPlans)}
   ${metersCard("Engagement by plan", "The share of accounts that come back in a week.", engagement)}
   ${progressCard("Onboarding", "The share of new accounts that did each step.", onboarding)}
 </bk-grid>`;
 
-const retentionView = () => html`<bk-grid min="400px">
+const retentionView = () => html`<bk-grid min="xl">
   ${barsCard({ heading: "Retention after sign-up", measure: "Active accounts", x: "week", xLabel: "Time", key: "share", data: retention, format: unitPercent, stats: retentionStats })}
   ${mixCard("Cohorts today", "The accounts of each sign-up month.", cohortNames, cohorts, cohortColors)}
   ${metersCard("Week 4 by plan", "The share of accounts that are active after four weeks.", planRetention.map((r, i) => ({ ...r, low: [25, 40, 60][i] * 0.8, high: [25, 40, 60][i] })))}
@@ -263,7 +263,7 @@ export const alertsPage = () => html`<bk-stack>
     <bk-button slot="actions" size="sm">Open the report</bk-button>
     <bk-button slot="actions" size="sm" variant="ghost" @click=${() => toast("The alert is muted for 1 hour.")}>Mute for 1 hour</bk-button>
   </bk-alert>
-  <bk-grid ratio="2:1" min="320px">
+  <bk-grid ratio="2:1" min="lg">
     <bk-card heading="Thresholds" level="2">
       <bk-chip slot="actions" size="sm">${thresholds.filter((t) => t.on).length} of ${thresholds.length} on</bk-chip>
       <bk-stack>

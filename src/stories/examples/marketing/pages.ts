@@ -52,7 +52,7 @@ export const homePage = () => html`
   </bk-page-section>
 
   <bk-page-section class="reading" data-bk-scope layer="sunken" heading="Everything around the pay run" description="The tasks before and after the pay run are in the same place.">
-    <bk-grid min="18rem">
+    <bk-grid min="lg">
       ${features.map((f) => html`<bk-feature heading=${f.name}>
         <bk-icon-tile slot="media" icon=${f.icon} variant="outline" size="lg"></bk-icon-tile>
         ${f.text}

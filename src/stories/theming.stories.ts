@@ -97,7 +97,7 @@ const palettePage = (name: PaletteName, theme: "light" | "dark") => {
         <bk-nav orientation="horizontal" label=${`Sections, ${p.label}, ${theme}`} style="--bk-current-tint: 1">
           <bk-nav-item href="#" current>Overview</bk-nav-item><bk-nav-item href="#">Projects</bk-nav-item><bk-nav-item href="#">People</bk-nav-item>
         </bk-nav>
-        <bk-grid min="15rem">
+        <bk-grid min="md">
           <bk-card heading="Release 4.2" level="3">
             <bk-chip slot="actions" tone="attention" size="sm">Waits for you</bk-chip>
             <bk-stack>
@@ -182,7 +182,7 @@ export const SecondAccent: StoryObj = {
       },
     },
   },
-  render: () => html`<bk-grid min="260px">
+  render: () => html`<bk-grid min="md">
     <bk-stack><p class="demo-palette-title">Flat (default)</p>
       <div data-bk-scope class="demo-palette" style="--bk-accent: oklch(0.55 0.2 278); --bk-accent-2: oklch(0.6 0.2 330)">${accentSample}</div></bk-stack>
     <bk-stack><p class="demo-palette-title">--bk-gradient: 1</p>
@@ -212,7 +212,7 @@ export const Knobs: StoryObj = {
       },
     },
   },
-  render: () => html`<bk-grid min="240px">
+  render: () => html`<bk-grid min="md">
     <bk-stack><p class="demo-palette-title">Default</p><div data-bk-scope class="demo-palette">${knobSample}</div></bk-stack>
     <bk-stack><p class="demo-palette-title">--bk-radius-scale: 0.3</p><div data-bk-scope class="demo-palette" style="--bk-radius-scale: 0.3">${knobSample}</div></bk-stack>
     <bk-stack><p class="demo-palette-title">--bk-radius-scale: 1.6</p><div data-bk-scope class="demo-palette" style="--bk-radius-scale: 1.6">${knobSample}</div></bk-stack>

@@ -73,7 +73,7 @@ export const Columns: Story = {
 /** Hover, keyboard focus, invalid, required and disabled. */
 export const States: Story = {
   parameters: { width: "2xl" },
-  render: () => html`<bk-grid min="260px" align="start">
+  render: () => html`<bk-grid min="md" align="start">
     <bk-select-cascade label="Default" placeholder="Choose…">${places()}</bk-select-cascade>
     <bk-select-cascade data-state="hover" label="Hover" placeholder="Choose…">${places()}</bk-select-cascade>
     <bk-select-cascade data-state="focus" label="Focus" placeholder="Choose…">${places()}</bk-select-cascade>

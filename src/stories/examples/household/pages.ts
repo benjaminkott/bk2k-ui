@@ -63,7 +63,7 @@ export const homePage = () => html`
 
   <bk-page-section class="reading" data-bk-scope layer="sunken" heading="Three steps to a tidy home"
       description="You do not need to know anything about filing. The app does the sorting for you.">
-    <bk-grid role="list" min="16rem">
+    <bk-grid role="list" min="md">
       ${steps.map((s, i) => html`<bk-card role="listitem">
         <bk-feature heading=${s.name}>
           <bk-icon-tile slot="media" tone="accent" variant="solid" size="lg" aria-hidden="true">${i + 1}</bk-icon-tile>
@@ -75,7 +75,7 @@ export const homePage = () => html`
 
   <bk-page-section class="reading results" data-bk-scope band="accent-2" heading="Less paperwork, more evenings"
       description="The results of 2,000 households in a survey after three months with the app.">
-    <bk-grid min="16rem">
+    <bk-grid min="md">
       ${outcomes.map((o) => html`<bk-surface layer="raised" radius="xl" padding="lg">
         <bk-stat size="xl" order="value-first" .value=${o.value} .valueFormat=${o.format} label=${o.label}></bk-stat>
       </bk-surface>`)}

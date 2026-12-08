@@ -23,7 +23,7 @@ const preview = html`<bk-card slot="media" class="preview" data-bk-scope variant
   <bk-icon-tile slot="start" icon="cloud-done" tone="success"></bk-icon-tile>
   <bk-chip slot="actions" size="sm" tone="success" dot>All services live</bk-chip>
   <bk-stack>
-    <bk-stat-group divided min="160px">
+    <bk-stat-group divided min="xs">
       <bk-stat label="Requests per minute" value="5300" .delta=${0.18} delta-format='{"style":"percent"}' delta-label="since 08:00"></bk-stat>
       <bk-stat label="Error rate" value="0.0004" value-format='{"style":"percent","maximumFractionDigits":2}' .delta=${-0.0002}
         delta-format='{"style":"percent","maximumFractionDigits":2}' inverted></bk-stat>
@@ -71,7 +71,7 @@ export const launchPage = () => html`
 
   <bk-page-section class="reading" data-bk-scope layer="sunken" align="center" heading="Everything between a push and production"
       description="One platform for the whole way. Keep your tools: Driftdeck takes the steps that nobody wants to own.">
-    <bk-grid variant="divided" cols="3" min="18rem">
+    <bk-grid variant="divided" cols="3" min="lg">
       ${features.map((f) => html`<bk-feature heading=${f.name}>
         <bk-icon-tile slot="media" icon=${f.icon} variant="outline" size="lg"></bk-icon-tile>${f.text}
       </bk-feature>`)}
@@ -79,7 +79,7 @@ export const launchPage = () => html`
   </bk-page-section>
 
   <bk-page-section class="reading" data-bk-scope>
-    <bk-grid ratio="1:1" min="320px" align="center">
+    <bk-grid ratio="1:1" min="lg" align="center">
       <bk-stack>
         <bk-lines>
           <bk-text variant="eyebrow">Configuration as code</bk-text>
@@ -100,7 +100,7 @@ export const launchPage = () => html`
 
   <bk-page-section class="reading" data-bk-scope layer="sunken" align="center" heading="Built for the day it matters"
       description="The numbers of the platform in the last twelve months, and the words of a team that moved.">
-    <bk-stat-group divided min="200px">
+    <bk-stat-group divided min="sm">
         ${stats.map((s) => html`<bk-stat size="lg" order="value-first" label=${s.label} .value=${s.value}
           notation=${"notation" in s ? s.notation : nothing} .valueFormat=${"format" in s ? (s.format as Intl.NumberFormatOptions) : undefined}></bk-stat>`)}
     </bk-stat-group>

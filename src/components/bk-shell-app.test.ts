@@ -155,8 +155,8 @@ describe("bk-shell-app", () => {
     const s = await mount("1000px");
     expect(s.narrow).toBe(false);
     expect(s.asideOverlay).toBe(true);
-    s.breakpoint = 1100;
-    s.asideBreakpoint = 800;
+    s.breakpoint = "xl";
+    s.asideBreakpoint = "md";
     await s.updateComplete;
     expect(s.narrow).toBe(true);
     expect(s.asideOverlay).toBe(false);
@@ -332,7 +332,7 @@ describe("bk-shell-app modes", () => {
 
   it("columns that flow by their own width also make a wide shell a page", async () => {
     const s = await mountMarkup("1200px", `<bk-shell-app><span slot="header">Brand</span>
-      <bk-columns stack-above="4000" split-above="5000"><div style="height:3000px">tall</div></bk-columns></bk-shell-app>`);
+      <bk-columns style="--bk-columns-stack-above: 4000px; --bk-columns-split-above: 5000px"><div style="height:3000px">tall</div></bk-columns></bk-shell-app>`);
     await frames(3);
     await s.updateComplete;
     expect(s.narrow).toBe(false);
@@ -900,7 +900,7 @@ describe("bk-shell-app modes", () => {
   });
 
   it("a page of sections: no page padding, the sections take it; other content keeps the page", async () => {
-    const s = await mountMarkup("1400px", `<bk-shell-app style="--bk-app-page-padding-inline: 21px; --bk-app-page-padding-narrow: 7px"><span slot="header">Brand</span>
+    const s = await mountMarkup("1100px", `<bk-shell-app style="--bk-app-page-padding-inline: 21px; --bk-app-page-padding-narrow: 7px"><span slot="header">Brand</span>
       <style>p { margin: 0 }</style><bk-page-section id="a">A</bk-page-section><bk-page-section id="b" width="full">B</bk-page-section></bk-shell-app>`);
     await settled();
     expect(s.sections).toBe(true);
@@ -912,7 +912,7 @@ describe("bk-shell-app modes", () => {
     const b = s.querySelector<HTMLElement>("#b")!;
     expect(b.getBoundingClientRect().width).toBe(s.getBoundingClientRect().width);
     expect(getComputedStyle(b.shadowRoot!.querySelector(".inner")!).paddingLeft).toBe("21px");
-    s.breakpoint = 2000;
+    s.breakpoint = "xl";
     await vi.waitFor(() => expect(getComputedStyle(b.shadowRoot!.querySelector(".inner")!).paddingLeft).toBe("7px"));
     s.append(Object.assign(document.createElement("p"), { textContent: "loose" }));
     await vi.waitFor(() => expect(s.sections).toBe(false));
@@ -932,7 +932,7 @@ describe("bk-shell-app modes", () => {
     const chip = (id: string, p: string) => `<div id="${id}" data-header-priority="${p}" style="width:200px;flex:none">${id}</div>`;
     const host = document.createElement("div");
     host.style.width = "1400px";
-    host.innerHTML = `<bk-shell-app breakpoint="0"><span slot="header" style="flex:none;width:300px">Brand</span>
+    host.innerHTML = `<bk-shell-app breakpoint="none"><span slot="header" style="flex:none;width:300px">Brand</span>
       <div slot="header-end" style="display:flex">${chip("low", "1")}${chip("mid", "2")}${chip("high", "3")}<div id="always" style="width:200px;flex:none">x</div></div><p>x</p></bk-shell-app>`;
     document.body.append(host);
     const s = host.querySelector("bk-shell-app")!;
@@ -954,7 +954,7 @@ describe("bk-shell-app modes", () => {
   it("header priority: items give way before the brand name has to end with an ellipsis", async () => {
     const host = document.createElement("div");
     host.style.width = "1200px";
-    host.innerHTML = `<bk-shell-app breakpoint="0"><bk-brand slot="header" href="#">A rather long application name</bk-brand>
+    host.innerHTML = `<bk-shell-app breakpoint="none"><bk-brand slot="header" href="#">A rather long application name</bk-brand>
       <div slot="header-end" style="display:flex"><div id="extra" data-header-priority style="width:200px;flex:none">extra</div></div><p>x</p></bk-shell-app>`;
     document.body.append(host);
     const brand = host.querySelector("bk-brand")!;
@@ -976,7 +976,7 @@ describe("bk-shell-app modes", () => {
     const items = Array.from({ length: 6 }, (_, i) => `<bk-nav-item href="#${i}">Entry ${i}</bk-nav-item>`).join("");
     const host = document.createElement("div");
     host.style.width = "1600px";
-    host.innerHTML = `<bk-shell-app breakpoint="0"><span slot="header">Brand</span><bk-nav slot="nav" orientation="horizontal">${items}</bk-nav>
+    host.innerHTML = `<bk-shell-app breakpoint="none"><span slot="header">Brand</span><bk-nav slot="nav" orientation="horizontal">${items}</bk-nav>
       <div slot="header-end" style="display:flex"><div id="extra" data-header-priority style="width:240px;flex:none">extra</div><span id="own" data-header-priority hidden>own</span></div><p>x</p></bk-shell-app>`;
     document.body.append(host);
     const s = host.querySelector("bk-shell-app")!;
@@ -1297,7 +1297,7 @@ describe("bk-shell-app header fit, centred nav and nav below the header", () => 
     await vi.waitFor(() => expect(s.narrow).toBe(false));
   });
 
-  const centred = `<bk-shell-app breakpoint="0" style="--bk-app-nav-align: center">
+  const centred = `<bk-shell-app breakpoint="none" style="--bk-app-nav-align: center">
     <span slot="header" id="brand" style="display:block;width:240px">Brand</span>
     <bk-nav slot="nav" orientation="horizontal">${entries(3)}</bk-nav>
     <div slot="header-end" style="width:80px">End</div>
@@ -1368,7 +1368,7 @@ describe("bk-shell-app header fit, centred nav and nav below the header", () => 
   });
 
   it("nav-placement=below: a nav that does not fit its row moves into the drawer", async () => {
-    const s = await mountMarkup("1100px", `<bk-shell-app nav-placement="below" breakpoint="0"><span slot="header">Brand</span>
+    const s = await mountMarkup("1100px", `<bk-shell-app nav-placement="below" breakpoint="none"><span slot="header">Brand</span>
       <bk-nav slot="nav" orientation="horizontal">${entries(14, "Navigation entry")}</bk-nav><p>x</p></bk-shell-app>`);
     await vi.waitFor(() => expect(s.narrow).toBe(true));
     expect($(s, ".nav-row")).toBeNull();
@@ -1434,7 +1434,7 @@ describe("bk-shell-app over server markup, the search at the end and the app tok
     expect(s.querySelector<HTMLElement & { collapsed: boolean }>("bk-brand[slot=sidebar-header]")!.collapsed).toBe(true);
   });
 
-  const endSearch = (width: string, breakpoint = 700) => mountMarkup(width, `<bk-shell-app breakpoint="${breakpoint}">
+  const endSearch = (width: string, breakpoint = "md") => mountMarkup(width, `<bk-shell-app breakpoint="${breakpoint}">
     <bk-brand slot="header" href="/" id="brand">Backoffice</bk-brand>
     <input slot="header-end" data-header-search type="search" aria-label="Search" id="field" />
     <bk-button slot="header-end" variant="ghost" icon="notifications" label="Notifications" id="bell"></bk-button>
@@ -1456,7 +1456,7 @@ describe("bk-shell-app over server markup, the search at the end and the app tok
   });
 
   it("a search in header-end gets narrower before the brand is cut", async () => {
-    const s = await endSearch("460px", 0);
+    const s = await endSearch("460px", "none");
     await frames(3);
     const field = s.querySelector<HTMLElement>("#field")!;
     const probe = document.createElement("div");

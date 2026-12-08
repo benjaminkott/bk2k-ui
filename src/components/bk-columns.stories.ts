@@ -18,7 +18,7 @@ import "./bk-page-header.js";
 import "./bk-panel.js";
 import "./bk-select.js";
 
-type Args = { startWidth?: string; endWidth?: string; splitAbove: number; stackAbove: number; scrollKey?: string };
+type Args = { startWidth?: string; endWidth?: string; splitAbove?: string; stackAbove?: string; scrollKey?: string };
 
 const form = html`<bk-stack slot="start">
   <bk-page-header heading="Generate" description="Describe the image and select a model." level="2"></bk-page-header>
@@ -32,7 +32,7 @@ const form = html`<bk-stack slot="start">
 
 const results = (n = 18) => html`<bk-stack>
   <bk-lines><h2 class="demo-heading">Results</h2><bk-text muted>Every column scrolls on its own. The page itself does not scroll.</bk-text></bk-lines>
-  <bk-grid min="180px">${Array.from({ length: n }, (_, i) => html`<bk-card padding="sm" media-ratio="4/3"><div slot="media" class="demo-placeholder small"></div>Render #${i + 1}</bk-card>`)}</bk-grid>
+  <bk-grid min="xs">${Array.from({ length: n }, (_, i) => html`<bk-card padding="sm" media-ratio="4/3"><div slot="media" class="demo-placeholder small"></div>Render #${i + 1}</bk-card>`)}</bk-grid>
 </bk-stack>`;
 
 const facts = (steps = true) => html`<bk-facts>
@@ -49,16 +49,13 @@ const details = html`<bk-stack slot="end">
 const meta = {
   title: "Layout/Columns",
   component: "bk-columns",
-  args: { splitAbove: 1024, stackAbove: 768 },
   argTypes: {
-    startWidth: { control: "text" },
-    endWidth: { control: "text" },
     scrollKey: { control: "text" },
   },
   parameters: { layout: "fullscreen", stage: "full", docs: { story: { inline: true, height: "560px" } } },
   render: (a) => html`<div class="demo-columns-frame">
     <bk-columns start-width=${ifDefined(a.startWidth || undefined)} end-width=${ifDefined(a.endWidth || undefined)}
-        split-above=${a.splitAbove} stack-above=${a.stackAbove} scroll-key=${ifDefined(a.scrollKey || undefined)}>
+        split-above=${ifDefined(a.splitAbove || undefined)} stack-above=${ifDefined(a.stackAbove || undefined)} scroll-key=${ifDefined(a.scrollKey || undefined)}>
       ${form}${results()}${details}
     </bk-columns>
   </div>`,
@@ -73,7 +70,7 @@ export const Playground: Story = {};
 export const WithPanels: Story = {
   name: "With panels",
   render: () => html`<div class="demo-columns-frame">
-    <bk-columns start-width="320" end-width="300">
+    <bk-columns start-width="lg" end-width="lg">
       <bk-panel slot="start" heading="Filters" description="3 active" collapsible>
         <bk-stack>
           <bk-input-text label="Search" icon="search" size="sm"></bk-input-text>

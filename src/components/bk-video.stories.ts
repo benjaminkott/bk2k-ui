@@ -59,7 +59,7 @@ export const Ambient: Story = {
  * controls show without a play.
  */
 export const States: Story = {
-  render: () => html`<bk-grid min="320px">
+  render: () => html`<bk-grid min="lg">
     <bk-stack><bk-text variant="small" muted>Before the first play</bk-text>
       <bk-video src=${DEMO_VIDEO} poster=${DEMO_POSTER} ratio="16/9"></bk-video></bk-stack>
     <bk-stack><bk-text variant="small" muted>Paused at 3 seconds</bk-text>

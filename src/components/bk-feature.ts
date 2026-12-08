@@ -10,7 +10,7 @@ import "./bk-icon-tile.js";
  * three or four in a `<bk-grid>`, or stack them in a column.
  *
  * ```html
- * <bk-grid min="220px">
+ * <bk-grid min="sm">
  *   <bk-feature icon="bolt" heading="Fast by default">
  *     Pages load in under a second, also on a slow network.
  *     <bk-link slot="actions" href="/performance">Learn more</bk-link>
@@ -34,7 +34,7 @@ import "./bk-icon-tile.js";
  * `media` slot and hide it from assistive technology (`aria-hidden="true"`), because the list gives the position.
  *
  * ```html
- * <bk-grid role="list" min="14rem">
+ * <bk-grid role="list" min="md">
  *   <bk-feature role="listitem" heading="Three documents">
  *     <bk-text slot="media" variant="h2" muted aria-hidden="true">01</bk-text>
  *     Finance needs the shipment, the invoice and the proof of delivery.

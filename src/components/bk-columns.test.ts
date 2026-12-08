@@ -8,7 +8,8 @@ const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimat
 
 async function mount(markup: string, width: number, height = 400): Promise<BkColumns> {
   const host = document.createElement("div");
-  host.style.cssText = `width:${width}px;height:${height}px`;
+  // The test sets the steps of the scales to round numbers.
+  host.style.cssText = `width:${width}px;height:${height}px;--bk-width-lg:300px;--bk-breakpoint-lg:1000px;--bk-breakpoint-xl:1300px`;
   host.innerHTML = markup;
   document.body.append(host);
   await settle();
@@ -32,7 +33,7 @@ describe("bk-columns", () => {
     expect((await mount(three(), 1200)).mode).toBe("split");
     expect((await mount(three(), 900)).mode).toBe("stack");
     expect((await mount(three(), 600)).mode).toBe("flow");
-    expect((await mount(three(`split-above="1300" stack-above="1000"`), 1200)).mode).toBe("stack");
+    expect((await mount(three(`split-above="xl" stack-above="lg"`), 1200)).mode).toBe("stack");
   });
 
   it("flows while a narrow shell sets narrow, and goes back to its width when it is cleared", async () => {
@@ -46,7 +47,7 @@ describe("bk-columns", () => {
   });
 
   it("lets every column scroll on its own in split mode", async () => {
-    const el = await mount(three(`start-width="300" end-width="20rem"`), 1200);
+    const el = await mount(three(`start-width="lg" end-width="xl"`), 1200);
     for (const name of ["start", "main", "end"]) {
       const col = part(el, name);
       expect(col.clientHeight).toBe(400);
@@ -54,7 +55,7 @@ describe("bk-columns", () => {
       expect(getComputedStyle(col).overflowY).toBe("auto");
     }
     expect(Math.round(part(el, "start").getBoundingClientRect().width)).toBe(300);
-    expect(Math.round(part(el, "end").getBoundingClientRect().width)).toBe(320);
+    expect(Math.round(part(el, "end").getBoundingClientRect().width)).toBe(400);
     expect(el.scroller).toBe(part(el, "main"));
   });
 
@@ -87,7 +88,7 @@ describe("bk-columns", () => {
   });
 
   it("fits a side column to a collapsed panel", async () => {
-    const el = await mount(`<bk-columns start-width="300"><bk-panel slot="start" heading="F" collapsible>x</bk-panel>${tall("m")}</bk-columns>`, 1200);
+    const el = await mount(`<bk-columns start-width="lg"><bk-panel slot="start" heading="F" collapsible>x</bk-panel>${tall("m")}</bk-columns>`, 1200);
     const panel = el.querySelector("bk-panel")!;
     expect(Math.round(part(el, "start").getBoundingClientRect().width)).toBe(300);
     expect(getComputedStyle(part(el, "start")).paddingTop).toBe("0px");

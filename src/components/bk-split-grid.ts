@@ -10,6 +10,7 @@ import { adoptLightStyles } from "../internal/light-styles.js";
 import { StateController } from "../internal/state.js";
 import { base, grip } from "../internal/styles.js";
 import { mutationObserver, resizeObserver, lightDom } from "../internal/server.js";
+import { breakpointStep, isBreakpointStep, isWidthStep, widthStep } from "../internal/resolve-length.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-split-grid.js";
 import "#bk/i18n/parts/de/components/bk-split-grid.js";
@@ -132,7 +133,7 @@ const gapMiddle = (fr: number[], k: number) => at(sum(fr, k + 1), k + 0.5, fr.le
  * For cards on a page that scrolls (a dashboard), use `<bk-grid>` (or `<bk-sortable orientation="grid">`).
  *
  * ```html
- * <bk-split-grid min="360" areas="a b, a c" default-sizes="3 2" stack-below="640" persist-key="review">
+ * <bk-split-grid min="lg" areas="a b, a c" default-sizes="3 2" stack-below="md" persist-key="review">
  *   <bk-surface layered padding="none">…</bk-surface>
  *   <bk-surface layered padding="none">…</bk-surface>
  *   <bk-surface layered padding="none">…</bk-surface>
@@ -235,7 +236,7 @@ export class BkSplitGrid extends LitElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, slotAssignment: "manual" };
 
   static properties = {
-    min: { type: Number, reflect: true, useDefault: true },
+    min: { reflect: true, useDefault: true },
     cols: { type: Number, reflect: true, useDefault: true },
     rows: { type: Number, reflect: true, useDefault: true },
     areas: { reflect: true },
@@ -243,8 +244,8 @@ export class BkSplitGrid extends LitElement {
     defaultSizes: { attribute: "default-sizes", converter: { fromAttribute: parseSizes } },
     rowSizes: { attribute: "row-sizes", converter: { fromAttribute: parseSizes, toAttribute: (v: number[] | undefined) => v?.join(" ") } },
     defaultRowSizes: { attribute: "default-row-sizes", converter: { fromAttribute: parseSizes } },
-    minRow: { type: Number, attribute: "min-row", reflect: true, useDefault: true },
-    stackBelow: { type: Number, attribute: "stack-below", reflect: true, useDefault: true },
+    minRow: { attribute: "min-row", reflect: true, useDefault: true },
+    stackBelow: { attribute: "stack-below", reflect: true },
     persistKey: { attribute: "persist-key" },
     resizeLabel: { attribute: "resize-label" },
     resizeRowLabel: { attribute: "resize-row-label" },
@@ -255,8 +256,8 @@ export class BkSplitGrid extends LitElement {
     rfr: { state: true },
   };
 
-  /** Smallest width of a column, in px. Default 320. */
-  declare min: number;
+  /** Smallest width of a column, a step of the width scale: `2xs`, `xs`, `sm`, `md`, `lg` (default), `xl` (`--bk-width-*`). */
+  declare min: "2xs" | "xs" | "sm" | "md" | "lg" | "xl";
   /** Number of columns; 0 (default) fits as many as `min` allows. */
   declare cols: number;
   /** Number of rows that share the height; 0 (default) lets all rows share it. */
@@ -271,10 +272,10 @@ export class BkSplitGrid extends LitElement {
   declare rowSizes: number[] | undefined;
   /** The heights a double click on a divider between rows goes back to (default equal heights). */
   declare defaultRowSizes: number[] | undefined;
-  /** Smallest height of a row while the rows share the height, in px. Default 160. */
-  declare minRow: number;
-  /** Below this width in px the panes stack in one column. Default 0 (never). */
-  declare stackBelow: number;
+  /** Smallest height of a row while the rows share the height, a step of the width scale: `xs` (default), `sm`, `md`, `lg`, `xl`. */
+  declare minRow: "2xs" | "xs" | "sm" | "md" | "lg" | "xl";
+  /** The panes stack in one column below this width, a step of the breakpoint scale: `sm`, `md`, `lg`, `xl` (`--bk-breakpoint-*`). Unset: never. */
+  declare stackBelow: "sm" | "md" | "lg" | "xl" | undefined;
   /** Keeps the widths in the app state (entry `split-grid:<persist-key>:<layout>`). */
   declare persistKey: string | undefined;
   /** Name of the dividers, `{index}` = the column before it (default the i18n `resizeColumn`). */
@@ -284,7 +285,7 @@ export class BkSplitGrid extends LitElement {
   /** Accessible name of the scroll area while it scrolls (default: i18n `content`). */
   declare label: string | undefined;
   private declare scrolling: boolean;
-  /** How many columns of `min` px fit the width; 0 until measured. */
+  /** How many columns of the width of `min` fit the width; 0 until measured. */
   declare fit: number;
   private declare fr: number[];
   private declare rfr: number[];
@@ -296,6 +297,17 @@ export class BkSplitGrid extends LitElement {
   private width = 0;
   /** The gap between columns in px, measured with the width. */
   private gapPx = 0;
+  /** `min`, `min-row` and `stack-below` in px, resolved from the tokens of the scales. */
+  private minPx = 320;
+  private minRowPx = 160;
+  private stackPx = 0;
+
+  /** Reads the steps of `min`, `min-row` and `stack-below` in px. Call it when the host resizes or a step changes. */
+  private readScale() {
+    this.minPx = widthStep(this, isWidthStep(this.min) ? this.min : "lg", 320);
+    this.minRowPx = widthStep(this, isWidthStep(this.minRow) ? this.minRow : "xs", 160);
+    this.stackPx = isBreakpointStep(this.stackBelow) ? breakpointStep(this, this.stackBelow) : 0;
+  }
   /** Where each pane's cell was before the panes changed; animations start there. */
   private lastBoxes: Map<Element, DOMRect> | null = null;
   /** A divider drag, while it lasts. */
@@ -303,11 +315,10 @@ export class BkSplitGrid extends LitElement {
 
   constructor() {
     super();
-    this.min = 320;
-    this.minRow = 160;
+    this.min = "lg";
+    this.minRow = "xs";
     this.cols = 0;
     this.rows = 0;
-    this.stackBelow = 0;
     this.fit = 0;
     this.fr = [];
     this.rfr = [];
@@ -330,7 +341,7 @@ export class BkSplitGrid extends LitElement {
   }
 
   private get stacked() {
-    return this.stackBelow > 0 && this.width > 0 && this.width < this.stackBelow;
+    return this.stackPx > 0 && this.width > 0 && this.width < this.stackPx;
   }
 
   /** The template's rows, when it applies to the panes and the width. */
@@ -423,7 +434,8 @@ export class BkSplitGrid extends LitElement {
     this.width = entry.contentRect.width;
     const grid = this.renderRoot.querySelector<HTMLElement>(".grid");
     this.gapPx = (grid && parseFloat(getComputedStyle(grid).columnGap)) || 0;
-    const fit = Math.max(1, Math.floor((this.width + this.gapPx) / (this.min + this.gapPx)));
+    this.readScale();
+    const fit = Math.max(1, Math.floor((this.width + this.gapPx) / (this.minPx + this.gapPx)));
     if (fit !== this.fit) {
       this.fit = fit;
       this.updateComplete.then(() => this.emitSizes("resize"));
@@ -486,6 +498,10 @@ export class BkSplitGrid extends LitElement {
   private shownRows = 0;
 
   protected willUpdate(changed: PropertyValues<this>) {
+    if (changed.has("min") || changed.has("minRow") || changed.has("stackBelow")) {
+      this.readScale();
+      if (this.width > 0) this.fit = Math.max(1, Math.floor((this.width + this.gapPx) / (this.minPx + this.gapPx)));
+    }
     const panes = this.panes;
     const zoom = this.zoomedPane;
     const moved = panes.length !== this.shown.length || panes.some((t, i) => t !== this.shown[i]) || zoom !== this.shownZoom;
@@ -927,7 +943,7 @@ export class BkSplitGrid extends LitElement {
   private bounds(axis: Axis, i: number, room: number) {
     const fr = this.tracks(axis);
     const pair = fr[i] + fr[i + 1];
-    const min = Math.min((axis === "col" ? this.min : this.minRow) / room, pair / 2);
+    const min = Math.min((axis === "col" ? this.minPx : this.minRowPx) / room, pair / 2);
     return { pair, lo: min, hi: pair - min };
   }
 
@@ -1126,8 +1142,8 @@ export class BkSplitGrid extends LitElement {
       : share ? { gridTemplateRows: rfr.map((h) => `minmax(0, ${h}fr)`).join(" ") }
       : this.rows > 0 ? { gridAutoRows: `calc((100% - ${gap} * ${Math.min(this.rows, panes.length) - 1}) / ${Math.min(this.rows, panes.length)})` } : {};
     // Large enough that the smallest track keeps its minimum.
-    const minWidth = single || n < 2 ? "0" : `calc(${this.min / Math.min(...fr)}px + ${gap} * ${n - 1})`;
-    const minHeight = share ? `calc(${this.minRow / Math.min(...rfr)}px + ${gap} * ${r - 1})` : "0";
+    const minWidth = single || n < 2 ? "0" : `calc(${this.minPx / Math.min(...fr)}px + ${gap} * ${n - 1})`;
+    const minHeight = share ? `calc(${this.minRowPx / Math.min(...rfr)}px + ${gap} * ${r - 1})` : "0";
     const template = areas ? { gridTemplateAreas: areas.map((row) => `"${row}"`).join(" ") } : {};
     const pct = (x: number) => String(Math.round(x * 100));
     const roomOf = (axis: Axis) => Math.max(1, (axis === "col" ? this.width : this.gridHeight) - this.gapPx * ((axis === "col" ? n : r) - 1));

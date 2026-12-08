@@ -59,7 +59,7 @@ const pictures = { carriers: carrierPicture, suppliers: supplierPicture, marketp
  * A row of picture and text in a tab panel. The picture comes first in the markup, so on a phone it stands above
  * its text. `bk-grid ratio="1:1"` puts both side by side where each half has room for `min`.
  */
-const flowRow = (f: (typeof flows)[number]) => html`<bk-grid ratio="1:1" min="320px" align="center">
+const flowRow = (f: (typeof flows)[number]) => html`<bk-grid ratio="1:1" min="lg" align="center">
   ${pictures[f.value]()}
   <bk-stack>
     <bk-lines>

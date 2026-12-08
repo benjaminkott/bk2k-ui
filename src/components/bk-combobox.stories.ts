@@ -220,7 +220,7 @@ export const CustomRows: Story = {
 /** Hover, keyboard focus (focus-within ring on the box), value, tags, invalid, disabled, read-only and required side by side. */
 export const States: Story = {
   parameters: { width: "2xl" },
-  render: () => html`<bk-grid min="200px">
+  render: () => html`<bk-grid min="sm">
     <bk-combobox label="Default" placeholder="Search…">${cities}</bk-combobox>
     <bk-combobox data-state="hover" label="Hover" placeholder="Search…">${cities}</bk-combobox>
     <bk-combobox data-state="focus" label="Focus" placeholder="Search…">${cities}</bk-combobox>

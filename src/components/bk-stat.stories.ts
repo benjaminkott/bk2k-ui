@@ -97,7 +97,7 @@ export const ReadyText: Story = {
 export const StartAndOrder: Story = {
   name: "Start slot and order",
   parameters: { width: "2xl" },
-  render: () => html`<bk-grid min="200px" align="start">
+  render: () => html`<bk-grid min="sm" align="start">
     <bk-card padding="sm"><bk-stat size="sm" order="value-first" label="Spools" value="48"><bk-icon-tile slot="start" icon="archive" tone="accent"></bk-icon-tile></bk-stat></bk-card>
     <bk-card padding="sm"><bk-stat size="sm" order="value-first" tone="warning" label="Low stock" value="3"><bk-icon-tile slot="start" icon="warning" tone="warning"></bk-icon-tile></bk-stat></bk-card>
     <bk-card padding="sm"><bk-stat size="sm" order="delta-first" label="Downloads" value="1840" delta="0.12" delta-format='{"style":"percent"}'></bk-stat></bk-card>
@@ -125,13 +125,13 @@ export const GroupWrapping: Story = {
 export const GroupPlain: Story = {
   name: "Group without lines",
   parameters: { width: "2xl" },
-  render: () => html`<bk-stat-group min="150px">${kpis.slice(0, 4).map(([l, v]) => html`<bk-stat label=${l} value=${v} order="value-first"></bk-stat>`)}</bk-stat-group>`,
+  render: () => html`<bk-stat-group min="xs">${kpis.slice(0, 4).map(([l, v]) => html`<bk-stat label=${l} value=${v} order="value-first"></bk-stat>`)}</bk-stat-group>`,
 };
 
 /** Sizes and directions: up good, down bad, down good (`inverted`), no change. */
 export const States: Story = {
   parameters: { width: "xl" },
-  render: () => html`<bk-grid min="180px">
+  render: () => html`<bk-grid min="xs">
     <bk-stat size="sm" label="Signups" value="1284" delta="112" delta-label="vs yesterday"></bk-stat>
     <bk-stat size="sm" label="Churned" value="42" delta="9" delta-label="vs yesterday" inverted></bk-stat>
     <bk-stat size="sm" label="Error rate" value="0.4" unit="%" delta="-0.3" delta-label="vs yesterday" inverted></bk-stat>

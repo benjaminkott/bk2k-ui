@@ -21,11 +21,11 @@ describe("setHostVars", () => {
   it("bk-grid min sets the column width", async () => {
     const host = document.createElement("div");
     host.style.width = "1248px";
-    host.innerHTML = `<bk-grid min="200px">${"<div>x</div>".repeat(6)}</bk-grid>`;
+    host.innerHTML = `<bk-grid min="sm">${"<div>x</div>".repeat(6)}</bk-grid>`;
     document.body.append(host);
     const grid = host.querySelector("bk-grid") as HTMLElement & { updateComplete: Promise<unknown> };
     await grid.updateComplete;
-    expect(getComputedStyle(grid).getPropertyValue("--_bk-grid-min").trim()).toBe("200px");
+    expect(getComputedStyle(grid).getPropertyValue("--_bk-grid-min").trim()).toBe("12.5rem");
     expect(getComputedStyle(grid).gridTemplateColumns.split(" ").length).toBe(5);
     host.remove();
   });

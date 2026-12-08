@@ -129,7 +129,7 @@ describe("bk-text, bk-icon-tile, bk-facts", () => {
   });
 
   it("bk-facts: facts go in columns, a wide fact takes the full width", async () => {
-    const host = await mount(`<bk-facts min="150px"><bk-facts-item id="a" label="A">1</bk-facts-item><bk-facts-item id="b" label="B">2</bk-facts-item><bk-facts-item id="w" label="W" wide>3</bk-facts-item></bk-facts>`);
+    const host = await mount(`<bk-facts min="xs"><bk-facts-item id="a" label="A">1</bk-facts-item><bk-facts-item id="b" label="B">2</bk-facts-item><bk-facts-item id="w" label="W" wide>3</bk-facts-item></bk-facts>`);
     const box = (id: string) => host.querySelector(`#${id}`)!.getBoundingClientRect();
     expect(box("b").left).toBeGreaterThan(box("a").left);
     expect(box("b").top).toBe(box("a").top);

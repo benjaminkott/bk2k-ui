@@ -53,7 +53,7 @@ export const Appointment: StoryObj = {
         toast(`Booked: ${day} ${data.get("slot")}, ${data.get("length")}`, { tone: "success" });
       }}>
       <bk-card heading="Book a visit">
-        <bk-grid ratio="2:3" min="17rem" align="start">
+        <bk-grid ratio="2:3" min="md" align="start">
           <bk-calendar aria-label="Day" value=${day} min="2027-01-04" max="2027-03-31" locale="en-GB" .isDateDisabled=${weekend}
             @change=${(e: Event) => { day = (e.target as HTMLInputElement).value; draw(); }}></bk-calendar>
           <bk-stack>
@@ -112,7 +112,7 @@ export const OpeningHours: StoryObj = {
       <bk-button variant="ghost" size="sm" icon="delete" label=${`Remove these hours of ${d.name}`} ?disabled=${d.ranges.length < 2}
         @click=${() => { d.ranges = d.ranges.filter((x) => x !== r); draw(); }}></bk-button>
     </bk-cluster>`;
-    const row = (d: Day) => html`<bk-grid ratio="1:3" min="9rem" align="start">
+    const row = (d: Day) => html`<bk-grid ratio="1:3" min="2xs" align="start">
       <bk-switch name=${`${d.key}-open`} .checked=${d.open} @change=${(e: Event) => toggle(d, (e.target as HTMLInputElement).checked)}>${d.name}</bk-switch>
       <bk-bar>
         ${d.open ? html`<bk-stack>

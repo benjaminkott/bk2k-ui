@@ -57,7 +57,7 @@ export const elementPicker = (level = 2) => html`<bk-grid cols="1" data-picker>
   <bk-input-text type="search" clearable icon="search" placeholder="Search the content elements…" aria-label="Search the content elements" @input=${filterPicker}></bk-input-text>
   ${groups.map((g) => html`<bk-stack data-group>
     <bk-text variant="eyebrow" level=${level}>${g}</bk-text>
-    <bk-grid min="220px">${blockTypes.filter((t) => t.group === g).map((t) => choice(t, level + 1))}</bk-grid>
+    <bk-grid min="sm">${blockTypes.filter((t) => t.group === g).map((t) => choice(t, level + 1))}</bk-grid>
   </bk-stack>`)}
   <bk-empty-state hidden icon="search-off" heading="No content element matches">Search for a name or for what the element does.</bk-empty-state>
 </bk-grid>`;
@@ -89,7 +89,7 @@ export const blockFormPage = () => html`<bk-pane label="Edit block">
   <form ${failedSave} @change=${clearServerError} @submit=${(e: SubmitEvent) => { e.preventDefault(); toast("Block saved", { tone: "success" }); }}>
     <bk-stack>
       <bk-error-summary heading="The block was not saved"></bk-error-summary>
-      <bk-grid ratio="3:2" min="320px" align="start">
+      <bk-grid ratio="3:2" min="lg" align="start">
         <bk-grid cols="1">
           <bk-card heading="Content" level="2"><bk-stack>${textFields(true)}</bk-stack></bk-card>
           <bk-card heading="Appearance" level="2"><bk-stack>${appearanceFields()}</bk-stack></bk-card>
@@ -202,7 +202,7 @@ export const mediaPage = (view: View = "grid") => html`<bk-pane label="Media">
       <bk-button slot="end" icon="folder-open">Move</bk-button>
     </bk-bar>
     <bk-drop-target accept="Files" @drop=${(e: DragEvent) => uploaded(e.dataTransfer?.files.length ?? 0)}>
-      <bk-grid min="240px" data-view="grid" ?hidden=${view !== "grid"}>${media.map(fileCard)}</bk-grid>
+      <bk-grid min="md" data-view="grid" ?hidden=${view !== "grid"}>${media.map(fileCard)}</bk-grid>
       <bk-table surface hover-rows label="Files" data-view="list" ?hidden=${view !== "list"}>
         <table>
           <thead><tr>
@@ -263,14 +263,14 @@ export const historyPage = () => html`<bk-pane label="History">
         <bk-button slot="end" variant="solid" tone="accent" icon="check" @click=${() => toast("Version 7 is published", { tone: "success" })}>Approve and publish</bk-button>
       </bk-bar>
     </bk-card>
-    <bk-grid ratio="2:3" min="320px" align="start">
+    <bk-grid ratio="2:3" min="lg" align="start">
       <bk-card heading="Versions" level="2">
         <bk-chip slot="actions" size="sm">${versions.length}</bk-chip>
         <bk-timeline label="Versions of the page">${versions.map(versionItem)}</bk-timeline>
       </bk-card>
       <bk-card heading="Changes" level="2">
         <bk-stack>
-          <bk-grid cols="2" min="10rem">
+          <bk-grid cols="2" min="xs">
             <bk-select label="From" value="5">${versionOptions()}</bk-select>
             <bk-select label="To" value="7">${versionOptions()}</bk-select>
           </bk-grid>

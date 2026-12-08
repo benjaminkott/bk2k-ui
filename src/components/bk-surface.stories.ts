@@ -35,14 +35,14 @@ export const Playground: Story = {};
 
 /** `tone` tints a surface for a status block or a live notice: a soft background and a calm border in the tone. */
 export const Tones: Story = {
-  render: () => html`<bk-grid min="160px">
+  render: () => html`<bk-grid min="xs">
     ${["neutral", "accent", "info", "success", "warning", "danger", "attention"].map((t) => html`<bk-surface tone=${t} padding="sm" radius="md"><strong>${t}</strong></bk-surface>`)}
   </bk-grid>`,
 };
 
 /** Each `layer` takes its background, border and shadow from the elevation model. */
 export const Layers: Story = {
-  render: () => html`<bk-surface layer="base" bordered padding="lg"><bk-grid min="160px">
+  render: () => html`<bk-surface layer="base" bordered padding="lg"><bk-grid min="xs">
     ${["sunken", "raised", "overlay", "modal", "sticky"].map((l) => html`<bk-surface layer=${l}><strong>${l}</strong></bk-surface>`)}
   </bk-grid></bk-surface>`,
 };
@@ -53,7 +53,7 @@ export const Layers: Story = {
  * they do from the page (in dark mode a lighter colour; in light mode border and shadow).
  */
 export const Layered: Story = {
-  render: () => html`<bk-grid min="240px">
+  render: () => html`<bk-grid min="md">
     ${[false, true].map((layered) => html`<bk-surface ?layered=${layered}><bk-stack>
       <strong>${layered ? "layered" : "plain"}</strong>
       <bk-surface padding="sm" radius="md">raised</bk-surface>
@@ -77,7 +77,7 @@ export const NavInAContainer: Story = {
 /** `selected` marks the chosen surface among several of the same rank, such as the active pane among tiles. */
 export const Selected: Story = {
   parameters: { width: "lg" },
-  render: () => html`<bk-grid min="160">
+  render: () => html`<bk-grid min="xs">
     <bk-surface>Pane one</bk-surface>
     <bk-surface selected aria-current="true">Pane two (selected)</bk-surface>
     <bk-surface>Pane three</bk-surface>

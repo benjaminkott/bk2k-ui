@@ -37,6 +37,22 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### Changes that need a line in the app
 
+- Size attributes take steps, never lengths. Widths are `2xs`, `xs`, `sm`, `md`, `lg`, `xl` (`--bk-width-2xs` … `--bk-width-xl`:
+  8rem, 10rem, 12.5rem, 15rem, 20rem, 25rem). Breakpoints are `sm`, `md`, `lg`, `xl` (`--bk-breakpoint-sm` … `-xl`: 480, 640,
+  960, 1200 px). A length in one of these attributes no longer has an effect. Replace it with the nearest step:
+  - widths: `bk-grid min` (also `none`), `bk-facts min`, `bk-stat-group min`, `bk-split-grid min` and `min-row`,
+    `bk-columns start-width` and `end-width`, `data-min`, `data-min-inline`, `data-min-block`, `data-max` and
+    `data-size` of a `bk-split` pane (a percent still works);
+  - breakpoints: `bk-split stack-below` and `float-below`, `bk-split-grid stack-below`, `bk-columns split-above` and
+    `stack-above`, `bk-shell-app breakpoint` and `aside-breakpoint` (also `none`). The defaults stay: they are the tokens
+    `--bk-columns-split-above` (1024px), `--bk-columns-stack-above` (768px), `--bk-app-breakpoint` (900px) and
+    `--bk-app-aside-breakpoint` (1200px).
+- `bk-preview viewport` is `phone`, `tablet` or `desktop` (default). The widths are `--bk-preview-viewport-phone|tablet|desktop`
+  (390, 768, 1280 px).
+- `bk-tooltip` has no `offset` attribute. Set `--bk-tooltip-offset` (default `--bk-space-1-5`).
+- `bk-button-top` has no `threshold` attribute. Set `--bk-button-top-threshold` (default 600px).
+- A collapsed `bk-panel` in a `bk-split` no longer writes `data-min`. It sets the property `splitMin`, which the split reads.
+
 - `bk-surface padding` is a role, as on `bk-card`: `none`, `sm` (`--bk-surface-padding-sm`, default `--bk-space-3`),
   `md` (the default, `--bk-padding-container`), `lg` (`--bk-surface-padding-lg`, default `--bk-space-6`). Space steps
   and lengths are gone. Replace `0` with `none`, `1`–`3` with `sm`, remove `4`, and replace `5`–`8` with `lg`. Set a

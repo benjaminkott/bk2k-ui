@@ -150,7 +150,7 @@ export const Clearable: Story = {
 export const States: Story = {
   name: "States",
   parameters: { width: "lg" },
-  render: () => html`<bk-grid min="200px" align="start">
+  render: () => html`<bk-grid min="sm" align="start">
     <bk-input-color label="Default" value="#4f46e5"></bk-input-color>
     <bk-input-color data-state="hover" label="Hover" value="#4f46e5"></bk-input-color>
     <bk-input-color data-state="focus" label="Focus" value="#4f46e5"></bk-input-color>

@@ -105,7 +105,7 @@ export const Events: Story = {
 /** At a limit the button for that direction is off; it stays focusable and says why. Hover, pressed and focus land on a real part. */
 export const States: Story = {
   parameters: { width: "lg" },
-  render: () => html`<bk-grid min="280px">
+  render: () => html`<bk-grid min="md">
     <bk-zoom aria-label="Default"></bk-zoom>
     <bk-zoom data-state="hover" data-state-part="button[part='control']" aria-label="Hover on zoom out"></bk-zoom>
     <bk-zoom data-state="active" data-state-part=".thumb" aria-label="Slider pressed"></bk-zoom>

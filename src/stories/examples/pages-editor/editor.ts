@@ -102,7 +102,7 @@ function blockAction(e: CustomEvent<MenuSelectDetail>, b: Block) {
   confirm.show();
 }
 
-const contentPanel = () => html`<bk-panel heading="Content" description=${`${blocks.length} blocks · English`} data-min="340">
+const contentPanel = () => html`<bk-panel heading="Content" description=${`${blocks.length} blocks · English`} data-min="lg">
   <bk-button slot="actions" size="sm" icon="add" @click=${(e: Event) => dialog(e.currentTarget as Element, "add").show()}>Add block</bk-button>
   <bk-sortable uncontrolled label="Blocks of the page"
     @reorder=${(e: CustomEvent<SortableReorderDetail>) => toast(`Block moved to place ${e.detail.to + 1}`)}>${blocks.map(blockCard)}</bk-sortable>
@@ -113,7 +113,7 @@ const contentPanel = () => html`<bk-panel heading="Content" description=${`${blo
 const inspectorPanel = (collapsed: boolean) => {
   const type = blockType(selectedBlock.type);
   return html`<bk-panel heading=${type.label} description=${`Block ${blocks.indexOf(selectedBlock) + 1} of ${blocks.length} · ${selectedBlock.title}`}
-      collapsible ?collapsed=${collapsed} side="end" data-min="320" data-max="480">
+      collapsible ?collapsed=${collapsed} side="end" data-min="lg" data-max="xl">
     <bk-button variant="ghost" slot="actions" size="sm" icon="open-in-full" label="Edit on a page of its own"></bk-button>
     <form @submit=${(e: SubmitEvent) => { e.preventDefault(); toast("Block applied to the draft", { tone: "success" }); }}>
       <bk-tabs value="content" label="Settings of the block">
@@ -141,7 +141,7 @@ const inspectorPanel = (collapsed: boolean) => {
  */
 export const editorPage = (o: EditorOptions = {}) => html`<bk-pane class="editor">
   ${editorHeader()}
-  <bk-split sizes="58 42" stack-below="800">
+  <bk-split sizes="58 42" stack-below="md">
     ${contentPanel()}
     ${inspectorPanel(!!o.inspectorCollapsed)}
   </bk-split>

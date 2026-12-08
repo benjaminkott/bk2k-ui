@@ -176,6 +176,12 @@ role:
   the footer gap supplies their spacing. Buttons stay at the end on the following row. To place text
   and actions beside each other, compose a `bk-bar slot="footer"` instead of adding local flex rules.
 
+- **Sizes in attributes are steps, never lengths.** A width (`bk-grid min`, `bk-columns start-width`, `data-min` of a
+  pane) is `2xs`, `xs`, `sm`, `md`, `lg` or `xl` (`--bk-width-2xs` … `--bk-width-xl`: 128, 160, 200, 240, 320, 400 px). A width
+  where a layout changes (`stack-below`, `float-below`, `split-above`, `breakpoint`) is `sm`, `md`, `lg` or `xl`
+  (`--bk-breakpoint-*`: 480, 640, 960, 1200 px). A pane minimum can also be a percent. An app changes a step in its
+  bridge file, not on an instance.
+
 - **The content selects the grid minimum.** A default `bk-grid` of only cards uses `--bk-grid-card-min` (three
   columns in a page), a grid of only `bk-feature` items uses `--bk-grid-feature-min`, a grid of only `bk-stat` items
   uses `--bk-grid-stat-min`. A `ratio` row of one picture
@@ -279,7 +285,6 @@ layout. Writes after an action of the user are not in it. Prevent a mismatch in 
 | `bk-tabs-panel` | host | `hidden="until-found"` on a closed panel (find in page and `beforematch` need it); `tabindex="0"` | always; `tabindex` only when the panel has none: write it in the server HTML |
 | `bk-carousel` | each `bk-carousel-item` | `inert` | on the items out of view |
 | `bk-split` | host and each pane | host: `axis`, `stacked`, `floating`; panes: `inert`, `data-collapsed`, `data-floating`, `data-unshown` | after the first layout, by the width and the sizes |
-| `bk-panel` | host | `data-min`, `data-min-inline`, `data-min-block` | while it is collapsed in a `bk-split` |
 | `bk-bar`, `bk-overflow` | children | `hidden` | on the children that do not fit |
 | `bk-menu`, `bk-popover`, `bk-tooltip` | a native trigger | `aria-haspopup`, `aria-expanded`; `bk-tooltip`: `aria-description`, `aria-keyshortcuts`, removes `title` | always; a `bk-button` or `bk-link` trigger gets none |
 | `bk-lightbox` | the images and links | `role="button"`, `tabindex="0"`, `aria-haspopup="dialog"` | always |
@@ -368,8 +373,8 @@ Mistakes that agents made:
 ```html
 <bk-shell-app persist-key="app">
   <bk-brand slot="header" href="/">…</bk-brand>
-  <bk-split stack-below="720" sizes="35 65" show="list" persist-key="records">
-    <bk-panel heading="Records" level="1" data-min="280" data-keep-size>
+  <bk-split stack-below="md" sizes="35 65" show="list" persist-key="records">
+    <bk-panel heading="Records" level="1" data-min="md" data-keep-size>
       <bk-input-text slot="toolbar" type="search" aria-label="Search records" clearable></bk-input-text>
       <bk-item-group label="Records" selection="single">
         <bk-item value="r1" description="9 files">
@@ -378,7 +383,7 @@ Mistakes that agents made:
         </bk-item>
       </bk-item-group>
     </bk-panel>
-    <bk-panel heading="Record name" description="Release 1 · 3 days ago" level="2" data-min="360">
+    <bk-panel heading="Record name" description="Release 1 · 3 days ago" level="2" data-min="lg">
       <bk-button slot="actions" variant="solid" tone="accent">Release</bk-button>
       <bk-menu slot="actions" placement="bottom-end">…</bk-menu>
       <bk-tabs persist-key="record-tab">
@@ -521,7 +526,7 @@ Rules:
 
 ```html
 <!-- An appointment: a day, a free time, a length -->
-<bk-grid ratio="2:3" min="17rem" align="start">
+<bk-grid ratio="2:3" min="md" align="start">
   <bk-calendar aria-label="Day" value="2027-01-12"></bk-calendar>
   <bk-stack>
     <bk-radio-group name="slot" label="Time" variant="card" orientation="horizontal" size="sm" required>
@@ -534,7 +539,7 @@ Rules:
 </bk-grid>
 
 <!-- Opening hours: one row for each weekday -->
-<bk-grid ratio="1:3" min="9rem" align="start">
+<bk-grid ratio="1:3" min="2xs" align="start">
   <bk-switch name="mon-open" checked>Monday</bk-switch>
   <bk-bar>
     <bk-stack>
@@ -778,11 +783,11 @@ toast("The Assistant asks to run the migration.", { tone: "attention", heading: 
 
 <!-- The result beside the conversation: two panels in a split. The composer fills the footer. -->
 <bk-split sizes="50 50">
-  <bk-panel heading="Conversation" data-min="280">
+  <bk-panel heading="Conversation" data-min="md">
     <bk-message-list label="Conversation">…</bk-message-list>
     <bk-composer slot="footer" label="Message to the Assistant"></bk-composer>
   </bk-panel>
-  <bk-panel heading="Preview" data-min="280"><bk-preview srcdoc="…" label="…"></bk-preview></bk-panel>
+  <bk-panel heading="Preview" data-min="md"><bk-preview srcdoc="…" label="…"></bk-preview></bk-panel>
 </bk-split>
 
 <!-- The review of the changes: per file Undo and Keep, then all at once. -->
@@ -878,8 +883,8 @@ Rules:
 
   <!-- 2. The reasons beside a short introduction. -->
   <bk-page-section class="on-fade" layout="split" heading="Why teams switch" description="…">
-    <!-- Three features in one row; four stand two by two (min="18rem"). -->
-    <bk-grid min="14rem">
+    <!-- Three features in one row; four stand two by two (min="lg"). -->
+    <bk-grid min="md">
       <bk-feature heading="A pay run in minutes">
         <bk-icon-tile slot="media" icon="bolt" variant="outline" size="lg"></bk-icon-tile>…
       </bk-feature>…
@@ -888,7 +893,7 @@ Rules:
 
   <!-- 3. One large number beside a picture. -->
   <bk-page-section layer="sunken">
-    <bk-grid ratio="2:1" min="280px" align="center">
+    <bk-grid ratio="2:1" min="md" align="center">
       <bk-picture ratio="16/9">…</bk-picture>
       <bk-stat size="xl" order="value-first" value="0.72" value-format='{"style":"percent"}' label="less time on each pay run."></bk-stat>
     </bk-grid>
@@ -896,7 +901,7 @@ Rules:
 
   <!-- 4. A row of features. -->
   <bk-page-section layer="sunken" heading="Everything around the pay run">
-    <bk-grid min="18rem">
+    <bk-grid min="lg">
       <bk-feature heading="Time off">
         <bk-icon-tile slot="media" icon="calendar" variant="outline" size="lg"></bk-icon-tile>
         …
@@ -955,8 +960,8 @@ Rules:
   `bk-card` round it). The visible number in the `media` slot has `aria-hidden="true"`: the list states the position.
 - All features of a page have the same icon tile: the neutral tile of `icon`, or an outline tile in the `media` slot
   (`<bk-icon-tile slot="media" variant="outline" size="lg">`). Do not mix the two, and do not set a tone for each feature.
-- Put the features of a split section in a `bk-grid`: three in one row (`min="14rem"`), four two by two
-  (`min="18rem"`). A grid fills the width of the column; a stack leaves the end of the row empty.
+- Put the features of a split section in a `bk-grid`: three in one row (`min="md"`), four two by two
+  (`min="lg"`). A grid fills the width of the column; a stack leaves the end of the row empty.
 - A band of features without a card for each one is a `<bk-grid variant="divided">`: one frame, one hairline between two
   cells, an even padding in each cell. Do not put a `bk-card` in each cell of it.
 - The logos of customers are in a `<bk-logo-wall>` (`bk-brand` marks or images), in a short centred band with a muted
@@ -986,7 +991,7 @@ Rules:
 
 ```html
 <bk-page-section heading="Made for teams that grow" description="…">
-  <bk-grid ratio="1:1" min="320px" align="center">
+  <bk-grid ratio="1:1" min="lg" align="center">
     <bk-picture ratio="3/2">…</bk-picture>
     <bk-stack>
       <bk-lines>
@@ -998,7 +1003,7 @@ Rules:
     </bk-stack>
   </bk-grid>
 </bk-page-section>
-<bk-page-section><bk-grid ratio="1:1" min="320px" align="center" reversed>…the next row: the picture first in the markup…</bk-grid></bk-page-section>
+<bk-page-section><bk-grid ratio="1:1" min="lg" align="center" reversed>…the next row: the picture first in the markup…</bk-grid></bk-page-section>
 ```
 
 Rules:
@@ -1020,7 +1025,7 @@ Rules:
   <bk-tabs value="carriers">
     <bk-tabs-item value="carriers">Carriers</bk-tabs-item>…
     <bk-tabs-panel value="carriers">
-      <bk-grid ratio="1:1" min="320px" align="center">
+      <bk-grid ratio="1:1" min="lg" align="center">
         <bk-surface layer="raised" padding="lg">…library components that show the flow…</bk-surface>
         <bk-stack>…eyebrow, heading, lead, link…</bk-stack>
       </bk-grid>
@@ -1030,7 +1035,7 @@ Rules:
 
 <!-- The problem: numbered points are a list. -->
 <bk-page-section layout="split" heading="Freight invoices wait for weeks" description="…">
-  <bk-grid role="list" min="14rem">
+  <bk-grid role="list" min="md">
     <bk-feature role="listitem" heading="…"><bk-text slot="media" variant="h2" muted aria-hidden="true">01</bk-text>…</bk-feature>…
   </bk-grid>
 </bk-page-section>
@@ -1224,7 +1229,7 @@ Rules:
     <bk-chip slot="badges" size="sm" tone="warning" dot>Open</bk-chip>
     <bk-button slot="actions" variant="solid" tone="accent" icon="send">Send reminder</bk-button>
   </bk-page-header>
-  <bk-grid min="18rem" align="start">
+  <bk-grid min="lg" align="start">
     <bk-card heading="From" level="2">…</bk-card>
     <bk-card heading="Bill to" level="2">…</bk-card>
     <bk-card heading="Details" level="2"><bk-facts layout="rows">…</bk-facts></bk-card>
@@ -1261,8 +1266,8 @@ Rules:
     <bk-nav-item href="/inbox" icon="inbox" count="2" current>Inbox</bk-nav-item>
     <bk-nav-item href="/sent" icon="send">Sent</bk-nav-item>
   </bk-nav>
-  <bk-split stack-below="720" sizes="38 62" show="list">
-    <bk-panel heading="Inbox" description="4 messages" level="1" data-min="300" data-keep-size>
+  <bk-split stack-below="md" sizes="38 62" show="list">
+    <bk-panel heading="Inbox" description="4 messages" level="1" data-min="lg" data-keep-size>
       <bk-input-text slot="toolbar" type="search" aria-label="Search messages" clearable></bk-input-text>
       <bk-item-group label="Messages" selection="single" divided>
         <bk-item value="m1" unread description="Here is the draft for Thursday.">
@@ -1272,7 +1277,7 @@ Rules:
         </bk-item>
       </bk-item-group>
     </bk-panel>
-    <bk-panel heading="Quarterly planning" description="Sam Ortega · 9:14" level="2" data-min="360">
+    <bk-panel heading="Quarterly planning" description="Sam Ortega · 9:14" level="2" data-min="lg">
       <bk-button slot="actions" variant="solid" tone="accent" icon="send">Reply</bk-button>
       <bk-menu slot="actions" placement="bottom-end">…</bk-menu>
       <bk-stack><bk-text>Hi Alex, …</bk-text></bk-stack>
@@ -1296,8 +1301,8 @@ Rules:
 ```html
 <bk-shell-app>
   <bk-brand slot="header" href="/">Cloudbox</bk-brand>
-  <bk-split stack-below="720" sizes="26 74" show="list">
-    <bk-panel heading="Folders" level="1" data-min="220" data-keep-size>
+  <bk-split stack-below="md" sizes="26 74" show="list">
+    <bk-panel heading="Folders" level="1" data-min="sm" data-keep-size>
       <bk-tree label="Folders">
         <bk-tree-item label="My drive" icon="hard-drive" value="/" expanded>
           <bk-tree-item label="Documents" icon="folder" value="/Documents" selected></bk-tree-item>
@@ -1305,7 +1310,7 @@ Rules:
       </bk-tree>
       <bk-meter slot="footer" label="Storage" value="6.4" max="15" show-value value-text="6.4 of 15 GB used"></bk-meter>
     </bk-panel>
-    <bk-panel heading="Documents" description="3 items" level="2" data-min="360">
+    <bk-panel heading="Documents" description="3 items" level="2" data-min="lg">
       <bk-button slot="actions" type="file" multiple variant="solid" tone="accent" icon="upload">Upload</bk-button>
       <bk-stack slot="toolbar">
         <bk-breadcrumbs label="Path"><a href="/">My drive</a><span>Documents</span></bk-breadcrumbs>
@@ -1343,7 +1348,7 @@ Rules:
   <bk-brand slot="header" href="/">Huddle</bk-brand>
   <bk-button slot="header-end" variant="ghost" icon="chat" label="Chat" data-aside-toggle></bk-button>
   <bk-pane label="Weekly sync">
-    <bk-grid min="16rem">
+    <bk-grid min="md">
       <bk-surface layer="sunken" padding="lg" radius="lg" bordered>
         <bk-stack align="center">
           <bk-avatar size="xl" name="Sam Ortega" active></bk-avatar>
@@ -1576,7 +1581,9 @@ Rules:
 - **Guessed attributes.** `density="compact"` on `bk-table` and `gap="3"` on `bk-stack` do not
   exist and do nothing. Look up each attribute in `custom-elements.json`.
 - **Inline styles** (`style="--bk-grid-min: 300px"`) next to the attribute that does the same
-  (`min="300px"`). Use the attribute. Put tokens in the bridge file.
+  (`min="lg"`). Use the attribute. Put tokens in the bridge file.
+- **Lengths in attributes.** `min="300px"`, `data-min="md"` or `stack-below="md"` do nothing. A size attribute
+  takes a step: `2xs`–`xl` for a width, `sm`–`xl` for a breakpoint.
 - **Own wrappers.** A `div` with its own scroll box inside a `bk-pane`. The pane or the panel
   scrolls its body itself.
 - **A component for each thing.** Nine equal cards under each other, each with one heading, one

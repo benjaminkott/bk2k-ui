@@ -317,7 +317,7 @@ export const MegaMenu: Story = {
   parameters: { width: "2xl" },
   render: () => html`<bk-nav orientation="horizontal" label="Site">
     <bk-nav-group label="Products" href="#products">
-      <bk-grid slot="panel" min="12rem">
+      <bk-grid slot="panel" min="sm">
         <bk-item-group heading="Build">
           <bk-item href="#forms" description="Fields and validation">Forms</bk-item>
           <bk-item href="#charts" description="Lines, bars and sparklines">Charts</bk-item>

@@ -54,7 +54,7 @@ const call = (open: boolean) => html`<bk-shell-app ?aside-open=${open}>
   <bk-chip slot="header-end" size="sm" tone="danger" dot>Recording</bk-chip>
   <bk-button slot="header-end" variant="ghost" icon="chat" label="Chat" data-aside-toggle></bk-button>
   <bk-pane label="Weekly sync">
-    <bk-grid min="16rem" align="stretch">${PEOPLE.map(tile)}</bk-grid>
+    <bk-grid min="md" align="stretch">${PEOPLE.map(tile)}</bk-grid>
     <bk-toolbar slot="footer" label="Call controls" variant="floating">
       <bk-button variant="ghost" icon="mic-off" pressed>Mute</bk-button>
       <bk-button variant="ghost" icon="videocam">Camera</bk-button>

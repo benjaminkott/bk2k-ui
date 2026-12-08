@@ -63,7 +63,7 @@ export const FromAProperty: Story = {
 /** Hover, keyboard focus, the chosen swatch, invalid and disabled. */
 export const States: Story = {
   argTypes: off,
-  render: () => html`<bk-grid min="240px">
+  render: () => html`<bk-grid min="md">
     <bk-swatch-group label="Default" value="#2f9e44">${options}</bk-swatch-group>
     <bk-swatch-group data-state="hover" data-state-part=".swatch" label="Hover">${options}</bk-swatch-group>
     <bk-swatch-group data-state="focus" data-state-part=".swatch" label="Focus">${options}</bk-swatch-group>

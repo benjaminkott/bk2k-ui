@@ -43,8 +43,8 @@ type Args = {
   sidebarCollapsed: boolean;
   asideOpen: boolean;
   asideResizable: boolean;
-  breakpoint: number;
-  asideBreakpoint: number;
+  breakpoint?: string;
+  asideBreakpoint?: string;
   navigationOpen?: boolean;
   navPlacement?: string;
   headerPlacement?: "top" | "sidebar";
@@ -95,7 +95,7 @@ const cards = [
 
 /** Several years of artifacts: enough to scroll on a desktop screen, so the sticky header and sidebar (and `glass`) show. */
 const years = [2026, 2025, 2024, 2023, 2022];
-const cardGrid = html`<bk-grid min="240px">
+const cardGrid = html`<bk-grid min="md">
   ${years.flatMap((y) => cards.map((c) => (y === 2026 ? c : { ...c, title: `${c.title} ${y}`, meta: "Archived" }))).map((c) => html`<bk-card href="#" heading=${c.title} level="2">
     <bk-chip slot="actions" size="sm" tone=${c.tone}>${c.status}</bk-chip>
     <bk-text variant="small" muted>${c.meta}</bk-text>
@@ -107,7 +107,7 @@ const content = html`<bk-stack>
     <bk-button slot="actions" icon="filter">Filter</bk-button>
     <bk-button slot="actions" variant="solid" tone="accent" icon="add">New artifact</bk-button>
   </bk-page-header>
-  <bk-grid min="200px">
+  <bk-grid min="sm">
     ${[["Artifacts", "48"], ["Viewers this week", "1,204"], ["Open comments", "17"]].map(([label, value]) => html`<bk-card><bk-stat label=${label} value=${value}></bk-stat></bk-card>`)}
   </bk-grid>
   ${cardGrid}
@@ -129,13 +129,13 @@ const paneContent = html`<bk-pane>
 
 /** A split as the main content: the shell becomes a workspace, the panes scroll inside. */
 const splitContent = html`<bk-split sizes="24 76">
-  <div class="demo-pad" data-min="180" tabindex="0" role="region" aria-label="Files">
+  <div class="demo-pad" data-min="xs" tabindex="0" role="region" aria-label="Files">
     <bk-item-group heading="Files" level="2">${["index.html", "styles.css", "app.ts", "README.md", "package.json"].map((f) => html`<bk-item icon="description">${f}</bk-item>`)}</bk-item-group></div>
   <div class="demo-pad" data-min="30%" tabindex="0" role="region" aria-label="Editor"><bk-code variant="plain" line-numbers verbatim>${Array.from({ length: 60 }, (_, i) => `const line${i} = render(${i});`).join("\n")}</bk-code></div>
 </bk-split>`;
 
 /** Columns as the main content: a workspace on a wide screen; below the breakpoint they flow and the shell is a page. */
-const columnsContent = html`<bk-columns start-width="300" end-width="280">
+const columnsContent = html`<bk-columns start-width="lg" end-width="md">
   <bk-item-group slot="start" heading="Filters" level="2">${["All artifacts", "Published", "Drafts", "Private", "In review"].map((f) => html`<bk-item icon="filter">${f}</bk-item>`)}</bk-item-group>
   <bk-stack>
     <bk-page-header heading="Artifacts" description="On a narrow screen the columns flow, and the document scrolls."></bk-page-header>
@@ -158,7 +158,7 @@ const editorStatus = html`<bk-bar slot="statusbar"><span>main · 2 changes</span
 
 const shell = (a: Args, p: Parts = {}) => {
   const header = p.header ?? true;
-  return html`<bk-shell-app ?sidebar-collapsed=${a.sidebarCollapsed} ?aside-open=${a.asideOpen} ?aside-resizable=${a.asideResizable} ?busy=${!!a.busy} breakpoint=${a.breakpoint} aside-breakpoint=${a.asideBreakpoint} header-placement=${ifDefined(a.headerPlacement)}>
+  return html`<bk-shell-app ?sidebar-collapsed=${a.sidebarCollapsed} ?aside-open=${a.asideOpen} ?aside-resizable=${a.asideResizable} ?busy=${!!a.busy} breakpoint=${ifDefined(a.breakpoint || undefined)} aside-breakpoint=${ifDefined(a.asideBreakpoint || undefined)} header-placement=${ifDefined(a.headerPlacement)}>
     ${p.banner === "offline" ? html`<bk-alert-offline slot="banner"></bk-alert-offline>` : p.banner ? banner : nothing}
     ${header ? html`${brand("header")}${search}${actions(true)}` : brand("sidebar-header")}
     ${mainNav}${header ? nothing : footerNav}
@@ -175,7 +175,7 @@ const meta = {
   component: "bk-shell-app",
   parameters: { layout: "fullscreen" },
   args: {
-    screen: "full", content: "page", sidebarCollapsed: false, asideOpen: false, asideResizable: false, breakpoint: 900, asideBreakpoint: 1200, busy: false,
+    screen: "full", content: "page", sidebarCollapsed: false, asideOpen: false, asideResizable: false, busy: false,
   },
   argTypes: {
     screen: { ...demo, control: "inline-radio", options: SCREENS, description: "Space the app runs in: the whole preview, a tablet's (820×1180) or a phone's (390×844) size." },
@@ -352,7 +352,7 @@ export const NavBelow: Story = {
         <bk-nav-item href="#" icon="folder">Onboarding</bk-nav-item>
       </bk-nav-group>
       <bk-nav-group label="Explore">
-        <bk-grid slot="panel" min="200px">
+        <bk-grid slot="panel" min="sm">
           <bk-item href="#" icon="star" description="What the team likes">Favourites</bk-item>
           <bk-item href="#" icon="schedule" description="Opened in the last days">Recent</bk-item>
           <bk-item href="#" icon="person" description="People in the workspace">Members</bk-item>

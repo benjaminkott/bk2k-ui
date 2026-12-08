@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { anchorPopover, deepActiveElement, focusTarget, rendered, type AriaForwarding, type Placement } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
+import { resolveLength } from "../internal/resolve-length.js";
 import { base } from "../internal/styles.js";
 import { ariaKeyShortcuts, isKeyCombo } from "../shortcuts.js";
 import "./bk-kbd.js";
@@ -51,6 +52,7 @@ const spokenText = (node: Node): string => node instanceof Element
  * @cssprop --bk-tooltip-bg - Background (default --bk-text, that is inverted).
  * @cssprop --bk-tooltip-fg - Text colour (default --bk-surface).
  * @cssprop --bk-tooltip-radius - Corner radius (default --bk-radius-sm).
+ * @cssprop --bk-tooltip-offset - Gap between the target and the tooltip (default --bk-space-1-5).
  * @cssprop --bk-tooltip-shadow - Shadow (default --bk-layer-overlay-shadow). The colours stay inverted (own tokens).
  * @cssprop --bk-tooltip-padding - Padding (default --bk-space-1 --bk-space-2).
  * @cssprop --bk-tooltip-font-size - Text size (default --bk-text-xs).
@@ -68,7 +70,6 @@ export class BkTooltip extends LitElement {
     for: { reflect: true },
     placement: { reflect: true, useDefault: true },
     delay: { type: Number },
-    offset: { type: Number },
     open: { type: Boolean, reflect: true },
   };
 
@@ -82,8 +83,6 @@ export class BkTooltip extends LitElement {
   declare placement: Placement;
   /** Hover delay in ms before the tooltip shows (default 400). */
   declare delay: number;
-  /** Gap between target and tooltip in px (default 6). */
-  declare offset: number;
   /** Whether the tooltip shows. Hover and focus normally set it. Set it to show the tooltip from code. */
   declare open: boolean;
 
@@ -100,7 +99,6 @@ export class BkTooltip extends LitElement {
     this.content = "";
     this.placement = "top";
     this.delay = 400;
-    this.offset = 6;
     this.open = false;
   }
 
@@ -186,7 +184,7 @@ export class BkTooltip extends LitElement {
       current = this;
       tip.showPopover();
       const anchor = this.for ? this.target : this.anchorEl;
-      if (anchor) this.stopAnchor = anchorPopover(tip, anchor, { placement: this.placement, offset: this.offset });
+      if (anchor) this.stopAnchor = anchorPopover(tip, anchor, { placement: this.placement, offset: resolveLength(tip, "var(--bk-tooltip-offset, var(--bk-space-1-5))", 6) });
       document.addEventListener("keydown", this.onDocKeydown, true);
     } else if (!this.open && tip.matches(":popover-open")) {
       tip.hidePopover();

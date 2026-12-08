@@ -21,7 +21,7 @@ const siteBand = html`<bk-shell-sites slot="banner">
 const mainNav = html`<bk-nav slot="nav" orientation="horizontal" label="Main">
   ${navigation.map((group, i) => html`<bk-nav-group label=${group.label}>
     ${i === 0
-      ? html`<bk-grid slot="panel" min="14rem">
+      ? html`<bk-grid slot="panel" min="md">
           ${group.links.map(([name, text]) => html`<bk-item href="#" description=${text}>${name}</bk-item>`)}
         </bk-grid>`
       : group.links.map(([name]) => html`<bk-nav-item href="#">${name}</bk-nav-item>`)}
@@ -39,7 +39,7 @@ const socials = [["mastodon", "Mastodon"], ["bluesky", "Bluesky"], ["linkedin", 
 const footerNav = html`<bk-page-section slot="footer" band="ink">
   <bk-stack>
     ${brand()}
-    <bk-grid role="navigation" aria-label="Footer" min="160px">
+    <bk-grid role="navigation" aria-label="Footer" min="xs">
       ${footerLinks.map((column, i) => html`<bk-lines align="start">
         <bk-text variant="eyebrow" id="commons-footer-${i}">${column.label}</bk-text>
         <bk-lines role="list" aria-labelledby="commons-footer-${i}" align="start">

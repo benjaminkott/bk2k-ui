@@ -61,9 +61,9 @@ const listAndDetail = () => {
     const shown = RECORDS.filter((r) => r.name.toLowerCase().includes(query));
     render(html`<bk-shell-app>
       <bk-brand slot="header" href="#">Backoffice</bk-brand>
-      <bk-split stack-below="720" sizes="35 65" .show=${show}
+      <bk-split stack-below="md" sizes="35 65" .show=${show}
         @change=${(e: CustomEvent<{ show?: "list" | "detail" }>) => { if (e.detail.show) { show = e.detail.show; draw(); } }}>
-        <bk-panel heading="Records" description=${`${shown.length} records`} level="1" data-min="280" data-keep-size>
+        <bk-panel heading="Records" description=${`${shown.length} records`} level="1" data-min="md" data-keep-size>
           <bk-input-text slot="toolbar" type="search" aria-label="Search records" placeholder="Search records" clearable
             @input=${(e: Event) => { query = (e.target as BkInputText).value.trim().toLowerCase(); draw(); }}></bk-input-text>
           <bk-item-group label="Records" selection="single" .values=${[open]}
@@ -73,7 +73,7 @@ const listAndDetail = () => {
             </bk-item>`)}
           </bk-item-group>
         </bk-panel>
-        <bk-panel heading=${record.name} description=${`${record.release} · ${record.age}`} level="2" data-min="360">
+        <bk-panel heading=${record.name} description=${`${record.release} · ${record.age}`} level="2" data-min="lg">
           <bk-button slot="actions" variant="solid" tone="accent">Release</bk-button>
           <bk-menu slot="actions" placement="bottom-end">
             <bk-button slot="trigger" variant="ghost" icon="more-vert" label=${`More for ${record.name}`}></bk-button>

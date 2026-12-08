@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { setTriggerAria } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
+import { isWidthStep, widthStep } from "../internal/resolve-length.js";
 import { LocalizeController, type MessageKey } from "../i18n.js";
 import { BusyController, busyStyles } from "../internal/busy.js";
 import { emitToggle } from "../internal/events.js";
@@ -27,7 +28,6 @@ const SKIP = new Set(["TEMPLATE", "SCRIPT", "STYLE"]);
 /** Content that fills the body instead of scrolling in it. */
 const FILLING = new Set(["bk-split", "bk-columns", "bk-pane", "bk-split-grid", "bk-message-list"]);
 /** The minimums that `<bk-split>` reads. A collapsed panel replaces them with its strip size. */
-const MIN_ATTRS = ["data-min", "data-min-inline", "data-min-block"];
 
 /**
  * The frame of one pane in a workspace layout (a column of `<bk-split>`, `<bk-columns>` or an app
@@ -178,9 +178,10 @@ export class BkPanel extends LitElement {
   private internals = this.attachInternals();
   private busyState = new BusyController(this, this.i18n, this.internals);
   private split: BkSplit | null = null;
-  /** Fraction that the panel had in the split before collapsing, and the data-min that it had. */
+  /** Fraction that the panel had in the split before collapsing. */
   private restoreFr = 0;
-  private savedMin: Record<string, string | null> | undefined;
+  /** The minimum in px that a `bk-split` reads before `data-min`: the strip size while the panel is collapsed. */
+  splitMin: number | undefined;
   /** Expanded by dragging: keep the size that the user dragged to. */
   private keepSize = false;
   /** Collapsed because the minimums of the open panes did not fit the split. It opens again when they fit. */
@@ -473,12 +474,10 @@ export class BkPanel extends LitElement {
   }
 
   private restoreMin() {
-    if (this.savedMin === undefined) return;
-    for (const [name, value] of Object.entries(this.savedMin)) {
-      if (value === null) this.removeAttribute(name);
-      else this.setAttribute(name, value);
-    }
-    this.savedMin = undefined;
+    if (this.splitMin === undefined) return;
+    this.splitMin = undefined;
+    // The split reads the minimum again: a property change does not reach its mutation observer.
+    (this.split as LitElement | null | undefined)?.requestUpdate();
   }
 
   /** Keeps the track of a collapsed panel at the strip size (on collapse and when the split resizes). */
@@ -495,14 +494,8 @@ export class BkPanel extends LitElement {
     const want = this.collapsedSize();
     const current = sizes[i] * room;
     if (Math.abs(current - want) < 1.5) return;
-    if (this.savedMin === undefined) {
-      // Every minimum the split reads (both directions, for orientation="auto") becomes the strip size.
-      this.savedMin = {};
-      for (const name of MIN_ATTRS) {
-        this.savedMin[name] = this.getAttribute(name);
-        if (name === "data-min" || this.hasAttribute(name)) this.setAttribute(name, `${Math.ceil(want)}px`);
-      }
-    }
+    // The strip size is the minimum that the split reads, in both directions (for orientation="auto").
+    this.splitMin = Math.ceil(want);
     if (!this.restoreFr && current > want * 1.5) this.restoreFr = sizes[i];
     const target = want / room;
     const j = i + 1 < panes.length ? i + 1 : i - 1;
@@ -518,11 +511,10 @@ export class BkPanel extends LitElement {
     const panel = pane instanceof BkPanel ? pane : undefined;
     if (panel?.collapsed && !open) return panel.collapsedSize();
     const names = [this.axisVertical ? "data-min-block" : "data-min-inline", "data-min"];
-    const saved = panel?.savedMin;
-    const raw = names.map((name) => (saved && name in saved ? saved[name] : pane.getAttribute(name))).find((v) => v != null)?.trim();
+    const raw = names.map((name) => pane.getAttribute(name)).find((v) => v != null)?.trim();
+    if (isWidthStep(raw)) return widthStep(pane, raw);
     const n = parseFloat(raw ?? "");
-    if (!Number.isFinite(n) || n <= 0) return 0;
-    return raw!.endsWith("%") ? (n / 100) * room : n;
+    return raw?.endsWith("%") && Number.isFinite(n) && n > 0 ? (n / 100) * room : 0;
   }
 
   /** The space that the panes of the split share and the space that their minimums need, in px (`open`: as if this panel was open). */

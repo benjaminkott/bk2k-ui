@@ -27,12 +27,12 @@ export const submit = (message: string) => (e: SubmitEvent) => {
  * The mega menu of "Shop": the categories in one column, two new products as pictures, and a
  * link to the whole range. In the drawer the same content is the sub-tree of the group.
  */
-const shopPanel = html`<bk-grid slot="panel" ratio="1:2" min="12rem">
+const shopPanel = html`<bk-grid slot="panel" ratio="1:2" min="sm">
   <bk-item-group heading="Categories" level="2">
     ${categories.slice(1).map((name) => html`<bk-item href="#">${name}</bk-item>`)}
     <bk-item href="#" icon="arrow-forward">All products</bk-item>
   </bk-item-group>
-  <bk-grid min="10rem">
+  <bk-grid min="xs">
     ${[products[0], products[5]].map((p) => html`<bk-card href="#" heading=${p.name} level="3" media-ratio="4/3" padding="sm">
       <img slot="media" src=${picture(p.kind, p.hue, p.colours[0].hex, 640, 480)} alt="" />
       <bk-text variant="small" muted>${p.category}</bk-text>

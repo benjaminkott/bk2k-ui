@@ -78,7 +78,7 @@ describe("bk-feature", () => {
   });
 
   it("stands in a row of three in a grid", async () => {
-    const host = await mount(`<bk-grid min="220px">${["A", "B", "C"].map((h) => `<bk-feature icon="bolt" heading="${h}">Text</bk-feature>`).join("")}</bk-grid>`);
+    const host = await mount(`<bk-grid min="md">${["A", "B", "C"].map((h) => `<bk-feature icon="bolt" heading="${h}">Text</bk-feature>`).join("")}</bk-grid>`);
     const features = [...host.querySelectorAll("bk-feature")];
     const tops = features.map((f) => f.getBoundingClientRect().top);
     expect(new Set(tops).size).toBe(1);
@@ -87,7 +87,7 @@ describe("bk-feature", () => {
   });
 
   it("numbered points are a list: the roles reach through the shadow root of the grid", async () => {
-    await mount(`<bk-grid role="list" aria-label="Problems" min="10rem">
+    await mount(`<bk-grid role="list" aria-label="Problems" min="xs">
       <bk-feature role="listitem" heading="One"><span slot="media" aria-hidden="true">01</span>First.</bk-feature>
       <bk-feature role="listitem" heading="Two"><span slot="media" aria-hidden="true">02</span>Second.</bk-feature>
       <bk-feature role="listitem" heading="Three"><span slot="media" aria-hidden="true">03</span>Third.</bk-feature>

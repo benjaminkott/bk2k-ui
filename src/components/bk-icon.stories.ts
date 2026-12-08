@@ -58,7 +58,7 @@ export const Spinning: StoryObj<Args> = {
 /** Every icon of the library, with its name. */
 export const CoreSet: StoryObj<Args> = {
   name: "Core set",
-  render: () => html`<bk-grid min="120px">
+  render: () => html`<bk-grid min="2xs">
     ${iconNames().map((n) => html`<bk-surface layer="base" bordered padding="sm" radius="md" class="demo-icon-tile">
       <bk-icon name=${n} size="lg"></bk-icon>${n}</bk-surface>`)}
   </bk-grid>`,

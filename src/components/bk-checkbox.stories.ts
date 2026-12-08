@@ -121,7 +121,7 @@ export const SelectAll: StoryObj<Args> = {
 
 /** Every cell shows the state a real pointer or Tab gives: single boxes first, then groups. */
 export const States: StoryObj<Args> = {
-  render: () => html`<bk-grid min="200px" align="start">
+  render: () => html`<bk-grid min="sm" align="start">
     <bk-checkbox>Unchecked</bk-checkbox>
     <bk-checkbox checked>Checked</bk-checkbox>
     <bk-checkbox indeterminate>Indeterminate</bk-checkbox>

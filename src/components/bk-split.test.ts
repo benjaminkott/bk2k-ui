@@ -5,9 +5,12 @@ import type { BkSplit, SplitEventDetail } from "./bk-split.js";
 const settle = () => new Promise((r) => setTimeout(r, 0));
 const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
+const SCALE = "--bk-width-xs:100px;--bk-width-sm:200px;--bk-width-md:250px;--bk-width-lg:300px;--bk-breakpoint-md:600px;--bk-breakpoint-lg:800px";
+
 async function mount(markup: string, width = 1000, height = 400): Promise<BkSplit> {
   const host = document.createElement("div");
-  host.style.cssText = `width:${width}px;height:${height}px`;
+  // The test sets the steps of the scales to round numbers.
+  host.style.cssText = `width:${width}px;height:${height}px;${SCALE}`;
   host.innerHTML = markup;
   document.body.append(host);
   await settle();
@@ -109,7 +112,7 @@ describe("bk-split", () => {
   });
 
   it("clamps a drag at the minimum of either neighbour (px and %)", async () => {
-    const el = await mount(three(`sizes="30 30 40"`, `data-min="150"`, `data-min="20%"`));
+    const el = await mount(three(`sizes="30 30 40" style="--bk-width-sm:150px"`, `data-min="sm"`, `data-min="20%"`));
     const left = el.getBoundingClientRect().left;
     await drag(el, 0, left + 20);
     expect(widths(el)[0]).toBeCloseTo(150, -1);
@@ -152,7 +155,7 @@ describe("bk-split", () => {
   });
 
   it("collapsible panes snap to 0 on drag, become inert, and restore by Enter or double-click", async () => {
-    const el = await mount(`<bk-split sizes="25 75"><nav data-collapsible data-min="200">Nav</nav><main>Main</main></bk-split>`);
+    const el = await mount(`<bk-split sizes="25 75"><nav data-collapsible data-min="sm">Nav</nav><main>Main</main></bk-split>`);
     const nav = el.children[0] as HTMLElement;
     const left = el.getBoundingClientRect().left;
     await drag(el, 0, left + 120); // above half the min: clamps to the min
@@ -204,7 +207,7 @@ describe("bk-split", () => {
   });
 
   it("stacks the panes without dividers below stack-below", async () => {
-    const el = await mount(three(`stack-below="600"`), 500);
+    const el = await mount(three(`stack-below="md"`), 500);
     expect(el.hasAttribute("stacked")).toBe(true);
     expect(getComputedStyle(dividers(el)[0]).display).toBe("none");
     expect(widths(el)).toEqual([500, 500, 500]);
@@ -235,7 +238,7 @@ describe("bk-split", () => {
 
 describe("bk-split toggle()", () => {
   it("closes and opens a collapsible side pane from a button, and leaves other panes alone", async () => {
-    const el = await mount(`<bk-split sizes="70 30"><main>Main</main><aside data-collapsible data-min="200">Details</aside></bk-split>`);
+    const el = await mount(`<bk-split sizes="70 30"><main>Main</main><aside data-collapsible data-min="sm">Details</aside></bk-split>`);
     const [main, side] = [...el.children];
     const changes: number[][] = [];
     el.addEventListener("change", (e) => changes.push((e as CustomEvent<SplitEventDetail>).detail.sizes));
@@ -256,7 +259,7 @@ describe("bk-split toggle()", () => {
   });
 
   it("opens a pane that starts closed at its minimum", async () => {
-    const el = await mount(`<bk-split sizes="1 0"><main>Main</main><aside data-collapsible data-min="250">Details</aside></bk-split>`);
+    const el = await mount(`<bk-split sizes="1 0"><main>Main</main><aside data-collapsible data-min="md">Details</aside></bk-split>`);
     const side = el.children[1];
     expect(side.hasAttribute("data-collapsed")).toBe(true);
     expect(el.toggle(side)).toBe(true);
@@ -268,7 +271,7 @@ describe("bk-split toggle()", () => {
 
 describe("bk-split float-below", () => {
   it("lets a collapsible end pane float over its neighbour while narrow, closed until opened", async () => {
-    const el = await mount(`<bk-split sizes="70 30" float-below="800"><main>Main</main><aside data-collapsible data-min="200">Details</aside></bk-split>`, 600);
+    const el = await mount(`<bk-split sizes="70 30" float-below="lg"><main>Main</main><aside data-collapsible data-min="sm">Details</aside></bk-split>`, 600);
     const [main, side] = [...el.children] as HTMLElement[];
     await frame();
     expect(el.floating).toBe(true);
@@ -296,7 +299,7 @@ describe("bk-split float-below", () => {
   });
 
   it("opens an untouched pane again when the split gets wide", async () => {
-    const el = await mount(`<bk-split sizes="70 30" float-below="800"><main>Main</main><aside data-collapsible data-min="200">Details</aside></bk-split>`, 1000);
+    const el = await mount(`<bk-split sizes="70 30" float-below="lg"><main>Main</main><aside data-collapsible data-min="sm">Details</aside></bk-split>`, 1000);
     const side = el.children[1] as HTMLElement;
     let resized = 0;
     el.addEventListener("resize", () => resized++);
@@ -315,7 +318,7 @@ describe("bk-split float-below", () => {
 
   it("starts a pane that comes while the split floats closed, also with stored sizes", async () => {
     localStorage.setItem("bk:split:late-side", JSON.stringify([0.6, 0.4]));
-    const el = await mount(`<bk-split sizes="3 1" float-below="800" persist-key="late-side"><main>Main</main></bk-split>`, 600);
+    const el = await mount(`<bk-split sizes="3 1" float-below="lg" persist-key="late-side"><main>Main</main></bk-split>`, 600);
     await frame();
     const side = document.createElement("aside");
     side.dataset.collapsible = "toggle";
@@ -332,7 +335,7 @@ describe("bk-split float-below", () => {
   });
 
   it("hides a closed floating pane also when the app gives it a display of its own", async () => {
-    const el = await mount(`<bk-split sizes="70 30" float-below="800"><main>Main</main><aside data-collapsible data-min="200" style="display:flex">Details</aside></bk-split>`, 600);
+    const el = await mount(`<bk-split sizes="70 30" float-below="lg"><main>Main</main><aside data-collapsible data-min="sm" style="display:flex">Details</aside></bk-split>`, 600);
     const side = el.children[1] as HTMLElement;
     await frame();
     expect(side.hasAttribute("data-collapsed")).toBe(true);
@@ -343,16 +346,16 @@ describe("bk-split float-below", () => {
   });
 
   it("does not float a pane that is not collapsible or not at an end", async () => {
-    const el = await mount(`<bk-split float-below="800"><nav>Nav</nav><main data-collapsible>Main</main><aside>Side</aside></bk-split>`, 600);
+    const el = await mount(`<bk-split float-below="lg"><nav>Nav</nav><main data-collapsible>Main</main><aside>Side</aside></bk-split>`, 600);
     expect(el.floating).toBe(true);
     expect([...el.children].some((c) => c.hasAttribute("data-floating"))).toBe(false);
   });
 });
 
 describe("bk-split orientation auto", () => {
-  const markup = `<bk-split orientation="auto" sizes="60 40" style="block-size: 100%">
-    <main data-min-inline="640" data-min-block="400">Conversation</main>
-    <section data-min-inline="480" data-min-block="120">Terminal</section></bk-split>`;
+  const markup = `<bk-split orientation="auto" sizes="60 40" style="block-size: 100%; --bk-width-xs: 120px; --bk-width-md: 400px; --bk-width-lg: 480px; --bk-width-xl: 640px">
+    <main data-min-inline="xl" data-min-block="md">Conversation</main>
+    <section data-min-inline="lg" data-min-block="xs">Terminal</section></bk-split>`;
 
   it("puts the second pane beside the first in a wide box and under it in a tall one", async () => {
     const wide = await mount(markup, 1600, 800);
@@ -409,7 +412,7 @@ describe("bk-split snap points", () => {
 });
 
 describe("bk-split data-keep-size and data-max", () => {
-  const side = (attrs = "") => `<bk-split sizes="3 1" ${attrs}><main data-min="200">Main</main><aside data-collapsible data-keep-size data-min="100">Side</aside></bk-split>`;
+  const side = (attrs = "") => `<bk-split sizes="3 1" ${attrs}><main data-min="sm">Main</main><aside data-collapsible data-keep-size data-min="xs">Side</aside></bk-split>`;
   const resize = async (el: BkSplit, width: number) => {
     (el.parentElement as HTMLElement).style.width = `${width}px`;
     await frame();
@@ -436,14 +439,14 @@ describe("bk-split data-keep-size and data-max", () => {
   });
 
   it("data-size is the px a kept pane starts at", async () => {
-    const el = await mount(`<bk-split sizes="3 1"><main>Main</main><aside data-keep-size data-size="300">Side</aside></bk-split>`, 1000);
+    const el = await mount(`<bk-split sizes="3 1"><main>Main</main><aside data-keep-size data-size="lg">Side</aside></bk-split>`, 1000);
     await frame();
     expect(Math.abs(widths(el)[1] - 300)).toBeLessThanOrEqual(1);
   });
 
   it("a pane added later gets the authored sizes and its data-size", async () => {
     const el = await mount(`<bk-split sizes="3 1"><main>Main</main></bk-split>`, 1000);
-    el.insertAdjacentHTML("beforeend", `<aside data-keep-size data-size="300">Side</aside>`);
+    el.insertAdjacentHTML("beforeend", `<aside data-keep-size data-size="lg">Side</aside>`);
     await el.updateComplete;
     await frame();
     expect(Math.abs(widths(el)[1] - 300)).toBeLessThanOrEqual(2);
@@ -456,7 +459,7 @@ describe("bk-split data-keep-size and data-max", () => {
   });
 
   it("data-max limits a drag and the sizes", async () => {
-    const el = await mount(`<bk-split sizes="1 1"><main>Main</main><aside data-max="300">Side</aside></bk-split>`, 1000);
+    const el = await mount(`<bk-split sizes="1 1"><main>Main</main><aside data-max="lg">Side</aside></bk-split>`, 1000);
     expect(widths(el)[1]).toBeLessThanOrEqual(301);
     await drag(el, 0, el.getBoundingClientRect().left + 200);
     expect(widths(el)[1]).toBeLessThanOrEqual(301);
@@ -465,7 +468,7 @@ describe("bk-split data-keep-size and data-max", () => {
 
 describe("bk-split data-collapsible=toggle", () => {
   it("a closed pane that opens only through toggle() leaves no divider", async () => {
-    const el = await mount(`<bk-split sizes="3 1"><main>Main</main><aside data-collapsible="toggle" data-min="100">Side</aside></bk-split>`, 1000);
+    const el = await mount(`<bk-split sizes="3 1"><main>Main</main><aside data-collapsible="toggle" data-min="xs">Side</aside></bk-split>`, 1000);
     const pane = el.children[1] as HTMLElement;
     expect(dividers(el)[0].hidden).toBe(false);
     el.toggle(pane);
@@ -479,7 +482,7 @@ describe("bk-split data-collapsible=toggle", () => {
 });
 
 describe("bk-split floating dismiss and release()", () => {
-  const floating = `<bk-split sizes="70 30" float-below="800"><main><button>In main</button></main><aside data-collapsible data-min="200"><button>In side</button></aside></bk-split>`;
+  const floating = `<bk-split sizes="70 30" float-below="lg"><main><button>In main</button></main><aside data-collapsible data-min="sm"><button>In side</button></aside></bk-split>`;
 
   it("Escape closes an open floating pane and gives the focus back to its opener", async () => {
     const opener = document.createElement("button");
@@ -509,7 +512,7 @@ describe("bk-split floating dismiss and release()", () => {
   });
 
   it("release() lets a toggled pane follow the width again, without a change event", async () => {
-    const el = await mount(`<bk-split sizes="70 30" float-below="800"><main>Main</main><aside data-collapsible data-min="200">Side</aside></bk-split>`, 1000);
+    const el = await mount(`<bk-split sizes="70 30" float-below="lg"><main>Main</main><aside data-collapsible data-min="sm">Side</aside></bk-split>`, 1000);
     const pane = el.children[1] as HTMLElement;
     el.toggle(pane, false);
     await frame();
@@ -577,7 +580,7 @@ describe("bk-split floating dismiss and release()", () => {
 });
 
 describe("bk-split show (one pane at a time)", () => {
-  const markup = `<bk-split stack-below="600" show="detail"><div id="list">List<button>Open</button></div><div id="detail"><h2>Detail</h2></div></bk-split>`;
+  const markup = `<bk-split stack-below="md" show="detail"><div id="list">List<button>Open</button></div><div id="detail"><h2>Detail</h2></div></bk-split>`;
 
   it("a stacked split shows only the named pane and a back button above the detail", async () => {
     const el = await mount(markup, 400);
@@ -614,7 +617,7 @@ describe("bk-split show (one pane at a time)", () => {
   });
 
   it("in a split with a fixed height, the shown pane fills the rest under the back button and scrolls inside", async () => {
-    const tall = `<bk-split stack-below="600" show="detail" style="height:300px">
+    const tall = `<bk-split stack-below="md" show="detail" style="height:300px">
       <div id="list"><div style="height:900px">List</div></div><div id="detail"><div style="height:900px">Detail</div></div></bk-split>`;
     const el = await mount(tall, 400);
     const detail = el.querySelector<HTMLElement>("#detail")!;
@@ -631,7 +634,7 @@ describe("bk-split show (one pane at a time)", () => {
   });
 
   it("in a split without a fixed height, the shown pane takes the height of its content", async () => {
-    const el = await mount(`<bk-split stack-below="600" show="list"><div id="list"><div style="height:120px">List</div></div><div id="detail">Detail</div></bk-split>`, 400);
+    const el = await mount(`<bk-split stack-below="md" show="list"><div id="list"><div style="height:120px">List</div></div><div id="detail">Detail</div></bk-split>`, 400);
     expect(Math.round(el.querySelector("#list")!.getBoundingClientRect().height)).toBe(120);
     expect(Math.round(el.getBoundingClientRect().height)).toBe(120);
   });

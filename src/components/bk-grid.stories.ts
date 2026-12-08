@@ -18,7 +18,7 @@ type Args = { min: string; cols?: number; ratio?: string; align?: string };
 const meta = {
   title: "Layout/Grid",
   component: "bk-grid",
-  args: { min: "180px", align: "stretch" },
+  args: { min: "sm", align: "stretch" },
   argTypes: { cols: { control: { type: "number", min: 1, max: 6 } }, ratio: { control: false },
     align: { control: "inline-radio", options: ["stretch", "start", "center", "end"] } },
   render: (a) => html`<bk-grid min=${a.min} cols=${ifDefined(a.cols)} align=${ifDefined(a.align)}>
@@ -58,8 +58,8 @@ export const CardRows: StoryObj<Args> = {
 export const Ratio: StoryObj<Args> = {
   argTypes: { min: { control: false }, cols: { control: false } },
   render: () => html`<bk-grid cols="1">
-    <bk-grid ratio="3:2" min="200px">${[1, 2].map(box)}</bk-grid>
-    <div class="demo-w-sm"><bk-grid ratio="3:2" min="200px">${[1, 2].map(box)}</bk-grid></div>
+    <bk-grid ratio="3:2" min="sm">${[1, 2].map(box)}</bk-grid>
+    <div class="demo-w-sm"><bk-grid ratio="3:2" min="sm">${[1, 2].map(box)}</bk-grid></div>
   </bk-grid>`,
 };
 
@@ -70,8 +70,8 @@ export const Ratio: StoryObj<Args> = {
 export const Reversed: StoryObj<Args> = {
   argTypes: { min: { control: false }, cols: { control: false } },
   render: () => html`<bk-grid cols="1">
-    <bk-grid ratio="1:1" min="200px" reversed>${[1, 2].map(box)}</bk-grid>
-    <div class="demo-w-sm"><bk-grid ratio="1:1" min="200px" reversed>${[1, 2].map(box)}</bk-grid></div>
+    <bk-grid ratio="1:1" min="sm" reversed>${[1, 2].map(box)}</bk-grid>
+    <div class="demo-w-sm"><bk-grid ratio="1:1" min="sm" reversed>${[1, 2].map(box)}</bk-grid></div>
   </bk-grid>`,
 };
 
@@ -81,7 +81,7 @@ export const Reversed: StoryObj<Args> = {
  */
 export const Sticky: StoryObj<Args> = {
   argTypes: { min: { control: false }, cols: { control: false }, align: { control: false } },
-  render: () => html`<bk-grid ratio="2:3" align="start" min="200px">
+  render: () => html`<bk-grid ratio="2:3" align="start" min="sm">
     <bk-surface data-sticky layer="sunken" padding="lg" radius="md" class="demo-center">Inputs</bk-surface>
     <bk-stack>${[1, 2, 3, 4, 5, 6, 7, 8].map(box)}</bk-stack>
   </bk-grid>`,
@@ -89,7 +89,7 @@ export const Sticky: StoryObj<Args> = {
 
 const tile = (t: number, span?: number, rows?: number) => html`<bk-surface layer="sunken" padding="lg" radius="md" class="demo-center"
   data-span=${ifDefined(span)} data-rows=${ifDefined(rows)}>${t}</bk-surface>`;
-const bento = () => html`<bk-grid min="240px" style="--bk-grid-row: 7.5rem">
+const bento = () => html`<bk-grid min="md" style="--bk-grid-row: 7.5rem">
   ${tile(1, 2, 2)}${tile(2)}${tile(3, undefined, 2)}${tile(4)}${tile(5, 2)}${tile(6)}${tile(7)}</bk-grid>`;
 
 /**
@@ -124,7 +124,7 @@ const divided = (n: number, min: string) => html`<bk-grid variant="divided" min=
  */
 export const Divided: StoryObj<Args> = {
   argTypes: { min: { control: false }, cols: { control: false }, align: { control: false } },
-  render: () => html`<bk-stack>${divided(5, "18rem")}<div class="demo-w-md">${divided(3, "12rem")}</div></bk-stack>`,
+  render: () => html`<bk-stack>${divided(5, "lg")}<div class="demo-w-md">${divided(3, "sm")}</div></bk-stack>`,
 };
 
 /** CSS minimum changes update the span limits too; no min attribute or resize handler is needed. */

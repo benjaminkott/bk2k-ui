@@ -68,7 +68,7 @@ export const WithoutAvatar: Story = {
 export const InACard: Story = {
   name: "In a card",
   parameters: { width: "xl" },
-  render: () => html`<bk-grid min="260px">
+  render: () => html`<bk-grid min="md">
     ${[
       ["Mina Okafor", "Head of engineering, Tallpine Labs", "We went from one release a week to several a day."],
       ["Alex Rivera", "Staff engineer, Mossgate", "The preview for every pull request ended our staging queue."],

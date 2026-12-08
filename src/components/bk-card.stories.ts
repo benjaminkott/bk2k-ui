@@ -51,7 +51,7 @@ export const Playground: Story = {};
 
 /** `outlined` has a border, `elevated` a shadow and no border, `flat` a subtle fill and neither. */
 export const Variants: Story = {
-  render: () => html`<bk-grid min="200px">
+  render: () => html`<bk-grid min="sm">
     <bk-card heading="Outlined">The default.</bk-card>
     <bk-card variant="elevated" heading="Elevated">A shadow, no border.</bk-card>
     <bk-card variant="flat" heading="Flat">A subtle fill.</bk-card>
@@ -61,7 +61,7 @@ export const Variants: Story = {
 /** `tone` tints the card: a soft background over the layer and a calm border in the tone. */
 export const Tones: Story = {
   parameters: { width: "2xl" },
-  render: () => html`<bk-grid min="200px">
+  render: () => html`<bk-grid min="sm">
     ${["neutral", "accent", "info", "success", "warning", "danger", "attention"].map((t) => html`<bk-card tone=${t} heading=${t[0].toUpperCase() + t.slice(1)}>A soft background and a border in the tone.</bk-card>`)}
   </bk-grid>`,
 };
@@ -71,7 +71,7 @@ export const Tones: Story = {
  * `start` sits before the heading: an icon on its line, a taller tile on its middle.
  */
 export const Heading: Story = {
-  render: () => html`<bk-grid min="220px">
+  render: () => html`<bk-grid min="sm">
     <bk-card heading="Release notes" level="2">Version 2.4 adds a week view to the calendar.</bk-card>
     <bk-card><h3 slot="header">Usage <bk-chip size="sm" tone="info">Beta</bk-chip></h3>Rich markup in the header slot.<bk-button slot="footer" size="sm">Open</bk-button></bk-card>
     <bk-card heading="Display"><bk-icon slot="start" name="palette"></bk-icon>An icon sits on the line of the heading.</bk-card>
@@ -84,7 +84,7 @@ export const Heading: Story = {
  * without a description start their body on one line only when all have one: give the line to each card of a row.
  */
 export const Description: Story = {
-  render: () => html`<bk-grid min="220px">
+  render: () => html`<bk-grid min="sm">
     <bk-card heading="Open tickets" description="Last 30 days">142 tickets wait for an answer.</bk-card>
     <bk-card heading="Response time" description="Median of the last 30 days">The first answer comes after 3 hours.</bk-card>
     <bk-card heading="Storage" description="Shared by all projects">
@@ -118,7 +118,7 @@ export const RowsUnderTheVisual: Story = {
 export const MediaRatio: Story = {
   name: "Media ratio",
   parameters: { width: "2xl" },
-  render: () => html`<bk-grid min="160px">
+  render: () => html`<bk-grid min="xs">
     ${["16/9", "4/3", "1", "3/4"].map((r) => html`<bk-card padding="sm" media-ratio=${r}><img slot="media" src=${img} alt="" /><bk-text variant="small">${r}</bk-text></bk-card>`)}
   </bk-grid>`,
 };
@@ -130,7 +130,7 @@ export const MediaRatio: Story = {
 export const MediaOverlays: Story = {
   name: "Media overlays",
   parameters: { width: "2xl" },
-  render: () => html`<bk-grid min="200px">
+  render: () => html`<bk-grid min="sm">
     <bk-card padding="sm" media-ratio="1">
       <img slot="media" src=${img} alt="" />
       <bk-chip slot="media-start" size="sm" tone="success" variant="solid">Done</bk-chip>
@@ -158,7 +158,7 @@ export const MediaOverlays: Story = {
 export const MediaBottom: Story = {
   name: "Media bottom",
   parameters: { width: "2xl" },
-  render: () => html`<bk-grid min="200px">
+  render: () => html`<bk-grid min="sm">
     <bk-card padding="sm" media-ratio="1">
       <img slot="media" src=${img} alt="" />
       <bk-chip slot="media-bottom-start" size="sm" tone="neutral">1024 × 1024</bk-chip>
@@ -197,7 +197,7 @@ export const MediaBeside: Story = {
 export const CentredText: Story = {
   name: "Centred text",
   parameters: { width: "lg" },
-  render: () => html`<bk-grid min="200px" style="--bk-card-text-align: center; --bk-card-footer-justify: center">
+  render: () => html`<bk-grid min="sm" style="--bk-card-text-align: center; --bk-card-footer-justify: center">
     ${["Community", "Support"].map((name, i) => html`<bk-card heading=${name} level="3" media-ratio="16/9" ?selected=${i === 1}>
       <img slot="media" src=${img} alt="" />
       <bk-lines>
@@ -216,7 +216,7 @@ export const CentredText: Story = {
  */
 export const Linked: Story = {
   parameters: { width: "lg" },
-  render: () => html`<bk-grid min="260px">
+  render: () => html`<bk-grid min="md">
     <bk-card href="#session">
       <bk-bar slot="eyebrow"><bk-text variant="small" mono overflow="ellipsis">backoffice</bk-text>
         <bk-chip slot="end" size="sm" tone="info" dot>Working</bk-chip></bk-bar>
@@ -239,7 +239,7 @@ export const Linked: Story = {
  */
 export const LinkedHover: Story = {
   parameters: { width: "lg" },
-  render: () => html`<bk-grid min="260px">
+  render: () => html`<bk-grid min="md">
     <bk-card href="#default" heading="Default">The card moves up and shows the ring on hover.</bk-card>
     <bk-card href="#own" heading="Own ring" style="--bk-card-ring-hover: linear-gradient(var(--bk-success-solid), var(--bk-success-solid))">
       The ring is one colour.</bk-card>
@@ -250,7 +250,7 @@ export const LinkedHover: Story = {
 /** `--bk-card-ring` draws an image, for example a gradient, as the ring of the card at rest. */
 export const Ring: Story = {
   parameters: { width: "lg" },
-  render: () => html`<bk-grid min="260px">
+  render: () => html`<bk-grid min="md">
     <bk-card heading="Ring" style="--bk-card-ring: linear-gradient(135deg, var(--bk-accent-solid), var(--bk-info-solid))">
       The ring shows at rest.</bk-card>
     <bk-card href="#ring" heading="Ring and link" style="--bk-card-ring: linear-gradient(135deg, var(--bk-accent-solid), var(--bk-info-solid))">
@@ -261,7 +261,7 @@ export const Ring: Story = {
 /** `selected` marks the chosen card in a grid: an accent border and a ring. Give the state to assistive technology too. */
 export const Selected: Story = {
   parameters: { width: "xl" },
-  render: () => html`<bk-grid min="160px" role="listbox" aria-label="Renders">
+  render: () => html`<bk-grid min="xs" role="listbox" aria-label="Renders">
     <bk-card padding="sm" media-ratio="1" role="option" aria-selected="false"><img slot="media" src=${img} alt="" /><bk-text variant="small">First</bk-text></bk-card>
     <bk-card padding="sm" media-ratio="1" role="option" aria-selected="true" selected><img slot="media" src=${img} alt="" /><bk-text variant="small">Chosen</bk-text></bk-card>
     <bk-card padding="sm" media-ratio="1" role="option" aria-selected="false"><img slot="media" src=${img} alt="" /><bk-text variant="small">Third</bk-text></bk-card>
@@ -271,7 +271,7 @@ export const Selected: Story = {
 /** `selectable` adds a checkbox for `selected`: over the media, else at the start of the header row. A change fires `change`. */
 export const Selectable: Story = {
   parameters: { width: "xl" },
-  render: () => html`<bk-grid min="160px">
+  render: () => html`<bk-grid min="xs">
     <bk-card padding="sm" media-ratio="1" selectable heading="Harbour"><img slot="media" src=${img} alt="" /></bk-card>
     <bk-card padding="sm" media-ratio="1" selectable selected heading="Old town"><img slot="media" src=${img} alt="" /></bk-card>
     <bk-card padding="sm" selectable heading="Market">Without media the checkbox sits in the header row.</bk-card>
@@ -293,7 +293,7 @@ export const Busy: Story = {
 
 /** The link card at rest, under the pointer, pressed and with keyboard focus; then a selected and a tinted link card, and the parts that show on hover or focus. */
 export const States: Story = {
-  render: () => html`<bk-grid min="200px">
+  render: () => html`<bk-grid min="sm">
     <bk-card href="#a" heading="Link card">Default</bk-card>
     <bk-card href="#b" heading="Hover" data-state="hover">Lifts to the overlay shadow.</bk-card>
     <bk-card href="#c" heading="Pressed" data-state="active">Back to rest.</bk-card>

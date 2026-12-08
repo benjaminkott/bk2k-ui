@@ -39,7 +39,7 @@ export const aboutPage = () => html`
   </bk-page-section>
 
   <bk-page-section layer="raised" heading="What we promise">
-    <bk-grid min="200px">
+    <bk-grid min="sm">
       ${values.map((v) => html`<bk-card heading=${v.name} level="3">
         <bk-icon-tile slot="start" icon=${v.icon}></bk-icon-tile>
         <bk-text muted>${v.text}</bk-text>
@@ -48,7 +48,7 @@ export const aboutPage = () => html`
   </bk-page-section>
 
   <bk-page-section layer="raised" heading="In numbers">
-    <bk-stat-group divided min="200px">
+    <bk-stat-group divided min="sm">
       ${companyStats.map((s) => html`<bk-stat order="value-first" label=${s.label} .value=${s.value} .valueFormat=${s.format as Intl.NumberFormatOptions}></bk-stat>`)}
     </bk-stat-group>
   </bk-page-section>
@@ -88,7 +88,7 @@ export const teamPage = () => html`
   </bk-page-hero>
 
   <bk-page-section layer="raised" heading="Four teams under one roof">
-    <bk-grid min="240px">${team.flatMap((group) => group.people.map((p) => person(p, group.group)))}</bk-grid>
+    <bk-grid min="md">${team.flatMap((group) => group.people.map((p) => person(p, group.group)))}</bk-grid>
   </bk-page-section>
 
   ${callToAction("Join us at the bench.", "We look for a cabinet maker, an upholsterer and an apprentice. No prior job in furniture? Tell us what you made.", "See open positions", "Read about the work")}
@@ -103,7 +103,7 @@ export const careersPage = () => html`
   </bk-page-hero>
 
   <bk-page-section layer="raised" heading="Why people stay">
-    <bk-grid min="200px">
+    <bk-grid min="sm">
       ${benefits.map((b) => html`<bk-stack>
         <bk-icon-tile icon=${b.icon} size="lg"></bk-icon-tile>
         <bk-text variant="h3" level="3">${b.name}</bk-text>
@@ -160,7 +160,7 @@ export const jobPage = () => html`
   </bk-page-section>
 
   <bk-page-section class="apply">
-    <bk-grid ratio="2:1" min="300px" align="start">
+    <bk-grid ratio="2:1" min="lg" align="start">
       <bk-prose .html=${role}></bk-prose>
       <bk-card id="apply" heading="Apply" level="2">
         <bk-stack>
@@ -188,11 +188,11 @@ export const contactPage = () => html`
   </bk-page-hero>
 
   <bk-page-section>
-    <bk-grid ratio="3:2" min="320px" align="start">
+    <bk-grid ratio="3:2" min="lg" align="start">
       <form @submit=${submit("Thank you. We answer within one working day.")}>
         <bk-card heading="Send us a message" level="2">
           <bk-stack>
-            <bk-grid min="220px">
+            <bk-grid min="sm">
               <bk-input-text name="name" label="Name" required autocomplete="name"></bk-input-text>
               <bk-input-text name="email" type="email" label="Email" required autocomplete="email" hint="We answer to this address."></bk-input-text>
             </bk-grid>

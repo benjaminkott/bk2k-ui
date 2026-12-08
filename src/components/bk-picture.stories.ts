@@ -40,13 +40,13 @@ export const Playground: Story = {};
 
 /** `ratio` fixes the box; the image covers it. Pictures of one row line up. */
 export const Ratios: Story = {
-  render: () => html`<bk-grid min="160px">${["16/9", "3/2", "1", "3/4"].map((r) => html`<bk-stack>
+  render: () => html`<bk-grid min="xs">${["16/9", "3/2", "1", "3/4"].map((r) => html`<bk-stack>
     <bk-picture src=${scene(900, 600)} alt="" ratio=${r}></bk-picture><bk-text variant="small" muted>${r}</bk-text></bk-stack>`)}</bk-grid>`,
 };
 
 /** `fit="contain"` shows all of the image; the placeholder colour fills the rest of the box. */
 export const Fit: Story = {
-  render: () => html`<bk-grid min="200px">
+  render: () => html`<bk-grid min="sm">
     <bk-picture src=${scene(600, 900)} alt="" ratio="16/9"></bk-picture>
     <bk-picture src=${scene(600, 900)} alt="" ratio="16/9" fit="contain"></bk-picture>
   </bk-grid>`,
@@ -124,7 +124,7 @@ const mark = "data:image/svg+xml," + encodeURIComponent(
 export const TransparentImage: Story = {
   name: "Transparent image",
   parameters: { width: "md" },
-  render: () => html`<bk-grid min="160px">
+  render: () => html`<bk-grid min="xs">
     <bk-picture src=${mark} alt="A circle and a square" ratio="4/3"></bk-picture>
     <bk-picture style="--bk-picture-loaded-bg: var(--bk-layer-sunken-bg)" src=${mark} alt="A circle and a square" ratio="4/3"></bk-picture>
   </bk-grid>`,
@@ -151,7 +151,7 @@ export const Link: Story = {
 
 /** The states of a picture with `href`: at rest, under the pointer, pressed and with the focus of the keyboard. */
 export const States: Story = {
-  render: () => html`<bk-grid min="160px">${[["Rest", undefined], ["Hover", "hover"], ["Pressed", "active"], ["Focus", "focus"]].map(([name, state]) => html`<bk-stack>
+  render: () => html`<bk-grid min="xs">${[["Rest", undefined], ["Hover", "hover"], ["Pressed", "active"], ["Focus", "focus"]].map(([name, state]) => html`<bk-stack>
     <bk-picture href="#gallery" src=${scene(900, 600)} alt="Open the gallery: ${name}" ratio="3/2"
       data-state=${ifDefined(state)}></bk-picture>
     <bk-text variant="small" muted>${name}</bk-text></bk-stack>`)}</bk-grid>`,

@@ -60,7 +60,7 @@ export const Viewports: Story = {
     };
     return html`<bk-stack>
       <bk-image-editor ${ref(editor)} src=${picture} viewports="sm:4/5 md:4/3 lg:16/9" tool="focus" @load=${update} @change=${update}></bk-image-editor>
-      <bk-grid cols="3" min="10rem" align="start">
+      <bk-grid cols="3" min="xs" align="start">
         <bk-picture ${ref(out.sm)} alt="The crop for small screens"></bk-picture>
         <bk-picture ${ref(out.md)} alt="The crop for medium screens"></bk-picture>
         <bk-picture ${ref(out.lg)} alt="The crop for large screens"></bk-picture>

@@ -15,7 +15,7 @@ afterEach(() => {
 async function mountContainer(threshold = 100) {
   const host = document.createElement("div");
   host.innerHTML = `<div id="log" style="height: 200px; overflow: auto"><a href="#x" id="first">First</a><div style="height: 2000px"></div></div>
-    <bk-button-top for="log" threshold="${threshold}"></bk-button-top>`;
+    <bk-button-top for="log" style="--bk-button-top-threshold: ${threshold}px"></bk-button-top>`;
   document.body.append(host);
   const top = host.querySelector<BkButtonTop>("bk-button-top")!;
   await top.updateComplete;
@@ -50,7 +50,7 @@ describe("bk-button-top", () => {
 
   it("is named by i18n and works on the document", async () => {
     const host = document.createElement("div");
-    host.innerHTML = `<div style="height: 3000px"></div><bk-button-top threshold="200" lang="de"></bk-button-top>`;
+    host.innerHTML = `<div style="height: 3000px"></div><bk-button-top style="--bk-button-top-threshold: 200px" lang="de"></bk-button-top>`;
     document.body.append(host);
     const top = host.querySelector<BkButtonTop>("bk-button-top")!;
     await top.updateComplete;

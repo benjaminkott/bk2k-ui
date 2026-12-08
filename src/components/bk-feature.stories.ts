@@ -53,7 +53,7 @@ export const Stacked: Story = {
  */
 export const Numbered: Story = {
   parameters: { width: "2xl" },
-  render: () => html`<bk-grid role="list" min="14rem">
+  render: () => html`<bk-grid role="list" min="md">
     ${[
       ["Three documents", "Finance needs the shipment, the invoice and the proof of delivery."],
       ["Three teams", "Each document comes from another team, and each team has its own tool."],
@@ -68,7 +68,7 @@ export const Numbered: Story = {
 export const InARow: Story = {
   name: "In a row",
   parameters: { width: "2xl" },
-  render: () => html`<bk-grid min="220px">
+  render: () => html`<bk-grid min="sm">
     <bk-feature icon="bolt" heading="Fast by default">
       Pages load in under a second, also on a slow mobile network.
       <bk-link slot="actions" href="#">Learn more <bk-icon name="arrow-forward" size="sm"></bk-icon></bk-link>

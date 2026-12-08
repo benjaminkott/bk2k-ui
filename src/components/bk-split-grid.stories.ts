@@ -14,7 +14,7 @@ import "./bk-stack.js";
 import "./bk-surface.js";
 import "./bk-text.js";
 
-type Args = { min: number; minRow: number; cols: number; rows: number; areas: string; stackBelow: number; persistKey?: string; label?: string; fit?: number };
+type Args = { min: string; minRow: string; cols: number; rows: number; areas: string; stackBelow?: string; persistKey?: string; label?: string; fit?: number };
 
 const names = ["Build", "Review", "Docs", "Release", "Support", "Research"];
 
@@ -37,10 +37,8 @@ function toggleZoom(e: Event) {
 const meta = {
   title: "Layout/Split Grid",
   component: "bk-split-grid",
-  args: { min: 240, minRow: 160, cols: 0, rows: 0, areas: "", stackBelow: 0 },
+  args: { min: "md", minRow: "xs", cols: 0, rows: 0, areas: "" },
   argTypes: {
-    min: { control: { type: "range", min: 160, max: 480, step: 20 } },
-    minRow: { control: { type: "range", min: 80, max: 200, step: 20 } },
     cols: { control: { type: "range", min: 0, max: 4, step: 1 } },
     rows: { control: { type: "range", min: 0, max: 4, step: 1 } },
     areas: { control: "select", options: ["", "a b, a c, a d", "a b, c d", "a b c d"] },
@@ -65,7 +63,7 @@ export const Playground: Story = {};
 /** A template: the first pane spans the rows on the left. `default-sizes` makes it the wider column. The divider between the rows runs only beside it. */
 export const Areas: Story = {
   render: () => html`<div class="demo-split-grid-frame">
-    <bk-split-grid min="200" areas="a b, a c" default-sizes="2 1">${names.slice(0, 3).map((n, i) => pane(n, i))}</bk-split-grid>
+    <bk-split-grid min="sm" areas="a b, a c" default-sizes="2 1">${names.slice(0, 3).map((n, i) => pane(n, i))}</bk-split-grid>
   </div>`,
 };
 
@@ -86,7 +84,7 @@ export const Layouts: Story = {
         <bk-segmented-item value="rows" icon="view-agenda" label="Rows"></bk-segmented-item>
       </bk-segmented>
       <div class="demo-split-grid-frame">
-        <bk-split-grid min="200" areas="a b, a c">${names.slice(0, 3).map((n, i) => pane(n, i))}</bk-split-grid>
+        <bk-split-grid min="sm" areas="a b, a c">${names.slice(0, 3).map((n, i) => pane(n, i))}</bk-split-grid>
       </div>
     </bk-stack>`;
   },
@@ -95,14 +93,14 @@ export const Layouts: Story = {
 /** Two rows share the height; the third row scrolls. */
 export const Rows: Story = {
   render: () => html`<div class="demo-split-grid-frame">
-    <bk-split-grid min="200" cols="2" rows="2">${names.map((n, i) => pane(n, i))}</bk-split-grid>
+    <bk-split-grid min="sm" cols="2" rows="2">${names.map((n, i) => pane(n, i))}</bk-split-grid>
   </div>`,
 };
 
 /** The button in a header gives its pane `data-zoomed`: it fills the grid until you press it again. */
 export const Zoom: Story = {
   render: () => html`<div class="demo-split-grid-frame">
-    <bk-split-grid min="200">${names.slice(0, 3).map((n, i) => pane(n, i, { zoom: true }))}</bk-split-grid>
+    <bk-split-grid min="sm">${names.slice(0, 3).map((n, i) => pane(n, i, { zoom: true }))}</bk-split-grid>
   </div>`,
 };
 
@@ -147,7 +145,7 @@ export const MovingPanes: Story = {
     };
     const update = () => render(html`<bk-stack>
       <div class="demo-split-grid-frame">
-        <bk-split-grid min="200" @reorder=${onReorder} @dragoutside=${onDragOutside} @dropoutside=${onDropOutside}>
+        <bk-split-grid min="sm" @reorder=${onReorder} @dragoutside=${onDragOutside} @dropoutside=${onDropOutside}>
           ${repeat(order, (n) => n, (n) => html`<bk-surface layered padding="none" class="demo-pane" data-split-grid-label=${n}>
             <bk-bar class="demo-pane-head" data-split-grid-handle>
               <strong data-split-grid-handle tabindex="0" role="button" aria-label="Move ${n}">${n}</strong>
@@ -173,7 +171,7 @@ export const MovingPanes: Story = {
 export const Stacked: Story = {
   parameters: { width: "sm" },
   render: () => html`<div class="demo-split-grid-frame">
-    <bk-split-grid stack-below="600">${names.slice(0, 3).map((n, i) => pane(n, i))}</bk-split-grid>
+    <bk-split-grid stack-below="md">${names.slice(0, 3).map((n, i) => pane(n, i))}</bk-split-grid>
   </div>`,
 };
 
@@ -181,16 +179,16 @@ export const Stacked: Story = {
 export const States: Story = {
   render: () => html`<bk-grid cols="2">
     <div class="demo-split-grid-frame short">
-      <bk-split-grid min="160" data-state="hover" data-state-part=".divider" resize-label="Hovered divider {index}">${names.slice(0, 2).map((n, i) => pane(n, i))}</bk-split-grid>
+      <bk-split-grid min="xs" data-state="hover" data-state-part=".divider" resize-label="Hovered divider {index}">${names.slice(0, 2).map((n, i) => pane(n, i))}</bk-split-grid>
     </div>
     <div class="demo-split-grid-frame short">
-      <bk-split-grid min="160" data-state="focus" data-state-part=".divider" resize-label="Focused divider {index}">${names.slice(0, 2).map((n, i) => pane(n, i))}</bk-split-grid>
+      <bk-split-grid min="xs" data-state="focus" data-state-part=".divider" resize-label="Focused divider {index}">${names.slice(0, 2).map((n, i) => pane(n, i))}</bk-split-grid>
     </div>
     <div class="demo-split-grid-frame">
-      <bk-split-grid min="120" min-row="120" cols="2" data-state="hover" data-state-part=".divider.row" resize-row-label="Hovered row divider {index}">${names.slice(0, 4).map((n, i) => pane(n, i))}</bk-split-grid>
+      <bk-split-grid min="2xs" min-row="2xs" cols="2" data-state="hover" data-state-part=".divider.row" resize-row-label="Hovered row divider {index}">${names.slice(0, 4).map((n, i) => pane(n, i))}</bk-split-grid>
     </div>
     <div class="demo-split-grid-frame">
-      <bk-split-grid min="120" min-row="120" cols="2" data-state="focus" data-state-part=".divider.row" resize-row-label="Focused row divider {index}">${names.slice(0, 4).map((n, i) => pane(n, i))}</bk-split-grid>
+      <bk-split-grid min="2xs" min-row="2xs" cols="2" data-state="focus" data-state-part=".divider.row" resize-row-label="Focused row divider {index}">${names.slice(0, 4).map((n, i) => pane(n, i))}</bk-split-grid>
     </div>
   </bk-grid>`,
 };
@@ -198,6 +196,6 @@ export const States: Story = {
 /** `persist-key` keeps the column widths in the app state, one entry for each layout. Resize a column and reload the story. */
 export const Persisted: Story = {
   render: () => html`<div class="demo-split-grid-frame">
-    <bk-split-grid min="200" persist-key="bk-split-grid-demo">${names.slice(0, 3).map((n, i) => pane(n, i))}</bk-split-grid>
+    <bk-split-grid min="sm" persist-key="bk-split-grid-demo">${names.slice(0, 3).map((n, i) => pane(n, i))}</bk-split-grid>
   </div>`,
 };

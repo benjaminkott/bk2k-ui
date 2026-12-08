@@ -125,7 +125,7 @@ const changedFiles = html`<bk-tree aria-label="Changed files">
 
 /** The side column of a conversation: the plan, the facts, what happened last and the files that changed. */
 export const details = (t: Task) => html`<bk-panel heading="Details" description=${t.title} level="2"
-    data-collapsible="toggle" data-keep-size data-size="340" data-min="280" data-max="480">
+    data-collapsible="toggle" data-keep-size data-size="lg" data-min="md" data-max="xl">
   <bk-button variant="ghost" slot="actions" size="sm" icon="close" label="Close the details" @click=${closeDetails}></bk-button>
   <bk-stack>
     <bk-lines>
@@ -142,7 +142,7 @@ export const details = (t: Task) => html`<bk-panel heading="Details" description
     <bk-divider></bk-divider>
     <bk-lines>
       <bk-text variant="eyebrow" level="3">Facts</bk-text>
-      <bk-facts min="7rem">
+      <bk-facts min="2xs">
         <bk-facts-item label="Project">${t.project}</bk-facts-item>
         <bk-facts-item label="Model">${t.model}</bk-facts-item>
         <bk-facts-item label="Branch" wide><bk-text variant="inherit" mono>${t.branch}</bk-text></bk-facts-item>
@@ -204,8 +204,8 @@ const head = (t: Task, open: boolean) => html`<bk-bar slot="header">
 export const conversation = (opts: { details?: boolean } = {}) => {
   const t = tasks[0];
   const open = !!opts.details;
-  return html`<bk-split sizes=${open ? "7 3" : "1 0"} float-below="860" @resize=${syncDetails} @change=${syncDetails}>
-    <bk-pane class="wb-chat" label="Conversation" data-min="320">
+  return html`<bk-split sizes=${open ? "7 3" : "1 0"} float-below="lg" @resize=${syncDetails} @change=${syncDetails}>
+    <bk-pane class="wb-chat" label="Conversation" data-min="lg">
       ${head(t, open)}
       <bk-message-list pin-prompt label="Conversation: ${t.title}">${messages()}</bk-message-list>
       ${composer(t)}

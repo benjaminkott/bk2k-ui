@@ -131,7 +131,7 @@ export const ReadonlyAndDisabled: Story = {
 /** The states of the field and of a button in its toolbar. */
 export const States: Story = {
   parameters: { width: "2xl" },
-  render: () => html`<bk-grid min="320px" align="start">
+  render: () => html`<bk-grid min="lg" align="start">
     <bk-input-rich label="Default" placeholder="Text"></bk-input-rich>
     <bk-input-rich data-state="hover" data-state-part="[part='editor']" label="Hover" placeholder="Text"></bk-input-rich>
     <bk-input-rich data-state="focus" data-state-part="[part='editor']" label="Focus" placeholder="Text"></bk-input-rich>

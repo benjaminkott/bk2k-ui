@@ -198,7 +198,7 @@ function mirror(e: Event) {
  */
 export const Mirrored: Story = {
   parameters: { width: "2xl" },
-  render: () => html`<bk-grid cols="2" min="16rem">
+  render: () => html`<bk-grid cols="2" min="md">
     <bk-image-viewer label="Small version" .items=${low} @viewchange=${mirror} @load=${showSize} @change=${(e: CustomEvent) => (((e.currentTarget as HTMLElement).nextElementSibling as BkImageViewer).index = e.detail.index)}>
       <bk-chip slot="actions" size="sm"></bk-chip>
     </bk-image-viewer>

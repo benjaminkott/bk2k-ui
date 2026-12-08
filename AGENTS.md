@@ -111,6 +111,11 @@ a role or a rule changes. Library-only rules:
   `neutral | accent | info | success | warning | danger | attention` only (a component may accept a
   subset). `warning` is a risk; `attention` is something that waits for the user (a question, an
   approval, something new).
+- **Sizes in attributes are steps, never lengths.** No attribute takes px, rem or a number of pixels. A width is
+  `2xs|xs|sm|md|lg|xl` (`--bk-width-*`, read by a component through `resolveLength()`/`widthStep()` in
+  `internal/resolve-length.ts`). A width where a layout changes is `sm|md|lg|xl` (`--bk-breakpoint-*`). A default that is
+  not a step is a component token (`--bk-columns-split-above`). A fixed distance (an offset, a scroll threshold) is a
+  token, not an attribute. Values that are data stay numbers: the `min`/`max` of a field, a page size, a duration.
 - **Size is `size="sm|md|lg"`** on every control, default `md`; heights come from
   `--bk-control-sm|md|lg` (or a component token falling back to them). Exceptions: `bk-avatar`
   (`xs`–`xl`), `bk-swatch` (adds `xs`, a legend mark), `bk-dialog` and `bk-drawer` (add `full`).

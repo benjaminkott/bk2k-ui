@@ -211,7 +211,7 @@ const preview = (sort: { key: string; dir: string }, onSort: (d: TableSortDetail
       </bk-stat-group>
     </bk-card>
 
-    <bk-grid min="18rem" class="demo-tb-dashboard">
+    <bk-grid min="lg" class="demo-tb-dashboard">
       <bk-card>
         <bk-chart-line heading="Visitors" description="Per day" level="2" x="day"
           .data=${visitors} .series=${[{ key: "now", label: "This week" }, { key: "before", label: "Last week" }]}></bk-chart-line>
@@ -253,7 +253,7 @@ const preview = (sort: { key: string; dir: string }, onSort: (d: TableSortDetail
           </bk-select>
           <bk-input-slider label="Monthly budget" value="400" min="0" max="1000" step="50" show-value
             .formatOptions=${{ style: "currency", currency: "EUR", maximumFractionDigits: 0 }}></bk-input-slider>
-          <bk-grid min="8rem">
+          <bk-grid min="2xs">
             <bk-stack>
               <bk-checkbox checked>Email on comments</bk-checkbox>
               <bk-checkbox indeterminate>All notifications</bk-checkbox>
@@ -468,7 +468,7 @@ function builder() {
         </bk-segmented>
         <bk-accordion multiple>
           ${section("Palette", paletteControls(), true)}
-          ${section("Colours", html`<bk-grid min="7rem">
+          ${section("Colours", html`<bk-grid min="2xs">
               ${COLOURS.map(([p, l]) => colourInput(p, l, COLOUR_DEFAULTS[p]))}
             </bk-grid>
             ${OPTIONAL_COLOURS.map(([p, l, s]) => optionalColour(p, l, s))}`)}

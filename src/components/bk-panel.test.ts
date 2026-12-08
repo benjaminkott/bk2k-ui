@@ -11,7 +11,8 @@ const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimat
 
 async function mount<T extends Element>(markup: string, selector: string, style = "width:900px;height:400px"): Promise<T> {
   const host = document.createElement("div");
-  host.style.cssText = style;
+  // The test sets the steps of the scales to round numbers.
+  host.style.cssText = `${style};--bk-width-sm:200px;--bk-width-md:220px;--bk-width-lg:320px;--bk-width-xl:340px;--bk-breakpoint-lg:800px`;
   host.innerHTML = markup;
   document.body.append(host);
   await settle();
@@ -180,7 +181,7 @@ describe("bk-panel", () => {
 
   it("shrinks its track in a horizontal bk-split and restores it", async () => {
     const split = await mount<BkSplit>(`<bk-split sizes="30 70">
-        <bk-panel heading="Side" collapsible data-min="200">x</bk-panel><div>main</div></bk-split>`, "bk-split");
+        <bk-panel heading="Side" collapsible data-min="sm">x</bk-panel><div>main</div></bk-split>`, "bk-split");
     await frame();
     const panel = split.querySelector("bk-panel")!;
     const before = panel.getBoundingClientRect().width;
@@ -190,19 +191,20 @@ describe("bk-panel", () => {
     await split.updateComplete;
     await frame();
     expect(Math.round(panel.getBoundingClientRect().width)).toBeLessThanOrEqual(46);
-    expect(panel.getAttribute("data-min")).toBe("44px");
+    expect(panel.splitMin).toBe(44);
+    expect(panel.getAttribute("data-min")).toBe("sm");
     panel.toggle(false);
     await panel.updateComplete;
     await split.updateComplete;
     await frame();
     expect(Math.abs(panel.getBoundingClientRect().width - before)).toBeLessThan(3);
-    expect(panel.getAttribute("data-min")).toBe("200");
+    expect(panel.splitMin).toBeUndefined();
   });
 
   const three = `<bk-split sizes="22 44 34">
-      <bk-panel heading="Tree" collapsible persist-key="gw-tree" data-min="220">x</bk-panel>
-      <bk-panel heading="Content" data-min="340">x</bk-panel>
-      <bk-panel heading="Inspector" collapsible side="end" data-min="320">x</bk-panel></bk-split>`;
+      <bk-panel heading="Tree" collapsible persist-key="gw-tree" data-min="md">x</bk-panel>
+      <bk-panel heading="Content" data-min="xl">x</bk-panel>
+      <bk-panel heading="Inspector" collapsible side="end" data-min="lg">x</bk-panel></bk-split>`;
   const calm = async () => { for (let i = 0; i < 4; i++) { await frame(); await settle(); } };
   const resize = async (split: BkSplit, width: number) => { split.parentElement!.style.width = `${width}px`; await calm(); };
   const width = (el: Element) => Math.round(el.getBoundingClientRect().width);
@@ -225,7 +227,7 @@ describe("bk-panel", () => {
     expect([tree.collapsed, inspector.collapsed]).toEqual([false, false]);
     expect(width(tree)).toBeGreaterThanOrEqual(220);
     expect(width(inspector)).toBeGreaterThanOrEqual(320);
-    expect(tree.getAttribute("data-min")).toBe("220");
+    expect(tree.splitMin).toBeUndefined();
     expect(toggled).toEqual(["Inspector:closed", "Inspector:open", "Tree:open"]);
   });
 
@@ -259,11 +261,11 @@ describe("bk-panel", () => {
   });
 
   it("does not give way in a stacked split or in one that floats its panes", async () => {
-    const stacked = await mount<BkSplit>(three.replace("<bk-split ", `<bk-split stack-below="800" `), "bk-split", "width:760px;height:400px");
+    const stacked = await mount<BkSplit>(three.replace("<bk-split ", `<bk-split stack-below="lg" `), "bk-split", "width:760px;height:400px");
     await calm();
     expect([...stacked.querySelectorAll<BkPanel>("bk-panel")].map((p) => p.collapsed)).toEqual([false, false, false]);
     document.body.innerHTML = "";
-    const floating = await mount<BkSplit>(three.replace("<bk-split ", `<bk-split float-below="800" `), "bk-split", "width:760px;height:400px");
+    const floating = await mount<BkSplit>(three.replace("<bk-split ", `<bk-split float-below="lg" `), "bk-split", "width:760px;height:400px");
     await calm();
     expect([...floating.querySelectorAll<BkPanel>("bk-panel")].map((p) => p.collapsed)).toEqual([false, false, false]);
   });

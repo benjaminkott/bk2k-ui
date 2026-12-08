@@ -3,6 +3,7 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import { styleMap } from "../internal/style-map.js";
 import { setTriggerAria, type TriggerAria } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
+import { isBreakpointStep, resolveLength } from "../internal/resolve-length.js";
 import { LinkController } from "../internal/link.js";
 import { LocalizeController, type MessageKey } from "../i18n.js";
 import { emitDetail, emitLifecycle } from "../internal/events.js";
@@ -172,7 +173,7 @@ const SEARCH_SHORTCUT = "header-search";
  * - **The footer row.** A `<bk-nav>` in `sidebar-footer` contains the items at the bottom (Settings, an account). The own
  *   toggle of the shell is one more row of it, with the gap of the items. A `<bk-nav-item slot="trigger">` opens a
  *   `<bk-menu>` in the same row (an appearance menu); in the rail it shows its icon, and its label as a tooltip.
- * - Below `breakpoint` (the own width of the shell, default 900px), or when the `nav` does not fit beside the rest of the header, a menu button in the header opens a
+ * - Below `breakpoint` (the own width of the shell, default `--bk-app-breakpoint`, 900px), or when the `nav` does not fit beside the rest of the header, a menu button in the header opens a
  *   modal drawer. The drawer contains `sidebar-header`, `nav`, `sidebar`, `sidebar-footer` and `drawer` (content that
  *   only the drawer shows). Navs in the drawer have `drawer` (vertical, full labels). The focus moves to the
  *   current nav item. Esc, the scrim or a followed link closes the drawer. The shell has the custom state `:state(narrow)` meanwhile.
@@ -241,7 +242,7 @@ const SEARCH_SHORTCUT = "header-search";
  *
  * **Aside.** The `aside` slot is a complementary panel on the right, shown while `aside-open` is
  * set. Any element in the shell with a `data-aside-toggle` attribute toggles it (the shell sets
- * `aria-expanded` on it), or call `toggleAside()`. Below `aside-breakpoint` (default 1200px) it opens as
+ * `aria-expanded` on it), or call `toggleAside()`. Below `aside-breakpoint` (default `--bk-app-aside-breakpoint`, 1200px) it opens as
  * an overlay drawer from the right instead of using a column. `persist-key` saves its state too.
  *
  * With `aside-resizable` the user drags the inner edge of the docked aside to change its width,
@@ -413,8 +414,8 @@ export class BkShellApp extends LitElement {
     navPanelLabel: { attribute: "nav-panel-label" },
     navPanelDrawerOpen: { state: true },
     persistKey: { attribute: "persist-key" },
-    breakpoint: { type: Number },
-    asideBreakpoint: { type: Number, attribute: "aside-breakpoint" },
+    breakpoint: {},
+    asideBreakpoint: { attribute: "aside-breakpoint" },
     asideOpen: { type: Boolean, reflect: true, attribute: "aside-open" },
     asideResizable: { type: Boolean, reflect: true, attribute: "aside-resizable" },
     asideWidth: { type: Number, attribute: "aside-width" },
@@ -452,10 +453,10 @@ export class BkShellApp extends LitElement {
   declare navPanelWidth: number | undefined;
   /** Saves `sidebar-collapsed`, `aside-open`, `aside-width` and `nav-panel-collapsed` in the app state (entries `app-shell:<key>`, `app-shell:<key>.aside`, `app-shell:<key>.aside-width`, `app-shell:<key>.nav-panel`, see `<bk-app-state>`). Unset: the shell stores nothing. */
   declare persistKey: string | undefined;
-  /** Shell width in px below which the navigation becomes a drawer (default 900). */
-  declare breakpoint: number;
-  /** Shell width in px below which the aside opens as an overlay drawer (default 1200). */
-  declare asideBreakpoint: number;
+  /** Shell width below which the navigation becomes a drawer, a step of the breakpoint scale: `sm`, `md`, `lg`, `xl` (`--bk-breakpoint-*`). `none`: only a nav that does not fit makes the shell narrow. Unset: --bk-app-breakpoint (900px). */
+  declare breakpoint: "sm" | "md" | "lg" | "xl" | "none" | undefined;
+  /** Shell width below which the aside opens as an overlay drawer, a step of the breakpoint scale or `none`. Unset: --bk-app-aside-breakpoint (1200px). */
+  declare asideBreakpoint: "sm" | "md" | "lg" | "xl" | "none" | undefined;
   /** The aside panel is shown (docked) on wide screens. */
   declare asideOpen: boolean;
   /** The user can drag the inner edge of the docked aside to change its width. */
@@ -572,8 +573,6 @@ export class BkShellApp extends LitElement {
     this.sidebarCollapsed = false;
     this.navPanelCollapsed = false;
     this.navPanelDrawerOpen = false;
-    this.breakpoint = 900;
-    this.asideBreakpoint = 1200;
     this.asideOpen = false;
     this.asideResizable = false;
     this.navigationOpen = false;
@@ -1484,8 +1483,9 @@ export class BkShellApp extends LitElement {
       this.navFitsFrom = framed ? Infinity : Math.ceil(this.width + over);
       this.recordFit();
     }
-    const narrow = this.width < Math.max(this.breakpoint, this.navFitsFrom);
-    const overlay = this.width < this.asideBreakpoint;
+    this.readBreakpoints();
+    const narrow = this.width < Math.max(this.breakpointPx, this.navFitsFrom);
+    const overlay = this.width < this.asidePx;
     if (narrow !== this.narrow) this.narrow = narrow;
     if (overlay !== this.asideOverlay) this.asideOverlay = overlay;
   }
@@ -1550,6 +1550,17 @@ export class BkShellApp extends LitElement {
     return this.narrow || this.asideOverlay;
   }
 
+  /** `breakpoint` and `aside-breakpoint` in px, resolved from the tokens. */
+  private breakpointPx = 900;
+  private asidePx = 1200;
+
+  private readBreakpoints() {
+    const bp = (step: string | undefined, token: string, fallback: number) => step === "none" ? 0
+      : resolveLength(this, isBreakpointStep(step) ? `--bk-breakpoint-${step}` : `var(${token}, ${fallback}px)`, fallback);
+    this.breakpointPx = bp(this.breakpoint, "--bk-app-breakpoint", 900);
+    this.asidePx = bp(this.asideBreakpoint, "--bk-app-aside-breakpoint", 1200);
+  }
+
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
     // Choose the responsive frame before its first paint. ResizeObserver runs
@@ -1558,8 +1569,9 @@ export class BkShellApp extends LitElement {
       const width = this.clientWidth;
       if (width > 0) {
         this.width = width;
-        this.narrow = width < this.breakpoint;
-        this.asideOverlay = width < this.asideBreakpoint;
+        this.readBreakpoints();
+        this.narrow = width < this.breakpointPx;
+        this.asideOverlay = width < this.asidePx;
       }
     }
     this.loader.set(this.busy);

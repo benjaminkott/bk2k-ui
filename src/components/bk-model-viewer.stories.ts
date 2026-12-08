@@ -43,7 +43,7 @@ export const Playground: Story = {};
 /** `color` gives the part its own colour, for example the colour of a filament. Without it the part takes `--bk-model-viewer-part-color`. */
 export const Colours: Story = {
   parameters: { width: "2xl" },
-  render: () => html`<bk-grid min="240px">
+  render: () => html`<bk-grid min="md">
     <bk-model-viewer src=${DEMO_KNOB} label="Knob"></bk-model-viewer>
     <bk-model-viewer src=${DEMO_KNOB} label="Knob in orange" color="oklch(0.7 0.15 55)"></bk-model-viewer>
     <bk-model-viewer src=${DEMO_NUT} label="Hex nut in blue" color="oklch(0.6 0.12 250)"></bk-model-viewer>
@@ -84,7 +84,7 @@ export const Fill: Story = {
  */
 export const FileColours: Story = {
   parameters: { width: "2xl" },
-  render: () => html`<bk-grid min="240px">
+  render: () => html`<bk-grid min="md">
     <bk-model-viewer src=${DEMO_STAND_3MF} type="3mf" label="Stand from a 3MF file"></bk-model-viewer>
     <bk-model-viewer src=${DEMO_KNOB_OBJ} type="obj" label="Knob from an OBJ file"></bk-model-viewer>
     <bk-model-viewer src=${DEMO_STAND_3MF} type="3mf" label="Stand in one colour" color="oklch(0.6 0.12 250)"></bk-model-viewer>
@@ -103,7 +103,7 @@ export const LoadError: Story = {
  */
 export const States: Story = {
   parameters: { width: "2xl" },
-  render: () => html`<bk-grid min="320px">
+  render: () => html`<bk-grid min="lg">
     <bk-model-viewer src=${DEMO_BRACKET} label="Default"></bk-model-viewer>
     <bk-model-viewer src=${DEMO_BRACKET} label="Hover on a button" data-state="hover" data-state-part="button[part='control']"></bk-model-viewer>
     <bk-model-viewer src=${DEMO_BRACKET} label="Button pressed" data-state="active" data-state-part="button[part='control']"></bk-model-viewer>

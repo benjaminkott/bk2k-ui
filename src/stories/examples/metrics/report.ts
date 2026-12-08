@@ -143,7 +143,7 @@ const details = (r: PageRow) => html`<bk-stack>
     <bk-chip tone=${statuses[r.status][1]} dot>${statuses[r.status][0]}</bk-chip>
     <bk-chip>${sectionName[r.section]}</bk-chip>
   </bk-cluster>
-  <bk-facts min="140px">
+  <bk-facts min="2xs">
     <bk-facts-item label="Title">${r.title}</bk-facts-item>
     <bk-facts-item label="Owner">${r.owner}</bk-facts-item>
     <bk-facts-item label="Views">${number.format(r.views)}</bk-facts-item>

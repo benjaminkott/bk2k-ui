@@ -284,6 +284,8 @@ export class BkNavItem extends LitElement {
   }
 
   static styles = [base, srOnly, countBadge, interactive, navDrop, css`
+    /* The tooltip of a nav item keeps a little more distance from the row. */
+    bk-tooltip { --bk-tooltip-offset: var(--bk-space-2); }
     :host {
       display: block; -webkit-tap-highlight-color: transparent;
       /* Icon plus 1.5 × the row padding. */
@@ -538,13 +540,13 @@ export class BkNavItem extends LitElement {
       const placement = this.horizontal ? "bottom" : "end";
       // A cut label and a hint share one tooltip. The label in it repeats the name (`aria-hidden`): only the hint is the description.
       const tip = this.truncated && this.text
-        ? html`<bk-tooltip for="link" placement=${placement} delay="500" offset="8"><span slot="content"><span aria-hidden="true">${this.text}</span>${hint ? html` <span class="tip-hint" part="hint">${hint}</span>` : nothing}</span></bk-tooltip>`
-        : hint ? html`<bk-tooltip for="link" placement=${placement} delay="500" offset="8" content=${hint}></bk-tooltip>` : nothing;
+        ? html`<bk-tooltip for="link" placement=${placement} delay="500"><span slot="content"><span aria-hidden="true">${this.text}</span>${hint ? html` <span class="tip-hint" part="hint">${hint}</span>` : nothing}</span></bk-tooltip>`
+        : hint ? html`<bk-tooltip for="link" placement=${placement} delay="500" content=${hint}></bk-tooltip>` : nothing;
       return html`<div class="row ${actions ? "has-actions" : ""} ${this.hasDescription ? "two" : ""}">${link}<span class="actions" ?hidden=${!actions}><slot name="actions" @slotchange=${this.onLabelSlot}></slot></span></div>${tip}`;
     }
     if (!this.text) return link;
     // The label (and count) in the tooltip repeat the name: only the hint is the description.
-    return html`<bk-tooltip placement="end" delay="250" offset="8">${link}<span slot="content"><span aria-hidden="true">${this.text}${hasCount ? html` <span class="count tip-count">${this.count}</span>` : nothing}</span>${hint ? html` <span class="tip-hint" part="hint">${hint}</span>` : nothing}</span></bk-tooltip>`;
+    return html`<bk-tooltip placement="end" delay="250">${link}<span slot="content"><span aria-hidden="true">${this.text}${hasCount ? html` <span class="count tip-count">${this.count}</span>` : nothing}</span>${hint ? html` <span class="tip-hint" part="hint">${hint}</span>` : nothing}</span></bk-tooltip>`;
   }
 }
 

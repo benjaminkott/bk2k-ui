@@ -45,7 +45,7 @@ export const Summary: Story = {
 /** Narrow containers: the names of the stages shorten, the numbers stay. */
 export const Narrow: Story = {
   parameters: { width: "2xl" },
-  render: () => html`<bk-grid min="18rem">
+  render: () => html`<bk-grid min="lg">
     <bk-chart-funnel heading="Sign-up funnel" .data=${signup}></bk-chart-funnel>
     <bk-chart-funnel heading="Checkout" .data=${[{ label: "Cart", value: 860 }, { label: "Address", value: 610 }, { label: "Payment", value: 540 }, { label: "Paid", value: 498 }]}></bk-chart-funnel>
   </bk-grid>`,

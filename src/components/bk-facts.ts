@@ -1,6 +1,7 @@
 import { LitElement, css, html } from "lit";
 import { define } from "../internal/define.js";
 import { setHostVars } from "../internal/host-vars.js";
+import { isWidthStep } from "../internal/resolve-length.js";
 import { base } from "../internal/styles.js";
 
 /**
@@ -30,7 +31,7 @@ import { base } from "../internal/styles.js";
  * ```
  *
  * @slot - The `<bk-facts-item>` elements.
- * @cssprop --bk-facts-min - Minimum column width (default 160px). The `min` attribute sets it.
+ * @cssprop --bk-facts-min - Minimum column width (default 160px). The `min` attribute has priority.
  * @cssprop --bk-facts-gap-block - Space between rows (default --bk-space-4).
  * @cssprop --bk-facts-gap-inline - Space between columns (default --bk-space-5).
  * @cssprop --bk-facts-label-width - Widest the label column gets with `layout="rows"` (default 60%). The column is as wide as the widest label, up to this width. A longer label wraps.
@@ -43,8 +44,8 @@ import { base } from "../internal/styles.js";
 export class BkFacts extends LitElement {
   static properties = { min: { reflect: true }, layout: { reflect: true, useDefault: true } };
 
-  /** Minimum column width, any CSS length. Default `160px`. */
-  declare min: string | undefined;
+  /** Minimum column width, a step of the width scale: `2xs`, `xs`, `sm`, `md`, `lg`, `xl` (`--bk-width-*`). Unset: 160px. */
+  declare min: "2xs" | "xs" | "sm" | "md" | "lg" | "xl" | undefined;
 
   /** `columns` (default): a grid of columns. `rows`: one line for each fact (label, value, actions) with hairlines between. */
   declare layout: "columns" | "rows";
@@ -86,7 +87,7 @@ export class BkFacts extends LitElement {
   `];
 
   protected updated() {
-    setHostVars(this, { "--_bk-facts-min": this.min || "" });
+    setHostVars(this, { "--_bk-facts-min": isWidthStep(this.min) ? `var(--bk-width-${this.min})` : "" });
   }
 
   render() {

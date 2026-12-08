@@ -42,7 +42,7 @@ export const homePage = () => html`
   <bk-page-section class="reading" data-bk-scope heading="New arrivals">
     <bk-text slot="eyebrow" variant="eyebrow" tone="accent">This month</bk-text>
     <bk-button slot="actions" variant="outline" href="#">All releases</bk-button>
-    <bk-grid min="15rem">${arrivals.map((r) => release(r, 3, true))}</bk-grid>
+    <bk-grid min="md">${arrivals.map((r) => release(r, 3, true))}</bk-grid>
   </bk-page-section>
 
   <bk-page-section class="reading" data-bk-scope band="accent-3">

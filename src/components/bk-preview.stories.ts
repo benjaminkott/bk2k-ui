@@ -27,14 +27,14 @@ const shot = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.
   <rect x="24" y="164" width="180" height="110" rx="8" fill="#e9e9ee"/><rect x="228" y="164" width="180" height="110" rx="8" fill="#e9e9ee"/><rect x="432" y="164" width="180" height="110" rx="8" fill="#e9e9ee"/>
 </svg>`);
 
-type Args = { viewport: number; interactive: boolean; label: string; src?: string; sandbox?: string; referrerpolicy?: string };
+type Args = { viewport: string; interactive: boolean; label: string; src?: string; sandbox?: string; referrerpolicy?: string };
 
 const meta = {
   title: "Display/Preview",
   component: "bk-preview",
   parameters: { width: "lg" },
-  args: { viewport: 1280, interactive: false, label: "The demo page" },
-  argTypes: { src: { control: false }, sandbox: { control: false }, referrerpolicy: { control: false }, viewport: { control: { type: "number", min: 320, max: 1920, step: 10 } } },
+  args: { viewport: "desktop", interactive: false, label: "The demo page" },
+  argTypes: { src: { control: false }, sandbox: { control: false }, referrerpolicy: { control: false }, viewport: { control: "inline-radio", options: ["phone", "tablet", "desktop"] } },
   render: (a) => html`<bk-preview .srcdoc=${page} viewport=${a.viewport} ?interactive=${a.interactive} label=${a.label}></bk-preview>`,
 } satisfies Meta<Args>;
 export default meta;
@@ -46,9 +46,9 @@ export const Playground: Story = {};
 export const Viewports: Story = {
   parameters: { width: "2xl" },
   argTypes: { viewport: { control: false }, interactive: { control: false }, label: { control: false } },
-  render: () => html`<bk-grid cols="3" min="10rem">${[1280, 820, 390].map((width) => html`<bk-lines>
-    <bk-preview .srcdoc=${page} viewport=${width} label="The demo page at ${width} pixels"></bk-preview>
-    <bk-text variant="caption">${width}px</bk-text>
+  render: () => html`<bk-grid cols="3" min="xs">${["desktop", "tablet", "phone"].map((screen) => html`<bk-lines>
+    <bk-preview .srcdoc=${page} viewport=${screen} label="The demo page on a ${screen}"></bk-preview>
+    <bk-text variant="caption">${screen[0].toUpperCase() + screen.slice(1)}</bk-text>
   </bk-lines>`)}</bk-grid>`,
 };
 
@@ -56,7 +56,7 @@ export const Viewports: Story = {
 export const Interactive: Story = {
   parameters: { width: "2xl" },
   argTypes: { viewport: { control: false }, interactive: { control: false }, label: { control: false } },
-  render: () => html`<bk-preview .srcdoc=${page} viewport="390" interactive label="The demo page on a phone"></bk-preview>`,
+  render: () => html`<bk-preview .srcdoc=${page} viewport="phone" interactive label="The demo page on a phone"></bk-preview>`,
 };
 
 /** `poster`: a picture shows until the page is there. Without `src` and `srcdoc` only the picture shows, which costs less in a long list. */
@@ -70,17 +70,17 @@ export const Poster: Story = {
 export const Facade: Story = {
   parameters: { width: "md" },
   argTypes: { viewport: { control: false }, interactive: { control: false }, label: { control: false } },
-  render: () => html`<bk-preview facade poster=${shot} .srcdoc=${page} viewport="640" label="Intro video"></bk-preview>`,
+  render: () => html`<bk-preview facade poster=${shot} .srcdoc=${page} viewport="tablet" label="Intro video"></bk-preview>`,
 };
 
 /** The play button of a `facade` at rest, under the pointer and with keyboard focus. */
 export const States: Story = {
   parameters: { width: "lg" },
   argTypes: { viewport: { control: false }, interactive: { control: false }, label: { control: false } },
-  render: () => html`<bk-grid cols="3" min="10rem">
-    <bk-preview facade poster=${shot} viewport="640" label="Rest"></bk-preview>
-    <bk-preview data-state="hover" data-state-part="button.facade" facade poster=${shot} viewport="640" label="Hover"></bk-preview>
-    <bk-preview data-state="focus" data-state-part="button.facade" facade poster=${shot} viewport="640" label="Focus"></bk-preview>
+  render: () => html`<bk-grid cols="3" min="xs">
+    <bk-preview facade poster=${shot} viewport="tablet" label="Rest"></bk-preview>
+    <bk-preview data-state="hover" data-state-part="button.facade" facade poster=${shot} viewport="tablet" label="Hover"></bk-preview>
+    <bk-preview data-state="focus" data-state-part="button.facade" facade poster=${shot} viewport="tablet" label="Focus"></bk-preview>
   </bk-grid>`,
 };
 
@@ -89,7 +89,7 @@ export const InACard: Story = {
   name: "In a card",
   parameters: { width: "2xl" },
   argTypes: { viewport: { control: false }, interactive: { control: false }, label: { control: false } },
-  render: () => html`<bk-grid min="220px">${["Home page", "Pricing", "Changelog"].map((name) => html`<bk-card href="#" heading=${name} level="3">
+  render: () => html`<bk-grid min="sm">${["Home page", "Pricing", "Changelog"].map((name) => html`<bk-card href="#" heading=${name} level="3">
     <bk-preview slot="media" .srcdoc=${page} label=""></bk-preview>
     <bk-text variant="small" muted>Revision 4 · 12 files</bk-text>
   </bk-card>`)}</bk-grid>`,

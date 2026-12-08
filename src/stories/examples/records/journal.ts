@@ -43,7 +43,7 @@ export const journalPage = () => {
     </bk-page-section>
 
     <bk-page-section class="reading" data-bk-scope heading="More stories">
-      <bk-grid min="18rem">${rest.map((a) => articleCard(a, 3))}</bk-grid>
+      <bk-grid min="lg">${rest.map((a) => articleCard(a, 3))}</bk-grid>
     </bk-page-section>
   `;
 };
@@ -72,7 +72,7 @@ export const articlePage = () => {
     </bk-page-section>
 
     <bk-page-section class="reading" data-bk-scope heading="More from the journal">
-      <bk-grid min="18rem">${articles.slice(1).map((x) => articleCard(x, 3))}</bk-grid>
+      <bk-grid min="lg">${articles.slice(1).map((x) => articleCard(x, 3))}</bk-grid>
     </bk-page-section>
   `;
 };

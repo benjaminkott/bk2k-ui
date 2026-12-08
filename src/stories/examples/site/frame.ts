@@ -19,13 +19,13 @@ export const brand = (slot?: string) => html`<bk-brand slot=${slot ?? nothing} h
  * the minimum on each of its items.
  */
 const footerNav = html`<bk-page-section slot="footer">
-  <bk-grid ratio="1:3" min="220px">
+  <bk-grid ratio="1:3" min="sm">
     <bk-stack>
       ${brand()}
       <bk-text variant="small" muted>Ship every change with confidence.</bk-text>
     </bk-stack>
     <div>
-      <bk-grid min="140px">
+      <bk-grid min="2xs">
         ${footerLinks.map((column) => html`<bk-lines role="navigation" aria-label=${column.label} align="start">
           <bk-text variant="eyebrow">${column.label}</bk-text>
           ${column.links.map((name) => html`<bk-link variant="quiet" href="#">${name}</bk-link>`)}

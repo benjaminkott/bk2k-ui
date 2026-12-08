@@ -157,7 +157,7 @@ export const Marks: Story = {
 export const States: Story = {
   name: "States",
   parameters: { width: "lg" },
-  render: () => html`<bk-grid min="200px">
+  render: () => html`<bk-grid min="sm">
     <bk-input-slider-range label="Range" start-value="30" end-value="70"></bk-input-slider-range>
     <bk-input-slider-range data-state="hover" data-state-part="#thumb-end" label="Range, Hover" start-value="30" end-value="70"></bk-input-slider-range>
     <bk-input-slider-range data-state="focus" data-state-part="#thumb-start" label="Range, Focus" start-value="30" end-value="70"></bk-input-slider-range>

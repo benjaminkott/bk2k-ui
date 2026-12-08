@@ -502,7 +502,7 @@ export const ResultBesideTheChat: Story = {
   parameters: { width: "xl" },
   render: () => html`<bk-card padding="none">
     <bk-split class="demo-frame demo-frame-lg" sizes="50 50">
-        <bk-panel heading="Order total rounding" description="storefront" data-min="280">
+        <bk-panel heading="Order total rounding" description="storefront" data-min="md">
           <bk-chip slot="actions" size="sm" tone="success" dot>Done</bk-chip>
           ${log(
             html`<bk-message from="user" author="You">Show the invoice of order 1043 with the new rounding.</bk-message>`,
@@ -510,9 +510,9 @@ export const ResultBesideTheChat: Story = {
           )}
           <bk-composer slot="footer" label="Message to the Assistant" placeholder="Reply…"></bk-composer>
         </bk-panel>
-        <bk-panel heading="Preview" description="invoice-1043.html" data-min="280">
+        <bk-panel heading="Preview" description="invoice-1043.html" data-min="md">
           <bk-button slot="actions" variant="ghost" size="sm" icon="external" label="Open the preview" href="https://example.com/invoice-1043" target="_blank"></bk-button>
-          <bk-preview srcdoc=${PAGE} viewport="480" label="The invoice of order 1043"></bk-preview>
+          <bk-preview srcdoc=${PAGE} viewport="phone" label="The invoice of order 1043"></bk-preview>
         </bk-panel>
     </bk-split>
   </bk-card>`,

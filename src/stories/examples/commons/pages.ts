@@ -59,7 +59,7 @@ export const homePage = () => html`
 
   <bk-page-section layer="sunken" heading="What you get" description="One platform, one community, one release cycle.">
     <bk-button slot="actions" variant="solid" tone="accent" href="#">Explore the components</bk-button>
-    <bk-grid min="420px">
+    <bk-grid min="xl">
       ${features.map((f) => html`<bk-card heading=${f.name} level="3" description=${f.text}>
         <bk-link href="#">${f.link}</bk-link>
       </bk-card>`)}
@@ -68,7 +68,7 @@ export const homePage = () => html`
 
   <bk-page-section heading="Already running in production" description="Cities, universities and companies run their sites on the platform.">
     <bk-link slot="actions" href="#">Read their stories</bk-link>
-    <bk-grid min="160px">
+    <bk-grid min="xs">
       ${partners.map((p) => html`<bk-text muted>${p.logo}</bk-text>`)}
     </bk-grid>
   </bk-page-section>
@@ -89,12 +89,12 @@ export const homePage = () => html`
 
   <bk-page-section heading="Latest from the blog">
     <bk-link slot="actions" href="#">All news</bk-link>
-    <bk-grid min="260px">${posts.map((p) => teaser(p))}</bk-grid>
+    <bk-grid min="md">${posts.map((p) => teaser(p))}</bk-grid>
   </bk-page-section>
 
   <bk-page-section heading="Case studies">
     <bk-link slot="actions" href="#">All case studies</bk-link>
-    <bk-grid min="260px">${stories.map((p) => teaser(p))}</bk-grid>
+    <bk-grid min="md">${stories.map((p) => teaser(p))}</bk-grid>
   </bk-page-section>
 
   <bk-page-section layer="sunken" heading="Plans" description="Pick the plan that matches how much of the platform you use.">
@@ -106,7 +106,7 @@ export const homePage = () => html`
   </bk-page-section>
 
   <bk-page-section heading="Who you work with">
-    <bk-grid min="260px">
+    <bk-grid min="md">
       ${people.map((p) => html`<bk-card heading=${p.name} level="3" description=${p.role}>
         <bk-avatar slot="actions" name=${p.name} src=${portrait(p.skin, p.shirt, p.hue)} size="lg" decorative></bk-avatar>
       </bk-card>`)}

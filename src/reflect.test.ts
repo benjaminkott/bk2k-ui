@@ -60,7 +60,7 @@ test("an element with the attributes of an app writes no attribute of its own on
     <bk-avatar name="Alex Rivera" status="online"></bk-avatar><bk-logo name="backoffice"></bk-logo>
     <bk-spinner label="Loading"></bk-spinner><bk-meter value="40"></bk-meter><bk-progress value="40"></bk-progress>
     <bk-brand href="/">Backoffice</bk-brand>
-    <bk-swatch-palette palette="ocean"></bk-swatch-palette><bk-grid min="200px" ratio="2:1"><p>a</p><p>b</p></bk-grid>
+    <bk-swatch-palette palette="ocean"></bk-swatch-palette><bk-grid min="sm" ratio="2:1"><p>a</p><p>b</p></bk-grid>
     <bk-nav orientation="horizontal" label="Site"><bk-nav-item href="#a" current>A</bk-nav-item><bk-nav-divider></bk-nav-divider>
       <bk-nav-group label="G"><bk-nav-item href="#b">B</bk-nav-item><bk-nav-group label="H"><bk-nav-item href="#c">C</bk-nav-item></bk-nav-group></bk-nav-group></bk-nav>
     <bk-nav collapsed label="Rail"><bk-nav-item href="#d" icon="home">D</bk-nav-item></bk-nav>
@@ -74,8 +74,8 @@ test("an element with the attributes of an app writes no attribute of its own on
     <bk-avatar-group max="1"><bk-avatar name="A B"></bk-avatar><bk-avatar name="C D"></bk-avatar></bk-avatar-group>
     <bk-page-section band="ink" heading="Band"><p>x</p></bk-page-section><bk-surface layered padding="sm"><p>x</p></bk-surface>
     <bk-shell-sites><a href="#s" aria-current="page">Site</a></bk-shell-sites>
-    <bk-text overflow="lines" lines="3">Text</bk-text><bk-facts min="200px"><bk-facts-item label="A">1</bk-facts-item></bk-facts>
-    <bk-stat-group min="120px"><bk-stat label="A" value="1"></bk-stat></bk-stat-group>
+    <bk-text overflow="lines" lines="3">Text</bk-text><bk-facts min="sm"><bk-facts-item label="A">1</bk-facts-item></bk-facts>
+    <bk-stat-group min="xs"><bk-stat label="A" value="1"></bk-stat></bk-stat-group>
     <bk-steps><bk-steps-item>One</bk-steps-item><bk-steps-item>Two</bk-steps-item></bk-steps>
     <div style="height:200px"><bk-panel heading="Panel" busy><bk-split><div>a</div><div>b</div></bk-split></bk-panel></div>
     <div style="height:200px"><bk-pane busy><bk-split><div>a</div><div>b</div></bk-split></bk-pane></div>

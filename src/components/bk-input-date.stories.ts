@@ -287,7 +287,7 @@ export const CalendarMonth: Story = {
 export const States: Story = {
   name: "States",
   parameters: { width: "2xl" },
-  render: () => html`<bk-stack><bk-grid min="260px" align="start">
+  render: () => html`<bk-stack><bk-grid min="md" align="start">
     <bk-input-date label="Default" locale="en-GB" value="2026-11-01"></bk-input-date>
     <bk-input-date data-state="hover" label="Hover" locale="en-GB" value="2026-11-01"></bk-input-date>
     <bk-input-date data-state="focus" label="Focus" locale="en-GB" value="2026-11-01"></bk-input-date>
@@ -412,7 +412,7 @@ export const Localized: Story = {
       <bk-input-date label="Fälligkeitsdatum" hint="Datum eintippen (TT.MM.JJJJ) oder im Kalender wählen." locale="de-DE" value="2026-12-24"></bk-input-date>
       <bk-input-date-range label="Zeitraum" hint="Zwei Daten eintippen oder im Kalender wählen." locale="de-DE" start-value="2026-12-21" end-value="2026-12-27"></bk-input-date-range>
     </bk-stack>
-    <bk-grid min="280px" align="start">
+    <bk-grid min="md" align="start">
       ${["de-DE", "en-US", "ar-EG"].map((l) => html`<div dir=${l === "ar-EG" ? "rtl" : "ltr"}>
         <bk-stack><strong>${l}</strong><bk-calendar locale=${l} value="2026-11-12"></bk-calendar></bk-stack>
       </div>`)}

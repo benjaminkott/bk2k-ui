@@ -43,7 +43,7 @@ export const Playground: Story = {};
 /** `default` is a ring, `thin` a thin ring with round ends, `pie` a full disc without a centre. */
 export const Variants: Story = {
   parameters: { width: "2xl" },
-  render: () => html`<bk-grid min="16rem">
+  render: () => html`<bk-grid min="md">
     <bk-chart-donut heading="Default" show-total .data=${channels}></bk-chart-donut>
     <bk-chart-donut heading="Thin" variant="thin" show-total .data=${channels}></bk-chart-donut>
     <bk-chart-donut heading="Pie" variant="pie" .data=${channels}></bk-chart-donut>

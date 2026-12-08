@@ -20,7 +20,7 @@ const meta = {
   parameters: { width: "md" },
   render: (a) => html`<bk-fieldset legend=${a.legend} hint=${a.hint} error=${a.error} ?required=${a.required} ?disabled=${a.disabled}>
     <bk-input-text name="street" label="Street and number" autocomplete="street-address"></bk-input-text>
-    <bk-grid min="160px">
+    <bk-grid min="xs">
       <bk-input-text name="zip" label="Postcode" autocomplete="postal-code"></bk-input-text>
       <bk-input-text name="city" label="City" autocomplete="address-level2"></bk-input-text>
     </bk-grid>
@@ -37,7 +37,7 @@ export const Playground: Story = {};
 export const GroupError: Story = {
   name: "Error",
   render: () => html`<bk-fieldset legend="Date of birth" hint="For example 27 3 1990." error="The date must be in the past." required>
-    <bk-grid min="96px">
+    <bk-grid min="2xs">
       <bk-input-text name="day" label="Day" inputmode="numeric" value="27"></bk-input-text>
       <bk-input-text name="month" label="Month" inputmode="numeric" value="3"></bk-input-text>
       <bk-input-text name="year" label="Year" inputmode="numeric" value="2090"></bk-input-text>
@@ -54,7 +54,7 @@ export const Disabled: Story = {
     }}>Use a different billing address</bk-switch>
     <bk-fieldset legend="Billing address" disabled>
       <bk-input-text name="billing-street" label="Street and number"></bk-input-text>
-      <bk-grid min="160px">
+      <bk-grid min="xs">
         <bk-input-text name="billing-zip" label="Postcode"></bk-input-text>
         <bk-input-text name="billing-city" label="City"></bk-input-text>
       </bk-grid>

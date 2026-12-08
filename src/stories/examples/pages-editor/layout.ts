@@ -136,7 +136,7 @@ const layoutAreasView = () => html`
     ${orphans} elements of the German page have no source in English. Check that this is correct.
   </bk-alert>
   ${areaCard(hero)}
-  <bk-grid ratio="2:1" min="300px" align="start">${areaCard(main)}${areaCard(aside)}</bk-grid>`;
+  <bk-grid ratio="2:1" min="lg" align="start">${areaCard(main)}${areaCard(aside)}</bk-grid>`;
 
 /* ---------------------------------------------------------------- the screen */
 

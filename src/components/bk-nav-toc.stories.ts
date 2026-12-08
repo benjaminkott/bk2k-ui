@@ -17,7 +17,7 @@ const meta = {
     // history acts on a click (the URL), not on the screen: a row of the docs.
     history: { control: false } },
   parameters: { width: "2xl" },
-  render: (a) => html`<bk-grid min="14rem">
+  render: (a) => html`<bk-grid min="md">
     <bk-prose id="toc-article">
       ${sections.map((name, i) => html`<h2 id=${`s-${i}`}>${name}</h2>
         <p>Text of the section ${name}. The entry of the section in view is marked in the list.</p>
@@ -35,7 +35,7 @@ export const Playground: Story = {};
 
 /** An entry at rest, under the pointer, pressed and with keyboard focus. */
 export const States: Story = {
-  render: () => html`<bk-grid min="14rem">
+  render: () => html`<bk-grid min="md">
     <bk-prose id="toc-states">
       <h2 id="st-1">At rest</h2><p>Text.</p><h2 id="st-2">Hover</h2><p>Text.</p><h2 id="st-3">Pressed</h2><p>Text.</p><h2 id="st-4">Focus</h2><p>Text.</p>
     </bk-prose>
@@ -50,7 +50,7 @@ export const States: Story = {
 
 /** The list has its own name instead of "On this page". */
 export const Localized: Story = {
-  render: () => html`<bk-grid min="14rem">
+  render: () => html`<bk-grid min="md">
     <bk-prose id="toc-de">
       <h2 id="de-1">Einleitung</h2><p>Text.</p><h2 id="de-2">Verwendung</h2><p>Text.</p>
     </bk-prose>

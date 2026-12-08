@@ -71,7 +71,7 @@ export const sideBySidePage = () => html`<bk-pane label="Side by side">
     </bk-segmented>
     <bk-button slot="actions" size="sm" icon="add">Add a conversation</bk-button>
   </bk-page-header>
-  <bk-split-grid min="280" areas="a b, a c" default-sizes="3 2" stack-below="640" label="Conversations" persist-key="workbench-side-by-side">
+  <bk-split-grid min="md" areas="a b, a c" default-sizes="3 2" stack-below="md" label="Conversations" persist-key="workbench-side-by-side">
     ${pane(byId("rounding"))}${pane(byId("search-index"))}${pane(byId("sign-in-test"))}
   </bk-split-grid>
 </bk-pane>`;
@@ -173,7 +173,7 @@ export const usagePage = () => html`
         <bk-button slot="actions" size="sm" icon="download">Export</bk-button>
       </bk-page-header>
       <bk-card>
-        <bk-stat-group divided min="11rem">
+        <bk-stat-group divided min="xs">
           <bk-stat label="Tasks" value="19" delta="4" delta-label="vs. last week"></bk-stat>
           <bk-stat label="Tokens" value="2771500" notation="compact" delta="0.12" delta-format=${percent} delta-label="vs. last week"></bk-stat>
           <bk-stat label="Cost" value="79.67" value-format=${usd} delta="-0.08" delta-format=${percent} inverted delta-label="vs. last week"></bk-stat>
@@ -182,7 +182,7 @@ export const usagePage = () => html`
           </bk-stat>
         </bk-stat-group>
       </bk-card>
-      <bk-grid ratio="3:2" min="320px">
+      <bk-grid ratio="3:2" min="lg">
         <bk-card>
           <bk-chart-bar heading="Tokens per day" description="Input and output of all tasks" level="2" x="day" mode="stacked"
             .data=${usageByDay} .series=${[{ key: "input", label: "Input" }, { key: "output", label: "Output" }]}></bk-chart-bar>

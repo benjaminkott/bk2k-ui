@@ -38,7 +38,7 @@ const rows = Array.from({ length: 30 }, (_, i) => html`<bk-text>Order ${1000 + i
 /** Below the breakpoint the field is an icon. The icon opens it across the header; Cancel or Esc closes it. */
 export const SearchInTheHeader: StoryObj = {
   name: "Search in the header",
-  render: () => html`<bk-shell-app breakpoint="900">
+  render: () => html`<bk-shell-app breakpoint="lg">
     ${brand}
     <bk-input-text slot="header" data-header-search type="search" size="sm" aria-label="Search orders" placeholder="Search orders"><bk-icon slot="start" name="search"></bk-icon></bk-input-text>
     <bk-chip-group slot="search-scopes" label="Scope" selection="single">

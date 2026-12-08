@@ -10,7 +10,7 @@ afterEach(() => { document.body.innerHTML = ""; });
 describe("bk-shell-app optional parts", () => {
   it("a wide shell loads no drawer; a narrow shell loads it before updateComplete resolves", async () => {
     const host = document.createElement("div");
-    host.style.width = "1200px";
+    host.style.cssText = "width: 1200px; --bk-breakpoint-xl: 1300px";
     host.innerHTML = `<bk-shell-app><span slot="header">App</span><nav slot="sidebar">Links</nav><p>Content</p></bk-shell-app>`;
     document.body.append(host);
     const s = host.querySelector<BkShellApp>("bk-shell-app")!;
@@ -19,7 +19,7 @@ describe("bk-shell-app optional parts", () => {
     expect(s.narrow).toBe(false);
     expect(customElements.get("bk-drawer")).toBeUndefined();
     expect(customElements.get("bk-menu-context")).toBeUndefined();
-    s.breakpoint = 1300;
+    s.breakpoint = "xl";
     await s.updateComplete;
     expect(s.narrow).toBe(true);
     expect(customElements.get("bk-drawer")).toBeDefined();

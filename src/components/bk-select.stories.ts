@@ -194,7 +194,7 @@ export const LabelPosition: Story = {
 /** Every cell shows the state a real pointer or Tab gives. */
 export const States: Story = {
   name: "States",
-  render: () => html`<bk-grid min="200px">
+  render: () => html`<bk-grid min="sm">
     <bk-select label="Default">${opts}</bk-select>
     <bk-select data-state="hover" label="Hover">${opts}</bk-select>
     <bk-select data-state="focus" label="Focus">${opts}</bk-select>

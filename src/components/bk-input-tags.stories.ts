@@ -106,7 +106,7 @@ export const Diff: Story = {
 /** Hover, keyboard focus, tags, invalid, disabled, read-only and required side by side. */
 export const States: Story = {
   parameters: { width: "2xl" },
-  render: () => html`<bk-grid min="200px">
+  render: () => html`<bk-grid min="sm">
     <bk-input-tags label="Default" placeholder="Add a tag"></bk-input-tags>
     <bk-input-tags data-state="hover" label="Hover" placeholder="Add a tag"></bk-input-tags>
     <bk-input-tags data-state="focus" label="Focus" placeholder="Add a tag"></bk-input-tags>
