@@ -79,6 +79,8 @@ export const textFieldStyles = css`
  * textFieldStyles).
  */
 export abstract class TextField extends FormControl {
+  /** @internal The shared label / box / message template can participate in a field grid. */
+  static readonly fieldLayout = true;
   static properties = {
     ...FormControl.properties,
     optional: { type: Boolean, reflect: true },

@@ -171,6 +171,19 @@ export const srOnly = css`
 export const fieldStyles = css`
   ${srOnly}
   .field { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--bk-field-gap, var(--bk-space-1)); min-width: 0; } /* long values ellipsize instead of widening the field */
+  /* A field grid shares the label, box and message tracks through the host's subgrid. Outside one,
+     the host has no row template and the field keeps its intrinsic rows. */
+  .field-root { display: var(--_bk-field-root-display, block); grid-template-rows: subgrid; grid-row: 1 / -1; row-gap: 0; min-width: 0; }
+  .field { grid-template-rows: var(--_bk-field-grid-template, none); grid-row: var(--_bk-field-grid-span, auto); row-gap: var(--_bk-field-grid-gap, var(--bk-field-gap, var(--bk-space-1))); }
+  .field > .label-row { grid-row: 1; align-self: var(--_bk-field-label-align, normal); padding-block-end: var(--_bk-field-label-pad, 0px); }
+  .field > :not(.label-row, .hint, .error, .foot) { grid-row: var(--_bk-field-box-row, auto); align-self: var(--_bk-field-box-align, normal); }
+  .field > :is(.hint, .error, .foot) { grid-row: var(--_bk-field-message-row, auto); padding-block-start: var(--_bk-field-message-pad, 0px); }
+  /* An inner control (for example a picker inside a field) starts its own layout. */
+  .field > * > * {
+    --_bk-field-root-display: initial; --_bk-field-grid-template: initial; --_bk-field-grid-span: initial; --_bk-field-grid-gap: initial;
+    --_bk-field-label-align: initial; --_bk-field-box-align: initial; --_bk-field-label-pad: initial; --_bk-field-message-pad: initial;
+    --_bk-field-box-row: initial; --_bk-field-message-row: initial;
+  }
   /* Label, hint and error set their own line, in whole pixels: an inherited 1.5 × 13px puts the control on half a pixel. */
   .label {
     font-size: var(--bk-field-label-size, var(--bk-label-size, var(--bk-type-small))); line-height: var(--bk-line-height-body);

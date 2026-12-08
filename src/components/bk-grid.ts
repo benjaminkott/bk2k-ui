@@ -1,16 +1,20 @@
 import { LitElement, css, html } from "lit";
 import { layoutItems } from "../internal/styles.js";
 import { define } from "../internal/define.js";
+import { styleMap } from "../internal/style-map.js";
 import { setHostVars } from "../internal/host-vars.js";
-import { resizeObserver } from "../internal/server.js";
+import { lightDom, mutationObserver, resizeObserver } from "../internal/server.js";
 import { LayoutController } from "../internal/layout.js";
 
 /**
  * Responsive grid. By default it fits as many columns as there is room for, each at least `min`
  * wide (no media queries needed). With few items, they fill the row. Set `cols` for a maximum number of columns. The grid shows at most `cols` columns, and
  * fewer (down to one) when a column would be narrower than `min`. `cols="1"` is always one column.
- * In a narrow panel (two fields side by side in an inspector), the default `min` of 240px allows only one column.
- * Set a smaller `min` there, for example `<bk-grid cols="2" min="0px">`: the grid then keeps two columns.
+ * A grid containing only text-box fields uses the field minimum automatically (half --bk-width-panel).
+ * Fields in each row share their label, control and message tracks, so long labels and hints need no height
+ * corrections. A single column keeps the natural field layout. Mixed content keeps the ordinary grid minimum.
+ * `min` and --bk-grid-min still override the minimum; `label-position="start"`, `ratio` and `variant` keep
+ * their own layout.
  *
  * `ratio` sets unequal shares for the items of one row: `ratio="3:2"` is a wide column beside a
  * narrower one (a chart beside its breakdown). The narrowest column is at least `min` wide. When the
@@ -53,8 +57,9 @@ import { LayoutController } from "../internal/layout.js";
  *
  * @slot - The grid items.
  * @cssprop --bk-grid-ratio-gap - Space between the items of a `ratio` row that are side by side, for example a picture and its text (default --bk-grid-gap).
- * @cssprop --bk-grid-gap - Gap between items (default --bk-space-components). Spacing is global: there is no gap for one element. Change the role token or this token in CSS.
+ * @cssprop --bk-grid-gap - Gap between items (default --bk-space-components; --bk-space-flow for text-box fields). Spacing is global: there is no gap for one element. Change the role token or this token in CSS.
  * @cssprop --bk-grid-min - Minimum column width in auto mode (default 240px). The `min` attribute of an instance has priority over it.
+ * @cssprop --bk-grid-field-min - Minimum column width in a grid of text-box fields (default half --bk-width-panel). The min attribute and --bk-grid-min have priority.
  * @cssprop --bk-grid-row - Height of a row (default auto: as high as its items). A bento grid sets a length.
  * @cssprop --bk-grid-line - Colour of the frame and of the hairlines with `variant="divided"` (default --bk-line).
  * @cssprop --bk-grid-cell-padding - Padding of each cell with `variant="divided"` (default --bk-padding-container, else --bk-space-5).
@@ -73,6 +78,7 @@ export class BkGrid extends LitElement {
     variant: { reflect: true },
     align: { reflect: true },
     reversed: { type: Boolean, reflect: true },
+    fieldGaps: { state: true },
   };
 
   /** Minimum column width for auto-fit, any CSS length. Default `240px`. */
@@ -94,9 +100,16 @@ export class BkGrid extends LitElement {
   /** The items are in reverse order while they are side by side. The reading order stays the markup order. */
   declare reversed: boolean;
 
+  private declare fieldGaps: number;
+
+  constructor() {
+    super();
+    this.fieldGaps = 0;
+  }
+
   static styles = [layoutItems, css`
     /* The min attribute sets --_bk-grid-min on the host (setHostVars). Without it, the token applies. */
-    :host { --_bk-grid-min: var(--bk-grid-min, 240px); --_bk-grid-gap: var(--bk-grid-gap, var(--bk-space-components)); }
+    :host { --_bk-grid-default-min: 240px; --_bk-grid-min: var(--bk-grid-min, var(--_bk-grid-default-min)); --_bk-grid-gap: var(--bk-grid-gap, var(--bk-space-components)); }
     :host {
       /* The align attribute is also a legacy HTML presentational hint that aligns text; only !important beats it. */
       display: grid; gap: var(--_bk-grid-gap); min-width: 0; text-align: inherit !important;
@@ -172,6 +185,19 @@ export class BkGrid extends LitElement {
       :host([variant="divided"]) { border-color: CanvasText; }
       :host([variant="divided"]) ::slotted(*) { box-shadow: none; outline: var(--_bk-grid-line-width) solid CanvasText; }
     }
+    /* The structure selects the field rhythm; no min, cols or align attributes are needed. */
+    :host(:state(fields)) { --_bk-grid-gap: var(--bk-grid-gap, var(--bk-space-flow)); --_bk-grid-default-min: var(--bk-grid-field-min, calc(var(--bk-width-panel) / 2)); }
+    :host(:state(field-rows)) { row-gap: 0; }
+    /* Explicit inter-row tracks keep the component gap out of the three internal field tracks. */
+    .field-gap { grid-column: 1 / -1; block-size: var(--_bk-grid-gap); }
+    :host(:state(field-rows)) ::slotted(*) {
+      display: grid; grid-template-rows: subgrid; grid-row: span 3; row-gap: 0;
+      --_bk-field-root-display: grid; --_bk-field-grid-template: subgrid; --_bk-field-grid-span: 1 / -1;
+      --_bk-field-label-align: end; --_bk-field-box-align: start;
+      --_bk-field-grid-gap: 0px; --_bk-field-box-row: 2; --_bk-field-message-row: 3;
+      --_bk-field-label-pad: var(--bk-field-gap, var(--bk-space-1));
+      --_bk-field-message-pad: var(--bk-field-gap, var(--bk-space-1));
+    }
     /* A sticky item stays in view beside a long neighbour; stacked in one column it scrolls with the others. */
     :host(:not(:state(one-column))) ::slotted([data-sticky]) {
       position: sticky; align-self: start;
@@ -183,15 +209,20 @@ export class BkGrid extends LitElement {
   // The number of columns follows the width of the grid: count them when it changes.
   private layout = new LayoutController(this, () => this.measureColumns());
   private sizes = resizeObserver(this.layout.request);
+  private content = mutationObserver(() => this.requestUpdate());
+  private waiting = new Set<string>();
 
   connectedCallback() {
     super.connectedCallback();
     this.sizes.observe(this);
+    this.content.observe(this, { childList: true, subtree: true, characterData: true, attributes: true,
+      attributeFilter: ["label-position", "hidden", "slot", "data-span", "data-rows"] });
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     this.sizes.disconnect();
+    this.content.disconnect();
   }
 
   /**
@@ -210,7 +241,7 @@ export class BkGrid extends LitElement {
       if (this.cols) n = Math.min(n, this.cols);
     }
     // One column: every item starts at the same place in the row (a wrapped ratio row too).
-    const items = this.renderRoot.querySelector("slot")?.assignedElements() as HTMLElement[] | undefined ?? [];
+    const items = (this.renderRoot.querySelector("slot")?.assignedElements() as HTMLElement[] | undefined ?? []).filter((el) => !el.hidden);
     const start = items[0]?.offsetLeft;
     const one = items.length < 2 || items.every((i) => Math.abs(i.offsetLeft - start!) < 1);
     // Column states change the layout too: finish every read before writing them.
@@ -219,15 +250,37 @@ export class BkGrid extends LitElement {
         if (n === k) this.internals.states.add(`cols-${k}`);
         else this.internals.states.delete(`cols-${k}`);
       }
+      const shared = this.internals.states.has("fields") && n > 1 && items.length > 1;
+      if (shared) this.internals.states.add("field-rows");
+      else this.internals.states.delete("field-rows");
+      this.fieldGaps = shared ? Math.ceil(items.length / n) - 1 : 0;
       if (one) this.internals.states.add("one-column");
       else this.internals.states.delete("one-column");
     };
   }
 
+  protected willUpdate() {
+    const dom = lightDom(this);
+    const text = [...(dom?.childNodes ?? [])].some((node) => node.nodeType === 3 && !!node.textContent?.trim());
+    const items = [...(dom?.children ?? [])].filter((el) => !el.hasAttribute("hidden") && !(el.getAttribute("slot") ?? ""));
+    const fields = !text && !this.ratio && !this.variant && items.length > 0 && items.every((el) =>
+      (el.constructor as typeof HTMLElement & { fieldLayout?: boolean }).fieldLayout
+      && el.getAttribute("label-position") !== "start" && !el.hasAttribute("data-span") && !el.hasAttribute("data-rows"));
+    if (fields) this.internals.states.add("fields");
+    else this.internals.states.delete("fields");
+    // A field may upgrade after the grid. It needs no import from this layout component.
+    for (const el of items) {
+      const tag = el.localName;
+      if (!tag.includes("-") || customElements.get(tag) || this.waiting.has(tag)) continue;
+      this.waiting.add(tag);
+      void customElements.whenDefined(tag).then(() => { this.waiting.delete(tag); this.requestUpdate(); });
+    }
+  }
+
   protected updated() {
     // Private variables in a `:host` rule of the shadow root, not in the `style` attribute (a strict CSP, hydration).
     // Every variable gets a value, so a nested grid does not inherit the values of its parent.
-    const vars: Record<string, string> = { "--_bk-grid-min": this.min || "var(--bk-grid-min, 240px)", "--_bk-grid-cols": String(this.cols || 1) };
+    const vars: Record<string, string> = { "--_bk-grid-min": this.min || "var(--bk-grid-min, var(--_bk-grid-default-min, 240px))", "--_bk-grid-cols": String(this.cols || 1) };
     // Shares relative to the smallest one: that column is `min` wide at least.
     const shares = (this.ratio ?? "").split(/[:\s]+/).map(Number).filter((n) => n > 0);
     const least = Math.min(...shares);
@@ -238,14 +291,19 @@ export class BkGrid extends LitElement {
   }
 
   protected async getUpdateComplete() {
-    const result = await super.getUpdateComplete();
-    await this.layout.done;
+    let result: boolean;
+    do {
+      result = await super.getUpdateComplete();
+      await this.layout.done;
+    } while (this.isUpdatePending);
     return result;
   }
 
   render() {
     // The probe resolves the minimum column width as a length in px.
-    return html`<slot @slotchange=${this.layout.request}></slot><span class="probe" aria-hidden="true"></span>`;
+    return html`<slot @slotchange=${this.layout.request}></slot>
+      ${Array.from({ length: this.fieldGaps }, (_, i) => html`<span class="field-gap" aria-hidden="true" style=${styleMap({ gridRow: String((i + 1) * 4) })}></span>`)}
+      <span class="probe" aria-hidden="true"></span>`;
   }
 }
 

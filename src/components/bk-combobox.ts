@@ -815,7 +815,7 @@ export class BkCombobox extends ChoiceField {
     // Busy with options in the list: more are on the way (a skeleton row at the end). Without: the spinner row.
     const more = busy && opts.length > 0;
 
-    return html`<div @focusout=${this.onFocusOut}>
+    return html`<div class="field-root" @focusout=${this.onFocusOut}>
       ${this.renderField(html`<div class="${this.boxClass}${tags ? " has-tags" : ""}${tags && !this.hasLead ? " tags-first" : ""}${expanded ? " open" : ""}" part="box" @click=${this.onBoxClick}>
           ${this.renderStart()}
           ${this.renderPrefix()}

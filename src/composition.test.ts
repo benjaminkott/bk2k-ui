@@ -1,3 +1,6 @@
+import { render } from "lit";
+import { formComposition } from "./stories/form-composition.js";
+import type { BkInputText } from "./components/bk-input-text.js";
 import { afterEach, describe, expect, it } from "vitest";
 import "./components/bk-stack.js";
 import "./components/bk-lines.js";
@@ -145,5 +148,69 @@ describe("tables inherit the container inset", () => {
     document.querySelector<BkDialog>("bk-dialog")!.show();
     await settled();
     expect(parseFloat(getComputedStyle(document.querySelector("td")!).paddingInlineStart)).toBeGreaterThan(0);
+  });
+});
+
+
+describe("forms compose without visual properties", () => {
+  for (const width of [390, 768, 1280, 1920]) {
+    it(`${width}px: grouped columns and field rows fit without layout attributes`, async () => {
+      const host = document.createElement("div");
+      host.style.width = `${width}px`;
+      document.body.append(host);
+      render(formComposition(), host);
+      await settled();
+      const outer = host.querySelector("form > bk-stack > bk-grid")!;
+      const columns = [...outer.children];
+      // Same content relationship, same distance in either direction.
+      const cards = [...columns[0].children];
+      expect(rect(cards[1]).top - rect(cards[0]).bottom).toBeCloseTo(parseFloat(getComputedStyle(outer).columnGap), 0);
+      const fieldGrid = host.querySelector('bk-input-text[name="name"]')!.parentElement!;
+      const fieldStack = fieldGrid.parentElement!;
+      expect(parseFloat(getComputedStyle(fieldGrid).columnGap)).toBe(parseFloat(getComputedStyle(fieldStack).rowGap));
+
+      if (width !== 390) expect(rect(columns[0]).top).toBeCloseTo(rect(columns[1]).top, 0);
+      // A phone stacks the columns; their cards keep their natural height within each stack.
+      if (width === 390) expect(rect(columns[1]).top).toBeGreaterThan(rect(columns[0]).bottom);
+      for (const grid of host.querySelectorAll("bk-grid")) {
+        expect(grid.hasAttribute("cols")).toBe(false);
+        expect(grid.hasAttribute("min")).toBe(false);
+        expect(grid.hasAttribute("align")).toBe(false);
+        expect(grid.hasAttribute("ratio")).toBe(false);
+        const fields = [...grid.children] as HTMLElement[];
+        if (!fields.every((field) => field.shadowRoot?.querySelector(".box"))) continue;
+        if (rect(fields[0]).left === rect(fields[1]).left) continue;
+        const boxes = fields.map((field) => rect(field.shadowRoot!.querySelector(".box")!));
+        expect(boxes[0].top).toBeCloseTo(boxes[1].top, 0);
+        expect(boxes[0].height).toBeCloseTo(boxes[1].height, 0);
+      }
+      expect(host.scrollWidth).toBeLessThanOrEqual(width);
+    });
+  }
+
+  it("keeps controls aligned while a message appears; reset and submission keep their native values", async () => {
+    const host = document.createElement("div");
+    host.style.width = "1280px";
+    document.body.append(host);
+    render(formComposition(), host);
+    await settled();
+    const form = host.querySelector("form")!;
+    const name = form.querySelector<BkInputText>('[name="name"]')!;
+    const reference = form.querySelector<BkInputText>('[name="reference"]')!;
+    name.setCustomValidity("Choose a project name that your team can recognise.");
+    name.reportValidity();
+    await settled();
+    const box = (el: Element) => rect(el.shadowRoot!.querySelector(".box")!);
+    expect(box(name).top).toBeCloseTo(box(reference).top, 0);
+    expect(name.shadowRoot!.querySelector('[part="error"]')!.textContent).toContain("Choose a project name");
+    name.setCustomValidity("");
+    name.value = "Changed name";
+    await settled();
+    expect(new FormData(form).get("name")).toBe("Changed name");
+    form.reset();
+    await settled();
+    expect(name.value).toBe("Field notes");
+    expect(new FormData(form).get("reference")).toBe("FN-2026");
+    expect(form.checkValidity()).toBe(true);
   });
 });

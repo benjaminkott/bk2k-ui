@@ -6,6 +6,15 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### Changes that need a line in the app
 
+- Equal relationships use equal spacing in either direction: a grid of text-box fields uses `--bk-space-flow`
+  for rows and columns, like fields in a stack. A stack containing only cards uses `--bk-space-components`, like
+  cards in a grid. Remove gap overrides that only aligned those rhythms.
+
+- A `bk-grid` of text-box fields chooses the field minimum automatically (half `--bk-width-panel`) and aligns the
+  labels, control boxes and messages per row with CSS subgrid. Remove `cols`, `min` and label-height corrections
+  that only made neighbouring fields fit. `min` and `--bk-grid-min` still override the minimum; `--bk-grid-field-min`
+  changes the automatic field minimum. Mixed content, horizontal labels, ratio rows and variants keep their own layout.
+  A single column keeps natural field heights. The shared `fieldStyles` kit export adds the internal field-grid hooks.
 - Tables in a card, panel, surface or ordinary dialog align their first and last cell text with the container content,
   also through layout wrappers. Remove `flush` and `--bk-table-edge` overrides used only for that alignment.
   A table with `surface` keeps its own inset. A card with `padding="none"` keeps the text at its region inset.

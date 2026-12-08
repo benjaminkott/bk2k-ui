@@ -571,7 +571,7 @@ export class BkInputTime extends TextField {
     const invalid = this.showInvalid;
     const cycle = this.segCycle;
     const parts = this.loc.parts.filter((p) => p.type !== "dayPeriod" || cycle !== "h23");
-    return html`<div @click=${this.onLabelClick}>
+    return html`<div class="field-root" @click=${this.onLabelClick}>
       ${this.renderField(html`<div class=${this.boxClass} part="box" role="group"
             aria-labelledby=${ifDefined(this.label ? "label" : undefined)} aria-label=${ifDefined(this.label ? undefined : this.forwardedName)}
             aria-describedby=${ifDefined(desc)} aria-disabled=${ifDefined(this.isDisabled ? "true" : undefined)}>

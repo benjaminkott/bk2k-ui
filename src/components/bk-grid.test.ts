@@ -237,3 +237,104 @@ describe("bk-grid divided", () => {
     expect(getComputedStyle(el).gridTemplateColumns.split(" ")).toHaveLength(3);
   });
 });
+
+describe("bk-grid field composition", () => {
+  async function fields(width = 500) {
+    await import("./bk-input-text.js");
+    const host = document.createElement("div");
+    host.style.width = `${width}px`;
+    host.innerHTML = `<bk-grid>
+      <bk-input-text label="A project name that needs more than one line" hint="Keep this name recognisable for everyone in the team."></bk-input-text>
+      <bk-input-text label="Reference"></bk-input-text>
+      <bk-input-text label="Email" hint="Use a shared address."></bk-input-text>
+      <bk-input-text label="Phone"></bk-input-text>
+      <bk-input-text label="City"></bk-input-text>
+      <bk-input-text label="Country"></bk-input-text>
+    </bk-grid>`;
+    document.body.append(host);
+    await settled();
+    return { host, grid: host.querySelector("bk-grid")!, items: [...host.querySelectorAll("bk-input-text")] };
+  }
+  const box = (el: Element) => el.shadowRoot!.querySelector(".box")!.getBoundingClientRect();
+
+  it("shares label, control and message tracks and keeps exactly one flow gap between rows", async () => {
+    const { grid: el, items } = await fields();
+    expect(el.matches(":state(field-rows)")).toBe(true);
+    for (let i = 0; i < items.length; i += 2) {
+      expect(box(items[i]).top).toBeCloseTo(box(items[i + 1]).top, 0);
+      if (i > 0) expect(items[i].getBoundingClientRect().top - items[i - 1].getBoundingClientRect().bottom)
+        .toBeCloseTo(parseFloat(getComputedStyle(el).columnGap), 0);
+    }
+    // Without a message, the row ends at the boxes: no reserved empty message gap.
+    expect(items[5].getBoundingClientRect().bottom).toBeCloseTo(box(items[5]).bottom, 0);
+    expect(el.shadowRoot!.querySelectorAll(".field-gap")).toHaveLength(2);
+  });
+
+  it("one column returns to natural field heights and the flow gap", async () => {
+    const { grid: el, items } = await fields(280);
+    expect(el.matches(":state(field-rows)")).toBe(false);
+    expect(el.shadowRoot!.querySelectorAll(".field-gap")).toHaveLength(0);
+    expect(items[1].getBoundingClientRect().top - items[0].getBoundingClientRect().bottom)
+      .toBeCloseTo(parseFloat(getComputedStyle(el).rowGap), 0);
+    expect(items[1].getBoundingClientRect().height).toBeLessThan(items[0].getBoundingClientRect().height);
+  });
+
+  it("honours an explicit minimum and returns to the automatic field minimum", async () => {
+    const { grid: el, items } = await fields();
+    el.min = "300px";
+    await el.updateComplete;
+    expect(el.matches(":state(field-rows)")).toBe(false);
+    expect(items[0].getBoundingClientRect().width).toBeCloseTo(500, 0);
+    el.min = undefined;
+    await el.updateComplete;
+    expect(el.matches(":state(field-rows)")).toBe(true);
+    expect(box(items[0]).top).toBeCloseTo(box(items[1]).top, 0);
+  });
+
+  it("mixed content and horizontal labels keep the ordinary layout; removing them restores field rows", async () => {
+    const { grid: el, items } = await fields();
+    const paragraph = document.createElement("p");
+    paragraph.textContent = "Other content";
+    el.append(paragraph);
+    await settled();
+    expect(el.matches(":state(fields)")).toBe(false);
+    paragraph.remove();
+    const text = document.createTextNode("Other content");
+    el.append(text);
+    await settled();
+    expect(el.matches(":state(fields)")).toBe(false);
+    text.textContent = " ";
+    await settled();
+    expect(el.matches(":state(fields)")).toBe(true);
+    text.remove();
+    items[0].setAttribute("label-position", "start");
+    await settled();
+    expect(el.matches(":state(fields)")).toBe(false);
+    items[0].removeAttribute("label-position");
+    await settled();
+    expect(el.matches(":state(field-rows)")).toBe(true);
+  });
+
+  it("reflows hidden fields and preserves RTL order", async () => {
+    const { grid: el, items } = await fields();
+    el.dir = "rtl";
+    items[1].hidden = true;
+    await settled();
+    expect(box(items[0]).top).toBeCloseTo(box(items[2]).top, 0);
+    expect(items[0].getBoundingClientRect().left).toBeGreaterThan(items[2].getBoundingClientRect().left);
+    expect(items[5].getBoundingClientRect().bottom).toBeCloseTo(box(items[5]).bottom, 0);
+  });
+
+  it("recognises a field that upgrades after the grid without importing a control from the layout", async () => {
+    const { BkInputText } = await import("./bk-input-text.js");
+    document.body.innerHTML = `<div style="width:430px"><bk-grid><bk-late-grid-field label="Name"></bk-late-grid-field><bk-input-text label="Reference"></bk-input-text></bk-grid></div>`;
+    await settled();
+    const el = document.querySelector("bk-grid")!;
+    expect(el.matches(":state(fields)")).toBe(false);
+    class LateGridField extends BkInputText {}
+    customElements.define("bk-late-grid-field", LateGridField);
+    await settled();
+    expect(el.matches(":state(field-rows)")).toBe(true);
+    expect(box(el.children[0]).top).toBeCloseTo(box(el.children[1]).top, 0);
+  });
+});

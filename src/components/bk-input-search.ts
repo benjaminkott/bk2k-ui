@@ -545,7 +545,7 @@ export class BkInputSearch extends ChoiceField {
     const name = this.label ? undefined : this.forwardedName;
     const expanded = this.popupShown;
     const removable = this.changeable;
-    return html`<div @focusout=${this.onFocusOut}>
+    return html`<div class="field-root" @focusout=${this.onFocusOut}>
       ${this.renderField(html`<div class="${this.boxClass}${has ? " has-tokens" : ""}${expanded ? " open" : ""}" part="box" @click=${this.onBoxClick}>
           ${this.renderStart()}
           <div class="values">

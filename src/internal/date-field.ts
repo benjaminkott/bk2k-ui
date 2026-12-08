@@ -643,7 +643,7 @@ export abstract class DateField extends TextField {
     const invalid = this.showInvalid;
     const choose = this.chooseText;
     const popupId = `${this.key}-calendar`;
-    return html`<div>
+    return html`<div class="field-root">
       ${this.renderField(html`<div class=${this.boxClass} part="box">
           ${this.renderStart()}
           ${this.renderPrefix()}

@@ -8,6 +8,7 @@ import "../components/bk-card.js";
 import "../components/bk-button.js";
 import "../components/bk-input-text.js";
 import "../components/bk-table.js";
+import { formComposition } from "./form-composition.js";
 import { SIZES, controlRow } from "./consistency.js";
 
 /**
@@ -95,4 +96,12 @@ export const TableComposition: StoryObj = {
       <bk-button slot="end">Invite member</bk-button>
     </bk-bar>
   </bk-card>`,
+};
+
+
+/** Main content and supporting settings; field labels and messages align without visual properties. */
+export const FormComposition: StoryObj = {
+  name: "Form composition",
+  parameters: { width: "2xl" },
+  render: formComposition,
 };

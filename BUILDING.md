@@ -132,7 +132,8 @@ role:
   modal underneath. Closing returns focus to the opener in the previous modal.
 - **Spacing is global.** Layout primitives have no `gap` attribute. `bk-stack` uses
   `--bk-space-flow`, `bk-lines` `--bk-space-lines`, `bk-cluster` `--bk-space-cluster`, `bk-grid`
-  `--bk-space-components`. If something needs other spacing, it is a different structure (a
+  `--bk-space-components`. A stack of cards uses `--bk-space-components` too; a grid of text-box fields uses
+  `--bk-space-flow` in both directions. The relationship sets the rhythm, not the direction. If something needs other spacing, it is a different structure (a
   `bk-lines` instead of a `bk-stack`, a region of a container).
 - **Alignment comes from regions.** There is no `justify`. Container regions place their content:
   `header` + `actions` (the title at the start, the actions at the end), `footer` (the actions at
@@ -399,7 +400,7 @@ Rules:
 ### Form
 
 **Job:** the user enters or changes data and saves it.
-**Stories:** `Examples/Pages Editor` (the page Edit block), `Patterns/Validation Timing`.
+**Stories:** `Examples/Pages Editor` (the page Edit block), `Patterns/Validation Timing`, `Foundations/Consistency` (Form composition).
 
 ```html
 <bk-form-guard>
@@ -407,22 +408,29 @@ Rules:
     <bk-stack>
       <bk-page-header heading="Edit record" description="The changes go live after a save.">
         <bk-button slot="actions" type="reset">Discard</bk-button>
-        <bk-button slot="actions" variant="solid" tone="accent" type="submit">Save</bk-button>
+        <bk-button slot="actions" type="submit">Save</bk-button>
       </bk-page-header>
       <bk-error-summary heading="The record was not saved"></bk-error-summary>
-      <bk-grid ratio="3:2" min="320px" align="start">
-        <bk-card heading="Content" level="2">
-          <bk-stack>
-            <bk-input-text name="title" label="Title" required></bk-input-text>
-            <bk-input-text name="text" label="Text" multiline autogrow></bk-input-text>
-          </bk-stack>
-        </bk-card>
-        <bk-card heading="Access" level="2">
-          <bk-stack>
-            <bk-switch name="visible" description="A hidden record stays in the list.">Visible</bk-switch>
-            <bk-fieldset legend="Schedule" hint="Empty: the record shows at once.">…</bk-fieldset>
-          </bk-stack>
-        </bk-card>
+      <bk-grid>
+        <bk-stack>
+          <bk-card heading="Content" level="2">
+            <bk-stack>
+              <bk-grid>
+                <bk-input-text name="title" label="Public title of the record" required></bk-input-text>
+                <bk-input-text name="reference" label="Reference"></bk-input-text>
+              </bk-grid>
+              <bk-input-text name="text" label="Text" multiline autogrow></bk-input-text>
+            </bk-stack>
+          </bk-card>
+        </bk-stack>
+        <bk-stack>
+          <bk-card heading="Access" level="2">
+            <bk-stack>
+              <bk-switch name="visible" description="A hidden record stays in the list.">Visible</bk-switch>
+              <bk-fieldset legend="Schedule" hint="Empty: the record shows at once.">…</bk-fieldset>
+            </bk-stack>
+          </bk-card>
+        </bk-stack>
       </bk-grid>
     </bk-stack>
   </form>
@@ -430,13 +438,18 @@ Rules:
 ```
 
 Rules:
+- Group the cards of each column in a `bk-stack`. The cards keep their natural height; the grid places the columns.
+  No `ratio`, `min` or `align` is needed for the normal composition.
+- Put neighbouring text-box fields in a plain `bk-grid`. It chooses the field minimum automatically and shares the
+  label, control and message tracks in each row. Long labels, hints and validation messages need no fixed heights.
+  When fields stack, they keep their natural heights. A grid with mixed content uses the normal grid minimum.
 - Use a real `<form>`. The fields are form-associated: `FormData`, `reset`, `required` and
   `checkValidity()` work as on native fields.
 - Every field has a visible `label`. A `hint` states what the field needs before the user types.
   An `error` states what is wrong and how to correct it.
 - Use the `hint` slot for a hint with markup, for example inline `<code>`. Do not put markup in the attribute.
 - Put the label above the field. In a dense settings form, `label-position="start"` puts the label before the box.
-  Set the same `--bk-field-label-width` on all fields of that form.
+  The default label width is shared; no per-field width is needed.
 - Group fields by topic in cards with a heading. A short form needs no card.
 - Use the field for the value: `bk-input-number`, `bk-input-date`, `bk-select`, `bk-switch`. Do not
   use `bk-input-text` for a number or a date.
