@@ -94,10 +94,8 @@ export const commonsFrame = (content: unknown) => html`<bk-shell-app class="comm
   ${siteBand}
   ${brand("header")}
   ${mainNav}
-  <bk-cluster slot="header-end" nowrap>
-    <bk-button data-header-priority variant="outline" href="#">Contact us</bk-button>
-    <bk-button variant="solid" tone="accent" href="#" icon="download">Download 4.0</bk-button>
-  </bk-cluster>
+  <bk-button slot="header-end" data-header-priority variant="outline" href="#">Contact us</bk-button>
+  <bk-button slot="header-end" variant="solid" tone="accent" href="#" icon="download">Download 4.0</bk-button>
   ${content}
   ${footerNav}${footerLegal}
 </bk-shell-app>`;

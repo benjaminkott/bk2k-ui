@@ -64,11 +64,9 @@ export function siteFrame(current: Page, content: unknown, opts: { sidebar?: unk
         ${item("contact", "Contact")}
       </bk-nav-group>
     </bk-nav>
-    <bk-cluster slot="header-end" nowrap>
-      ${themeMenu({ size: "sm" })}
-      <bk-button data-header-priority variant="ghost" href="#">Sign in</bk-button>
-      <bk-button variant="solid" tone="accent" href="#">Get started</bk-button>
-    </bk-cluster>
+    ${themeMenu({ size: "sm", slot: "header-end" })}
+    <bk-button slot="header-end" data-header-priority variant="ghost" href="#">Sign in</bk-button>
+    <bk-button slot="header-end" variant="solid" tone="accent" href="#">Get started</bk-button>
     <bk-nav slot="drawer" label="Account"><bk-nav-item href="#" icon="login">Sign in</bk-nav-item></bk-nav>
     ${opts.sidebar ?? nothing}
     ${content}

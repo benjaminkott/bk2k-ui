@@ -31,11 +31,9 @@ export const recordsFrame = (content: unknown, current = "Home") => html`<bk-she
   <bk-nav slot="nav" orientation="horizontal" label="Site">
     ${navigation.map((name) => html`<bk-nav-item href="#" ?current=${name === current}>${name}</bk-nav-item>`)}
   </bk-nav>
-  <bk-cluster slot="header-end" nowrap>
-    <bk-button variant="ghost" icon="search" label="Search" href="#"></bk-button>
-    ${themeMenu({ size: "sm" })}
-    <bk-button data-header-priority variant="outline" href="#">Sign in</bk-button>
-  </bk-cluster>
+  <bk-button slot="header-end" variant="ghost" icon="search" label="Search" href="#"></bk-button>
+  ${themeMenu({ size: "sm", slot: "header-end" })}
+  <bk-button slot="header-end" data-header-priority variant="outline" href="#">Sign in</bk-button>
   <bk-nav slot="drawer" label="Account"><bk-nav-item href="#" icon="login">Sign in</bk-nav-item></bk-nav>
   ${content}
   ${footer}

@@ -11,7 +11,7 @@ import "../../../index.js";
  */
 
 /** Shows and hides the navigation panel. The shell gives it its icon, its label and `aria-expanded`. */
-export const navToggle = () => html`<bk-button variant="ghost" size="sm" data-nav-panel-toggle></bk-button>`;
+export const navToggle = () => html`<bk-button slot="breadcrumbs" variant="ghost" size="sm" data-nav-panel-toggle></bk-button>`;
 
 /** Branches that are open: the ones above the current page, and one more to show a hidden page. */
 const open = (n: PageNode): boolean => n.id === "plots" || !!n.children?.some((c) => c.id === currentPage.id || open(c));

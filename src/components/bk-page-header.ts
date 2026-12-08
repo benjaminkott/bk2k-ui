@@ -22,7 +22,7 @@ import { base, headingType } from "../internal/styles.js";
  *
  * @tag bk-page-header
  * @fires {ToggleEvent} toggle - With `snap`: the header leaves the view (`newState` "closed") or returns ("open"). A `ToggleEvent`; does not bubble.
- * @slot breadcrumbs - Navigation above the heading; put a `<bk-breadcrumbs>` here (it has its own nav landmark).
+ * @slot breadcrumbs - Navigation above the heading; put a `<bk-breadcrumbs>` here (it has its own nav landmark). The region is a row: a control before the trail (a toggle of the navigation) keeps its width, and the trail fills the rest.
  * @slot start - Leading visual beside heading and description: an icon tile, an avatar.
  * @slot heading - Rich heading instead of the `heading` attribute.
  * @slot badges - Chips next to the heading.
@@ -147,7 +147,10 @@ export class BkPageHeader extends LitElement {
       border-bottom: var(--bk-page-header-border, none);
     }
     :host([divider]) .wrap { border-bottom: var(--bk-page-header-border, var(--bk-border-width) solid var(--bk-line)); padding-bottom: var(--bk-page-header-divider-gap, var(--bk-space-5)); }
-    .crumbs { font-size: var(--bk-text-sm); color: var(--bk-text-muted); }
+    /* The breadcrumbs region is a row: a control before the trail (a toggle of the navigation) keeps its width, the trail takes the rest. */
+    .crumbs { display: flex; align-items: center; gap: var(--bk-space-cluster); min-width: 0; font-size: var(--bk-text-sm); color: var(--bk-text-muted); }
+    .crumbs ::slotted(*) { flex: none; }
+    .crumbs ::slotted(:is(bk-breadcrumbs, nav)) { flex: 1 1 auto; min-width: 0; }
     .main { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--bk-space-3) var(--bk-space-6); }
     /* A heading alone: the actions sit on its middle, not on its top edge. */
     .main:has(> .lead:not(.stacked)) { align-items: center; }

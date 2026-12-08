@@ -82,11 +82,9 @@ export function siteFrame(current: Page, content: unknown) {
       ${item("careers", "Careers")}
       ${item("contact", "Contact")}
     </bk-nav>
-    <bk-cluster slot="header-end" nowrap>
-      <bk-button data-header-priority variant="ghost" size="sm" icon="search" label="Search the shop"></bk-button>
-      ${themeMenu({ size: "sm" })}
-      <bk-button variant="soft" tone="accent" size="sm" href="#" icon="shopping-bag">Cart<bk-chip slot="end" size="sm" tone="accent" variant="solid">2</bk-chip></bk-button>
-    </bk-cluster>
+    <bk-button slot="header-end" data-header-priority variant="ghost" size="sm" icon="search" label="Search the shop"></bk-button>
+    ${themeMenu({ size: "sm", slot: "header-end" })}
+    <bk-button slot="header-end" variant="soft" tone="accent" size="sm" href="#" icon="shopping-bag">Cart<bk-chip slot="end" size="sm" tone="accent" variant="solid">2</bk-chip></bk-button>
     <bk-nav slot="drawer" label="Search"><bk-nav-item href="#" icon="search">Search the shop</bk-nav-item></bk-nav>
     ${content}
     ${footer}

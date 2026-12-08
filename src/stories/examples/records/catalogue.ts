@@ -11,10 +11,8 @@ import "../../../index.js";
 
 /** A release as a cream card: the title and the artist on top, the format (and "New") at the end, the cover below. */
 export const release = (r: Release, level = 3, fresh = false) => html`<bk-card class="sleeve" data-theme="light" href="#" heading=${r.title} description=${r.artist} level=${level}>
-  <bk-cluster slot="actions" nowrap>
-    ${fresh ? html`<bk-chip size="sm" tone="accent" variant="solid">New</bk-chip>` : ""}
-    <bk-chip size="sm" tone="neutral" variant="solid">${r.format}</bk-chip>
-  </bk-cluster>
+  ${fresh ? html`<bk-chip slot="actions" size="sm" tone="accent" variant="solid">New</bk-chip>` : ""}
+  <bk-chip slot="actions" size="sm" tone="neutral" variant="solid">${r.format}</bk-chip>
   <bk-picture class="record" src=${cover(r.cover)} alt="" ratio="1/1"></bk-picture>
 </bk-card>`;
 

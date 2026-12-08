@@ -61,12 +61,10 @@ type Parts = { header?: boolean; banner?: boolean | "offline"; footer?: boolean;
 // Story-only app styles: brand, search and content are the app's job, not the shell's.
 const brand = (slot: string) => html`<bk-brand slot=${slot} href="#"><bk-logo slot="start" name="Studio" size="sm" decorative></bk-logo>Studio</bk-brand>`;
 const search = html`<bk-input-text slot="header" data-header-priority size="sm" type="search" aria-label="Search" placeholder="Search projects, artifacts…"><bk-icon slot="start" name="search"></bk-icon></bk-input-text>`;
-const actions = (aside = false) => html`<bk-cluster slot="header-end">
-  ${aside ? html`<bk-button variant="ghost" icon="info" label="Details" data-aside-toggle></bk-button>` : nothing}
-  <bk-button variant="ghost" icon="add" label="New artifact"></bk-button>
-  <bk-button variant="ghost" icon="notifications" label="Notifications"></bk-button>
-  <bk-avatar name="Alex Rivera" size="sm"></bk-avatar>
-</bk-cluster>`;
+const actions = (aside = false) => html`${aside ? html`<bk-button slot="header-end" variant="ghost" icon="info" label="Details" data-aside-toggle></bk-button>` : nothing}
+<bk-button slot="header-end" variant="ghost" icon="add" label="New artifact"></bk-button>
+<bk-button slot="header-end" variant="ghost" icon="notifications" label="Notifications"></bk-button>
+<bk-avatar slot="header-end" name="Alex Rivera" size="sm"></bk-avatar>`;
 
 const mainNav = html`<bk-nav slot="sidebar">
   <bk-nav-item href="#" icon="home">Home</bk-nav-item>

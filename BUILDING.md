@@ -139,7 +139,7 @@ role:
   `bk-lines` instead of a `bk-stack`, a region of a container).
 - **Alignment comes from regions.** There is no `justify`. Container regions place their content:
   `header` + `actions` (the title at the start, the actions at the end), `footer` (the actions at
-  the end). A free row with something at its end is a `bk-bar` (`slot="end"`). Content of `slot="start"` keeps its width and the default content fills the rest (previous button, field, next button). A centred row (category
+  the end). A region arranges several elements in a row: give each element the slot (`header-end`, `actions`, `breadcrumbs`). Do not wrap them in a `bk-cluster`: the region then cannot see its last element (the shell aligns a ghost button at the end with the edge). A free row with something at its end is a `bk-bar` (`slot="end"`). Content of `slot="start"` keeps its width and the default content fills the rest (previous button, field, next button). A centred row (category
   links, call-to-action buttons) or a centred introduction comes from a centred band
   (`<bk-page-section align="center">`) or from a container that centres (`bk-page-hero`,
   `bk-empty-state`, `bk-shell-centered`). An end-aligned sum or footnote is the `end` slot of a `bk-bar`.

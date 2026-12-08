@@ -24,10 +24,8 @@ export interface EditorOptions {
 /* ---------------------------------------------------------------- header and status bar */
 
 const editorHeader = () => html`<bk-page-header slot="header" class="editor-header">
-  <bk-cluster slot="breadcrumbs" nowrap>
-    ${navToggle()}
-    <bk-breadcrumbs>${currentPage.path.map((p) => html`<a href="#">${p}</a>`)}<span>${currentPage.title}</span></bk-breadcrumbs>
-  </bk-cluster>
+  ${navToggle()}
+  <bk-breadcrumbs slot="breadcrumbs">${currentPage.path.map((p) => html`<a href="#">${p}</a>`)}<span>${currentPage.title}</span></bk-breadcrumbs>
   <h1 slot="heading"><bk-input-inline label="Page title" value=${currentPage.title} required
     @save=${(e: CustomEvent<{ value: string }>) => toast(`Page renamed to “${e.detail.value}”`, { tone: "success" })}></bk-input-inline></h1>
   <bk-chip slot="badges" size="sm" tone="info" dot>In review</bk-chip>

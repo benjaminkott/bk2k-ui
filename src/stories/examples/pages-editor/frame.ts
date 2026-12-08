@@ -41,7 +41,7 @@ function chooseWorkspace(e: CustomEvent<MenuSelectDetail>) {
 }
 
 /** The cache menu: each entry clears a cache and confirms it. */
-const cacheMenu = () => html`<bk-menu placement="bottom-end" data-header-priority="2"
+const cacheMenu = () => html`<bk-menu slot="header-end" placement="bottom-end" data-header-priority="2"
     @select=${(e: CustomEvent<MenuSelectDetail>) => toast(`${e.detail.value} cleared`, { tone: "success" })}>
   <bk-button slot="trigger" variant="ghost" size="sm" icon="bolt" label="Clear caches"></bk-button>
   <bk-menu-label>Clear caches</bk-menu-label>
@@ -49,7 +49,7 @@ const cacheMenu = () => html`<bk-menu placement="bottom-end" data-header-priorit
   <bk-menu-item value="All caches" icon="refresh" description="Also the settings and the templates.">All caches</bk-menu-item>
 </bk-menu>`;
 
-const notificationPanel = () => html`<bk-popover label="Notifications" placement="bottom-end" data-header-priority="3">
+const notificationPanel = () => html`<bk-popover slot="header-end" label="Notifications" placement="bottom-end" data-header-priority="3">
   <bk-button slot="trigger" variant="ghost" size="sm" icon="notifications" label="Notifications" count=${notifications.length}></bk-button>
   <bk-item-group label="Notifications" divided>
     ${notifications.map((n) => html`<bk-item description=${n.when}>
@@ -58,7 +58,7 @@ const notificationPanel = () => html`<bk-popover label="Notifications" placement
   </bk-item-group>
 </bk-popover>`;
 
-const bookmarkMenu = () => html`<bk-menu placement="bottom-end" data-header-priority="1">
+const bookmarkMenu = () => html`<bk-menu slot="header-end" placement="bottom-end" data-header-priority="1">
   <bk-button slot="trigger" variant="ghost" size="sm" icon="star" label="Bookmarks"></bk-button>
   <bk-menu-label>Bookmarks</bk-menu-label>
   <bk-menu-item icon="description" description="Home › Events">Spring plant swap</bk-menu-item>
@@ -110,21 +110,19 @@ export function pagesFrame(current: Module, content: TemplateResult, opts: Frame
         <bk-icon slot="start" name="search"></bk-icon>
         <bk-kbd slot="end" size="sm" shortcut="header-search"></bk-kbd>
       </bk-input-text>
-      <bk-cluster slot="header-end" nowrap>
-        ${cacheMenu()}
-        ${notificationPanel()}
-        ${bookmarkMenu()}
-        ${themeMenu({ size: "sm" })}
-        <bk-menu placement="bottom-end">
-          <bk-button slot="trigger" variant="ghost" size="sm" icon="person" collapse>Alex Rivera</bk-button>
-          <bk-menu-label>Alex Rivera · Editor</bk-menu-label>
-          <bk-menu-item icon="person">Profile</bk-menu-item>
-          <bk-menu-item icon="keyboard">Shortcuts</bk-menu-item>
-          <bk-menu-item icon="help">Help</bk-menu-item>
-          <bk-menu-divider></bk-menu-divider>
-          <bk-menu-item icon="logout">Sign out</bk-menu-item>
-        </bk-menu>
-      </bk-cluster>
+      ${cacheMenu()}
+      ${notificationPanel()}
+      ${bookmarkMenu()}
+      ${themeMenu({ size: "sm", slot: "header-end" })}
+      <bk-menu slot="header-end" placement="bottom-end">
+        <bk-button slot="trigger" variant="ghost" size="sm" icon="person" collapse>Alex Rivera</bk-button>
+        <bk-menu-label>Alex Rivera · Editor</bk-menu-label>
+        <bk-menu-item icon="person">Profile</bk-menu-item>
+        <bk-menu-item icon="keyboard">Shortcuts</bk-menu-item>
+        <bk-menu-item icon="help">Help</bk-menu-item>
+        <bk-menu-divider></bk-menu-divider>
+        <bk-menu-item icon="logout">Sign out</bk-menu-item>
+      </bk-menu>
       <bk-nav slot="sidebar" label="Modules">
         <bk-nav-group label="Content" icon="subject" collapsible open>
           ${item("layout", "Page layout", "view-column")}

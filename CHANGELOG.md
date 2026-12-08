@@ -11,6 +11,11 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   column is at least `--bk-grid-media-min` (default `--bk-width-panel`) wide, and the text is centred on the picture.
   The examples drop the `min` and `align` attributes that only made these layouts.
 
+- The `breadcrumbs` region of `bk-page-header` is a row: a control before the trail (a toggle of the navigation)
+  keeps its width, and the trail fills the rest. Give each element `slot="breadcrumbs"`; no `bk-cluster` is needed.
+  The examples put their elements directly into `header-end`, `breadcrumbs` and `actions`. A ghost button at the end
+  of the header now aligns with the edge, as the shell intends.
+
 - Optional `--bk-page-space` composes the inner rhythm of heroes, section headings and content, grids and
   container stacks from one length unit. Text groups and form fields retain their semantic spacing.
   Marketing, Launch, Solution and Household replace repeated spacing overrides with this scoped knob.

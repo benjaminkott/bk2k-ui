@@ -54,10 +54,8 @@ export function siteFrame(current: Page, content: unknown) {
       ${item("journal", "Journal")}
       ${item("gallery", "Gallery")}
     </bk-nav>
-    <bk-cluster slot="header-end" nowrap>
-      ${themeMenu({ size: "sm" })}
-      <bk-button variant="solid" tone="accent" size="sm" href="#">Book a stay</bk-button>
-    </bk-cluster>
+    ${themeMenu({ size: "sm", slot: "header-end" })}
+    <bk-button slot="header-end" variant="solid" tone="accent" size="sm" href="#">Book a stay</bk-button>
     ${content}
     ${footer}
   </bk-shell-app>`;

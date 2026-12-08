@@ -24,19 +24,17 @@ export function appFrame(current: Page, content: TemplateResult, opts: { collaps
     <bk-input-text slot="header" data-header-priority type="search" clearable size="sm" placeholder="Search…" aria-label="Search">
       <bk-kbd slot="end" keys="Mod+K" size="sm"></bk-kbd>
     </bk-input-text>
-    <bk-cluster slot="header-end" nowrap>
-      ${themeMenu({ size: "sm" })}
-      <bk-tooltip content="Notifications"><bk-button variant="ghost" icon="notifications" label="Notifications" size="sm" @click=${() => toast("No new notifications")}></bk-button></bk-tooltip>
-      <bk-menu placement="bottom-end">
-        <bk-button variant="ghost" slot="trigger" size="sm"><bk-avatar name="Alex Rivera" status="online"></bk-avatar></bk-button>
-        <bk-menu-label>Alex Rivera</bk-menu-label>
-        <bk-menu-item icon="person">Profile</bk-menu-item>
-        <bk-menu-item icon="settings">Settings</bk-menu-item>
-        <bk-menu-item icon="help">Help</bk-menu-item>
-        <bk-menu-divider></bk-menu-divider>
-        <bk-menu-item icon="logout">Sign out</bk-menu-item>
-      </bk-menu>
-    </bk-cluster>
+    ${themeMenu({ size: "sm", slot: "header-end" })}
+    <bk-tooltip slot="header-end" content="Notifications"><bk-button variant="ghost" icon="notifications" label="Notifications" size="sm" @click=${() => toast("No new notifications")}></bk-button></bk-tooltip>
+    <bk-menu slot="header-end" placement="bottom-end">
+      <bk-button variant="ghost" slot="trigger" size="sm"><bk-avatar name="Alex Rivera" status="online"></bk-avatar></bk-button>
+      <bk-menu-label>Alex Rivera</bk-menu-label>
+      <bk-menu-item icon="person">Profile</bk-menu-item>
+      <bk-menu-item icon="settings">Settings</bk-menu-item>
+      <bk-menu-item icon="help">Help</bk-menu-item>
+      <bk-menu-divider></bk-menu-divider>
+      <bk-menu-item icon="logout">Sign out</bk-menu-item>
+    </bk-menu>
     <bk-nav slot="sidebar">
       ${item("dashboard", "Dashboard", "dashboard")}
       ${item("projects", "Projects", "folder", 6)}

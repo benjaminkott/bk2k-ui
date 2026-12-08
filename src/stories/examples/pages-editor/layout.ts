@@ -26,10 +26,8 @@ const dialog = (from: Element, name: string) => from.closest("[data-layout-page]
 const languages: Record<string, string> = { en: "English", de: "German", fr: "French" };
 
 const layoutHeader = () => html`<bk-page-header slot="header" class="editor-header" divider>
-  <bk-cluster slot="breadcrumbs" nowrap>
-    ${navToggle()}
-    <bk-breadcrumbs>${currentPage.path.map((p) => html`<a href="#">${p}</a>`)}<span>${currentPage.title}</span></bk-breadcrumbs>
-  </bk-cluster>
+  ${navToggle()}
+  <bk-breadcrumbs slot="breadcrumbs">${currentPage.path.map((p) => html`<a href="#">${p}</a>`)}<span>${currentPage.title}</span></bk-breadcrumbs>
   <h1 slot="heading"><bk-input-inline label="Page title" value=${currentPage.title} required
     @save=${(e: CustomEvent<{ value: string }>) => toast(`Page renamed to “${e.detail.value}”`, { tone: "success" })}></bk-input-inline></h1>
   <bk-cluster slot="meta">

@@ -10,13 +10,11 @@ import { navToggle } from "./navigation.js";
 import "../../../index.js";
 
 /** The toggle of the page tree and the trail to the page that the editor shows; `last` adds the view of that page. */
-const pageTrail = (last?: string) => html`<bk-cluster slot="breadcrumbs" nowrap>
-  ${navToggle()}
-  <bk-breadcrumbs>
-    ${currentPage.path.map((p) => html`<a href="#">${p}</a>`)}
-    ${last ? html`<a href="#">${currentPage.title}</a><span>${last}</span>` : html`<span>${currentPage.title}</span>`}
-  </bk-breadcrumbs>
-</bk-cluster>`;
+const pageTrail = (last?: string) => html`${navToggle()}
+<bk-breadcrumbs slot="breadcrumbs">
+  ${currentPage.path.map((p) => html`<a href="#">${p}</a>`)}
+  ${last ? html`<a href="#">${currentPage.title}</a><span>${last}</span>` : html`<span>${currentPage.title}</span>`}
+</bk-breadcrumbs>`;
 
 /* ---------------------------------------------------------------- new content element */
 
@@ -180,10 +178,8 @@ const uploaded = (count: number) => toast(`${count} ${count === 1 ? "file" : "fi
 
 export const mediaPage = (view: View = "grid") => html`<bk-pane label="Media">
   <bk-page-header slot="header" class="editor-header" divider heading="Media" description=${`The images and files of ${site.domain}: 96 files, 148 MB of 2 GB.`}>
-    <bk-cluster slot="breadcrumbs" nowrap>
-      ${navToggle()}
-      <bk-breadcrumbs label="Folder"><button type="button">Media</button><button type="button">Events</button><span>Spring 2026</span></bk-breadcrumbs>
-    </bk-cluster>
+    ${navToggle()}
+    <bk-breadcrumbs slot="breadcrumbs" label="Folder"><button type="button">Media</button><button type="button">Events</button><span>Spring 2026</span></bk-breadcrumbs>
   </bk-page-header>
   <bk-stack @change=${selectFile}>
     <bk-bar>

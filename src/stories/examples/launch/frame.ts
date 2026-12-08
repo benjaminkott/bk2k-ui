@@ -32,11 +32,9 @@ export const launchFrame = (content: unknown) => html`<bk-shell-app class="launc
   <bk-nav slot="nav" orientation="horizontal" label="Site">
     ${navigation.map((name, i) => html`<bk-nav-item href="#" ?current=${i === 0}>${name}</bk-nav-item>`)}
   </bk-nav>
-  <bk-cluster slot="header-end" nowrap>
-    ${themeMenu({ size: "sm" })}
-    <bk-button data-header-priority variant="ghost" href="#">Sign in</bk-button>
-    <bk-button variant="solid" tone="accent" href="#">Start for free</bk-button>
-  </bk-cluster>
+  ${themeMenu({ size: "sm", slot: "header-end" })}
+  <bk-button slot="header-end" data-header-priority variant="ghost" href="#">Sign in</bk-button>
+  <bk-button slot="header-end" variant="solid" tone="accent" href="#">Start for free</bk-button>
   <bk-nav slot="drawer" label="Account"><bk-nav-item href="#" icon="login">Sign in</bk-nav-item></bk-nav>
   ${content}
   ${footer}

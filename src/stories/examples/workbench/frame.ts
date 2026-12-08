@@ -39,20 +39,18 @@ export function appFrame(current: Page, content: TemplateResult, opts: FrameOpti
     <bk-input-text slot="header" data-header-priority="2" type="search" size="sm" placeholder="Search tasks and files" aria-label="Search">
       <bk-kbd slot="end" keys="Mod+K" size="sm"></bk-kbd>
     </bk-input-text>
-    <bk-cluster slot="header-end" nowrap>
-      <bk-meter data-header-priority="1" variant="ring" value=${opts.empty ? 0 : 64} max="100" low="70" high="90" optimum="0" label="Budget of this week" show-value></bk-meter>
-      <bk-button data-header-priority="3" size="sm" variant="solid" tone="accent" icon="add" @click=${newTask}>New task</bk-button>
-      ${themeMenu({ size: "sm" })}
-      <bk-menu placement="bottom-end">
-        <bk-button slot="trigger" size="sm" variant="ghost" icon-end="chevron-down"><bk-avatar name=${user} size="xs"></bk-avatar></bk-button>
-        <bk-menu-label>${user}</bk-menu-label>
-        <bk-menu-item icon="person">Profile</bk-menu-item>
-        <bk-menu-item icon="key">Access tokens</bk-menu-item>
-        <bk-menu-item icon="keyboard" shortcut="Mod+/">Shortcuts</bk-menu-item>
-        <bk-menu-divider></bk-menu-divider>
-        <bk-menu-item icon="logout">Sign out</bk-menu-item>
-      </bk-menu>
-    </bk-cluster>
+    <bk-meter slot="header-end" data-header-priority="1" variant="ring" value=${opts.empty ? 0 : 64} max="100" low="70" high="90" optimum="0" label="Budget of this week" show-value></bk-meter>
+    <bk-button slot="header-end" data-header-priority="3" size="sm" variant="solid" tone="accent" icon="add" @click=${newTask}>New task</bk-button>
+    ${themeMenu({ size: "sm", slot: "header-end" })}
+    <bk-menu slot="header-end" placement="bottom-end">
+      <bk-button slot="trigger" size="sm" variant="ghost" icon-end="chevron-down"><bk-avatar name=${user} size="xs"></bk-avatar></bk-button>
+      <bk-menu-label>${user}</bk-menu-label>
+      <bk-menu-item icon="person">Profile</bk-menu-item>
+      <bk-menu-item icon="key">Access tokens</bk-menu-item>
+      <bk-menu-item icon="keyboard" shortcut="Mod+/">Shortcuts</bk-menu-item>
+      <bk-menu-divider></bk-menu-divider>
+      <bk-menu-item icon="logout">Sign out</bk-menu-item>
+    </bk-menu>
     <bk-nav slot="sidebar" label="Tasks">
       <bk-nav-item icon="add" @click=${newTask}>New task</bk-nav-item>
       <bk-nav-item href="#" icon="space-dashboard" ?current=${current === "overview"} count=${opts.empty ? nothing : tasks.length}>Overview</bk-nav-item>
