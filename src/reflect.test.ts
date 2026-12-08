@@ -72,7 +72,7 @@ test("an element with the attributes of an app writes no attribute of its own on
     <bk-menu><bk-button slot="trigger">Menu</bk-button><bk-menu-item description="Second line">Item</bk-menu-item></bk-menu>
     <bk-message-feedback value="up"></bk-message-feedback>
     <bk-avatar-group max="1"><bk-avatar name="A B"></bk-avatar><bk-avatar name="C D"></bk-avatar></bk-avatar-group>
-    <bk-page-section band="ink" heading="Band"><p>x</p></bk-page-section><bk-surface layered padding="2"><p>x</p></bk-surface>
+    <bk-page-section band="ink" heading="Band"><p>x</p></bk-page-section><bk-surface layered padding="sm"><p>x</p></bk-surface>
     <bk-shell-sites><a href="#s" aria-current="page">Site</a></bk-shell-sites>
     <bk-text overflow="lines" lines="3">Text</bk-text><bk-facts min="200px"><bk-facts-item label="A">1</bk-facts-item></bk-facts>
     <bk-stat-group min="120px"><bk-stat label="A" value="1"></bk-stat></bk-stat-group>

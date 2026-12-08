@@ -39,7 +39,7 @@ export const Centered: Story = {
 export const WithASurface: Story = {
   render: (a) => html`<div class="demo-float-stage">
     <bk-float contained placement=${a.placement}>
-      <bk-surface layer="overlay" padding="1">
+      <bk-surface layer="overlay" padding="sm">
         <bk-cluster><bk-button variant="ghost">Download</bk-button><bk-button variant="solid" tone="accent">Upload</bk-button></bk-cluster>
       </bk-surface>
     </bk-float>

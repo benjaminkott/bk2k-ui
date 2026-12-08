@@ -32,7 +32,7 @@ const scene = (theme: Theme, k: Knobs, tag = "") => {
   /** Names stay unique when several scenes share a page (Presets). */
   const who = `${theme}${tag ? `, ${tag}` : ""}`;
   return html`<div data-scene data-theme=${theme} data-bk-scope class="demo-scene" style="--bk-shadow-strength:${k.shadowStrength};--bk-surface-lift:${k.surfaceLift};--bk-layer-border:${k.layerBorder}">
-  <bk-surface layer="sticky" radius="none" padding="0" class="demo-scene-header">
+  <bk-surface layer="sticky" radius="none" padding="none" class="demo-scene-header">
     <bk-bar class="demo-scene-bar">
       <strong>${name}</strong>${layer("sticky", "header, sidebar")}
       <bk-menu slot="end" label="Scene actions">
@@ -45,7 +45,7 @@ const scene = (theme: Theme, k: Knobs, tag = "") => {
     </bk-bar>
   </bk-surface>
   <div class="demo-scene-body">
-    <bk-surface layer="sticky" radius="none" padding="2" class="demo-scene-side">
+    <bk-surface layer="sticky" radius="none" padding="sm" class="demo-scene-side">
       <bk-nav label="Scene navigation, ${who}" collapsed>
         <bk-nav-item href="#home" icon="home" current>Home</bk-nav-item>
         <bk-nav-item href="#inbox" icon="inbox" count="3">Inbox</bk-nav-item>
@@ -57,7 +57,7 @@ const scene = (theme: Theme, k: Knobs, tag = "") => {
       <div class="demo-scene-tiles">
         <bk-card heading="Card" level="3">
           ${layer("raised", "bk-card, bk-panel")}
-          <bk-surface layer="sunken" padding="3" radius="md" class="demo-scene-well">${layer("sunken", "wells, tracks")}</bk-surface>
+          <bk-surface layer="sunken" padding="sm" radius="md" class="demo-scene-well">${layer("sunken", "wells, tracks")}</bk-surface>
           <bk-segmented value="a" size="sm" aria-label="View (${who})"><bk-segmented-item value="a">List</bk-segmented-item><bk-segmented-item value="b">Grid</bk-segmented-item></bk-segmented>
           <bk-cluster slot="footer">
             <bk-button size="sm">Secondary</bk-button>
@@ -65,7 +65,7 @@ const scene = (theme: Theme, k: Knobs, tag = "") => {
           </bk-cluster>
         </bk-card>
         <div class="demo-scene-column">
-          <bk-surface layer="overlay" padding="3" radius="md">
+          <bk-surface layer="overlay" padding="sm" radius="md">
             <strong class="demo-small">Overlay</strong>
             ${layer("overlay", "menus, popovers, toasts")}
             <bk-cluster class="demo-scene-actions">
@@ -76,7 +76,7 @@ const scene = (theme: Theme, k: Knobs, tag = "") => {
               <bk-button size="sm" @click=${showToast}>Toast</bk-button>
             </bk-cluster>
           </bk-surface>
-          <bk-surface layer="modal" padding="4" radius="xl">
+          <bk-surface layer="modal" radius="xl">
             <strong>Delete this project?</strong>
             <p class="demo-scene-dialog-text">The dialog surface.</p>
             ${layer("modal", "dialogs, drawers")}

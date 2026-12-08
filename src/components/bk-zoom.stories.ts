@@ -120,7 +120,7 @@ export const States: Story = {
 export const InAToolbar: Story = {
   name: "In a toolbar",
   parameters: { width: "lg" },
-  render: () => html`<bk-surface layer="sunken" bordered padding="0" class="demo-float-stage demo-float-stage-tall">
+  render: () => html`<bk-surface layer="sunken" bordered padding="none" class="demo-float-stage demo-float-stage-tall">
     <div class="demo-media-claim" aria-hidden="true">Canvas</div>
     <bk-toolbar label="Map" variant="floating" orientation="vertical" class="demo-float-end">
       <bk-zoom orientation="vertical" size="sm" value="1.25"></bk-zoom>

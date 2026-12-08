@@ -140,7 +140,7 @@ export const Quiet: Story = {
 /** `floating`: a pill on a floating surface with elevation 2, for controls laid over content. */
 export const Floating: Story = {
   parameters: { width: "lg" },
-  render: () => html`<bk-surface layer="sunken" bordered padding="0" class="demo-float-stage">
+  render: () => html`<bk-surface layer="sunken" bordered padding="none" class="demo-float-stage">
     <div class="demo-pad demo-note">Older messages above … new ones arrived below.</div>
     <bk-button floating size="sm" icon="arrow-forward" class="demo-float-bottom">Go to latest</bk-button>
     <bk-button floating variant="solid" tone="accent" icon="add" class="demo-float-top-end">New</bk-button>

@@ -82,7 +82,7 @@ export const Vertical: Story = {
  */
 export const Floating: Story = {
   parameters: { width: "lg" },
-  render: () => html`<bk-surface layer="sunken" bordered padding="0" class="demo-float-stage">
+  render: () => html`<bk-surface layer="sunken" bordered padding="none" class="demo-float-stage">
     <div class="demo-media-claim" aria-hidden="true"></div>
     <bk-toolbar label="Viewer" variant="floating" class="demo-float-top-end">
       <bk-select size="sm" aria-label="Printer" value="p2s"><option value="p2s">Bambu Lab P2S</option><option value="a1">Bambu Lab A1</option></bk-select>
@@ -100,7 +100,7 @@ export const Floating: Story = {
 /** Glass: a translucent background with a backdrop blur, set through the tokens. */
 export const Glass: Story = {
   parameters: { width: "lg" },
-  render: () => html`<bk-surface layer="sunken" bordered padding="0" class="demo-float-stage">
+  render: () => html`<bk-surface layer="sunken" bordered padding="none" class="demo-float-stage">
     <div class="demo-media-claim" aria-hidden="true"></div>
     <bk-toolbar label="Zoom" variant="floating" class="demo-float-bottom" style="--bk-toolbar-bg: var(--bk-surface-glass); --bk-toolbar-backdrop: var(--bk-glass); --bk-toolbar-radius: var(--bk-radius-full)">
       <bk-button variant="ghost" size="sm" icon="zoom-out" label="Zoom out"></bk-button>

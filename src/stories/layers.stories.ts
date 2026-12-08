@@ -50,9 +50,9 @@ export const Layers: Story = {
   render: () => html`<bk-stack class="demo-layers">
     ${level("Base", "--bk-layer-base-bg", "level 0, the page")}
     <bk-grid cols="3" min="12rem" align="start">
-      <bk-surface layer="sunken" padding="4" radius="lg">${level("Sunken", "--bk-layer-sunken-bg", "a well, no step")}</bk-surface>
+      <bk-surface layer="sunken" radius="lg">${level("Sunken", "--bk-layer-sunken-bg", "a well, no step")}</bk-surface>
       <bk-card heading="Card" level="3">${level("", "--bk-layer-raised-bg", "raised, level 1")}</bk-card>
-      <bk-surface layer="overlay" padding="4" radius="md">
+      <bk-surface layer="overlay" radius="md">
         <bk-stack>
           ${level("Overlay", "--bk-layer-overlay-bg", "level 2, no backdrop")}
           <bk-popover label="Popover">
@@ -63,14 +63,14 @@ export const Layers: Story = {
       </bk-surface>
     </bk-grid>
     <bk-grid cols="2" min="16rem" align="start">
-      <bk-surface layered padding="4">
+      <bk-surface layered>
         <bk-stack>
           ${level("Layered surface", "bk-surface layered", "level 1, its content steps up")}
           <bk-card heading="Card in the surface" level="3">${level("", "--bk-layer-raised-bg", "raised, level 2")}</bk-card>
         </bk-stack>
       </bk-surface>
       <div class="demo-layers-backdrop">
-        <bk-surface layer="modal" padding="5" radius="xl">
+        <bk-surface layer="modal" padding="lg" radius="xl">
           <bk-stack>
             ${level("Modal", "--bk-layer-modal-bg", "level 0 again, on the backdrop --bk-scrim")}
             ${dialogContent("panel")}

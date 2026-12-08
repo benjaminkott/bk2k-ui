@@ -13,7 +13,7 @@ import "../../../index.js";
  * The media of the hero: a small screen of the app, made of library parts, not a picture. It stands on a
  * tile in the soft accent, the colour block of the hero.
  */
-const screen = html`<bk-surface slot="media" tone="accent" radius="xl" padding="6">
+const screen = html`<bk-surface slot="media" tone="accent" radius="xl" padding="lg">
   <bk-card variant="elevated" heading="Good morning, Sam" description="Three things need you this week." level="2">
     <bk-avatar slot="start" name="Sam Okafor" decorative></bk-avatar>
     <bk-stack>
@@ -24,7 +24,7 @@ const screen = html`<bk-surface slot="media" tone="accent" radius="xl" padding="
           <bk-text slot="end" strong>${u.amount}</bk-text>
         </bk-item>`)}
       </bk-item-group>
-      <bk-surface layer="sunken" padding="4">
+      <bk-surface layer="sunken">
         <bk-progress label="Tax return 2026" value="4" max="6">4 of 6 receipts</bk-progress>
       </bk-surface>
     </bk-stack>
@@ -76,7 +76,7 @@ export const homePage = () => html`
   <bk-page-section class="reading results" data-bk-scope band="accent-2" heading="Less paperwork, more evenings"
       description="The results of 2,000 households in a survey after three months with the app.">
     <bk-grid min="16rem">
-      ${outcomes.map((o) => html`<bk-surface layer="raised" radius="xl" padding="6">
+      ${outcomes.map((o) => html`<bk-surface layer="raised" radius="xl" padding="lg">
         <bk-stat size="xl" order="value-first" .value=${o.value} .valueFormat=${o.format} label=${o.label}></bk-stat>
       </bk-surface>`)}
     </bk-grid>

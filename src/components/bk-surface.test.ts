@@ -29,12 +29,12 @@ afterEach(() => {
 
 describe("bk-surface layered", () => {
   for (const theme of ["light", "dark"]) {
-    it("takes a space step as padding; 0 is none", async () => {
-    const host = await mount(`<bk-surface padding="0"></bk-surface><bk-surface padding="2"></bk-surface><bk-surface padding="1.5rem"></bk-surface>`);
-    const [none, step, length] = [...host.querySelectorAll("bk-surface")].map((el) => getComputedStyle(el).paddingTop);
-    expect(none).toBe("0px");
-    expect(parseFloat(step)).toBeGreaterThan(0);
-    expect(length).toBe("24px");
+    it("takes a role as padding: none, sm, md, lg", async () => {
+    const host = await mount(`<div style="--bk-space-3: 12px; --bk-space-6: 24px; --bk-padding-container: 18px">
+      <bk-surface padding="none"></bk-surface><bk-surface padding="sm"></bk-surface><bk-surface padding="md"></bk-surface>
+      <bk-surface padding="lg"></bk-surface><bk-surface padding="sm" style="--bk-surface-padding-sm: 6px"></bk-surface></div>`);
+    const pads = [...host.querySelectorAll("bk-surface")].map((el) => getComputedStyle(el).paddingTop);
+    expect(pads).toEqual(["0px", "12px", "18px", "24px", "6px"]);
   });
 
   it(`is the base of its content (${theme})`, async () => {
@@ -70,9 +70,9 @@ describe("bk-surface layered", () => {
 describe("bk-surface container inset", () => {
   it("follows the global inset unless padding or the component token overrides it", async () => {
     const host = await mount(`<div style="--bk-padding-container: 30px">
-      <bk-surface></bk-surface><bk-surface padding="4"></bk-surface>
-      <bk-surface padding="0"></bk-surface>
-      <bk-surface padding="2" style="--bk-surface-padding: 12px"></bk-surface></div>`);
+      <bk-surface></bk-surface><bk-surface padding="sm" style="--bk-space-3: 16px"></bk-surface>
+      <bk-surface padding="none"></bk-surface>
+      <bk-surface padding="sm" style="--bk-surface-padding: 12px"></bk-surface></div>`);
     const [automatic, explicit, none, token] = [...host.querySelectorAll("bk-surface")];
     expect(getComputedStyle(automatic).paddingTop).toBe("30px");
     expect(getComputedStyle(explicit).paddingTop).toBe("16px");

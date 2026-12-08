@@ -108,8 +108,8 @@ const itemStyles = css`
  *
  * ```html
  * <bk-sortable label="Tasks" @reorder=${(e) => { move(tasks, e.detail.from, e.detail.to); rerender(); }}>
- *   <bk-surface padding="3">Write the brief</bk-surface>
- *   <bk-surface padding="3">Review the design</bk-surface>
+ *   <bk-surface padding="sm">Write the brief</bk-surface>
+ *   <bk-surface padding="sm">Review the design</bk-surface>
  * </bk-sortable>
  * ```
  *

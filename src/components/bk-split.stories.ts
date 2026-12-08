@@ -62,9 +62,9 @@ const meta = {
     floatBelow: { control: false },
   },
   parameters: { docs: { story: { height: "420px" } } },
-  render: (a) => html`<bk-surface class="demo-fill-frame" padding="0"><bk-split orientation=${a.orientation} sizes=${a.sizes}
+  render: (a) => html`<bk-surface class="demo-fill-frame" padding="none"><bk-split orientation=${a.orientation} sizes=${a.sizes}
       stack-below=${ifDefined(a.stackBelow || undefined)} persist-key=${ifDefined(a.persistKey || undefined)}>
-    <bk-surface layer="sunken" padding="2" radius="none" data-min="160">${nav}</bk-surface>
+    <bk-surface layer="sunken" padding="sm" radius="none" data-min="160">${nav}</bk-surface>
     <bk-lines class="demo-pad" data-min="25%">
       <h3 class="demo-heading">Release notes</h3>
       <p class="demo-note demo-flush">Drag a divider, or focus it with Tab and use the arrow keys (Shift for bigger steps).
@@ -92,23 +92,23 @@ const syncSide = (e: Event) => {
 };
 const sidePane = () => html`<bk-stack>
   <bk-cluster><bk-button size="sm" icon="sidebar-collapse" pressed @click=${toggleSide}>Details</bk-button></bk-cluster>
-  <bk-surface class="demo-fill-frame" padding="0"><bk-split sizes="65 35" float-below="560" @resize=${syncSide}>
+  <bk-surface class="demo-fill-frame" padding="none"><bk-split sizes="65 35" float-below="560" @resize=${syncSide}>
     <bk-lines class="demo-pad" data-min="240">
       <h3 class="demo-heading">Conversation</h3>
       <p class="demo-note demo-flush">The details are a collapsible pane at the end. The button calls <code>toggle()</code>.</p>
     </bk-lines>
-    <bk-surface layer="sunken" padding="4" radius="none" data-min="200" data-collapsible aria-label="Details"><bk-stack>${card("Environment", "WSL · Ubuntu 24.04")}${card("Context", "52 % used")}</bk-stack></bk-surface>
+    <bk-surface layer="sunken" radius="none" data-min="200" data-collapsible aria-label="Details"><bk-stack>${card("Environment", "WSL · Ubuntu 24.04")}${card("Context", "52 % used")}</bk-stack></bk-surface>
   </bk-split></bk-surface>
 </bk-stack>`;
 
 const keptPane = () => html`<bk-stack>
   <bk-cluster><bk-button size="sm" icon="sidebar-collapse" pressed @click=${toggleSide}>Details</bk-button></bk-cluster>
-  <bk-surface class="demo-fill-frame" padding="0"><bk-split sizes="70 30" float-below="560" @resize=${syncSide} @change=${syncSide}>
+  <bk-surface class="demo-fill-frame" padding="none"><bk-split sizes="70 30" float-below="560" @resize=${syncSide} @change=${syncSide}>
     <bk-lines class="demo-pad" data-min="240">
       <h3 class="demo-heading">Conversation</h3>
       <p class="demo-note demo-flush">The details keep their width in px while the split resizes (<code>data-keep-size</code>), up to <code>data-max="360"</code>. Closed, they leave no divider (<code>data-collapsible="toggle"</code>). Floating, Escape or a press here closes them.</p>
     </bk-lines>
-    <bk-surface layer="sunken" padding="4" radius="none" data-min="200" data-max="360" data-keep-size data-collapsible="toggle" aria-label="Details"><bk-stack>${card("Environment", "WSL · Ubuntu 24.04")}${card("Context", "52 % used")}</bk-stack></bk-surface>
+    <bk-surface layer="sunken" radius="none" data-min="200" data-max="360" data-keep-size data-collapsible="toggle" aria-label="Details"><bk-stack>${card("Environment", "WSL · Ubuntu 24.04")}${card("Context", "52 % used")}</bk-stack></bk-surface>
   </bk-split></bk-surface>
 </bk-stack>`;
 
@@ -118,7 +118,7 @@ export const Playground: Story = {};
 /** `orientation="vertical"`: the panes stack, and the divider between them moves up and down. */
 export const Vertical: Story = {
   args: { orientation: "vertical", sizes: "65 35" },
-  render: () => html`<bk-surface class="demo-fill-frame" padding="0"><bk-split orientation="vertical" sizes="65 35">
+  render: () => html`<bk-surface class="demo-fill-frame" padding="none"><bk-split orientation="vertical" sizes="65 35">
     <div class="demo-pad" data-min="120" tabindex="0" role="region" aria-label="Editor">${codeBlock}</div>
     <div data-min="80" tabindex="0" role="region" aria-label="Terminal">${term}</div>
   </bk-split></bk-surface>`,
@@ -127,8 +127,8 @@ export const Vertical: Story = {
 /** A split inside a split: a sidebar beside an editor above a terminal. The sidebar and the terminal can collapse. */
 export const Nested: Story = {
   name: "Nested (sidebar | editor / terminal)",
-  render: () => html`<bk-surface class="demo-fill-frame tall" padding="0"><bk-split sizes="22 78">
-    <bk-surface layer="sunken" padding="2" radius="none" data-min="160" data-collapsible>${nav}</bk-surface>
+  render: () => html`<bk-surface class="demo-fill-frame tall" padding="none"><bk-split sizes="22 78">
+    <bk-surface layer="sunken" padding="sm" radius="none" data-min="160" data-collapsible>${nav}</bk-surface>
     <bk-split orientation="vertical" sizes="68 32" data-min="300">
       <div class="demo-pad" data-min="100" tabindex="0" role="region" aria-label="Editor">${codeBlock}</div>
       <div data-min="60" data-collapsible tabindex="0" role="region" aria-label="Terminal">${term}</div>
@@ -141,8 +141,8 @@ export const CollapsibleSidebar: Story = {
   parameters: {
     docs: { description: { story: "The sidebar has `data-min=\"200\" data-collapsible`: drag it below 100px and it snaps shut. Enter or a double-click on the divider brings it back." } },
   },
-  render: () => html`<bk-surface class="demo-fill-frame" padding="0"><bk-split sizes="24 76">
-    <bk-surface layer="sunken" padding="2" radius="none" data-min="200" data-collapsible>${nav}</bk-surface>
+  render: () => html`<bk-surface class="demo-fill-frame" padding="none"><bk-split sizes="24 76">
+    <bk-surface layer="sunken" padding="sm" radius="none" data-min="200" data-collapsible>${nav}</bk-surface>
     <bk-lines class="demo-pad" data-min="40%">
       <h3 class="demo-heading">Inbox</h3>
       <p class="demo-note demo-flush">Focus the divider and press Enter to collapse or restore the sidebar.</p>
@@ -156,8 +156,8 @@ export const Stacked: Story = {
     docs: { description: { story: "`stack-below=\"560\"`: in a container narrower than 560px the panes stack without dividers. This one is 420px wide." } },
   },
   render: () => html`<div class="demo-w-md">
-    <bk-surface class="demo-clip" padding="0"><bk-split sizes="30 70" stack-below="560">
-      <bk-surface layer="sunken" padding="2" radius="none">${nav}</bk-surface>
+    <bk-surface class="demo-clip" padding="none"><bk-split sizes="30 70" stack-below="560">
+      <bk-surface layer="sunken" padding="sm" radius="none">${nav}</bk-surface>
       <div class="demo-pad"><bk-stack>${card("Preview", "Rendered output of the open file.", "Live")}${card("Outline", "3 exports, 1 class.")}</bk-stack></div>
     </bk-split></bk-surface>
   </div>`,
@@ -167,8 +167,8 @@ export const Stacked: Story = {
 export const OnePaneAtATime: Story = {
   name: "One pane at a time",
   render: () => html`<div class="demo-w-md">
-    <bk-surface class="demo-clip" padding="0"><bk-split sizes="30 70" stack-below="560" show="detail">
-      <bk-surface layer="sunken" padding="2" radius="none">${nav}</bk-surface>
+    <bk-surface class="demo-clip" padding="none"><bk-split sizes="30 70" stack-below="560" show="detail">
+      <bk-surface layer="sunken" padding="sm" radius="none">${nav}</bk-surface>
       <div class="demo-pad"><bk-stack>${card("Preview", "Rendered output of the open file.", "Live")}</bk-stack></div>
     </bk-split></bk-surface>
   </div>`,
@@ -191,13 +191,13 @@ export const KeptSize: Story = {
 /** A divider under the pointer and with keyboard focus, then a pane with keyboard focus. */
 export const States: Story = {
   render: () => html`<bk-stack>
-    <bk-surface class="demo-fill-frame lower" padding="0"><bk-split data-state="hover" data-state-part=".divider" resize-label="Hovered divider {index}">
+    <bk-surface class="demo-fill-frame lower" padding="none"><bk-split data-state="hover" data-state-part=".divider" resize-label="Hovered divider {index}">
       <div class="demo-pad">Divider: hover (after a short delay)</div><div class="demo-pad">The pane at the end</div>
     </bk-split></bk-surface>
-    <bk-surface class="demo-fill-frame lower" padding="0"><bk-split data-state="focus" data-state-part=".divider" resize-label="Focused divider {index}">
+    <bk-surface class="demo-fill-frame lower" padding="none"><bk-split data-state="focus" data-state-part=".divider" resize-label="Focused divider {index}">
       <div class="demo-pad">Divider: keyboard focus shows a grip with the ring</div><div class="demo-pad">The pane at the end</div>
     </bk-split></bk-surface>
-    <bk-surface class="demo-fill-frame lower" padding="0"><bk-split resize-label="Pane focus {index}">
+    <bk-surface class="demo-fill-frame lower" padding="none"><bk-split resize-label="Pane focus {index}">
       <div class="demo-pad" data-state="focus" tabindex="0" role="region" aria-label="Focused pane">Focused pane: ring inside its edge</div><div class="demo-pad">The pane at the end</div>
     </bk-split></bk-surface>
   </bk-stack>`,
@@ -207,12 +207,12 @@ export const Persisted: Story = {
   parameters: {
     docs: { description: { story: "`persist-key=\"bk-split-demo\"` keeps the sizes in localStorage: resize, then reload the page." } },
   },
-  render: () => html`<bk-surface class="demo-fill-frame" padding="0"><bk-split sizes="30 70" persist-key="bk-split-demo"
+  render: () => html`<bk-surface class="demo-fill-frame" padding="none"><bk-split sizes="30 70" persist-key="bk-split-demo"
       @change=${(e: CustomEvent<{ sizes: number[] }>) => {
         const out = (e.currentTarget as HTMLElement).querySelector("output");
         if (out) out.textContent = e.detail.sizes.map((s) => `${Math.round(s * 100)}%`).join(" / ");
       }}>
-    <bk-surface layer="sunken" padding="2" radius="none" data-min="160">${nav}</bk-surface>
+    <bk-surface layer="sunken" padding="sm" radius="none" data-min="160">${nav}</bk-surface>
     <bk-lines class="demo-pad">
       <h3 class="demo-heading">Saved layout</h3>
       <p class="demo-note demo-flush">Last change: <output>none yet</output></p>

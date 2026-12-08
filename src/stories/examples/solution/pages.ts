@@ -11,7 +11,7 @@ import "../../../index.js";
 const euro = new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 
 /** The picture of the carrier flow: the deliveries of today, each paid when its proof of delivery is in. */
-const carrierPicture = () => html`<bk-surface layer="raised" padding="5">
+const carrierPicture = () => html`<bk-surface layer="raised" padding="lg">
   <bk-stack>
     <bk-bar>
       <bk-text variant="h3" level="3">Deliveries today</bk-text>
@@ -31,7 +31,7 @@ const carrierPicture = () => html`<bk-surface layer="raised" padding="5">
 </bk-surface>`;
 
 /** The picture of the supplier flow: the steps of a three-way match. */
-const supplierPicture = () => html`<bk-surface layer="raised" padding="5">
+const supplierPicture = () => html`<bk-surface layer="raised" padding="lg">
   <bk-stack>
     <bk-bar>
       <bk-text variant="h3" level="3">Invoice 7731</bk-text>
@@ -44,7 +44,7 @@ const supplierPicture = () => html`<bk-surface layer="raised" padding="5">
 </bk-surface>`;
 
 /** The picture of the marketplace flow: the payouts of a week by currency. */
-const marketplacePicture = () => html`<bk-surface layer="raised" padding="5">
+const marketplacePicture = () => html`<bk-surface layer="raised" padding="lg">
   <bk-stack>
     <bk-bar>
       <bk-text variant="h3" level="3">Payouts this week</bk-text>

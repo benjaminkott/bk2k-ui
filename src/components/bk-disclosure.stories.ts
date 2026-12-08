@@ -73,7 +73,7 @@ export const Thread: Story = {
 /** `variant="row"`: the steps of a group as rows of one surface, with a line between them. */
 export const Rows: Story = {
   argTypes: { label: { control: false }, open: { control: false }, variant: { control: false } },
-  render: () => html`<bk-surface layer="raised" padding="0" radius="md">
+  render: () => html`<bk-surface layer="raised" padding="none" radius="md">
     <bk-disclosure variant="row" label="Ran git status" open><bk-code wrap>nothing to commit, working tree clean</bk-code></bk-disclosure>
     <bk-disclosure variant="row" label="Read src/api.ts">142 lines</bk-disclosure>
     <bk-disclosure variant="row" label="Ran npm test"><bk-icon slot="end" name="error"></bk-icon>1 failed</bk-disclosure>

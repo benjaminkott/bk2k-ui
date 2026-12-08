@@ -113,6 +113,7 @@ export type { NavigateDetail } from "../internal/link.js";
  *   gradient from --bk-accent-solid to --bk-info-solid). `none` switches it off. A `selected` card shows its own ring.
  * @cssprop --bk-card-padding - Inner padding of `padding="md"`, the default (default --bk-space-5).
  * @cssprop --bk-card-padding-sm - Inner padding of `padding="sm"` (default --bk-space-3).
+ * @cssprop --bk-card-padding-lg - Inner padding of `padding="lg"` (default --bk-space-6).
  * @cssprop --bk-card-media-ratio - Aspect ratio of the media region (default auto; `media-ratio` sets it per card).
  * @cssprop --bk-card-media-fit - object-fit of the media in a fixed ratio (default cover; contain shows all of it).
  * @cssprop --bk-card-media-bg - Background behind the media (default transparent).
@@ -163,8 +164,8 @@ export class BkCard extends LitElement {
     startSize: { state: true },
   };
 
-  /** Inner padding: `none`, `sm`, `md` (default). `none` removes the padding of the body only. The header, the eyebrow and the footer keep the padding, and the first and last column of a `<bk-table>` line up with them. */
-  declare padding: "none" | "sm" | "md";
+  /** Inner padding: `none`, `sm`, `md` (default), `lg`. `none` removes the padding of the body only. The header, the eyebrow and the footer keep the padding, and the first and last column of a `<bk-table>` line up with them. */
+  declare padding: "none" | "sm" | "md" | "lg";
   /** `outlined` (default), `elevated` (shadow, no border), `flat` (subtle fill, no border). */
   declare variant: "outlined" | "elevated" | "flat";
   /** Turns the whole card into a link. */
@@ -239,6 +240,7 @@ export class BkCard extends LitElement {
     /* A table in the free body: its first and its last column line up with the heading and the footer. */
     :host([padding="none"]) .body { --_bk-table-container-edge: var(--_bk-card-region-pad); }
     :host([padding="sm"]) { --_bk-card-pad: var(--bk-card-padding-sm, var(--bk-space-3)); }
+    :host([padding="lg"]) { --_bk-card-pad: var(--bk-card-padding-lg, var(--bk-space-6)); }
     :host([tone="neutral"]) { --_bk-card-soft: var(--bk-neutral-soft); --_bk-card-solid: var(--bk-neutral-solid); }
     :host([tone="accent"]) { --_bk-card-soft: var(--bk-accent-soft); --_bk-card-solid: var(--bk-accent-solid); }
     :host([tone="info"]) { --_bk-card-soft: var(--bk-info-soft); --_bk-card-solid: var(--bk-info-solid); }

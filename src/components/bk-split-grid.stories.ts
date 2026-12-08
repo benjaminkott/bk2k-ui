@@ -19,7 +19,7 @@ type Args = { min: number; minRow: number; cols: number; rows: number; areas: st
 const names = ["Build", "Review", "Docs", "Release", "Support", "Research"];
 
 /** One pane: a layered surface with a header and a body that fills the rest. */
-const pane = (name: string, i: number, { zoom = false } = {}) => html`<bk-surface layered padding="0" class="demo-pane" ?selected=${i === 0}>
+const pane = (name: string, i: number, { zoom = false } = {}) => html`<bk-surface layered padding="none" class="demo-pane" ?selected=${i === 0}>
   <bk-bar class="demo-pane-head">
     <strong>${name}</strong>
     ${zoom ? html`<bk-button variant="ghost" slot="end" icon="open-in-full" label="Fill the grid with ${name}" @click=${toggleZoom}></bk-button>` : ""}
@@ -148,7 +148,7 @@ export const MovingPanes: Story = {
     const update = () => render(html`<bk-stack>
       <div class="demo-split-grid-frame">
         <bk-split-grid min="200" @reorder=${onReorder} @dragoutside=${onDragOutside} @dropoutside=${onDropOutside}>
-          ${repeat(order, (n) => n, (n) => html`<bk-surface layered padding="0" class="demo-pane" data-split-grid-label=${n}>
+          ${repeat(order, (n) => n, (n) => html`<bk-surface layered padding="none" class="demo-pane" data-split-grid-label=${n}>
             <bk-bar class="demo-pane-head" data-split-grid-handle>
               <strong data-split-grid-handle tabindex="0" role="button" aria-label="Move ${n}">${n}</strong>
               <bk-button variant="ghost" slot="end" icon="close" label="Take ${n} out" @click=${() => takeOut(n)}></bk-button>
@@ -157,7 +157,7 @@ export const MovingPanes: Story = {
           </bk-surface>`)}
         </bk-split-grid>
       </div>
-      <bk-surface class="demo-split-grid-out" padding="3" ?selected=${over}>
+      <bk-surface class="demo-split-grid-out" padding="sm" ?selected=${over}>
         <bk-cluster>
           <bk-text muted>${out.length ? "Taken out:" : "Drop a pane here to take it out of the grid."}</bk-text>
           ${out.map((n) => html`<bk-button size="sm" icon="undo" @click=${() => restore(n)}>Restore ${n}</bk-button>`)}

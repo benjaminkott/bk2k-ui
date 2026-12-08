@@ -23,11 +23,11 @@ const tasks = [
   { title: "Collect feedback", meta: "Next week", tone: "neutral" },
 ];
 
-const row = (t: (typeof tasks)[number]) => html`<bk-surface padding="2" data-sortable-label=${t.title}>
+const row = (t: (typeof tasks)[number]) => html`<bk-surface padding="sm" data-sortable-label=${t.title}>
   <bk-item>${t.title}<bk-chip slot="end" size="sm" tone=${t.tone}>${t.meta}</bk-chip></bk-item>
 </bk-surface>`;
 
-const handleRow = (t: (typeof tasks)[number]) => html`<bk-surface padding="2" data-sortable-label=${t.title}>
+const handleRow = (t: (typeof tasks)[number]) => html`<bk-surface padding="sm" data-sortable-label=${t.title}>
   <bk-item>
     <bk-button slot="start" data-sortable-handle icon="drag-indicator" size="sm" variant="ghost" label="Move ${t.title}"></bk-button>
     ${t.title}<bk-chip slot="end" size="sm" tone=${t.tone}>${t.meta}</bk-chip>
@@ -116,8 +116,8 @@ export const Keyboard: Story = {
 export const FixedItems: Story = {
   name: "Fixed items",
   render: () => html`<bk-sortable uncontrolled label="Pages">
-    <bk-surface padding="2" data-sortable-disabled data-sortable-label="Home"><bk-item icon="home">Home<bk-chip slot="end" size="sm" icon="lock">Fixed</bk-chip></bk-item></bk-surface>
-    ${["About", "Blog", "Contact"].map((t) => html`<bk-surface padding="2" data-sortable-label=${t}><bk-item icon="description">${t}</bk-item></bk-surface>`)}
+    <bk-surface padding="sm" data-sortable-disabled data-sortable-label="Home"><bk-item icon="home">Home<bk-chip slot="end" size="sm" icon="lock">Fixed</bk-chip></bk-item></bk-surface>
+    ${["About", "Blog", "Contact"].map((t) => html`<bk-surface padding="sm" data-sortable-label=${t}><bk-item icon="description">${t}</bk-item></bk-surface>`)}
   </bk-sortable>`,
 };
 

@@ -146,7 +146,7 @@ role:
 - **Containers start their own alignment.** A card, surface or panel inside a centred band reads from the start;
   its nested stacks and clusters also start there. Explicit alignment inside the container still applies.
   `--bk-padding-container` sets the default inset of cards, surfaces and panels (including panel regions).
-  Component padding tokens and an explicit surface `padding` override it.
+  Component padding tokens and `padding="sm|lg|none"` of a card or a surface override it.
 - **Tables inherit the content inset.** A table in a card, panel, surface or ordinary dialog aligns its
   first and last cell text with the other content, also through `bk-stack` and other layout wrappers.
   No `flush` or local edge token is needed. A table with its own `surface` keeps its own cell inset.
@@ -1017,7 +1017,7 @@ Rules:
     <bk-tabs-item value="carriers">Carriers</bk-tabs-item>…
     <bk-tabs-panel value="carriers">
       <bk-grid ratio="1:1" min="320px" align="center">
-        <bk-surface layer="raised" padding="5">…library components that show the flow…</bk-surface>
+        <bk-surface layer="raised" padding="lg">…library components that show the flow…</bk-surface>
         <bk-stack>…eyebrow, heading, lead, link…</bk-stack>
       </bk-grid>
     </bk-tabs-panel>…
@@ -1114,7 +1114,7 @@ Mistakes that agents made:
 ```html
 <bk-scroll axis="inline" label="Board columns">
   <bk-cluster nowrap align="start">
-    <bk-surface layer="sunken" padding="3" class="column">
+    <bk-surface layer="sunken" padding="sm" class="column">
       <bk-stack>
         <bk-bar>
           <bk-text variant="h3" level="2">In progress</bk-text>
@@ -1340,7 +1340,7 @@ Rules:
   <bk-button slot="header-end" variant="ghost" icon="chat" label="Chat" data-aside-toggle></bk-button>
   <bk-pane label="Weekly sync">
     <bk-grid min="16rem">
-      <bk-surface layer="sunken" padding="8" radius="lg" bordered>
+      <bk-surface layer="sunken" padding="lg" radius="lg" bordered>
         <bk-stack align="center">
           <bk-avatar size="xl" name="Sam Ortega" active></bk-avatar>
           <bk-text strong>Sam Ortega</bk-text>

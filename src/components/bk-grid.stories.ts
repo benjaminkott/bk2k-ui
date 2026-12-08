@@ -12,7 +12,7 @@ import "./bk-lines.js";
 import "./bk-text.js";
 import "./bk-bar.js";
 
-const box = (t: number) => html`<bk-surface layer="sunken" padding="6" radius="md" class="demo-center">${t}</bk-surface>`;
+const box = (t: number) => html`<bk-surface layer="sunken" padding="lg" radius="md" class="demo-center">${t}</bk-surface>`;
 type Args = { min: string; cols?: number; ratio?: string; align?: string };
 
 const meta = {
@@ -82,12 +82,12 @@ export const Reversed: StoryObj<Args> = {
 export const Sticky: StoryObj<Args> = {
   argTypes: { min: { control: false }, cols: { control: false }, align: { control: false } },
   render: () => html`<bk-grid ratio="2:3" align="start" min="200px">
-    <bk-surface data-sticky layer="sunken" padding="6" radius="md" class="demo-center">Inputs</bk-surface>
+    <bk-surface data-sticky layer="sunken" padding="lg" radius="md" class="demo-center">Inputs</bk-surface>
     <bk-stack>${[1, 2, 3, 4, 5, 6, 7, 8].map(box)}</bk-stack>
   </bk-grid>`,
 };
 
-const tile = (t: number, span?: number, rows?: number) => html`<bk-surface layer="sunken" padding="6" radius="md" class="demo-center"
+const tile = (t: number, span?: number, rows?: number) => html`<bk-surface layer="sunken" padding="lg" radius="md" class="demo-center"
   data-span=${ifDefined(span)} data-rows=${ifDefined(rows)}>${t}</bk-surface>`;
 const bento = () => html`<bk-grid min="240px" style="--bk-grid-row: 7.5rem">
   ${tile(1, 2, 2)}${tile(2)}${tile(3, undefined, 2)}${tile(4)}${tile(5, 2)}${tile(6)}${tile(7)}</bk-grid>`;
@@ -108,7 +108,7 @@ const words = "Orders from the last quarter, grouped by region, with the refunds
 export const Masonry: StoryObj<Args> = {
   argTypes: { cols: { control: false }, ratio: { control: false }, align: { control: false } },
   render: (a) => html`<bk-grid variant="masonry" min=${a.min}>
-    ${[3, 12, 6, 16, 4, 9, 14, 5].map((n) => html`<bk-surface layer="sunken" padding="4" radius="md">${words.slice(0, n).join(" ")}</bk-surface>`)}
+    ${[3, 12, 6, 16, 4, 9, 14, 5].map((n) => html`<bk-surface layer="sunken" radius="md">${words.slice(0, n).join(" ")}</bk-surface>`)}
   </bk-grid>`,
 };
 

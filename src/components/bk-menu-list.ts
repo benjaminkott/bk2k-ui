@@ -37,7 +37,7 @@ function collectItems(el: Element, out: BkMenuItem[]) {
  * card or a `<bk-surface>` as an "actions" list. `<bk-menu>` shows one in a popover that a button opens.
  *
  * ```html
- * <bk-surface padding="1">
+ * <bk-surface padding="sm">
  *   <bk-menu-list label="Project actions">
  *     <bk-menu-item value="rename" icon="edit">Rename</bk-menu-item>
  *     <bk-menu-divider></bk-menu-divider>

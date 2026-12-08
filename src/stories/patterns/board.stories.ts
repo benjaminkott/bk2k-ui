@@ -92,7 +92,7 @@ const board = () => {
   const column = (c: Column) => {
     const over = c.cards.length > c.limit;
     const count = c.limit < 99 ? `${c.cards.length} of ${c.limit}` : `${c.cards.length}`;
-    return html`<bk-surface layer="sunken" padding="3" class="demo-fw-sm">
+    return html`<bk-surface layer="sunken" padding="sm" class="demo-fw-sm">
       <bk-stack>
         <bk-bar>
           <bk-text variant="h3" level="2">${c.title}</bk-text>

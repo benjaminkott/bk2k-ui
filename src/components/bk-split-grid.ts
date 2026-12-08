@@ -128,14 +128,14 @@ const gapMiddle = (fr: number[], k: number) => at(sum(fr, k + 1), k + 0.5, fr.le
  * scrolls inside. The user drags the dividers between the columns. It is the two-dimensional version of
  * `<bk-split>`.
  *
- * A layout: it draws no surface. Put a container in each pane (`<bk-surface layered padding="0">`).
+ * A layout: it draws no surface. Put a container in each pane (`<bk-surface layered padding="none">`).
  * For cards on a page that scrolls (a dashboard), use `<bk-grid>` (or `<bk-sortable orientation="grid">`).
  *
  * ```html
  * <bk-split-grid min="360" areas="a b, a c" default-sizes="3 2" stack-below="640" persist-key="review">
- *   <bk-surface layered padding="0">…</bk-surface>
- *   <bk-surface layered padding="0">…</bk-surface>
- *   <bk-surface layered padding="0">…</bk-surface>
+ *   <bk-surface layered padding="none">…</bk-surface>
+ *   <bk-surface layered padding="none">…</bk-surface>
+ *   <bk-surface layered padding="none">…</bk-surface>
  * </bk-split-grid>
  * ```
  *

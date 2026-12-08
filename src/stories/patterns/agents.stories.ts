@@ -393,7 +393,7 @@ export const PermissionMode: Story = {
     const choose = (e: Event) => { mode = (e.currentTarget as HTMLElement).getAttribute("value")!; draw(); };
     const draw = () => render(html`<bk-stack>
       ${session("done", log(ASK, html`<bk-message author="Assistant">${PARTIAL}</bk-message>`), composer({ mode, choose }))}
-      <bk-surface layer="overlay" padding="1" class="demo-w-md">
+      <bk-surface layer="overlay" padding="sm" class="demo-w-md">
         <bk-menu-list label="Permission mode">${modeItems(mode, choose)}</bk-menu-list>
       </bk-surface>
     </bk-stack>`, root);
@@ -477,7 +477,7 @@ export const SessionHeader: Story = {
 export const Notification: Story = {
   parameters: { width: "md" },
   render: () => html`<bk-stack>
-    <bk-surface layer="overlay" padding="3">
+    <bk-surface layer="overlay" padding="sm">
       <bk-toast tone="attention" icon="notifications-active" heading="Order total rounding waits for you" dismissible>
         The Assistant asks to run the migration.
         <bk-button slot="actions" size="sm" variant="ghost">Open</bk-button>

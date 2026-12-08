@@ -165,7 +165,7 @@ export const PalettePicker: StoryObj = {
         <bk-switch @change=${(e: Event) => root.querySelector<HTMLElement>(".preview")!.style.setProperty("--bk-gradient", (e.target as HTMLInputElement).checked ? "1" : "0")}>Gradient</bk-switch>
       </bk-cluster>
       <div class="warnings demo-list-tight" aria-live="polite"></div>
-      <bk-surface class="preview" layer="base" padding="4"><bk-stack>${sample}${accentSample}${tones}</bk-stack></bk-surface>
+      <bk-surface class="preview" layer="base"><bk-stack>${sample}${accentSample}${tones}</bk-stack></bk-surface>
     </bk-stack>`, root);
     update("indigo");
     return root;
@@ -255,5 +255,5 @@ export const ComponentTokens: StoryObj = {
 
 export const ScopedDarkTheme: StoryObj = {
   name: "Scoped dark theme",
-  render: () => html`<bk-surface data-theme="dark" layer="base" padding="6">${sample}</bk-surface>`,
+  render: () => html`<bk-surface data-theme="dark" layer="base" padding="lg">${sample}</bk-surface>`,
 };

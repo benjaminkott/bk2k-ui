@@ -1,16 +1,14 @@
 import { LitElement, css, html, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { base, containerContent } from "../internal/styles.js";
-import { space } from "../internal/space.js";
-import { setHostVars } from "../internal/host-vars.js";
 
 /**
  * The container primitive: a surface on one elevation layer. Everything that needs a background,
  * border, shadow and padding uses a container like this. Content components draw none.
  *
  * ```html
- * <bk-surface layer="raised" padding="4"><bk-nav>…</bk-nav></bk-surface>
- * <bk-surface layer="sunken" padding="3" radius="md">…</bk-surface>
+ * <bk-surface layer="raised"><bk-nav>…</bk-nav></bk-surface>
+ * <bk-surface layer="sunken" padding="sm" radius="md">…</bk-surface>
  * ```
  *
  * Layers use the elevation model (--bk-layer-*-bg/-border/-shadow), so presets such as
@@ -20,6 +18,10 @@ import { setHostVars } from "../internal/host-vars.js";
  * pane or a tool window. Surfaces, fields and cards in it are one step above its own colour, as they are
  * above the page (it sets --bk-level to 1 and becomes a scope root). An overlay (`bk-dialog`, `bk-drawer`, `bk-popover`)
  * does this for its content: a surface in an overlay needs no `layered`.
+ *
+ * `padding` is a role, as on `bk-card`: `md` (default) follows --bk-padding-container, `sm` is a compact surface (a note,
+ * a group of tool steps), `lg` a roomy one (a block of a page), `none` lets the content reach the edges (a list, a
+ * pane). A deliberate other inset is a token in CSS (`--bk-surface-padding-sm`, `--bk-surface-padding`).
  *
  * `tone` tints the surface (soft background and tone border) for status blocks and notes. There
  * is no coloured bar on one edge: a surface shows its meaning with its whole border.
@@ -34,7 +36,9 @@ import { setHostVars } from "../internal/host-vars.js";
  * @cssprop --bk-surface-border - Border colour (default from `layer`; none for base/sunken).
  * @cssprop --bk-surface-shadow - Shadow (default from `layer`).
  * @cssprop --bk-surface-radius - Corner radius (default from `radius`: --bk-radius-lg).
- * @cssprop --bk-surface-padding - Inner padding (explicit `padding`, else --bk-padding-container, else --bk-space-4).
+ * @cssprop --bk-surface-padding - Inner padding of every size (default: the padding of the size).
+ * @cssprop --bk-surface-padding-sm - Inner padding with `padding="sm"` (default --bk-space-3).
+ * @cssprop --bk-surface-padding-lg - Inner padding with `padding="lg"` (default --bk-space-6).
  * @cssprop --bk-surface-tone-bg - Tint over the background with `tone` (default --bk-{tone}-soft).
  * @cssprop --bk-surface-tone-border - Border colour with `tone` (default 22 % of --bk-{tone}-solid mixed into --bk-line).
  * @cssprop --bk-surface-selected-border - Border colour of a `selected` surface (default --bk-line-hover).
@@ -53,8 +57,8 @@ export class BkSurface extends LitElement {
 
   /** `raised` (default: cards, panels), `sunken` (wells), `base` (page), `sticky` (bars), `overlay`, `modal`. */
   declare layer: "base" | "sunken" | "sticky" | "raised" | "overlay" | "modal";
-  /** Space step (`1`–`16`), `0` for none, or any CSS length. Unset follows --bk-padding-container, falling back to --bk-space-4. */
-  declare padding: string;
+  /** Inner padding: `none`, `sm`, `md` (default: --bk-padding-container, else --bk-space-4), `lg`. */
+  declare padding: "none" | "sm" | "md" | "lg";
   /** `none`, `sm`, `md`, `lg` (default), `xl`, `full`. */
   declare radius: "none" | "sm" | "md" | "lg" | "xl" | "full";
   /** Shows the layer border also on base/sunken surfaces. */
@@ -72,7 +76,7 @@ export class BkSurface extends LitElement {
   constructor() {
     super();
     this.layer = "raised";
-    this.padding = "";
+    this.padding = "md";
     this.radius = "lg";
     this.bordered = false;
     this.layered = false;
@@ -92,6 +96,9 @@ export class BkSurface extends LitElement {
       --_bk-surface-pad: var(--bk-padding-container, var(--bk-space-4));
       padding: var(--bk-surface-padding, var(--_bk-surface-pad));
     }
+    :host([padding="none"]) { --_bk-surface-pad: 0px; }
+    :host([padding="sm"]) { --_bk-surface-pad: var(--bk-surface-padding-sm, var(--bk-space-3)); }
+    :host([padding="lg"]) { --_bk-surface-pad: var(--bk-surface-padding-lg, var(--bk-space-6)); }
     :host([layer="base"]) { --_bk-surface-bg: var(--bk-layer-base-bg); --_bk-surface-bd: transparent; --_bk-surface-sh: none; }
     :host([layer="sunken"]) { --_bk-surface-bg: var(--bk-layer-sunken-bg); --_bk-surface-bd: transparent; --_bk-surface-sh: none; }
     :host([layer="sticky"]) { --_bk-surface-bg: var(--bk-layer-sticky-bg); --_bk-surface-bd: var(--bk-layer-sticky-border); --_bk-surface-sh: none; }
@@ -127,7 +134,6 @@ export class BkSurface extends LitElement {
   `];
 
   protected willUpdate(changed: PropertyValues<this>) {
-    if (changed.has("padding")) setHostVars(this, { "--_bk-surface-pad": space(this.padding, "var(--bk-padding-container, var(--bk-space-4))") });
     // A layered surface is a scope root: the scope block of the tokens selects the state, the host gets no attribute.
     if (changed.has("layered")) this.layered ? this.internals.states.add("bk-scope") : this.internals.states.delete("bk-scope");
   }

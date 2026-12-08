@@ -12,10 +12,10 @@ type Args = { layer: string; padding: string; radius: string; bordered: boolean;
 const meta = {
   title: "Containers/Surface",
   component: "bk-surface",
-  args: { layer: "raised", padding: "", radius: "lg", bordered: false, tone: "" },
+  args: { layer: "raised", padding: "md", radius: "lg", bordered: false, tone: "" },
   argTypes: {
     layer: { control: "inline-radio", options: ["base", "sunken", "sticky", "raised", "overlay", "modal"] },
-    padding: { control: "select", options: ["", "0", "2", "3", "4", "6", "8"] },
+    padding: { control: "inline-radio", options: ["none", "sm", "md", "lg"] },
     radius: { control: "inline-radio", options: ["none", "sm", "md", "lg", "xl", "full"] },
     tone: { control: "select", options: ["", "neutral", "accent", "info", "success", "warning", "danger", "attention"] },
     layered: { control: false },
@@ -36,14 +36,14 @@ export const Playground: Story = {};
 /** `tone` tints a surface for a status block or a live notice: a soft background and a calm border in the tone. */
 export const Tones: Story = {
   render: () => html`<bk-grid min="160px">
-    ${["neutral", "accent", "info", "success", "warning", "danger", "attention"].map((t) => html`<bk-surface tone=${t} padding="3" radius="md"><strong>${t}</strong></bk-surface>`)}
+    ${["neutral", "accent", "info", "success", "warning", "danger", "attention"].map((t) => html`<bk-surface tone=${t} padding="sm" radius="md"><strong>${t}</strong></bk-surface>`)}
   </bk-grid>`,
 };
 
 /** Each `layer` takes its background, border and shadow from the elevation model. */
 export const Layers: Story = {
-  render: () => html`<bk-surface layer="base" bordered padding="6"><bk-grid min="160px">
-    ${["sunken", "raised", "overlay", "modal", "sticky"].map((l) => html`<bk-surface layer=${l} padding="4"><strong>${l}</strong></bk-surface>`)}
+  render: () => html`<bk-surface layer="base" bordered padding="lg"><bk-grid min="160px">
+    ${["sunken", "raised", "overlay", "modal", "sticky"].map((l) => html`<bk-surface layer=${l}><strong>${l}</strong></bk-surface>`)}
   </bk-grid></bk-surface>`,
 };
 
@@ -54,10 +54,10 @@ export const Layers: Story = {
  */
 export const Layered: Story = {
   render: () => html`<bk-grid min="240px">
-    ${[false, true].map((layered) => html`<bk-surface ?layered=${layered} padding="4"><bk-stack>
+    ${[false, true].map((layered) => html`<bk-surface ?layered=${layered}><bk-stack>
       <strong>${layered ? "layered" : "plain"}</strong>
-      <bk-surface padding="3" radius="md">raised</bk-surface>
-      <bk-surface layer="sunken" padding="3" radius="md">sunken</bk-surface>
+      <bk-surface padding="sm" radius="md">raised</bk-surface>
+      <bk-surface layer="sunken" padding="sm" radius="md">sunken</bk-surface>
     </bk-stack></bk-surface>`)}
   </bk-grid>`,
 };
@@ -65,7 +65,7 @@ export const Layered: Story = {
 /** Content components have no surface of their own: a navigation in a surface. */
 export const NavInAContainer: Story = {
   name: "Content in a container",
-  render: () => html`<bk-surface class="demo-w-xs" layer="raised" padding="2">
+  render: () => html`<bk-surface class="demo-w-xs" layer="raised" padding="sm">
     <bk-nav label="Projects">
       <bk-nav-item href="#" icon="folder" current>Design review</bk-nav-item>
       <bk-nav-item href="#" icon="folder">Q3 report</bk-nav-item>

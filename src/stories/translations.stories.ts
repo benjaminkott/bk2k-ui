@@ -28,7 +28,7 @@ const meta = {
 } satisfies Meta;
 export default meta;
 
-const sample = (lang: string) => html`<bk-surface lang=${lang} padding="4"><bk-stack>
+const sample = (lang: string) => html`<bk-surface lang=${lang}><bk-stack>
   <strong>lang="${lang}"</strong>
   <bk-cluster><bk-chip removable>Lit</bk-chip><bk-chip removable tone="accent">Tokens</bk-chip></bk-cluster>
   <bk-progress value="62" show-value label="Upload"></bk-progress>

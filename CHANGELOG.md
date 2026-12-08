@@ -32,6 +32,11 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### Changes that need a line in the app
 
+- `bk-surface padding` is a role, as on `bk-card`: `none`, `sm` (`--bk-surface-padding-sm`, default `--bk-space-3`),
+  `md` (the default, `--bk-padding-container`), `lg` (`--bk-surface-padding-lg`, default `--bk-space-6`). Space steps
+  and lengths are gone. Replace `0` with `none`, `1`–`3` with `sm`, remove `4`, and replace `5`–`8` with `lg`. Set a
+  token in CSS for another inset. `bk-card` gets `padding="lg"` too (`--bk-card-padding-lg`).
+
 - `bk-page-hero` without `align` selects the alignment from its content: with `media`, the text is at the start and
   the media beside it; without media, everything is centred. Remove `align="start"` from heroes with media. Add
   `align="center"` to a hero with media that must stay centred with the media below.

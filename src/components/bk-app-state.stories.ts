@@ -74,7 +74,7 @@ const meta = {
         <bk-tabs-item value="files">Files</bk-tabs-item>
         <bk-tabs-item value="history">History</bk-tabs-item>
         <bk-tabs-panel value="files">
-          <bk-surface class="demo-fill-frame low" layer="sunken" bordered padding="0">
+          <bk-surface class="demo-fill-frame low" layer="sunken" bordered padding="none">
             <bk-split persist-key="files" sizes="30 70">
               <bk-lines class="demo-pad" tabindex="0" role="region" aria-label="Folders"><demo-share class="demo-xlarge demo-medium demo-tabular"></demo-share><bk-text variant="small">Drag the divider, or focus it and use the arrow keys.</bk-text></bk-lines>
               <bk-lines class="demo-pad" tabindex="0" role="region" aria-label="Files"><demo-share class="demo-xlarge demo-medium demo-tabular"></demo-share></bk-lines>

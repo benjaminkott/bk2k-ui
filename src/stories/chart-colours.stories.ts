@@ -53,8 +53,8 @@ export const Categorical: Story = {
         Slot 1 sits on the accent hue; status colours (success, warning, danger) are reserved for meaning and never used as a series.</p>
     </bk-stack>
     <div class="cc-modes">
-      <bk-surface layer="raised" padding="4" data-theme="light"><bk-stack><strong>Light</strong>${swatches()}</bk-stack></bk-surface>
-      <bk-surface layer="raised" padding="4" data-theme="dark"><bk-stack><strong>Dark</strong>${swatches()}</bk-stack></bk-surface>
+      <bk-surface layer="raised" data-theme="light"><bk-stack><strong>Light</strong>${swatches()}</bk-stack></bk-surface>
+      <bk-surface layer="raised" data-theme="dark"><bk-stack><strong>Dark</strong>${swatches()}</bk-stack></bk-surface>
     </div>
   </div>`,
 };
@@ -79,8 +79,8 @@ export const SequentialAndDiverging: Story = {
   name: "Sequential and diverging",
   render: () => html`${styles}<div class="cc">
     <div class="cc-modes">
-      <bk-surface layer="raised" padding="4" data-theme="light"><bk-stack><strong>Light</strong>${ramps()}</bk-stack></bk-surface>
-      <bk-surface layer="raised" padding="4" data-theme="dark"><bk-stack><strong>Dark</strong>${ramps()}</bk-stack></bk-surface>
+      <bk-surface layer="raised" data-theme="light"><bk-stack><strong>Light</strong>${ramps()}</bk-stack></bk-surface>
+      <bk-surface layer="raised" data-theme="dark"><bk-stack><strong>Dark</strong>${ramps()}</bk-stack></bk-surface>
     </div>
   </div>`,
 };
@@ -96,7 +96,7 @@ export const Validation: Story = {
         (worst CVD ΔE 9.4, normal-vision 25.0 light / 22.1 dark), so those forms cap at three series.
         Re-run the validator when overriding <code>--bk-chart-*</code> with brand colours.</p>
     </bk-stack>
-    <bk-surface layer="raised" padding="4">
+    <bk-surface layer="raised">
       <table>
         <thead><tr><th scope="col">Mode</th><th scope="col">Surface</th><th scope="col">Lightness band</th><th scope="col">Chroma floor</th>
           <th scope="col">CVD separation (≥ 8 target)</th><th scope="col">Normal vision (≥ 15)</th><th scope="col">Contrast (≥ 3:1)</th></tr></thead>
@@ -120,7 +120,7 @@ export const Furniture: Story = {
         <code>--bk-chart-marker-size</code> 8px with a <code>--bk-chart-ring</code> 2px surface ring, <code>--bk-chart-surface-gap</code> 2px,
         <code>--bk-chart-area-opacity</code> 0.1 (<code>--bk-chart-area-fill-opacity</code> 0.3 for a single-series gradient), <code>--bk-chart-hit-min</code> 24px.</p>
     </bk-stack>
-    <bk-surface layer="raised" padding="4" class="demo-w-lg">
+    <bk-surface layer="raised" class="demo-w-lg">
       <bk-chart-bar heading="All eight slots" x="s" mode="stacked" bare
         .data=${[{ s: "A", ...Object.fromEntries(CHART_PALETTE.map((p) => [`s${p.slot}`, 10 + p.slot])) }, { s: "B", ...Object.fromEntries(CHART_PALETTE.map((p) => [`s${p.slot}`, 20 - p.slot])) }]}
         .series=${CHART_PALETTE.map((p) => ({ key: `s${p.slot}`, label: `${p.slot} ${p.hue}` }))}></bk-chart-bar>

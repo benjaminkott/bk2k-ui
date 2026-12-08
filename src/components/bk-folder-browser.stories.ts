@@ -31,7 +31,7 @@ const meta = {
   args: { path: "/home/me/projects" },
   argTypes: { path: { control: "select", options: Object.keys(tree) } },
   parameters: { width: "md" },
-  render: (a) => html`<bk-surface layer="sunken" bordered padding="2">
+  render: (a) => html`<bk-surface layer="sunken" bordered padding="sm">
     <bk-folder-browser path=${a.path} .folders=${foldersOf(a.path)} .places=${places} @navigate=${navigate}></bk-folder-browser>
   </bk-surface>`,
 } satisfies Meta<Args>;
@@ -44,7 +44,7 @@ export const Playground: Story = {};
 /** A Windows path: the trail starts at the drive. */
 export const WindowsPath: Story = {
   name: "Windows path",
-  render: () => html`<bk-surface layer="sunken" bordered padding="2">
+  render: () => html`<bk-surface layer="sunken" bordered padding="sm">
     <bk-folder-browser path="C:\\Users\\me" .folders=${[{ name: "Documents", path: "C:\\Users\\me\\Documents" }, { name: "projects", path: "C:\\Users\\me\\projects" }]}
       .places=${[{ path: "C:\\Users\\me", icon: "home" }, { path: "C:\\", label: "C:", icon: "hard-drive" }, { path: "D:\\", label: "D:", icon: "hard-drive" }]}></bk-folder-browser>
   </bk-surface>`,
@@ -52,7 +52,7 @@ export const WindowsPath: Story = {
 
 /** No subfolders: the `empty` slot says what happens next. */
 export const Empty: Story = {
-  render: () => html`<bk-surface layer="sunken" bordered padding="2">
+  render: () => html`<bk-surface layer="sunken" bordered padding="sm">
     <bk-folder-browser path="/home/me/notes" .places=${places}><span slot="empty">This folder contains no folders. Next uses notes.</span></bk-folder-browser>
   </bk-surface>`,
 };

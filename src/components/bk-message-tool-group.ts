@@ -50,6 +50,7 @@ import "#bk/i18n/parts/load/components/bk-message-tool-group.js";
  * @csspart disclosure - The `bk-disclosure`.
  * @csspart steps - The surface of the open steps.
  * @csspart failed - The count of failed steps.
+ * @cssprop --bk-message-tool-group-padding - Inner padding of the surface of the open steps (default --bk-space-2).
  * @fires {ToggleEvent} toggle - A `ToggleEvent` that fires when the user opens or closes the group. Does not bubble.
  *
  * @tag bk-message-tool-group
@@ -88,6 +89,8 @@ export class BkMessageToolGroup extends LitElement {
   static styles = [base, css`
     :host { display: block; min-width: 0; }
     bk-disclosure { --bk-disclosure-content-gap: var(--bk-space-2); }
+    /* The steps are dense rows: the surface around them is tighter than a compact surface. */
+    [part="steps"] { --bk-surface-padding-sm: var(--bk-message-tool-group-padding, var(--bk-space-2)); }
     /* The pulse and the failed count stay whole: a long text in the end slot gives way instead. */
     bk-spinner, [part="failed"] { flex: none; white-space: nowrap; }
   `];
@@ -123,7 +126,7 @@ export class BkMessageToolGroup extends LitElement {
       ${this.running ? html`<bk-spinner slot="end" variant="pulse" size="sm" label=${this.i18n.t("toolRunning")}></bk-spinner>` : nothing}
       ${this.failed ? html`<bk-text slot="end" part="failed" variant="inherit" tone="danger" title=${failed}><bk-icon slot="start" name="error" label=${failed}></bk-icon><span aria-hidden="true">${this.failed}</span></bk-text>` : nothing}
       <slot name="end" slot="end"></slot>
-      <bk-surface part="steps" layer="raised" padding="2" radius="md" role="group" aria-label=${this.label}>
+      <bk-surface part="steps" layer="raised" padding="sm" radius="md" role="group" aria-label=${this.label}>
         <bk-stack><slot></slot></bk-stack>
       </bk-surface>
     </bk-disclosure>`;

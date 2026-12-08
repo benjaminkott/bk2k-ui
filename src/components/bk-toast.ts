@@ -25,7 +25,7 @@ export type ToastTone = MessageTone;
  * a `<bk-surface>`, a notification list or a side panel.
  *
  * ```html
- * <bk-surface layer="overlay" padding="3">
+ * <bk-surface layer="overlay" padding="sm">
  *   <bk-toast tone="success" heading="Published" dismissible>
  *     The project is live.
  *     <bk-button slot="actions" size="sm" variant="ghost">View</bk-button>

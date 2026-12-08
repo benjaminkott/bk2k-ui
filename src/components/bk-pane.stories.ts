@@ -91,7 +91,7 @@ export const WithTabs: Story = {
                 <bk-segmented-item value="desktop">Desktop</bk-segmented-item><bk-segmented-item value="mobile">Mobile</bk-segmented-item>
               </bk-segmented>
             </bk-bar>
-            <bk-surface class="demo-fill" layer="sunken" bordered padding="0" radius="lg">
+            <bk-surface class="demo-fill" layer="sunken" bordered padding="none" radius="lg">
               <bk-pane label="Preview of Concept paper"><bk-prose class="demo-pad-lg"><h2>Visual Editing: a proposal</h2>${paragraphs}</bk-prose></bk-pane>
             </bk-surface>
           </bk-pane>

@@ -71,11 +71,11 @@ export const Cards: Story = {
   parameters: { width: "sm" },
   argTypes: { multiple: { control: false }, variant: { control: false }, },
   render: () => html`<bk-stack>
-    <bk-surface layer="raised" padding="0">
+    <bk-surface layer="raised" padding="none">
       <bk-accordion-item variant="card" heading="Cost" open><bk-chip slot="end" size="sm">$3.84</bk-chip>
         412 requests at API prices, subagents included.</bk-accordion-item>
     </bk-surface>
-    <bk-surface layer="raised" padding="0">
+    <bk-surface layer="raised" padding="none">
       <bk-accordion-item variant="card" heading="Background tasks" open><bk-chip slot="end" size="sm">1 running</bk-chip>
         <bk-accordion variant="plain">
           <bk-accordion-item heading="Start the dev server" description="npm run dev"><bk-icon slot="start" name="terminal"></bk-icon>
@@ -83,7 +83,7 @@ export const Cards: Story = {
         </bk-accordion>
       </bk-accordion-item>
     </bk-surface>
-    <bk-surface layer="raised" padding="0">
+    <bk-surface layer="raised" padding="none">
       <bk-accordion-item variant="card" heading="Outputs"><bk-chip slot="end" size="sm">3</bk-chip>Three files.</bk-accordion-item>
     </bk-surface>
   </bk-stack>`,

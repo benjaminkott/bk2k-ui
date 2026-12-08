@@ -41,7 +41,7 @@ const PEOPLE: { name: string; speaking?: boolean; muted?: boolean }[] = [
   { name: "Jo Winter", muted: true },
 ];
 
-const tile = (p: (typeof PEOPLE)[number]) => html`<bk-surface layer="sunken" padding="8" radius="lg" bordered>
+const tile = (p: (typeof PEOPLE)[number]) => html`<bk-surface layer="sunken" padding="lg" radius="lg" bordered>
   <bk-stack align="center">
     <bk-avatar size="xl" name=${p.name} ?active=${p.speaking}></bk-avatar>
     <bk-text strong>${p.name}</bk-text>

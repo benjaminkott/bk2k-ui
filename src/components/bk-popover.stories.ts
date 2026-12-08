@@ -198,7 +198,7 @@ export const States: Story = {
       <bk-button data-state="active" icon="filter">Pressed</bk-button>
       <bk-button icon="filter" disabled>Disabled</bk-button>
     </bk-cluster>
-    <bk-surface class="demo-w-sm" layer="overlay" padding="3" radius="md">
+    <bk-surface class="demo-w-sm" layer="overlay" padding="sm" radius="md">
       ${filters}
     </bk-surface>
   </bk-stack>`,
