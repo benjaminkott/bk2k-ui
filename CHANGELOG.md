@@ -26,7 +26,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   to the link. Before, a click on a pencil icon in `actions` did nothing.
 - `bk-nav-item`: a lead visual wider than an icon (an avatar, a logo) is centred on the icon column. It does not move
   when the rail opens or closes.
-- `bk-nav-item` has list item semantics in its shadow DOM, also for audits that do not read `ElementInternals`.
+- `bk-nav-item` has list item semantics in its shadow DOM, also for audits that do not read `ElementInternals`. An
+  item outside a `bk-nav` or `bk-nav-group` (the sidebar toggle of `bk-shell-app`) is no list item.
 - `bk-shell-app` chooses its responsive frame before the first paint.
 - `bk-grid` and `bk-page-section` measure their layout in one batch before the paint. A page has fewer forced layouts.
 - In light mode, the base of a level above 1 is white (`min(1, …)`), so content in an overlay has the same light

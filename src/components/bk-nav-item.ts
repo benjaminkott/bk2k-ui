@@ -272,9 +272,15 @@ export class BkNavItem extends LitElement {
     this.forwarded = { ...this.forwarded, ...aria };
   }
 
+  /** The item stands in the list of a `bk-nav` or a `bk-nav-group`: it is a list item there, and only there. */
+  private listed = false;
+
   connectedCallback() {
     super.connectedCallback();
     Object.assign(this, navLook(this));
+    // An item that a component renders by itself (the sidebar toggle of bk-shell-app) is in no list.
+    const listed = !!this.parentElement?.closest("bk-nav, bk-nav-group");
+    if (listed !== this.listed) { this.listed = listed; this.requestUpdate(); }
   }
 
   static styles = [base, srOnly, countBadge, interactive, navDrop, css`
@@ -493,7 +499,7 @@ export class BkNavItem extends LitElement {
   render() {
     // Keep list semantics in the rendered DOM: audits that do not read
     // ElementInternals must also see a list item around the link.
-    return html`<div role="listitem">${this.renderContent()}</div>`;
+    return html`<div role=${this.listed ? "listitem" : nothing}>${this.renderContent()}</div>`;
   }
 
   private renderContent() {
