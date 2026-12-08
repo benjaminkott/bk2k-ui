@@ -155,6 +155,12 @@ role:
 - **There is one density.** No component has a `density` attribute. Rows read their padding from
   `--bk-row-pad`.
 
+- **Comparable cards share their content lines.** A default `bk-grid` of direct cards with a header,
+  body and footer aligns those regions within each row. Longer headings and descriptions grow the shared
+  header track; content and footer actions stay aligned without fixed heights. In one column each card
+  keeps its natural height. Cards with media, an eyebrow, spans or `padding="none"`, mixed grids,
+  `ratio`, `variant` and explicit non-stretch alignment keep their ordinary layout.
+
 ## Own controls
 
 Compose first. A screen needs its own control only when no composition of elements provides it. Build that control from

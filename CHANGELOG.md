@@ -30,6 +30,10 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### Fixes
 
+- Comparable cards in a default `bk-grid` share header, body and footer tracks per row, so long headings
+  do not displace neighbouring content. Single-column cards keep natural heights; media, eyebrow,
+  full-bleed, spanned and explicitly arranged cards keep their ordinary layout.
+
 - `bk-stack` uses the component rhythm for groups of cards, surfaces and panels, including mixed groups.
   Hidden children do not change the rhythm; dynamic text changes select the text rhythm again.
 

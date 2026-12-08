@@ -16,6 +16,11 @@ import { LayoutController } from "../internal/layout.js";
  * `min` and --bk-grid-min still override the minimum; `label-position="start"`, `ratio` and `variant` keep
  * their own layout.
  *
+ * Comparable cards share header, body and footer tracks within each row, so a long heading does not
+ * move the neighbouring body out of alignment. This applies to direct cards with all three regions,
+ * without media, eyebrow, spans or padding="none", in the default stretch grid. In a single column,
+ * or with ratio, variant or another alignment, each card keeps its natural layout.
+ *
  * `ratio` sets unequal shares for the items of one row: `ratio="3:2"` is a wide column beside a
  * narrower one (a chart beside its breakdown). The narrowest column is at least `min` wide. When the
  * row has no room for that, the items stack and each item uses the whole width. No media query is needed.
@@ -120,6 +125,13 @@ export class BkGrid extends LitElement {
     ::slotted(*) { margin-block: 0; }
     :host([fit]) { grid-template-columns: repeat(auto-fit, minmax(min(var(--_bk-grid-min), 100%), 1fr)); }
     :host([hidden]) { display: none; }
+    /* Comparable cards share three content tracks within each visual row. */
+    :host(:state(card-rows)) ::slotted(bk-card) {
+      display: grid; grid-template-rows: subgrid; grid-row: span 3;
+      row-gap: var(--bk-card-gap, var(--bk-space-3));
+      --_bk-card-grid-display: grid; --_bk-card-grid-tracks: subgrid; --_bk-card-grid-span: 1 / -1;
+      --_bk-card-grid-header-align: start; --_bk-card-grid-footer-margin: 0px;
+    }
     .probe { position: absolute; inline-size: var(--_bk-grid-min); block-size: 0; visibility: hidden; pointer-events: none; }
     :host([align="start"]) { align-items: start; }
     :host([align="center"]) { align-items: center; }
@@ -216,7 +228,7 @@ export class BkGrid extends LitElement {
     super.connectedCallback();
     this.sizes.observe(this);
     this.content.observe(this, { childList: true, subtree: true, characterData: true, attributes: true,
-      attributeFilter: ["label-position", "hidden", "slot", "data-span", "data-rows"] });
+      attributeFilter: ["label-position", "hidden", "slot", "data-span", "data-rows", "heading", "description", "padding", "align", "media-position"] });
   }
 
   disconnectedCallback() {
@@ -253,6 +265,8 @@ export class BkGrid extends LitElement {
       const shared = this.internals.states.has("fields") && n > 1 && items.length > 1;
       if (shared) this.internals.states.add("field-rows");
       else this.internals.states.delete("field-rows");
+      if (this.internals.states.has("cards") && n > 1 && items.length > 1) this.internals.states.add("card-rows");
+      else this.internals.states.delete("card-rows");
       this.fieldGaps = shared ? Math.ceil(items.length / n) - 1 : 0;
       if (one) this.internals.states.add("one-column");
       else this.internals.states.delete("one-column");
@@ -268,6 +282,19 @@ export class BkGrid extends LitElement {
       && el.getAttribute("label-position") !== "start" && !el.hasAttribute("data-span") && !el.hasAttribute("data-rows"));
     if (fields) this.internals.states.add("fields");
     else this.internals.states.delete("fields");
+    const cards = !text && !this.ratio && !this.variant && (!this.align || this.align === "stretch")
+      && items.length > 0 && items.every((el) => {
+        if (el.localName !== "bk-card" || el.getAttribute("padding") === "none"
+          || el.hasAttribute("data-span") || el.hasAttribute("data-rows")) return false;
+        const nodes = [...el.childNodes].filter((node) => node.nodeType === 1
+          ? !(node as Element).hasAttribute("hidden") : node.nodeType === 3 && !!node.textContent?.trim());
+        const slot = (node: Node) => node.nodeType === 1 ? (node as Element).getAttribute("slot") || "" : "";
+        return nodes.some((node) => slot(node) === "") && nodes.some((node) => slot(node) === "footer")
+          && (!!el.getAttribute("heading") || !!el.getAttribute("description") || nodes.some((node) => ["header", "actions", "start"].includes(slot(node))))
+          && !nodes.some((node) => slot(node) === "eyebrow" || slot(node).startsWith("media"));
+      });
+    if (cards) this.internals.states.add("cards");
+    else this.internals.states.delete("cards");
     // A field may upgrade after the grid. It needs no import from this layout component.
     for (const el of items) {
       const tag = el.localName;

@@ -6,6 +6,10 @@ import "./bk-stack.js";
 import "./bk-surface.js";
 import "./bk-feature.js";
 import "./bk-icon-tile.js";
+import "./bk-card.js";
+import "./bk-button.js";
+import "./bk-lines.js";
+import "./bk-text.js";
 
 const box = (t: number) => html`<bk-surface layer="sunken" padding="6" radius="md" class="demo-center">${t}</bk-surface>`;
 type Args = { min: string; cols?: number; ratio?: string; align?: string };
@@ -24,6 +28,27 @@ export default meta;
 export const Playground: StoryObj<Args> = {};
 /** `cols="3"`: at most three columns; fewer when the items would be narrower than `min`. */
 export const FixedColumns: StoryObj<Args> = { name: "Fixed columns", args: { cols: 3 } };
+
+/** Cards share header, body and footer tracks per row; a single column keeps natural heights. */
+export const CardRows: StoryObj<Args> = {
+  name: "Card rows",
+  parameters: { width: "2xl" },
+  argTypes: { min: { control: false }, cols: { control: false }, align: { control: false } },
+  render: () => html`<bk-grid>
+    <bk-card heading="Draft" description="Prepare the next release.">
+      <bk-lines><bk-text>Collect the changes.</bk-text><bk-text muted>Keep a record of the decisions.</bk-text></bk-lines>
+      <bk-button slot="footer">Edit draft</bk-button>
+    </bk-card>
+    <bk-card heading="Review the changes with your project team" description="Give everyone time to check the details before publishing.">
+      <bk-text>Comments and proposed corrections stay with the document so the whole team can follow the discussion.</bk-text>
+      <bk-button slot="footer">Open review</bk-button>
+    </bk-card>
+    <bk-card heading="Publish">
+      <bk-text>Publish the reviewed version.</bk-text>
+      <bk-button slot="footer">Publish version</bk-button>
+    </bk-card>
+  </bk-grid>`,
+};
 
 /**
  * `ratio="3:2"`: a wide item beside a narrower one. The narrower one is at least `min` wide; in a

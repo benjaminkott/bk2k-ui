@@ -248,7 +248,8 @@ export class BkCard extends LitElement {
     :host([tone="attention"]) { --_bk-card-soft: var(--bk-attention-soft); --_bk-card-solid: var(--bk-attention-solid); }
     :host([tone]) { --_bk-card-tint: var(--bk-card-tone-bg, var(--_bk-card-soft)); }
     .card {
-      display: flex; flex-direction: column; height: 100%; overflow: hidden; position: relative;
+      display: var(--_bk-card-grid-display, flex); grid-template-rows: var(--_bk-card-grid-tracks, none); grid-row: var(--_bk-card-grid-span, auto);
+      flex-direction: column; height: 100%; overflow: hidden; position: relative;
       background: var(--bk-card-bg, var(--bk-layer-raised-bg)); color: var(--bk-card-fg, var(--bk-text));
       --bk-ground: var(--bk-card-bg, var(--bk-layer-raised-bg)); --bk-ground-tint: transparent;
       border: var(--bk-card-border-width, var(--bk-border-width)) solid var(--bk-card-border, var(--bk-layer-raised-border));
@@ -350,9 +351,13 @@ export class BkCard extends LitElement {
         position: static; opacity: 1; pointer-events: auto;
       }
     }
-    .inner { display: flex; flex-direction: column; gap: var(--bk-card-gap, var(--bk-space-3)); padding: var(--_bk-card-pad); flex: 1; min-inline-size: 0; text-align: var(--bk-card-text-align, start);
+    .inner { display: var(--_bk-card-grid-display, flex); grid-template-rows: var(--_bk-card-grid-tracks, none); grid-row: var(--_bk-card-grid-span, auto);
+      flex-direction: column; gap: var(--bk-card-gap, var(--bk-space-3)); padding: var(--_bk-card-pad); flex: 1; min-inline-size: 0; text-align: var(--bk-card-text-align, start);
       /* A card in a centred band keeps its own alignment: its stacks, stats and clusters start with its text. */
       --_bk-page-section-items: initial; --_bk-page-section-justify: initial; }
+    /* Shared row tracks stop at the content boundary, including nested cards and grids. */
+    slot { --_bk-card-grid-display: initial; --_bk-card-grid-tracks: initial; --_bk-card-grid-span: initial;
+      --_bk-card-grid-header-align: initial; --_bk-card-grid-footer-margin: initial; }
     /* A heading of your own in the header slot (with a chip, a link, a second name) reads like the built-in one. */
     .heading, .titles ::slotted(:is(h1, h2, h3, h4, h5, h6, [role="heading"])) {
       margin: 0; font-size: var(--bk-card-heading-size, var(--bk-type-lead)); font-weight: var(--bk-card-heading-weight, var(--bk-weight-heading, var(--bk-weight-semibold))); ${headingType}
@@ -399,13 +404,13 @@ export class BkCard extends LitElement {
     /* A heading alone sits on the middle of a start visual that is taller than its line, and so do the actions. A
        skeleton in the header slot stands for such a heading. Rich header content starts at the top, the visual on its
        first line. */
-    .header.single { align-items: center; }
+    .header.single { align-items: var(--_bk-card-grid-header-align, center); }
     .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--bk-space-cluster); max-inline-size: 100%; margin-inline-start: auto; }
     /* The column of the start visual, for the rows in the body. Set on every body, so a card in a card does not take the
        column of the outer card. */
     .body { --_bk-card-start-size: initial; --_bk-card-start-gap: initial; }
     .body { --_bk-table-container-edge: 0px; flex: 1; color: var(--bk-card-body-fg, var(--bk-card-fg, var(--bk-text))); font-size: var(--bk-type-body); line-height: var(--bk-line-height-body); }
-    .footer { position: relative; padding-block-start: var(--bk-card-footer-padding-start, 0px); margin-block-start: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: var(--bk-card-footer-justify, flex-end); gap: var(--bk-space-cluster); }
+    .footer { position: relative; padding-block-start: var(--bk-card-footer-padding-start, 0px); margin-block-start: var(--_bk-card-grid-footer-margin, auto); display: flex; flex-wrap: wrap; align-items: center; justify-content: var(--bk-card-footer-justify, flex-end); gap: var(--bk-space-cluster); }
   `];
 
   /** Rows line up with the header only under a start visual that is the first item of the header, with a body that has padding. */
