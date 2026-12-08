@@ -114,6 +114,7 @@ export function lineDiff(before: string, after: string, context = CONTEXT): Code
  * @cssprop --bk-code-diff-border - Border of a file (default --bk-line).
  * @cssprop --bk-code-diff-radius - Corner radius of a file (default --bk-radius-md).
  * @cssprop --bk-code-diff-font-size - Size of the lines (default --bk-text-sm).
+ * @cssprop --bk-code-diff-line-padding-end - Space between line text and the end edge, also when a line wraps (default --bk-space-3).
  * @cssprop --bk-code-diff-max-height - Maximum height of the lines of a file before they scroll (default --bk-popup-height-md).
  * @cssprop --bk-code-diff-add-bg - Background of an added line (default --bk-success-soft).
  * @cssprop --bk-code-diff-add-fg - Sign and count colour of additions (default --bk-success-text).
@@ -173,7 +174,7 @@ export class BkCodeDiff extends LitElement {
       max-block-size: var(--bk-code-diff-max-height, var(--bk-popup-height-md)); overflow: auto; padding-block: var(--bk-space-1-5);
       font-family: var(--bk-font-mono); font-size: var(--bk-code-diff-font-size, var(--bk-text-sm)); line-height: var(--bk-line-height-body);
     }
-    .line { display: grid; grid-template-columns: var(--bk-space-6) minmax(0, 1fr); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--bk-text-muted); }
+    .line { display: grid; grid-template-columns: var(--bk-space-6) minmax(0, 1fr); padding-inline-end: var(--bk-code-diff-line-padding-end, var(--bk-space-3)); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--bk-text-muted); }
     .sign { text-align: center; user-select: none; color: var(--bk-text-faint); }
     .line.add { background: var(--bk-code-diff-add-bg, var(--bk-success-soft)); color: var(--bk-text); }
     .line.add .sign { color: var(--bk-code-diff-add-fg, var(--bk-success-text)); }

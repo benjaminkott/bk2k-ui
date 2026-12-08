@@ -89,7 +89,7 @@ export const projectsPage = (empty = false) => html`<bk-stack>
 
 const files = ["index.html", "concept.pdf", "moodboard.png", "tokens.css", "notes.md"];
 
-export const projectDetailPage = () => {
+export const projectDetailPage = (tab: "files" | "people" | "activity" = "files") => {
   const p = projects[0];
   return html`<bk-stack>
     <bk-breadcrumbs><a href="#">Projects</a><span>${p.name}</span></bk-breadcrumbs>
@@ -112,12 +112,12 @@ export const projectDetailPage = () => {
         }}>Delete</bk-menu-item>
       </bk-menu>
     </bk-page-header>
-    <bk-tabs value="files">
+    <bk-tabs value=${tab}>
       <bk-tabs-item value="files" icon="description" count=${files.length}>Files</bk-tabs-item>
       <bk-tabs-item value="people" icon="group" count=${p.members}>People</bk-tabs-item>
       <bk-tabs-item value="activity" icon="schedule">Activity</bk-tabs-item>
       <bk-tabs-panel value="files">
-        <bk-card padding="sm"><bk-item-group divided label="Files">
+        <bk-item-group surface divided label="Files">
           ${files.map((f, i) => html`<bk-item icon=${f.endsWith(".png") ? "image" : "description"}>${f}
             <bk-text slot="end" variant="small" muted tabular>${(i + 1) * 37} KB</bk-text>
             <bk-tooltip slot="end" content="Download"><bk-button variant="ghost" icon="download" label="Download ${f}" size="sm"></bk-button></bk-tooltip>
@@ -129,17 +129,17 @@ export const projectDetailPage = () => {
               <bk-menu-item icon="delete" tone="danger" @click=${() => toast(`${f} deleted`, { tone: "danger" })}>Delete</bk-menu-item>
             </bk-menu>
           </bk-item>`)}
-        </bk-item-group></bk-card>
+        </bk-item-group>
       </bk-tabs-panel>
       <bk-tabs-panel value="people">
-        <bk-card padding="sm"><bk-item-group divided label="People">
+        <bk-item-group surface divided label="People">
           ${people.slice(0, p.members).map((n, i) => html`<bk-item description="${n.split(" ")[0].toLowerCase()}@example.com">
             <bk-avatar slot="start" name=${n} status=${i === 0 ? "online" : nothing}></bk-avatar>${n}
             <bk-select slot="end" size="sm" value=${i === 0 ? "owner" : "viewer"} aria-label="Role of ${n}" class="studio-role" ?disabled=${i === 0}>
               <option value="owner">Owner</option><option value="commenter">Commenter</option><option value="viewer">Viewer</option>
             </bk-select>
           </bk-item>`)}
-        </bk-item-group></bk-card>
+        </bk-item-group>
       </bk-tabs-panel>
       <bk-tabs-panel value="activity">${activityList()}</bk-tabs-panel>
     </bk-tabs>
@@ -150,7 +150,7 @@ export const projectDetailPage = () => {
 
 export const settingsPage = () => html`<bk-stack>
   <bk-page-header heading="Settings" description="Your profile, appearance and notifications."></bk-page-header>
-  <bk-tabs value="profile" orientation="vertical" variant="pills">
+  <bk-tabs value="profile" orientation="auto" variant="pills">
     <bk-tabs-item value="profile" icon="person">Profile</bk-tabs-item>
     <bk-tabs-item value="appearance" icon="contrast">Appearance</bk-tabs-item>
     <bk-tabs-item value="notifications" icon="notifications">Notifications</bk-tabs-item>
@@ -163,7 +163,7 @@ export const settingsPage = () => html`<bk-stack>
               <bk-avatar slot="start" name="Alex Rivera" size="lg" decorative></bk-avatar>Picture
               <bk-button slot="end" size="sm" icon="upload">Change picture</bk-button>
             </bk-item>
-            <bk-grid min="220px" fit>
+            <bk-grid>
               <bk-input-text name="first" label="First name" value="Alex" required></bk-input-text>
               <bk-input-text name="last" label="Last name" value="Rivera" required></bk-input-text>
             </bk-grid>

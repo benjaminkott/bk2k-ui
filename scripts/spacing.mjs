@@ -13,10 +13,25 @@
 // edge of a card) with `data-spacing-ok`: the check skips it and everything in it.
 //
 //   node scripts/spacing.mjs [--changed[=<ref>]] [--filter=<story-id prefix>] [--workers=<n>]
+//     [--widths=390,768,1280,1920] (both themes) [--screenshots] (.run/spacing/index.html)
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { openStory, openStorybook, parseArgs, pool, storyCache, storyUrl } from "./storybook.mjs";
 
 const args = parseArgs();
+const widthArg = args.flags.find((a) => a.startsWith("--widths="))?.slice(9);
+const widths = widthArg ? [...new Set(widthArg.split(",").map(Number))] : [1280];
+if (widths.some((w) => !Number.isInteger(w) || w < 1)) throw new Error("--widths needs positive pixel widths separated by commas");
+const themes = widthArg ? ["light", "dark"] : ["light"];
+const screenshots = args.flags.includes("--screenshots");
+const screenshotDir = ".run/spacing/screenshots";
+if (screenshots) mkdirSync(screenshotDir, { recursive: true });
 const storybook = await openStorybook(args);
+const cache = storyCache("spacing", storybook, args);
+if (cache) {
+  const key = cache.key;
+  cache.key = (s) => [...key(s), widths, themes, screenshots,
+    !screenshots || themes.every((theme) => widths.every((width) => existsSync(`${screenshotDir}/${s.id}--${width}--${theme}.jpg`)))];
+}
 
 /** The problems of the page, as readable lines. */
 const scan = (page) => page.evaluate(() => {
@@ -43,7 +58,7 @@ const scan = (page) => page.evaluate(() => {
 
   const parentOf = (el) => el.assignedSlot ?? el.parentElement ?? el.getRootNode().host ?? null;
   const skipped = (el) => { for (let e = el; e; e = parentOf(e)) if (e.hasAttribute?.("data-spacing-ok")) return true; return false; };
-  const visible = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "contents"; };
+  const visible = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return el.checkVisibility({ visibilityProperty: true }) && r.width > 0 && r.height > 0 && s.display !== "contents"; };
   const name = (el) => {
     const host = el.getRootNode().host;
     const own = `${el.localName}${el.getAttribute("part") ? `[part=${el.getAttribute("part")}]` : typeof el.className === "string" && el.className ? "." + el.className.trim().split(/\s+/)[0] : ""}`;
@@ -193,19 +208,53 @@ const scan = (page) => page.evaluate(() => {
 const results = await pool({
   jobs: storybook.stories,
   workers: args.workers,
-  cache: storyCache("spacing", storybook, args),
+  cache,
   // Reduced motion: the check measures where things come to rest, not a pane that still glides to its place.
   newPage: (browser) => browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" }),
   run: async (page, s) => {
-    if (!(await openStory(page, storyUrl(storybook.base, s.id), { reuse: true }))) return { checked: false, problems: [] };
-    await page.waitForTimeout(100); // transitions of opened parts end
-    return { checked: true, problems: (await scan(page)).map((p) => `${s.title} / ${s.name}: ${p}`) };
+    const problems = new Set();
+    const images = [];
+    for (const theme of themes) {
+      await page.emulateMedia({ colorScheme: theme });
+      await page.setViewportSize({ width: widths[0], height: 900 });
+      if (!(await openStory(page, storyUrl(storybook.base, s.id, theme), { reuse: true }))) {
+        return { checked: false, problems: [`${s.title} / ${s.name}: failed to render (${theme})`], images };
+      }
+      if (screenshots) await page.evaluate(async () => {
+        const images = (root) => [...root.querySelectorAll("img"), ...[...root.querySelectorAll("*")].flatMap((el) => el.shadowRoot ? images(el.shadowRoot) : [])];
+        const all = images(document);
+        for (const img of all) img.loading = "eager";
+        await Promise.race([Promise.all(all.map((img) => img.decode().catch(() => {}))), new Promise((resolve) => setTimeout(resolve, 3000))]);
+      });
+      for (const width of widths) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.waitForTimeout(150); // observers and responsive layout settle before measuring
+        for (const p of await scan(page)) problems.add(`${s.title} / ${s.name}: ${p}${widthArg ? ` (${width}px, ${theme})` : ""}`);
+        if (widthArg && await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) {
+          problems.add(`${s.title} / ${s.name}: document overflows horizontally (${width}px, ${theme})`);
+        }
+        if (screenshots) {
+          const name = `${s.id}--${width}--${theme}.jpg`;
+          await page.screenshot({ path: `${screenshotDir}/${name}`, type: "jpeg", quality: 80, fullPage: true, animations: "disabled" });
+          images.push({ name, width, theme });
+        }
+      }
+    }
+    return { checked: true, problems: [...problems], images };
   },
   onError: (s, e) => ({ checked: false, problems: [`${s.title} / ${s.name}: could not run (${e.message.split("\n")[0]})`] }),
 });
 storybook.close();
+if (screenshots) {
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  writeFileSync(".run/spacing/index.html", `<!doctype html><meta charset="utf-8"><title>Example composition review</title>
+    <style>body{font:14px system-ui;margin:24px}section{margin-block:24px}nav{display:flex;flex-wrap:wrap;gap:12px}</style>
+    <h1>Composition review</h1>${results.map((r, i) => `<section><h2>${esc(storybook.stories[i].title)} / ${esc(storybook.stories[i].name)}</h2>
+      <nav>${(r?.images ?? []).map(({ name, width, theme }) => `<a href="screenshots/${name}">${width}px ${theme}</a>`).join("")}</nav>
+      ${(r?.problems ?? []).map((p) => `<p>${esc(p)}</p>`).join("")}</section>`).join("")}`);
+}
 const problems = new Map(results.flatMap((r) => r?.problems ?? []).map((p) => [p, true]));
 const checked = results.filter((r) => r?.checked).length;
 for (const p of problems.keys()) console.log(`✗ ${p}`);
-console.log(`${problems.size ? "✗" : "✓"} ${problems.size} spacing problem(s) in ${checked} stories`);
+console.log(`${problems.size ? "✗" : "✓"} ${problems.size} spacing problem(s) in ${checked} stories${widthArg ? ` × ${widths.length} widths × ${themes.length} themes` : ""}`);
 process.exit(problems.size ? 1 : 0);

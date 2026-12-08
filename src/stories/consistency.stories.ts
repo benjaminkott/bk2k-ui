@@ -8,6 +8,7 @@ import "../components/bk-card.js";
 import "../components/bk-button.js";
 import "../components/bk-input-text.js";
 import "../components/bk-table.js";
+import { containerComposition } from "./container-composition.js";
 import { formComposition } from "./form-composition.js";
 import { SIZES, controlRow } from "./consistency.js";
 
@@ -104,4 +105,22 @@ export const FormComposition: StoryObj = {
   name: "Form composition",
   parameters: { width: "2xl" },
   render: formComposition,
+};
+
+/** The same long German content on the page, in a card, a surface and a panel. */
+export const ContainerComposition: StoryObj = {
+  name: "Container composition",
+  render: () => containerComposition(),
+};
+
+/** The introduction centres; each container starts its own alignment. */
+export const CenteredContainerComposition: StoryObj = {
+  name: "Centered container composition",
+  render: () => containerComposition(true),
+};
+
+/** Card and panel header regions add their own layout above otherwise identical content. */
+export const ContainerCompositionWithHeadings: StoryObj = {
+  name: "Container composition with headings",
+  render: () => containerComposition(true, true),
 };

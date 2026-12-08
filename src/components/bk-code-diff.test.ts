@@ -67,3 +67,41 @@ describe("bk-code-diff", () => {
     expect(toggled).toBe(1);
   });
 });
+
+
+describe("bk-code-diff wrapped line inset", () => {
+  for (const width of [240, 390, 768, 1280]) {
+    for (const theme of ["light", "dark"]) {
+      for (const dir of ["ltr", "rtl"]) {
+        it(`keeps every line of wrapped text off the file edge (${width}px, ${theme}, ${dir})`, async () => {
+          const el = await mount([{ path: "notes.txt", lines: ["ctx", "add", "del"].map((type) => ({
+            type, text: "Label each pot with its name and the date. Bring the plants to the spring exchange. ".repeat(4),
+          })) }], `dir="${dir}" data-theme="${theme}"`);
+          el.style.inlineSize = `${width}px`;
+          const probe = document.createElement("span");
+          probe.style.cssText = "position:absolute;visibility:hidden;margin-inline-end:var(--bk-space-3)";
+          el.shadowRoot!.append(probe);
+          const inset = parseFloat(getComputedStyle(probe).marginInlineEnd);
+          const file = el.shadowRoot!.querySelector(".file")!.getBoundingClientRect();
+          const lines = [...el.shadowRoot!.querySelectorAll(".line")];
+          for (const line of lines) {
+            const code = line.lastElementChild!;
+            const text = [...code.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent!.trim())!;
+            const range = document.createRange();
+            // pre-wrap may hang trailing spaces outside the text track; measure visible words.
+            const rects = [...text.textContent!.matchAll(/\S+/g)].flatMap((word) => {
+              range.setStart(text, word.index!);
+              range.setEnd(text, word.index! + word[0].length);
+              return [...range.getClientRects()];
+            });
+            expect(new Set(rects.map((rect) => rect.top)).size).toBeGreaterThan(1);
+            for (const rect of rects) {
+              const gap = dir === "rtl" ? rect.left - file.left : file.right - rect.right;
+              expect(gap).toBeGreaterThanOrEqual(inset);
+            }
+          }
+        });
+      }
+    }
+  }
+});

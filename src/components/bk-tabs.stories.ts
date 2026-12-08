@@ -20,7 +20,7 @@ const meta = {
     value: { control: "inline-radio", options: ["overview", "activity", "settings"] },
     variant: { control: "inline-radio", options: ["underline", "pills"] },
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
-    orientation: { control: "inline-radio", options: ["horizontal", "vertical"] },
+    orientation: { control: "inline-radio", options: ["horizontal", "vertical", "auto"] },
     activation: { control: "inline-radio", options: ["automatic", "manual"] },
   },
   render: (a) => html`<bk-tabs value=${a.value} variant=${a.variant} size=${a.size} orientation=${a.orientation} activation=${a.activation} label=${a.label}>
@@ -51,6 +51,12 @@ export const Sizes: Story = {
 
 /** The pill look. */
 export const Pills: Story = { args: { variant: "pills" } };
+
+/** Wide containers use a side navigation; narrow ones keep the content at full width below the tab row. */
+export const ResponsiveOrientation: Story = {
+  name: "Responsive orientation",
+  args: { orientation: "auto", variant: "pills" },
+};
 
 /** Icons and counts in the tabs. */
 export const WithIconsAndCounts: Story = {

@@ -16,6 +16,7 @@ import type { MenuSelectDetail } from "./bk-menu.js";
 import type { BkMenuItem } from "./bk-menu-item.js";
 import "./bk-button.js";
 import "./bk-icon.js";
+import { LayoutController } from "../internal/layout.js";
 import { mutationObserver, resizeObserver, lightDom } from "../internal/server.js";
 import { styleMap } from "../internal/style-map.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
@@ -42,7 +43,7 @@ export interface TabSelectDetail {
 }
 
 export type TabsVariant = "underline" | "pills";
-export type TabsOrientation = "horizontal" | "vertical";
+export type TabsOrientation = "horizontal" | "vertical" | "auto";
 export type TabsOverflow = "menu" | "scroll";
 
 const keyOf = (el: BkTabsItem | BkTabsPanel, i: number) => el.value || String(i);
@@ -70,6 +71,10 @@ const keyOf = (el: BkTabsItem | BkTabsPanel, i: number) => el.value || String(i)
  * Keyboard: ←/→ (↑/↓ when vertical) move between tabs and wrap. Home/End move to the first and last tab.
  * The keys skip disabled tabs. With `activation="automatic"` (default), moving selects the tab. With
  * `"manual"`, Enter or Space selects it.
+ *
+ * `orientation="auto"` places the tabs beside the panels when the element is at least --bk-width-narrow wide,
+ * and above them below that width. The keyboard model and ARIA orientation follow the visible layout.
+ * Explicit `horizontal` and `vertical` keep their layout at every width.
  *
  * With `orientation="vertical"` the tabs fill the width of the list. Each tab is a grid: a `dot` is
  * first, then the icon, then the label. When one tab has a `dot`, every tab of the list reserves the column of the dot, so all labels start at the same position. The `count` is at the end of the row, so the counts are in one column.
@@ -140,6 +145,7 @@ const keyOf = (el: BkTabsItem | BkTabsPanel, i: number) => el.value || String(i)
  * @cssprop --bk-tabs-count-fg - Count badge text colour (default --bk-count-fg).
  * @cssprop --bk-tabs-count-selected-bg - Count badge background on the selected tab (default --bk-count-selected-bg).
  * @cssprop --bk-tabs-count-selected-fg - Count badge text colour on the selected tab (default --bk-count-selected-fg).
+ * @cssprop --bk-tabs-vertical-min - Minimum element width for vertical tabs with orientation="auto" (default --bk-width-narrow).
  * @cssprop --bk-tabs-panel-padding - Panel padding (default --bk-space-4 on the side facing the tabs).
  * @fires {CustomEvent<TabSelectDetail>} select - Before the user selects another tab (click or keys); `detail` is `{ value, previous }`. Bubbles, composed, cancelable: `preventDefault()` leaves the current tab selected, for example to confirm unsaved changes first.
  * @fires {Event} change - After the user selects another tab (or the selected tab is removed and a neighbour becomes selected); read `event.target.value`. Not cancelable: cancel `select` to leave the current tab selected.
@@ -170,6 +176,7 @@ export class BkTabs extends LitElement {
     overflow: { reflect: true, useDefault: true },
     overflowed: { state: true },
     menuOpen: { state: true },
+    autoVertical: { state: true },
   };
 
   /** Value of the selected tab. Defaults to the first enabled tab. */
@@ -178,7 +185,7 @@ export class BkTabs extends LitElement {
   declare variant: TabsVariant;
   /** `sm`, `md` (default) or `lg`: height, padding, text and icon size of the tabs. */
   declare size: "sm" | "md" | "lg";
-  /** `horizontal` (default) or `vertical` (tabs in a column beside the panels). */
+  /** `horizontal` (default), `vertical` (beside the panels), or `auto` (vertical when wide, horizontal when narrow). */
   declare orientation: TabsOrientation;
   /** `automatic` (default): arrow keys select. `manual`: arrow keys only move focus, Enter/Space select. */
   declare activation: "automatic" | "manual";
@@ -204,7 +211,17 @@ export class BkTabs extends LitElement {
   private revealed = false;
   private readonly internals = this.attachInternals();
   private i18n = new LocalizeController(this);
-  private resizer = resizeObserver(() => this.measure());
+  private declare autoVertical: boolean;
+  private get vertical() { return this.orientation === "vertical" || this.orientation === "auto" && this.autoVertical; }
+  private automaticLayout = new LayoutController(this, () => {
+    const probe = this.renderRoot.querySelector<HTMLElement>(".orientation-probe");
+    const vertical = !!probe && this.clientWidth >= probe.getBoundingClientRect().width;
+    return () => { this.autoVertical = vertical; };
+  });
+  private resizer = resizeObserver(() => {
+    this.measure();
+    if (this.orientation === "auto") this.automaticLayout.request();
+  });
   /** The sizes of the row, read when one of them changes. `willUpdate` computes `overflowed` from them. */
   private sizes?: { room: number; more: number; gap: number; widths: Map<BkTabsItem, number> };
   private tabs: BkTabsItem[] = [];
@@ -232,6 +249,7 @@ export class BkTabs extends LitElement {
     this.variant = "underline";
     this.size = "md";
     this.orientation = "horizontal";
+    this.autoVertical = false;
     this.activation = "automatic";
     this.overflowed = [];
     this.menuOpen = false;
@@ -262,6 +280,8 @@ export class BkTabs extends LitElement {
   }
 
   static styles = [base, interactive, css`
+    .orientation-window { position: absolute; inline-size: 0; block-size: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+    .orientation-probe { display: block; inline-size: var(--bk-tabs-vertical-min, var(--bk-width-narrow)); block-size: 0; }
     /* In a container with a height (a bk-pane) the tabs fill it and hand the rest to the selected panel; otherwise as tall as their content. */
     :host {
       display: flex; flex-direction: column; block-size: 100%; min-height: 0;
@@ -307,7 +327,7 @@ export class BkTabs extends LitElement {
        come back. */
     .sizer { flex: 0 1 auto; inline-size: var(--_bk-tabs-sizer, 0px); min-width: 0; visibility: hidden; }
     /* overflow="scroll": the row scrolls sideways, without a visible scroll bar. */
-    :host([overflow="scroll"]:not([orientation="vertical"])) .list {
+    :host([overflow="scroll"]:not(:state(vertical))) .list {
       overflow-x: auto; scrollbar-width: none; overscroll-behavior-inline: contain; scroll-snap-type: inline proximity;
     }
     :host([overflow="scroll"]) ::slotted(bk-tabs-item) { scroll-snap-align: start; }
@@ -316,7 +336,7 @@ export class BkTabs extends LitElement {
     /* Until bk-menu loads, only its trigger shows: the entries are not text in the row. */
     .more:not(:defined) > :not([slot="trigger"]) { display: none; }
     .more.off { position: absolute; inset-block-start: 0; inset-inline-end: 0; visibility: hidden; pointer-events: none; }
-    :host([orientation="vertical"]) .more { display: none; }
+    :host(:state(vertical)) .more { display: none; }
     .end { display: flex; align-items: center; gap: var(--bk-space-cluster); flex: none; }
     .add {
       flex: none; display: inline-grid; place-items: center; inline-size: var(--bk-tabs-add-size, var(--_bk-tab-h)); block-size: var(--bk-tabs-add-size, var(--_bk-tab-h));
@@ -331,7 +351,7 @@ export class BkTabs extends LitElement {
     /* Only the selected panel takes the rest. A closed panel (hidden="until-found") stays in the flow and has no height. */
     .panels ::slotted(bk-tabs-panel:not([hidden])) { flex: 1; min-height: 0; }
 
-    :host([orientation="vertical"]) {
+    :host(:state(vertical)) {
       --_bk-tabs-panel-padding: 0 0 0 var(--bk-space-5);
       --_bk-tab-indicator-inset: 0 0 0 auto;
       --_bk-tab-indicator-block: auto;
@@ -349,20 +369,20 @@ export class BkTabs extends LitElement {
       --_bk-tab-mark-gap: var(--bk-tabs-tab-gap, var(--bk-space-2));
       --_bk-tab-column-gap: 0;
     }
-    :host([orientation="vertical"]:state(dots)) {
+    :host(:state(vertical):state(dots)) {
       --_bk-tab-columns: calc(var(--bk-tabs-dot-size, var(--bk-space-2)) + var(--bk-tabs-tab-gap, var(--bk-space-2))) auto minmax(0, 1fr) auto;
       --_bk-tab-dot-gap: 0;
     }
-    :host([orientation="vertical"]:dir(rtl)) { --_bk-tabs-panel-padding: 0 var(--bk-space-5) 0 0; --_bk-tab-indicator-inset: 0 auto 0 0; }
+    :host(:state(vertical):dir(rtl)) { --_bk-tabs-panel-padding: 0 var(--bk-space-5) 0 0; --_bk-tab-indicator-inset: 0 auto 0 0; }
     :host(:not([variant="pills"])) { --_bk-tab-radius-es: 0; --_bk-tab-radius-ee: 0; }
-    :host(:not([variant="pills"])[orientation="vertical"]) { --_bk-tab-radius-es: initial; --_bk-tab-radius-se: 0; }
-    :host([orientation="vertical"]) .tabs { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; }
-    :host([orientation="vertical"]) .bar {
+    :host(:not([variant="pills"]):state(vertical)) { --_bk-tab-radius-es: initial; --_bk-tab-radius-se: 0; }
+    :host(:state(vertical)) .tabs { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+    :host(:state(vertical)) .bar {
       flex-direction: column; align-items: stretch; box-shadow: none;
       border-inline-end: var(--bk-tabs-border-width, var(--bk-border-width)) solid var(--bk-tabs-border, var(--bk-line));
     }
-    :host([orientation="vertical"]) .list { flex-direction: column; overflow: visible; }
-    :host([orientation="vertical"]) .end { flex-direction: column; align-items: stretch; }
+    :host(:state(vertical)) .list { flex-direction: column; overflow: visible; }
+    :host(:state(vertical)) .end { flex-direction: column; align-items: stretch; }
 
     :host([variant="pills"]) {
       --_bk-tab-indicator-display: none;
@@ -371,7 +391,7 @@ export class BkTabs extends LitElement {
       --_bk-tab-fg-selected: var(--bk-tabs-pill-fg, var(--bk-accent-text));
     }
     :host([variant="pills"]) .bar { box-shadow: none; border: 0; }
-    :host([variant="pills"][orientation="vertical"]) { --_bk-tabs-panel-padding: 0 0 0 var(--bk-space-4); }
+    :host([variant="pills"]:state(vertical)) { --_bk-tabs-panel-padding: 0 0 0 var(--bk-space-4); }
     @media (forced-colors: active) {
       .bar { border-block-end: var(--bk-border-width) solid CanvasText; }
       :host([variant="pills"]) .bar { border: 0; }
@@ -380,6 +400,7 @@ export class BkTabs extends LitElement {
 
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
+    this.internals.states[this.vertical ? "add" : "delete"]("vertical");
     // Read the children (light DOM, no writes here) and settle on a valid value.
     this.tabs = [];
     this.panels = [];
@@ -411,7 +432,11 @@ export class BkTabs extends LitElement {
 
   /** `updateComplete` includes the load of the "More" menu while tabs do not fit. */
   protected async getUpdateComplete() {
-    const result = await super.getUpdateComplete();
+    let result: boolean;
+    do {
+      result = await super.getUpdateComplete();
+      await this.automaticLayout.done;
+    } while (this.isUpdatePending);
     if (this.overflowed.length) await moreParts.start();
     return result;
   }
@@ -425,9 +450,10 @@ export class BkTabs extends LitElement {
 
     const bar = root.querySelector<HTMLElement>(".bar");
     // The observer reports each new element once, so a new tab or a new end region gets a measure.
-    for (const el of [bar, root.querySelector<HTMLElement>(".more"), root.querySelector<HTMLElement>(".end"), ...this.tabs]) {
+    for (const el of [this, root.querySelector(".orientation-probe"), bar, root.querySelector<HTMLElement>(".more"), root.querySelector<HTMLElement>(".end"), ...this.tabs]) {
       if (el) this.resizer.observe(el);
     }
+    if (this.orientation === "auto") this.automaticLayout.request();
     this.syncTabs();
 
     const link = this.linkMode;
@@ -442,7 +468,8 @@ export class BkTabs extends LitElement {
     });
     // The first render shows the selected tab without motion; a selection scrolls to it.
     const first = !this.revealed;
-    if (first || changed.has("value") || changed.has("overflow")) this.revealSelected(first);
+    const reoriented = changed.has("autoVertical") || changed.has("orientation");
+    if (first || reoriented || changed.has("value") || changed.has("overflow")) this.revealSelected(first || reoriented);
   }
 
   /** Gives each tab its state: selected, Tab stop, its panel, in the "More" menu. */
@@ -463,16 +490,16 @@ export class BkTabs extends LitElement {
     });
   }
 
-  /** overflow="scroll": scrolls the row so that the selected tab is in view. Runs on the first render and on a selection only. */
+  /** overflow="scroll": scrolls the row so that the selected tab is in view. Runs on the first render, a selection and an orientation change. */
   private revealSelected(first: boolean) {
-    if (this.overflow !== "scroll" || this.orientation === "vertical") return;
+    if (this.overflow !== "scroll" || this.vertical) return;
     const tab = this.tabs.find((t, i) => keyOf(t, i) === this.value);
     if (!tab) return;
     this.revealed = true;
     // The tabs render after the list: wait for them, then read the layout once.
     Promise.all(this.tabs.map((t) => t.updateComplete)).then(() => {
       const list = this.renderRoot?.querySelector<HTMLElement>(".list");
-      if (!list || !tab.isConnected || list.scrollWidth <= list.clientWidth) return;
+      if (this.vertical || !list || !tab.isConnected || list.scrollWidth <= list.clientWidth) return;
       const box = list.getBoundingClientRect();
       const r = tab.getBoundingClientRect();
       const dx = r.left < box.left ? r.left - box.left : r.right > box.right ? Math.min(r.right - box.right, r.left - box.left) : 0;
@@ -532,7 +559,7 @@ export class BkTabs extends LitElement {
   private onKeydown = (e: KeyboardEvent) => {
     const tab = this.tabFrom(e.target);
     if (!tab || this.linkMode) return;
-    const vertical = this.orientation === "vertical";
+    const vertical = this.vertical;
     const rtl = this.matches(":dir(rtl)");
     const prev = vertical ? "ArrowUp" : rtl ? "ArrowRight" : "ArrowLeft";
     const next = vertical ? "ArrowDown" : rtl ? "ArrowLeft" : "ArrowRight";
@@ -597,7 +624,7 @@ export class BkTabs extends LitElement {
   /** The tabs that do not fit the row and go into the "More" menu. The selected tab stays in the row. */
   private overflowFor(): BkTabsItem[] {
     const sizes = this.sizes;
-    if (!sizes || sizes.room <= 0 || this.orientation === "vertical" || this.overflow === "scroll" || this.tabs.length < 2) return [];
+    if (!sizes || sizes.room <= 0 || this.vertical || this.overflow === "scroll" || this.tabs.length < 2) return [];
     const widths = this.tabs.map((t) => sizes.widths.get(t) ?? 0);
     const total = widths.reduce((a, b) => a + b, 0) + sizes.gap * (widths.length - 1);
     // The layout rounds to fractions of a pixel: a row that has the width of its tabs can measure a little less.
@@ -703,7 +730,7 @@ export class BkTabs extends LitElement {
   }
 
   render() {
-    const vertical = this.orientation === "vertical";
+    const vertical = this.vertical;
     const sizer = this.overflowed.length ? html`<span class="sizer" aria-hidden="true" style=${styleMap({ "--_bk-tabs-sizer": `${this.overflowWidth()}px` })}></span>` : nothing;
     const list = this.linkMode
       ? html`<nav class="list" part="tablist" aria-label=${ifDefined(this.label)}><slot name="tab"></slot>${sizer}</nav>`
@@ -720,7 +747,7 @@ export class BkTabs extends LitElement {
       ? html`<button class="add interactive" part="add" type="button" title=${this.addLabel || this.i18n.t("tabAdd")}
           aria-label=${this.addLabel || this.i18n.t("tabAdd")} @click=${() => emit(this, "add")}><bk-icon name="add"></bk-icon></button>`
       : nothing;
-    return html`<div class="tabs">
+    return html`${this.orientation === "auto" ? html`<span class="orientation-window" aria-hidden="true"><span class="orientation-probe"></span></span>` : nothing}<div class="tabs">
       <div class="bar" part="bar">${list}${more}${this.ends.length || this.addable ? html`<div class="end">${add}<slot name="end"></slot></div>` : nothing}</div>
       <div class="panels" part="panels"><slot name="panel"></slot></div>
     </div>`;

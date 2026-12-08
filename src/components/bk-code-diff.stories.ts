@@ -45,6 +45,16 @@ type Story = StoryObj<Args>;
 /** Three files: a change (built with `lineDiff(before, after)`: changed lines with three around them, the rest folded into gaps), a new file and a deleted one. */
 export const Playground: Story = {};
 
+/** Wrapped source lines keep their inset in a narrow container. */
+export const LongLines: Story = {
+  name: "Long lines",
+  parameters: { width: "xs" },
+  render: () => html`<bk-code-diff .files=${[{ path: "notes.txt", lines: lineDiff(
+    "Label each pot with its name and bring the plants to the spring exchange.",
+    "Label each pot with its name and the date, then bring the plants to the spring exchange.",
+  ) }]}></bk-code-diff>`,
+};
+
 /** `collapsed`: only the headings; each opens on its own. */
 export const Collapsed: Story = { args: { collapsed: true } };
 

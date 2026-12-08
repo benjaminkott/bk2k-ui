@@ -1,6 +1,6 @@
 import { LitElement, css, html, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
-import { base } from "../internal/styles.js";
+import { base, containerContent } from "../internal/styles.js";
 import { space } from "../internal/space.js";
 import { setHostVars } from "../internal/host-vars.js";
 
@@ -34,7 +34,7 @@ import { setHostVars } from "../internal/host-vars.js";
  * @cssprop --bk-surface-border - Border colour (default from `layer`; none for base/sunken).
  * @cssprop --bk-surface-shadow - Shadow (default from `layer`).
  * @cssprop --bk-surface-radius - Corner radius (default from `radius`: --bk-radius-lg).
- * @cssprop --bk-surface-padding - Inner padding (default from `padding`: --bk-space-4).
+ * @cssprop --bk-surface-padding - Inner padding (explicit `padding`, else --bk-padding-container, else --bk-space-4).
  * @cssprop --bk-surface-tone-bg - Tint over the background with `tone` (default --bk-{tone}-soft).
  * @cssprop --bk-surface-tone-border - Border colour with `tone` (default 22 % of --bk-{tone}-solid mixed into --bk-line).
  * @cssprop --bk-surface-selected-border - Border colour of a `selected` surface (default --bk-line-hover).
@@ -53,7 +53,7 @@ export class BkSurface extends LitElement {
 
   /** `raised` (default: cards, panels), `sunken` (wells), `base` (page), `sticky` (bars), `overlay`, `modal`. */
   declare layer: "base" | "sunken" | "sticky" | "raised" | "overlay" | "modal";
-  /** Space step (`1`–`16`), `0` for none, or any CSS length. Default `4`. */
+  /** Space step (`1`–`16`), `0` for none, or any CSS length. Unset follows --bk-padding-container, falling back to --bk-space-4. */
   declare padding: string;
   /** `none`, `sm`, `md`, `lg` (default), `xl`, `full`. */
   declare radius: "none" | "sm" | "md" | "lg" | "xl" | "full";
@@ -72,14 +72,14 @@ export class BkSurface extends LitElement {
   constructor() {
     super();
     this.layer = "raised";
-    this.padding = "4";
+    this.padding = "";
     this.radius = "lg";
     this.bordered = false;
     this.layered = false;
     this.selected = false;
   }
 
-  static styles = [base, css`
+  static styles = [base, containerContent, css`
     :host {
       display: block; min-width: 0; --_bk-table-container-edge: 0px;
       --_bk-surface-bg: var(--bk-layer-raised-bg); --_bk-surface-bd: var(--bk-layer-raised-border); --_bk-surface-sh: var(--bk-layer-raised-shadow);
@@ -89,7 +89,7 @@ export class BkSurface extends LitElement {
       box-shadow: var(--bk-surface-shadow, var(--_bk-surface-sh));
       border-radius: var(--bk-surface-radius, var(--_bk-surface-radius, var(--bk-radius-container, var(--bk-radius-lg))));
       /* The default padding comes from here, not from the parent: a private variable inherits into a nested surface. */
-      --_bk-surface-pad: var(--bk-space-4);
+      --_bk-surface-pad: var(--bk-padding-container, var(--bk-space-4));
       padding: var(--bk-surface-padding, var(--_bk-surface-pad));
     }
     :host([layer="base"]) { --_bk-surface-bg: var(--bk-layer-base-bg); --_bk-surface-bd: transparent; --_bk-surface-sh: none; }
@@ -127,7 +127,7 @@ export class BkSurface extends LitElement {
   `];
 
   protected willUpdate(changed: PropertyValues<this>) {
-    if (changed.has("padding")) setHostVars(this, { "--_bk-surface-pad": space(this.padding, "var(--bk-space-4)") });
+    if (changed.has("padding")) setHostVars(this, { "--_bk-surface-pad": space(this.padding, "var(--bk-padding-container, var(--bk-space-4))") });
     // A layered surface is a scope root: the scope block of the tokens selects the state, the host gets no attribute.
     if (changed.has("layered")) this.layered ? this.internals.states.add("bk-scope") : this.internals.states.delete("bk-scope");
   }

@@ -141,6 +141,10 @@ role:
   links, call-to-action buttons) or a centred introduction comes from a centred band
   (`<bk-page-section align="center">`) or from a container that centres (`bk-page-hero`,
   `bk-empty-state`, `bk-shell-centered`). An end-aligned sum or footnote is the `end` slot of a `bk-bar`.
+- **Containers start their own alignment.** A card, surface or panel inside a centred band reads from the start;
+  its nested stacks and clusters also start there. Explicit alignment inside the container still applies.
+  `--bk-padding-container` sets the default inset of cards, surfaces and panels (including panel regions).
+  Component padding tokens and an explicit surface `padding` override it.
 - **Tables inherit the content inset.** A table in a card, panel, surface or ordinary dialog aligns its
   first and last cell text with the other content, also through `bk-stack` and other layout wrappers.
   No `flush` or local edge token is needed. A table with its own `surface` keeps its own cell inset.
@@ -398,6 +402,11 @@ Rules:
 - In card mode, mark the column of the row menu with `th[data-card="meta"]`: the menu is then in the head of the card.
 
 ### Form
+
+Settings with a tab navigation beside the form use `<bk-tabs orientation="auto" variant="pills">`.
+The tabs move above the form in a narrow container, so the form keeps its full width on a phone.
+Use explicit `vertical` only when the side-by-side layout must stay at every width.
+`Examples/Studio` shows Settings and Project access in the existing app frame.
 
 **Job:** the user enters or changes data and saves it.
 **Stories:** `Examples/Pages Editor` (the page Edit block), `Patterns/Validation Timing`, `Foundations/Consistency` (Form composition).

@@ -65,6 +65,27 @@ describe("bk-panel", () => {
     expect(part(el, "actions").hidden).toBe(true);
   });
 
+  it("removes an empty header but retains descriptions, actions and collapse controls", async () => {
+    const el = await mount<BkPanel>(`<bk-panel>Content</bk-panel>`, "bk-panel");
+    expect(part(el, "header").getBoundingClientRect().height).toBe(0);
+    el.description = "Supporting text";
+    await el.updateComplete;
+    expect(part(el, "header").hidden).toBe(false);
+    el.description = "";
+    el.collapsible = true;
+    await el.updateComplete;
+    expect(part(el, "header").hidden).toBe(false);
+    el.collapsible = false;
+    el.innerHTML = '<button slot="actions">Refresh</button>Content';
+    await settle();
+    await el.updateComplete;
+    expect(part(el, "header").hidden).toBe(false);
+    el.querySelector("button")!.remove();
+    await settle();
+    await el.updateComplete;
+    expect(part(el, "header").getBoundingClientRect().height).toBe(0);
+  });
+
   it("shows filled toolbar, actions and footer", async () => {
     const el = await mount<BkPanel>(`<bk-panel heading="A"><button slot="actions">+</button><span slot="toolbar">t</span>b<span slot="footer">f</span></bk-panel>`, "bk-panel");
     await el.updateComplete;

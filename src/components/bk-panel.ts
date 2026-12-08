@@ -6,7 +6,7 @@ import { BusyController, busyStyles } from "../internal/busy.js";
 import { emitToggle } from "../internal/events.js";
 import { StateController } from "../internal/state.js";
 import { SlotController } from "../internal/slots.js";
-import { base, footerRegion, headingType } from "../internal/styles.js";
+import { base, containerContent, footerRegion, headingType } from "../internal/styles.js";
 import type { BkSplit } from "./bk-split.js";
 import "./bk-button.js";
 import { mutationObserver, resizeObserver } from "../internal/server.js";
@@ -98,13 +98,13 @@ const MIN_ATTRS = ["data-min", "data-min-inline", "data-min-block"];
  * @cssprop --bk-panel-tone-bg - Tint over the header background with `tone` (default --bk-{tone}-soft).
  * @cssprop --bk-panel-shadow - Shadow of the panel box (default none; for example --bk-layer-raised-shadow for a floating panel).
  * @cssprop --bk-panel-header-height - Minimum header height (default --bk-control-md + --bk-space-4, 52px; compact --bk-control-lg, 44px; comfortable --bk-control-md + --bk-space-6, 60px).
- * @cssprop --bk-panel-header-padding - Inline padding of header, toolbar and footer (default --bk-space-4; --bk-space-3 compact).
+ * @cssprop --bk-panel-header-padding - Inline padding of header, toolbar and footer (default --bk-padding-container, else --bk-space-4).
  * @cssprop --bk-panel-row-padding - Vertical padding of header, toolbar and footer (default --bk-row-pad).
  * @cssprop --bk-panel-heading-size - Heading size (default --bk-type-body; --bk-type-small compact).
  * @cssprop --bk-panel-heading-weight - Heading weight (default --bk-weight-semibold).
  * @cssprop --bk-panel-description-color - Description colour (default --bk-text-muted).
  * @cssprop --bk-panel-divider - Lines under header and toolbar and above the footer (default 1px solid --bk-line).
- * @cssprop --bk-panel-padding - Body padding (default --bk-space-4; --bk-space-3 compact; --bk-space-5 comfortable).
+ * @cssprop --bk-panel-padding - Body padding (default --bk-padding-container, else --bk-space-4).
  * @cssprop --bk-panel-footer-bg - Footer background (default --bk-panel-bg).
  * @cssprop --bk-panel-strip-width - Width of the collapsed strip (default --bk-control-lg, 44px).
  * @fires {ToggleEvent} toggle - A `ToggleEvent` that the element fires after the user collapses (`newState: "closed"`) or expands (`newState: "open"`) the panel. It does not bubble.
@@ -201,13 +201,13 @@ export class BkPanel extends LitElement {
     this.strip = true;
   }
 
-  static styles = [base, footerRegion, busyStyles, css`
+  static styles = [base, containerContent, footerRegion, busyStyles, css`
     :host {
       display: flex; flex-direction: column; min-width: 0; min-height: 0; block-size: 100%;
       --_bk-panel-hh: var(--bk-panel-header-height, calc(var(--bk-control-md) + var(--bk-space-4)));
-      --_bk-panel-px: var(--bk-panel-header-padding, var(--bk-space-4));
+      --_bk-panel-px: var(--bk-panel-header-padding, var(--bk-padding-container, var(--bk-space-4)));
       --_bk-panel-py: var(--bk-panel-row-padding, var(--bk-row-pad));
-      --_bk-panel-pad: var(--bk-panel-padding, var(--bk-space-4));
+      --_bk-panel-pad: var(--bk-panel-padding, var(--bk-padding-container, var(--bk-space-4)));
       --_bk-panel-hs: var(--bk-panel-heading-size, var(--bk-type-body));
       --_bk-panel-strip: var(--bk-panel-strip-width, var(--bk-control-lg));
       --_bk-panel-divider: var(--bk-panel-divider, var(--bk-border-width) solid var(--bk-line));
@@ -599,7 +599,9 @@ export class BkPanel extends LitElement {
     const scrolls = this.scrollable && !this.collapsed;
     const region = scrolls && !!this.heading;
     return html`<div class="panel ${strip ? "strip" : ""}" part="base">
-      <div class="header" part="header" ?inert=${this.busyState.inert} @click=${this.onHeaderClick}>
+      <div class="header" part="header"
+          ?hidden=${!this.heading && !this.description && !f.has("header") && !f.has("actions") && !this.collapsible && !this.collapsed}
+          ?inert=${this.busyState.inert} @click=${this.onHeaderClick}>
         <div class="titles">
           <slot name="header">
             ${this.heading ? html`<div class="heading" part="heading" role="heading" aria-level=${this.level}>${this.heading}</div>` : nothing}

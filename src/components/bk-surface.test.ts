@@ -65,3 +65,23 @@ describe("bk-surface layered", () => {
     expect(b.hasAttribute("data-bk-scope")).toBe(true);
   });
 });
+
+
+describe("bk-surface container inset", () => {
+  it("follows the global inset unless padding or the component token overrides it", async () => {
+    const host = await mount(`<div style="--bk-padding-container: 30px">
+      <bk-surface></bk-surface><bk-surface padding="4"></bk-surface>
+      <bk-surface padding="0"></bk-surface>
+      <bk-surface padding="2" style="--bk-surface-padding: 12px"></bk-surface></div>`);
+    const [automatic, explicit, none, token] = [...host.querySelectorAll("bk-surface")];
+    expect(getComputedStyle(automatic).paddingTop).toBe("30px");
+    expect(getComputedStyle(explicit).paddingTop).toBe("16px");
+    expect(getComputedStyle(none).paddingTop).toBe("0px");
+    expect(getComputedStyle(token).paddingTop).toBe("12px");
+    explicit.removeAttribute("padding");
+    await explicit.updateComplete;
+    expect(getComputedStyle(explicit).paddingTop).toBe("30px");
+    automatic.style.setProperty("--bk-padding-container", "20px");
+    expect(getComputedStyle(automatic).paddingTop).toBe("20px");
+  });
+});

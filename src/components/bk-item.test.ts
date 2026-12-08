@@ -8,6 +8,7 @@ import "./bk-button.js";
 import "./bk-cluster.js";
 import "./bk-text.js";
 import "./bk-stack.js";
+import "./bk-select.js";
 import "./bk-dialog.js";
 import type { BkDialog } from "./bk-dialog.js";
 import type { BkItem } from "./bk-item.js";
@@ -547,4 +548,28 @@ describe("bk-item-group surface", () => {
     const panel = lightness(getComputedStyle(dialog.shadowRoot!.querySelector("dialog")!).backgroundColor);
     expect(lightness(getComputedStyle(host.querySelector("bk-item-group")!).backgroundColor)).toBeGreaterThan(panel);
   });
+});
+
+
+describe("bk-item long descriptions beside controls", () => {
+  for (const dir of ["ltr", "rtl"]) {
+    it(`wraps a full email instead of painting it under a role field (${dir})`, async () => {
+      const host = await mount(`<div dir="${dir}" style="width:340px"><bk-item description="margaret.hale@example.com">Margaret Hale
+        <bk-select slot="end" aria-label="Role" style="--bk-field-width:140px" value="viewer">
+          <option value="viewer">Viewer</option></bk-select>
+      </bk-item></div>`);
+      const item = host.querySelector("bk-item")!;
+      const desc = part(item, "description");
+      const box = desc.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(desc);
+      const rects = [...range.getClientRects()];
+      expect(rects.length).toBeGreaterThan(1);
+      expect(desc.scrollWidth).toBeLessThanOrEqual(desc.clientWidth + 1);
+      for (const rect of rects) {
+        expect(rect.left).toBeGreaterThanOrEqual(box.left - 1);
+        expect(rect.right).toBeLessThanOrEqual(box.right + 1);
+      }
+    });
+  }
 });

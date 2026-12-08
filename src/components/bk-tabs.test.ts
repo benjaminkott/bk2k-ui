@@ -815,3 +815,54 @@ describe("bk-tabs as a tab bar", () => {
   });
 });
 
+
+
+describe("bk-tabs automatic orientation", () => {
+  for (const dir of ["ltr", "rtl"]) {
+    it(`follows its container width, ARIA and arrow keys without losing the selection (${dir})`, async () => {
+      const el = await mount(basic(`orientation="auto" dir="${dir}" style="width:700px;--bk-tabs-vertical-min:calc(300px + 200px)"`));
+      const list = () => el.shadowRoot!.querySelector('[role="tablist"]')!;
+      const { tabs } = all(el);
+      await expect.poll(() => list().getAttribute("aria-orientation")).toBe("vertical");
+      tabs[0].focus();
+      await key(el, tabs[0], "ArrowDown");
+      expect(el.value).toBe("b");
+      el.style.width = "400px";
+      await settled();
+      await expect.poll(() => list().getAttribute("aria-orientation")).toBe("horizontal");
+      expect(el.value).toBe("b");
+      expect(deepActiveElement()).toBe(tabs[1].shadowRoot!.querySelector('[role="tab"]'));
+      await key(el, tabs[1], dir === "rtl" ? "ArrowLeft" : "ArrowRight");
+      expect(el.value).toBe("d");
+      const panel = all(el).panels[3].getBoundingClientRect();
+      expect(panel.left).toBeCloseTo(el.getBoundingClientRect().left, 0);
+      expect(panel.width).toBeCloseTo(el.getBoundingClientRect().width, 0);
+      el.style.width = "700px";
+      await settled();
+      await expect.poll(() => list().getAttribute("aria-orientation")).toBe("vertical");
+      expect(el.value).toBe("d");
+      await key(el, tabs[3], "ArrowUp");
+      expect(el.value).toBe("b");
+      el.orientation = "horizontal";
+      await settled();
+      await expect.poll(() => list().getAttribute("aria-orientation")).toBe("horizontal");
+    });
+  }
+});
+
+
+it("auto orientation scrolls the selected tab into view when its vertical list becomes a narrow row", async () => {
+  const el = await mount(`<bk-tabs orientation="auto" overflow="scroll" value="5" style="width:900px">
+    ${Array.from({ length: 6 }, (_, i) => `<bk-tabs-item value="${i}">Project settings ${i}</bk-tabs-item><bk-tabs-panel value="${i}">Panel ${i}</bk-tabs-panel>`).join("")}
+  </bk-tabs>`);
+  await expect.poll(() => el.shadowRoot!.querySelector('[role="tablist"]')!.getAttribute("aria-orientation")).toBe("vertical");
+  const last = all(el).tabs[5];
+  el.style.width = "300px";
+  await expect.poll(() => el.shadowRoot!.querySelector('[role="tablist"]')!.getAttribute("aria-orientation")).toBe("horizontal");
+  await expect.poll(() => {
+    const list = el.shadowRoot!.querySelector('[role="tablist"]')!.getBoundingClientRect();
+    const tab = last.getBoundingClientRect();
+    return tab.left >= list.left - 1 && tab.right <= list.right + 1;
+  }).toBe(true);
+  expect(el.value).toBe("5");
+});

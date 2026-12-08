@@ -42,6 +42,15 @@ export const base = css`
   }
 `;
 
+/** A surface starts its own content alignment, independent of the band around it. */
+export const containerContent = css`
+  :host {
+    text-align: start;
+    --_bk-page-section-items: initial;
+    --_bk-page-section-justify: initial;
+  }
+`;
+
 /** Layout owns the distance between its direct items, including native headings and paragraphs. */
 export const layoutItems = css`
   ::slotted(*) { min-inline-size: 0; }

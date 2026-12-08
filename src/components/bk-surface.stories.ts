@@ -12,10 +12,10 @@ type Args = { layer: string; padding: string; radius: string; bordered: boolean;
 const meta = {
   title: "Containers/Surface",
   component: "bk-surface",
-  args: { layer: "raised", padding: "4", radius: "lg", bordered: false, tone: "" },
+  args: { layer: "raised", padding: "", radius: "lg", bordered: false, tone: "" },
   argTypes: {
     layer: { control: "inline-radio", options: ["base", "sunken", "sticky", "raised", "overlay", "modal"] },
-    padding: { control: "select", options: ["0", "2", "3", "4", "6", "8"] },
+    padding: { control: "select", options: ["", "0", "2", "3", "4", "6", "8"] },
     radius: { control: "inline-radio", options: ["none", "sm", "md", "lg", "xl", "full"] },
     tone: { control: "select", options: ["", "neutral", "accent", "info", "success", "warning", "danger", "attention"] },
     layered: { control: false },

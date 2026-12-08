@@ -6,6 +6,11 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### Changes that need a line in the app
 
+- Surfaces and panels start their own content alignment inside centred bands, as cards do. Their default
+  inset now follows `--bk-padding-container`. Explicit surface `padding` and component padding tokens keep
+  priority. The default `bk-surface.padding` is now an empty string (automatic inset); use `padding="4"`
+  to keep the space-4 inset independently of the global container token.
+
 - Equal relationships use equal spacing in either direction: a grid of text-box fields uses `--bk-space-flow`
   for rows and columns, like fields in a stack. A stack containing only cards uses `--bk-space-components`, like
   cards in a grid. Remove gap overrides that only aligned those rhythms.
@@ -24,6 +29,21 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   that only corrected browser spacing inside `bk-stack`, `bk-lines`, `bk-cluster`, `bk-bar` or `bk-grid`.
 
 ### Fixes
+
+- Wrapped lines in `bk-code-diff` keep an end inset (`--bk-code-diff-line-padding-end`, default `--bk-space-3`),
+  including in narrow containers and RTL. The Pages history example exposed text almost touching the file edge.
+- `make spacing ARGS="--filter=examples- --widths=390,768,1280,1920 --screenshots"` measures all selected stories
+  at those widths in both themes and saves the composition review in `.run/spacing/index.html`.
+
+- Long unbroken descriptions in `bk-item` (such as email addresses) wrap instead of painting under trailing controls.
+- The spacing check ignores unpainted content of closed, findable tab panels (`hidden="until-found"`).
+
+- `bk-tabs orientation="auto"` adapts to its own width: vertical navigation above `--bk-tabs-vertical-min`
+  (default `--bk-width-narrow`), a horizontal row below it. ARIA and arrow keys follow the layout; explicit
+  orientations keep their behaviour. Studio Settings uses it so its form keeps the width on a phone.
+- Studio project file and access lists use `bk-item-group surface divided` directly, without a card only for a frame.
+
+- A panel without heading, description, header content, actions or collapse controls no longer reserves an empty header.
 
 - `bk-lines` and `bk-grid` in a container footer fill the row, like `bk-stack` and `bk-bar`.
 - `Foundations/Consistency` demonstrates a grid of cards, fields, native paragraphs and footer regions without visual

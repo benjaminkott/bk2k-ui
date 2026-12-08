@@ -343,7 +343,7 @@ export class BkItem extends LitElement {
     }
     .desc {
       color: var(--bk-item-description-fg, var(--bk-text-muted)); font-size: var(--bk-item-description-font-size, var(--bk-type-small));
-      line-height: var(--bk-line-height-body);
+      line-height: var(--bk-line-height-body); overflow-wrap: anywhere;
     }
     /* align="start": the visual and the end line up with the title, not with the middle of a long text. */
     :host([align="start"]) .row, :host([align="start"]) .lead { align-items: flex-start; }
