@@ -182,6 +182,11 @@ role:
   keeps its natural height. Cards with media, an eyebrow, spans or `padding="none"`, mixed grids,
   `ratio`, `variant` and explicit non-stretch alignment keep their ordinary layout.
 
+- **Grid tokens remain live.** Changing `--bk-grid-min` or `--bk-grid-field-min` through CSS updates
+  column states, span limits and shared rows even when the grid keeps its width and height. There is
+  no app resize handler to call. Items with `display: none` do not count when deciding whether the
+  visible content is one column; a lone visible item does not stay sticky.
+
 ## Own controls
 
 Compose first. A screen needs its own control only when no composition of elements provides it. Build that control from

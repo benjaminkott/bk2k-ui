@@ -19,6 +19,24 @@ async function grid(width: number, attrs = 'min="100px"') {
 }
 
 describe("bk-grid spans", () => {
+  it("recalculates spans when a CSS minimum changes while the host size stays fixed", async () => {
+    document.body.innerHTML = `<div style="width:640px"><bk-grid style="height:320px;--bk-grid-min:180px;--bk-grid-gap:0px">
+      <div data-span="2">Overview</div><div>Details</div><div>Notes</div></bk-grid></div>`;
+    await settled();
+    const el = document.querySelector("bk-grid")!;
+    expect(el.matches(":state(cols-3)")).toBe(true);
+    const before = el.getBoundingClientRect();
+    el.style.setProperty("--bk-grid-min", "400px");
+    await expect.poll(() => el.matches(":state(cols-1)")).toBe(true);
+    expect(el.matches(":state(one-column)")).toBe(true);
+    expect(el.getBoundingClientRect().width).toBe(before.width);
+    expect(el.getBoundingClientRect().height).toBe(before.height);
+    expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth);
+    for (const child of el.children) expect(child.getBoundingClientRect().width).toBeCloseTo(640, 0);
+    el.style.setProperty("--bk-grid-min", "180px");
+    await expect.poll(() => el.matches(":state(cols-3)")).toBe(true);
+  });
+
   it("updates spans when min or cols changes without resizing the container", async () => {
     const { el, items } = await grid(430);
     el.min = "250px";
@@ -86,6 +104,22 @@ describe("bk-grid ratio", () => {
 });
 
 describe("bk-grid sticky item", () => {
+  it("ignores a CSS-hidden neighbour and updates sticky state without a host resize", async () => {
+    document.body.innerHTML = `<div style="width:640px"><bk-grid ratio="1:1" min="180px" align="start" style="height:320px">
+      <div>Results</div><div data-sticky>Inputs</div></bk-grid></div>`;
+    await settled();
+    const el = document.querySelector("bk-grid")!;
+    const [results, inputs] = [...el.children] as HTMLElement[];
+    expect(getComputedStyle(inputs).position).toBe("sticky");
+    const before = el.getBoundingClientRect();
+    results.style.display = "none";
+    await expect.poll(() => getComputedStyle(inputs).position).toBe("static");
+    expect(el.getBoundingClientRect().width).toBe(before.width);
+    expect(el.getBoundingClientRect().height).toBe(before.height);
+    results.style.display = "";
+    await expect.poll(() => getComputedStyle(inputs).position).toBe("sticky");
+  });
+
   it("keeps an item with data-sticky in view beside a long neighbour; stacked in one column it scrolls with the others", async () => {
     document.body.innerHTML = `<div style="width:900px"><bk-grid ratio="2:3" align="start" min="200px">
       <div data-sticky>Inputs</div><div style="height:3000px">Results</div></bk-grid></div>`;

@@ -36,6 +36,10 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### Fixes
 
+- `bk-grid` observes its resolved minimum probe and direct children. CSS token changes update span limits
+  and shared rows without a host resize, and CSS-hidden neighbours no longer keep a lone item sticky.
+  Reconnected grids refresh their content and observers.
+
 - `bk-cluster nowrap` updates its shrink distribution when an existing child's `overflow` or `hidden`
   attribute changes. Hidden cut texts do not reserve sibling widths; nested clusters and reconnected
   clusters keep their own current state.

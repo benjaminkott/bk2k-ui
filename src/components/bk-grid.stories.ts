@@ -125,3 +125,21 @@ export const Divided: StoryObj<Args> = {
   argTypes: { min: { control: false }, cols: { control: false }, align: { control: false } },
   render: () => html`<bk-stack>${divided(5, "18rem")}<div class="demo-w-md">${divided(3, "12rem")}</div></bk-stack>`,
 };
+
+/** CSS minimum changes update the span limits too; no min attribute or resize handler is needed. */
+export const Tokens: StoryObj<Args> = {
+  parameters: { width: "2xl" },
+  argTypes: { min: { control: false }, cols: { control: false }, align: { control: false } },
+  render: () => html`<bk-stack>
+    <bk-grid style="--bk-grid-min: var(--bk-width-panel)">
+      <bk-surface data-span="2"><bk-lines><bk-text variant="h3">Project overview</bk-text><bk-text>Read the current release and the decisions behind it.</bk-text></bk-lines></bk-surface>
+      <bk-surface><bk-lines><bk-text variant="h3">Review</bk-text><bk-text>Collect feedback from the project team.</bk-text></bk-lines></bk-surface>
+      <bk-surface><bk-lines><bk-text variant="h3">Publish</bk-text><bk-text>Prepare the next version.</bk-text></bk-lines></bk-surface>
+    </bk-grid>
+    <bk-button @click=${(e: Event) => {
+      const grid = (e.currentTarget as HTMLElement).closest("bk-stack")!.querySelector("bk-grid")!;
+      const wide = grid.toggleAttribute("data-wide");
+      grid.style.setProperty("--bk-grid-min", wide ? "var(--bk-width-narrow)" : "var(--bk-width-panel)");
+    }}>Change minimum column width</bk-button>
+  </bk-stack>`,
+};

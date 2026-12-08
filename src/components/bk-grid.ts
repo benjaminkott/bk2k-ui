@@ -59,6 +59,8 @@ import { LayoutController } from "../internal/layout.js";
  *
  * The gap is the only space between the items. The grid sets the block margins of its items to 0, so an item that has its own
  * offset from its neighbours in a column (a `<bk-feature>`) stays on the line of its row.
+ * Minimum tokens can change through CSS without resizing the grid: spans and shared rows follow the
+ * resolved probe width. CSS-hidden items do not count when deciding whether visible items form one column.
  *
  * @slot - The grid items.
  * @cssprop --bk-grid-ratio-gap - Space between the items of a `ratio` row that are side by side, for example a picture and its text (default --bk-grid-gap, else 4 × --bk-page-space, else --bk-space-components).
@@ -221,6 +223,7 @@ export class BkGrid extends LitElement {
   // The number of columns follows the width of the grid: count them when it changes.
   private layout = new LayoutController(this, () => this.measureColumns());
   private sizes = resizeObserver(this.layout.request);
+  private observed = new Set<Element>();
   private content = mutationObserver(() => this.requestUpdate());
   private waiting = new Set<string>();
 
@@ -229,11 +232,13 @@ export class BkGrid extends LitElement {
     this.sizes.observe(this);
     this.content.observe(this, { childList: true, subtree: true, characterData: true, attributes: true,
       attributeFilter: ["label-position", "hidden", "slot", "data-span", "data-rows", "heading", "description", "padding", "align", "media-position"] });
+    this.requestUpdate();
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     this.sizes.disconnect();
+    this.observed.clear();
     this.content.disconnect();
   }
 
@@ -253,9 +258,10 @@ export class BkGrid extends LitElement {
       if (this.cols) n = Math.min(n, this.cols);
     }
     // One column: every item starts at the same place in the row (a wrapped ratio row too).
-    const items = (this.renderRoot.querySelector("slot")?.assignedElements() as HTMLElement[] | undefined ?? []).filter((el) => !el.hidden);
+    const items = (this.renderRoot.querySelector("slot")?.assignedElements() as HTMLElement[] | undefined ?? [])
+      .filter((el) => !el.hidden && el.getClientRects().length > 0);
     const start = items[0]?.offsetLeft;
-    const one = items.length < 2 || items.every((i) => Math.abs(i.offsetLeft - start!) < 1);
+    const one = n === 1 || items.length < 2 || items.every((i) => Math.abs(i.offsetLeft - start!) < 1);
     // Column states change the layout too: finish every read before writing them.
     return () => {
       for (const k of [1, 2, 3]) {
@@ -313,6 +319,14 @@ export class BkGrid extends LitElement {
     const least = Math.min(...shares);
     for (let i = 1; i <= 4; i++) vars[`--_bk-grid-own-s${i}`] = shares[i - 1] ? String(shares[i - 1] / least) : "1";
     setHostVars(this, vars);
+    // A public minimum can change through CSS without resizing the host. A child can disappear
+    // through CSS too. Watch their resolved boxes and release children that leave the slot.
+    const probe = this.renderRoot.querySelector(".probe");
+    const watched = new Set<Element>(this.renderRoot.querySelector("slot")?.assignedElements() ?? []);
+    if (probe) watched.add(probe);
+    for (const el of this.observed) if (!watched.has(el)) this.sizes.unobserve(el);
+    for (const el of watched) if (!this.observed.has(el)) this.sizes.observe(el);
+    this.observed = watched;
     // A fixed count or a change of the mode changes the columns without a change of the width.
     this.layout.request();
   }
