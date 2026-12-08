@@ -18,11 +18,20 @@ export default meta;
 /** A breadcrumb trail; the last item is the current page. */
 export const Playground: StoryObj<Args> = {};
 
-/** A long trail collapses its middle items into a menu. */
+/** A long trail wraps to a new row. */
 export const LongTrail: StoryObj<Args> = {
   name: "Long trail wraps",
   render: () => html`<bk-breadcrumbs>
   <a href="#">Workspace</a><a href="#">Marketing department</a><a href="#">Campaigns 2026</a><a href="#">Spring launch</a><span>Landing page copy, final version</span>
+  </bk-breadcrumbs>`,
+  parameters: { width: "sm" },
+};
+
+/** With `nowrap`, a long trail stays on one row: the crumbs before the current one end with an ellipsis. */
+export const NoWrap: StoryObj<Args> = {
+  name: "Long trail on one row",
+  render: () => html`<bk-breadcrumbs nowrap>
+  <a href="#">Workspace</a><a href="#">Marketing department</a><a href="#">Campaigns 2026</a><a href="#">Spring launch</a><span>Landing copy</span>
   </bk-breadcrumbs>`,
   parameters: { width: "sm" },
 };

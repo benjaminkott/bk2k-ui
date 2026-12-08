@@ -29,6 +29,9 @@ import "#bk/i18n/parts/load/components/bk-breadcrumbs.js";
  * A trail that moves inside the page (a folder browser) uses `<button type="button">` elements instead of
  * links. They look and behave the same.
  *
+ * With `nowrap`, the trail stays on one row. The crumbs before the current one shrink first and end with an ellipsis.
+ * The current crumb keeps its full text up to `--bk-breadcrumbs-current-max` of the row. The separators keep their size.
+ *
  * The element renders an ordered list inside a navigation landmark, with separators between the items.
  * It sets `aria-current="page"` on the last item, unless you set it on another item.
  *
@@ -44,17 +47,20 @@ import "#bk/i18n/parts/load/components/bk-breadcrumbs.js";
  * @cssprop --bk-breadcrumbs-fg-hover - Link hover colour (default --bk-text).
  * @cssprop --bk-breadcrumbs-current-fg - Current item colour (default --bk-text).
  * @cssprop --bk-breadcrumbs-separator-color - Separator colour (default --bk-text-faint).
+ * @cssprop --bk-breadcrumbs-current-max - With `nowrap`, the largest width of the current crumb, a part of the row (default 60%).
  * @cssprop --bk-breadcrumbs-font-size - Text size (default --bk-text-sm).
  * @a11y WAI-ARIA APG breadcrumb: a `<nav>` landmark with a name (`label`, else "Breadcrumb") that contains an ordered list. The last crumb has `aria-current="page"`. The separators are decoration.
  */
 export class BkBreadcrumbs extends LitElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, slotAssignment: "manual" };
-  static properties = { label: {}, separator: {}, items: { state: true } };
+  static properties = { label: {}, separator: {}, nowrap: { type: Boolean, reflect: true, useDefault: true }, items: { state: true } };
 
   /** Landmark name (default: i18n `breadcrumb`). */
   declare label: string;
   /** Separator icon name (default `chevron-right`). */
   declare separator: string;
+  /** Keeps the trail on one row: the crumbs before the current one shrink to an ellipsis. */
+  declare nowrap: boolean;
   private declare items: Element[];
 
   private i18n = new LocalizeController(this);
@@ -70,6 +76,7 @@ export class BkBreadcrumbs extends LitElement {
     new LinkController(this);
     this.label = "";
     this.separator = "chevron-right";
+    this.nowrap = false;
     this.items = [];
     this.addEventListener("click", this.onClick);
   }
@@ -107,13 +114,18 @@ export class BkBreadcrumbs extends LitElement {
     :host { display: block; font-size: var(--bk-breadcrumbs-font-size, var(--bk-text-sm)); }
     ol { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-breadcrumbs-gap, var(--bk-space-1)); margin: 0; padding: 0; list-style: none; }
     li { display: inline-flex; align-items: center; gap: var(--bk-breadcrumbs-gap, var(--bk-space-1)); min-width: 0; }
-    .sep { color: var(--bk-breadcrumbs-separator-color, var(--bk-text-faint)); --bk-icon-size: 1.1em; }
+    /* On one row, the separators and the crumbs are the items of the row: a crumb with text shrinks to an ellipsis. */
+    :host([nowrap]) ol { flex-wrap: nowrap; }
+    :host([nowrap]) li { display: contents; }
+    /* The current crumb keeps its full text up to a part of the row, and the other crumbs shrink. */
+    :host([nowrap]) li:last-child slot::slotted(*) { flex-shrink: 0; max-inline-size: var(--bk-breadcrumbs-current-max, 60%); }
+    .sep { flex: none; color: var(--bk-breadcrumbs-separator-color, var(--bk-text-faint)); --bk-icon-size: 1.1em; }
     ::slotted(*) {
       display: inline-block; box-sizing: border-box; line-height: var(--bk-space-6);
       /* The hit area grows to --bk-target-min with padding and an equal negative margin: the line keeps its height. */
       padding-block: calc(max(0px, var(--bk-target-min) - var(--bk-space-6)) / 2); margin-block: calc(-1 * max(0px, var(--bk-target-min) - var(--bk-space-6)) / 2);
       color: var(--bk-breadcrumbs-fg, var(--bk-text-muted)); text-decoration: none; border-radius: var(--bk-radius-xs);
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 24ch;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 24ch; min-width: 0;
     }
     ::slotted(button) { margin-inline: 0; padding-inline: 0; border: 0; background: none; font-family: inherit; font-size: inherit; font-weight: inherit; cursor: pointer; }
     @media (hover: hover) { ::slotted(:is(a, button):hover) { color: var(--bk-breadcrumbs-fg-hover, var(--bk-text)); text-decoration: underline; } }
