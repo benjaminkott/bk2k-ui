@@ -32,7 +32,7 @@ import { LayoutController } from "../internal/layout.js";
  *
  * `variant="masonry"` packs items of different heights in columns with no gaps beneath short ones (mixed-ratio
  * images, cards of different length). It uses `display: grid-lanes` where the browser supports it, and CSS columns in other browsers
- * (the items then run down each column in order). No script lays it out. `fit`, `ratio` and `align` do not apply.
+ * (the items then run down each column in order). No script lays it out. `ratio` and `align` do not apply.
  *
  * `variant="divided"` puts the cells in one frame, with hairlines between them: a band of features without a card for
  * each one. A line between two cells is always one hairline, also where the rows wrap. The cells have an even padding.
@@ -80,7 +80,6 @@ export class BkGrid extends LitElement {
   static properties = {
     min: { reflect: true },
     cols: { type: Number, reflect: true },
-    fit: { type: Boolean, reflect: true },
     ratio: { reflect: true },
     variant: { reflect: true },
     align: { reflect: true },
@@ -90,8 +89,6 @@ export class BkGrid extends LitElement {
 
   /** Minimum column width for auto-fit, any CSS length. Default `240px`. */
   declare min: string | undefined;
-  /** With `cols`, the items fill unused columns too. Without `cols`, items always fill the row. */
-  declare fit: boolean;
   /** Maximum number of equal columns. Columns drop when each would be narrower than `min`. */
   declare cols: number | undefined;
   /** Shares of the items of a row, for example `3:2` (up to four items). The items stack when the narrowest item would be narrower than `min`. */
@@ -125,7 +122,6 @@ export class BkGrid extends LitElement {
     }
     /* The gap is the only space between the cells: a margin of an item (the space above a bk-feature in a column) would move it off the lines of its row. */
     ::slotted(*) { margin-block: 0; }
-    :host([fit]) { grid-template-columns: repeat(auto-fit, minmax(min(var(--_bk-grid-min), 100%), 1fr)); }
     :host([hidden]) { display: none; }
     /* Comparable cards share three content tracks within each visual row. */
     :host(:state(card-rows)) ::slotted(bk-card) {
@@ -140,7 +136,6 @@ export class BkGrid extends LitElement {
     :host([align="end"]) { align-items: end; }
     /* cols is the maximum: a column is at least min wide and at least its share of the row for cols columns. */
     :host([cols]) { grid-template-columns: repeat(auto-fill, minmax(max(min(var(--_bk-grid-min), 100%), calc((100% - (var(--_bk-grid-cols) - 1) * var(--_bk-grid-gap)) / var(--_bk-grid-cols))), 1fr)); }
-    :host([cols][fit]) { grid-template-columns: repeat(auto-fit, minmax(max(min(var(--_bk-grid-min), 100%), calc((100% - (var(--_bk-grid-cols) - 1) * var(--_bk-grid-gap)) / var(--_bk-grid-cols))), 1fr)); }
     /* Spans: as many columns or rows as the item asks for, never more columns than the grid has. */
     ::slotted([data-span="2"]) { grid-column: span 2; }
     ::slotted([data-span="3"]) { grid-column: span 3; }

@@ -44,7 +44,7 @@ export const clubPage = () => html`
   </bk-page-hero>
 
   <bk-page-section class="reading" data-bk-scope heading="Memberships">
-    <bk-grid fit min="17rem">${memberships.map(membership)}</bk-grid>
+    <bk-grid min="17rem">${memberships.map(membership)}</bk-grid>
   </bk-page-section>
 
   <bk-page-section class="reading" data-bk-scope layout="split" heading="Questions" description="The answers to what members ask most. Write to us for anything else.">

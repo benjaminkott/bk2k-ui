@@ -108,7 +108,7 @@ export const releasePage = () => html`
 
   <bk-page-section class="reading" data-bk-scope heading="More from the label">
     <bk-button slot="actions" variant="outline" href="#">All releases</bk-button>
-    <bk-grid fit min="13rem">${catalogue.slice(4, 8).map((r) => release(r))}</bk-grid>
+    <bk-grid min="13rem">${catalogue.slice(4, 8).map((r) => release(r))}</bk-grid>
   </bk-page-section>
 `;
 

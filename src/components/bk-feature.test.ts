@@ -87,7 +87,7 @@ describe("bk-feature", () => {
   });
 
   it("numbered points are a list: the roles reach through the shadow root of the grid", async () => {
-    await mount(`<bk-grid role="list" aria-label="Problems" fit min="10rem">
+    await mount(`<bk-grid role="list" aria-label="Problems" min="10rem">
       <bk-feature role="listitem" heading="One"><span slot="media" aria-hidden="true">01</span>First.</bk-feature>
       <bk-feature role="listitem" heading="Two"><span slot="media" aria-hidden="true">02</span>Second.</bk-feature>
       <bk-feature role="listitem" heading="Three"><span slot="media" aria-hidden="true">03</span>Third.</bk-feature>

@@ -148,7 +148,7 @@ export const roomsPage = () => html`
   ${rooms.map(roomBand)}
 
   <bk-page-section heading="In every room">
-    <bk-grid min="200px" fit>
+    <bk-grid min="200px">
       <bk-feature icon="chair" heading="Linen from the coast">Beds of washed linen and wool throws from a mill in the next valley.</bk-feature>
       <bk-feature icon="coffee" heading="Breakfast in bed">A tray with coffee, bread, butter and fruit, at the time you choose.</bk-feature>
       <bk-feature icon="do-not-disturb-on" heading="A quiet network">Wi-Fi in the library and the kitchen only. The rooms stay quiet.</bk-feature>

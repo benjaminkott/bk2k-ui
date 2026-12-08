@@ -86,7 +86,7 @@ export const solutionPage = () => html`
   <bk-page-section class="reading" data-bk-scope layout="split" heading="Freight invoices wait for weeks"
       description="Before a payment goes out, finance needs three documents from three teams.">
     <bk-text slot="eyebrow" variant="eyebrow">The problem</bk-text>
-    <bk-grid role="list" fit min="14rem">
+    <bk-grid role="list" min="14rem">
       ${problems.map((p, i) => html`<bk-feature role="listitem" heading=${p.name}>
         <bk-text slot="media" variant="h2" muted aria-hidden="true">${String(i + 1).padStart(2, "0")}</bk-text>${p.text}</bk-feature>`)}
     </bk-grid>

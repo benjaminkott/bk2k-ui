@@ -59,7 +59,7 @@ export const elementPicker = (level = 2) => html`<bk-grid cols="1" data-picker>
   <bk-input-text type="search" clearable icon="search" placeholder="Search the content elements…" aria-label="Search the content elements" @input=${filterPicker}></bk-input-text>
   ${groups.map((g) => html`<bk-stack data-group>
     <bk-text variant="eyebrow" level=${level}>${g}</bk-text>
-    <bk-grid min="220px" fit>${blockTypes.filter((t) => t.group === g).map((t) => choice(t, level + 1))}</bk-grid>
+    <bk-grid min="220px">${blockTypes.filter((t) => t.group === g).map((t) => choice(t, level + 1))}</bk-grid>
   </bk-stack>`)}
   <bk-empty-state hidden icon="search-off" heading="No content element matches">Search for a name or for what the element does.</bk-empty-state>
 </bk-grid>`;

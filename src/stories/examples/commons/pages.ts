@@ -89,12 +89,12 @@ export const homePage = () => html`
 
   <bk-page-section heading="Latest from the blog">
     <bk-link slot="actions" href="#">All news</bk-link>
-    <bk-grid min="260px" fit>${posts.map((p) => teaser(p))}</bk-grid>
+    <bk-grid min="260px">${posts.map((p) => teaser(p))}</bk-grid>
   </bk-page-section>
 
   <bk-page-section heading="Case studies">
     <bk-link slot="actions" href="#">All case studies</bk-link>
-    <bk-grid min="260px" fit>${stories.map((p) => teaser(p))}</bk-grid>
+    <bk-grid min="260px">${stories.map((p) => teaser(p))}</bk-grid>
   </bk-page-section>
 
   <bk-page-section layer="sunken" heading="Plans" description="Pick the plan that matches how much of the platform you use.">
@@ -102,7 +102,7 @@ export const homePage = () => html`
       <bk-segmented-item value="monthly">Monthly</bk-segmented-item>
       <bk-segmented-item value="yearly">Yearly</bk-segmented-item>
     </bk-segmented>
-    <bk-grid min="240px" fit>${plans.map(plan)}</bk-grid>
+    <bk-grid min="240px">${plans.map(plan)}</bk-grid>
   </bk-page-section>
 
   <bk-page-section heading="Who you work with">

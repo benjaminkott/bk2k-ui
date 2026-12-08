@@ -104,7 +104,7 @@ For a floating group with a surface, compose `bk-surface layer="overlay"` inside
 ## Composition model
 
 **Start without visual properties.** Choose elements, nest them and assign their content to slots. A normal
-composition needs no `align`, `padding`, `size`, `cols`, `min`, `fit` or local token overrides. Layouts remove
+composition needs no `align`, `padding`, `size`, `cols`, `min` or local token overrides. Layouts remove
 browser block margins from direct native headings, paragraphs and lists. Their gap supplies the spacing; content components keep their own semantic spacing. A default `bk-grid` fills its row
 with the items it has and stacks them when they no longer fit. Container regions place their content;
 `bk-lines`, `bk-stack`, `bk-grid` and `bk-bar` fill a footer row. Keep visual properties for a deliberate
@@ -870,7 +870,7 @@ Rules:
   <!-- 2. The reasons beside a short introduction. -->
   <bk-page-section class="on-fade" layout="split" heading="Why teams switch" description="…">
     <!-- Three features in one row; four stand two by two (min="18rem"). -->
-    <bk-grid fit min="14rem">
+    <bk-grid min="14rem">
       <bk-feature heading="A pay run in minutes">
         <bk-icon-tile slot="media" icon="bolt" variant="outline" size="lg"></bk-icon-tile>…
       </bk-feature>…
@@ -946,7 +946,7 @@ Rules:
   `bk-card` round it). The visible number in the `media` slot has `aria-hidden="true"`: the list states the position.
 - All features of a page have the same icon tile: the neutral tile of `icon`, or an outline tile in the `media` slot
   (`<bk-icon-tile slot="media" variant="outline" size="lg">`). Do not mix the two, and do not set a tone for each feature.
-- Put the features of a split section in a `bk-grid`: three in one row (`fit min="14rem"`), four two by two
+- Put the features of a split section in a `bk-grid`: three in one row (`min="14rem"`), four two by two
   (`min="18rem"`). A grid fills the width of the column; a stack leaves the end of the row empty.
 - A band of features without a card for each one is a `<bk-grid variant="divided">`: one frame, one hairline between two
   cells, an even padding in each cell. Do not put a `bk-card` in each cell of it.
@@ -1021,7 +1021,7 @@ Rules:
 
 <!-- The problem: numbered points are a list. -->
 <bk-page-section layout="split" heading="Freight invoices wait for weeks" description="…">
-  <bk-grid role="list" fit min="14rem">
+  <bk-grid role="list" min="14rem">
     <bk-feature role="listitem" heading="…"><bk-text slot="media" variant="h2" muted aria-hidden="true">01</bk-text>…</bk-feature>…
   </bk-grid>
 </bk-page-section>
@@ -1334,7 +1334,7 @@ Rules:
   <bk-brand slot="header" href="/">Huddle</bk-brand>
   <bk-button slot="header-end" variant="ghost" icon="chat" label="Chat" data-aside-toggle></bk-button>
   <bk-pane label="Weekly sync">
-    <bk-grid min="16rem" fit>
+    <bk-grid min="16rem">
       <bk-surface layer="sunken" padding="8" radius="lg" bordered>
         <bk-stack align="center">
           <bk-avatar size="xl" name="Sam Ortega" active></bk-avatar>

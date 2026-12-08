@@ -34,7 +34,7 @@ export const homePage = () => html`
 
   <bk-page-section heading="New this season" description="Four pieces that left the workshop for the first time this autumn.">
     <bk-link slot="actions" href="#">All products</bk-link>
-    <bk-grid min="150px" fit>${[products[0], products[5], products[8], products[9]].map((p) => productCard(p))}</bk-grid>
+    <bk-grid min="150px">${[products[0], products[5], products[8], products[9]].map((p) => productCard(p))}</bk-grid>
   </bk-page-section>
 
   <bk-page-section layer="raised">
@@ -53,7 +53,7 @@ export const homePage = () => html`
   </bk-page-section>
 
   <bk-page-section layer="raised" heading="What we promise">
-    <bk-grid min="200px" fit>
+    <bk-grid min="200px">
       ${values.map((v) => html`<bk-stack>
         <bk-icon-tile icon=${v.icon} size="lg"></bk-icon-tile>
         <bk-text variant="h3" level="3">${v.name}</bk-text>
@@ -175,6 +175,6 @@ export const productPage = () => html`
 
   <bk-page-section layer="raised" heading="Pairs well with">
     <bk-link slot="actions" href="#">All seating</bk-link>
-    <bk-grid min="150px" fit>${[products[3], products[5], products[8], products[6]].map((p) => productCard(p))}</bk-grid>
+    <bk-grid min="150px">${[products[3], products[5], products[8], products[6]].map((p) => productCard(p))}</bk-grid>
   </bk-page-section>
 `;

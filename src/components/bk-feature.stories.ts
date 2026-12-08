@@ -53,7 +53,7 @@ export const Stacked: Story = {
  */
 export const Numbered: Story = {
   parameters: { width: "2xl" },
-  render: () => html`<bk-grid role="list" fit min="14rem">
+  render: () => html`<bk-grid role="list" min="14rem">
     ${[
       ["Three documents", "Finance needs the shipment, the invoice and the proof of delivery."],
       ["Three teams", "Each document comes from another team, and each team has its own tool."],

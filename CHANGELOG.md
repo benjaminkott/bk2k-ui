@@ -29,8 +29,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - Tables in a card, panel, surface or ordinary dialog align their first and last cell text with the container content,
   also through layout wrappers. Remove `flush` and `--bk-table-edge` overrides used only for that alignment.
   A table with `surface` keeps its own inset. A card with `padding="none"` keeps the text at its region inset.
-- `bk-grid` without `cols` fills the row with the items it has. Remove `fit` that only enabled this default.
-  A grid with `cols` still reserves empty columns unless it has `fit`.
+- `bk-grid` has no `fit` attribute. Without `cols`, the grid fills the row with the items it has. With `cols`, it
+  reserves the empty columns. Remove `fit` from your grids.
 - Layout primitives reset browser block margins on their direct native text children. Remove margin resets on headings and paragraphs
   that only corrected browser spacing inside `bk-stack`, `bk-lines`, `bk-cluster`, `bk-bar` or `bk-grid`.
 

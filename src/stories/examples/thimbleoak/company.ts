@@ -39,7 +39,7 @@ export const aboutPage = () => html`
   </bk-page-section>
 
   <bk-page-section layer="raised" heading="What we promise">
-    <bk-grid min="200px" fit>
+    <bk-grid min="200px">
       ${values.map((v) => html`<bk-card heading=${v.name} level="3">
         <bk-icon-tile slot="start" icon=${v.icon}></bk-icon-tile>
         <bk-text muted>${v.text}</bk-text>
@@ -105,7 +105,7 @@ export const careersPage = () => html`
   </bk-page-hero>
 
   <bk-page-section layer="raised" heading="Why people stay">
-    <bk-grid min="200px" fit>
+    <bk-grid min="200px">
       ${benefits.map((b) => html`<bk-stack>
         <bk-icon-tile icon=${b.icon} size="lg"></bk-icon-tile>
         <bk-text variant="h3" level="3">${b.name}</bk-text>
@@ -236,7 +236,7 @@ export const contactPage = () => html`
   </bk-page-section>
 
   <bk-page-section layer="raised" heading="Visit us">
-    <bk-grid min="300px" fit>
+    <bk-grid min="300px">
       ${locations.map((l) => html`<bk-card heading=${l.name} level="3" media-ratio="16/9">
         <img slot="media" src=${picture(l.kind, l.hue, "#c79a63", 960, 540)} alt="" />
         <bk-stack>

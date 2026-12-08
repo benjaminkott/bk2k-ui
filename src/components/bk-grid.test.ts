@@ -262,7 +262,7 @@ describe("bk-grid divided", () => {
   }
 
   it("keeps its columns in a centred stack: a grid takes the whole width", async () => {
-    document.body.innerHTML = `<div style="width:640px"><bk-stack align="center"><bk-grid fit min="150px">
+    document.body.innerHTML = `<div style="width:640px"><bk-stack align="center"><bk-grid min="150px">
       <div>a</div><div>b</div><div>c</div></bk-grid></bk-stack></div>`;
     await settled();
     await frames(2);

@@ -63,7 +63,7 @@ export const homePage = () => html`
 
   <bk-page-section class="reading" data-bk-scope layer="sunken" heading="Three steps to a tidy home"
       description="You do not need to know anything about filing. The app does the sorting for you.">
-    <bk-grid role="list" fit min="16rem">
+    <bk-grid role="list" min="16rem">
       ${steps.map((s, i) => html`<bk-card role="listitem">
         <bk-feature heading=${s.name}>
           <bk-icon-tile slot="media" tone="accent" variant="solid" size="lg" aria-hidden="true">${i + 1}</bk-icon-tile>
@@ -75,7 +75,7 @@ export const homePage = () => html`
 
   <bk-page-section class="reading results" data-bk-scope band="accent-2" heading="Less paperwork, more evenings"
       description="The results of 2,000 households in a survey after three months with the app.">
-    <bk-grid fit min="16rem">
+    <bk-grid min="16rem">
       ${outcomes.map((o) => html`<bk-surface layer="raised" radius="xl" padding="6">
         <bk-stat size="xl" order="value-first" .value=${o.value} .valueFormat=${o.format} label=${o.label}></bk-stat>
       </bk-surface>`)}
@@ -83,7 +83,7 @@ export const homePage = () => html`
   </bk-page-section>
 
   <bk-page-section class="reading" data-bk-scope heading="Loved by busy homes" description="People who sort their papers with Hearthfile.">
-    <bk-grid fit min="18rem">
+    <bk-grid min="18rem">
       ${testimonials.map((t) => html`<bk-card>
         <bk-testimonial name=${t.name} byline=${t.byline}>
           ${t.quote}<bk-avatar slot="avatar" name=${t.name} decorative></bk-avatar>
@@ -94,7 +94,7 @@ export const homePage = () => html`
 
   <bk-page-section class="reading" data-bk-scope layer="sunken" heading="A plan for every home"
       description="Start for free. Each paid plan starts with a free month, and you can cancel at any time.">
-    <bk-grid fit min="16rem">${plans.map(plan)}</bk-grid>
+    <bk-grid min="16rem">${plans.map(plan)}</bk-grid>
   </bk-page-section>
 
   <bk-page-section class="reading" data-bk-scope layout="split" heading="Questions" description="The questions that people ask before they start.">

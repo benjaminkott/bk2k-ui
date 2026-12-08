@@ -25,7 +25,7 @@ const footerNav = html`<bk-page-section slot="footer">
       <bk-text variant="small" muted>Ship every change with confidence.</bk-text>
     </bk-stack>
     <div>
-      <bk-grid min="140px" fit>
+      <bk-grid min="140px">
         ${footerLinks.map((column) => html`<bk-lines role="navigation" aria-label=${column.label} align="start">
           <bk-text variant="eyebrow">${column.label}</bk-text>
           ${column.links.map((name) => html`<bk-link variant="quiet" href="#">${name}</bk-link>`)}

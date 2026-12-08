@@ -73,7 +73,7 @@ export const homePage = (opts: { steps?: "horizontal" | "vertical" } = {}) => ht
   <bk-page-section size="sm">
     <bk-stack>
       <bk-text variant="small" muted>More than 12,000 teams ship with Acme, from the first product to the public company.</bk-text>
-      <bk-grid min="160px" fit>
+      <bk-grid min="160px">
         ${customers.map((name) => html`<bk-cluster nowrap>
           <bk-logo name=${name} decorative></bk-logo><bk-text strong muted overflow="nowrap">${name}</bk-text>
         </bk-cluster>`)}
@@ -159,7 +159,7 @@ export const pricingPage = () => html`
   </bk-page-hero>
 
   <bk-page-section>
-    <bk-grid min="230px" fit>${plans.map(planCard)}</bk-grid>
+    <bk-grid min="230px">${plans.map(planCard)}</bk-grid>
   </bk-page-section>
 
   <bk-page-section layer="sunken" heading="Every plan in detail.">
