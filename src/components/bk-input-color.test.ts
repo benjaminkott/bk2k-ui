@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { formatColor, hsvaToRgb, normalizeColor, parseCssColor, rgbToHsva, type BkColorPanel } from "./bk-color-panel.js";
 import type { BkInputColor } from "./bk-input-color.js";
 import "./bk-input-color.js";
+import "./bk-grid.js";
+import { settled } from "../testing.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 async function mount<T extends HTMLElement = HTMLElement>(markup: string): Promise<T> {
@@ -479,5 +481,25 @@ describe("bk-input-color editable", () => {
     await el.updateComplete;
     expect(input.value).toBe("#336699");
     expect(el.checkValidity()).toBe(true);
+  });
+});
+
+describe("bk-input-color in a field row of bk-grid", () => {
+  it("keeps the swatch as wide as it is high, before the text", async () => {
+    const grid = await mount(`<bk-grid cols="3" min="0px" style="width:460px">
+      <bk-input-color editable size="sm" label="Accent" value="#3266e4" format="hex"></bk-input-color>
+      <bk-input-color editable size="sm" label="Second accent" value="#3266e4" format="hex"></bk-input-color>
+      <bk-input-color size="sm" label="Grey" value="#717175" format="hex"></bk-input-color></bk-grid>`);
+    await settled(grid);
+    for (const el of grid.querySelectorAll("bk-input-color")) {
+      const swatch = $(el, ".box bk-swatch").getBoundingClientRect();
+      const box = $(el, ".box").getBoundingClientRect();
+      const text = ($(el, "input") ?? $(el, ".value")).getBoundingClientRect();
+      expect(swatch.width).toBeGreaterThan(0);
+      expect(swatch.width).toBeCloseTo(swatch.height, 0);
+      // The same gap above, below and before the swatch.
+      expect(swatch.left - box.left).toBeCloseTo(box.bottom - swatch.bottom, 0);
+      expect(text.left).toBeGreaterThanOrEqual(swatch.right);
+    }
   });
 });

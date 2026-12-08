@@ -15,6 +15,11 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   container stacks from one length unit. Text groups and form fields retain their semantic spacing.
   Marketing, Launch, Solution and Household replace repeated spacing overrides with this scoped knob.
 
+### Fixed
+
+- `bk-input-color` in a field row of `bk-grid` (fields that share their rows): the swatch keeps its width. Before,
+  the swatch had no width and covered the start of the value.
+
 ### Changes that need a line in the app
 
 - Surfaces and panels start their own content alignment inside centred bands, as cards do. Their default

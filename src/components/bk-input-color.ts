@@ -195,6 +195,8 @@ export class BkInputColor extends TextField {
     /* The swatch takes the real height of the box less the gap, whatever the text makes of that height. */
     .box bk-swatch {
       align-self: stretch; block-size: auto; inline-size: auto; aspect-ratio: 1; margin-block: var(--_bk-input-color-gap);
+      /* In a box with no definite height (a field row of bk-grid), the ratio has no height yet: keep the width of the box height. */
+      min-inline-size: calc(var(--_bk-control-box-h) - 2 * var(--_bk-control-box-bw) - 2 * var(--_bk-input-color-gap));
       --bk-swatch-ring: var(--bk-input-color-swatch-ring, var(--bk-line-ink));
       --bk-swatch-radius: var(--_bk-input-color-radius);
     }
