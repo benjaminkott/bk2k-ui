@@ -1,6 +1,7 @@
 import { LitElement, css, html } from "lit";
 import { layoutItems } from "../internal/styles.js";
 import { define } from "../internal/define.js";
+import { lightDom, mutationObserver } from "../internal/server.js";
 
 /**
  * Horizontal layout: the children are in a row that wraps, with even gaps, from the start. Use it for button groups and chip lists.
@@ -8,7 +9,8 @@ import { define } from "../internal/define.js";
  * A row with something at the end is a `<bk-bar>`. Container regions (`header`, `actions`, `footer`) place their content themselves.
  *
  * With `nowrap` the row stays one line. A text in it that can be cut (`<bk-text overflow="ellipsis">`) shrinks and ends in an ellipsis.
- * All other children keep their width. A `truncate` text with `data-bar-uncut` (a name beside a path) is cut last.
+ * All other children keep their width. A cut text with `data-bar-uncut` (a name beside a path) is cut last.
+ * Changing a direct child's overflow or hidden attribute updates this distribution without replacing the row.
  *
  * @slot - The clustered children.
  * @cssprop --bk-cluster-gap - Gap between children (default --bk-space-cluster). Spacing is global: there is no gap for one element. Change the role token or this token in CSS.
@@ -52,16 +54,32 @@ export class BkCluster extends LitElement {
   `];
 
   private internals = this.attachInternals();
+  private content = mutationObserver((records) => {
+    if (records.some((record) => record.target === this || record.target.parentNode === this)) this.requestUpdate();
+  });
 
-  /** The state `cut` says that a child can be cut (`truncate`): then the other children keep their width. */
-  private onSlotChange(e: Event) {
-    const cut = (e.target as HTMLSlotElement).assignedElements().some((el) => el.hasAttribute("truncate") || el.getAttribute("overflow") === "ellipsis");
+  connectedCallback() {
+    super.connectedCallback();
+    this.content.observe(this, { childList: true, subtree: true, attributes: true,
+      attributeFilter: ["overflow", "truncate", "hidden", "slot"] });
+    this.requestUpdate();
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.content.disconnect();
+  }
+
+  /** Only visible children of this row decide which parts may shrink. */
+  protected willUpdate() {
+    const cut = [...(lightDom(this)?.children ?? [])].some((el) => !el.hasAttribute("hidden")
+      && !(el.getAttribute("slot") ?? "") && (el.hasAttribute("truncate") || el.getAttribute("overflow") === "ellipsis"));
     if (cut) this.internals.states.add("cut");
     else this.internals.states.delete("cut");
   }
 
   render() {
-    return html`<slot @slotchange=${this.onSlotChange}></slot>`;
+    return html`<slot></slot>`;
   }
 }
 

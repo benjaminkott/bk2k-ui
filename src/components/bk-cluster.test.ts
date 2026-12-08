@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "./bk-cluster.js";
 import "./bk-text.js";
+import { settled } from "../test-utils.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 async function mount(markup: string) {
@@ -63,5 +64,56 @@ describe("bk-cluster nowrap", () => {
     const host = await mount(`<bk-cluster nowrap><span class="a">one two three four five six seven</span><span class="b">eight nine ten eleven twelve</span></bk-cluster>`);
     expect(getComputedStyle(host.querySelector(".a")!).flexShrink).toBe("1");
     expect(host.querySelector("bk-cluster")!.scrollWidth).toBeLessThanOrEqual(240);
+  });
+
+  for (const dir of ["ltr", "rtl"]) {
+    it(`redistributes space when an existing text changes its overflow (${dir})`, async () => {
+      const host = await mount(`<bk-cluster nowrap dir="${dir}">
+        <bk-text class="path">Review the changes with the project team</bk-text>
+        <bk-text class="count">12 sessions</bk-text></bk-cluster>`);
+      await settled();
+      const path = host.querySelector<HTMLElement>(".path")!;
+      const count = host.querySelector(".count")!;
+      expect(getComputedStyle(count).flexShrink).toBe("1");
+      path.setAttribute("overflow", "ellipsis");
+      await settled();
+      expect(getComputedStyle(count).flexShrink).toBe("0");
+      expect(cut(path)).toBe(true);
+      const row = host.querySelector("bk-cluster")!;
+      expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth + 1);
+      path.removeAttribute("overflow");
+      await settled();
+      expect(getComputedStyle(count).flexShrink).toBe("1");
+    });
+  }
+
+  it("ignores hidden cut text and restores its layout when shown", async () => {
+    const host = await mount(`<bk-cluster nowrap><bk-text class="path" overflow="ellipsis">Project notes</bk-text>
+      <bk-text class="count">12 sessions</bk-text></bk-cluster>`);
+    const path = host.querySelector<HTMLElement>(".path")!;
+    const count = host.querySelector(".count")!;
+    path.hidden = true;
+    await settled();
+    expect(getComputedStyle(count).flexShrink).toBe("1");
+    path.hidden = false;
+    await settled();
+    expect(getComputedStyle(count).flexShrink).toBe("0");
+  });
+
+  it("keeps nested cluster state separate and refreshes after reconnecting", async () => {
+    const host = await mount(`<bk-cluster nowrap><bk-cluster nowrap><bk-text class="path">Project notes</bk-text>
+      <bk-text class="count">12 sessions</bk-text></bk-cluster><span>Review</span></bk-cluster>`);
+    const outer = host.querySelector("bk-cluster")!;
+    const inner = outer.querySelector("bk-cluster")!;
+    const path = host.querySelector(".path")!;
+    path.setAttribute("overflow", "ellipsis");
+    await settled();
+    expect(inner.matches(":state(cut)")).toBe(true);
+    expect(outer.matches(":state(cut)")).toBe(false);
+    inner.remove();
+    path.removeAttribute("overflow");
+    outer.prepend(inner);
+    await settled();
+    expect(inner.matches(":state(cut)")).toBe(false);
   });
 });

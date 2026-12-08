@@ -36,6 +36,10 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### Fixes
 
+- `bk-cluster nowrap` updates its shrink distribution when an existing child's `overflow` or `hidden`
+  attribute changes. Hidden cut texts do not reserve sibling widths; nested clusters and reconnected
+  clusters keep their own current state.
+
 - Footer regions in cards, panels, panes and dialogs give native semantic blocks (`section`, `nav`, lists,
   and other block content) a full row, like `div` and the block layout components. Native text has no browser
   block margins in a footer; the region gap supplies its spacing.

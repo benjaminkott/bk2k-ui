@@ -5,6 +5,7 @@ import "./bk-cluster.js";
 import "./bk-icon.js";
 import "./bk-stack.js";
 import "./bk-text.js";
+import "./bk-button.js";
 
 type Args = { align: string; nowrap: boolean };
 
@@ -43,5 +44,23 @@ export const OnePartGivesWay: StoryObj<Args> = {
       <bk-text variant="inherit" strong overflow="ellipsis" data-bar-uncut>Unify the session rows</bk-text>
       <bk-text variant="small" muted overflow="ellipsis">in /home/me/projects/backoffice on the branch main</bk-text>
     </bk-cluster>
+  </bk-stack>`,
+};
+
+/** Changing overflow on the existing text redistributes the row without replacing its children. */
+export const DynamicOverflow: StoryObj<Args> = {
+  name: "Dynamic overflow",
+  parameters: { width: "xs" },
+  argTypes: { align: { control: false }, nowrap: { control: false } },
+  render: () => html`<bk-stack>
+    <bk-cluster nowrap align="baseline">
+      <bk-text data-document-name overflow="ellipsis">Review the changes with the project team</bk-text>
+      <bk-text variant="small" muted>12 sessions</bk-text>
+    </bk-cluster>
+    <bk-button @click=${(e: Event) => {
+      const text = (e.currentTarget as HTMLElement).closest("bk-stack")!.querySelector("[data-document-name]")!;
+      if (text.hasAttribute("overflow")) text.removeAttribute("overflow");
+      else text.setAttribute("overflow", "ellipsis");
+    }}>Change text overflow</bk-button>
   </bk-stack>`,
 };

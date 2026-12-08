@@ -165,6 +165,11 @@ role:
   and resized controls without an app resize handler. Only items hidden by the bar come back automatically;
   an item hidden by the app stays hidden. `updateComplete` includes the scheduled fit.
 
+- **One-line clusters distribute the loss.** In `bk-cluster nowrap`, a visible direct child with
+  `overflow="ellipsis"` gives way while its siblings keep their width. `data-bar-uncut` makes such a
+  text give way last. Changing `overflow` or `hidden` updates the distribution; a nested cluster
+  decides for its own children. Without a visible cut text, the row uses ordinary flex shrinking.
+
 - **Footer content owns a row.** Native blocks (`p`, `section`, `nav`, lists and other block content),
   `bk-stack`, `bk-lines`, `bk-grid`, `bk-bar` and `bk-composer` fill the footer width in cards, panels,
   panes and dialogs. Direct native headings, paragraphs and lists have no browser block margins;
