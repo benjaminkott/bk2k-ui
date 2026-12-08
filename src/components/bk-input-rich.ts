@@ -378,7 +378,7 @@ export class BkInputRich extends FormControl {
     // The value in the other format: the editor shows it again.
     if (changed.has("format") && this.hasUpdated) this.shown = undefined;
     // A value of HTML from the app is cleaned once; the editor shows it in updated().
-    if (changed.has("value") && this.value !== this.shown && this.format !== "markdown" && !isServer) {
+    if ((changed.has("value") || changed.has("format")) && this.value !== this.shown && this.format !== "markdown" && !isServer) {
       const clean = sanitizeRichText(this.value ?? "");
       if (clean !== this.value) this.value = clean;
     }

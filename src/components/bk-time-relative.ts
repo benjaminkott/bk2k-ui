@@ -108,6 +108,7 @@ export class BkTimeRelative extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     instances.add(this);
+    this.refresh();
     if (!watchingVisibility && globalThis.document) {
       watchingVisibility = true;
       document.addEventListener("visibilitychange", onVisibility);

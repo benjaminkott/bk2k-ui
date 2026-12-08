@@ -111,6 +111,21 @@ describe("Markdown", () => {
 });
 
 describe("bk-input-rich", () => {
+  it("cleans an unchanged value when switching from Markdown to HTML", async () => {
+    const form = document.createElement("form");
+    form.innerHTML = `<bk-input-rich name="body" label="Body" format="markdown"></bk-input-rich>`;
+    document.body.append(form);
+    const el = form.querySelector("bk-input-rich")!;
+    el.value = `<p>Hello</p><img src="data:," onerror="void 0">`;
+    await el.updateComplete;
+    expect(editor(el).querySelector("img")).toBeNull();
+    el.format = "html";
+    await el.updateComplete;
+    expect(editor(el).innerHTML).toBe("<p>Hello</p>");
+    expect(el.value).toBe("<p>Hello</p>");
+    expect(new FormData(form).get("body")).toBe("<p>Hello</p>");
+  });
+
   it("shows the value, cleaned, and submits it with the form", async () => {
     const form = document.createElement("form");
     form.innerHTML = `<bk-input-rich name="body" label="Body"></bk-input-rich>`;

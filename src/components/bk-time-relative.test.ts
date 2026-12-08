@@ -76,4 +76,24 @@ describe("bk-time-relative", () => {
     await vi.advanceTimersByTimeAsync(2_000);
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  it("refreshes and resumes its timer after reconnecting", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    const el = document.createElement("bk-time-relative");
+    el.lang = "en";
+    el.numeric = "always";
+    el.datetime = Date.now() - 10_000;
+    document.body.append(el);
+    await el.updateComplete;
+    expect(time(el)!.textContent).toBe("10 seconds ago");
+    el.remove();
+    await vi.advanceTimersByTimeAsync(5_000);
+    document.body.append(el);
+    await el.updateComplete;
+    expect(time(el)!.textContent).toBe("15 seconds ago");
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(time(el)!.textContent).toBe("17 seconds ago");
+    el.remove();
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });
