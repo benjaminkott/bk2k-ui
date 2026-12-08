@@ -5,6 +5,7 @@ registerTextPart("en", "components/bk-folder-browser", {
   folderBrowserCreate: "Create folder “{name}”",
   folderBrowserCreating: "Creating folder…",
   folderBrowserEmpty: "This folder contains no folders.",
+  folderBrowserHidden: "Show the folders of the path",
   folderBrowserList: "Folders in {folder}",
   folderBrowserName: "Folder name",
   folderBrowserNameDots: "Enter a name other than “.” or “..”.",
@@ -12,8 +13,9 @@ registerTextPart("en", "components/bk-folder-browser", {
   folderBrowserNameSlash: "Enter a name without “/” and “\\”.",
   folderBrowserNew: "New folder",
   folderBrowserNoMatches: "No folder matches “{filter}”.",
-  folderBrowserPick: "Use this folder",
   folderBrowserPickItem: "Use {name}",
   folderBrowserPlaces: "Go to",
+  folderBrowserRoot: "Root folder",
   folderBrowserTrail: "Current folder",
+  folderBrowserUp: "Up to “{folder}”",
 });

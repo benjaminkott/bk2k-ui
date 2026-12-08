@@ -7,15 +7,23 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 ### Added
 
 - `bk-folder-browser`:
-  - The trail and a "Go to" menu of the places are in one header row. The header is half as high, so more folders show.
+  - The header is one row. The header is half as high, so more folders show. With `places`, the first step of the trail
+    (the root icon or the drive) opens the "Go to" menu: the root, then the places.
+  - The trail stays on one row. A path of more than four steps puts the steps between the root and the parent folder in
+    a menu (…); below `--bk-breakpoint-sm` the menu contains the parent folder too. A tooltip shows the full path of each step.
+  - The root step is an icon on the axis of the folder icons, with a hit area of full size.
   - `creatable` (optional, default off) adds a "New folder" button. It opens a name row above the list and fires
     `create` with `{ name, parent, path, done(error?) }`. The row is busy until the app calls `done()`; `done("message")`
     shows the message as the field error. The element rejects an empty name, `.`, `..` and names with `/` or `\`.
   - `filter` shows only the subfolders whose name contains it and marks the match. With `creatable`, a first row
     "Create folder" creates a folder with the filter as its name.
-  - `pickable` adds "Use this folder" to the header and to each row. It fires the cancelable `pick` with `{ path }`.
+  - `pickable` adds a check to each row that picks the subfolder. It fires the cancelable `pick` with `{ path }`. For
+    the current folder, the app reads `path` in its own button (the footer of a dialog).
+  - The first row of the list opens the parent folder ("Up to …"), and Alt+↑ (⌘+↑ on a Mac) opens it too.
     Mod+Enter picks the focused row; Enter still opens it.
   - The new core icon `create-new-folder`.
+- `bk-breadcrumbs` `nowrap` keeps the trail on one row. The crumbs before the current one shrink to an ellipsis. The
+  current crumb keeps its full text up to `--bk-breadcrumbs-current-max` (60 %) of the row.
 
 - `bk-grid` selects its minimum from its content: only cards use `--bk-grid-card-min` (18rem), only `bk-feature`
   items use `--bk-grid-feature-min` (14rem), only `bk-stat` items use `--bk-grid-stat-min` (12.5rem). A `ratio` row of one picture beside text is a media row: the narrowest

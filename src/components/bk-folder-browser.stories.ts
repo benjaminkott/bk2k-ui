@@ -14,9 +14,10 @@ const tree: Record<string, string[]> = {
   "/": ["home", "srv"],
   "/home": ["me"],
   "/home/me": ["notes", "projects"],
-  "/home/me/projects": ["backoffice", "bk2k-ui", "storefront", "store-api", "website"],
+  "/home/me/projects": ["backoffice", "dashboard", "storefront", "store-api", "website"],
   "/home/me/notes": [],
   "/srv": ["www"],
+  "/home/me/projects/website/assets/images/spring-campaign-hero-banners-and-thumbnails": ["drafts", "final"],
 };
 const foldersOf = (path: string): FolderBrowserFolder[] =>
   (tree[path] ?? []).map((name) => ({ name, path: `${path === "/" ? "" : path}/${name}` }));
@@ -84,6 +85,16 @@ export const WindowsPath: Story = {
 };
 
 /**
+ * A deep path stays on one row. A menu contains the steps between the root and the last two steps, and a long name of
+ * a step ends with an ellipsis.
+ */
+export const DeepPath: Story = {
+  name: "Deep path",
+  args: { path: "/home/me/projects/website/assets/images/spring-campaign-hero-banners-and-thumbnails" },
+  argTypes: { filter: { control: false } },
+};
+
+/**
  * `filter` shows the subfolders whose name contains the text and marks the match. The app sets it, here from a search
  * field. With `creatable`, the first row creates a folder with the typed name when no folder has that name.
  */
@@ -109,8 +120,8 @@ export const Creatable: Story = {
 };
 
 /**
- * `pickable`: "Use this folder" picks the current folder. The check at the end of a row picks that subfolder
- * (Ctrl+Enter, ⌘+Enter on a Mac). The element fires `pick`, and the app uses the folder.
+ * `pickable`: the check at the end of a row picks that subfolder (Ctrl+Enter, ⌘+Enter on a Mac). The element fires
+ * `pick`, and the app uses the folder. A button of the app (in the footer of a dialog) uses the current folder from `path`.
  */
 export const Pickable: Story = {
   args: { pickable: true },
