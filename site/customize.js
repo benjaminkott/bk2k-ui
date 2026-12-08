@@ -3,6 +3,7 @@
 // A preset of the library (a palette, a shape, a density, a font of the headings or of the text) sets the knobs of its kind (data-kind) and its other tokens. A knob that
 // the preset does not set goes back to the default of the library (data-default). The visitor can then change each knob.
 import { html } from "lit";
+import "./customizer.css";
 import { densities, shapes } from "@bk2k/ui/looks.js";
 import { fonts, headingTokens, textTokens } from "@bk2k/ui/typefaces.js";
 // The fonts of the typefaces. A browser downloads a font file only when a text uses the font.

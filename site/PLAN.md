@@ -62,6 +62,7 @@ Completion requires the shared source or comparison test, the story, and passing
 | `partials/*.html` | Shared head, navigation, footer and customizer |
 | `main.js`, `page.js` | Component imports and site interactions |
 | `bk.css` | The site colours, knobs and frame settings |
+| `site.css` | Bundles tokens, standard fonts and `bk.css` into the initial stylesheet |
 | `customize.js`, `customizer.css` | Preset controls, token changes, CSS output and customizer layout |
 | `vite.config.js` | Page entries, partial expansion, import resolution and bundle grouping |
 | `posters.mjs` | Poster generation from the built example pages; requires Playwright and ffmpeg |
@@ -93,6 +94,8 @@ npx vite preview site --port 6032
 Vite writes the site to `site/dist/`, which is not tracked by Git.
 The regular pages import the built library from `dist/`. Example pages load their stories from the sources.
 The bundle configuration groups shared library code, icons and Lit. The site does not prerender its pages.
+Regular pages load one initial stylesheet. The customizer module brings its own CSS when it loads;
+the first click waits for that CSS before it opens the panel.
 
 The Pages workflow runs on a push to `main` or a manual dispatch. It builds the library and site, then generates example posters.
 It builds the site again with those posters, builds Storybook and copies Storybook into `site/dist/storybook/`.

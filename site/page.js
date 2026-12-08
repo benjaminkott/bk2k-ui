@@ -21,8 +21,23 @@ addEventListener(THEME_CHANGE_EVENT, () => { themeButton.pressed = root.dataset.
 // The saved tokens already apply in head.html. Load the editor and its font
 // choices when it opens, rather than while the visitor reads the page.
 let customizer;
+let customizerReady = false;
 const loadCustomizer = () => customizer ??= import("./customize.js").then(({ customize }) =>
-  customize({ target: () => root, selector: ":root", persist: true }));
+  customize({ target: () => root, selector: ":root", persist: true })).then((instance) => {
+    customizerReady = true;
+    return instance;
+  });
+const showCustomizer = async () => {
+  await loadCustomizer();
+  $("customize").show();
+};
+// Let the module's stylesheet finish loading before the first panel opens.
+$("customize").querySelector(':scope > [slot="trigger"]').addEventListener("click", (event) => {
+  if (customizerReady) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  void showCustomizer();
+}, { capture: true });
 $("customize").addEventListener("open", () => { void loadCustomizer(); }, { once: true });
 // A saved typeface also needs its font definitions before the editor opens.
 try {
@@ -32,10 +47,10 @@ try {
 } catch {}
 
 // The buttons in the page open the knobs too. "Try the look" in the hero of the home page moves to the cards first.
-$("open-customize")?.addEventListener("click", () => $("customize").show());
+$("open-customize")?.addEventListener("click", () => { void showCustomizer(); });
 $("try-look")?.addEventListener("click", () => {
   $("try")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  $("customize").show();
+  void showCustomizer();
 });
 
 // The demo form: "Book" shows the FormData as JSON. The form does not send.
