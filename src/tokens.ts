@@ -660,9 +660,9 @@ ${elevation()}
      *   sunken   wells, tracks, disabled fields      raised   cards, panels, segmented thumb
      *   base     the page                            overlay  menus, popovers, listboxes, toasts
      *   sticky   app header / sidebar bars           modal    dialogs, drawers, command palette
-     * A modal layer has the colour of the raised layer: the backdrop separates it from the page. Its content steps
-     * up one level (a card in a dialog is as light as a card in <bk-surface layered>). The overlay layer has no
-     * backdrop, so it is one step lighter than the raised layer.
+     * A modal layer starts at the base again: the backdrop hides the page, so a dialog has the colour of the page
+     * base, and a card in it has the colour of a card on the page. The overlay layer has no backdrop, so it is one
+     * step lighter than the raised layer.
      * A sunken band of a page (bk-page-section, bk-page-footer) is a tray under the cards on it. In dark it is
      * darker than the page, so the cards on it stay the lighter layer (--bk-layer-sunken-band-bg). It goes at most
      * 0.04 below the page and stops at 0.12; a page darker than 0.14 gets a step of 0.02.
@@ -679,7 +679,7 @@ ${elevation()}
     --bk-layer-overlay-bg: var(--bk-surface-float);
     --bk-layer-overlay-border: var(--bk-layer-border);
     --bk-layer-overlay-shadow: var(--bk-elev-2);
-    --bk-layer-modal-bg: var(--bk-surface);
+    --bk-layer-modal-bg: var(--bk-bg);
     --bk-layer-modal-border: var(--bk-layer-border);
     --bk-layer-modal-shadow: var(--bk-elev-3);
 

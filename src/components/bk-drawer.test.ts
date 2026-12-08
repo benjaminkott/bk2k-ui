@@ -198,8 +198,8 @@ describe("bk-drawer layers", () => {
     const drawer = host.querySelector("bk-drawer")!;
     await drawer.updateComplete;
     const panel = bgOf(dialogOf(drawer));
-    // The colour of the raised layer: the backdrop separates the drawer from the page.
-    expect(panel).toBeCloseTo(0.21, 2);
+    // The base again: the backdrop hides the page.
+    expect(panel).toBeCloseTo(0.15, 2);
     expect(bgOf(host.querySelector("bk-surface")!)).toBeGreaterThan(panel);
     expect(bgOf(host.querySelector("bk-card")!.shadowRoot!.querySelector(".card")!)).toBeGreaterThan(panel);
   });

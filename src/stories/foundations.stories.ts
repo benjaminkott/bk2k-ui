@@ -93,12 +93,12 @@ export const Radius: StoryObj = {
 const elevations = (theme: "light" | "dark") => html`<div data-theme=${theme} class="demo-elev-scene">
   <p class="demo-elev-theme">${theme}</p>
   <div class="demo-elev-row">
-    ${[["--bk-elev-1", "--bk-surface", "resting: cards"], ["--bk-elev-2", "--bk-surface-float", "floating: menus, popovers"], ["--bk-elev-3", "--bk-surface", "modal: dialogs, drawers"]].map(([n, bg, use]) => html`<div class="demo-elev-item">
+    ${[["--bk-elev-1", "--bk-surface", "resting: cards"], ["--bk-elev-2", "--bk-surface-float", "floating: menus, popovers"], ["--bk-elev-3", "--bk-bg", "modal: dialogs, drawers"]].map(([n, bg, use]) => html`<div class="demo-elev-item">
       <span class="demo-elev-box" style="--demo-bg: var(${bg}); --demo-shadow: var(${n})"></span>${label(n)}
       <span class="demo-caption">${use}</span></div>`)}
   </div></div>`;
 
 export const Elevation: StoryObj = {
-  parameters: { docs: { description: { story: "One light straight above: each level is a contact shadow plus a wider ambient one, stronger in dark. In dark, floating and modal layers also get a 1px highlight on their top edge (inset). A floating layer has the lighter --bk-surface-float. A modal layer has the colour of a card (--bk-surface): the backdrop separates it from the page." } } },
+  parameters: { docs: { description: { story: "One light straight above: each level is a contact shadow plus a wider ambient one, stronger in dark. In dark, floating and modal layers also get a 1px highlight on their top edge (inset). A floating layer has the lighter --bk-surface-float. A modal layer starts at the base again (--bk-bg): the backdrop hides the page." } } },
   render: () => html`<div class="demo-elev-pair">${elevations("light")}${elevations("dark")}</div>`,
 };

@@ -807,24 +807,28 @@ const layerMarkup = (theme: string, attrs = "") => `<div data-theme="${theme}">
 </div>`;
 
 describe("bk-dialog layers", () => {
-  it("has the colour of the raised layer and steps its content up one level (dark)", async () => {
+  it("starts at the base again: the colour of the page, and a card in it as a card on the page (dark)", async () => {
     const el = await mount(layerMarkup("dark"));
     el.show();
     await el.updateComplete;
     const page = el.parentElement!;
     const panel = bgOf(native(el));
-    expect(getComputedStyle(native(el)).backgroundColor).toBe(tokenColor(page, "--bk-layer-modal-bg"));
-    // The dialog has the colour of a card on the page; a card in it has the colour of a card in a layered surface.
-    expect(getComputedStyle(native(el)).backgroundColor).toBe(getComputedStyle(cardFrame(page.querySelector("#page-card")!)).backgroundColor);
-    expect(panel).toBeCloseTo(0.21, 2);
+    expect(getComputedStyle(native(el)).backgroundColor).toBe(tokenColor(page, "--bk-layer-base-bg"));
+    expect(panel).toBeCloseTo(0.15, 2);
     const surface = bgOf(el.querySelector("#surface")!);
-    const card = bgOf(cardFrame(el.querySelector("#card")!));
     expect(surface).toBeGreaterThan(panel);
-    expect(card).toBeGreaterThan(panel);
-    expect(card).toBeCloseTo(0.27, 2);
-    expect(getComputedStyle(cardFrame(el.querySelector("#card")!)).backgroundColor).toBe(getComputedStyle(cardFrame(page.querySelector("#layered-card")!)).backgroundColor);
+    expect(getComputedStyle(cardFrame(el.querySelector("#card")!)).backgroundColor).toBe(getComputedStyle(cardFrame(page.querySelector("#page-card")!)).backgroundColor);
     // The base of the content has the lightness of the dialog.
     expect(lightness(tokenColor(el, "--bk-bg"))).toBe(panel);
+  });
+
+  it("starts at the base again also in a layered container (dark)", async () => {
+    const el = await mount(`<div data-theme="dark"><bk-card id="page-card">Card</bk-card><bk-surface layered><bk-dialog heading="Layers"><bk-card id="card">Card</bk-card></bk-dialog></bk-surface></div>`);
+    const page = el.closest<HTMLElement>("[data-theme]")!;
+    el.show();
+    await el.updateComplete;
+    expect(bgOf(native(el))).toBeCloseTo(0.15, 2);
+    expect(getComputedStyle(cardFrame(el.querySelector("#card")!)).backgroundColor).toBe(getComputedStyle(cardFrame(page.querySelector("#page-card")!)).backgroundColor);
   });
 
   it("steps a floating dialog up from the overlay layer (dark)", async () => {
@@ -838,20 +842,20 @@ describe("bk-dialog layers", () => {
 
   it("--bk-dialog-content-level sets the level of the content", async () => {
     const el = await mount(layerMarkup("dark"));
-    el.style.setProperty("--bk-dialog-content-level", "0");
+    el.style.setProperty("--bk-dialog-content-level", "1");
     el.show();
     await el.updateComplete;
     const page = el.parentElement!;
-    expect(getComputedStyle(cardFrame(el.querySelector("#card")!)).backgroundColor).toBe(getComputedStyle(cardFrame(page.querySelector("#page-card")!)).backgroundColor);
+    expect(getComputedStyle(cardFrame(el.querySelector("#card")!)).backgroundColor).toBe(getComputedStyle(cardFrame(page.querySelector("#layered-card")!)).backgroundColor);
   });
 
-  it("keeps a card white with the lines of a layered surface (light)", async () => {
+  it("keeps a card white with the lines of a card on the page (light)", async () => {
     const el = await mount(layerMarkup("light"));
     el.show();
     await el.updateComplete;
     const page = el.parentElement!;
     const card = getComputedStyle(cardFrame(el.querySelector("#card")!));
-    const layered = getComputedStyle(cardFrame(page.querySelector("#layered-card")!));
+    const layered = getComputedStyle(cardFrame(page.querySelector("#page-card")!));
     expect(lightness(card.backgroundColor)).toBe(1);
     expect(card.backgroundColor).toBe(layered.backgroundColor);
     expect(card.borderTopColor).toBe(layered.borderTopColor);
