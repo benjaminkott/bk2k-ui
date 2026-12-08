@@ -81,7 +81,7 @@ const MIN_ATTRS = ["data-min", "data-min-inline", "data-min-block"];
  * @slot actions - Buttons at the end of the header.
  * @slot toolbar - A row under the header (filters, tabs, a search field). A field (`bk-input-*`, `bk-select`, `bk-combobox`) fills the free width of the row. Buttons keep their size.
  * @slot footer - A row under the body that stays in view. Actions are at the end. Block content
- *   (`div`, `p`, `bk-stack`, `bk-lines`, `bk-grid`, `bk-bar`, `bk-composer`) fills the row. For content at the start and actions at the
+ *   (`div`, `p`, `section`, `nav`, lists, `bk-stack`, `bk-lines`, `bk-grid`, `bk-bar`, `bk-composer`) fills the row. For content at the start and actions at the
  *   end, use `<bk-bar slot="footer">`.
  * @csspart base - The panel box.
  * @csspart busy - The veil of a `busy` panel.

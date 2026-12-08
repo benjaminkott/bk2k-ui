@@ -76,7 +76,7 @@ export type { NavigateDetail } from "../internal/link.js";
  *   element (`h1`–`h6`, `role="heading"`) in it uses the heading type of the card.
  * @slot actions - Buttons or chips at the end of the header row.
  * @slot - Body.
- * @slot footer - Bottom row. Actions are at the end. Block content (`div`, `p`, `bk-stack`, `bk-lines`, `bk-grid`, `bk-bar`,
+ * @slot footer - Bottom row. Actions are at the end. Native block content (`div`, `p`, `section`, `nav`, lists) and block layouts (`bk-stack`, `bk-lines`, `bk-grid`, `bk-bar`,
  *   `bk-composer`) fills the row. For content at the start and actions at the end, use `<bk-bar slot="footer">`.
  * @csspart base - The card box.
  * @csspart busy - The veil of a `busy` card.

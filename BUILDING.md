@@ -165,6 +165,12 @@ role:
   and resized controls without an app resize handler. Only items hidden by the bar come back automatically;
   an item hidden by the app stays hidden. `updateComplete` includes the scheduled fit.
 
+- **Footer content owns a row.** Native blocks (`p`, `section`, `nav`, lists and other block content),
+  `bk-stack`, `bk-lines`, `bk-grid`, `bk-bar` and `bk-composer` fill the footer width in cards, panels,
+  panes and dialogs. Direct native headings, paragraphs and lists have no browser block margins;
+  the footer gap supplies their spacing. Buttons stay at the end on the following row. To place text
+  and actions beside each other, compose a `bk-bar slot="footer"` instead of adding local flex rules.
+
 - **Comparable cards share their content lines.** A default `bk-grid` of direct cards with a header,
   body and footer aligns those regions within each row. Longer headings and descriptions grow the shared
   header track; content and footer actions stay aligned without fixed heights. In one column each card

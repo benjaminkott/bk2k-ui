@@ -36,6 +36,10 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### Fixes
 
+- Footer regions in cards, panels, panes and dialogs give native semantic blocks (`section`, `nav`, lists,
+  and other block content) a full row, like `div` and the block layout components. Native text has no browser
+  block margins in a footer; the region gap supplies its spacing.
+
 - `bk-bar` refits dynamic text, nested content, changed priorities and resized children even when its own size
   stays fixed. Notifications share one scheduled fit, included in `updateComplete`. External `hidden` writes
   remain owned by the app, and removed children are no longer observed.

@@ -8,6 +8,7 @@ import "../components/bk-card.js";
 import "../components/bk-button.js";
 import "../components/bk-input-text.js";
 import "../components/bk-table.js";
+import "../components/bk-panel.js";
 import { containerComposition } from "./container-composition.js";
 import { formComposition } from "./form-composition.js";
 import { pageComposition } from "./page-composition.js";
@@ -98,6 +99,26 @@ export const TableComposition: StoryObj = {
       <bk-button slot="end">Invite member</bk-button>
     </bk-bar>
   </bk-card>`,
+};
+
+/** Native paragraphs and semantic blocks share footer edges and spacing without local resets. */
+export const FooterComposition: StoryObj = {
+  name: "Footer composition",
+  parameters: { width: "2xl" },
+  render: () => html`<bk-grid>
+    <bk-card heading="Release notes">
+      <bk-lines><p>Review the proposed changes.</p><p>Feedback stays with the document.</p></bk-lines>
+      <p slot="footer">The changes have not been published yet. Everyone on the project can still leave feedback.</p>
+      <bk-button slot="footer">Preview</bk-button><bk-button slot="footer">Publish changes</bk-button>
+    </bk-card>
+    <bk-panel heading="Project review">
+      <bk-lines><p>Check the latest version.</p><p>The project team can follow the decisions.</p></bk-lines>
+      <section slot="footer" aria-label="Review status">
+        <bk-lines><p>Two documents are ready.</p><p>Comments remain open until publishing.</p></bk-lines>
+      </section>
+      <bk-button slot="footer">View comments</bk-button><bk-button slot="footer">Finish review</bk-button>
+    </bk-panel>
+  </bk-grid>`,
 };
 
 

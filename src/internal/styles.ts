@@ -81,11 +81,14 @@ export const focusRing = css`
 `;
 
 /**
- * A `footer` region (class="footer"): block content (a div, p, stack, lines, grid, bar or composer) fills the row and
- * lays itself out. Everything else stays an action at the end.
+ * A `footer` region (class="footer"): native block content and block layout components fill the row and
+ * lay themselves out. Native text has no browser block margins: the region supplies the spacing.
+ * Everything else stays an action at the end.
  */
 export const footerRegion = css`
-  .footer ::slotted(div), .footer ::slotted(p), .footer ::slotted(bk-stack), .footer ::slotted(bk-lines), .footer ::slotted(bk-grid), .footer ::slotted(bk-bar), .footer ::slotted(bk-composer) { flex: 1 1 100%; min-width: 0; }
+  .footer ::slotted(:is(div, section, article, aside, nav, form, h1, h2, h3, h4, h5, h6, p, blockquote, figure, pre, dl, ul, ol,
+    bk-stack, bk-lines, bk-grid, bk-bar, bk-composer)) { flex: 1 1 100%; min-width: 0; }
+  .footer ::slotted(:is(h1, h2, h3, h4, h5, h6, p, blockquote, figure, pre, dl, ul, ol)) { margin-block: 0; }
 `;
 
 /**
