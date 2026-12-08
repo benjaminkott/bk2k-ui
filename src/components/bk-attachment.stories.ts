@@ -75,10 +75,8 @@ export const InAComposer: Story = {
   name: "In a composer",
   parameters: { width: "lg" },
   render: () => html`<bk-composer placeholder="Write a message…" attached>
-    <bk-cluster slot="header">
-      <bk-attachment name="landscape.png" src=${photo(200)}></bk-attachment>
-      <bk-attachment name="notes.md"></bk-attachment>
-    </bk-cluster>
+    <bk-attachment slot="header" name="landscape.png" src=${photo(200)}></bk-attachment>
+    <bk-attachment slot="header" name="notes.md"></bk-attachment>
     <bk-button variant="ghost" slot="start" icon="attach-file" label="Attach files"></bk-button>
   </bk-composer>`,
 };

@@ -228,18 +228,16 @@ const versionItem = (v: (typeof versions)[number]) => html`<bk-timeline-item ton
   <bk-avatar slot="marker" name=${v.by} size="xs" decorative></bk-avatar>
   <bk-cluster slot="heading" nowrap>Version ${v.n}<bk-chip size="sm" tone=${v.tone}>${v.state}</bk-chip></bk-cluster>
   <span slot="description">${v.by} · ${v.what}</span>
-  <bk-cluster slot="end" nowrap>
-    <time datetime=${v.time}>${stamp(v.time)}</time>
-    <bk-menu placement="bottom-end"
-        @select=${(e: CustomEvent<MenuSelectDetail>) => e.detail.value === "restore" && toast(`Version ${v.n} is the new draft`, { tone: "success" })}>
-      <bk-button slot="trigger" size="sm" variant="ghost" icon="more-vert" label=${`Actions for version ${v.n}`}></bk-button>
-      ${"current" in v
-        ? html`<bk-menu-item value="compare" icon="swap-horiz">Compare with version ${v.n - 1}</bk-menu-item>
-          <bk-menu-item value="edit" icon="edit">Open in the editor</bk-menu-item>`
-        : html`<bk-menu-item value="compare" icon="swap-horiz">Compare with version 7</bk-menu-item>
-          <bk-menu-item value="restore" icon="history">Restore</bk-menu-item>`}
-    </bk-menu>
-  </bk-cluster>
+  <time slot="end" datetime=${v.time}>${stamp(v.time)}</time>
+  <bk-menu slot="end" placement="bottom-end"
+      @select=${(e: CustomEvent<MenuSelectDetail>) => e.detail.value === "restore" && toast(`Version ${v.n} is the new draft`, { tone: "success" })}>
+    <bk-button slot="trigger" size="sm" variant="ghost" icon="more-vert" label=${`Actions for version ${v.n}`}></bk-button>
+    ${"current" in v
+      ? html`<bk-menu-item value="compare" icon="swap-horiz">Compare with version ${v.n - 1}</bk-menu-item>
+        <bk-menu-item value="edit" icon="edit">Open in the editor</bk-menu-item>`
+      : html`<bk-menu-item value="compare" icon="swap-horiz">Compare with version 7</bk-menu-item>
+        <bk-menu-item value="restore" icon="history">Restore</bk-menu-item>`}
+  </bk-menu>
 </bk-timeline-item>`;
 
 const versionOptions = () => versions.map((v) => html`<option value=${v.n} data-description=${v.state}>Version ${v.n}</option>`);

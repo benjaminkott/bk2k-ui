@@ -32,10 +32,8 @@ const article = html`<bk-stack>
   <bk-page-pager previous-href="#" previous-label="Overview" next-href="#" next-label="Your first deploy"></bk-page-pager>
   <bk-bar>
     <bk-text variant="small" muted>Was this page helpful?</bk-text>
-    <bk-cluster slot="end">
-      <bk-button size="sm" icon="check" @click=${() => toast("Thank you for the answer", { tone: "success" })}>Yes</bk-button>
-      <bk-button size="sm" icon="close" @click=${() => toast("Thank you. Tell us what is missing on the contact page.")}>No</bk-button>
-    </bk-cluster>
+    <bk-button slot="end" size="sm" icon="check" @click=${() => toast("Thank you for the answer", { tone: "success" })}>Yes</bk-button>
+    <bk-button slot="end" size="sm" icon="close" @click=${() => toast("Thank you. Tell us what is missing on the contact page.")}>No</bk-button>
   </bk-bar>
 </bk-stack>`;
 

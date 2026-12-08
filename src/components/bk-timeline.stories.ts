@@ -92,10 +92,8 @@ export const Revisions: Story = {
         <bk-card>
           <bk-cluster slot="header"><bk-text strong>${r.msg}</bk-text>${r.live ? html`<bk-chip size="sm" tone="success" dot>Live</bk-chip>` : nothing}</bk-cluster>
           <bk-text variant="small" muted>${r.who} · <bk-time-relative datetime=${ago(r.min)}></bk-time-relative></bk-text>
-          <bk-cluster slot="footer">
-            <bk-button size="sm" variant="ghost" icon="visibility">View</bk-button>
-            ${r.live ? nothing : html`<bk-button size="sm" variant="ghost" icon="refresh">Restore</bk-button>`}
-          </bk-cluster>
+          <bk-button slot="footer" size="sm" variant="ghost" icon="visibility">View</bk-button>
+          ${r.live ? nothing : html`<bk-button slot="footer" size="sm" variant="ghost" icon="refresh">Restore</bk-button>`}
         </bk-card>
       </bk-timeline-item>`)}
   </bk-timeline>`,

@@ -59,7 +59,7 @@ const languages = [["en", "English"], ["de", "Deutsch"], ["fr", "Français"], ["
  * The language of the site: a button with a menu of radio items. The button shows the language that
  * is chosen. A real site opens the page in that language; the example only changes the button.
  */
-const languageMenu = html`<bk-menu @select=${(e: CustomEvent<MenuSelectDetail>) => {
+const languageMenu = html`<bk-menu slot="end" @select=${(e: CustomEvent<MenuSelectDetail>) => {
   const button = (e.currentTarget as HTMLElement).querySelector<BkButton>("bk-button")!;
   const name = languages.find(([code]) => code === e.detail.value)![1];
   button.textContent = name;
@@ -79,10 +79,8 @@ const footerLegal = html`<bk-page-section slot="footer" band="ink" size="sm">
       <bk-link variant="quiet" href="#">Legal notice</bk-link>
       <bk-link variant="quiet" href="#">Terms</bk-link>
     </bk-cluster>
-    <bk-cluster slot="end" nowrap>
-      ${themeMenu({ size: "sm" })}
-      ${languageMenu}
-    </bk-cluster>
+    ${themeMenu({ size: "sm", slot: "end" })}
+    ${languageMenu}
   </bk-bar>
 </bk-page-section>`;
 

@@ -49,10 +49,8 @@ export const Wizard: StoryObj = {
         </bk-steps>
         ${current === 1 ? html`<bk-input-text label="Street" .value=${street} @input=${(e: Event) => { street = (e.target as HTMLInputElement).value; draw(); }}></bk-input-text>` : nothing}
       </bk-stack>
-      <bk-cluster slot="footer">
-        <bk-button variant="ghost" ?disabled=${current === 0} @click=${() => go(current - 1)}>Back</bk-button>
-        <bk-button variant="solid" tone="accent" ?disabled=${current === STEPS.length - 1 || !ready(current)} @click=${() => go(current + 1)}>Next</bk-button>
-      </bk-cluster>
+      <bk-button slot="footer" variant="ghost" ?disabled=${current === 0} @click=${() => go(current - 1)}>Back</bk-button>
+      <bk-button slot="footer" variant="solid" tone="accent" ?disabled=${current === STEPS.length - 1 || !ready(current)} @click=${() => go(current + 1)}>Next</bk-button>
     </bk-card>`, root);
     draw();
     return root;

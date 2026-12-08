@@ -30,10 +30,8 @@ const layoutHeader = () => html`<bk-page-header slot="header" class="editor-head
   <bk-breadcrumbs slot="breadcrumbs">${currentPage.path.map((p) => html`<a href="#">${p}</a>`)}<span>${currentPage.title}</span></bk-breadcrumbs>
   <h1 slot="heading"><bk-input-inline label="Page title" value=${currentPage.title} required
     @save=${(e: CustomEvent<{ value: string }>) => toast(`Page renamed to “${e.detail.value}”`, { tone: "success" })}></bk-input-inline></h1>
-  <bk-cluster slot="meta">
-    <bk-text variant="small" muted>${pageFacts.type} · ${elements.length} elements in ${layoutAreas.length} areas</bk-text>
-    <bk-chip size="sm" copy copy-text=${String(pageFacts.id)} copy-label="Copy the page ID">ID ${pageFacts.id}</bk-chip>
-  </bk-cluster>
+  <bk-text slot="meta" variant="small" muted>${pageFacts.type} · ${elements.length} elements in ${layoutAreas.length} areas</bk-text>
+  <bk-chip slot="meta" size="sm" copy copy-text=${String(pageFacts.id)} copy-label="Copy the page ID">ID ${pageFacts.id}</bk-chip>
   <bk-overflow slot="actions" variant="outline" more-label="More page actions"
       @select=${(e: CustomEvent<MenuSelectDetail>) => toast(e.detail.value === "cache" ? "Page cache cleared" : `${e.detail.value}`, { tone: "success" })}>
     <bk-select class="toolbar-field" aria-label="Language" value="de" data-overflow-priority="3"

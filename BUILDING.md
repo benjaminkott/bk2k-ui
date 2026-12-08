@@ -693,7 +693,7 @@ reviews what the agent changed, and sees the result beside the conversation.
 
 <!-- The context: attached files, the part of the context in use, the model. -->
 <bk-composer label="Message to the Assistant">
-  <bk-cluster slot="header"><bk-attachment name="total.ts"></bk-attachment></bk-cluster>
+  <bk-attachment slot="header" name="total.ts"></bk-attachment>
   <bk-meter slot="end" variant="ring" value="42" max="100" low="70" high="90" optimum="0" label="Context used" show-value></bk-meter>
   <bk-menu slot="end" placement="top-end">…</bk-menu>
 </bk-composer>

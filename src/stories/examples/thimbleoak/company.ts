@@ -78,9 +78,7 @@ const person = (p: { name: string; role: string; bio: string }, group: string) =
     </bk-lines>
     <bk-text muted>${p.bio}</bk-text>
   </bk-stack>
-  <bk-cluster slot="footer">
-    <bk-link variant="standalone" href="mailto:${p.name.split(" ")[0].toLowerCase()}@example.com">Write to ${p.name.split(" ")[0]}</bk-link>
-  </bk-cluster>
+  <bk-link slot="footer" variant="standalone" href="mailto:${p.name.split(" ")[0].toLowerCase()}@example.com">Write to ${p.name.split(" ")[0]}</bk-link>
 </bk-card>`;
 
 export const teamPage = () => html`
@@ -209,10 +207,8 @@ export const contactPage = () => html`
             <bk-input-text name="message" label="Message" multiline rows="5" maxlength="800" counter required
               placeholder="Which piece, and what can we do for you?"></bk-input-text>
           </bk-stack>
-          <bk-cluster slot="footer">
-            <bk-button type="reset" variant="ghost">Clear</bk-button>
-            <bk-button type="submit" variant="solid" tone="accent" icon="send">Send message</bk-button>
-          </bk-cluster>
+          <bk-button slot="footer" type="reset" variant="ghost">Clear</bk-button>
+          <bk-button slot="footer" type="submit" variant="solid" tone="accent" icon="send">Send message</bk-button>
         </bk-card>
       </form>
       <bk-stack>
@@ -246,7 +242,7 @@ export const contactPage = () => html`
           </bk-facts>
           <bk-text variant="small" muted>${l.note}</bk-text>
         </bk-stack>
-        <bk-cluster slot="footer"><bk-link variant="standalone" href="#">Directions</bk-link></bk-cluster>
+        <bk-link slot="footer" variant="standalone" href="#">Directions</bk-link>
       </bk-card>`)}
     </bk-grid>
   </bk-page-section>

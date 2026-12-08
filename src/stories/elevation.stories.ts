@@ -59,10 +59,8 @@ const scene = (theme: Theme, k: Knobs, tag = "") => {
           ${layer("raised", "bk-card, bk-panel")}
           <bk-surface layer="sunken" padding="sm" radius="md" class="demo-scene-well">${layer("sunken", "wells, tracks")}</bk-surface>
           <bk-segmented value="a" size="sm" aria-label="View (${who})"><bk-segmented-item value="a">List</bk-segmented-item><bk-segmented-item value="b">Grid</bk-segmented-item></bk-segmented>
-          <bk-cluster slot="footer">
-            <bk-button size="sm">Secondary</bk-button>
-            <bk-button size="sm" floating icon="chevron-down">Floating</bk-button>
-          </bk-cluster>
+          <bk-button slot="footer" size="sm">Secondary</bk-button>
+          <bk-button slot="footer" size="sm" floating icon="chevron-down">Floating</bk-button>
         </bk-card>
         <div class="demo-scene-column">
           <bk-surface layer="overlay" padding="sm" radius="md">

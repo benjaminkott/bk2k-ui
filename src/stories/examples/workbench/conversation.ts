@@ -73,10 +73,8 @@ const modelMenu = (current: string) => html`<bk-menu slot="end" placement="top-e
  */
 export const composer = (t: Task) => html`<bk-composer slot="footer" busy attached label="Message to the Assistant"
     placeholder="Add to the running turn…" @send=${sent} @stop=${() => toast("Stopped", { tone: "warning" })} @remove=${removed}>
-  <bk-cluster slot="header">
-    <bk-attachment name="cart-total.png" src=${picture(200, 320, 200)}></bk-attachment>
-    <bk-attachment name="orders-week-46.csv"></bk-attachment>
-  </bk-cluster>
+  <bk-attachment slot="header" name="cart-total.png" src=${picture(200, 320, 200)}></bk-attachment>
+  <bk-attachment slot="header" name="orders-week-46.csv"></bk-attachment>
   <bk-button variant="ghost" slot="start" icon="attach-file" label="Attach files" size="sm"></bk-button>
   <bk-menu slot="start" placement="top-start">
     <bk-button slot="trigger" variant="ghost" size="sm" icon="lock" icon-end="chevron-down" collapse>Asks before changes</bk-button>

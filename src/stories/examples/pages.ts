@@ -171,7 +171,7 @@ export const settingsPage = () => html`<bk-stack>
             <bk-input-text name="bio" label="Bio" multiline placeholder="A few words about you"></bk-input-text>
             <bk-input-date class="studio-date" name="birthday" label="Birthday" hint="Optional"></bk-input-date>
           </bk-stack>
-          <bk-cluster slot="footer"><bk-button type="reset" variant="ghost">Reset</bk-button><bk-button type="submit" variant="solid" tone="accent">Save</bk-button></bk-cluster>
+          <bk-button slot="footer" type="reset" variant="ghost">Reset</bk-button><bk-button slot="footer" type="submit" variant="solid" tone="accent">Save</bk-button>
         </bk-card>
       </form>
     </bk-tabs-panel>

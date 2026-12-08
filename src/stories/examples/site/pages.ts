@@ -190,7 +190,7 @@ const release = (r: (typeof releases)[number], latest: boolean) => html`<bk-time
   <bk-card heading=${r.name} level="2">
     <bk-bar slot="eyebrow">
       <bk-text variant="small" muted>Version ${r.version} · <bk-time-relative datetime=${daysAgo(r.days)}></bk-time-relative></bk-text>
-      <bk-cluster slot="end">${r.tags.map(([tag, tone]) => html`<bk-chip size="sm" tone=${tone}>${tag}</bk-chip>`)}</bk-cluster>
+      ${r.tags.map(([tag, tone]) => html`<bk-chip slot="end" size="sm" tone=${tone}>${tag}</bk-chip>`)}
     </bk-bar>
     <bk-prose .html=${`<p>${r.text}</p><ul>${r.changes.map((c) => `<li>${c}</li>`).join("")}</ul>`}></bk-prose>
     <bk-bar slot="footer">
@@ -256,10 +256,8 @@ export const contactPage = () => html`
             <bk-input-file name="files" label="Attachments" hint="Screenshots or logs, up to 10 MB each." accept="image/*,.pdf,.txt,.log" multiple></bk-input-file>
             <bk-switch name="copy" checked description="You get the message and our answer in one thread.">Send a copy to my address</bk-switch>
           </bk-stack>
-          <bk-cluster slot="footer">
-            <bk-button type="reset" variant="ghost">Clear</bk-button>
-            <bk-button type="submit" variant="solid" tone="accent" icon="send">Send message</bk-button>
-          </bk-cluster>
+          <bk-button slot="footer" type="reset" variant="ghost">Clear</bk-button>
+          <bk-button slot="footer" type="submit" variant="solid" tone="accent" icon="send">Send message</bk-button>
         </bk-card>
       </form>
       <bk-card heading="Other ways to get help" level="2">

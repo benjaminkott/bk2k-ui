@@ -26,14 +26,12 @@ import "#bk/i18n/parts/load/components/bk-attachment.js";
  * icon and its name. A button removes the file.
  *
  * Put the attachments of a message in the `header` slot
- * of `<bk-composer>`, in a `<bk-cluster>`.
+ * of `<bk-composer>`: the header region puts them in a row that wraps.
  *
  * ```html
  * <bk-composer>
- *   <bk-cluster slot="header">
- *     <bk-attachment name="screenshot.png" src="blob:…"></bk-attachment>
- *     <bk-attachment name="notes.md" state="uploading"></bk-attachment>
- *   </bk-cluster>
+ *   <bk-attachment slot="header" name="screenshot.png" src="blob:…"></bk-attachment>
+ *   <bk-attachment slot="header" name="notes.md" state="uploading"></bk-attachment>
  * </bk-composer>
  * ```
  *

@@ -21,6 +21,11 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   `--bk-page-section-gap`), not the space below one band plus the space of the next. A sticky band with a layer
   of its own keeps both spaces.
 
+- The `header` region of `bk-composer` puts its items (attachments, chips) at the cluster gap
+  (`--bk-composer-header-gap`, default `--bk-space-cluster`). Before, it used the toolbar gap. Give each attachment
+  `slot="header"`; no `bk-cluster` is needed. The examples and stories also drop the clusters in card footers,
+  in the `end` slots of `bk-item` and `bk-bar` and in the `meta` slot of `bk-page-header`.
+
 - Optional `--bk-page-space` composes the inner rhythm of heroes, section headings and content, grids and
   container stacks from one length unit. Text groups and form fields retain their semantic spacing.
   Marketing, Launch, Solution and Household replace repeated spacing overrides with this scoped knob.

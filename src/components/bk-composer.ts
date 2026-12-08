@@ -177,6 +177,7 @@ let uid = 0;
  * @cssprop --bk-composer-input-padding-inline - Inline padding of the field (default --bk-space-2).
  * @cssprop --bk-composer-font-size - Size of the text (default --bk-type-body).
  * @cssprop --bk-composer-toolbar-gap - Gap between toolbar items (default --bk-space-1).
+ * @cssprop --bk-composer-header-gap - Gap between the items of the `header` region, for example attachments (default --bk-space-cluster).
  * @cssprop --bk-composer-drop-border - Border of the box while files are dragged over it (default --bk-accent-solid).
  * @cssprop --bk-composer-drop-bg - Background of the box while files are dragged over it (default --bk-accent-soft).
  * @cssprop --bk-composer-completions-max-height - Height of the completions before they scroll (default --bk-popup-height-md).
@@ -427,7 +428,7 @@ export class BkComposer extends FormControl {
     }
     .box.dropping .above::after { background: var(--bk-composer-drop-bg, var(--bk-accent-soft)); }
     :host([disabled]) .above::after { background: var(--bk-field-disabled-bg, var(--bk-layer-sunken-bg)); }
-    .header { display: flex; flex-wrap: wrap; gap: var(--bk-composer-toolbar-gap, var(--bk-space-1)); cursor: default; }
+    .header { display: flex; flex-wrap: wrap; gap: var(--bk-composer-header-gap, var(--bk-space-cluster)); cursor: default; }
     /* A size container, so the controls in it give way by its width; still too wide, the end group wraps to a row of its own. */
     .toolbar { container-type: inline-size; display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-composer-toolbar-gap, var(--bk-space-1)); min-width: 0; cursor: default; }
     .start, .end { display: flex; align-items: center; gap: var(--bk-composer-toolbar-gap, var(--bk-space-1)); min-width: 0; }

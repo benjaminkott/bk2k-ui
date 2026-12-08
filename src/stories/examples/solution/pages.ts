@@ -19,12 +19,10 @@ const carrierPicture = () => html`<bk-surface layer="raised" padding="lg">
     </bk-bar>
     <bk-item-group label="Deliveries today" divided>
       ${deliveries.map((d) => html`<bk-item icon="local-shipping" description=${d.route}>${d.id}
-        <bk-cluster slot="end" nowrap>
-          <bk-text variant="small">${euro.format(d.amount)}</bk-text>
-          ${d.state === "paid"
-            ? html`<bk-chip size="sm" tone="success">Paid</bk-chip>`
-            : html`<bk-chip size="sm" tone="attention">Check rate</bk-chip>`}
-        </bk-cluster>
+        <bk-text slot="end" variant="small">${euro.format(d.amount)}</bk-text>
+        ${d.state === "paid"
+          ? html`<bk-chip slot="end" size="sm" tone="success">Paid</bk-chip>`
+          : html`<bk-chip slot="end" size="sm" tone="attention">Check rate</bk-chip>`}
       </bk-item>`)}
     </bk-item-group>
   </bk-stack>
