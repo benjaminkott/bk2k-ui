@@ -63,7 +63,7 @@ For a floating group with a surface, compose `bk-surface layer="overlay"` inside
 | A band of a page, edge to edge | `bk-page-section` | a `bk-card` as wide as the page |
 | A group of fields or facts with a heading | `bk-card heading="…"` | a `div` with a border |
 | A pane in a workspace: heading, toolbar, a body that scrolls, a footer | `bk-panel` | a `bk-card` with your own scroll box |
-| A table | `bk-table surface`, one element. A table in a card with a heading and other content: `bk-card heading="…"` around `bk-table flush` | a `bk-card padding="none"` around a table; a table on the bare page next to cards |
+| A table | `bk-table surface`, one element. A table in a card with a heading and other content: `bk-card heading="…"` around `bk-table` | a `bk-card padding="none"` around a table; a table on the bare page next to cards |
 | A row of label and value pairs | `bk-facts` | a grid of `bk-text` |
 | Rows of records | `bk-table` (many columns) or `bk-item-group` (one title and one description) | a stack of cards |
 | A bordered list of rows | `bk-item-group surface divided`, one element | a `bk-surface bordered` or a `bk-card` without a heading around a `bk-item-group` |
@@ -140,6 +140,11 @@ role:
   links, call-to-action buttons) or a centred introduction comes from a centred band
   (`<bk-page-section align="center">`) or from a container that centres (`bk-page-hero`,
   `bk-empty-state`, `bk-shell-centered`). An end-aligned sum or footnote is the `end` slot of a `bk-bar`.
+- **Tables inherit the content inset.** A table in a card, panel, surface or ordinary dialog aligns its
+  first and last cell text with the other content, also through `bk-stack` and other layout wrappers.
+  No `flush` or local edge token is needed. A table with its own `surface` keeps its own cell inset.
+  A card with `padding="none"` still supplies its region inset, so the rows reach the edges while their text
+  stays aligned with the heading. A bare dialog supplies no inset; its content owns its frame.
 - **There is one density.** No component has a `density` attribute. Rows read their padding from
   `--bk-row-pad`.
 
@@ -683,7 +688,7 @@ toast("The Assistant asks to run the migration.", { tone: "attention", heading: 
 
 <!-- The scheduled runs: a table in a card of the settings. The switch pauses a schedule, the task links to its runs. -->
 <bk-card heading="Scheduled runs" level="2">
-  <bk-table flush label="Scheduled runs">
+  <bk-table label="Scheduled runs">
     <table>
       <thead><tr><th scope="col">Task</th><th scope="col">Schedule</th><th scope="col">Next run</th>
         <th scope="col">Last run</th><th scope="col">Active</th></tr></thead>

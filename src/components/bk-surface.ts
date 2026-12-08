@@ -81,7 +81,7 @@ export class BkSurface extends LitElement {
 
   static styles = [base, css`
     :host {
-      display: block; min-width: 0;
+      display: block; min-width: 0; --_bk-table-container-edge: 0px;
       --_bk-surface-bg: var(--bk-layer-raised-bg); --_bk-surface-bd: var(--bk-layer-raised-border); --_bk-surface-sh: var(--bk-layer-raised-shadow);
       background: var(--bk-surface-bg, var(--_bk-surface-bg)); color: var(--bk-text);
       --bk-ground: var(--bk-surface-bg, var(--_bk-surface-bg)); --bk-ground-tint: transparent;

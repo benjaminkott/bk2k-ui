@@ -253,12 +253,13 @@ export class BkPanel extends LitElement {
     /* A scroll container is also the containing block: absolute content (sr-only text) must not escape it and scroll the page.
        No reserved gutter: a body that does not scroll keeps its padding even on both sides. */
     .body {
+      --_bk-table-container-edge: 0px;
       position: relative; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain;
       padding: var(--_bk-panel-pad); font-size: var(--bk-type-body); line-height: var(--bk-line-height-body);
     }
     .body:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     /* A filler runs edge to edge and scrolls inside: the body is a flex column with the content as its rest. */
-    :host(:state(fills)) .body { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+    :host(:state(fills)) .body { --_bk-table-container-edge: initial; display: flex; flex-direction: column; overflow: hidden; padding: 0; }
     :host(:state(fills)) .content { display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; }
     :host(:state(fills)) .content ::slotted(:is(bk-split, bk-columns, bk-pane, bk-split-grid, bk-message-list)) { flex: 1; min-height: 0; min-width: 0; }
     /* A conversation fills the body but keeps the padding of the body inside its scroller: the messages do not touch the edges. */

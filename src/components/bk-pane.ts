@@ -128,6 +128,7 @@ export class BkPane extends LitElement {
 
   static styles = [base, footerRegion, busyStyles, css`
     :host {
+      --_bk-table-container-edge: initial;
       display: flex; flex-direction: column; gap: var(--bk-pane-gap, var(--bk-space-flow));
       position: relative; block-size: 100%; min-height: 0; min-width: 0;
       /* A pane's tokens are its own: a pane inside another (a tool view in a page pane) starts from the defaults,

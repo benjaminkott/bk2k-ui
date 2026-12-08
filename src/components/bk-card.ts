@@ -237,7 +237,7 @@ export class BkCard extends LitElement {
     :host([padding="none"]) .eyebrow:not([hidden]) + .header { padding-block-start: var(--_bk-card-region-gap); }
     :host([padding="none"]) .footer { padding-block: var(--_bk-card-region-gap) var(--_bk-card-region-pad); }
     /* A table in the free body: its first and its last column line up with the heading and the footer. */
-    :host([padding="none"]) .body ::slotted(bk-table) { --bk-table-edge: var(--_bk-card-region-pad); }
+    :host([padding="none"]) .body { --_bk-table-container-edge: var(--_bk-card-region-pad); }
     :host([padding="sm"]) { --_bk-card-pad: var(--bk-card-padding-sm, var(--bk-space-3)); }
     :host([tone="neutral"]) { --_bk-card-soft: var(--bk-neutral-soft); --_bk-card-solid: var(--bk-neutral-solid); }
     :host([tone="accent"]) { --_bk-card-soft: var(--bk-accent-soft); --_bk-card-solid: var(--bk-accent-solid); }
@@ -404,7 +404,7 @@ export class BkCard extends LitElement {
     /* The column of the start visual, for the rows in the body. Set on every body, so a card in a card does not take the
        column of the outer card. */
     .body { --_bk-card-start-size: initial; --_bk-card-start-gap: initial; }
-    .body { flex: 1; color: var(--bk-card-body-fg, var(--bk-card-fg, var(--bk-text))); font-size: var(--bk-type-body); line-height: var(--bk-line-height-body); }
+    .body { --_bk-table-container-edge: 0px; flex: 1; color: var(--bk-card-body-fg, var(--bk-card-fg, var(--bk-text))); font-size: var(--bk-type-body); line-height: var(--bk-line-height-body); }
     .footer { position: relative; padding-block-start: var(--bk-card-footer-padding-start, 0px); margin-block-start: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: var(--bk-card-footer-justify, flex-end); gap: var(--bk-space-cluster); }
   `];
 

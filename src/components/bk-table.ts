@@ -130,15 +130,15 @@ const tableStyles = css`
     /* On the surface of the table, the caption keeps the edge padding of the cells and a gap to the top border. */
     bk-table[surface]:not(:state(cards)) > table > caption {
       padding-block-start: var(--bk-table-caption-gap, var(--bk-space-2));
-      padding-inline: var(--bk-table-edge, var(--bk-table-cell-pad-inline, var(--bk-space-3)));
+      padding-inline: var(--bk-table-edge, var(--_bk-table-container-edge, var(--bk-table-cell-pad-inline, var(--bk-space-3))));
     }
     bk-table > table > * > tr > :is(th, td) {
       padding: var(--_bk-table-pad) var(--bk-table-cell-pad-inline, var(--bk-space-3));
       text-align: start; vertical-align: middle; box-sizing: border-box;
       border-block-end: var(--bk-border-width) solid var(--bk-table-border, var(--bk-line));
     }
-    bk-table > table > * > tr > :is(th, td):first-child { padding-inline-start: var(--bk-table-edge, var(--bk-table-cell-pad-inline, var(--bk-space-3))); }
-    bk-table > table > * > tr > :is(th, td):last-child { padding-inline-end: var(--bk-table-edge, var(--bk-table-cell-pad-inline, var(--bk-space-3))); }
+    bk-table > table > * > tr > :is(th, td):first-child { padding-inline-start: var(--bk-table-edge, var(--_bk-table-container-edge, var(--bk-table-cell-pad-inline, var(--bk-space-3)))); }
+    bk-table > table > * > tr > :is(th, td):last-child { padding-inline-end: var(--bk-table-edge, var(--_bk-table-container-edge, var(--bk-table-cell-pad-inline, var(--bk-space-3)))); }
     bk-table[flush] { --bk-table-edge: 0px; }
     bk-table > table > thead > tr > th {
       font-weight: var(--bk-table-head-weight, var(--bk-group-label-weight, var(--bk-label-weight, var(--bk-weight-medium)))); color: var(--bk-table-head-fg, var(--bk-group-label-color, var(--bk-text-muted)));
@@ -305,10 +305,10 @@ const tableStyles = css`
     bk-table > table > tbody > tr[data-detail] > td { background: var(--bk-table-detail-bg, transparent); }
     /* Tree rows: the first cell moves in by the level; a leaf keeps the place of the disclosure button. */
     bk-table > table > tbody > tr[data-bk-tree] > [data-bk-indent] {
-      padding-inline-start: calc(var(--bk-table-edge, var(--bk-table-cell-pad-inline, var(--bk-space-3))) + var(--_bk-table-level, 0) * var(--bk-table-indent, var(--bk-space-4)));
+      padding-inline-start: calc(var(--bk-table-edge, var(--_bk-table-container-edge, var(--bk-table-cell-pad-inline, var(--bk-space-3)))) + var(--_bk-table-level, 0) * var(--bk-table-indent, var(--bk-space-4)));
     }
     bk-table > table > tbody > tr[data-bk-tree]:not([data-bk-parent]) > [data-bk-indent] {
-      padding-inline-start: calc(var(--bk-table-edge, var(--bk-table-cell-pad-inline, var(--bk-space-3))) + var(--_bk-table-level, 0) * var(--bk-table-indent, var(--bk-space-4)) + var(--bk-space-6));
+      padding-inline-start: calc(var(--bk-table-edge, var(--_bk-table-container-edge, var(--bk-table-cell-pad-inline, var(--bk-space-3)))) + var(--_bk-table-level, 0) * var(--bk-table-indent, var(--bk-space-4)) + var(--bk-space-6));
     }
     bk-table > table > tbody > tr:is([data-group], :has(> th[scope="rowgroup"])) > :is(th, td) {
       background: var(--bk-table-group-bg, var(--bk-layer-sunken-bg)); font-weight: var(--bk-table-group-weight, var(--bk-weight-medium));
@@ -735,7 +735,9 @@ const tableStyles = css`
  * `tableColumnPinned`, `tableColumnUnpinned`, `tableColumnsReset`, `tableOrder`, `tableCopiedRows`, `copied`,
  * `tableCellChanged`, `loading`, the `sortable*` keys (moving rows).
  *
- * It is content and has no surface. For a frame, put it in a `<bk-card>` or `<bk-surface>`.
+ * By default it is content without a surface. In a card, panel, surface or dialog, its outer cell text
+ * lines up with the container content without `flush`, also through layout wrappers. A table with `surface`
+ * keeps its own cell inset. For a standalone frame, use `surface`.
  *
  * @slot - The native `<table>`.
  * @slot empty - Shown under the header when the body has no rows, for example a `bk-empty-state`.
@@ -752,7 +754,7 @@ const tableStyles = css`
  * @cssprop --bk-table-fg - Text colour (default --bk-text).
  * @cssprop --bk-table-cell-pad-block - Block padding of the cells (default --bk-row-pad).
  * @cssprop --bk-table-cell-pad-inline - Inline padding of the cells (default --bk-space-3).
- * @cssprop --bk-table-edge - Inline padding at the start of the first cell and at the end of the last cell (default --bk-table-cell-pad-inline; 0 with `flush`).
+ * @cssprop --bk-table-edge - Inline padding at the start of the first cell and at the end of the last cell (default: the container inset, else --bk-table-cell-pad-inline; 0 with `flush`).
  * @cssprop --bk-table-border - Row (and in `grid` column) hairlines (default --bk-line).
  * @cssprop --bk-table-border-strong - Line above the footer (default --bk-line-strong).
  * @cssprop --bk-table-head-fg - Header text colour (default --bk-text-muted).
@@ -1105,6 +1107,8 @@ export class BkTable extends LitElement {
       display: block; min-inline-size: 0;
       --_bk-table-pad: var(--bk-table-cell-pad-block, var(--bk-row-pad));
     }
+    /* A table with its own frame starts a new inset context. Layout wrappers otherwise pass the container's inset. */
+    :host([surface]) { --_bk-table-container-edge: initial; }
     .frame { position: relative; max-block-size: inherit; block-size: inherit; display: flex; flex-direction: column; }
     :host([surface]:not(:state(cards))) .frame {
       background: var(--bk-table-surface-bg, var(--bk-layer-raised-bg));

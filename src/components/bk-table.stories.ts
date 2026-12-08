@@ -619,7 +619,7 @@ export const States: Story = {
   </bk-grid>`,
 };
 
-/** In a container: the card gives the frame, the table the rows. */
+/** The card supplies the frame and inset. The table aligns automatically, also through layout wrappers. */
 export const InACard: Story = {
   name: "In a card",
   parameters: { width: "xl" },

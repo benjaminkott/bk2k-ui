@@ -7,6 +7,7 @@ import "../components/bk-bar.js";
 import "../components/bk-card.js";
 import "../components/bk-button.js";
 import "../components/bk-input-text.js";
+import "../components/bk-table.js";
 import { SIZES, controlRow } from "./consistency.js";
 
 /**
@@ -65,4 +66,33 @@ export const Composition: StoryObj = {
       </bk-card>
     </bk-grid>
   </bk-stack>`,
+};
+
+
+/** A layout wrapper passes the card's content inset to the table. No flush or padding property. */
+export const TableComposition: StoryObj = {
+  name: "Table composition",
+  parameters: { width: "lg" },
+  render: () => html`<bk-card heading="Project access">
+    <bk-stack>
+      <bk-lines>
+        <p>These people can edit the project.</p>
+        <p>Changes to access apply immediately.</p>
+      </bk-lines>
+      <bk-table label="Project members">
+        <table>
+          <thead><tr><th scope="col">Name</th><th scope="col">Access</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Alex Rivera</th><td>Owner</td></tr>
+            <tr><th scope="row">Sam Meyer</th><td>Editor</td></tr>
+            <tr><th scope="row">Robin Fischer</th><td>Editor</td></tr>
+          </tbody>
+        </table>
+      </bk-table>
+    </bk-stack>
+    <bk-bar slot="footer">
+      <span>3 people have access.</span>
+      <bk-button slot="end">Invite member</bk-button>
+    </bk-bar>
+  </bk-card>`,
 };

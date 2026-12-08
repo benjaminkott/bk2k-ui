@@ -5,6 +5,12 @@ import "./components/bk-grid.js";
 import "./components/bk-cluster.js";
 import "./components/bk-bar.js";
 import "./components/bk-card.js";
+import "./components/bk-table.js";
+import "./components/bk-panel.js";
+import "./components/bk-pane.js";
+import "./components/bk-surface.js";
+import "./components/bk-dialog.js";
+import type { BkDialog } from "./components/bk-dialog.js";
 import { settled } from "./test-utils.js";
 
 afterEach(() => { document.body.innerHTML = ""; });
@@ -63,4 +69,81 @@ describe("composition without visual properties", () => {
       }
     });
   }
+});
+
+
+const nativeTable = `<bk-table><table><thead><tr><th scope="col">Name</th><th scope="col">Status</th></tr></thead>
+  <tbody><tr><td>Field notes</td><td>Draft</td></tr></tbody></table></bk-table>`;
+const textRect = (el: Element) => {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  return range.getBoundingClientRect();
+};
+
+describe("tables inherit the container inset", () => {
+  for (const tag of ["bk-card", "bk-panel", "bk-surface", "bk-dialog"]) {
+    for (const nested of [false, true]) {
+      it(`${tag}, ${nested ? "through a stack" : "direct"}: text aligns without flush`, async () => {
+        const host = document.createElement("div");
+        host.style.width = "600px";
+        host.innerHTML = `<${tag} heading="Projects"><p>Other content</p>
+          ${nested ? `<bk-stack>${nativeTable}</bk-stack>` : nativeTable}</${tag}>`;
+        document.body.append(host);
+        await settled();
+        if (tag === "bk-dialog") {
+          host.querySelector<BkDialog>("bk-dialog")!.show();
+          await settled();
+        }
+        const reference = host.querySelector("p")!;
+        const [first, last] = [...host.querySelectorAll("td")];
+        expect(textRect(first).left).toBeCloseTo(rect(reference).left, 0);
+        expect(parseFloat(getComputedStyle(last).paddingInlineEnd)).toBe(0);
+        expect(host.querySelector("bk-table")!.hasAttribute("flush")).toBe(false);
+      });
+    }
+  }
+
+  it("a full-bleed card preserves the region inset through a layout wrapper", async () => {
+    document.body.innerHTML = `<bk-card padding="none" heading="Projects"><bk-stack>${nativeTable}</bk-stack></bk-card>`;
+    await settled();
+    const card = document.querySelector("bk-card")!;
+    const heading = card.shadowRoot!.querySelector(".heading")!;
+    expect(textRect(card.querySelector("td")!).left).toBeCloseTo(rect(heading).left, 0);
+  });
+
+  it("a table with its own surface keeps its own inset inside a container", async () => {
+    document.body.innerHTML = `<bk-card>${nativeTable.replace("<bk-table>", "<bk-table surface>")}</bk-card>`;
+    await settled();
+    expect(parseFloat(getComputedStyle(document.querySelector("td")!).paddingInlineStart)).toBeGreaterThan(0);
+  });
+
+  it("an explicit table edge token keeps priority over the container default", async () => {
+    document.body.innerHTML = `<bk-card style="--bk-table-edge:7px">${nativeTable}</bk-card>`;
+    await settled();
+    expect(getComputedStyle(document.querySelector("td")!).paddingInlineStart).toBe("7px");
+  });
+
+  it("a pane starts a new content context inside a card", async () => {
+    document.body.innerHTML = `<bk-card><bk-pane>${nativeTable}</bk-pane></bk-card>`;
+    await settled();
+    expect(parseFloat(getComputedStyle(document.querySelector("td")!).paddingInlineStart)).toBeGreaterThan(0);
+  });
+
+  it("moving a table out of a container restores its own cell inset", async () => {
+    document.body.innerHTML = `<bk-card>${nativeTable}</bk-card>`;
+    await settled();
+    const table = document.querySelector("bk-table")!;
+    expect(getComputedStyle(table.querySelector("td")!).paddingInlineStart).toBe("0px");
+    document.body.append(table);
+    await settled();
+    expect(parseFloat(getComputedStyle(table.querySelector("td")!).paddingInlineStart)).toBeGreaterThan(0);
+  });
+
+  it("a bare dialog leaves the inset to its content", async () => {
+    document.body.innerHTML = `<bk-dialog bare>${nativeTable}</bk-dialog>`;
+    await settled();
+    document.querySelector<BkDialog>("bk-dialog")!.show();
+    await settled();
+    expect(parseFloat(getComputedStyle(document.querySelector("td")!).paddingInlineStart)).toBeGreaterThan(0);
+  });
 });

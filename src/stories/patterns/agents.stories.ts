@@ -622,7 +622,7 @@ const SCHEDULES: { task: string; project: string; schedule: string; next: string
  */
 export const ScheduledRuns: Story = {
   name: "Scheduled runs",
-  render: () => settings("Scheduled runs", "Runs that start by themselves at a set time.", html`<bk-table flush label="Scheduled runs">
+  render: () => settings("Scheduled runs", "Runs that start by themselves at a set time.", html`<bk-table label="Scheduled runs">
     <table>
       <thead><tr>
         <th scope="col">Task</th>

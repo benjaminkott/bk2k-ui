@@ -392,6 +392,7 @@ export class BkDialog extends LitElement {
     /* The body takes the height that the header and the footer leave. In a dialog with a height (size="full",
        --bk-dialog-height) that height is definite: content with block-size: 100% fills it, taller content scrolls. */
     .body {
+      --_bk-table-container-edge: 0px;
       position: relative; flex: 1; min-block-size: 0; overflow: auto; overscroll-behavior: contain; padding: var(--_bk-dialog-gap) var(--_bk-dialog-pad);
       color: var(--bk-text-muted); font-size: var(--bk-type-body); line-height: var(--bk-line-height-body);
     }
@@ -407,7 +408,7 @@ export class BkDialog extends LitElement {
     .body.has-footer { padding-block-end: var(--_bk-dialog-clear); }
     .header-empty { padding: 0; }
     :host([bare]) .header, :host([bare]) .footer { display: none; }
-    :host([bare]) .body { padding: 0; display: flex; flex-direction: column; color: inherit; overflow: hidden; }
+    :host([bare]) .body { --_bk-table-container-edge: initial; padding: 0; display: flex; flex-direction: column; color: inherit; overflow: hidden; }
     :host([bare]) ::slotted(:not([slot])) { flex: 1; min-height: 0; }
   `];
 
