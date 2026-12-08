@@ -92,6 +92,8 @@ export type PageSectionSize = "sm" | "md" | "lg";
  * `sticky` keeps the section at the top while the page scrolls under it, right below the header
  * of `<bk-shell-app>`: a band of tabs or a toolbar for the page. It has an opaque background in the
  * colour of the page (`--bk-app-bg`; with `layer`, the layer's), a line below and less space above and below.
+ * Directly after a section or a hero on the same background, the sticky band is the toolbar of that content: it
+ * moves up to the space between a head and its content (`--bk-page-section-toolbar-space`), not two band spaces.
  *
  * `divider` draws a hairline below the band, over the full width of the band: the line between the head band of a
  * page and its content. `--bk-page-section-divider` sets its colour. A `sticky` band keeps the line while it sticks.
@@ -152,6 +154,7 @@ export type PageSectionSize = "sm" | "md" | "lg";
  * @cssprop --bk-page-section-padding-block-md - Space above and below the content of `size="md"` (default --bk-space-section).
  * @cssprop --bk-page-section-padding-block-lg - Space above and below the content of `size="lg"` (default 1.5 × --bk-space-section).
  * @cssprop --bk-page-section-joined-space - Space above the head of a section that joins the section or the hero before it, counted from the content before it (default the space below the band before it plus the space above this section: the full space on both sides; with `size="sm"` 1.5 × --bk-page-section-gap, the space of a group).
+ * @cssprop --bk-page-section-toolbar-space - Space between the content of the band before a `sticky` band and the content of the sticky band, when both are on the same background (default --bk-page-section-gap, the space between a head and its content).
  * @cssprop --bk-page-section-sticky-top - Offset from the top of `sticky` (default --bk-shell-app-sticky-top, the header height in the app shell, else 0).
  * @cssprop --bk-page-section-divider - Colour of the line below the band with `divider` (default --bk-line).
  * @cssprop --bk-page-section-sticky-border - Line below `sticky`, a border value (default --bk-layer-sticky-border, hairline).
@@ -295,6 +298,18 @@ export class BkPageSection extends LitElement {
       border-block-end: var(--bk-page-section-sticky-border, var(--bk-border-width) solid var(--bk-layer-sticky-border));
       --_bk-page-section-pb: var(--bk-space-2);
     }
+    /*
+     * The toolbar of the band before it: the sticky band moves up into the empty space below that band. Its content
+     * is then --bk-page-section-toolbar-space below the content before it. A sticky band never moves down.
+     */
+    :host([sticky]:is(:state(toolbar-sm), :state(toolbar-md), :state(toolbar-lg), :state(toolbar-hero))) {
+      margin-block-start: min(0px, calc(var(--bk-page-section-toolbar-space, var(--bk-page-section-gap, calc(3 * var(--bk-page-space, calc(var(--bk-space-8) / 3)))))
+        - var(--_bk-page-section-toolbar-prev) - var(--bk-page-section-padding-block, var(--bk-space-2))));
+    }
+    :host(:state(toolbar-sm)) { --_bk-page-section-toolbar-prev: var(--bk-page-section-padding-block-sm, var(--bk-space-6)); }
+    :host(:state(toolbar-md)) { --_bk-page-section-toolbar-prev: var(--bk-page-section-padding-block-md, var(--bk-space-section)); }
+    :host(:state(toolbar-lg)) { --_bk-page-section-toolbar-prev: var(--bk-page-section-padding-block-lg, round(up, calc(1.5 * var(--bk-space-section)), 1px)); }
+    :host(:state(toolbar-hero)) { --_bk-page-section-toolbar-prev: var(--bk-page-hero-padding-block, var(--bk-space-16)); }
     /* The line below the band, edge to edge like the band. The border sticks with a sticky host. */
     :host([divider]) { border-block-end: var(--bk-border-width) solid var(--bk-page-section-divider, var(--bk-line)); }
     :host([width="narrow"]) { --_bk-page-section-w: var(--bk-page-section-width-narrow, var(--bk-width-narrow)); }
@@ -426,7 +441,14 @@ export class BkPageSection extends LitElement {
   declare private joined: string | null;
   private measurements = new LayoutController(this, () => {
     const joined = this.joinsPrevious();
-    return () => { this.joined = joined; };
+    const toolbar = this.sticky ? this.toolbarOf() : null;
+    return () => {
+      this.joined = joined;
+      for (const kind of ["sm", "md", "lg", "hero"]) {
+        if (kind === toolbar) this.internals.states.add(`toolbar-${kind}`);
+        else this.internals.states.delete(`toolbar-${kind}`);
+      }
+    };
   });
   /** The next section when this one connected: it compares its background with this one's again. */
   private nextSection: BkPageSection | null = null;
@@ -437,6 +459,11 @@ export class BkPageSection extends LitElement {
    */
   private get surfaceKey(): string | null {
     if (this.sticky) return null;
+    return this.areaKey;
+  }
+
+  /** The key of the background without the sticky band: a sticky band without a layer of its own has the page colour. */
+  private get areaKey(): string | null {
     // An own background, a line or an own padding (a flush picture), also one that a container sets
     // (the footer of bk-shell-app): the section stands apart.
     // The server has no styles to read: it renders every section as its own area.
@@ -516,6 +543,17 @@ export class BkPageSection extends LitElement {
     if (!prev) return null;
     const key = this.surfaceKey;
     if (key === null) return null;
+    if (prev instanceof BkPageSection) return prev.surfaceKey === key ? prev.size ?? "md" : null;
+    if (prev.localName === "bk-page-hero") return BkPageSection.heroKey(prev) === key ? "hero" : null;
+    return null;
+  }
+
+  /** The kind of the band before a sticky band when it is on the same background (the sticky band is its toolbar), else null. */
+  private toolbarOf(): string | null {
+    let prev = this.previousElementSibling;
+    while (prev?.hasAttribute("hidden")) prev = prev.previousElementSibling;
+    const key = this.areaKey;
+    if (!prev || key === null) return null;
     if (prev instanceof BkPageSection) return prev.surfaceKey === key ? prev.size ?? "md" : null;
     if (prev.localName === "bk-page-hero") return BkPageSection.heroKey(prev) === key ? "hero" : null;
     return null;

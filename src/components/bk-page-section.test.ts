@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "./bk-page-hero.js";
 import "./bk-page-section.js";
+import { settled } from "../testing.js";
 import "./bk-button.js";
 import "./bk-cluster.js";
 import "./bk-alert.js";
@@ -324,6 +325,19 @@ describe("bk-page-section", () => {
     const host = await mount(`<bk-page-section>A</bk-page-section><bk-page-section id="b" sticky>B</bk-page-section>`);
     const b = host.querySelector<BkPageSection>("#b")!;
     expect(getComputedStyle(b.shadowRoot!.querySelector(".band")!).paddingBlockStart).not.toBe("0px");
+  });
+
+  it("a sticky band after a band on the same background is its toolbar: it moves up to the head gap", async () => {
+    const host = await mount(`<div style="--bk-space-section: 48px; --bk-space-2: 8px; --bk-page-section-gap: 24px">
+      <bk-page-section id="a"><p id="pa" style="margin:0">A</p></bk-page-section>
+      <bk-page-section id="bar" sticky><p id="pb" style="margin:0">B</p></bk-page-section>
+      <bk-page-section id="c"><p style="margin:0">C</p></bk-page-section>
+      <bk-page-section id="own" sticky layer="raised"><p id="po" style="margin:0">D</p></bk-page-section></div>`);
+    await settled();
+    const r = (id: string) => host.querySelector(`#${id}`)!.getBoundingClientRect();
+    expect(r("pb").top - r("pa").bottom).toBeCloseTo(24, 0);
+    // A sticky band with a background of its own stands apart: it keeps both spaces.
+    expect(getComputedStyle(host.querySelector("#own")!).marginBlockStart).toBe("0px");
   });
 
   it("sets the space above and below with size, and the padding token wins", async () => {

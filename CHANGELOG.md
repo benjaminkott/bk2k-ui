@@ -16,6 +16,11 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   The examples put their elements directly into `header-end`, `breadcrumbs` and `actions`. A ghost button at the end
   of the header now aligns with the edge, as the shell intends.
 
+- A `sticky` `bk-page-section` directly after a section or a hero on the same background is the toolbar of that
+  content. It moves up to the space between a head and its content (`--bk-page-section-toolbar-space`, default
+  `--bk-page-section-gap`), not the space below one band plus the space of the next. A sticky band with a layer
+  of its own keeps both spaces.
+
 - Optional `--bk-page-space` composes the inner rhythm of heroes, section headings and content, grids and
   container stacks from one length unit. Text groups and form fields retain their semantic spacing.
   Marketing, Launch, Solution and Household replace repeated spacing overrides with this scoped knob.
