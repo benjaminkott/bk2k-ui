@@ -6,6 +6,7 @@ import { LinkController } from "../internal/link.js";
 import { base, countBadge, interactive, srOnly } from "../internal/styles.js";
 import "./bk-icon.js";
 import "./bk-tooltip.js";
+import { setHostVars } from "../internal/host-vars.js";
 import { lightDom, resizeObserver } from "../internal/server.js";
 import { ownText } from "../internal/own-text.js";
 import { LocalizeController, localeOf } from "../i18n.js";
@@ -204,6 +205,9 @@ export class BkNavItem extends LitElement {
   private declare truncated: boolean;
   private labelEl?: Element;
   private labelSize = resizeObserver(() => this.measure());
+  /** Watches the box of the lead visual: a visual wider than an icon (an avatar) is centred on the icon column. */
+  private startSize = resizeObserver(() => this.alignStart());
+  private startEl?: HTMLElement;
 
   private links = new LinkController(this);
   private i18n = new LocalizeController(this);
@@ -229,12 +233,33 @@ export class BkNavItem extends LitElement {
   /** Watches the size of the label of one line: a label that does not fit has a tooltip with the whole name. */
   protected updated(changed: PropertyValues) {
     super.updated?.(changed);
+    const start = this.renderRoot.querySelector<HTMLElement>(".link > .icon") ?? undefined;
+    if (start !== this.startEl) {
+      if (this.startEl) this.startSize.unobserve(this.startEl);
+      this.startEl = start;
+      if (start) this.startSize.observe(start);
+    }
+    if (changed.has("collapsed") || changed.has("horizontal")) this.alignStart();
     const label = this.collapsed || this.horizontal ? undefined : this.renderRoot.querySelector(".link > .label") ?? undefined;
     if (label === this.labelEl) return;
     if (this.labelEl) this.labelSize.unobserve(this.labelEl);
     this.labelEl = label;
     if (label) this.labelSize.observe(label);
     else this.truncated = false;
+  }
+
+  /**
+   * In the expanded nav, a lead visual wider than the icon column (an avatar, a logo) moves half its extra width into the
+   * padding. Its centre is then the centre of the icons, as in the rail, so nothing moves when the rail opens or closes.
+   */
+  private alignStart() {
+    const el = this.startEl;
+    let shift = 0;
+    if (el && !el.hidden && !this.collapsed && !this.horizontal) {
+      const column = parseFloat(getComputedStyle(el).minInlineSize) || 0;
+      shift = Math.min(0, Math.round((column - el.getBoundingClientRect().width) / 2));
+    }
+    setHostVars(this, { "--_bk-nav-item-start-shift": shift ? `${shift}px` : "" });
   }
 
   private measure() {
@@ -299,6 +324,7 @@ export class BkNavItem extends LitElement {
       display: inline-flex; flex: none; position: relative; justify-content: center;
       min-inline-size: var(--bk-nav-item-icon-size, var(--bk-icon-sm)); color: var(--bk-nav-item-icon-color, var(--bk-text-muted));
     }
+    :host(:not(:state(collapsed)):not(:state(horizontal))) .icon { margin-inline-start: var(--_bk-nav-item-start-shift, 0px); }
     :host([current]) .icon { color: var(--bk-nav-item-current-icon-color, var(--bk-accent-text)); }
     bk-icon, ::slotted(bk-icon) { --bk-icon-size: var(--bk-nav-item-icon-size, var(--bk-icon-sm)); }
     /* The ellipsis cuts the end of the label only: an accent above a capital is never cut off at the top. */

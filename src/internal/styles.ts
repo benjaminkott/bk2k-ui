@@ -29,7 +29,9 @@ export const base = css`
   /* Like the browser: hidden="until-found" keeps the box (content-visibility: hidden), so find-in-page reaches it
      and a closing panel can animate. */
   :host([hidden]:not([hidden="until-found"])), [hidden]:not([hidden="until-found"]) { display: none !important; }
-  *, *::before, *::after { box-sizing: inherit; }
+  /* Every box of the shadow tree is border-box, also when the CSS of an app makes the host content-box: a part with a
+     size of 100% and a border then stays inside the host. */
+  *, *::before, *::after { box-sizing: border-box; }
   :host, * { scrollbar-width: var(--bk-scrollbar-width, thin); }
   /* A popover opens in the top layer but inherits from where its trigger stands (a cell with
      text-align: end, an uppercase label, a bold heading). Its text starts fresh; the component's

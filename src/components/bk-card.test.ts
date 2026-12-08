@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 // The icons that the tests name as an app would: the whole set.
 import "../icons/core.js";
+import "./bk-button.js";
 import "./bk-card.js";
 import "./bk-icon.js";
 import "./bk-icon-tile.js";
@@ -135,6 +136,32 @@ describe("bk-card", () => {
     expect(getComputedStyle(arrow).opacity).toBe("1");
     const r = arrow.getBoundingClientRect();
     expect(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)).not.toBe(arrow);
+  });
+
+  it("in a linked card, a decorative icon and the empty area of the actions and the footer let a click through to the link; a button keeps it", async () => {
+    const el = await mount<BkCard>(`<bk-card href="#open" heading="Team" style="max-inline-size: 20rem">
+      <bk-icon slot="actions" name="edit"></bk-icon>Body<bk-button slot="footer" size="sm">Invite</bk-button></bk-card>`, "bk-card");
+    const hit = (x: number, y: number) => el.shadowRoot!.elementFromPoint(x, y);
+    const icon = el.querySelector("bk-icon")!.getBoundingClientRect();
+    expect(hit(icon.left + icon.width / 2, icon.top + icon.height / 2)?.matches("a.cover")).toBe(true);
+    const actions = el.shadowRoot!.querySelector<HTMLElement>("[part=actions]")!.getBoundingClientRect();
+    expect(hit(actions.left + 1, actions.top + 1)?.matches("a.cover")).toBe(true);
+    const footer = el.shadowRoot!.querySelector<HTMLElement>("[part=footer]")!.getBoundingClientRect();
+    const button = el.querySelector("bk-button")!;
+    const b = button.getBoundingClientRect();
+    expect(hit(footer.left + 2, footer.top + footer.height / 2)?.matches("a.cover")).toBe(true);
+    expect(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)).toBe(button);
+  });
+
+  it("a card with a set height stays inside its host, also when the CSS of the app makes boxes content-box", async () => {
+    const reset = document.createElement("style");
+    reset.textContent = "*, *::before, *::after { box-sizing: content-box; }";
+    document.head.append(reset);
+    try {
+      const el = await mount<BkCard>(`<bk-card href="#" heading="Tall" style="block-size: 300px">Body</bk-card>`, "bk-card");
+      const card = el.shadowRoot!.querySelector(".card")!;
+      expect(card.getBoundingClientRect().height).toBe(el.getBoundingClientRect().height);
+    } finally { reset.remove(); }
   });
 
   it("--bk-card-ring shows a ring at rest; a selected card shows its own ring instead", async () => {

@@ -6,6 +6,7 @@ import "../icons/core.js";
 import "./bk-nav.js";
 import "./bk-status-dot.js";
 import "./bk-logo.js";
+import "./bk-avatar.js";
 import type { BkNav } from "./bk-nav.js";
 import type { BkNavGroup } from "./bk-nav-group.js";
 import type { BkNavItem } from "./bk-nav-item.js";
@@ -51,6 +52,20 @@ describe("bk-nav", () => {
     // Wider: the name fits, the tooltip leaves.
     nav.parentElement!.style.width = "900px";
     await vi.waitFor(() => expect(long.shadowRoot!.querySelector("bk-tooltip")).toBeNull());
+  });
+
+  it("a lead visual wider than an icon (an avatar) has the centre of the icons, expanded and in the rail", async () => {
+    const nav = await mount(`<bk-nav><bk-nav-item href="#a" icon="home">Home</bk-nav-item>
+      <bk-nav-item href="#b"><bk-avatar slot="start" name="Alex Rivera" decorative></bk-avatar>Alex Rivera</bk-nav-item></bk-nav>`);
+    const [iconItem, avatarItem] = [...nav.querySelectorAll<BkNavItem>("bk-nav-item")];
+    const centre = (el: Element) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
+    const icon = () => iconItem.shadowRoot!.querySelector("bk-icon")!;
+    const avatar = avatarItem.querySelector("bk-avatar")!;
+    await vi.waitFor(() => expect(Math.abs(centre(avatar) - centre(icon()))).toBeLessThan(1));
+    expect(avatar.getBoundingClientRect().width).toBeGreaterThan(icon().getBoundingClientRect().width);
+    nav.collapsed = true;
+    await settled(nav);
+    await vi.waitFor(() => expect(Math.abs(centre(avatar) - centre(icon()))).toBeLessThan(1));
   });
 
   it("hint: a tooltip on keyboard focus and the accessible description; in the rail it follows the label", async () => {

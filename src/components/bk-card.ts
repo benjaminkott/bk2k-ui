@@ -281,7 +281,11 @@ export class BkCard extends LitElement {
     .cover { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
     .cover:focus { outline: none; }
     .cover:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
-    :host([href]) :is(.actions, .footer), :host([href]) ::slotted([data-card-control]) { position: relative; z-index: 2; cursor: auto; }
+    /* The actions and the footer sit above the link, but only their elements take the pointer: the empty area of the
+       wrapper and a decorative icon let a click through to the link. */
+    :host([href]) :is(.actions, .footer) { position: relative; z-index: 2; pointer-events: none; }
+    :host([href]) :is(.actions, .footer) ::slotted(:not(bk-icon)) { pointer-events: auto; cursor: auto; }
+    :host([href]) ::slotted([data-card-control]) { position: relative; z-index: 2; cursor: auto; }
     :host([href]) .overlay { z-index: 2; }
     @media (hover: hover) {
       :host([href]) .card:hover { box-shadow: var(--bk-card-shadow-hover, var(--bk-layer-overlay-shadow)); border-color: var(--bk-card-border-hover, var(--bk-line-mid)); }
