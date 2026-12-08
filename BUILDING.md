@@ -155,6 +155,11 @@ role:
 - **There is one density.** No component has a `density` attribute. Rows read their padding from
   `--bk-row-pad`.
 
+- **Panel heads grow with their content.** In an expanded `bk-panel`, the heading and description wrap
+  instead of ending in an ellipsis. Header actions move below the title column when they no longer fit;
+  the action group can wrap too. Do not truncate a title or move actions into the body to repair a narrow
+  panel. The collapsed side strip keeps its compact vertical heading.
+
 - **Comparable cards share their content lines.** A default `bk-grid` of direct cards with a header,
   body and footer aligns those regions within each row. Longer headings and descriptions grow the shared
   header track; content and footer actions stay aligned without fixed heights. In one column each card

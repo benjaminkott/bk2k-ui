@@ -36,6 +36,9 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### Fixes
 
+- Expanded `bk-panel` headings and descriptions wrap instead of truncating. Header actions wrap below the
+  title column on narrow panels; collapse controls remain available with the action group.
+
 - Comparable cards in a default `bk-grid` share header, body and footer tracks per row, so long headings
   do not displace neighbouring content. Single-column cards keep natural heights; media, eyebrow,
   full-bleed, spanned and explicitly arranged cards keep their ordinary layout.

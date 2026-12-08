@@ -70,6 +70,19 @@ export const Tones: Story = {
   </bk-grid>`,
 };
 
+/** Expanded headings stay complete; actions wrap as a group when the panel becomes narrow. */
+export const LongHeader: Story = {
+  name: "Long header",
+  parameters: { width: "md" },
+  render: () => html`<bk-panel lang="de" heading="Änderungen für die Zusammenarbeit im gesamten Projektteam"
+      description="Prüfen Sie die Dokumente und die Rückmeldungen aller Beteiligten vor der Veröffentlichung." collapsible>
+    <bk-button slot="actions" size="sm">Vorschau öffnen</bk-button>
+    <bk-button slot="actions" size="sm">Änderungen überprüfen</bk-button>
+    <bk-lines><bk-text>Die aktuelle Fassung ist zur Prüfung bereit.</bk-text><bk-text muted>Alle Rückmeldungen bleiben beim Dokument.</bk-text></bk-lines>
+    <bk-bar slot="footer"><bk-text>Die Änderungen sind noch nicht veröffentlicht.</bk-text><bk-button slot="end">Änderungen speichern</bk-button></bk-bar>
+  </bk-panel>`,
+};
+
 /** The `toolbar` slot is a row under the header. The `footer` slot stays in view under the body. */
 export const ToolbarAndFooter: Story = {
   name: "Toolbar and footer",

@@ -48,6 +48,9 @@ const MIN_ATTRS = ["data-min", "data-min-inline", "data-min-block"];
  *   gutter). Set a height on the panel (it fills its parent with `block-size: 100%`). While the
  *   content overflows, the body is a focusable `role="region"` that the heading names, so keyboard
  *   users can scroll it.
+ * - **Header composition**: headings and descriptions wrap in an expanded panel. Header actions move
+ *   below the titles when they no longer fit, and wrap within their group. The collapsed side strip
+ *   keeps its compact vertical heading.
  * - **Collapsing**: with `collapsible`, the header has a toggle button. `collapsed` hides
  *   everything but a narrow strip with the heading written vertically (or only the header when the
  *   panel is in a vertical or stacked `<bk-split>`). Inside a horizontal `<bk-split>`, the panel
@@ -102,6 +105,9 @@ const MIN_ATTRS = ["data-min", "data-min-inline", "data-min-block"];
  * @cssprop --bk-panel-row-padding - Vertical padding of header, toolbar and footer (default --bk-row-pad).
  * @cssprop --bk-panel-heading-size - Heading size (default --bk-type-body; --bk-type-small compact).
  * @cssprop --bk-panel-heading-weight - Heading weight (default --bk-weight-semibold).
+ * @cssprop --bk-panel-heading-min - Minimum title-column basis before header actions wrap (default --bk-measure-min).
+ * @cssprop --bk-panel-header-gap - Gap between header titles and controls (default --bk-space-cluster).
+ * @cssprop --bk-panel-actions-gap - Gap between header actions (default --bk-space-1).
  * @cssprop --bk-panel-description-color - Description colour (default --bk-text-muted).
  * @cssprop --bk-panel-divider - Lines under header and toolbar and above the footer (default 1px solid --bk-line).
  * @cssprop --bk-panel-padding - Body padding (default --bk-padding-container, else --bk-space-4).
@@ -223,20 +229,25 @@ export class BkPanel extends LitElement {
     }
 
     .header {
-      display: flex; align-items: center; gap: var(--bk-space-2); flex: none;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end;
+      gap: var(--bk-panel-header-gap, var(--bk-space-cluster)); flex: none;
       min-height: var(--_bk-panel-hh); padding-block: var(--_bk-panel-py); padding-inline: var(--_bk-panel-px) var(--bk-space-2);
       background: var(--bk-panel-header-bg, var(--bk-panel-bg, var(--bk-layer-raised-bg))); border-bottom: var(--_bk-panel-divider);
     }
-    .titles { flex: 1; min-width: 0; display: grid; gap: var(--bk-space-0); }
+    .titles { flex: 1 1 var(--bk-panel-heading-min, var(--bk-measure-min)); min-width: 0; display: grid; gap: var(--bk-space-0); }
     .heading {
       margin: 0; ${headingType} font-size: var(--_bk-panel-hs); font-weight: var(--bk-panel-heading-weight, var(--bk-weight-heading, var(--bk-weight-semibold)));
-      line-height: var(--bk-line-height-heading); color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      line-height: var(--bk-line-height-heading); color: inherit; overflow-wrap: anywhere;
     }
     .desc {
       margin: 0; font-size: var(--bk-text-xs); line-height: var(--bk-line-height-tight);
-      color: var(--bk-panel-description-color, var(--bk-text-muted)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      color: var(--bk-panel-description-color, var(--bk-text-muted)); overflow-wrap: anywhere;
     }
-    .actions { display: flex; align-items: center; gap: var(--bk-space-1); flex: none; }
+    .controls, .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end;
+      gap: var(--bk-panel-actions-gap, var(--bk-space-1)); min-inline-size: 0; max-inline-size: 100%; }
+    .controls { flex: 0 1 auto; flex-wrap: nowrap; align-items: flex-start;
+      gap: var(--bk-panel-header-gap, var(--bk-space-cluster)); }
+    .actions { flex: 0 1 auto; }
     .toggle { flex: none; color: var(--bk-text-muted); }
     :host([side="end"]) .toggle { scale: -1 1; }
 
@@ -284,16 +295,17 @@ export class BkPanel extends LitElement {
     :host([collapsed]) .toolbar, :host([collapsed]) .body, :host([collapsed]) .footer { display: none; }
     :host([collapsed]:state(header-only)) .header { border-bottom: none; }
     .panel.strip .header {
-      flex: 1; flex-direction: column; justify-content: flex-start; gap: var(--bk-space-3);
+      flex: 1; flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; gap: var(--bk-space-3);
       inline-size: 100%; min-width: var(--_bk-panel-strip); padding: var(--bk-space-2) 0 var(--bk-space-4); border-bottom: none;
     }
     /* The whole strip expands a collapsible panel */
     :host([collapsible]) .panel.strip .header { cursor: pointer; }
-    .panel.strip .toggle { order: -1; }
+    .panel.strip .controls { order: -1; flex: none; }
     .panel.strip .actions, .panel.strip .desc { display: none; }
     .panel.strip .titles { flex: none; display: block; }
     .panel.strip .heading {
       writing-mode: vertical-rl; max-block-size: 100%; color: var(--bk-text-muted);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
       font-weight: var(--bk-weight-medium); font-size: var(--bk-type-small);
     }
     @media (hover: hover) { :host([collapsible]) .panel.strip .header:hover .heading { color: var(--bk-text); } }
@@ -608,10 +620,12 @@ export class BkPanel extends LitElement {
             ${this.description ? html`<p class="desc" part="description">${this.description}</p>` : nothing}
           </slot>
         </div>
-        <div class="actions" part="actions" ?hidden=${!f.has("actions") || this.collapsed}><slot name="actions"></slot></div>
-        ${this.collapsible
-          ? html`<bk-button variant="ghost" class="toggle" part="toggle" size="sm" icon=${icon} label=${toggleLabel} @click=${() => this.toggle()}></bk-button>`
-          : nothing}
+        <div class="controls" ?hidden=${!this.collapsible && (!f.has("actions") || this.collapsed)}>
+          <div class="actions" part="actions" ?hidden=${!f.has("actions") || this.collapsed}><slot name="actions"></slot></div>
+          ${this.collapsible
+            ? html`<bk-button variant="ghost" class="toggle" part="toggle" size="sm" icon=${icon} label=${toggleLabel} @click=${() => this.toggle()}></bk-button>`
+            : nothing}
+        </div>
       </div>
       <div class="toolbar" part="toolbar" ?inert=${this.busyState.inert} ?hidden=${!f.has("toolbar")}><slot name="toolbar"></slot></div>
       <div class="body" part="body" ?inert=${this.busyState.inert} role=${region ? "region" : nothing} tabindex=${scrolls ? "0" : nothing}
