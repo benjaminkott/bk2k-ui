@@ -2,6 +2,28 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.14
+
+### Changes that need a line in the app
+
+- A modal `bk-dialog` and a `bk-drawer` start at the base again: the backdrop hides the page, so they have the colour
+  of the page base (level 0), also in a layered container. Their content has the levels of content on the page: a card
+  in a dialog has the colour of a card on the page. Before, a modal was lighter than a card in the dark theme, and its
+  content stepped up 2.5 levels. `--bk-layer-modal-bg` is now `var(--bk-bg)`. This also changes `bk-command-palette`,
+  the page panel of `bk-drop-target` and `bk-surface layer="modal"`. A floating dialog and `bk-popover` stay on the
+  overlay layer. `--bk-dialog-content-level` defaults to 0.
+- The tokens `--bk-surface-modal` and `--bk-dark-surface-modal` are removed. Use `--bk-layer-modal-bg`.
+
+### New
+
+- The Storybook page "Foundations/Layers" shows the layer model: base, sunken, raised, overlay and modal, each with
+  its token and level, and the nested cases.
+
+### Fixes
+
+- `bk-dialog`: the body keeps room at its end for the shadows of its content. Before, the footer cut the shadow of a
+  card at the end of the body. The distance from the content to the buttons stays the same.
+
 ## 0.7.13
 
 ### Changes that need a line in the app
