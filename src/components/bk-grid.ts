@@ -61,8 +61,8 @@ import { LayoutController } from "../internal/layout.js";
  * offset from its neighbours in a column (a `<bk-feature>`) stays on the line of its row.
  *
  * @slot - The grid items.
- * @cssprop --bk-grid-ratio-gap - Space between the items of a `ratio` row that are side by side, for example a picture and its text (default --bk-grid-gap).
- * @cssprop --bk-grid-gap - Gap between items (default --bk-space-components; --bk-space-flow for text-box fields). Spacing is global: there is no gap for one element. Change the role token or this token in CSS.
+ * @cssprop --bk-grid-ratio-gap - Space between the items of a `ratio` row that are side by side, for example a picture and its text (default --bk-grid-gap, else 4 × --bk-page-space, else --bk-space-components).
+ * @cssprop --bk-grid-gap - Gap between items (default --bk-space-components (2.5 × --bk-page-space when set); --bk-space-flow for text-box fields). Spacing is global: there is no gap for one element. Change the role token or this token in CSS.
  * @cssprop --bk-grid-min - Minimum column width in auto mode (default 240px). The `min` attribute of an instance has priority over it.
  * @cssprop --bk-grid-field-min - Minimum column width in a grid of text-box fields (default half --bk-width-panel). The min attribute and --bk-grid-min have priority.
  * @cssprop --bk-grid-row - Height of a row (default auto: as high as its items). A bento grid sets a length.
@@ -114,7 +114,7 @@ export class BkGrid extends LitElement {
 
   static styles = [layoutItems, css`
     /* The min attribute sets --_bk-grid-min on the host (setHostVars). Without it, the token applies. */
-    :host { --_bk-grid-default-min: 240px; --_bk-grid-min: var(--bk-grid-min, var(--_bk-grid-default-min)); --_bk-grid-gap: var(--bk-grid-gap, var(--bk-space-components)); }
+    :host { --_bk-grid-default-min: 240px; --_bk-grid-min: var(--bk-grid-min, var(--_bk-grid-default-min)); --_bk-grid-gap: var(--bk-grid-gap, calc(2.5 * var(--bk-page-space, calc(var(--bk-space-components) / 2.5)))); }
     :host {
       /* The align attribute is also a legacy HTML presentational hint that aligns text; only !important beats it. */
       display: grid; gap: var(--_bk-grid-gap); min-width: 0; text-align: inherit !important;
@@ -151,15 +151,15 @@ export class BkGrid extends LitElement {
     /* Shares: a row that wraps. The basis of every item is its share of the minimum, and it grows by the same share,
        so the widths keep the ratio; without room for the row the items wrap and fill the width. */
     /* Masonry: grid-lanes where it exists, CSS columns elsewhere. */
-    :host([variant="masonry"]) { display: block; columns: auto var(--_bk-grid-min); column-gap: var(--bk-grid-gap, var(--bk-space-components)); }
+    :host([variant="masonry"]) { display: block; columns: auto var(--_bk-grid-min); column-gap: var(--bk-grid-gap, calc(2.5 * var(--bk-page-space, calc(var(--bk-space-components) / 2.5)))); }
     :host([variant="masonry"][cols]) { columns: var(--_bk-grid-cols) var(--_bk-grid-min); }
-    :host([variant="masonry"]) ::slotted(*) { break-inside: avoid; margin-block-end: var(--bk-grid-gap, var(--bk-space-components)); }
+    :host([variant="masonry"]) ::slotted(*) { break-inside: avoid; margin-block-end: var(--bk-grid-gap, calc(2.5 * var(--bk-page-space, calc(var(--bk-space-components) / 2.5)))); }
     @supports (display: grid-lanes) {
-      :host([variant="masonry"]) { display: grid-lanes; columns: auto; gap: var(--bk-grid-gap, var(--bk-space-components)); grid-template-columns: repeat(auto-fill, minmax(min(var(--_bk-grid-min), 100%), 1fr)); }
+      :host([variant="masonry"]) { display: grid-lanes; columns: auto; gap: var(--bk-grid-gap, calc(2.5 * var(--bk-page-space, calc(var(--bk-space-components) / 2.5)))); grid-template-columns: repeat(auto-fill, minmax(min(var(--_bk-grid-min), 100%), 1fr)); }
       :host([variant="masonry"][cols]) { columns: auto; grid-template-columns: repeat(auto-fill, minmax(max(min(var(--_bk-grid-min), 100%), calc((100% - (var(--_bk-grid-cols) - 1) * var(--_bk-grid-gap)) / var(--_bk-grid-cols))), 1fr)); }
       :host([variant="masonry"]) ::slotted(*) { margin-block-end: 0; }
     }
-    :host([ratio]) { display: flex; flex-wrap: wrap; column-gap: var(--bk-grid-ratio-gap, var(--bk-grid-gap, var(--bk-space-components))); }
+    :host([ratio]) { display: flex; flex-wrap: wrap; column-gap: var(--bk-grid-ratio-gap, var(--bk-grid-gap, calc(4 * var(--bk-page-space, calc(var(--bk-space-components) / 4))))); }
     :host([ratio]) ::slotted(*) { min-width: 0; flex: var(--_bk-grid-share, 1) 1 calc(min(var(--_bk-grid-ratio-min), 100%) * var(--_bk-grid-share, 1)); }
     /* The shares and the minimum go to the items through the slot. A nested grid is an item and has values of its
        own: on its host they would hide the values of its parent from the rules below. */

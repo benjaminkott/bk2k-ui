@@ -972,6 +972,7 @@ Each knob changes one quality of all components:
 | `--bk-space-scale` | `1` | all space steps |
 | `--bk-type-fluid` | `0` | `1` = the display, h1 and h2 sizes grow with the width of their container (`cqi`; the viewport where no container is set) up to a limit: display 40 → 52px, h1 30 → 40px, h2 24 → 35px, each × `--bk-text-scale`. The reading ramp of a site is `--bk-text-scale: 1.143; --bk-type-fluid: 1` on the scope root of each band |
 | `--bk-section-scale` | `1` | the space between the bands of a page, `--bk-space-section` (`1.5` = more space between the topics of a site) |
+| `--bk-page-space` | unset | length unit for the inner rhythm of a reading page. Set `var(--bk-space-4)` on its scope: titles 16px, hero groups 32px, grids and container stacks 40px, section head to content 48px, ratio rows 64px. Text stacks, line groups and field grids keep their own rhythm. Component tokens have priority; outer band padding stays separate. |
 | `--bk-control-scale` | `1` | height of controls and rows |
 | `--bk-line-strength` | `1` | contrast of lines and field borders |
 | `--bk-motion` | `1` | duration of all transitions (`0` = none) |

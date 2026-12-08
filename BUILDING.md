@@ -925,9 +925,13 @@ Rules:
   A `bk-grid` keeps only its gap. Do not set a gap on the stack. The text of a feature keeps `--bk-feature-measure`
   (default `--bk-measure-prose`), so a wide column does not make long lines.
 - A marketing page has more space than an app screen. The root of the page sets `--bk-section-scale: 1.75` (the bands
-  grow to 84 px on each side on a wide screen and keep 48 px on a phone). The reading scope of each band sets the
-  rest: 16 px between the heading and its description, 48 px from the head to the content, 32 px between the parts
-  of the hero, 40 px between the items of a grid and 64 px between a picture and its text (`--bk-grid-ratio-gap`).
+  grow to 84 px on each side on a wide screen and keep 48 px on a phone). The reading scope of each band sets
+  `--bk-page-space: var(--bk-space-4)`: 16 px between the heading and its description, 48 px from the head to the
+  content, 32 px between the parts of the hero, 40 px between grid items or stacked containers and 64 px between
+  picture and text in a ratio row. Text stacks, line groups and field grids keep their own spacing.
+  The hero sets `--bk-page-hero-padding-block: var(--bk-space-section)` to share the outer band rhythm.
+  Component tokens still override a relationship deliberately; for example, `--bk-grid-gap` also supplies the
+  ratio gap unless `--bk-grid-ratio-gap` is set. Without `--bk-page-space`, all ordinary app defaults stay in place.
 - Two bands on the same background with a head each keep the full section space between them (see "Structure").
   A band without a head on the same background continues the band before it (the next row of picture and text).
 - A plan cell contains `yes`, `no` or a short text. Put the unit of the price in the description of the section.
@@ -1427,7 +1431,7 @@ Rules:
 - An app keeps all its `--bk-*` tokens in one bridge file (for example `src/styles/bk.css`).
 - Set few properties. Set the base colours and the knobs: `--bk-bg-light`, `--bk-bg-dark`,
   `--bk-surface-lift`, `--bk-radius-scale`, `--bk-text-scale`, `--bk-shadow-strength`,
-  `--bk-space-scale`, `--bk-section-scale`, `--bk-type-fluid`, `--bk-control-scale`, `--bk-line-strength`, `--bk-motion`, `--bk-tint`,
+  `--bk-space-scale`, `--bk-section-scale`, `--bk-page-space` (optional: inner page rhythm), `--bk-type-fluid`, `--bk-control-scale`, `--bk-line-strength`, `--bk-motion`, `--bk-tint`,
   `--bk-control-shadow-strength`, `--bk-line-translucent`, `--bk-accent-light`, `--bk-current-tint`,
   `--bk-canvas-chroma`, `--bk-canvas-vivid`, `--bk-field-fill`, `--bk-glow-strength`, `--bk-gradient`,
   `--bk-gradient-angle`, `--bk-contrast`, and the optional knobs `--bk-radius-control|chip|container`,

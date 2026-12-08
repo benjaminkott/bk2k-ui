@@ -63,7 +63,7 @@ import { base, displayType, headingRule } from "../internal/styles.js";
  * @cssprop --bk-page-hero-min-height - Minimum height of the band (default auto).
  * @cssprop --bk-page-hero-padding-block - Space above and below the content (default --bk-space-16).
  * @cssprop --bk-page-hero-padding-inline - Space beside the content, inside the width (default --bk-space-6).
- * @cssprop --bk-page-hero-gap - Space between eyebrow, heading, lead and actions (default --bk-space-5).
+ * @cssprop --bk-page-hero-gap - Space between eyebrow, heading, lead and actions (default 2 × --bk-page-space, else --bk-space-5).
  * @cssprop --bk-page-hero-actions-gap - Space between the actions (default --bk-space-cluster).
  * @cssprop --bk-page-hero-actions-spacing - Extra space above the actions (default 0).
  * @cssprop --bk-page-hero-media-gap - Space between the text and the media (default --bk-space-10).
@@ -142,7 +142,7 @@ export class BkPageHero extends LitElement {
       display: grid; gap: var(--bk-page-hero-media-gap, var(--bk-space-10)); align-items: center;
       max-width: calc(var(--_bk-page-hero-w) + 2 * var(--_bk-page-hero-pi)); margin-inline: auto; padding-inline: var(--_bk-page-hero-pi);
     }
-    .copy { display: flex; flex-direction: column; align-items: flex-start; gap: var(--bk-page-hero-gap, var(--bk-space-5)); min-width: 0; }
+    .copy { display: flex; flex-direction: column; align-items: flex-start; gap: var(--bk-page-hero-gap, calc(2 * var(--bk-page-space, calc(var(--bk-space-5) / 2)))); min-width: 0; }
     :host(:is([align="center"], :not([align]))) .copy { align-items: center; }
     /* Centred: the media region takes the content width (or --bk-page-hero-media-max-width) in the centre.
        A block in it (a card, a surface, a picture) fills it; an element with a width of its own (an image) centres. */

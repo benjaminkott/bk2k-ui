@@ -554,6 +554,12 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     --bk-space-lines: var(--bk-space-1);    /* lines of one block: a caption and its content */
     --bk-space-flow: var(--bk-space-4);     /* paragraphs, form fields */
     --bk-space-components: var(--bk-space-6); /* cards, tables, figures in a page */
+    /*
+     * Optional --bk-page-space: the length unit of a reading page's inner rhythm, usually --bk-space-4.
+     * Titles use one unit, hero groups two, container groups 2.5, section content three and media rows four.
+     * It stays undeclared so each relationship keeps its ordinary app default when the knob is absent.
+     * The owner sets it on a scope root; component tokens still have priority. Outer band padding is separate.
+     */
     /* Page sections. A scale above 1 grows with the width: on a phone the bands keep the base step. */
     --bk-space-section: round(min(calc(var(--bk-space-12) * var(--bk-section-scale)), max(var(--bk-space-12), 6cqi)), 1px);
     --bk-row-pad: var(--bk-space-2); /* block padding of a row */

@@ -30,8 +30,7 @@
  * The header, the navigation and the footer keep the ramp of the app.
  */
 .household .reading[data-bk-scope] { --bk-text-scale: 1.2; --bk-type-fluid: 1; --bk-card-footer-justify: flex-start;
-  --bk-page-hero-padding-block: var(--bk-space-section); --bk-page-hero-gap: var(--bk-space-8);
-  --bk-page-section-titles-gap: var(--bk-space-4); --bk-page-section-gap: var(--bk-space-12);
+  --bk-page-space: var(--bk-space-4); --bk-page-hero-padding-block: var(--bk-space-section);
   --bk-grid-gap: var(--bk-space-6); --bk-grid-ratio-gap: var(--bk-space-16); }
 
 /* The large numbers of the results are as heavy as the headings. */

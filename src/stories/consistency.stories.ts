@@ -10,6 +10,7 @@ import "../components/bk-input-text.js";
 import "../components/bk-table.js";
 import { containerComposition } from "./container-composition.js";
 import { formComposition } from "./form-composition.js";
+import { pageComposition } from "./page-composition.js";
 import { SIZES, controlRow } from "./consistency.js";
 
 /**
@@ -105,6 +106,20 @@ export const FormComposition: StoryObj = {
   name: "Form composition",
   parameters: { width: "2xl" },
   render: formComposition,
+};
+
+/** The ordinary app rhythm, with no spacing overrides. */
+export const PageComposition: StoryObj = {
+  name: "Page composition",
+  parameters: { layout: "fullscreen" },
+  render: () => pageComposition(),
+};
+
+/** One token changes the page relationships while fields and text keep their own rhythm. */
+export const ReadingComposition: StoryObj = {
+  name: "Reading composition",
+  parameters: { layout: "fullscreen" },
+  render: () => pageComposition(true),
 };
 
 /** The same long German content on the page, in a card, a surface and a panel. */

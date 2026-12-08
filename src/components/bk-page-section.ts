@@ -155,8 +155,8 @@ export type PageSectionSize = "sm" | "md" | "lg";
  * @cssprop --bk-page-section-sticky-top - Offset from the top of `sticky` (default --bk-shell-app-sticky-top, the header height in the app shell, else 0).
  * @cssprop --bk-page-section-divider - Colour of the line below the band with `divider` (default --bk-line).
  * @cssprop --bk-page-section-sticky-border - Line below `sticky`, a border value (default --bk-layer-sticky-border, hairline).
- * @cssprop --bk-page-section-gap - Space between the head and the content (default --bk-space-8).
- * @cssprop --bk-page-section-titles-gap - Space between the eyebrow, the heading and the description (default --bk-space-lines).
+ * @cssprop --bk-page-section-gap - Space between the head and the content (default 3 × --bk-page-space, else --bk-space-8).
+ * @cssprop --bk-page-section-titles-gap - Space between the eyebrow, the heading and the description (default --bk-page-space, else --bk-space-lines).
  * @cssprop --bk-page-section-split-head-width - Width of the head column of `layout="split"` (default one third of the width, less the gap).
  * @cssprop --bk-page-section-split-gap - Space between the head column and the content column of `layout="split"` (default --bk-page-section-gap).
  * @cssprop --bk-page-section-split-breakpoint - Narrowest content width of `layout="split"` with two columns; below it the head goes above the content (default --bk-width-narrow).
@@ -278,7 +278,7 @@ export class BkPageSection extends LitElement {
       padding-block-start: max(0px, calc(var(--bk-page-section-joined-space, var(--_bk-page-section-joined, calc(var(--_bk-page-section-prev-pb) + var(--_bk-page-section-own-pb)))) - var(--_bk-page-section-prev-pb)));
     }
     /* A small section is a group in a dense page, not a band: its head keeps the space of a group above it. */
-    :host([size="sm"]) .band.joined.head-on { --_bk-page-section-joined: calc(1.5 * var(--bk-page-section-gap, var(--bk-space-8))); }
+    :host([size="sm"]) .band.joined.head-on { --_bk-page-section-joined: calc(1.5 * var(--bk-page-section-gap, calc(3 * var(--bk-page-space, calc(var(--bk-space-8) / 3))))); }
     .after-sm { --_bk-page-section-prev-pb: var(--bk-page-section-padding-block-sm, var(--bk-space-6)); }
     .after-md { --_bk-page-section-prev-pb: var(--bk-page-section-padding-block-md, var(--bk-space-section)); }
     .after-lg { --_bk-page-section-prev-pb: var(--bk-page-section-padding-block-lg, round(up, calc(1.5 * var(--bk-space-section)), 1px)); }
@@ -336,7 +336,7 @@ export class BkPageSection extends LitElement {
     /* The head: the titles keep a readable line, the actions stand at the end of the row, on the last line. */
     .head {
       display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--bk-space-components);
-      margin-block-end: var(--bk-page-section-gap, var(--bk-space-8));
+      margin-block-end: var(--bk-page-section-gap, calc(3 * var(--bk-page-space, calc(var(--bk-space-8) / 3))));
     }
     /* A section of only a head (a closing call to action) ends at its head: the band keeps the same space on both sides. */
     .layout.head-only .head { margin-block-end: 0; }
@@ -344,7 +344,7 @@ export class BkPageSection extends LitElement {
      * The heading and the lead text each keep a measure in their own size (ch follows the font size of the element),
      * so a larger heading keeps its words per line. --bk-page-section-measure caps the whole head with one length.
      */
-    .titles { display: grid; gap: var(--bk-page-section-titles-gap, var(--bk-space-lines)); min-inline-size: 0; max-inline-size: var(--bk-page-section-measure, none); }
+    .titles { display: grid; gap: var(--bk-page-section-titles-gap, var(--bk-page-space, var(--bk-space-lines))); min-inline-size: 0; max-inline-size: var(--bk-page-section-measure, none); }
     .heading {
       margin: 0; overflow-wrap: break-word; text-wrap: balance; color: var(--bk-text-heading);
       max-inline-size: var(--bk-page-section-heading-measure, var(--bk-measure-heading));
@@ -393,10 +393,10 @@ export class BkPageSection extends LitElement {
      * becomes larger than the row (the switch), so each one takes a full row, and the head stands above the content.
      */
     :host([layout="split"]) .layout {
-      --_bk-page-section-split-gap: var(--bk-page-section-split-gap, var(--bk-page-section-gap, var(--bk-space-8)));
+      --_bk-page-section-split-gap: var(--bk-page-section-split-gap, var(--bk-page-section-gap, calc(3 * var(--bk-page-space, calc(var(--bk-space-8) / 3)))));
       --_bk-page-section-switch: calc((var(--bk-page-section-split-breakpoint, var(--bk-width-narrow)) - 100%) * 999);
       display: flex; flex-wrap: wrap; align-items: flex-start;
-      gap: var(--bk-page-section-gap, var(--bk-space-8)) var(--_bk-page-section-split-gap);
+      gap: var(--bk-page-section-gap, calc(3 * var(--bk-page-space, calc(var(--bk-space-8) / 3)))) var(--_bk-page-section-split-gap);
     }
     :host([layout="split"]) .head {
       flex: 0 1 max(var(--bk-page-section-split-head-width, round(calc((100% - var(--_bk-page-section-split-gap)) / 3), 1px)), var(--_bk-page-section-switch));
