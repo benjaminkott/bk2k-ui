@@ -2,9 +2,18 @@
 import { registerTextPart } from "../../../../i18n.js";
 
 registerTextPart("en", "components/bk-folder-browser", {
+  folderBrowserCreate: "Create folder “{name}”",
+  folderBrowserCreating: "Creating folder…",
   folderBrowserEmpty: "This folder contains no folders.",
-  folderBrowserGoTo: "Go to {place}",
   folderBrowserList: "Folders in {folder}",
+  folderBrowserName: "Folder name",
+  folderBrowserNameDots: "Enter a name other than “.” or “..”.",
+  folderBrowserNameEmpty: "Enter a name for the folder.",
+  folderBrowserNameSlash: "Enter a name without “/” and “\\”.",
+  folderBrowserNew: "New folder",
+  folderBrowserNoMatches: "No folder matches “{filter}”.",
+  folderBrowserPick: "Use this folder",
+  folderBrowserPickItem: "Use {name}",
   folderBrowserPlaces: "Go to",
   folderBrowserTrail: "Current folder",
 });

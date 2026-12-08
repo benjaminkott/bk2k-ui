@@ -105,6 +105,7 @@ export const iconLoaders: Readonly<Record<string, () => Promise<unknown>>> = {
   "edit-note": () => import("./set/edit-note.js"),
   "extension": () => import("./set/extension.js"),
   "folder-open": () => import("./set/folder-open.js"),
+  "create-new-folder": () => import("./set/create-new-folder.js"),
   "format-color-fill": () => import("./set/format-color-fill.js"),
   "forum": () => import("./set/forum.js"),
   "front-hand": () => import("./set/front-hand.js"),

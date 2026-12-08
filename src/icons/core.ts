@@ -104,6 +104,7 @@ import { icon as i_done_all } from "./set/done-all.js";
 import { icon as i_edit_note } from "./set/edit-note.js";
 import { icon as i_extension } from "./set/extension.js";
 import { icon as i_folder_open } from "./set/folder-open.js";
+import { icon as i_create_new_folder } from "./set/create-new-folder.js";
 import { icon as i_format_color_fill } from "./set/format-color-fill.js";
 import { icon as i_forum } from "./set/forum.js";
 import { icon as i_front_hand } from "./set/front-hand.js";
@@ -322,6 +323,7 @@ export const coreIcons = {
   "edit-note": i_edit_note,
   "extension": i_extension,
   "folder-open": i_folder_open,
+  "create-new-folder": i_create_new_folder,
   "format-color-fill": i_format_color_fill,
   "forum": i_forum,
   "front-hand": i_front_hand,

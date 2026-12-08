@@ -34,7 +34,7 @@ const ICONS = {
   "cloud-done": "cloud_done", "cloud-off": "cloud_off", "code": "code", "coffee": "coffee", "compress": "compress",
   "desktop-windows": "desktop_windows", "devices": "devices", "dns": "dns",
   "do-not-disturb-on": "do_not_disturb_on", "done-all": "done_all", "edit-note": "edit_note",
-  "extension": "extension", "folder-open": "folder_open", "format-color-fill": "format_color_fill",
+  "extension": "extension", "folder-open": "folder_open", "create-new-folder": "create_new_folder", "format-color-fill": "format_color_fill",
   "forum": "forum", "front-hand": "front_hand", "hard-drive": "hard_drive", "history": "history",
   "pause-circle": "pause_circle", "sync": "sync", "hourglass-empty": "hourglass_empty", "hourglass-top": "hourglass_top", "key": "key", "keyboard": "keyboard",
   "keyboard-double-arrow-left": "keyboard_double_arrow_left",

@@ -6,6 +6,7 @@ import { define } from "../internal/define.js";
 import { emitDetail, emitToggle } from "../internal/events.js";
 import { LoadingController } from "../internal/loading.js";
 import { edgeOption, matchRanges, sameText, type ListboxOption } from "../internal/options.js";
+import { markMatches } from "../internal/match.js";
 import "./bk-chip.js";
 import "./bk-icon.js";
 import "./bk-spinner.js";
@@ -771,18 +772,7 @@ export class BkCombobox extends ChoiceField {
     return this.renderOption ? this.renderOption(o, this.markLabel(o)) : this.markLabel(o);
   };
 
-  private markLabel = (o: ListboxOption) => {
-    const ranges = matchRanges(o.label, this.query, this.i18n.locale);
-    if (!ranges?.length) return o.label;
-    const out: unknown[] = [];
-    let pos = 0;
-    for (const [a, b] of ranges) {
-      out.push(o.label.slice(pos, a), html`<mark>${o.label.slice(a, b)}</mark>`);
-      pos = b;
-    }
-    out.push(o.label.slice(pos));
-    return out;
-  };
+  private markLabel = (o: ListboxOption) => markMatches(o.label, this.query, this.i18n.locale);
 
   private renderTags() {
     if (!this.multiple || !this.selection.length) return nothing;
