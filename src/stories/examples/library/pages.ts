@@ -44,7 +44,7 @@ const entryRow = (e: Row, view: boolean) => html`<tr>
   <th scope="row"><bk-cluster nowrap><bk-icon name=${kinds[e.kind].icon} label=${kinds[e.kind].label}></bk-icon><bk-link variant="title" href="#">${e.title}</bk-link></bk-cluster></th>
   ${view ? html`<td>${e.collection.name}</td>` : nothing}
   <td><bk-cluster>${e.tags.map((t) => html`<bk-chip size="sm">${t}</bk-chip>`)}</bk-cluster></td>
-  <td><bk-cluster nowrap><bk-avatar name=${e.by} size="xs" decorative></bk-avatar>${e.by}</bk-cluster></td>
+  <td><bk-cluster nowrap><bk-avatar name=${e.by} size="xs" decorative></bk-avatar><bk-text variant="inherit" overflow="ellipsis">${e.by}</bk-text></bk-cluster></td>
   <td><time datetime=${e.added}>${day(e.added)}</time></td>
   <td>${entryMenu(e)}</td>
 </tr>`;

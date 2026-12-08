@@ -116,7 +116,7 @@ export const AuditLog: StoryObj = {
             <thead><tr><th scope="col">Time</th><th scope="col">Person</th><th scope="col">Action</th><th scope="col">Target</th><th scope="col">IP address</th></tr></thead>
             <tbody>${rows.map((e) => html`<tr>
               <td>${e.time}</td>
-              <td><bk-cluster nowrap><bk-avatar size="xs" name=${e.actor}></bk-avatar>${e.actor}</bk-cluster></td>
+              <td><bk-cluster nowrap><bk-avatar name=${e.actor} size="xs" decorative></bk-avatar><bk-text variant="inherit" overflow="ellipsis">${e.actor}</bk-text></bk-cluster></td>
               <td><bk-chip size="sm" tone=${ACTIONS[e.action]}>${e.action.replace("_", " ")}</bk-chip></td>
               <td>${e.target}</td>
               <td><bk-text mono variant="small">${e.ip}</bk-text></td>

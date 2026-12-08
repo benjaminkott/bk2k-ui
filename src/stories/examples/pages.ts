@@ -96,7 +96,7 @@ export const projectDetailPage = (tab: "files" | "people" | "activity" = "files"
     <bk-page-header heading=${p.name} description=${p.desc}>
       <bk-chip slot="badges" tone="success" dot>Published</bk-chip>
       <bk-chip slot="badges" icon="lock">Private</bk-chip>
-      <bk-cluster slot="meta" nowrap><bk-avatar name=${p.owner} size="xs" decorative></bk-avatar>${p.owner}</bk-cluster>
+      <bk-cluster slot="meta" nowrap><bk-avatar name=${p.owner} size="xs" decorative></bk-avatar><bk-text variant="inherit" overflow="ellipsis">${p.owner}</bk-text></bk-cluster>
       <span slot="meta">Updated ${p.updated}</span>
       <bk-button slot="actions" icon="link" @click=${() => toast("Link copied")}>Share</bk-button>
       <bk-button slot="actions" variant="solid" tone="accent" icon="upload">Upload</bk-button>

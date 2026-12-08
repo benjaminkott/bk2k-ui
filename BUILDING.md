@@ -347,6 +347,9 @@ Rules:
   does not wrap. Put the details (versions, counts, dates) in a column of their own or on the
   detail page.
 - The name links to the detail page. The actions of a row go into one menu in the last column.
+- A person in a cell (an owner, an author) is a small avatar beside the name. The avatar is decorative:
+  the name beside it names the person. A long name gets an ellipsis.
+  `<bk-cluster nowrap><bk-avatar name="Alex Rivera" size="xs" decorative></bk-avatar><bk-text variant="inherit" overflow="ellipsis">Alex Rivera</bk-text></bk-cluster>`
 - Make the table as wide as it needs to be. If a column does not fit, mark it `data-hideable` or move
   its content to the detail page. A clipped column or a state over five lines is a failure.
 

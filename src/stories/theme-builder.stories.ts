@@ -296,7 +296,7 @@ const preview = (sort: { key: string; dir: string }, onSort: (d: TableSortDetail
           </tr></thead>
           <tbody>${sortRows(sort.key, sort.dir).map((p) => html`<tr>
             <th scope="row"><div>${p.name}</div><div class="demo-caption">${p.desc}</div></th>
-            <td><bk-cluster nowrap><bk-avatar name=${p.owner} size="xs" decorative></bk-avatar><span class="demo-nowrap">${p.owner}</span></bk-cluster></td>
+            <td><bk-cluster nowrap><bk-avatar name=${p.owner} size="xs" decorative></bk-avatar><bk-text variant="inherit" overflow="ellipsis">${p.owner}</bk-text></bk-cluster></td>
             <td><bk-chip size="sm" tone=${statusTone[p.status]} dot>${p.status}</bk-chip></td>
             <td data-type="number">${p.artifacts}</td>
             <td class="demo-muted demo-nowrap">${p.updated}</td>
