@@ -101,3 +101,22 @@ export const Uncut: Story = {
     <div class="demo-w-xs">${uncutRow()}</div>
   </bk-stack>`,
 };
+
+/** Editing an existing name refits the row without resizing the bar or replacing its slotted children. */
+export const DynamicContent: Story = {
+  name: "Dynamic content",
+  parameters: { width: "sm" },
+  render: () => html`<bk-stack>
+    <bk-bar style="--bk-bar-start-min: 0px">
+      <bk-cluster nowrap align="baseline">
+        <bk-text data-bar-uncut overflow="ellipsis" strong data-document-name>Notes</bk-text>
+        <bk-text data-bar-priority variant="small" muted class="demo-nowrap">Updated just now</bk-text>
+      </bk-cluster>
+      <bk-chip slot="end" tone="info">Draft</bk-chip>
+    </bk-bar>
+    <bk-button @click=${(e: Event) => {
+      const name = (e.currentTarget as HTMLElement).closest("bk-stack")!.querySelector("[data-document-name]")!;
+      name.textContent = name.textContent === "Notes" ? "Release notes for the project team" : "Notes";
+    }}>Change document name</bk-button>
+  </bk-stack>`,
+};

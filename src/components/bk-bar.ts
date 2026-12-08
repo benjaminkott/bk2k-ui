@@ -2,7 +2,7 @@ import { LitElement, css, html } from "lit";
 import { layoutItems } from "../internal/styles.js";
 import { define } from "../internal/define.js";
 import { SlotController } from "../internal/slots.js";
-import { resizeObserver } from "../internal/server.js";
+import { mutationObserver, resizeObserver } from "../internal/server.js";
 
 /**
  * A row with a start and an end. Its content is at the start, anything in the `end` slot is at the end, and both wrap onto the next line when there is no room.
@@ -36,6 +36,8 @@ import { resizeObserver } from "../internal/server.js";
  *
  * Text that must stay whole gets `data-bar-uncut`. While it must end in an ellipsis (its content is wider than its box), the priority items hide as if the bar wrapped.
  * An example is a name in a row whose path can be cut.
+ * Content and priority changes are fitted again even when the bar keeps its size. Items hidden by
+ * the app stay hidden; the bar only restores items that it hid itself.
  *
  * ```html
  * <bk-bar>
@@ -60,25 +62,67 @@ export class BkBar extends LitElement {
   private slots = new SlotController(this);
   /** Elements that gave way (the bar set `hidden` on them). */
   private gaveWay = new Set<HTMLElement>();
-  private sizes = resizeObserver(() => this.fit());
+  private sizes = resizeObserver(() => this.scheduleFit());
+  private observed = new Set<Element>();
+  private frame = 0;
+  private fitComplete?: Promise<void>;
+  private finishFit?: () => void;
+  private content = mutationObserver((records) => {
+    let changed = false;
+    for (const record of records) {
+      const owner = record.target.nodeType === 1 ? record.target as Element : record.target.parentElement;
+      if (owner?.closest("bk-bar") !== this) continue;
+      // These records are external: fit() drains the hidden writes that belong to the bar.
+      if (record.type === "attributes" && record.attributeName === "hidden") this.gaveWay.delete(record.target as HTMLElement);
+      changed = true;
+    }
+    if (changed) this.scheduleFit();
+  });
 
   /** A font that arrives later changes how wide the text is, not the bar: it fits again. */
-  private onFonts = () => this.fit();
+  private onFonts = () => this.scheduleFit();
+
+  /** Coalesce content, slot, font and resize notifications into one fit before paint. */
+  private scheduleFit = () => {
+    if (this.frame || !this.isConnected) return;
+    this.fitComplete = new Promise((resolve) => { this.finishFit = resolve; });
+    this.frame = requestAnimationFrame(() => {
+      this.frame = 0;
+      try { this.fit(); }
+      finally {
+        // Showing and hiding priority items must not start another mutation-driven fit.
+        this.content.takeRecords();
+        this.finishFit?.();
+        this.finishFit = undefined;
+        this.fitComplete = undefined;
+      }
+    });
+  };
 
   connectedCallback() {
     super.connectedCallback();
     this.sizes.observe(this);
+    this.content.observe(this, { childList: true, characterData: true, subtree: true, attributes: true,
+      attributeFilter: ["data-bar-priority", "data-bar-uncut", "slot", "hidden"] });
     document.fonts?.addEventListener("loadingdone", this.onFonts);
+    this.scheduleFit();
   }
 
   protected firstUpdated() {
     // The slotted content has its final layout one frame later (components inside it render first).
-    requestAnimationFrame(() => this.fit());
+    this.scheduleFit();
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     this.sizes.disconnect();
+    this.observed.clear();
+    this.content.disconnect();
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    this.finishFit?.();
+    this.finishFit = undefined;
+    this.fitComplete = undefined;
     document.fonts?.removeEventListener("loadingdone", this.onFonts);
     for (const el of this.gaveWay) el.hidden = false;
     this.gaveWay.clear();
@@ -118,17 +162,37 @@ export class BkBar extends LitElement {
 
   /** Each fit starts with all items shown, so an item comes back as soon as there is room. */
   private fit() {
-    if (!this.gaveWay.size && !this.querySelector("[data-bar-priority]")) return;
+    const priorities = this.priorityItems;
+    if (!this.gaveWay.size && !priorities.length) {
+      for (const el of this.observed) this.sizes.unobserve(el);
+      this.observed.clear();
+      return;
+    }
     // Text that must stay whole can get cut without the bar changing size (its neighbours load, an icon arrives):
     // the bar watches its size too.
-    for (const el of this.querySelectorAll("[data-bar-uncut]")) this.sizes.observe(el);
+    const watched = new Set<Element>([
+      ...[...this.renderRoot.querySelectorAll("slot")].flatMap((slot) => slot.assignedElements()),
+      ...this.querySelectorAll("[data-bar-uncut], [data-bar-priority]"),
+    ].filter((el) => el.parentElement?.closest("bk-bar") === this));
+    for (const el of this.observed) if (!watched.has(el)) this.sizes.unobserve(el);
+    for (const el of watched) if (!this.observed.has(el)) this.sizes.observe(el);
+    this.observed = watched;
     for (const el of this.gaveWay) el.hidden = false;
     this.gaveWay.clear();
-    for (const el of this.priorityItems.filter((el) => !el.hidden)) {
+    for (const el of priorities.filter((el) => !el.hidden)) {
       if (!this.wrapped()) break;
       el.hidden = true;
       this.gaveWay.add(el);
     }
+  }
+
+  protected async getUpdateComplete() {
+    let result: boolean;
+    do {
+      result = await super.getUpdateComplete();
+      await this.fitComplete;
+    } while (this.isUpdatePending);
+    return result;
   }
 
   static styles = [layoutItems, css`
@@ -154,9 +218,9 @@ export class BkBar extends LitElement {
   `];
 
   render() {
-    return html`<div class="lead" part="start-slot" ?hidden=${!this.slots.has("start")}><slot name="start" @slotchange=${this.fit}></slot></div>
-      <div class=${this.slots.has("start") ? "start filled" : "start"} part="start" ?hidden=${!this.slots.has("")}><slot @slotchange=${this.fit}></slot></div>
-      <div class="end" part="end" ?hidden=${!this.slots.has("end")}><slot name="end" @slotchange=${this.fit}></slot></div>`;
+    return html`<div class="lead" part="start-slot" ?hidden=${!this.slots.has("start")}><slot name="start" @slotchange=${this.scheduleFit}></slot></div>
+      <div class=${this.slots.has("start") ? "start filled" : "start"} part="start" ?hidden=${!this.slots.has("")}><slot @slotchange=${this.scheduleFit}></slot></div>
+      <div class="end" part="end" ?hidden=${!this.slots.has("end")}><slot name="end" @slotchange=${this.scheduleFit}></slot></div>`;
   }
 }
 

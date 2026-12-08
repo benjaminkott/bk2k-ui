@@ -160,6 +160,11 @@ role:
   the action group can wrap too. Do not truncate a title or move actions into the body to repair a narrow
   panel. The collapsed side strip keeps its compact vertical heading.
 
+- **Bars adapt after content changes.** Mark optional content with `data-bar-priority` and text that
+  should stay whole with `data-bar-uncut`. A `bk-bar` refits edited text, nested content, priority changes
+  and resized controls without an app resize handler. Only items hidden by the bar come back automatically;
+  an item hidden by the app stays hidden. `updateComplete` includes the scheduled fit.
+
 - **Comparable cards share their content lines.** A default `bk-grid` of direct cards with a header,
   body and footer aligns those regions within each row. Longer headings and descriptions grow the shared
   header track; content and footer actions stay aligned without fixed heights. In one column each card

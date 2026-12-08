@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "./bk-bar.js";
 import type { BkBar } from "./bk-bar.js";
+import { settled } from "../test-utils.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -143,5 +144,57 @@ describe("bk-bar start slot", () => {
     const [s, m, e] = ["s", "m", "e"].map((id) => rect(host, id));
     expect(s.left).toBeGreaterThan(m.left);
     expect(e.left).toBeLessThan(m.left);
+  });
+});
+
+describe("bk-bar dynamic composition", () => {
+  it("refits edited text at a fixed width and height, then restores optional content", async () => {
+    const { host, bar } = await mount(`<bk-bar style="height:20px;--bk-bar-start-min:0px">
+      <span style="display:flex;flex:1 1 auto;min-width:0">
+        <i id="name" data-bar-uncut style="flex:1;min-width:0;overflow:hidden;white-space:nowrap">Draft</i>
+        <i id="extra" data-bar-priority style="flex:none;width:60px"></i>
+      </span>
+    </bk-bar>`, 200);
+    const name = host.querySelector<HTMLElement>("#name")!;
+    const initial = bar.getBoundingClientRect();
+    const text = name.firstChild as Text;
+    text.replaceData(0, text.length, "Review the changes with the entire project team");
+    await expect.poll(() => hidden(host)).toEqual(["extra"]);
+    expect(bar.getBoundingClientRect().width).toBe(initial.width);
+    expect(bar.getBoundingClientRect().height).toBe(initial.height);
+    text.replaceData(0, text.length, "Draft");
+    await expect.poll(() => hidden(host)).toEqual([]);
+  });
+
+  it("reacts to changed priorities without a resize", async () => {
+    const { host, bar } = await mount(ROW, 210);
+    await expect.poll(() => hidden(host)).toEqual(["b"]);
+    host.querySelector<HTMLElement>("#b")!.dataset.barPriority = "3";
+    await settled();
+    await bar.updateComplete;
+    expect(hidden(host)).toEqual(["a"]);
+  });
+
+  it("keeps an app-hidden item hidden after the bar previously hid it", async () => {
+    const { host } = await mount(ROW, 210);
+    await expect.poll(() => hidden(host)).toEqual(["b"]);
+    const item = host.querySelector<HTMLElement>("#b")!;
+    item.hidden = true;
+    await settled();
+    await resize(host, 400);
+    await settled();
+    expect(hidden(host)).toEqual(["b"]);
+  });
+
+  it("cleans up a pending fit on disconnect and refits on reconnect", async () => {
+    const { host, bar } = await mount(ROW, 210);
+    await expect.poll(() => hidden(host)).toEqual(["b"]);
+    host.querySelector<HTMLElement>("#b")!.dataset.barPriority = "3";
+    bar.remove();
+    await bar.updateComplete;
+    expect(hidden(host)).toEqual([]);
+    host.append(bar);
+    await settled();
+    await expect.poll(() => hidden(host)).toEqual(["a"]);
   });
 });

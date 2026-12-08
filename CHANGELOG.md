@@ -36,6 +36,10 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### Fixes
 
+- `bk-bar` refits dynamic text, nested content, changed priorities and resized children even when its own size
+  stays fixed. Notifications share one scheduled fit, included in `updateComplete`. External `hidden` writes
+  remain owned by the app, and removed children are no longer observed.
+
 - Expanded `bk-panel` headings and descriptions wrap instead of truncating. Header actions wrap below the
   title column on narrow panels; collapse controls remain available with the action group.
 
