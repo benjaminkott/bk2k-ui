@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "./bk-drawer.js";
 import "./bk-button.js";
+import "./bk-card.js";
+import "./bk-surface.js";
 import type { BkDrawer } from "./bk-drawer.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
@@ -180,5 +182,24 @@ describe("bk-drawer form method=dialog", () => {
     await d.updateComplete;
     expect(d.open).toBe(false);
     expect(d.returnValue).toBe("apply");
+  });
+});
+
+/** OKLCH lightness of a computed colour. */
+const lightness = (color: string) => Number(/oklch\(([\d.]+)/.exec(color)?.[1]);
+const bgOf = (el: Element) => lightness(getComputedStyle(el).backgroundColor);
+
+describe("bk-drawer layers", () => {
+  it("steps its content up from its own colour (dark)", async () => {
+    const host = document.createElement("div");
+    host.dataset.theme = "dark";
+    host.innerHTML = `<bk-drawer heading="Layers" open><bk-surface bordered>Surface</bk-surface><bk-card>Card</bk-card></bk-drawer>`;
+    document.body.append(host);
+    const drawer = host.querySelector("bk-drawer")!;
+    await drawer.updateComplete;
+    const panel = bgOf(dialogOf(drawer));
+    expect(panel).toBeCloseTo(0.3, 2);
+    expect(bgOf(host.querySelector("bk-surface")!)).toBeGreaterThan(panel);
+    expect(bgOf(host.querySelector("bk-card")!.shadowRoot!.querySelector(".card")!)).toBeGreaterThan(panel);
   });
 });

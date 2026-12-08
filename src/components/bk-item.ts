@@ -308,7 +308,8 @@ export class BkItem extends LitElement {
       /* Set here, not inherited: a private padding of a container around the item must not reach it. */
       --_bk-item-pad-inline: 0px;
       position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-item-gap, var(--bk-space-3));
-      padding: var(--bk-item-pad-block, var(--bk-row-pad)) var(--bk-item-pad-inline, var(--_bk-item-pad-inline));
+      /* --_bk-item-inset: the inset that a group with a surface gives to all its rows (see bk-item-group). */
+      padding: var(--bk-item-pad-block, var(--bk-row-pad)) var(--bk-item-pad-inline, var(--_bk-item-inset, var(--_bk-item-pad-inline)));
       border-radius: var(--bk-item-radius, var(--_bk-item-link-radius, var(--bk-radius-md)));
       transition: background-color var(--bk-duration-fast);
     }
@@ -365,7 +366,7 @@ export class BkItem extends LitElement {
     :host([unread]) .row { --_bk-item-pad-inline: var(--bk-space-3); }
     :host([unread]) .row { background: var(--bk-item-unread-bg, var(--bk-accent-soft)); }
     /* In a group with unread rows, a read row keeps the dot's room, so its title starts where the others start. */
-    :host(:not([unread])) .row { padding-inline-start: calc(var(--bk-item-pad-inline, var(--_bk-item-pad-inline)) + var(--_bk-item-dot-reserve, 0px)); }
+    :host(:not([unread])) .row { padding-inline-start: calc(var(--bk-item-pad-inline, var(--_bk-item-inset, var(--_bk-item-pad-inline))) + var(--_bk-item-dot-reserve, 0px)); }
     .dot { flex: none; inline-size: var(--bk-item-unread-dot-size, var(--bk-space-2)); block-size: var(--bk-item-unread-dot-size, var(--bk-space-2)); border-radius: 50%; background: var(--bk-item-unread-dot, var(--bk-accent-solid)); }
     @media (forced-colors: active) { .dot { background: Highlight; } }
     @media (hover: hover) { :host([href]) .row:hover { background: var(--bk-item-hover-bg, var(--bk-hover)); } }

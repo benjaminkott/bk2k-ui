@@ -12,6 +12,7 @@ import { trackModal } from "../internal/announcer.js";
 import { SlotController } from "../internal/slots.js";
 import { StateController } from "../internal/state.js";
 import { base, footerRegion, headingType } from "../internal/styles.js";
+import { levelScope } from "../internal/scope.js";
 import "./bk-button.js";
 import { resizeObserver } from "../internal/server.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
@@ -107,6 +108,13 @@ export interface DialogCloseDetail {
  * the width when it opens and when the window changes its size. A `floating` dialog and `size="full"` are a sheet only
  * with `sheet="always"` (`floating` never).
  *
+ * **Layers.** The content steps up from the colour of the dialog, as in `<bk-surface layered>`. A card, a raised
+ * `<bk-surface>` or a popup in the dialog is one step lighter than the dialog in the dark theme. In the light theme it
+ * is white with the lines of a layered surface. The content does not need `layered`. The content level is the level of
+ * the page plus 2.5 (the modal layer), or plus 2 with `floating` (the overlay layer). `--bk-dialog-bg` changes only the
+ * colour of the dialog, not the level of the content. With another colour, set `--bk-dialog-content-level` to the level
+ * of that colour (for example 0 for the colour of the page).
+ *
  * In a dialog with a height (`size="full"` or `--bk-dialog-height`), the body takes the height that the header and the footer
  * leave. Content with `block-size: 100%` fills it, for example `<bk-model-viewer fill>`. Taller content scrolls in the body.
  *
@@ -131,6 +139,7 @@ export interface DialogCloseDetail {
  * @cssprop --bk-dialog-margin - Position in the viewport (default auto = centred).
  * @cssprop --bk-dialog-backdrop-filter - Filter of the page behind (default none, for example var(--bk-blur-scrim)).
  * @cssprop --bk-dialog-bg - Background (default --bk-layer-modal-bg).
+ * @cssprop --bk-dialog-content-level - Level of the content (`--bk-level`; default the level of the page plus 2.5, with `floating` plus 2).
  * @cssprop --bk-dialog-fg - Text colour (default --bk-text).
  * @cssprop --bk-dialog-radius - Corner radius (default --bk-radius-xl).
  * @cssprop --bk-dialog-shadow - Shadow (default --bk-layer-modal-shadow).
@@ -258,9 +267,19 @@ export class BkDialog extends LitElement {
     super.attributeChangedCallback(name, old, value);
   }
 
-  static styles = [base, footerRegion, css`
+  static styles = [base, footerRegion, levelScope(".header, .body, .footer"), css`
     :host { display: contents; }
+    /*
+     * The content steps up from the colour of the dialog. The dialog itself takes the colours of the page. The
+     * header, the body and the footer derive the tokens of the level again (levelScope), one layer step above the page:
+     * 2.5 steps for the modal layer, 2 for the overlay layer (floating).
+     */
+    .header, .body, .footer {
+      --bk-level: var(--bk-dialog-content-level, var(--_bk-dialog-level));
+      --bk-ground: var(--bk-dialog-bg, var(--bk-bg));
+    }
     dialog {
+      --_bk-dialog-level: calc(var(--bk-level) + 2.5);
       --_bk-dialog-w: var(--bk-dialog-width, var(--bk-dialog-width-md));
       --_bk-dialog-pad: var(--bk-dialog-padding, var(--bk-space-6));
       width: min(var(--_bk-dialog-w), var(--bk-dialog-max-width, calc(100% - 2 * var(--bk-space-4))));
@@ -310,12 +329,13 @@ export class BkDialog extends LitElement {
 
     /* floating: a window above the page. Not modal: no backdrop; the overlay layer, not the modal one. */
     :host([floating]) dialog {
+      --_bk-dialog-level: calc(var(--bk-level) + 2);
       --_bk-dialog-float: var(--bk-dialog-floating-offset, var(--bk-space-4));
       position: fixed; inset: auto; margin: 0;
       inset-block-end: max(var(--_bk-dialog-float), var(--bk-safe-bottom)); inset-inline-end: max(var(--_bk-dialog-float), var(--bk-safe-end));
       min-width: min(var(--bk-dialog-floating-min-width, var(--bk-popup-width-sm)), 100%);
       max-height: var(--bk-dialog-max-height, calc(100dvh - 2 * var(--_bk-dialog-float)));
-      background: var(--bk-dialog-bg, var(--bk-layer-overlay-bg));
+      background: var(--bk-dialog-bg, var(--bk-layer-overlay-bg)); --bk-ground: var(--bk-dialog-bg, var(--bk-layer-overlay-bg));
       border: var(--bk-dialog-border, var(--bk-border-width) solid var(--bk-layer-overlay-border));
       box-shadow: var(--bk-dialog-floating-shadow, var(--bk-layer-overlay-shadow));
     }

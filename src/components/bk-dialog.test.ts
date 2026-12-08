@@ -4,6 +4,8 @@ import { LitElement, html } from "lit";
 import "./bk-dialog.js";
 import "./bk-input-text.js";
 import "./bk-button.js";
+import "./bk-card.js";
+import "./bk-surface.js";
 import type { BkDialog } from "./bk-dialog.js";
 import { confirmDialog, promptDialog } from "./confirm.js";
 
@@ -781,5 +783,74 @@ describe("bk-dialog first focus", () => {
   it("without a field the dialog itself has the focus", async () => {
     const el = await open(`<bk-dialog heading="Info"><p>Text</p><bk-button>More</bk-button></bk-dialog>`);
     expect(focused()).toBe(native(el));
+  });
+});
+
+/** OKLCH lightness of a computed colour. */
+const lightness = (color: string) => Number(/oklch\(([\d.]+)/.exec(color)?.[1]);
+const bgOf = (el: Element) => lightness(getComputedStyle(el).backgroundColor);
+/** The frame of a card is its inner `.card`. */
+const cardFrame = (card: Element) => card.shadowRoot!.querySelector(".card")!;
+/** The value of a token, resolved on a probe in the element. */
+const tokenColor = (el: Element, name: string) => {
+  const probe = document.createElement("div");
+  probe.style.background = `var(${name})`;
+  el.append(probe);
+  const value = getComputedStyle(probe).backgroundColor;
+  probe.remove();
+  return value;
+};
+const layerMarkup = (theme: string, attrs = "") => `<div data-theme="${theme}">
+  <bk-card id="page-card">Card</bk-card>
+  <bk-surface layered><bk-card id="layered-card">Card</bk-card></bk-surface>
+  <bk-dialog heading="Layers" ${attrs}><bk-surface bordered id="surface">Surface</bk-surface><bk-card id="card">Card</bk-card></bk-dialog>
+</div>`;
+
+describe("bk-dialog layers", () => {
+  it("steps its content up from its own colour; the dialog keeps the colour of the modal layer (dark)", async () => {
+    const el = await mount(layerMarkup("dark"));
+    el.show();
+    await el.updateComplete;
+    const page = el.parentElement!;
+    const panel = bgOf(native(el));
+    expect(getComputedStyle(native(el)).backgroundColor).toBe(tokenColor(page, "--bk-layer-modal-bg"));
+    expect(panel).toBeCloseTo(0.3, 2);
+    const surface = bgOf(el.querySelector("#surface")!);
+    const card = bgOf(cardFrame(el.querySelector("#card")!));
+    expect(surface).toBeGreaterThan(panel);
+    expect(card).toBeGreaterThan(panel);
+    expect(card).toBeCloseTo(0.36, 2);
+    // The base of the content has the lightness of the dialog.
+    expect(lightness(tokenColor(el, "--bk-bg"))).toBe(panel);
+  });
+
+  it("steps a floating dialog up from the overlay layer (dark)", async () => {
+    const el = await mount(layerMarkup("dark", "floating"));
+    el.show();
+    await el.updateComplete;
+    const panel = getComputedStyle(native(el)).backgroundColor;
+    expect(panel).toBe(tokenColor(el.parentElement!, "--bk-layer-overlay-bg"));
+    expect(bgOf(cardFrame(el.querySelector("#card")!))).toBeGreaterThan(lightness(panel));
+  });
+
+  it("--bk-dialog-content-level sets the level of the content", async () => {
+    const el = await mount(layerMarkup("dark"));
+    el.style.setProperty("--bk-dialog-content-level", "0");
+    el.show();
+    await el.updateComplete;
+    const page = el.parentElement!;
+    expect(getComputedStyle(cardFrame(el.querySelector("#card")!)).backgroundColor).toBe(getComputedStyle(cardFrame(page.querySelector("#page-card")!)).backgroundColor);
+  });
+
+  it("keeps a card white with the lines of a layered surface (light)", async () => {
+    const el = await mount(layerMarkup("light"));
+    el.show();
+    await el.updateComplete;
+    const page = el.parentElement!;
+    const card = getComputedStyle(cardFrame(el.querySelector("#card")!));
+    const layered = getComputedStyle(cardFrame(page.querySelector("#layered-card")!));
+    expect(lightness(card.backgroundColor)).toBe(1);
+    expect(card.backgroundColor).toBe(layered.backgroundColor);
+    expect(card.borderTopColor).toBe(layered.borderTopColor);
   });
 });

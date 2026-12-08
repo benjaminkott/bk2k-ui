@@ -6,6 +6,8 @@ import "../icons/core.js";
 import "./bk-button.js";
 import "./bk-input-text.js";
 import "./bk-popover.js";
+import "./bk-card.js";
+import "./bk-surface.js";
 import type { BkPopover } from "./bk-popover.js";
 import { frames } from "../test-utils.js";
 
@@ -453,5 +455,28 @@ describe("bk-popover invoker commands", () => {
     await frame(p);
     expect(p.open).toBe(false);
     expect(b.getAttribute("aria-expanded")).toBe("false");
+  });
+});
+
+/** OKLCH lightness of a computed colour. */
+const lightness = (color: string) => Number(/oklch\(([\d.]+)/.exec(color)?.[1]);
+const bgOf = (el: Element) => lightness(getComputedStyle(el).backgroundColor);
+
+describe("bk-popover layers", () => {
+  it("steps its content up from the colour of the panel; the panel keeps the overlay layer (dark)", async () => {
+    const p = await mount(`<div data-theme="dark"><bk-popover label="Layers" sheet="never">
+      <bk-button slot="trigger">Open</bk-button>
+      <bk-surface bordered>Surface</bk-surface><bk-card>Card</bk-card>
+    </bk-popover></div>`);
+    p.show();
+    await frame(p);
+    const panelEl = p.shadowRoot!.querySelector(".panel")!;
+    const panel = bgOf(panelEl);
+    const probe = document.createElement("div");
+    probe.style.background = "var(--bk-layer-overlay-bg)";
+    p.parentElement!.append(probe);
+    expect(panel).toBe(bgOf(probe));
+    expect(bgOf(p.querySelector("bk-surface")!)).toBeGreaterThan(panel);
+    expect(bgOf(p.querySelector("bk-card")!.shadowRoot!.querySelector(".card")!)).toBeGreaterThan(panel);
   });
 });

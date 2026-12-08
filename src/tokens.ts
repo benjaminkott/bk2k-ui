@@ -191,6 +191,7 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     /*
      * --bk-level  elevation level of the base under a subtree (0 = the page). A layered container
      *             (bk-surface layered) sets 1 on itself: its content steps up from its own colour.
+     *             An overlay steps its content up by the step of its layer: a dialog 2.5, a popover 2.
      */
     --bk-level: 0;
     /*
@@ -560,8 +561,9 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     --bk-row-gap: var(--bk-space-inline); /* icon, label and trailing content */
     --bk-row-spacing: var(--bk-space-0); /* between rows, so adjacent highlights stay apart */
     /* Lightness of the base at this level: --bk-bg-light/-dark on the page; one level up, the colour
-       of a raised surface (white in light mode, one lift lighter in dark mode). */
-    --bk-base-light: calc(var(--bk-bg-light) + var(--bk-level) * (1 - var(--bk-bg-light)));
+       of a raised surface (white in light mode, one lift lighter in dark mode). The content of an overlay is
+       above level 1 (a dialog: 2.5): in light mode the base stays white, so every light token is that of level 1. */
+    --bk-base-light: min(1, calc(var(--bk-bg-light) + var(--bk-level) * (1 - var(--bk-bg-light))));
     --bk-base-dark: calc(var(--bk-bg-dark) + var(--bk-level) * var(--bk-surface-lift));
     /* Hue and chroma of the light page (--bk-canvas) and of the dark page and the text (--bk-ink); default: tints of the neutral.
        The formula caps the chroma, so a page stays a page (and its greys keep their contrast) with any colour.

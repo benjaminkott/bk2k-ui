@@ -2,6 +2,7 @@ import { css, html, nothing, type PropertyValues } from "lit";
 import { anchorPopover, containsDeep, popupOffset } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
 import { PopoverBase } from "../internal/popover-base.js";
+import { levelScope } from "../internal/scope.js";
 
 export type { SheetMode, OpenFocus } from "../internal/popover-base.js";
 
@@ -66,6 +67,11 @@ export type { SheetMode, OpenFocus } from "../internal/popover-base.js";
  *
  * i18n keys: `dialog` (panel name when there is no `label` and no trigger). `label` has priority.
  *
+ * The content steps up from the colour of the panel, as in `<bk-surface layered>`. A card or a raised `<bk-surface>` in
+ * the popover is one step lighter than the panel in the dark theme. The content does not need `layered`. The content
+ * level is the level of the page plus 2 (the overlay layer). `--bk-popover-bg` changes only the colour of the panel.
+ * With another colour, set `--bk-popover-content-level` to the level of that colour.
+ *
  * The popover uses CSS anchor positioning where available, and a JS fallback elsewhere. It flips
  * to the other side when there is no space.
  *
@@ -75,6 +81,7 @@ export type { SheetMode, OpenFocus } from "../internal/popover-base.js";
  * @csspart panel - The floating panel.
  * @cssprop --bk-popover-bg - Background (default --bk-layer-overlay-bg).
  * @cssprop --bk-popover-fg - Text colour (default --bk-text).
+ * @cssprop --bk-popover-content-level - Level of the content (`--bk-level`; default the level of the page plus 2).
  * @cssprop --bk-popover-border - Border colour (default --bk-layer-overlay-border).
  * @cssprop --bk-popover-radius - Corner radius (default --bk-radius-md).
  * @cssprop --bk-popover-shadow - Shadow (default --bk-layer-overlay-shadow).
@@ -123,7 +130,15 @@ export class BkPopover extends PopoverBase {
     this.addEventListener("focusout", this.onHoverFocusOut);
   }
 
-  static styles = [...PopoverBase.styles, css`
+  static styles = [...PopoverBase.styles, levelScope(".inner"), css`
+    /* The content steps up from the colour of the panel (the overlay layer, 2 steps above the page). The panel
+       takes the colours of the page. .inner derives the tokens of the level again (levelScope) and takes no box. */
+    .panel { --_bk-popover-level: calc(var(--bk-level) + 2); }
+    .inner {
+      display: contents;
+      --bk-level: var(--bk-popover-content-level, var(--_bk-popover-level));
+      --bk-ground: var(--bk-popover-bg, var(--bk-bg));
+    }
     .selection-anchor { position: fixed; inline-size: 0; block-size: 0; pointer-events: none; visibility: hidden; }
   `];
 
@@ -171,6 +186,10 @@ export class BkPopover extends PopoverBase {
 
   protected onPanelMouseDown(e: MouseEvent) {
     if (this.selectionFor) e.preventDefault();
+  }
+
+  protected renderPanel() {
+    return html`<div class="inner"><slot></slot></div>`;
   }
 
   protected renderExtra() {

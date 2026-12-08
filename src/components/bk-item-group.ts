@@ -47,7 +47,22 @@ const isControl = (el: Element): el is HTMLElement =>
 
 /**
  * A list of `<bk-item>`s: list semantics (`list` / `listitem`) and, with `divided`,
- * hairlines between the rows. It has no surface of its own. Put it in a `<bk-card>` or `<bk-surface>`.
+ * hairlines between the rows.
+ *
+ * `surface` gives the group a surface of its own: background, border, radius and the shadow of the raised layer. Use it
+ * for a bordered list of rows. Do not put the group in a `<bk-surface>` or a `<bk-card>` only to get a frame. The text of
+ * each row starts `--bk-space-3` from the border. With `divided`, the rows fill the width between the lines, and the hover
+ * fills the row up to the border. Without `divided` (or with rows that have a tint at rest), the rows keep a gap of
+ * `--bk-item-group-gap` to the border and to each other. In an overlay the surface is one step above the overlay.
+ *
+ * ```html
+ * <bk-item-group label="Sessions" surface divided>
+ *   <bk-item href="/sessions/1" description="Started today">Laptop</bk-item>
+ *   <bk-item href="/sessions/2" description="Started yesterday">Phone</bk-item>
+ * </bk-item-group>
+ * ```
+ *
+ * Without `surface` the group has no surface. In a `<bk-card>` with other content, use the group without `surface`.
  *
  * ```html
  * <bk-item-group label="Notifications" divided>
@@ -111,6 +126,14 @@ const isControl = (el: Element): el is HTMLElement =>
  *   have a tint only on hover. They keep the lines, their text aligns with the edge of the group, and the hover fills the
  *   row between the lines.
  * @cssprop --bk-item-group-gap - Space between rows without `divided`, so tinted rows do not touch (default --bk-space-1).
+ *   With `surface`, it is also the space between the rows and the border.
+ * @cssprop --bk-item-group-bg - With `surface`: background (default --bk-layer-raised-bg).
+ * @cssprop --bk-item-group-border - With `surface`: border colour (default --bk-layer-raised-border).
+ * @cssprop --bk-item-group-radius - With `surface`: corner radius (default --bk-radius-container, else --bk-radius-lg).
+ * @cssprop --bk-item-group-shadow - With `surface`: shadow (default --bk-layer-raised-shadow).
+ * @cssprop --bk-item-group-padding-block - With `surface`: space above the first row and below the last row (default --bk-item-group-gap; 0 between divider lines).
+ * @cssprop --bk-item-group-padding-inline - With `surface`: space between the tint of a row and the border (default --bk-item-group-gap;
+ *   0 between divider lines). The text of the rows stays --bk-space-3 from the border.
  * @cssprop --bk-item-selected-bg - Selected rows, see `<bk-item>`.
  * @cssprop --bk-group-label-* - Global group heading knobs (transform, tracking, weight, size, colour), see `tokens.ts`.
  * @fires {CustomEvent<SortableReorderDetail>} reorder - The event is cancelable and bubbles. The user dropped a row of an `editing` group at another position. `detail`: `{ item, from, to, fromList, toList }` as on `bk-sortable`. Cancel the event to keep the order.
@@ -126,6 +149,7 @@ export class BkItemGroup extends BkSortable {
   static properties = {
     ...BkSortable.properties,
     divided: { type: Boolean, reflect: true },
+    surface: { type: Boolean, reflect: true, useDefault: true },
     label: {},
     heading: {},
     level: { type: Number },
@@ -136,6 +160,8 @@ export class BkItemGroup extends BkSortable {
 
   /** Hairlines between the rows. */
   declare divided: boolean;
+  /** The group has a surface of its own: background, border, radius and an inset for the rows. */
+  declare surface: boolean;
   /** Visible heading above the rows. It also names the list. */
   declare heading: string | undefined;
   /** Heading level of `heading` (default 4: a group inside a card or a section). */
@@ -158,6 +184,7 @@ export class BkItemGroup extends BkSortable {
   constructor() {
     super();
     this.divided = false;
+    this.surface = false;
     this.editing = false;
     this.level = 4;
     this.values = [];
@@ -198,6 +225,27 @@ export class BkItemGroup extends BkSortable {
     /* A flex column: the placeholder of a move stands between the rows by its \`order\`. The rows set their own space
        (a divider or --bk-item-group-gap), so the column has no gap of the sortable base. */
     :host, [part="list"] { display: flex; flex-direction: column; gap: 0; }
+    /* Only a group with a surface gives its rows an inset. A group inside it does not pass it on. */
+    :host { --_bk-item-inset: initial; }
+    /*
+     * surface: the group draws its own surface. The text of every row starts --bk-space-3 from the border. Rows with a
+     * tint (rounded) keep the padding of the group from the border, the gap between the rows. Between divider lines the
+     * rows fill the width, as the rows of a bk-table with a surface: the group has no inline padding and clips the
+     * square hover of the first and the last row at its corners.
+     */
+    :host([surface]) {
+      --_bk-item-group-pad: var(--bk-item-group-gap, var(--bk-space-1));
+      --_bk-item-inset: max(0px, calc(var(--bk-space-3) - var(--bk-item-group-padding-inline, var(--_bk-item-group-pad))));
+      background: var(--bk-item-group-bg, var(--bk-layer-raised-bg));
+      --bk-ground: var(--bk-item-group-bg, var(--bk-layer-raised-bg)); --bk-ground-tint: transparent;
+      border: var(--bk-border-width) solid var(--bk-item-group-border, var(--bk-layer-raised-border));
+      border-radius: var(--bk-item-group-radius, var(--bk-radius-container, var(--bk-radius-lg)));
+      box-shadow: var(--bk-item-group-shadow, var(--bk-layer-raised-shadow));
+      padding: var(--bk-item-group-padding-block, var(--_bk-item-group-pad)) var(--bk-item-group-padding-inline, var(--_bk-item-group-pad));
+      overflow: clip;
+    }
+    :host([surface][divided]:not(:state(surfaced))) { --_bk-item-group-pad: 0px; }
+    :host([surface]) .group-label { --_bk-group-label-padding: var(--bk-space-2) var(--bk-item-pad-inline, var(--_bk-item-inset)) var(--bk-space-1); }
     /* The heading lines up with the items' text: no inset of its own, unless the items have one. */
     .group-label { --_bk-group-label-padding: var(--bk-space-2) var(--bk-item-pad-inline, 0px) var(--bk-space-1); }
     /* Lines separate rows that have no surface of their own. Rows with a surface (links and selectable rows, which

@@ -157,6 +157,31 @@ export const Unread: Story = {
 };
 
 /**
+ * `surface` gives the group a surface of its own: one element for a bordered list of rows. With `divided`, the rows
+ * fill the width between the lines. Without it, rows with a tint keep a gap to the border and to each other. The text
+ * of the rows starts at the same distance from the border in each case.
+ */
+export const Surface: Story = {
+  argTypes: { unread: { control: false }, title: { control: false }, description: { control: false }, icon: { control: false }, href: { control: false } },
+  render: () => html`<bk-stack>
+    <bk-item-group label="Sessions" surface divided>
+      <bk-item href="#" icon="desktop-windows" description="Started today">Laptop</bk-item>
+      <bk-item href="#" icon="devices" description="Started yesterday">Phone</bk-item>
+      <bk-item href="#" icon="language" description="Started last week">Browser</bk-item>
+    </bk-item-group>
+    <bk-item-group label="Notifications" surface divided>
+      <bk-item icon="mail" description="A summary of the week, every Monday">Email digest<bk-switch slot="end" checked aria-label="Email digest"></bk-switch></bk-item>
+      <bk-item icon="notifications" description="Mentions and replies">Push notifications<bk-switch slot="end" aria-label="Push notifications"></bk-switch></bk-item>
+    </bk-item-group>
+    <bk-item-group label="Plan" surface selection="single" .values=${["team"]}>
+      <bk-item value="free" icon="person" description="One project">Free</bk-item>
+      <bk-item value="team" icon="group" description="Shared workspaces">Team</bk-item>
+      <bk-item value="enterprise" icon="shield" description="Single sign-on and audit log">Enterprise</bk-item>
+    </bk-item-group>
+  </bk-stack>`,
+};
+
+/**
  * Touch only: a swipe slides the row aside and shows the `swipe-end` actions. Never the only way: the same
  * actions are in the "More" menu of each row and in the context menu (right-click, long press, Shift+F10).
  */

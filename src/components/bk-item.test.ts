@@ -8,6 +8,8 @@ import "./bk-button.js";
 import "./bk-cluster.js";
 import "./bk-text.js";
 import "./bk-stack.js";
+import "./bk-dialog.js";
+import type { BkDialog } from "./bk-dialog.js";
 import type { BkItem } from "./bk-item.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
@@ -476,5 +478,73 @@ describe("bk-item-group: lines and surfaces", () => {
     expect(ours().length).toBe(1);
     expect(String(ours()[0][0])).toContain("<bk-item-group>");
     warn.mockRestore();
+  });
+});
+
+/** The value of a token, resolved on a probe in the element. */
+function tokenValue(el: Element, prop: "backgroundColor" | "borderTopColor" | "marginTop", value: string) {
+  const probe = document.createElement("div");
+  probe.style.setProperty(prop === "backgroundColor" ? "background-color" : prop === "borderTopColor" ? "border-top-color" : "margin-top", value);
+  if (prop === "borderTopColor") probe.style.borderTopStyle = "solid";
+  el.append(probe);
+  const v = getComputedStyle(probe)[prop];
+  probe.remove();
+  return v;
+}
+const lightness = (color: string) => Number(/oklch\(([\d.]+)/.exec(color)?.[1]);
+
+describe("bk-item-group surface", () => {
+  const rows = `<bk-item href="#" icon="folder" description="One">Alpha</bk-item><bk-item href="#" icon="folder" description="Two">Beta</bk-item>`;
+
+  it("draws the raised layer: background, border, radius; tokens override it", async () => {
+    const host = await mount(`<bk-item-group surface divided>${rows}</bk-item-group><bk-item-group>${rows}</bk-item-group>`);
+    const [surface, plain] = [...host.querySelectorAll("bk-item-group")];
+    const cs = getComputedStyle(surface);
+    expect(surface.getAttributeNames()).toEqual(["surface", "divided"]);
+    expect(cs.backgroundColor).toBe(tokenValue(host, "backgroundColor", "var(--bk-layer-raised-bg)"));
+    expect(cs.borderTopColor).toBe(tokenValue(host, "borderTopColor", "var(--bk-layer-raised-border)"));
+    expect(cs.borderTopWidth).toBe("1px");
+    expect(cs.borderTopLeftRadius).toBe(tokenValue(host, "marginTop", "var(--bk-radius-lg)"));
+    expect(getComputedStyle(plain).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    expect(getComputedStyle(plain).borderTopWidth).toBe("0px");
+    surface.setAttribute("style", "--bk-item-group-bg: rgb(1, 2, 3); --bk-item-group-radius: 3px");
+    expect(getComputedStyle(surface).backgroundColor).toBe("rgb(1, 2, 3)");
+    expect(getComputedStyle(surface).borderTopLeftRadius).toBe("3px");
+  });
+
+  it("starts the text of every row at --bk-space-3 from the border; rows with a tint keep a gap to the border", async () => {
+    const host = await mount(`<div>
+      <bk-item-group id="divided" surface divided>${rows}</bk-item-group>
+      <bk-item-group id="plain" surface divided><bk-item icon="folder">Alpha</bk-item><bk-item icon="folder">Beta</bk-item></bk-item-group>
+      <bk-item-group id="gapped" surface>${rows}</bk-item-group>
+      <bk-item-group id="select" surface divided selection="single"><bk-item value="a" icon="folder">Alpha</bk-item><bk-item value="b" icon="folder">Beta</bk-item></bk-item-group>
+    </div>`);
+    const space = (step: string) => parseFloat(tokenValue(host, "marginTop", `var(--bk-space-${step})`));
+    for (const id of ["divided", "plain", "gapped", "select"]) {
+      const group = host.querySelector(`#${id}`)!;
+      const box = group.getBoundingClientRect();
+      const border = parseFloat(getComputedStyle(group).borderTopWidth);
+      for (const item of group.querySelectorAll("bk-item")) {
+        const start = item.shadowRoot!.querySelector(".start")!.getBoundingClientRect();
+        const row = item.shadowRoot!.querySelector(".row")!.getBoundingClientRect();
+        // The text (here the icon at the start) is --bk-space-3 from the inner edge of the border, at least --bk-space-1-5.
+        expect(start.left - box.left - border, id).toBe(space("3"));
+        expect(box.right - border - row.right, id).toBeGreaterThanOrEqual(0);
+        expect(start.top - box.top - border, id).toBeGreaterThanOrEqual(space("1-5"));
+        const tinted = id === "gapped" || id === "select";
+        // A rounded tint stays --bk-space-1 from the border; between the lines a row fills the width.
+        if (tinted) expect(row.left - box.left - border, id).toBe(space("1"));
+        else expect(row.left - box.left - border, id).toBe(0);
+      }
+    }
+  });
+
+  it("is one step above an overlay (dark)", async () => {
+    const host = await mount(`<div data-theme="dark"><bk-dialog heading="Sessions"><bk-item-group surface divided>${rows}</bk-item-group></bk-dialog></div>`);
+    const dialog = host.querySelector<BkDialog>("bk-dialog")!;
+    dialog.show();
+    await dialog.updateComplete;
+    const panel = lightness(getComputedStyle(dialog.shadowRoot!.querySelector("dialog")!).backgroundColor);
+    expect(lightness(getComputedStyle(host.querySelector("bk-item-group")!).backgroundColor)).toBeGreaterThan(panel);
   });
 });

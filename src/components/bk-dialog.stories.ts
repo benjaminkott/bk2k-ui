@@ -4,7 +4,10 @@ import type { BkDialog } from "./bk-dialog.js";
 import { chooseDialog, confirmDialog, promptDialog } from "./confirm.js";
 import { toast } from "./bk-toast-group.js";
 import "./bk-button.js";
+import "./bk-card.js";
 import "./bk-dialog.js";
+import "./bk-item.js";
+import "./bk-item-group.js";
 import "./bk-input-text.js";
 import "./bk-select.js";
 import "./bk-stack.js";
@@ -144,6 +147,24 @@ export const Floating: Story = {
   render: () => html`<bk-button icon="edit-note" @click=${open}>Open the notes</bk-button>
     <bk-dialog floating resizable heading="Notes" persist-key="story-notes">
       <p>The page behind stays usable. Esc closes the window.</p>
+    </bk-dialog>`,
+};
+
+/**
+ * The content steps up from the colour of the dialog. A card in the dialog is one step lighter than the dialog in the
+ * dark theme, as in `<bk-surface layered>`. The content needs no `layered`.
+ */
+export const Layers: Story = {
+  render: () => html`<bk-button icon="key" @click=${open}>Open the sign-in methods</bk-button>
+    <bk-dialog heading="Sign-in methods" description="The ways that you can sign in to your account.">
+      <bk-card>
+        <bk-item-group label="Sign-in methods" divided>
+          <bk-item icon="mail" description="alex@example.com">Email link</bk-item>
+          <bk-item icon="key" description="Added in March">Passkey</bk-item>
+          <bk-item icon="desktop-windows" description="Last used today">Trusted device</bk-item>
+        </bk-item-group>
+      </bk-card>
+      <bk-button slot="footer" data-close value="done" variant="solid" tone="accent">Done</bk-button>
     </bk-dialog>`,
 };
 

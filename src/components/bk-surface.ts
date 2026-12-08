@@ -18,7 +18,8 @@ import { setHostVars } from "../internal/host-vars.js";
  *
  * `layered` makes the surface the base layer of its content, for a closed area such as a document
  * pane or a tool window. Surfaces, fields and cards in it are one step above its own colour, as they are
- * above the page (it sets --bk-level to 1 and becomes a scope root).
+ * above the page (it sets --bk-level to 1 and becomes a scope root). An overlay (`bk-dialog`, `bk-drawer`, `bk-popover`)
+ * does this for its content: a surface in an overlay needs no `layered`.
  *
  * `tone` tints the surface (soft background and tone border) for status blocks and notes. There
  * is no coloured bar on one edge: a surface shows its meaning with its whole border.

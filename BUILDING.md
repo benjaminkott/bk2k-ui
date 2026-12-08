@@ -66,12 +66,17 @@ For a floating group with a surface, compose `bk-surface layer="overlay"` inside
 | A table | `bk-table surface`, one element. A table in a card with a heading and other content: `bk-card heading="…"` around `bk-table flush` | a `bk-card padding="none"` around a table; a table on the bare page next to cards |
 | A row of label and value pairs | `bk-facts` | a grid of `bk-text` |
 | Rows of records | `bk-table` (many columns) or `bk-item-group` (one title and one description) | a stack of cards |
+| A bordered list of rows | `bk-item-group surface divided`, one element | a `bk-surface bordered` or a `bk-card` without a heading around a `bk-item-group` |
 | A note that matters now | `bk-alert` | a block of help text |
 | Nothing to show | `bk-empty-state` | an empty card |
 
 - Put a container around content only where the content needs a surface. Content on the page
   needs no card.
 - Do not nest cards. A card inside a card is a `bk-item-group`, a `bk-facts` or a `bk-fieldset`.
+- The content of an overlay (`bk-dialog`, `bk-drawer`, `bk-popover`) steps up from the colour of the overlay, as in a
+  `bk-surface layered`. A card or a raised `bk-surface` in a dialog is one step lighter than the dialog in the dark
+  theme. Do not add `layered` in an overlay. The overlay derives again only the tokens that depend on the level
+  (surfaces, lines, muted text). The other tokens of the app pass into the overlay.
 - Many equal things (files, variants, plates) are rows of one table or tiles of one `bk-grid`. They
   are not one tall card each.
 
