@@ -132,7 +132,9 @@ role:
   modal underneath. Closing returns focus to the opener in the previous modal.
 - **Spacing is global.** Layout primitives have no `gap` attribute. `bk-stack` uses
   `--bk-space-flow`, `bk-lines` `--bk-space-lines`, `bk-cluster` `--bk-space-cluster`, `bk-grid`
-  `--bk-space-components`. A stack of cards uses `--bk-space-components` too; a grid of text-box fields uses
+  `--bk-space-components`. A stack of cards, surfaces or panels (also mixed) uses `--bk-space-components` too.
+  Only direct children without `hidden` count; wrappers form their own structure and are not inspected for containers.
+  A grid of text-box fields uses
   `--bk-space-flow` in both directions. The relationship sets the rhythm, not the direction. If something needs other spacing, it is a different structure (a
   `bk-lines` instead of a `bk-stack`, a region of a container).
 - **Alignment comes from regions.** There is no `justify`. Container regions place their content:

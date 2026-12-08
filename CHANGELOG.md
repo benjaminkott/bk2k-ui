@@ -30,6 +30,9 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### Fixes
 
+- `bk-stack` uses the component rhythm for groups of cards, surfaces and panels, including mixed groups.
+  Hidden children do not change the rhythm; dynamic text changes select the text rhythm again.
+
 - Wrapped lines in `bk-code-diff` keep an end inset (`--bk-code-diff-line-padding-end`, default `--bk-space-3`),
   including in narrow containers and RTL. The Pages history example exposed text almost touching the file edge.
 - `make spacing ARGS="--filter=examples- --widths=390,768,1280,1920 --screenshots"` measures all selected stories
