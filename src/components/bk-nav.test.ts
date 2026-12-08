@@ -130,7 +130,8 @@ describe("bk-nav", () => {
     expect(el.getAttribute("aria-label")).toBe("Main navigation");
     expect(el.querySelector("[role=list]")).not.toBeNull();
     const items = [...nav.querySelectorAll<BkNavItem>("bk-nav-item")];
-    expect(items.every((i) => internals(i).role === "listitem")).toBe(true);
+    expect(items.every((i) => i.shadowRoot!.querySelector('[role="listitem"]')?.contains(link(i)))).toBe(true);
+    expect(items.every((i) => internals(i).role === null)).toBe(true);
     const groups = [...nav.querySelectorAll<BkNavGroup>("bk-nav-group")];
     expect(groups.every((g) => internals(g).role === "listitem")).toBe(true);
     // The host keeps only the attributes of the app.

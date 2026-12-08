@@ -207,12 +207,11 @@ export class BkNavItem extends LitElement {
 
   private links = new LinkController(this);
   private i18n = new LocalizeController(this);
-  /** The role `listitem` and the states `collapsed` and `horizontal`: the host has only the attributes of the app. */
+  /** The states `collapsed` and `horizontal`: the host has only the attributes of the app. */
   private internals = this.attachInternals();
 
   constructor() {
     super();
-    this.internals.role = "listitem";
     this.current = false;
     this.disabled = false;
     this.collapsed = false;
@@ -466,6 +465,12 @@ export class BkNavItem extends LitElement {
   };
 
   render() {
+    // Keep list semantics in the rendered DOM: audits that do not read
+    // ElementInternals must also see a list item around the link.
+    return html`<div role="listitem">${this.renderContent()}</div>`;
+  }
+
+  private renderContent() {
     const hasCount = this.hasCount;
     const collapsed = this.collapsed;
     // In the rail the label is a tooltip; a cut label names the link in full, so its tooltip does not repeat it as a description.
