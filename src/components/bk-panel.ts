@@ -180,7 +180,10 @@ export class BkPanel extends LitElement {
   private split: BkSplit | null = null;
   /** Fraction that the panel had in the split before collapsing. */
   private restoreFr = 0;
-  /** The minimum in px that a `bk-split` reads before `data-min`: the strip size while the panel is collapsed. */
+  /**
+   * The minimum in px that a `bk-split` reads before `data-min`: the strip size while the panel is collapsed.
+   * @internal
+   */
   splitMin: number | undefined;
   /** Expanded by dragging: keep the size that the user dragged to. */
   private keepSize = false;

@@ -122,7 +122,9 @@ const scan = (page) => page.evaluate(() => {
   // Controls (a button, a segmented control) have their own measure, also when they wrap to more lines.
   const CONTROLS = ["bk-button", "bk-segmented"];
   const FRAMES = ["html", "body", "bk-shell-app", "bk-shell-centered", "bk-page-section", "td", "th", "tr"];
-  const surfaces = all.filter((el) => visible(el) && !skipped(el) && !FRAMES.includes(el.localName) && !CONTROLS.includes(el.getRootNode().host?.localName))
+  // A line of code in a diff is a row, like a table row: its tint touches the lines above and below, as in an editor.
+  const codeLine = (el) => el.getRootNode().host?.localName === "bk-code-diff" && el.classList.contains("line");
+  const surfaces = all.filter((el) => visible(el) && !skipped(el) && !FRAMES.includes(el.localName) && !codeLine(el) && !CONTROLS.includes(el.getRootNode().host?.localName))
     .filter((el) => { const s = getComputedStyle(el); return (tinted(s) || framed(s)) && el.getBoundingClientRect().height > CONTROL; });
   for (const el of surfaces) {
     const box = el.getBoundingClientRect();
