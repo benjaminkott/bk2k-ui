@@ -25,7 +25,7 @@ const mediaRow = (r: (typeof rows)[number], reversed = false) => html`<bk-grid r
 </bk-grid>`;
 
 export const homePage = () => html`
-  <bk-page-hero class="reading" data-bk-scope align="start">
+  <bk-page-hero class="reading" data-bk-scope>
     <span slot="heading">Payroll that runs itself. <bk-text variant="inherit" muted>You check, approve and pay.</bk-text></span>
     Paylark calculates pay, taxes and benefits for the whole team, files the reports and sends each payslip. You keep the final say.
     <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#" icon-end="arrow-forward">Start free trial</bk-button>

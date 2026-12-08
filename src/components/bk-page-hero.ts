@@ -19,7 +19,9 @@ import { base, displayType, headingRule } from "../internal/styles.js";
  * The hero renders the heading (`heading`, level from `level`, default 1). For rich markup (a line
  * break, a gradient word), put inline content in the `heading` slot. The hero keeps the heading role.
  *
- * `align="center"` (default) centres everything. The `media` region is below the actions. The media region
+ * Without `align`, the content selects the alignment: a hero with `media` puts the text at the start and the media
+ * beside it, a hero without media centres everything. Set `align` only for a deliberate other layout.
+ * `align="center"` centres everything. The `media` region is below the actions. The media region
  * uses the content width (at most `--bk-page-hero-media-max-width`). A block in it fills this width: a product preview
  * in a `<bk-card>`, a `<bk-picture>`. An element with a width of its own is centred: an `<img>`, a `<bk-picture>` with a
  * `--bk-picture-width`.
@@ -89,7 +91,7 @@ export class BkPageHero extends LitElement {
   static properties = {
     heading: {},
     level: { type: Number },
-    align: { reflect: true, useDefault: true },
+    align: { reflect: true },
     width: { reflect: true, useDefault: true },
   };
 
@@ -97,8 +99,8 @@ export class BkPageHero extends LitElement {
   declare heading: string;
   /** Heading level (default 1: the hero opens the page). */
   declare level: 1 | 2 | 3 | 4 | 5 | 6;
-  /** `center` (default): everything centred, media below. `start`: text at the start, media beside it. */
-  declare align: "center" | "start";
+  /** `center`: everything centred, media below. `start`: text at the start, media beside it. Unset (default): `start` with media, else `center`. */
+  declare align: "center" | "start" | undefined;
   /** The width of the content, the same widths as `<bk-page-section>`, so the hero aligns with the bands under it:
       `narrow`, `default` (the page width), `wide`, `prose` (a reading column of `--bk-measure-prose`, see
       `<bk-page-section>`), `full`. */
@@ -117,7 +119,6 @@ export class BkPageHero extends LitElement {
     super();
     this.heading = "";
     this.level = 1;
-    this.align = "center";
     this.width = "default";
   }
 
@@ -136,20 +137,20 @@ export class BkPageHero extends LitElement {
     :host([width="prose"]) { --_bk-page-hero-w: var(--bk-page-hero-width, var(--bk-measure-prose)); }
     :host([width="prose"]) .inner { font-size: var(--bk-type-body); }
     :host([width="full"]) { --_bk-page-hero-w: none; }
-    :host(:is([align="center"], :not([align]))) { text-align: center; }
+    .inner:not(.start) { text-align: center; }
     /* The width is the content's, the padding comes on top: the hero lines up with the sections. */
     .inner {
       display: grid; gap: var(--bk-page-hero-media-gap, var(--bk-space-10)); align-items: center;
       max-width: calc(var(--_bk-page-hero-w) + 2 * var(--_bk-page-hero-pi)); margin-inline: auto; padding-inline: var(--_bk-page-hero-pi);
     }
     .copy { display: flex; flex-direction: column; align-items: flex-start; gap: var(--bk-page-hero-gap, calc(2 * var(--bk-page-space, calc(var(--bk-space-5) / 2)))); min-width: 0; }
-    :host(:is([align="center"], :not([align]))) .copy { align-items: center; }
+    .inner:not(.start) .copy { align-items: center; }
     /* Centred: the media region takes the content width (or --bk-page-hero-media-max-width) in the centre.
        A block in it (a card, a surface, a picture) fills it; an element with a width of its own (an image) centres. */
-    :host(:is([align="center"], :not([align]))) .media {
+    .inner:not(.start) .media {
       display: block; justify-self: center; inline-size: 100%; max-inline-size: var(--bk-page-hero-media-max-width, none);
     }
-    :host(:is([align="center"], :not([align]))) .media ::slotted(*) { margin-inline: auto; }
+    .inner:not(.start) .media ::slotted(*) { margin-inline: auto; }
     .heading {
       margin: 0; max-inline-size: var(--bk-page-hero-heading-measure, var(--bk-measure-display)); overflow-wrap: break-word;
       ${displayType} font-size: var(--bk-page-hero-heading-font-size, var(--bk-type-display));
@@ -161,13 +162,13 @@ export class BkPageHero extends LitElement {
       color: var(--bk-page-hero-lead-fg, var(--bk-text-muted)); font-size: var(--bk-page-hero-lead-font-size, var(--bk-type-lead)); line-height: var(--bk-line-height-body);
     }
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-page-hero-actions-gap, var(--bk-space-cluster)); margin-block-start: var(--bk-page-hero-actions-spacing, 0); }
-    :host(:is([align="center"], :not([align]))) .actions { justify-content: center; }
+    .inner:not(.start) .actions { justify-content: center; }
     .proof {
       display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-page-hero-proof-gap, var(--bk-space-2) var(--bk-space-5));
       color: var(--bk-page-hero-proof-fg, var(--bk-text-muted)); font-size: var(--bk-page-hero-proof-font-size, var(--bk-type-small)); line-height: var(--bk-line-height-tight);
     }
     .proof ::slotted(*) { display: inline-flex; align-items: center; gap: var(--bk-page-hero-proof-item-gap, var(--bk-space-1-5)); }
-    :host(:is([align="center"], :not([align]))) .proof { justify-content: center; }
+    .inner:not(.start) .proof { justify-content: center; }
     .media { display: grid; min-width: 0; }
     .media ::slotted(img) { display: block; max-width: 100%; height: auto; }
     /* Start-aligned with media: two columns when the hero is wide enough. */
@@ -184,7 +185,7 @@ export class BkPageHero extends LitElement {
     .background ::slotted(img) { object-fit: cover; object-position: var(--bk-page-hero-position, center); }
     .background::after { content: ""; position: absolute; inset: 0; background: var(--bk-page-hero-scrim, var(--bk-scrim)); }
     @container bk-page-hero (min-width: 720px) {
-      :host([align="start"]) .inner.with-media { grid-template-columns: minmax(0, 1fr) var(--bk-page-hero-media-width, minmax(0, 0.8fr)); }
+      .inner.start.with-media { grid-template-columns: minmax(0, 1fr) var(--bk-page-hero-media-width, minmax(0, 0.8fr)); }
     }
   `];
 
@@ -204,8 +205,10 @@ export class BkPageHero extends LitElement {
     const s = this.slots;
     const heading = !!this.heading || s.has("heading");
     const media = s.has("media");
+    // Without an explicit alignment, media beside the text starts the text at the start.
+    const start = this.align === "start" || (!this.align && media);
     return html`<div class="background" part="background" ?hidden=${!s.has("background")}><slot name="background"></slot></div>
-    <div class="inner ${media ? "with-media" : ""}" part="inner">
+    <div class="inner ${media ? "with-media" : ""} ${start ? "start" : "centred"}" part="inner">
       <div class="copy" part="copy">
         <div class="eyebrow" part="eyebrow" ?hidden=${!s.has("eyebrow")}><slot name="eyebrow"></slot></div>
         <div class="heading" part="heading" role="heading" aria-level=${this.level} ?hidden=${!heading}><slot name="heading">${this.heading}</slot></div>

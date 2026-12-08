@@ -23,7 +23,7 @@ const story = `<p>In 2009 Mara Lind built a bench for her kitchen from the board
       <p>We make few products and change them rarely. A chair that we drew in 2012 is still in the range, and we still have the parts to repair it.</p>`;
 
 export const aboutPage = () => html`
-  <bk-page-hero align="start" heading="We make furniture slowly, so it can stay long.">
+  <bk-page-hero heading="We make furniture slowly, so it can stay long.">
     Thimbleoak is a workshop of twenty-two people in an old dairy. We design, build and repair every piece under one roof.
     <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#" icon-end="arrow-forward">Book a tour</bk-button>
     <bk-video slot="media" ratio="16/9" label="A day in the workshop">
@@ -84,7 +84,7 @@ const person = (p: { name: string; role: string; bio: string }, group: string) =
 </bk-card>`;
 
 export const teamPage = () => html`
-  <bk-page-hero align="start" heading="The people who make your furniture.">
+  <bk-page-hero heading="The people who make your furniture.">
     Eleven of the twenty-two people at Thimbleoak. Every piece has the name of the person who made it on a small label under the seat.
     <bk-picture slot="media" src=${picture("stool", 28, "#a8794a", 960, 640)} alt="A stool with the name of its maker on a label under the seat" ratio="3/2"></bk-picture>
   </bk-page-hero>

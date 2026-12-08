@@ -25,7 +25,7 @@ export const productCard = (p: Product, level = 3) => html`<bk-card href="#" hea
 /* ---------------------------------------------------------------- home */
 
 export const homePage = () => html`
-  <bk-page-hero align="start" heading="Furniture for the next owner too.">
+  <bk-page-hero heading="Furniture for the next owner too.">
     Chairs, tables, lamps and ceramics, made by hand in one workshop from wood we can trace. We repair every piece we make, for as long as it is in use.
     <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#" icon-end="arrow-forward">Shop the range</bk-button>
     <bk-button slot="actions" size="lg" href="#">Visit the workshop</bk-button>

@@ -49,7 +49,7 @@ const plan = (p: (typeof plans)[number]) => html`<bk-card class="plan" heading=$
 </bk-card>`;
 
 export const homePage = () => html`
-  <bk-page-hero align="start" heading="One base that grows with you">
+  <bk-page-hero heading="One base that grows with you">
     <bk-link slot="eyebrow" href="#">Version 4.0 is here: read the release notes</bk-link>
     The shared base for every site of the foundation: one set of templates, one design, one release cycle.
     <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#">Get started</bk-button>

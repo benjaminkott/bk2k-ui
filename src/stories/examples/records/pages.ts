@@ -20,7 +20,7 @@ const tracks = html`<bk-item-group label="Tracks of ${featured.title}" divided>
 </bk-item-group>`;
 
 export const homePage = () => html`
-  <bk-page-hero class="reading claim" data-bk-scope align="start">
+  <bk-page-hero class="reading claim" data-bk-scope>
     <bk-chip slot="eyebrow" tone="accent" variant="solid">New: ${featured.title}</bk-chip>
     <span slot="heading">Sunny pop on vinyl</span>
     Lemonwave is a record label and listening club for sunny melodies, soft edges and songs that stay.

@@ -32,6 +32,10 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### Changes that need a line in the app
 
+- `bk-page-hero` without `align` selects the alignment from its content: with `media`, the text is at the start and
+  the media beside it; without media, everything is centred. Remove `align="start"` from heroes with media. Add
+  `align="center"` to a hero with media that must stay centred with the media below.
+
 - Surfaces and panels start their own content alignment inside centred bands, as cards do. Their default
   inset now follows `--bk-padding-container`. Explicit surface `padding` and component padding tokens keep
   priority. The default `bk-surface.padding` is now an empty string (automatic inset); use `padding="4"`

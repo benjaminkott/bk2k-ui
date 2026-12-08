@@ -138,8 +138,8 @@ export const headingRule = css`
     mask: repeating-linear-gradient(to left, #000 0 var(--_bk-heading-rule-dash), transparent 0 calc(2 * var(--_bk-heading-rule-dash)));
   }
   /* Centred: the rule fades from the centre to both ends, and the dashes start at the centre.
-     A page hero is centred by default: without an align attribute it is centred too. */
-  :host(:is([align="center"], bk-page-hero:not([align]))) .heading::after {
+     A component that selects its alignment itself (bk-page-hero) marks a centred heading with the class centred. */
+  :host([align="center"]) .heading::after, .centred .heading::after {
     inset-inline-start: round(calc((100% - var(--_bk-heading-rule-l)) / 2), 1px);
     background: linear-gradient(to right, var(--_bk-heading-rule-e), var(--_bk-heading-rule-c), var(--_bk-heading-rule-e));
     mask: repeating-linear-gradient(to right, #000 0 var(--_bk-heading-rule-dash), transparent 0 calc(2 * var(--_bk-heading-rule-dash)));

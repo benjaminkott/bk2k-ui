@@ -863,7 +863,7 @@ Rules:
   <!-- Every band below has class="reading" data-bk-scope; the recipe leaves it out for short lines. -->
 
   <!-- 1. The claim, the actions and the proof points. The muted half of the heading continues the claim. -->
-  <bk-page-hero align="start">
+  <bk-page-hero>
     <span slot="heading">Payroll that runs itself. <bk-text variant="inherit" muted>You check, approve and pay.</bk-text></span>
     One sentence that says what the product does.
     <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="/trial">Start free trial</bk-button>

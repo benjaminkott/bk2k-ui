@@ -51,7 +51,7 @@ const preview = html`<bk-card slot="media" class="preview" data-bk-scope variant
 </bk-card>`;
 
 export const launchPage = () => html`
-  <bk-page-hero class="reading on-grid" data-bk-scope>
+  <bk-page-hero class="reading on-grid" data-bk-scope align="center">
     <span slot="heading">Ship the whole stack from one push. <bk-text variant="inherit" muted>Builds, previews and production on one platform.</bk-text></span>
     Driftdeck builds every commit, gives each change a preview and runs your services in 18 regions. Your team writes code. The platform does the rest.
     <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#" icon-end="arrow-forward">Start for free</bk-button>

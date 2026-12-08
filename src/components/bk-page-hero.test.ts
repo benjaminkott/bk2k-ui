@@ -72,7 +72,7 @@ describe("bk-page-hero", () => {
     expect(part(hero, "actions").hidden).toBe(true);
     expect(part(hero, "media").hidden).toBe(true);
     expect(part(hero, "lead").hidden).toBe(false);
-    expect(getComputedStyle(hero).textAlign).toBe("center");
+    expect(getComputedStyle(part(hero, "inner")).textAlign).toBe("center");
   });
 
   it("the heading slot keeps the heading role; level changes it", async () => {
@@ -187,7 +187,7 @@ describe("bk-page-cta", () => {
   });
 
   it("gives the media of a centred hero the content width, fills it with a block and centres an image", async () => {
-    const host = await mount(`<bk-page-hero heading="Hi" style="--bk-page-hero-width: 1000px; --bk-page-hero-padding-inline: 0px">Lead
+    const host = await mount(`<bk-page-hero heading="Hi" align="center" style="--bk-page-hero-width: 1000px; --bk-page-hero-padding-inline: 0px">Lead
       <div slot="media" id="block">Preview</div>
       <img slot="media" id="img" alt="" width="200" height="100" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" />
     </bk-page-hero>`, 1200);
