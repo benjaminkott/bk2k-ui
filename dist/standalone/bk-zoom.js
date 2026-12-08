@@ -1,0 +1,221 @@
+import "./chunks/tokens-oFJsUuMP.js";
+import "./chunks/slots-DualW99_.js";
+import "./chunks/if-defined-z_20pBRr.js";
+import "./chunks/link-B4wBIz9J.js";
+import "./chunks/loading-B37QBUkv.js";
+import "./chunks/anchor-CNX3nt2F.js";
+import "./chunks/registry-BTiSxoP0.js";
+import "./chunks/bk-icon-zb0NIjWy.js";
+import "./bk-spinner.js";
+import "./chunks/resolve-length-CoBb_GtV.js";
+import "./chunks/shortcuts-D7-yA44n.js";
+import "./bk-kbd.js";
+import "./bk-tooltip.js";
+import "./chunks/submit-BjBGB8OW.js";
+import "./chunks/rolldown-runtime-BMBA7GOT.js";
+import "./chunks/label-cokyRPHN.js";
+import "./chunks/directive-CwRgozUW.js";
+import "./chunks/style-map-BMvn17E7.js";
+import "./chunks/field-DkBkSgJI.js";
+import "./chunks/directive-helpers-BWELZlCh.js";
+import "./chunks/live-CgLyfc6z.js";
+import "./chunks/slider-jp3d-Ld-.js";
+import "./chunks/close-CcDDKPf9.js";
+import "./chunks/text-field-DoTO2eMl.js";
+import "./chunks/add-CUFUzxGc.js";
+import "./chunks/remove-3A4Fpn3J.js";
+import "./bk-input-number.js";
+import "./chunks/search-Cm9mOqRy.js";
+import "./chunks/visibility-DFNni3bx.js";
+import "./chunks/visibility-off-urFZQ4oB.js";
+import { a as e, n as t, t as n, u as r } from "./chunks/lit-D8x-qXgH.js";
+import { c as i, l as a, t as o } from "./chunks/i18n-C25ICsGB.js";
+import { t as s } from "./chunks/define-CbD8c8_C.js";
+import { t as c } from "./chunks/events-CslF_ewR.js";
+import { n as l, r as u } from "./chunks/form-control-BDxAaLxz.js";
+import { C as d, t as f } from "./chunks/styles-R5Ao6OjN.js";
+import "./bk-button.js";
+import "./bk-input-slider.js";
+import "./chunks/bk-input-text-DcGcFdfA.js";
+import "./chunks/zoom-in-C934gQ2K.js";
+import "./chunks/zoom-out-wKpHan14.js";
+// dist/i18n/parts/load/components/bk-zoom.js
+a("en", "components/bk-zoom", {
+	zoom: "Zoom",
+	zoomAtMax: "The zoom is at its largest level.",
+	zoomAtMin: "The zoom is at its smallest level.",
+	zoomIn: "Zoom in",
+	zoomInvalid: "Enter a valid zoom level in percent.",
+	zoomLevel: "Zoom level",
+	zoomOut: "Zoom out"
+}), i("components/bk-zoom", { de: () => import("./chunks/bk-zoom-CivJt5so.js") });
+// dist/components/bk-zoom.js
+var p = (e) => Math.round(e * 1e6) / 1e6, m = class extends n {
+	static shadowRootOptions = {
+		...n.shadowRootOptions,
+		delegatesFocus: !0
+	};
+	static properties = {
+		value: { type: Number },
+		min: { type: Number },
+		max: { type: Number },
+		step: { type: Number },
+		increment: { type: Number },
+		orientation: {
+			reflect: !0,
+			useDefault: !0
+		},
+		variant: {
+			reflect: !0,
+			useDefault: !0
+		},
+		size: {
+			reflect: !0,
+			useDefault: !0
+		},
+		disabled: {
+			type: Boolean,
+			reflect: !0
+		},
+		label: {},
+		zoomInLabel: { attribute: "zoom-in-label" },
+		zoomOutLabel: { attribute: "zoom-out-label" },
+		editable: {
+			type: Boolean,
+			reflect: !0
+		},
+		toLevel: { attribute: !1 },
+		fromLevel: { attribute: !1 }
+	};
+	i18n = new o(this);
+	internals = this.attachInternals();
+	constructor() {
+		super(), this.value = 1, this.min = .25, this.max = 4, this.step = .05, this.increment = .25, this.orientation = "horizontal", this.variant = "default", this.size = "md", this.disabled = !1, this.editable = !1, this.internals.role = "group";
+	}
+	static styles = [
+		f,
+		d,
+		r`
+    :host {
+      display: inline-block; vertical-align: middle; max-inline-size: 100%;
+      --_bk-zoom-h: var(--bk-control-md);
+    }
+    :host([size="sm"]) { --_bk-zoom-h: var(--bk-control-sm); }
+    :host([size="lg"]) { --_bk-zoom-h: var(--bk-control-lg); }
+    .base { display: flex; align-items: center; gap: var(--bk-zoom-gap, var(--bk-space-1)); }
+    .slider { flex: 1 1 auto; min-inline-size: 0; inline-size: var(--bk-zoom-length, calc(4 * var(--_bk-zoom-h))); }
+    .value {
+      /* As high as a button: in a column the level keeps the same room to the edge as the buttons. */
+      flex: none; display: inline-flex; align-items: center; justify-content: center; min-block-size: var(--_bk-zoom-h);
+      min-inline-size: var(--bk-zoom-value-min-width, 5ch); text-align: center; font-variant-numeric: tabular-nums;
+      font-size: var(--bk-zoom-value-size, var(--bk-type-small)); color: var(--bk-zoom-value-color, var(--bk-text-muted));
+    }
+    :host([disabled]) .value { opacity: var(--bk-disabled-opacity); }
+    .input { flex: none; --bk-field-width: var(--bk-zoom-input-width, calc(var(--_bk-zoom-h) + 4ch)); }
+    .input::part(input) { text-align: center; font-variant-numeric: tabular-nums; }
+    :host([orientation="vertical"]) .base { flex-direction: column; }
+    :host([orientation="vertical"]) .slider { inline-size: auto; --bk-input-slider-length: var(--bk-zoom-length, calc(4 * var(--_bk-zoom-h))); }
+  `
+	];
+	get lo() {
+		return Math.min(this.min, this.max);
+	}
+	get hi() {
+		return Math.max(this.min, this.max);
+	}
+	clamp(e) {
+		return p(Math.min(this.hi, Math.max(this.lo, Number.isFinite(e) ? e : 1)));
+	}
+	willUpdate(e) {
+		if (e.has("value") || e.has("min") || e.has("max")) {
+			let e = this.clamp(this.value);
+			Object.is(e, this.value) || (this.value = e);
+		}
+		this.internals.ariaLabel = this.label || this.i18n.t("zoom"), this.internals.ariaDisabled = this.disabled ? "true" : null;
+	}
+	get valueText() {
+		return this.format(this.value);
+	}
+	level(e) {
+		return this.toLevel ? this.toLevel(e) : e;
+	}
+	fromFactor(e) {
+		return this.fromLevel ? this.fromLevel(e) : e;
+	}
+	format = (e) => new Intl.NumberFormat(this.i18n.locale, {
+		style: "percent",
+		maximumFractionDigits: 0
+	}).format(this.level(e));
+	sliderText(e) {
+		return this.format(e === u(this.value, this.lo, this.hi, this.step) ? this.value : e);
+	}
+	zoomIn() {
+		this.value = this.clamp(this.next(1));
+	}
+	zoomOut() {
+		this.value = this.clamp(this.next(-1));
+	}
+	reset() {
+		this.value = this.clamp(this.fromFactor(1));
+	}
+	next(e) {
+		let t = this.increment > 0 ? this.increment : .25, n = this.value / t;
+		return (e > 0 ? Math.floor(n + 1e-6) + 1 : Math.ceil(n - 1e-6) - 1) * t;
+	}
+	press(e) {
+		if (this.disabled) return;
+		let t = this.value;
+		e > 0 ? this.zoomIn() : this.zoomOut(), this.value !== t && (c(this, "input"), c(this, "change"));
+	}
+	onSlider(e, t) {
+		e.stopPropagation();
+		let n = this.clamp(e.target.value);
+		(t !== "input" || n !== this.value) && (this.value = n, c(this, t));
+	}
+	get field() {
+		return this.renderRoot.querySelector(".input");
+	}
+	commitField() {
+		let e = this.field;
+		if (!e || this.disabled) return;
+		let t = e.value.trim(), n = l(t, this.i18n.locale);
+		if (t && !Number.isFinite(n)) {
+			e.setCustomValidity(this.i18n.t("zoomInvalid")), e.invalid = !0;
+			return;
+		}
+		this.clearError(e);
+		let r = this.value;
+		Number.isFinite(n) && (this.value = this.clamp(this.fromFactor(n / 100))), e.value = this.format(this.value), this.value !== r && (c(this, "input"), c(this, "change"));
+	}
+	clearError(e) {
+		e.setCustomValidity(""), e.invalid = !1;
+	}
+	onFieldInput(e) {
+		e.stopPropagation();
+		let t = e.currentTarget;
+		t.invalid && this.clearError(t);
+	}
+	onFieldKeydown(e) {
+		if (e.isComposing) return;
+		let t = e.currentTarget;
+		e.key === "Enter" ? (e.preventDefault(), this.commitField()) : e.key === "Escape" && (t.value !== this.valueText || t.invalid) && (e.preventDefault(), e.stopPropagation(), t.value = this.valueText, this.clearError(t));
+	}
+	render() {
+		let n = this.i18n, r = this.value >= this.hi, i = this.value <= this.lo, a = e`<bk-button part="zoom-in" variant="ghost" size=${this.size} icon="zoom-in" label=${this.zoomInLabel || n.t("zoomIn")}
+      ?disabled=${this.disabled} disabled-reason=${r && !this.disabled ? n.t("zoomAtMax") : t} @click=${() => this.press(1)}></bk-button>`, o = e`<bk-button part="zoom-out" variant="ghost" size=${this.size} icon="zoom-out" label=${this.zoomOutLabel || n.t("zoomOut")}
+      ?disabled=${this.disabled} disabled-reason=${i && !this.disabled ? n.t("zoomAtMin") : t} @click=${() => this.press(-1)}></bk-button>`, s = this.orientation === "vertical", c = e`<bk-input-slider class="slider" part="slider" aria-label=${n.t("zoomLevel")} size=${this.size}
+      orientation=${s ? "vertical" : "horizontal"} .min=${this.lo} .max=${this.hi} .step=${this.step} .value=${this.value}
+      .valueFormatter=${(e) => this.sliderText(e)} ?disabled=${this.disabled}
+      @input=${(e) => this.onSlider(e, "input")} @change=${(e) => this.onSlider(e, "change")}></bk-input-slider>`, l = e`<slot name="end"></slot>`, u = this.variant === "compact", d = this.editable ? e`<bk-input-text class="input" part="value" size=${this.size} inputmode="decimal" enterkeyhint="done" autocomplete="off"
+          aria-label=${n.t("zoomLevel")} .value=${this.valueText} ?disabled=${this.disabled}
+          @input=${this.onFieldInput} @change=${(e) => {
+			e.stopPropagation(), this.commitField();
+		}}
+          @keydown=${this.onFieldKeydown}></bk-input-text>${u ? e`<span class="sr-only" role="status">${this.valueText}</span>` : t}` : t;
+		if (u) return e`<div class="base" part="base">${o}${d === t ? e`<span class="value" part="value" role="status">${this.valueText}</span>` : d}${a}${l}</div>`;
+		let f = d === t ? e`<span class="value" part="value" aria-hidden="true">${this.valueText}</span>` : d;
+		return e`<div class="base" part="base">${s ? e`${a}${c}${o}${f}` : e`${o}${c}${a}${f}`}${l}</div>`;
+	}
+};
+s("bk-zoom", m);
+export { m as BkZoom };
