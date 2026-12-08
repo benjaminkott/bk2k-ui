@@ -62,6 +62,24 @@ afterEach(() => {
 });
 
 describe("bk-shell-app", () => {
+  it("renders the narrow frame and overlay aside on its first update in a narrow container", async () => {
+    const host = document.createElement("div");
+    host.style.width = "390px";
+    const shell = document.createElement("bk-shell-app");
+    shell.innerHTML = `<span slot="header">Brand</span><p>Content</p><aside slot="aside">Details</aside>`;
+    const states: boolean[][] = [];
+    const render = shell.render.bind(shell);
+    vi.spyOn(shell, "render").mockImplementation(() => {
+      states.push([shell.narrow, shell.asideOverlay]);
+      return render();
+    });
+    host.append(shell);
+    document.body.append(host);
+    await shell.updateComplete;
+    expect(states[0]).toEqual([true, true]);
+    expect(shell.matches(":state(narrow)")).toBe(true);
+  });
+
   it("gives its page the page base: no margin on the body, the background of the app on html; an embedding page keeps its own", async () => {
     const page = () => [getComputedStyle(document.body).marginTop, getComputedStyle(document.documentElement).backgroundColor];
     document.body.innerHTML = `<p>An embedding page</p>`;
@@ -791,6 +809,7 @@ describe("bk-shell-app modes", () => {
 
   it("the sticky offsets are right from the first render, before the header is measured", async () => {
     const host = document.createElement("div");
+    host.style.width = "1200px";
     host.innerHTML = `<bk-shell-app><span slot="header">Brand</span><bk-nav slot="sidebar"><bk-nav-item href="#a">A</bk-nav-item></bk-nav><p>x</p></bk-shell-app>`;
     document.body.append(host);
     const s = host.querySelector("bk-shell-app")!;

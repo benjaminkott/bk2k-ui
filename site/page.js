@@ -1,5 +1,4 @@
 // The behaviour of the site pages: the theme, the knobs, and the demos of the pages that have them.
-import { customize } from "./customize.js";
 import { THEME_CHANGE_EVENT } from "@bk2k/ui/theme.js";
 
 const root = document.documentElement;
@@ -19,8 +18,18 @@ themeButton.addEventListener("click", () => {
 // The theme control of the customizer changes the theme too.
 addEventListener(THEME_CHANGE_EVENT, () => { themeButton.pressed = root.dataset.theme === "dark"; });
 
-// The knobs set the global tokens on :root. The look applies on every page of the site.
-customize({ target: () => root, selector: ":root", persist: true });
+// The saved tokens already apply in head.html. Load the editor and its font
+// choices when it opens, rather than while the visitor reads the page.
+let customizer;
+const loadCustomizer = () => customizer ??= import("./customize.js").then(({ customize }) =>
+  customize({ target: () => root, selector: ":root", persist: true }));
+$("customize").addEventListener("open", () => { void loadCustomizer(); }, { once: true });
+// A saved typeface also needs its font definitions before the editor opens.
+try {
+  const saved = JSON.parse(localStorage.getItem("bk2k-site-look") || "{}");
+  if (saved.headingFont || saved.textFont || saved.tokens?.["--bk-font"] || saved.tokens?.["--bk-font-heading"])
+    void loadCustomizer();
+} catch {}
 
 // The buttons in the page open the knobs too. "Try the look" in the hero of the home page moves to the cards first.
 $("open-customize")?.addEventListener("click", () => $("customize").show());

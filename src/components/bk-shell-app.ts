@@ -1552,6 +1552,16 @@ export class BkShellApp extends LitElement {
 
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
+    // Choose the responsive frame before its first paint. ResizeObserver runs
+    // after layout; starting wide would move the entire page on a phone.
+    if (!this.hasUpdated && !isServer && this.isConnected) {
+      const width = this.clientWidth;
+      if (width > 0) {
+        this.width = width;
+        this.narrow = width < this.breakpoint;
+        this.asideOverlay = width < this.asideBreakpoint;
+      }
+    }
     this.loader.set(this.busy);
     if (this.loader.visible && !this.busyShown) announce(this.busyLabel || this.t("loading"));
     this.busyShown = this.loader.visible;
