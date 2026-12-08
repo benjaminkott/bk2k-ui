@@ -110,12 +110,13 @@ export interface DialogCloseDetail {
  * the width when it opens and when the window changes its size. A `floating` dialog and `size="full"` are a sheet only
  * with `sheet="always"` (`floating` never).
  *
- * **Layers.** A modal dialog starts at the base again. The backdrop hides the page, so the dialog has the colour of
- * the page base (level 0), also in a layered container. Its content has the levels of content on the page: a card in
- * the dialog has the colour of a card on the page. A `floating` dialog has no backdrop. It is on the overlay layer,
- * and its content steps up from it (the level of the page plus 2). `--bk-dialog-bg` changes only the colour of the
- * dialog, not the level of the content. With another colour, set `--bk-dialog-content-level` to the level of that
- * colour (for example 1 for the colour of a card).
+ * **Layers.** A modal dialog is one level above the page base, also in a layered container: the backdrop hides the
+ * page. The dialog has the colour of a card on the page (`--bk-layer-modal-bg`): white in the light theme, one step
+ * lighter than the page in the dark theme. Its content steps up one level from the dialog: a card in the dialog is one
+ * step lighter than the dialog in the dark theme. A `floating` dialog has no backdrop. It is on the overlay layer, and
+ * its content steps up from it (the level of the page plus 2). `--bk-dialog-bg` changes only the colour of the dialog,
+ * not the level of the content. With another colour, set `--bk-dialog-content-level` to the level of that colour (for
+ * example 0 for the colour of the page).
  *
  * In a dialog with a height (`size="full"` or `--bk-dialog-height`), the body takes the height that the header and the footer
  * leave. Content with `block-size: 100%` fills it, for example `<bk-model-viewer fill>`. Taller content scrolls in the body.
@@ -141,7 +142,7 @@ export interface DialogCloseDetail {
  * @cssprop --bk-dialog-margin - Position in the viewport (default auto = centred).
  * @cssprop --bk-dialog-backdrop-filter - Filter of the page behind (default none, for example var(--bk-blur-scrim)).
  * @cssprop --bk-dialog-bg - Background (default --bk-layer-modal-bg).
- * @cssprop --bk-dialog-content-level - Level of the content (`--bk-level`; default 0, with `floating` the level of the page plus 2).
+ * @cssprop --bk-dialog-content-level - Level of the content (`--bk-level`; default 1, with `floating` the level of the page plus 2).
  * @cssprop --bk-dialog-fg - Text colour (default --bk-text).
  * @cssprop --bk-dialog-radius - Corner radius (default --bk-radius-xl).
  * @cssprop --bk-dialog-shadow - Shadow (default --bk-layer-modal-shadow).
@@ -273,9 +274,9 @@ export class BkDialog extends LitElement {
   static styles = [base, footerRegion, levelScope("dialog, .header, .body, .footer"), css`
     :host { display: contents; }
     /*
-     * A modal dialog starts at the base again: the backdrop separates it from the page, so the dialog derives the
-     * tokens of level 0 (levelScope) and has the colour of the page base. Its content is on that base, as content on
-     * the page. A floating dialog stays on the page level; its content steps up 2 levels (the overlay layer).
+     * A modal dialog starts again above the base: the backdrop separates it from the page, so the dialog derives the
+     * tokens of level 0 (levelScope) and has the colour of a raised surface. Its content is one level up, on the colour
+     * of the dialog. A floating dialog stays on the page level; its content steps up 2 levels (the overlay layer).
      */
     .header, .body, .footer {
       --bk-level: var(--bk-dialog-content-level, var(--_bk-dialog-level));
@@ -283,7 +284,7 @@ export class BkDialog extends LitElement {
     }
     dialog {
       --bk-level: 0;
-      --_bk-dialog-level: 0;
+      --_bk-dialog-level: 1;
       --_bk-dialog-w: var(--bk-dialog-width, var(--bk-dialog-width-md));
       --_bk-dialog-pad: var(--bk-dialog-padding, var(--bk-space-6));
       --_bk-dialog-gap: var(--bk-dialog-gap, var(--bk-space-4));

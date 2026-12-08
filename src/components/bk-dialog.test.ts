@@ -808,28 +808,28 @@ const layerMarkup = (theme: string, attrs = "") => `<div data-theme="${theme}">
 </div>`;
 
 describe("bk-dialog layers", () => {
-  it("starts at the base again: the colour of the page, and a card in it as a card on the page (dark)", async () => {
+  it("is one level above the page: the colour of a card on the page, and a card in it as a card in a layered container (dark)", async () => {
     const el = await mount(layerMarkup("dark"));
     el.show();
     await el.updateComplete;
     const page = el.parentElement!;
     const panel = bgOf(native(el));
-    expect(getComputedStyle(native(el)).backgroundColor).toBe(tokenColor(page, "--bk-layer-base-bg"));
-    expect(panel).toBeCloseTo(0.15, 2);
+    expect(getComputedStyle(native(el)).backgroundColor).toBe(getComputedStyle(cardFrame(page.querySelector("#page-card")!)).backgroundColor);
+    expect(panel).toBeCloseTo(0.21, 2);
+    expect(panel).toBeGreaterThan(lightness(tokenColor(page, "--bk-layer-base-bg")));
     const surface = bgOf(el.querySelector("#surface")!);
     expect(surface).toBeGreaterThan(panel);
-    expect(getComputedStyle(cardFrame(el.querySelector("#card")!)).backgroundColor).toBe(getComputedStyle(cardFrame(page.querySelector("#page-card")!)).backgroundColor);
+    expect(getComputedStyle(cardFrame(el.querySelector("#card")!)).backgroundColor).toBe(getComputedStyle(cardFrame(page.querySelector("#layered-card")!)).backgroundColor);
     // The base of the content has the lightness of the dialog.
     expect(lightness(tokenColor(el, "--bk-bg"))).toBe(panel);
   });
 
-  it("starts at the base again also in a layered container (dark)", async () => {
+  it("is one level above the page base also in a layered container (dark)", async () => {
     const el = await mount(`<div data-theme="dark"><bk-card id="page-card">Card</bk-card><bk-surface layered><bk-dialog heading="Layers"><bk-card id="card">Card</bk-card></bk-dialog></bk-surface></div>`);
-    const page = el.closest<HTMLElement>("[data-theme]")!;
     el.show();
     await el.updateComplete;
-    expect(bgOf(native(el))).toBeCloseTo(0.15, 2);
-    expect(getComputedStyle(cardFrame(el.querySelector("#card")!)).backgroundColor).toBe(getComputedStyle(cardFrame(page.querySelector("#page-card")!)).backgroundColor);
+    expect(bgOf(native(el))).toBeCloseTo(0.21, 2);
+    expect(bgOf(cardFrame(el.querySelector("#card")!))).toBeCloseTo(0.27, 2);
   });
 
   it("steps a floating dialog up from the overlay layer (dark)", async () => {
@@ -843,20 +843,21 @@ describe("bk-dialog layers", () => {
 
   it("--bk-dialog-content-level sets the level of the content", async () => {
     const el = await mount(layerMarkup("dark"));
-    el.style.setProperty("--bk-dialog-content-level", "1");
+    el.style.setProperty("--bk-dialog-content-level", "0");
     el.show();
     await el.updateComplete;
     const page = el.parentElement!;
-    expect(getComputedStyle(cardFrame(el.querySelector("#card")!)).backgroundColor).toBe(getComputedStyle(cardFrame(page.querySelector("#layered-card")!)).backgroundColor);
+    expect(getComputedStyle(cardFrame(el.querySelector("#card")!)).backgroundColor).toBe(getComputedStyle(cardFrame(page.querySelector("#page-card")!)).backgroundColor);
   });
 
-  it("keeps a card white with the lines of a card on the page (light)", async () => {
+  it("is white, and a card in it is white with the lines of a card in a layered container (light)", async () => {
     const el = await mount(layerMarkup("light"));
     el.show();
     await el.updateComplete;
     const page = el.parentElement!;
+    expect(lightness(getComputedStyle(native(el)).backgroundColor)).toBe(1);
     const card = getComputedStyle(cardFrame(el.querySelector("#card")!));
-    const layered = getComputedStyle(cardFrame(page.querySelector("#page-card")!));
+    const layered = getComputedStyle(cardFrame(page.querySelector("#layered-card")!));
     expect(lightness(card.backgroundColor)).toBe(1);
     expect(card.backgroundColor).toBe(layered.backgroundColor);
     expect(card.borderTopColor).toBe(layered.borderTopColor);

@@ -13,9 +13,9 @@ const openDialog = (e: Event) =>
 
 /** The content of the dialog: the same in the static panel and in the real dialog. */
 const dialogContent = (who: string) => html`
-  <bk-card heading="Card in the dialog" level="3">${level("", "--bk-layer-raised-bg", "raised, level 1")}</bk-card>
+  <bk-card heading="Card in the dialog" level="3">${level("", "--bk-layer-raised-bg", "raised, level 2")}</bk-card>
   <bk-item-group label="Sessions (${who})" surface divided>
-    <bk-item icon="desktop-windows" description="Item group with a surface, level 1">Laptop</bk-item>
+    <bk-item icon="desktop-windows" description="Item group with a surface, level 2">Laptop</bk-item>
     <bk-item icon="devices" description="Started yesterday">Phone</bk-item>
   </bk-item-group>`;
 
@@ -35,9 +35,9 @@ type Story = StoryObj;
  * - **Raised (level 1)** is a card or a panel on the page.
  * - **Overlay (level 2)** is a menu, a popover or a floating window. It has no backdrop, so it is one step lighter
  *   than the raised layer.
- * - **Modal (level 0)** is a dialog, a drawer or the command palette. The backdrop (`--bk-scrim`) hides the page, so
- *   the modal starts at the base again: it has the colour of the page, and its content has the levels of content on
- *   the page. A card in a dialog has the colour of a card on the page.
+ * - **Modal (level 1)** is a dialog, a drawer or the command palette. The backdrop (`--bk-scrim`) hides the page, so
+ *   the modal starts again above the base: it has the colour of a card on the page, and its content steps up one level
+ *   from it. A card in a dialog is one step lighter than the dialog in the dark theme.
  *
  * The content of a container steps up from the colour of the container. A card in `bk-surface layered` is at level 2.
  * In the dark theme it is one step lighter than its container. In the light theme every surface above the page is
@@ -70,9 +70,9 @@ export const Layers: Story = {
         </bk-stack>
       </bk-surface>
       <div class="demo-layers-backdrop">
-        <bk-surface layer="modal" padding="lg" radius="xl">
+        <bk-surface layer="modal" layered padding="lg" radius="xl">
           <bk-stack>
-            ${level("Modal", "--bk-layer-modal-bg", "level 0 again, on the backdrop --bk-scrim")}
+            ${level("Modal", "--bk-layer-modal-bg", "level 1, on the backdrop --bk-scrim")}
             ${dialogContent("panel")}
             <bk-bar><bk-button slot="end" size="sm" @click=${openDialog}>Open the dialog</bk-button></bk-bar>
           </bk-stack>

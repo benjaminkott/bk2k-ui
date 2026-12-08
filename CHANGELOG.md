@@ -2,6 +2,17 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## Unreleased
+
+### Changes that need a line in the app
+
+- A modal `bk-dialog`, a `bk-drawer` and `bk-command-palette` are one level above the page base. They have the colour
+  of a card on the page: white in the light theme, one step lighter than the page in the dark theme. Before, they had
+  the colour of the page, and in the dark theme a dialog was darker than the cards behind it. Their content steps up
+  one level: a card in a dialog is one step lighter than the dialog in the dark theme. `--bk-layer-modal-bg` is now
+  `var(--bk-surface)`, and `--bk-dialog-content-level` defaults to 1. This also changes the page panel of
+  `bk-drop-target` and `bk-surface layer="modal"`. An app that set `--bk-dialog-content-level: 1` can remove it.
+
 ## 0.7.16
 
 ### Fixes

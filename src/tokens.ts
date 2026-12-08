@@ -191,7 +191,7 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     /*
      * --bk-level  elevation level of the base under a subtree (0 = the page). A layered container
      *             (bk-surface layered) sets 1 on itself: its content steps up from its own colour.
-     *             An overlay steps its content up by the step of its layer: a dialog 2.5, a popover 2.
+     *             An overlay steps its content up by the step of its layer: a modal dialog 1, a popover 2.
      */
     --bk-level: 0;
     /*
@@ -702,7 +702,7 @@ ${elevation()}
     --bk-layer-overlay-bg: var(--bk-surface-float);
     --bk-layer-overlay-border: var(--bk-layer-border);
     --bk-layer-overlay-shadow: var(--bk-elev-2);
-    --bk-layer-modal-bg: var(--bk-bg);
+    --bk-layer-modal-bg: var(--bk-surface);
     --bk-layer-modal-border: var(--bk-layer-border);
     --bk-layer-modal-shadow: var(--bk-elev-3);
 
