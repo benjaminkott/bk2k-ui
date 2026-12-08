@@ -22,8 +22,15 @@ const $ = (el: Element, sel: string) => el.shadowRoot!.querySelector<HTMLElement
 
 // Vitest runs test files in parallel pages. A page in the background has `document.hidden`, and the group then holds
 // its timers. Each test starts with a visible page, so the timers of a toast run.
-beforeEach(() => {
+// An earlier test file can leave the pointer where the toasts show. The group then holds its timers, as it does for a
+// user. Each test moves the pointer to the top-left corner, away from the toasts.
+beforeEach(async () => {
   Object.defineProperty(document, "hidden", { value: false, configurable: true });
+  const corner = document.createElement("div");
+  Object.assign(corner.style, { position: "fixed", insetBlockStart: "0", insetInlineStart: "0", inlineSize: "8px", blockSize: "8px" });
+  document.body.append(corner);
+  await userEvent.hover(corner);
+  corner.remove();
 });
 
 afterEach(() => {

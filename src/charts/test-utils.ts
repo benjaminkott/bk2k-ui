@@ -8,7 +8,8 @@ export async function until<T>(fn: () => T, timeout = 5000): Promise<NonNullable
     const v = fn();
     if (v) return v as NonNullable<T>;
     if (performance.now() > end) throw new Error("timed out");
-    await new Promise((r) => requestAnimationFrame(r));
+    // A test page in the background gets no animation frames. A timer still runs there, so the test does not wait in vain.
+    await new Promise<void>((r) => { const t = setTimeout(r, 16); requestAnimationFrame(() => { clearTimeout(t); r(); }); });
   }
 }
 
