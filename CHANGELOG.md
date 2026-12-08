@@ -36,6 +36,9 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### Fixes
 
+- The Grid/Tokens story separates its demo action into a `bk-bar` after the content grid. An outer
+  single-column grid supplies the component rhythm, so the gap to the button matches the grid gaps.
+
 - `bk-grid` observes its resolved minimum probe and direct children. CSS token changes update span limits
   and shared rows without a host resize, and CSS-hidden neighbours no longer keep a lone item sticky.
   Reconnected grids refresh their content and observers.

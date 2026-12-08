@@ -10,6 +10,7 @@ import "./bk-card.js";
 import "./bk-button.js";
 import "./bk-lines.js";
 import "./bk-text.js";
+import "./bk-bar.js";
 
 const box = (t: number) => html`<bk-surface layer="sunken" padding="6" radius="md" class="demo-center">${t}</bk-surface>`;
 type Args = { min: string; cols?: number; ratio?: string; align?: string };
@@ -130,16 +131,16 @@ export const Divided: StoryObj<Args> = {
 export const Tokens: StoryObj<Args> = {
   parameters: { width: "2xl" },
   argTypes: { min: { control: false }, cols: { control: false }, align: { control: false } },
-  render: () => html`<bk-stack>
+  render: () => html`<bk-grid cols="1">
     <bk-grid style="--bk-grid-min: var(--bk-width-panel)">
       <bk-surface data-span="2"><bk-lines><bk-text variant="h3">Project overview</bk-text><bk-text>Read the current release and the decisions behind it.</bk-text></bk-lines></bk-surface>
       <bk-surface><bk-lines><bk-text variant="h3">Review</bk-text><bk-text>Collect feedback from the project team.</bk-text></bk-lines></bk-surface>
       <bk-surface><bk-lines><bk-text variant="h3">Publish</bk-text><bk-text>Prepare the next version.</bk-text></bk-lines></bk-surface>
     </bk-grid>
-    <bk-button @click=${(e: Event) => {
-      const grid = (e.currentTarget as HTMLElement).closest("bk-stack")!.querySelector("bk-grid")!;
+    <bk-bar><bk-button slot="end" @click=${(e: Event) => {
+      const grid = (e.currentTarget as HTMLElement).closest("bk-grid")!.querySelector("bk-grid")!;
       const wide = grid.toggleAttribute("data-wide");
       grid.style.setProperty("--bk-grid-min", wide ? "var(--bk-width-narrow)" : "var(--bk-width-panel)");
-    }}>Change minimum column width</bk-button>
-  </bk-stack>`,
+    }}>Change minimum column width</bk-button></bk-bar>
+  </bk-grid>`,
 };

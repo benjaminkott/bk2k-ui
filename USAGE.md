@@ -839,6 +839,10 @@ Do not set spacing and alignment per element: layout primitives have no `gap` or
 Regions (`header`, `actions`, `footer`) place their content themselves. A free row with something
 at its end is a `<bk-bar>` (`slot="end"`).
 
+A component grid followed by actions uses a `bk-grid cols="1"` around the content grid and a
+`bk-bar` with the buttons in `slot="end"`. Both rows then use the component rhythm; a text stack
+would use the closer text-flow spacing. See `Layout/Grid → Tokens` in Storybook.
+
 Read the plain text of a heading with `headingText`, also when the `heading` slot contains markup. These elements
 have it: `bk-page-hero`, `bk-page-section`, `bk-page-header`, `bk-page-cta`, `bk-empty-state`, `bk-feature`,
 `bk-accordion-item` and `bk-timeline-item`.

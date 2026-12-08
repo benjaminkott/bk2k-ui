@@ -187,6 +187,12 @@ role:
   no app resize handler to call. Items with `display: none` do not count when deciding whether the
   visible content is one column; a lone visible item does not stay sticky.
 
+- **A component grid and its actions share the component rhythm.** Put the content grid and a
+  `bk-bar` in a single-column `bk-grid cols="1"`. The outer grid supplies the same component distance
+  as the content grid, and the bar's `end` slot places the actions. A direct button in a text stack
+  would stretch across the row and use the closer text-flow distance. `Layout/Grid → Tokens` shows
+  this composition without a local gap override.
+
 ## Own controls
 
 Compose first. A screen needs its own control only when no composition of elements provides it. Build that control from
