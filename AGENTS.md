@@ -555,13 +555,17 @@ file, stories, tests and commit messages.
 - Commit when the owner accepts the task and `make check` passes. Commit to `main`. Do not make branches,
   except the temporary worktree branches of "Parallel work". Never push a branch. Never open a pull request.
 - One task is one commit on `main`, so the owner can judge each step by itself.
-- Start a commit message with the affected component, file or area, followed by a colon.
-  Describe the change or the resulting behaviour in English and in the present tense.
+- Start the subject of a commit with the affected component, file or area, followed by a colon.
   Use the names of the repository: `bk-dialog:`, `Site:`, `AGENTS.md:`, `Examples/Library:`.
-  For example: `Site: Get started explains how an app adds translations`.
   Do not use Conventional Commit prefixes such as `feat:`, `fix:` or `docs(site):`.
-  Separate related changes with a semicolon. Keep each description specific; avoid messages such as `Fix bugs` or `Update docs`.
-  Release commits use `Release v<version>`.
+- The subject has at most 72 characters. It names the main change of the task in English and in the
+  present tense: `bk-dialog: modal dialogs sit one level above the page base`.
+- Put the details in the body, after one blank line: one line for each change, starting with `- `.
+  Wrap the body at 72 characters.
+- Do not join changes with semicolons in the subject. A second topic goes in the body, or it is a
+  second commit.
+- Keep the subject specific. Avoid subjects such as `Fix bugs` or `Update docs`.
+- Release commits use `Release v<version>`.
 - A commit message has no `Co-Authored-By` line and no other line that names a tool or an agent.
 
 **Parallel work**
@@ -580,8 +584,8 @@ half-done files of another, and a finished task goes to `main` at once.
 - The agent commits its task on `wt/<task>`, with one or more commits, and reports. It never pushes and never opens a
   pull request.
 - The lead session puts the task on `main` as one commit and removes the worktree:
-  `node scripts/worktree.mjs merge <task> "<commit message>"`. The script runs `make check` on the squash before it
-  commits. The lead session sends a rebase conflict back to the agent of the task.
+  `node scripts/worktree.mjs merge <task> "<commit message>"` (the message can contain line breaks). The script runs
+  `make check` on the squash before it commits. The lead session sends a rebase conflict back to the agent of the task.
 - Shared files: the agent edits only its own lines in `src/i18n.ts`, `src/i18n/de.ts`,
   `src/index.ts`, `USAGE.md`, `BUILDING.md` and `package.json`. Only the lead session writes `CHANGELOG.md`.
 - If the agent makes screenshots, it starts its own Storybook on a free port 60xx and stops it after. If the machine is
