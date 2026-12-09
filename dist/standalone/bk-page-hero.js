@@ -1,0 +1,116 @@
+import "./chunks/tokens-DG-CTQUZ.js";
+import { t as e } from "./chunks/heading-text-Cp_RHsTh.js";
+import { a as t, t as n, u as r } from "./chunks/lit-D8x-qXgH.js";
+import { t as i } from "./chunks/define-CWjK4kmD.js";
+import { t as a } from "./chunks/slots-DN_l7IzC.js";
+import { h as o, s, t as c } from "./chunks/styles-R5Ao6OjN.js";
+// dist/components/bk-page-hero.js
+var l = class extends n {
+	static properties = {
+		heading: {},
+		level: { type: Number },
+		align: { reflect: !0 },
+		width: {
+			reflect: !0,
+			useDefault: !0
+		}
+	};
+	slots = new a(this);
+	internals = this.attachInternals();
+	get headingText() {
+		return e(this);
+	}
+	constructor() {
+		super(), this.heading = "", this.level = 1, this.width = "default";
+	}
+	static styles = [
+		c,
+		o,
+		r`
+    :host {
+      display: block; container: bk-page-hero / inline-size;
+      min-block-size: var(--bk-page-hero-min-height, auto);
+      background: var(--bk-page-hero-bg, transparent); color: var(--bk-page-hero-fg, var(--bk-text));
+      padding-block: var(--bk-page-hero-padding-block, var(--bk-space-16));
+      --_bk-page-hero-pi: var(--bk-page-hero-padding-inline, var(--bk-space-6));
+      --_bk-page-hero-w: var(--bk-page-hero-width, var(--bk-width-page));
+    }
+    /* The widths of <bk-page-section>: a hero and the bands under it share their edges. */
+    :host([width="narrow"]) { --_bk-page-hero-w: var(--bk-page-hero-width, var(--bk-width-narrow)); }
+    :host([width="wide"]) { --_bk-page-hero-w: var(--bk-page-hero-width, var(--bk-width-wide)); }
+    :host([width="prose"]) { --_bk-page-hero-w: var(--bk-page-hero-width, var(--bk-measure-prose)); }
+    :host([width="prose"]) .inner { font-size: var(--bk-type-body); }
+    :host([width="full"]) { --_bk-page-hero-w: none; }
+    .inner:not(.start) { text-align: center; }
+    /* The width is the content's, the padding comes on top: the hero lines up with the sections. */
+    .inner {
+      display: grid; gap: var(--bk-page-hero-media-gap, var(--bk-space-10)); align-items: center;
+      max-width: calc(var(--_bk-page-hero-w) + 2 * var(--_bk-page-hero-pi)); margin-inline: auto; padding-inline: var(--_bk-page-hero-pi);
+    }
+    .copy { display: flex; flex-direction: column; align-items: flex-start; gap: var(--bk-page-hero-gap, calc(2 * var(--bk-page-space, calc(var(--bk-space-5) / 2)))); min-width: 0; }
+    .inner:not(.start) .copy { align-items: center; }
+    /* Centred: the media region takes the content width (or --bk-page-hero-media-max-width) in the centre.
+       A block in it (a card, a surface, a picture) fills it; an element with a width of its own (an image) centres. */
+    .inner:not(.start) .media {
+      display: block; justify-self: center; inline-size: 100%; max-inline-size: var(--bk-page-hero-media-max-width, none);
+    }
+    .inner:not(.start) .media ::slotted(*) { margin-inline: auto; }
+    .heading {
+      margin: 0; max-inline-size: var(--bk-page-hero-heading-measure, var(--bk-measure-display)); overflow-wrap: break-word;
+      ${s} font-size: var(--bk-page-hero-heading-font-size, var(--bk-type-display));
+      font-weight: var(--bk-page-hero-heading-font-weight, var(--bk-weight-display, var(--bk-weight-heading, var(--bk-weight-semibold))));
+      line-height: var(--bk-line-height-display); letter-spacing: var(--bk-tracking-display); text-wrap: balance;
+    }
+    .lead {
+      max-inline-size: var(--bk-page-hero-measure, var(--bk-measure-lead)); text-wrap: pretty;
+      color: var(--bk-page-hero-lead-fg, var(--bk-text-muted)); font-size: var(--bk-page-hero-lead-font-size, var(--bk-type-lead)); line-height: var(--bk-line-height-body);
+    }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-page-hero-actions-gap, var(--bk-space-cluster)); margin-block-start: var(--bk-page-hero-actions-spacing, 0); }
+    .inner:not(.start) .actions { justify-content: center; }
+    .proof {
+      display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-page-hero-proof-gap, var(--bk-space-2) var(--bk-space-5));
+      color: var(--bk-page-hero-proof-fg, var(--bk-text-muted)); font-size: var(--bk-page-hero-proof-font-size, var(--bk-type-small)); line-height: var(--bk-line-height-tight);
+    }
+    .proof ::slotted(*) { display: inline-flex; align-items: center; gap: var(--bk-page-hero-proof-item-gap, var(--bk-space-1-5)); }
+    .inner:not(.start) .proof { justify-content: center; }
+    .media { display: grid; min-width: 0; }
+    .media ::slotted(img) { display: block; max-width: 100%; height: auto; }
+    /* Start-aligned with media: two columns when the hero is wide enough. */
+    /* On a photo: the band is a dark scope, like the ink band of <bk-page-section>. The photo and its scrim are behind the content. */
+    :host(:state(background)) {
+      position: relative; isolation: isolate; display: grid; align-content: center;
+      color-scheme: dark; --bk-bg-dark: var(--bk-ink-lightness, 0.22); --bk-dark-true: 1;
+    }
+    /* An item with auto margins in a grid shrinks to its content: the box keeps the full width. */
+    :host(:state(background)) .inner { inline-size: 100%; }
+    :host(:state(background)) .lead { color: var(--bk-page-hero-lead-fg, var(--bk-text)); }
+    .background { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+    .background ::slotted(*) { position: absolute; inset: 0; display: block; inline-size: 100%; block-size: 100%; }
+    .background ::slotted(img) { object-fit: cover; object-position: var(--bk-page-hero-position, center); }
+    .background::after { content: ""; position: absolute; inset: 0; background: var(--bk-page-hero-scrim, var(--bk-scrim)); }
+    @container bk-page-hero (min-width: 720px) {
+      .inner.start.with-media { grid-template-columns: minmax(0, 1fr) var(--bk-page-hero-media-width, minmax(0, 0.8fr)); }
+    }
+  `
+	];
+	willUpdate(e) {
+		let t = this.internals.states;
+		this.slots.has("background") ? (t.add("bk-scope"), t.add("background")) : (t.delete("bk-scope"), t.delete("background"));
+	}
+	render() {
+		let e = this.slots, n = !!this.heading || e.has("heading"), r = e.has("media"), i = this.align === "start" || !this.align && r;
+		return t`<div class="background" part="background" ?hidden=${!e.has("background")}><slot name="background"></slot></div>
+    <div class="inner ${r ? "with-media" : ""} ${i ? "start" : "centred"}" part="inner">
+      <div class="copy" part="copy">
+        <div class="eyebrow" part="eyebrow" ?hidden=${!e.has("eyebrow")}><slot name="eyebrow"></slot></div>
+        <div class="heading" part="heading" role="heading" aria-level=${this.level} ?hidden=${!n}><slot name="heading">${this.heading}</slot></div>
+        <div class="lead" part="lead" ?hidden=${!e.has("")}><slot></slot></div>
+        <div class="actions" part="actions" ?hidden=${!e.has("actions")}><slot name="actions"></slot></div>
+        <div class="proof" part="proof" ?hidden=${!e.has("proof")}><slot name="proof"></slot></div>
+      </div>
+      <div class="media" part="media" ?hidden=${!r}><slot name="media"></slot></div>
+    </div>`;
+	}
+};
+i("bk-page-hero", l);
+export { l as BkPageHero };
