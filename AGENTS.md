@@ -533,6 +533,9 @@ file, stories, tests and commit messages.
   word. If there are more questions, number them and give each one its proposal.
 
 **Work sequence**
+- Each change of behaviour has a test in the same commit: a new feature, a new option and a fix. A fix has a test
+  that fails without the fix. Run the test once without the fix to make sure. Test each path that the change adds,
+  not only the main one. A change of texts or of documentation only needs no test.
 - Make the changes first. Run `make check` at the end of the task. Run the verification only to
   find a fault or before a release (see Checks).
 - The owner confirms each visual change in Storybook. Commit after the confirmation.
