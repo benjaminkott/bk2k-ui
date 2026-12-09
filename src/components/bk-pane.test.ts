@@ -260,4 +260,25 @@ describe("bk-pane: a flex: 1 child fills", () => {
     expect(height(view)).toBe(height(part(pane, "body")));
     expect(height(view)).toBeLessThan(300);
   });
+
+  it("checks again when it connects after its content is defined", async () => {
+    const host = await mount(`<bk-pane><demo-late-panel id="view"></demo-late-panel></bk-pane>`, "height:300px;width:600px");
+    const pane = host.querySelector<BkPane>("bk-pane")!;
+    expect(states(pane).has("fills")).toBe(false);
+    pane.remove();
+    customElements.define("demo-late-panel", class extends HTMLElement {
+      constructor() {
+        super();
+        this.attachShadow({ mode: "open" }).innerHTML = `<style>:host { display: block; flex: 1; min-height: 0; overflow: hidden; }</style><div style="height:512px">View</div>`;
+      }
+    });
+    await customElements.whenDefined("demo-late-panel");
+    await settle();
+    host.append(pane);
+    await settle();
+    await pane.updateComplete;
+    await frame();
+    expect(states(pane).has("fills")).toBe(true);
+    expect(height(host.querySelector("#view")!)).toBe(300);
+  });
 });
