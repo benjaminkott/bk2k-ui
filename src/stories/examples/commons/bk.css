@@ -10,7 +10,6 @@
   --bk-bg-dark: 0.16;
   --bk-radius-scale: 0.8;
   --bk-weight-heading: var(--bk-weight-semibold);
-  --bk-app-header-width: var(--bk-width-page);
   /* A site header has more room on a wide screen than on a phone. */
   --bk-height-header: calc(var(--bk-control-md) + var(--bk-space-8));
   --bk-height-header-narrow: calc(var(--bk-control-md) + var(--bk-space-5));

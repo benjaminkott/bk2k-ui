@@ -43,7 +43,6 @@
   --bk-label-transform: uppercase;
   --bk-label-tracking: 0.06em;
   --bk-section-scale: 1.25;
-  --bk-app-header-width: var(--bk-width-page);
   /* The wordmark in the display face; the navigation and the buttons in the face and the case of the labels, so a typeface changes them too. */
   --bk-brand-font: var(--bk-font-display);
   --bk-brand-transform: var(--bk-transform-display);

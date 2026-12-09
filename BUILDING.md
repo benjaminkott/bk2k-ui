@@ -27,7 +27,7 @@ recipes run.
 
 | The screen | Frame | Main content |
 |---|---|---|
-| A website, a documentation page, a landing page | `bk-shell-app`, top `nav` | `bk-page-hero`, then `bk-page-section`s |
+| A website, a documentation page, a landing page | `bk-shell-app`, top `nav` (recipe "Site frame") | `bk-page-hero`, then `bk-page-section`s |
 | An overview of records, a settings page, a form | `bk-shell-app` | `bk-stack` with `bk-page-header` first; the document scrolls |
 | A tool with panes that scroll on their own: list and detail, an editor, a chat | `bk-shell-app` | `bk-split`, `bk-pane` or `bk-columns`; the shell fills the viewport |
 | One task without navigation: sign in, onboarding, an error page | `bk-shell-centered` | the form or the message |
@@ -850,6 +850,56 @@ Rules:
 - A result that the user looks at while the conversation goes on (a page, a document) is in
   a panel beside the conversation, not in a dialog.
 
+### Site frame
+
+**Job:** each page of a public site has the same header and footer, and their edges are in line with the content.
+**Story:** `Examples/Site`.
+
+```html
+<bk-shell-app>
+  <bk-brand slot="header" href="/">…</bk-brand>
+  <bk-nav slot="nav" orientation="horizontal" label="Site">
+    <bk-nav-item href="/" current>Product</bk-nav-item>
+    <bk-nav-item href="/pricing">Pricing</bk-nav-item>
+    <bk-nav-group label="Company">
+      <bk-nav-item href="/about">About</bk-nav-item>
+    </bk-nav-group>
+  </bk-nav>
+
+  <!-- The end of the header: the theme, then the actions. The item with data-header-priority gives way first. -->
+  <bk-menu slot="header-end" label="Theme">
+    <bk-button slot="trigger" variant="ghost" size="sm" icon="contrast" label="Theme: System"></bk-button>
+    <bk-menu-item type="radio" name="theme" value="system" icon="contrast" checked>System</bk-menu-item>
+    <bk-menu-item type="radio" name="theme" value="light" icon="light-mode">Light</bk-menu-item>
+    <bk-menu-item type="radio" name="theme" value="dark" icon="dark-mode">Dark</bk-menu-item>
+  </bk-menu>
+  <bk-button slot="header-end" data-header-priority variant="ghost" href="/login">Sign in</bk-button>
+  <bk-button slot="header-end" variant="solid" tone="accent" href="/start">Get started</bk-button>
+  <!-- Below the breakpoint the menu shows what gave way. -->
+  <bk-nav slot="drawer" label="Account"><bk-nav-item href="/login" icon="login">Sign in</bk-nav-item></bk-nav>
+
+  <bk-page-hero>…</bk-page-hero>
+  <bk-page-section>…</bk-page-section>
+
+  <bk-page-footer slot="footer">…</bk-page-footer>
+</bk-shell-app>
+```
+
+- The shell aligns the header with the content. In a page without a sidebar, the brand starts where the content
+  starts, and the end content ends where the content ends (`--bk-width-page`). Set no width on the header.
+- A header as wide as the window is `--bk-app-header-width: 100%` in the bridge file.
+- The shell puts the nav after the brand (`--bk-app-nav-offset`). Set no margin on the nav.
+- The menu of the theme calls `setTheme(e.detail.value)` in `select` (`@bk2k/ui/theme.js`; `appearance.js` in the
+  standalone build).
+- The footer is one `bk-page-footer` (see "Structure").
+- Below the breakpoint the shell moves the nav to a drawer. Do not build a second menu for a phone.
+
+**Mistakes that agents made**
+
+- The header ran from edge to edge of the window over content in the page width. Before 0.7.18, a site needed
+  `--bk-app-header-width: var(--bk-width-page)`. Now this is the default.
+- A margin on the nav by hand, to move it away from the brand.
+
 ### Marketing page
 
 **Job:** a visitor understands what the product does, trusts it, compares the plans and starts a trial.
@@ -1532,6 +1582,8 @@ Rules:
   `bk-picture` with CSS of your own. Set the height and a scrim that suits the photo in the bridge file
   (`--bk-page-hero-min-height`, `--bk-page-hero-scrim`). Keep the text over the darkest part of the photo.
   **Story:** `Examples/Harbour`.
+- The header of a page without a sidebar has the page width: its content is in line with the content of the page.
+  The header of a workspace and of a shell with a sidebar has the full width. `--bk-app-header-width` changes it.
 - The footer of a site is one `bk-page-footer` in the `footer` slot of the app shell. Do not build
   it from sections, grids and separator characters. The footer contains the brand, the link columns
   and the legal row, and it lines up with the sections of the same `width`:

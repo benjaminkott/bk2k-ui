@@ -2,6 +2,25 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## Unreleased
+
+### Changes that need a line in the app
+
+- The header of `bk-shell-app` has the page width by default (`--bk-width-page`) in a page without a sidebar. Its
+  brand starts and its end content ends where the content of the page does. Before, the header was as wide as the
+  window, and a site had to set `--bk-app-header-width: var(--bk-width-page)`. An app that set this can remove the
+  line. An app that needs the header of a page as wide as the window sets `--bk-app-header-width: 100%`. The header
+  of a workspace and of a shell with a sidebar does not change. A `bk-shell-sites` in the `banner` has the same width.
+  A top `nav` now has the page width for its room: a long nav moves to the drawer in a wide window too. Set
+  `--bk-app-header-width: 100%` to give it the width of the window.
+
+### Smaller things
+
+- BUILDING.md has the recipe "Site frame": brand, top nav, the menu of the theme and the actions in `header-end`, and
+  the footer. USAGE.md lists `--bk-app-header-width` and `--bk-app-nav-offset`.
+- USAGE.md says where `setTheme()` is: in `theme.js` of the package, and in `appearance.js` only in the standalone
+  build.
+
 ## 0.7.17
 
 ### Changes that need a line in the app

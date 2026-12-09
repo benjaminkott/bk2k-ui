@@ -447,8 +447,9 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
      *   --bk-app-header-bg       header background (unset: --bk-app-bg); glass: --bk-surface-glass
      *   --bk-app-header-backdrop header backdrop-filter (unset: none); glass: --bk-glass
      *   --bk-app-header-shadow   shadow under the header (unset: none)
-     *   --bk-app-header-width    width of the header content, in the middle (unset: the full width);
-     *                            a site sets var(--bk-width-page): the header lines up with its sections
+     *   --bk-app-header-width    width of the header content, in the middle (unset: --bk-width-page in a page without
+     *                            a sidebar, so the header lines up with the content; the full width in a workspace);
+     *                            100% makes the header of a page as wide as the window
      *                            (not with a sidebar: the header then starts at the sidebar)
      *   --bk-app-centered-media-bg  media area of bk-shell-centered (unset: --bk-layer-sunken-bg)
      *   --bk-app-nav-panel-width  the column of the navigation panel (unset: --bk-width-sidebar)

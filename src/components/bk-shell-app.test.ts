@@ -4,6 +4,7 @@ import { deepActiveElement } from "../internal/anchor.js";
 // The icons that the tests name as an app would: the whole set.
 import "../icons/core.js";
 import "./bk-shell-app.js";
+import "./bk-shell-sites.js";
 import "./bk-page-section.js";
 import "./bk-brand.js";
 import "./bk-nav.js";
@@ -841,6 +842,38 @@ describe("bk-shell-app modes", () => {
     expect(s.querySelector("#brand")!.getBoundingClientRect().left - s.getBoundingClientRect().left).toBeLessThan(120);
   });
 
+  it("the header of a page without a sidebar has the page width by default, in line with the content", async () => {
+    const s = await mountMarkup("1800px", `<bk-shell-app><span slot="header" id="brand">Brand</span><span slot="header-end" id="end">End</span><p>x</p></bk-shell-app>`);
+    await settled();
+    const content = $(s, ".main-inner").getBoundingClientRect();
+    expect(content.width).toBeLessThan(1700);
+    expect(s.querySelector("#brand")!.getBoundingClientRect().left).toBeCloseTo(content.left, 0);
+    expect(s.querySelector("#end")!.getBoundingClientRect().right).toBeCloseTo(content.right, 0);
+  });
+
+  it("--bk-app-header-width: 100% makes the header of a page as wide as the window", async () => {
+    const s = await mountMarkup("1800px", `<bk-shell-app style="--bk-app-header-width: 100%"><span slot="header" id="brand">Brand</span><p>x</p></bk-shell-app>`);
+    await settled();
+    expect(s.querySelector("#brand")!.getBoundingClientRect().left - s.getBoundingClientRect().left).toBeLessThan(120);
+  });
+
+  it("the header of a workspace without a sidebar has the full width", async () => {
+    const s = await mountMarkup("1800px", `<bk-shell-app><span slot="header" id="brand">Brand</span><bk-pane><p>x</p></bk-pane></bk-shell-app>`);
+    await settled();
+    expect(s.workspace).toBe(true);
+    expect(s.querySelector("#brand")!.getBoundingClientRect().left - s.getBoundingClientRect().left).toBeLessThan(120);
+  });
+
+  it("the links of a sites row in the banner start where the brand starts", async () => {
+    const s = await mountMarkup("1800px", `<bk-shell-app><bk-shell-sites slot="banner"><a href="#a" id="site">Alpha</a></bk-shell-sites>
+      <span slot="header" id="brand">Brand</span><p>x</p></bk-shell-app>`);
+    await settled();
+    const link = s.querySelector("#site")!;
+    const text = link.getBoundingClientRect().left + Number.parseFloat(getComputedStyle(link).paddingLeft);
+    expect(text).toBeCloseTo(s.querySelector("#brand")!.getBoundingClientRect().left, 0);
+    expect(text - s.getBoundingClientRect().left).toBeGreaterThan(200);
+  });
+
   it("sidebar and aside end above the status bar", async () => {
     const s = await mountMarkup("1400px", `<bk-shell-app style="height: auto"><span slot="header">Brand</span>
       <bk-nav slot="sidebar"><bk-nav-item href="#a">A</bk-nav-item></bk-nav><p>x</p><span slot="statusbar">Ready</span></bk-shell-app>`);
@@ -888,7 +921,8 @@ describe("bk-shell-app modes", () => {
     const items = Array.from({ length: 12 }, (_, i) => `<bk-nav-item href="#${i}">Navigation entry ${i}</bk-nav-item>`).join("");
     const host = document.createElement("div");
     host.style.width = "1600px";
-    host.innerHTML = `<bk-shell-app><span slot="header">Brand</span><bk-nav slot="nav" orientation="horizontal">${items}</bk-nav><p>x</p></bk-shell-app>`;
+    // A header as wide as the window: with the page width, more room around the shell gives the nav no room.
+    host.innerHTML = `<bk-shell-app style="--bk-app-header-width: 100%"><span slot="header">Brand</span><bk-nav slot="nav" orientation="horizontal">${items}</bk-nav><p>x</p></bk-shell-app>`;
     document.body.append(host);
     const s = host.querySelector("bk-shell-app")!;
     await vi.waitFor(() => expect(s.narrow).toBe(true)); // far wider than the breakpoint, still too small for this nav
@@ -1254,7 +1288,8 @@ describe("bk-shell-app header fit, centred nav and nav below the header", () => 
   const entries = (n: number, label = "Entry") => Array.from({ length: n }, (_, i) => `<bk-nav-item href="#${i}">${label} ${i}</bk-nav-item>`).join("");
   const group = (label: string) => `<bk-nav-group label="${label}"><bk-nav-item href="#">One</bk-nav-item><div slot="panel">A panel</div></bk-nav-group>`;
   /** The header of an app with a brand, a search, a nav of six items, two groups and three dividers, and the actions at the end. */
-  const app = (end = 169) => `<bk-shell-app>
+  // The header is as wide as the window: these tests measure how its content fits a given width.
+  const app = (end = 169) => `<bk-shell-app style="--bk-app-header-width: 100%">
     <span slot="header" id="brand" style="display:block;width:172px">Brand</span>
     <input slot="header" data-header-search type="search" aria-label="Search" id="field" />
     <bk-nav slot="nav" orientation="horizontal">${entries(2, "Models")}<bk-nav-divider></bk-nav-divider>${group("Collections")}${entries(2, "Makers")}
@@ -1331,7 +1366,7 @@ describe("bk-shell-app header fit, centred nav and nav below the header", () => 
   });
 
   it("nav-placement=below puts the nav in a second row under the header row; the sticky offset includes it", async () => {
-    const s = await mountMarkup("1366px", app().replace("<bk-shell-app>", `<bk-shell-app nav-placement="below">`));
+    const s = await mountMarkup("1366px", app().replace("<bk-shell-app ", `<bk-shell-app nav-placement="below" `));
     await settled();
     expect(s.narrow).toBe(false);
     const inner = $(s, ".header-inner").getBoundingClientRect();
@@ -1368,7 +1403,7 @@ describe("bk-shell-app header fit, centred nav and nav below the header", () => 
   });
 
   it("nav-placement=below: a nav that does not fit its row moves into the drawer", async () => {
-    const s = await mountMarkup("1100px", `<bk-shell-app nav-placement="below" breakpoint="none"><span slot="header">Brand</span>
+    const s = await mountMarkup("1100px", `<bk-shell-app nav-placement="below" breakpoint="none" style="--bk-app-header-width: 100%"><span slot="header">Brand</span>
       <bk-nav slot="nav" orientation="horizontal">${entries(14, "Navigation entry")}</bk-nav><p>x</p></bk-shell-app>`);
     await vi.waitFor(() => expect(s.narrow).toBe(true));
     expect($(s, ".nav-row")).toBeNull();
@@ -1593,7 +1628,8 @@ describe("bk-shell-app over server markup, the search at the end and the app tok
         `<div data-theme="dark"><bk-shell-app><span slot="header">Brand</span><p>x</p></bk-shell-app></div>`,
         `<bk-shell-app data-bk-scope><span slot="header">Brand</span><p>x</p></bk-shell-app>`,
       ]) {
-        const s = await mountMarkup("1280px", markup);
+        // Narrower than the page width: the header has the region padding.
+        const s = await mountMarkup("1100px", markup);
         const header = $(s, "header");
         const cs = getComputedStyle(header);
         expect([cs.backgroundColor, cs.borderBottomColor, getComputedStyle(s).backgroundColor]).toEqual(["rgb(1, 2, 3)", "rgb(4, 5, 6)", "rgb(7, 8, 9)"]);

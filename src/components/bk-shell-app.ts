@@ -738,8 +738,12 @@ export class BkShellApp extends LitElement {
       --_bk-shell-header-pad: var(--_bk-shell-app-pad);
     }
     /* --bk-app-header-width: the content keeps that width in the middle, in line with the page sections.
-       Not with a sidebar: there the header lines up with the sidebar at the start. */
-    .header-inner.page-width { --_bk-shell-header-pad: max(var(--_bk-shell-app-pad), calc((100% - var(--bk-app-header-width, 100%)) / 2)); }
+       Not with a sidebar: there the header lines up with the sidebar at the start.
+       A page without a sidebar has the page width by default: the header ends where the content ends.
+       A workspace fills the window, and so does its header. */
+    .page-width { --_bk-shell-header-width: var(--bk-app-header-width, 100%); }
+    .page-width.page { --_bk-shell-header-width: var(--bk-app-header-width, var(--bk-width-page)); }
+    .header-inner.page-width { --_bk-shell-header-pad: max(var(--_bk-shell-app-pad), calc((100% - var(--_bk-shell-header-width)) / 2)); }
     /* In an installed app whose window controls sit over the page (window controls overlay: a PWA,
        Electron's titleBarOverlay) the header is the title bar: it drags the window, is as tall as the
        title bar area at least, and keeps clear of the controls. Elsewhere the env() values are unset,
@@ -760,7 +764,7 @@ export class BkShellApp extends LitElement {
       max-width: var(--bk-app-frame-width); margin-inline: auto;
       --_bk-shell-header-pad: var(--_bk-shell-app-pad);
     }
-    .nav-row.page-width { --_bk-shell-header-pad: max(var(--_bk-shell-app-pad), calc((100% - var(--bk-app-header-width, 100%)) / 2)); }
+    .nav-row.page-width { --_bk-shell-header-pad: max(var(--_bk-shell-app-pad), calc((100% - var(--_bk-shell-header-width)) / 2)); }
     .nav-row ::slotted(*) { -webkit-app-region: no-drag; app-region: no-drag; }
     /* The heading of a collapsed page header (snap): the shell keeps its room, so nothing moves when it fades in. It gives way first. */
     .title {
@@ -1932,6 +1936,11 @@ export class BkShellApp extends LitElement {
     return this.narrow && !this.has("header") && this.has("sidebar-header");
   }
 
+  /** The class of the rows that have the width of the header: not with a sidebar; a page has the page width by default. */
+  private get headerWidth() {
+    return this.hasSidebar ? "" : this.workspace ? "page-width" : "page-width page";
+  }
+
   private renderHeader() {
     const placed = this.placedToggles;
     const toggle = this.narrow ? this.hasDrawer && !placed.inHeader : this.hasSidebar && !placed.all.length;
@@ -1945,7 +1954,7 @@ export class BkShellApp extends LitElement {
     const own = !this.headerInSidebar && !(inDrawer && this.navigationOpen);
     const at = own ? this.searchSlot : "";
     const end = own && this.has("header-end");
-    const width = this.hasSidebar ? "" : "page-width";
+    const width = this.headerWidth;
     const navBox = html`<div class="nav"><slot name="nav"></slot></div>`;
     // Below the breakpoint the icon button stands where the field was: after the start content, or first in the end region.
     const searchToggle = search && !this.searchOpen ? html`<bk-button variant="ghost" class="search-toggle" part="search-toggle" icon="search" label=${this.t("openSearch")}
@@ -2282,7 +2291,7 @@ export class BkShellApp extends LitElement {
     return html`<div class="shell" style=${styleMap(vars)}>
       <a class="skip" part="skip-link" href="#main" @click=${this.onSkip}>${this.skipLabel || this.t("skipToContent")}</a>
       ${this.loader.visible ? html`<div class="busy" part="busy" aria-hidden="true"></div>` : nothing}
-      <div class="banner" part="banner" ?hidden=${!this.has("banner")}><slot name="banner"></slot></div>
+      <div class="banner ${this.headerWidth}" part="banner" ?hidden=${!this.has("banner")}><slot name="banner"></slot></div>
       ${header ? this.renderHeader() : nothing}
       <div class="body ${sidebar ? "" : "no-sidebar"} ${panel ? "has-nav-panel" : ""} ${docked ? "has-aside" : ""} ${header || this.has("banner") ? "" : "no-header"}">
         ${sidebar ? this.renderSidebar() : nothing}

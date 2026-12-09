@@ -22,7 +22,7 @@ import "#bk/i18n/parts/load/components/bk-shell-sites.js";
  *
  * The links are plain `<a>` elements. Mark the site that the user is on with `aria-current="page"`.
  * Links in the `end` slot are at the end of the row: tools and the account. The row has the width
- * and the padding of the header of the app (`--bk-app-header-width`, `--bk-app-region-padding`), so the
+ * and the padding of the header of the app (the page width in a page without a sidebar, `--bk-app-header-width`, `--bk-app-region-padding`), so the
  * text of its links aligns with the brand in the header.
  *
  * The row is always one line. When the links do not fit (a phone), the row scrolls sideways, and
@@ -73,7 +73,7 @@ export class BkShellSites extends LitElement {
     /* The padding of the app header (bk-shell-app): the text of the first link starts where the brand starts. */
     .row {
       --_bk-shell-sites-lp: var(--bk-shell-sites-link-padding, var(--bk-space-2));
-      --_bk-shell-sites-pad: var(--bk-shell-sites-padding-inline, max(var(--bk-app-region-padding, var(--bk-space-4)), calc((100% - var(--bk-app-header-width, 100%)) / 2)));
+      --_bk-shell-sites-pad: var(--bk-shell-sites-padding-inline, max(var(--bk-app-region-padding, var(--bk-space-4)), calc((100% - var(--_bk-shell-header-width, var(--bk-app-header-width, 100%))) / 2)));
       --_bk-shell-sites-edge: max(0px, calc(var(--_bk-shell-sites-pad) - var(--_bk-shell-sites-lp)));
       display: flex; justify-content: space-between; gap: var(--bk-space-components);
       padding-inline: var(--_bk-shell-sites-edge); padding-block: var(--bk-shell-sites-padding-block, var(--bk-space-1-5));
