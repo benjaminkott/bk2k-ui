@@ -44,7 +44,8 @@ const HEIGHT = new Set([...FILLING, "bk-tabs"]);
  * edge (sticky), on the background `--bk-pane-header-bg` (default: the ground). A swipe on the header scrolls the
  * pane too, also on a phone. With content that fills the pane (see below, also `<bk-tabs>`) nothing scrolls in the
  * pane: the header and the footer are outside of the content, and the content takes the height between them. Your own
- * filling element needs `flex: 1` (not only `block-size: 100%`), so the pane can tell.
+ * filling element needs `flex: 1` (not only `block-size: 100%`), so the pane can tell. A custom element can have it in
+ * its own styles (`:host`): the pane checks again when the element is defined.
  *
  * **Filling content.** The content area is a flex column with a height: a child with `flex: 1`
  * (and `min-height: 0`) or `block-size: 100%` fills it exactly instead of scrolling. Examples: another
@@ -116,6 +117,8 @@ export class BkPane extends LitElement {
   private internals = this.attachInternals();
   private busyState = new BusyController(this, this.i18n, this.internals);
   private observed: Element[] = [];
+  /** The tags of content that is not defined yet: the pane waits for each tag once. */
+  private waiting = new Set<string>();
   /** The content area and the slotted content: either changing size can start or end overflow. */
   private sizes = resizeObserver(() => this.measure());
 
@@ -198,6 +201,12 @@ export class BkPane extends LitElement {
     }
   `];
 
+  connectedCallback() {
+    super.connectedCallback();
+    // A pane that connects again checks its content again (see updated).
+    if (this.hasUpdated) this.requestUpdate();
+  }
+
   disconnectedCallback() {
     super.disconnectedCallback();
     this.sizes.disconnect();
@@ -222,6 +231,17 @@ export class BkPane extends LitElement {
     // A filler (split, columns, pane, or a child with flex: 1) runs edge to edge: no content width.
     this.flexFills = children.some((el) => !FILLING.has(el.localName) && Number.parseFloat(getComputedStyle(el).flexGrow) > 0);
     this.requestUpdate();
+    // A custom element gets its own styles (flex: 1 in :host) when its module defines it. That can be after this check.
+    for (const el of children) {
+      const tag = el.localName;
+      if (!tag.includes("-") || customElements.get(tag) || this.waiting.has(tag)) continue;
+      this.waiting.add(tag);
+      void customElements.whenDefined(tag).then(() => {
+        this.waiting.delete(tag);
+        // A pane that is not connected checks again when it connects.
+        if (this.isConnected) this.observe();
+      });
+    }
     const next = [body, ...children];
     for (const el of this.observed) if (!next.includes(el)) this.sizes.unobserve(el);
     for (const el of next) if (!this.observed.includes(el)) this.sizes.observe(el);

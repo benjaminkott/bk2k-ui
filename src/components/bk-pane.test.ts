@@ -238,4 +238,26 @@ describe("bk-pane: a flex: 1 child fills", () => {
     expect(states(pane).has("fills")).toBe(true);
     expect(Math.round(host.querySelector("#tool")!.getBoundingClientRect().width)).toBe(600);
   });
+
+  it("a custom element that is defined after the pane renders fills it with the flex: 1 of its own styles", async () => {
+    const host = await mount(`<bk-pane><div slot="header">Head</div><demo-late-view id="view"></demo-late-view></bk-pane>`, "height:300px;width:600px");
+    const pane = host.querySelector<BkPane>("bk-pane")!;
+    const view = host.querySelector("#view")!;
+    // Not defined: no styles of its own, so the pane takes it for content that scrolls.
+    expect(states(pane).has("fills")).toBe(false);
+    customElements.define("demo-late-view", class extends HTMLElement {
+      constructor() {
+        super();
+        this.attachShadow({ mode: "open" }).innerHTML = `<style>:host { display: block; flex: 1; min-height: 0; overflow: hidden; }</style><div style="height:512px">View</div>`;
+      }
+    });
+    await customElements.whenDefined("demo-late-view");
+    await settle();
+    await pane.updateComplete;
+    await frame();
+    expect(states(pane).has("fills")).toBe(true);
+    expect(part(pane, "header").parentElement).toBeNull();
+    expect(height(view)).toBe(height(part(pane, "body")));
+    expect(height(view)).toBeLessThan(300);
+  });
 });

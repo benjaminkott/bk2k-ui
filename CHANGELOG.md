@@ -13,6 +13,12 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   `var(--bk-surface)`, and `--bk-dialog-content-level` defaults to 1. This also changes the page panel of
   `bk-drop-target` and `bk-surface layer="modal"`. An app that set `--bk-dialog-content-level: 1` can remove it.
 
+### Fixes
+
+- `bk-pane` checks its content again when a custom element in it is defined. Before, an element whose module loaded
+  after the pane rendered did not fill the pane with the `flex: 1` of its own styles (`:host`): it kept the height of
+  its content, and the pane cut it off. An app that set `flex: 1` on such an element from outside can remove the rule.
+
 ## 0.7.16
 
 ### Fixes
