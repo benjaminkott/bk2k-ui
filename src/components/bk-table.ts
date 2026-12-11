@@ -359,20 +359,26 @@ const tableStyles = css`
     bk-table > table > thead > tr > th > .bk-table-resize:focus { outline: none; }
     bk-table > table > thead > tr > th > .bk-table-resize:focus-visible::after,
     bk-table > table > thead > tr > th > .bk-table-resize[data-dragging]::after { background: var(--bk-table-resize-active-fg, var(--bk-accent-solid)); }
-    /* Pinned columns stay at the inline start or end; opaque, so the scrolled cells pass beneath. */
+    /*
+     * Pinned columns stay at the inline start or end. While the table scrolls sideways they are opaque, in the colour
+     * of the ground below the table (a card, the page), so the scrolled cells pass beneath. A table that fits its
+     * width shows no pinned look: the cells have the background of their row.
+     */
     bk-table > table > * > tr > :is(th, td)[data-pin] { white-space: nowrap; }
-    bk-table > table > * > tr > :is(th, td)[data-pin="start"] {
-      position: sticky; inset-inline-start: var(--_bk-table-pin, 0); z-index: 1;
-      background: var(--bk-table-pin-bg, var(--bk-layer-base-bg));
+    bk-table > table > * > tr > :is(th, td)[data-pin="start"] { position: sticky; inset-inline-start: var(--_bk-table-pin, 0); z-index: 1; }
+    bk-table > table > * > tr > :is(th, td)[data-pin="end"] { position: sticky; inset-inline-end: var(--_bk-table-pin, 0); z-index: 1; }
+    bk-table > table > thead > tr > th[data-pin] { z-index: 2; }
+    bk-table[sticky-footer] > table > tfoot > tr > [data-pin] { z-index: 2; }
+    bk-table:state(scrolls-inline) > table > * > tr > :is(th, td)[data-pin] { background-color: var(--bk-table-pin-bg, var(--bk-ground)); }
+    bk-table:state(scrolls-inline)[sticky-header] > table > thead > tr > th[data-pin],
+    bk-table:state(scrolls-inline)[sticky-footer] > table > tfoot > tr > [data-pin] { background-color: var(--bk-table-pin-bg, var(--bk-layer-sticky-bg)); }
+    /* A stripe is a tint: on a pinned cell it lies over the ground, so the scrolled cells do not show through it. */
+    bk-table:state(scrolls-inline)[variant="striped"] > table > tbody:not(:has(> tr:first-child > th[scope="rowgroup"])) > tr:nth-child(even of :not([data-detail], [data-subtotal])) > :is(th, td)[data-pin],
+    bk-table:state(scrolls-inline)[variant="striped"] > table > tbody:has(> tr:first-child > th[scope="rowgroup"]) > tr:not(:first-child):nth-child(odd of :not([data-detail], [data-subtotal])) > :is(th, td)[data-pin] {
+      background: linear-gradient(var(--bk-table-stripe, var(--bk-hover)), var(--bk-table-stripe, var(--bk-hover))), var(--bk-table-pin-bg, var(--bk-ground));
     }
-    bk-table > table > * > tr > :is(th, td)[data-pin="end"] {
-      position: sticky; inset-inline-end: var(--_bk-table-pin, 0); z-index: 1;
-      background: var(--bk-table-pin-bg, var(--bk-layer-base-bg));
-    }
-    bk-table > table > thead > tr > th[data-pin] { z-index: 2; background: var(--bk-table-pin-bg, var(--bk-layer-sticky-bg)); }
-    bk-table[sticky-footer] > table > tfoot > tr > [data-pin] { z-index: 2; background: var(--bk-table-pin-bg, var(--bk-layer-sticky-bg)); }
-    bk-table > table > tbody > tr:is([data-selected], [aria-selected="true"]) > :is(th, td)[data-pin] {
-      background: linear-gradient(var(--bk-table-selected, var(--bk-selected)), var(--bk-table-selected, var(--bk-selected))), var(--bk-table-pin-bg, var(--bk-layer-base-bg));
+    bk-table:state(scrolls-inline) > table > tbody > tr:is([data-selected], [aria-selected="true"]) > :is(th, td)[data-pin] {
+      background: linear-gradient(var(--bk-table-selected, var(--bk-selected)), var(--bk-table-selected, var(--bk-selected))), var(--bk-table-pin-bg, var(--bk-ground));
     }
     /* The line at the inner edge of the pinned columns shows only while the table scrolls sideways. */
     bk-table:state(scrolls-inline) > table > * > tr > :is(th, td)[data-pin="start"][data-pin-edge] { border-inline-end: var(--bk-border-width) solid var(--bk-table-pin-border, var(--bk-line-strong)); }
@@ -829,7 +835,7 @@ const tableStyles = css`
  * @cssprop --bk-table-highlight-border - Colour of the frame of the highlighted column (default --bk-accent-solid).
  * @cssprop --bk-table-highlight-border-width - Width of the frame of the highlighted column (default --bk-border-width).
  * @cssprop --bk-table-highlight-head-fg - Text colour of the header cell of the highlighted column (default --bk-accent-text).
- * @cssprop --bk-table-pin-bg - Background of pinned columns (default --bk-layer-base-bg; the header cells --bk-layer-sticky-bg).
+ * @cssprop --bk-table-pin-bg - Background of pinned columns while the table scrolls sideways (default --bk-ground, the colour below the table, for example the card; a sticky header or footer --bk-layer-sticky-bg). A table that fits its width shows the background of the row.
  * @cssprop --bk-table-pin-border - Line at the inner edge of the pinned columns while the table scrolls sideways (default --bk-line-strong). A table that fits its width shows no line.
  * @cssprop --bk-table-lifted-bg - Background of a row that the user moves (default --bk-layer-raised-bg).
  * @cssprop --bk-table-drop-line - Colour of the line where a moved row is dropped (default --bk-accent-solid).
@@ -1133,6 +1139,7 @@ export class BkTable extends LitElement {
     .frame { position: relative; max-block-size: inherit; block-size: inherit; display: flex; flex-direction: column; }
     :host([surface]:not(:state(cards))) .frame {
       background: var(--bk-table-surface-bg, var(--bk-layer-raised-bg));
+      --bk-ground: var(--bk-table-surface-bg, var(--bk-layer-raised-bg));
       border: var(--bk-border-width) solid var(--bk-table-surface-border, var(--bk-layer-raised-border));
       border-radius: var(--bk-table-surface-radius, var(--bk-radius-container, var(--bk-radius-md)));
       box-shadow: var(--bk-table-surface-shadow, var(--bk-layer-raised-shadow));

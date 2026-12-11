@@ -2,6 +2,17 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## Unreleased
+
+### Fixes
+
+- `bk-table`: a pinned column (`data-pin`) shows its pinned look only while the table scrolls sideways. A table that
+  fits its width shows the pinned cells with the background of their row. Before, the pinned cells had the colour of
+  the page, also in a card and when the table did not scroll.
+- `bk-table`: while the table scrolls, a pinned cell has the colour below the table (`--bk-ground`: the card, the
+  surface of the table, the page). A stripe and a selected row lie over that colour, so the scrolled cells do not show
+  through a striped pinned cell. `--bk-table-pin-bg` still overrides the colour.
+
 ## 0.7.19
 
 ### New

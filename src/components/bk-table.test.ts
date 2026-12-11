@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import "./bk-table.js";
 import type { BkTable, TableColumnsDetail, TableEditDetail, TableFilterDetail, TableReorderDetail, TableSelectDetail, TableSortDetail } from "./bk-table.js";
 import "./bk-checkbox.js";
+import "./bk-card.js";
+import { settled } from "../testing.js";
 import { setLinkResolver } from "../links.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
@@ -148,6 +150,32 @@ describe("bk-table", () => {
     await frame();
     expect(line()).toBe("none");
     expect(getComputedStyle(t.querySelector("thead th")!).borderRightStyle).toBe("none");
+  });
+
+  it("a pinned cell has the background of its row while the table fits, and the ground of the card while it scrolls", async () => {
+    const cols = Array.from({ length: 6 }, (_, i) => `<th scope="col">Column&nbsp;value&nbsp;${i}</th>`).join("");
+    const cells = Array.from({ length: 6 }, (_, i) => `<td>Value&nbsp;${i}</td>`).join("");
+    document.body.innerHTML = `<div style="width: 4000px"><bk-card><bk-table hover-rows variant="striped"><table><thead><tr><th scope="col" data-pin="start">Name</th>${cols}</tr></thead>
+      <tbody><tr><th scope="row">A</th>${cells}</tr><tr><th scope="row">B</th>${cells}</tr></tbody></table></bk-table></bk-card></div>`;
+    const t = document.querySelector("bk-table")!;
+    await settled();
+    await frame();
+    const style = (el: Element) => getComputedStyle(el);
+    const [first, second] = [...t.querySelectorAll("tbody tr")];
+    // Fits: the pinned cell looks as the other cells of its row.
+    expect(style(t.querySelector("thead th")!).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    expect(style(first.children[0]).backgroundColor).toBe(style(first.children[1]).backgroundColor);
+    expect(style(second.children[0]).backgroundColor).toBe(style(second.children[1]).backgroundColor);
+    // Scrolls: the pinned cells are opaque in the colour of the card; a stripe lies over that colour.
+    t.parentElement!.parentElement!.style.width = "300px";
+    await frame();
+    await t.updateComplete;
+    await frame();
+    const card = style(document.querySelector("bk-card")!.shadowRoot!.querySelector(".card")!).backgroundColor;
+    expect(style(t.querySelector("thead th")!).backgroundColor).toBe(card);
+    expect(style(first.children[0]).backgroundColor).toBe(card);
+    expect(style(second.children[0]).backgroundColor).toBe(card);
+    expect(style(second.children[0]).backgroundImage).toContain("linear-gradient");
   });
 
   it("keeps watching its size after it is moved in the DOM", async () => {
