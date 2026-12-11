@@ -374,8 +374,9 @@ const tableStyles = css`
     bk-table > table > tbody > tr:is([data-selected], [aria-selected="true"]) > :is(th, td)[data-pin] {
       background: linear-gradient(var(--bk-table-selected, var(--bk-selected)), var(--bk-table-selected, var(--bk-selected))), var(--bk-table-pin-bg, var(--bk-layer-base-bg));
     }
-    bk-table > table > * > tr > :is(th, td)[data-pin="start"][data-pin-edge] { border-inline-end: var(--bk-border-width) solid var(--bk-table-pin-border, var(--bk-line-strong)); }
-    bk-table > table > * > tr > :is(th, td)[data-pin="end"][data-pin-edge] { border-inline-start: var(--bk-border-width) solid var(--bk-table-pin-border, var(--bk-line-strong)); }
+    /* The line at the inner edge of the pinned columns shows only while the table scrolls sideways. */
+    bk-table:state(scrolls-inline) > table > * > tr > :is(th, td)[data-pin="start"][data-pin-edge] { border-inline-end: var(--bk-border-width) solid var(--bk-table-pin-border, var(--bk-line-strong)); }
+    bk-table:state(scrolls-inline) > table > * > tr > :is(th, td)[data-pin="end"][data-pin-edge] { border-inline-start: var(--bk-border-width) solid var(--bk-table-pin-border, var(--bk-line-strong)); }
     /* Hidden columns (column menu). */
     bk-table > table > * > tr > [data-bk-hidden] { display: none; }
     /* Loading: the old rows fade under the veil; the first load shows skeleton rows. */
@@ -829,7 +830,7 @@ const tableStyles = css`
  * @cssprop --bk-table-highlight-border-width - Width of the frame of the highlighted column (default --bk-border-width).
  * @cssprop --bk-table-highlight-head-fg - Text colour of the header cell of the highlighted column (default --bk-accent-text).
  * @cssprop --bk-table-pin-bg - Background of pinned columns (default --bk-layer-base-bg; the header cells --bk-layer-sticky-bg).
- * @cssprop --bk-table-pin-border - Line at the inner edge of the pinned columns (default --bk-line-strong).
+ * @cssprop --bk-table-pin-border - Line at the inner edge of the pinned columns while the table scrolls sideways (default --bk-line-strong). A table that fits its width shows no line.
  * @cssprop --bk-table-lifted-bg - Background of a row that the user moves (default --bk-layer-raised-bg).
  * @cssprop --bk-table-drop-line - Colour of the line where a moved row is dropped (default --bk-accent-solid).
  * @cssprop --bk-table-edit-bg - Background of the field of a cell in edit mode (default --bk-layer-base-bg).
@@ -3259,6 +3260,9 @@ export class BkTable extends LitElement {
     const s = this.scroller;
     const scrolling = !!s && (s.scrollWidth > s.clientWidth + 1 || s.scrollHeight > s.clientHeight + 1);
     if (scrolling !== this.scrolling) this.scrolling = scrolling;
+    // Sideways only: the line at the edge of a pinned column shows while columns pass beneath it.
+    if (s && s.scrollWidth > s.clientWidth + 1) this.internals.states.add("scrolls-inline");
+    else this.internals.states.delete("scrolls-inline");
     // A sticky head and foot cover rows: the scroll padding keeps a focused cell clear of them (WCAG 2.4.11).
     const thead = lightDom(this)?.querySelector<HTMLElement>(":scope > table > thead");
     const tfoot = lightDom(this)?.querySelector<HTMLElement>(":scope > table > tfoot");

@@ -135,6 +135,21 @@ describe("bk-table", () => {
     expect(getComputedStyle(edge("end")).opacity).toBe("0");
   });
 
+  it("the line at the edge of a pinned column shows only while the table scrolls sideways", async () => {
+    const t = await mount(`<div style="width: 240px"><bk-table><table><thead><tr><th scope="col" data-pin="start">Name</th><th scope="col">Value&nbsp;of&nbsp;a&nbsp;long&nbsp;column</th><th scope="col">Value&nbsp;of&nbsp;another&nbsp;column</th></tr></thead>
+      <tbody><tr><th scope="row">Alpha</th><td>1</td><td>2</td></tr></tbody></table></bk-table></div>`);
+    await frame();
+    await t.updateComplete;
+    const line = () => getComputedStyle(t.querySelector("tbody th")!).borderRightStyle;
+    expect(line()).toBe("solid");
+    t.parentElement!.style.width = "4000px";
+    await frame();
+    await t.updateComplete;
+    await frame();
+    expect(line()).toBe("none");
+    expect(getComputedStyle(t.querySelector("thead th")!).borderRightStyle).toBe("none");
+  });
+
   it("keeps watching its size after it is moved in the DOM", async () => {
     const t = await mount(`<div style="width: 4000px">${table()}</div>`);
     await frame();

@@ -23,6 +23,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   instead of seven and one. A shorter last row fills the width.
 - `bk-timeline-item`: each item of a timeline puts its time in the same place. Before, a long title pushed its time
   under the title. In a narrow timeline, the time of each item goes under its title (`--bk-timeline-title-min`).
+- `bk-table`: the line at the inner edge of a pinned column (`data-pin`) shows only while the table scrolls sideways.
+  Before, a table that fit its width showed the line as a column rule that other tables do not have.
 - `bk-chart-bar`: the category labels of a sequence (days, hours, numbers) thin out at the smallest even step that
   fits. Each shown label stays under the centre of its column. Before, the first label moved off its column, and the
   gaps between the labels were uneven.
