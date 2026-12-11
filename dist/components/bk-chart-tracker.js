@@ -1,0 +1,192 @@
+import { LitElement, css, html, nothing } from "lit";
+import { define } from "../internal/define.js";
+import { LocalizeController } from "../i18n.js";
+import { base } from "../internal/styles.js";
+import { adoptChartTokens } from "../charts/chart-tokens.js";
+import { chartT } from "../charts/i18n.js";
+import { formatPercent } from "../charts/format.js";
+import { ChartController, chartStyles, renderFrame } from "../charts/frame.js";
+import "./bk-chart-legend.js";
+import "#bk/i18n/parts/en/components/bk-chart-tracker.js";
+import "#bk/i18n/parts/de/components/bk-chart-tracker.js";
+import "#bk/i18n/parts/load/components/bk-chart-tracker.js";
+adoptChartTokens();
+const STATUSES = ["success", "warning", "danger", "neutral"];
+const KEY = { success: "chartStatusSuccess", warning: "chartStatusWarning", danger: "chartStatusDanger", neutral: "chartStatusNeutral" };
+class BkChartTracker extends LitElement {
+  static properties = {
+    data: { attribute: false },
+    startLabel: { attribute: "start-label" },
+    endLabel: { attribute: "end-label" },
+    heading: {},
+    level: { type: Number },
+    description: {},
+    summary: {},
+    showSummary: { attribute: "show-summary", type: Boolean, reflect: true },
+    table: { type: Boolean, reflect: true },
+    bare: { type: Boolean, reflect: true }
+  };
+  i18n = new LocalizeController(this);
+  chart = new ChartController(this);
+  active = 0;
+  constructor() {
+    super();
+    this.data = [];
+    this.showSummary = false;
+    this.table = false;
+    this.bare = false;
+  }
+  static styles = [base, ...chartStyles, css`
+    .plot { display: flex; align-items: flex-end; gap: var(--bk-chart-surface-gap); height: var(--bk-chart-tracker-height, var(--bk-space-8)); }
+    .cell {
+      flex: 1 1 0; min-width: 0; outline: none; border-radius: var(--bk-radius-xs);
+      height: calc(var(--_bk-chart-tracker-h) * 100%); background: var(--_bk-chart-c); transition: background var(--bk-duration-fast);
+    }
+    .cell:hover, .cell.hot { background: oklch(from var(--_bk-chart-c) calc(l + 0.07) c h); }
+    .cell:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    .cell[data-status="success"] { --_bk-chart-c: var(--bk-chart-tracker-success, var(--bk-success-solid)); --_bk-chart-tracker-h: 1; }
+    .cell[data-status="warning"] { --_bk-chart-c: var(--bk-chart-tracker-warning, var(--bk-warning-solid)); --_bk-chart-tracker-h: 0.75; }
+    .cell[data-status="danger"] { --_bk-chart-c: var(--bk-chart-tracker-danger, var(--bk-danger-solid)); --_bk-chart-tracker-h: 0.5; }
+    .cell[data-status="neutral"] { --_bk-chart-c: var(--bk-chart-tracker-neutral, var(--bk-chart-other)); --_bk-chart-tracker-h: 1; }
+    .edges { display: flex; justify-content: space-between; gap: var(--bk-space-3); font-size: var(--bk-chart-label-size); color: var(--bk-chart-label); }
+    @media (prefers-reduced-motion: reduce) { .cell { transition: none; } }
+    @media (forced-colors: active) {
+      .cell { background: CanvasText; border: var(--bk-border-width) solid CanvasText; }
+      .cell:hover, .cell.hot { background: Highlight; }
+      .cell[data-status="warning"] { background: repeating-linear-gradient(135deg, CanvasText 0 2px, Canvas 2px 4px); }
+      .cell[data-status="danger"] { background: Canvas; border-width: calc(var(--bk-border-width) * 2); }
+      .cell[data-status="neutral"] { background: Canvas; border-style: dashed; border-color: GrayText; }
+    }
+  `];
+  willUpdate(changed) {
+    if (changed.has("data"))
+      this.active = Math.min(this.active, Math.max(0, (this.data?.length ?? 0) - 1));
+  }
+  status(s) {
+    return chartT(this.i18n.locale, KEY[s] ?? KEY.neutral);
+  }
+  cellLabel(it) {
+    const base2 = chartT(this.i18n.locale, "chartCell", { label: it.label, status: this.status(it.status) });
+    return it.detail ? `${base2}. ${it.detail}` : base2;
+  }
+  show(i) {
+    const el = this.renderRoot.querySelector(`.cell[data-i="${i}"]`);
+    const it = this.data[i];
+    if (!el || !it)
+      return;
+    this.chart.showTooltip({
+      title: it.label,
+      rows: [{ label: it.detail ?? "", value: this.status(it.status), color: `var(--bk-chart-tracker-${it.status}, var(--bk-${it.status === "neutral" ? "chart-other" : it.status + "-solid"}))`, marker: "rect" }],
+      x: el.offsetLeft + el.offsetWidth / 2,
+      y: el.offsetTop
+    });
+  }
+  ring = false;
+  onFocus(e, i) {
+    this.active = i;
+    this.ring = e.target.matches(":focus-visible");
+    this.show(i);
+  }
+  async onKey(e) {
+    const n = this.data.length;
+    if (!n)
+      return;
+    const rtl = getComputedStyle(this).direction === "rtl";
+    let i = this.active;
+    switch (e.key) {
+      case "ArrowRight":
+        i += rtl ? -1 : 1;
+        break;
+      case "ArrowLeft":
+        i += rtl ? 1 : -1;
+        break;
+      case "Home":
+        i = 0;
+        break;
+      case "End":
+        i = n - 1;
+        break;
+      case "Escape":
+        this.chart.hideTooltip();
+        return;
+      default:
+        return;
+    }
+    e.preventDefault();
+    i = Math.max(0, Math.min(n - 1, i));
+    this.active = i;
+    this.requestUpdate();
+    await this.updateComplete;
+    this.renderRoot.querySelector(`.cell[data-i="${i}"]`)?.focus();
+  }
+  tableModel() {
+    const locale = this.i18n.locale;
+    const detail = this.data.some((d) => d.detail);
+    return {
+      caption: this.heading || chartT(locale, "chartData"),
+      columns: [chartT(locale, "chartCategory"), chartT(locale, "chartStatus"), ...detail ? [chartT(locale, "chartDetail")] : []],
+      rows: this.data.map((d) => [d.label, this.status(d.status), ...detail ? [d.detail ?? ""] : []])
+    };
+  }
+  summaryText() {
+    if (this.summary !== void 0)
+      return this.summary;
+    const locale = this.i18n.locale;
+    const rated = this.data.filter((d) => d.status !== "neutral");
+    if (!this.data.length)
+      return "";
+    const ok = rated.filter((d) => d.status === "success").length;
+    return chartT(locale, "chartSummaryTracker", {
+      label: this.heading || chartT(locale, "chartData"),
+      count: this.data.length,
+      status: this.status("success"),
+      share: formatPercent(locale, rated.length ? ok / rated.length : 0, 1),
+      latest: this.status(this.data[this.data.length - 1].status)
+    });
+  }
+  renderPlot() {
+    const locale = this.i18n.locale;
+    const hot = this.ring ? this.active : -1;
+    return html`<div class="plot" part="plot" role="group" aria-label=${this.heading || chartT(locale, "chartData")} @keydown=${this.onKey} @pointerleave=${() => {
+      if (!this.renderRoot.querySelector(".cell:focus"))
+        this.chart.hideTooltip();
+    }}>
+      ${this.data.map((d, i) => html`<div class="cell ${hot === i ? "hot" : ""}" part="cell" data-i=${i} data-status=${STATUSES.includes(d.status) ? d.status : "neutral"} role="img"
+        aria-label=${this.cellLabel(d)} tabindex=${i === this.active ? 0 : -1}
+        @pointerenter=${() => this.show(i)} @focus=${(e) => this.onFocus(e, i)} @blur=${() => {
+      this.ring = false;
+      this.chart.hideTooltip();
+    }}></div>`)}
+    </div>
+    ${this.startLabel || this.endLabel ? html`<div class="edges" part="edges"><span>${this.startLabel}</span><span>${this.endLabel}</span></div>` : nothing}`;
+  }
+  render() {
+    const locale = this.i18n.locale;
+    const present = STATUSES.filter((s) => this.data.some((d) => d.status === s));
+    const legend = present.length >= 2 ? html`<bk-chart-legend .items=${present.map((s) => ({ label: this.status(s), color: `var(--bk-chart-tracker-${s}, var(--bk-${s === "neutral" ? "chart-other" : s + "-solid"}))` }))}></bk-chart-legend>` : nothing;
+    return renderFrame({
+      locale,
+      heading: this.heading,
+      level: this.level,
+      description: this.description,
+      bare: this.bare,
+      table: this.table,
+      onToggle: () => {
+        this.table = !this.table;
+        this.chart.hideTooltip();
+      },
+      legend,
+      plot: this.renderPlot(),
+      model: this.tableModel(),
+      tooltip: this.chart.renderTooltip(),
+      label: this.getAttribute("aria-label") ?? void 0,
+      summary: this.summaryText(),
+      showSummary: this.showSummary
+    });
+  }
+}
+define("bk-chart-tracker", BkChartTracker);
+export {
+  BkChartTracker
+};
+//# sourceMappingURL=bk-chart-tracker.js.map
