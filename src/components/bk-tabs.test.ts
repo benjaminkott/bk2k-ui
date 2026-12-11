@@ -505,6 +505,24 @@ describe("bk-tabs: overflow=scroll", () => {
     expect(getComputedStyle(l).scrollbarWidth).toBe("none");
   });
 
+  it("shows a shadow on each side that hides tabs; the default overflow has none", async () => {
+    const el = await mount(scrolling(`value="wednesday"`));
+    await settleLayout(el);
+    const edge = (side: string) => el.shadowRoot!.querySelector<HTMLElement>(`.track .bk-edge.i.${side}`)!;
+    expect(edge("end")).toBeTruthy();
+    expect(getComputedStyle(edge("end")).pointerEvents).toBe("none");
+    expect(Math.round(edge("end").getBoundingClientRect().right)).toBe(Math.round(list(el).getBoundingClientRect().right));
+    if (CSS.supports("animation-timeline", "scroll()")) {
+      list(el).scrollLeft = list(el).scrollWidth;
+      await frames(2);
+      expect(Number(getComputedStyle(edge("start")).opacity)).toBe(1);
+      expect(getComputedStyle(edge("end")).opacity).toBe("0");
+    }
+    el.overflow = "menu";
+    await settleLayout(el);
+    expect(el.shadowRoot!.querySelector(".bk-edge")).toBeNull();
+  });
+
   it("shows the selected tab on the first render without motion, and scrolls to a tab that the user selects", async () => {
     const el = await mount(scrolling(`value="sunday"`));
     await settleLayout(el);

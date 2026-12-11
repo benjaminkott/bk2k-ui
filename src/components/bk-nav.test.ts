@@ -982,3 +982,53 @@ describe("bk-nav in a drawer", () => {
     expect(getComputedStyle(list).flexDirection).toBe("row");
   });
 });
+
+describe("bk-nav horizontal overflow", () => {
+  const views = (current: number) => `<bk-nav orientation="horizontal" label="Views">${["Overview", "Sessions", "Questions", "Clients", "Feedback", "Log"]
+    .map((v, i) => `<bk-nav-item href="#${v}"${i === current ? " current" : ""}>${v}</bk-nav-item>`).join("")}</bk-nav>`;
+  const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const list = (nav: BkNav) => nav.shadowRoot!.querySelector<HTMLElement>(".list")!;
+
+  it("a row wider than its container scrolls, shows the current item and a shadow on the hidden side", async () => {
+    const nav = await mount(views(5));
+    await frame();
+    expect(internals(nav).states.has("scrolls")).toBe(true);
+    expect(getComputedStyle(list(nav)).overflowX).toBe("auto");
+    // The page does not get wider: the row scrolls inside the nav.
+    expect(nav.getBoundingClientRect().width).toBeLessThanOrEqual(260);
+    // The current item (the last one) is in view on load.
+    const item = nav.querySelector("[current]")!.getBoundingClientRect();
+    const box = list(nav).getBoundingClientRect();
+    expect(item.right).toBeLessThanOrEqual(box.right + 1);
+    expect(list(nav).scrollLeft).toBeGreaterThan(0);
+    // The underline of the current item stays in the scroll box.
+    const bar = getComputedStyle(link(nav.querySelector("[current]")!), "::before");
+    expect(bar.display).toBe("block");
+    expect(list(nav).scrollHeight).toBeLessThanOrEqual(list(nav).clientHeight);
+    const edge = (side: string) => nav.shadowRoot!.querySelector<HTMLElement>(`.bk-edge.i.${side}`)!;
+    expect(getComputedStyle(edge("end")).pointerEvents).toBe("none");
+    if (!CSS.supports("animation-timeline", "scroll()")) return;
+    expect(Number(getComputedStyle(edge("start")).opacity)).toBe(1);
+    list(nav).scrollLeft = 0;
+    await frame();
+    expect(getComputedStyle(edge("start")).opacity).toBe("0");
+    expect(Number(getComputedStyle(edge("end")).opacity)).toBe(1);
+  });
+
+  it("a wider container ends the scroll", async () => {
+    const nav = await mount(views(0));
+    await frame();
+    expect(internals(nav).states.has("scrolls")).toBe(true);
+    nav.parentElement!.style.width = "1200px";
+    await frame();
+    expect(internals(nav).states.has("scrolls")).toBe(false);
+    expect(getComputedStyle(list(nav)).overflowX).toBe("visible");
+  });
+
+  it("a vertical nav never scrolls sideways and has no shadows", async () => {
+    const nav = await mount(sample);
+    await frame();
+    expect(internals(nav).states.has("scrolls")).toBe(false);
+    expect(nav.shadowRoot!.querySelector(".bk-edge")).toBeNull();
+  });
+});

@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing, render, unsafeCSS, type PropertyValues, type TemplateResult } from "lit";
 import { styleMap } from "../internal/style-map.js";
+import { scrollEdgeStyles, scrollEdges } from "../internal/scroll-edges.js";
 import { define } from "../internal/define.js";
 import { announce } from "../internal/announcer.js";
 import { LinkController, anchorOf, navigateAnchor, resolveAnchors } from "../internal/link.js";
@@ -542,6 +543,7 @@ const tableStyles = css`
  *   (hairlines between columns too).
  * - A wide table scrolls sideways inside the element. While it overflows, the element is a
  *   focusable, named region (from `label`, else the caption), so the keyboard can scroll it.
+ *   A soft shadow is on each side that hides columns, beside the pinned columns. It disappears at the end of the scroll.
  * - `sticky-header` keeps the header row in view while the table scrolls vertically. `sticky-footer`
  *   does the same for the footer row (a total). Set a height on the element (`max-block-size`, or fill a `<bk-pane>`).
  *   The scroller has a scroll padding as high as the header and the footer, so a focused cell never
@@ -841,6 +843,8 @@ const tableStyles = css`
  * @cssprop --bk-table-surface-bg - With `surface`: background (default --bk-layer-raised-bg).
  * @cssprop --bk-table-surface-border - With `surface`: border colour (default --bk-layer-raised-border).
  * @cssprop --bk-table-surface-radius - With `surface`: corner radius (default --bk-radius-container, else --bk-radius-md).
+ * @cssprop --bk-table-scroll-shadow-size - Width of the shadow on a side that hides columns (default --bk-space-4).
+ * @cssprop --bk-table-scroll-shadow-color - Colour of that shadow (default --bk-shadow-edge).
  * @cssprop --bk-table-surface-shadow - With `surface`: shadow (default --bk-layer-raised-shadow).
  * @cssprop --bk-table-card-border - Border of a card (default --bk-layer-raised-border).
  * @cssprop --bk-table-card-radius - Corner radius of a card (default --bk-radius-container, else --bk-radius-md).
@@ -1116,10 +1120,12 @@ export class BkTable extends LitElement {
     return stored?.length ? [...stored, ...now.filter((k) => !stored.includes(k))] : now;
   }
 
-  static styles = [base, busyStyles, handleMenuStyles, css`
+  static styles = [base, busyStyles, handleMenuStyles, scrollEdgeStyles, css`
     :host {
       display: block; min-inline-size: 0;
       --_bk-table-pad: var(--bk-table-cell-pad-block, var(--bk-row-pad));
+      --_bk-scroll-edges-size: var(--bk-table-scroll-shadow-size, var(--bk-space-4));
+      --_bk-scroll-edges-color: var(--bk-table-scroll-shadow-color, var(--bk-shadow-edge));
     }
     /* A table with its own frame starts a new inset context. Layout wrappers otherwise pass the container's inset. */
     :host([surface]) { --_bk-table-container-edge: initial; }
@@ -2339,6 +2345,20 @@ export class BkTable extends LitElement {
         offset += th.offsetWidth;
       });
     }
+    this.syncEdges();
+  }
+
+  /** The scroll shadows start beside the pinned columns: the cells scroll beneath those, not beneath the edge. */
+  private syncEdges() {
+    const frame = this.renderRoot?.querySelector<HTMLElement>(".frame");
+    const head = this.headRow;
+    if (!frame) return;
+    const width = (side: string) => head ? [...head.cells].filter((c) => c.getAttribute("data-pin") === side).reduce((sum, c) => sum + c.offsetWidth, 0) : 0;
+    for (const [name, side] of [["--_bk-scroll-edges-start", "start"], ["--_bk-scroll-edges-end", "end"]]) {
+      const px = width(side);
+      const value = px ? `${px}px` : "";
+      if (frame.style.getPropertyValue(name) !== value) frame.style.setProperty(name, value);
+    }
   }
 
   private onHandleDown(e: PointerEvent, th: HTMLTableCellElement, handle: HTMLElement) {
@@ -3246,6 +3266,7 @@ export class BkTable extends LitElement {
     const padEnd = this.stickyFooter && tfoot ? `${tfoot.offsetHeight}px` : "";
     if (s && s.style.scrollPaddingBlockStart !== pad) s.style.scrollPaddingBlockStart = pad;
     if (s && s.style.scrollPaddingBlockEnd !== padEnd) s.style.scrollPaddingBlockEnd = padEnd;
+    this.syncEdges();
     // Cards: the width of the element against the token (a probe resolves it to px).
     const probe = this.renderRoot.querySelector<HTMLElement>(".probe");
     const cards = this.responsive === "cards" && !!probe && this.clientWidth > 0 && this.clientWidth < parseFloat(getComputedStyle(probe).marginInlineStart);
@@ -3287,8 +3308,8 @@ export class BkTable extends LitElement {
     </div>` : nothing}
     ${filters.length ? html`<bk-filter-bar class="filter-bar" part="filter-bar" .items=${filters}
         @remove=${this.onFilterRemove} @clear=${this.onFilterClear}></bk-filter-bar>` : nothing}
-    <div class="frame">
-      <div class="scroller" part="scroller" tabindex=${this.scrolling ? "0" : nothing} ?inert=${this.busyState.inert && !this.empty}
+    <div class="frame bk-edges">
+      <div class="scroller bk-edges-viewport" part="scroller" tabindex=${this.scrolling ? "0" : nothing} ?inert=${this.busyState.inert && !this.empty}
         role=${this.scrolling ? "region" : nothing} aria-label=${this.scrolling ? this.regionName : nothing}>
         <slot @slotchange=${() => { this.observedTable = null; this.observe(); }}></slot>
         <div class="state" part="state" ?hidden=${!error && !empty}>
@@ -3297,6 +3318,7 @@ export class BkTable extends LitElement {
         </div>
         ${this.virtual ? html`<div class="sentinel"></div>` : nothing}
       </div>
+      ${this.cards ? nothing : scrollEdges("inline")}
       ${this.empty ? nothing : this.busyState.veil()}
     </div>
     ${this.responsive === "cards" ? html`<div class="probe" aria-hidden="true"></div>` : nothing}

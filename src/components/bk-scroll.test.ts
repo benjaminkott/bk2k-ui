@@ -15,7 +15,7 @@ async function mount(markup: string): Promise<BkScroll> {
 }
 afterEach(() => (document.body.innerHTML = ""));
 const viewport = (el: BkScroll) => el.shadowRoot!.querySelector<HTMLElement>(".viewport")!;
-const edge = (el: BkScroll, cls: string) => el.shadowRoot!.querySelector<HTMLElement>(`.edge.${cls}`)!;
+const edge = (el: BkScroll, cls: string) => el.shadowRoot!.querySelector<HTMLElement>(`.bk-edge.${cls}`)!;
 
 const rows = Array.from({ length: 30 }, (_, i) => `<div>Row ${i}</div>`).join("");
 

@@ -1,7 +1,10 @@
-import { LitElement, css, html, type PropertyValues } from "lit";
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
+import { resizeObserver } from "../internal/server.js";
+import { revealInside } from "../internal/scroll.js";
+import { scrollEdgeStyles, scrollEdges } from "../internal/scroll-edges.js";
 import { navLook } from "./bk-nav-item.js";
 import "./bk-nav-group.js";
 import "./bk-nav-divider.js";
@@ -37,6 +40,10 @@ import "#bk/i18n/parts/load/components/bk-nav.js";
  * - `pills`: a soft accent fill with round ends.
  * - `solid`: a solid accent fill.
  * - `text`: the accent colour on the text, no bar and no fill.
+ *
+ * A horizontal nav that is wider than its container scrolls sideways (a swipe on a touch screen, no visible
+ * scroll bar). A soft shadow is on each side that hides items, and the current item is in view on load.
+ * Tab moves through all items: the row scrolls each focused link into view.
  *
  * Inside a collapsed `<bk-shell-app>` the shell sets `collapsed`: items show only their icons,
  * labels turn into tooltips, group headings into dividers and counts into dots. An item without an icon
@@ -102,6 +109,8 @@ import "#bk/i18n/parts/load/components/bk-nav.js";
  * @cssprop --bk-nav-tooltip-count-bg - Count badge background inside a rail tooltip (default --bk-surface).
  * @cssprop --bk-nav-tooltip-count-fg - Count badge text colour inside a rail tooltip (default --bk-text).
  * @cssprop --bk-nav-rail-size - Width of the box that centres the items while collapsed (default 100%; `<bk-shell-app>` sets it so that they do not move during the transition).
+ * @cssprop --bk-nav-scroll-shadow-size - Width of the shadow on a side of a horizontal nav that hides items (default --bk-space-4).
+ * @cssprop --bk-nav-scroll-shadow-color - Colour of that shadow (default --bk-shadow-edge).
  * @cssprop --bk-nav-horizontal-gap - Space between items in a horizontal nav (default --bk-space-2).
  * @cssprop --bk-nav-horizontal-item-height - Height of an item and a group button in a horizontal nav (default --bk-control-md).
  * @cssprop --bk-nav-horizontal-item-padding - Inline padding of an item and a group button in a horizontal nav (default --bk-space-3).
@@ -165,6 +174,9 @@ export class BkNav extends LitElement {
   private iconTimer: ReturnType<typeof setTimeout> | undefined;
   /** The nav reported its items without an icon: one warning per nav. */
   private iconsWarned = false;
+  private sizes = resizeObserver(() => this.measure());
+  /** The row scrolls sideways (horizontal and wider than its container). */
+  private scrolls = false;
 
   /** The accessible name of the landmark. */
   private get landmarkName() {
@@ -180,8 +192,13 @@ export class BkNav extends LitElement {
     this.drawer = false;
   }
 
-  static styles = [base, css`
-    :host { display: block; }
+  static styles = [base, scrollEdgeStyles, css`
+    :host {
+      display: block;
+      --_bk-scroll-edges-size: var(--bk-nav-scroll-shadow-size, var(--bk-space-4));
+      --_bk-scroll-edges-color: var(--bk-nav-scroll-shadow-color, var(--bk-shadow-edge));
+    }
+    nav { position: relative; }
     .list { display: flex; flex-direction: column; gap: var(--bk-nav-gap, var(--bk-row-spacing)); margin: 0; padding: 0; }
     /* A menu among the items (an appearance menu) is one row: its bk-nav-item trigger fills the row like the items. */
     ::slotted(bk-menu) { display: block; --_bk-popover-anchor-display: grid; }
@@ -190,6 +207,14 @@ export class BkNav extends LitElement {
     :host([orientation="horizontal"]:not(:state(drawer))) .list {
       flex-direction: row; align-items: center; gap: var(--bk-nav-horizontal-gap, var(--bk-space-2));
     }
+    /* A row wider than its container scrolls sideways. The padding below keeps the underline of the current item in the
+       scroll box; the negative margin keeps the height of the row. */
+    :host(:state(scrolls)) .list {
+      --_bk-nav-room: calc(var(--bk-nav-horizontal-indicator-offset, var(--_bk-nav-indicator-offset, var(--bk-space-3))) + var(--bk-nav-horizontal-indicator-width, var(--bk-indicator-width)));
+      overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-inline: contain;
+      padding-block-end: var(--_bk-nav-room); margin-block-end: calc(-1 * var(--_bk-nav-room));
+    }
+    :host(:state(scrolls)) .list::-webkit-scrollbar { display: none; }
     /* The variants hand the mark of the current item to the items and groups of the row (they read it only when horizontal). */
     :host([variant="pills"]), :host([variant="solid"]), :host([variant="text"]) { --_bk-nav-mark-bar: none; }
     :host([variant="pills"]) {
@@ -210,8 +235,33 @@ export class BkNav extends LitElement {
     }
   }
 
+  protected firstUpdated() {
+    const list = this.renderRoot.querySelector(".list");
+    if (list) this.sizes.observe(list);
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    // A reconnected nav observes again (disconnect dropped the observation).
+    const list = this.renderRoot?.querySelector(".list");
+    if (list) this.sizes.observe(list);
+  }
+
+  /** A horizontal row that is wider than its container scrolls; on the first overflow it shows the current item. */
+  private measure() {
+    const list = this.renderRoot.querySelector<HTMLElement>(".list");
+    const scrolls = !!list && this.horizontal && list.scrollWidth > list.clientWidth + 1;
+    if (scrolls === this.scrolls) return;
+    this.scrolls = scrolls;
+    if (scrolls) this.internals.states.add("scrolls");
+    else this.internals.states.delete("scrolls");
+    const current = scrolls ? this.querySelector<HTMLElement>(":scope > [current], :scope > bk-nav-group:has([current])") : null;
+    if (current) revealInside(current, this);
+  }
+
   protected updated(changed: PropertyValues) {
     super.updated(changed);
+    if (changed.has("orientation") || changed.has("drawer")) this.measure();
     if (changed.has("collapsed") || changed.has("orientation") || changed.has("drawer")) this.syncLook();
     if (changed.has("label")) this.checkName();
     if (changed.has("collapsed")) this.checkIcons();
@@ -221,6 +271,7 @@ export class BkNav extends LitElement {
     super.disconnectedCallback();
     clearTimeout(this.checkTimer);
     clearTimeout(this.iconTimer);
+    this.sizes.disconnect();
   }
 
   /** Warns once when a nav that can collapse to a rail has items without an icon (after the page settled). */
@@ -265,11 +316,13 @@ export class BkNav extends LitElement {
   private onSlot = () => {
     this.syncLook();
     this.checkIcons();
+    this.measure();
   };
 
   render() {
-    return html`<nav part="nav" aria-label=${this.label || this.i18n.t("mainNavigation")}>
-      <div class="list" part="list" role="list"><slot @slotchange=${this.onSlot}></slot></div>
+    return html`<nav part="nav" class="bk-edges" aria-label=${this.label || this.i18n.t("mainNavigation")}>
+      <div class="list bk-edges-viewport" part="list" role="list"><slot @slotchange=${this.onSlot}></slot></div>
+      ${this.horizontal ? scrollEdges("inline") : nothing}
     </nav>`;
   }
 }

@@ -19,6 +19,7 @@ import "./bk-icon.js";
 import { LayoutController } from "../internal/layout.js";
 import { mutationObserver, resizeObserver, lightDom } from "../internal/server.js";
 import { styleMap } from "../internal/style-map.js";
+import { scrollEdgeStyles, scrollEdges } from "../internal/scroll-edges.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/add.js";
 import "../icons/set/more-horiz.js";
@@ -99,6 +100,7 @@ const keyOf = (el: BkTabsItem | BkTabsPanel, i: number) => el.value || String(i)
  * The entries of link tabs are links: a middle click and "Open in new tab" work, and a plain click fires `select`
  * and `navigate` on the tab, as a click in the row does.
  * With `overflow="scroll"` the row scrolls sideways instead (a swipe on a touch screen, no visible scroll bar).
+ * A soft shadow is on each side that hides tabs.
  * The row scrolls the selected tab into view on the first render and on each selection. Use it on a narrow screen.
  *
  * **Closable tabs**: a `<bk-tabs-item removable>` shows a close button and fires `remove` (also on Delete). Unless a
@@ -115,6 +117,8 @@ const keyOf = (el: BkTabsItem | BkTabsPanel, i: number) => el.value || String(i)
  * @csspart more - The "More" menu of the tabs that do not fit.
  * @csspart panels - Wrapper of the panels.
  * @cssprop --bk-tabs-gap - Space between tabs (default --bk-space-1).
+ * @cssprop --bk-tabs-scroll-shadow-size - With `overflow="scroll"`: width of the shadow on a side that hides tabs (default --bk-space-4).
+ * @cssprop --bk-tabs-scroll-shadow-color - With `overflow="scroll"`: colour of that shadow (default --bk-shadow-edge).
  * @cssprop --bk-tabs-more-gap - Space between the tabs and the "More" menu (default --bk-space-cluster).
  * @csspart add - The add button of `addable` tabs.
  * @cssprop --bk-tabs-add-size - Size of the add button (default the tab height of the size).
@@ -279,7 +283,7 @@ export class BkTabs extends LitElement {
     return this.tabs.some((t) => !!t.href);
   }
 
-  static styles = [base, interactive, css`
+  static styles = [base, interactive, scrollEdgeStyles, css`
     .orientation-window { position: absolute; inline-size: 0; block-size: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
     .orientation-probe { display: block; inline-size: var(--bk-tabs-vertical-min, var(--bk-width-narrow)); block-size: 0; }
     /* In a container with a height (a bk-pane) the tabs fill it and hand the rest to the selected panel; otherwise as tall as their content. */
@@ -331,6 +335,11 @@ export class BkTabs extends LitElement {
       overflow-x: auto; scrollbar-width: none; overscroll-behavior-inline: contain; scroll-snap-type: inline proximity;
     }
     :host([overflow="scroll"]) ::slotted(bk-tabs-item) { scroll-snap-align: start; }
+    .track {
+      position: relative; display: flex; flex: 1; min-width: 0;
+      --_bk-scroll-edges-size: var(--bk-tabs-scroll-shadow-size, var(--bk-space-4));
+      --_bk-scroll-edges-color: var(--bk-tabs-scroll-shadow-color, var(--bk-shadow-edge));
+    }
     :host([overflow="scroll"]) .more { display: none; }
     .more { flex: none; display: flex; align-items: center; margin-inline-start: calc(var(--bk-tabs-more-gap, var(--bk-space-cluster)) - var(--bk-space-cluster)); }
     /* Until bk-menu loads, only its trigger shows: the entries are not text in the row. */
@@ -733,9 +742,11 @@ export class BkTabs extends LitElement {
     const vertical = this.vertical;
     const sizer = this.overflowed.length ? html`<span class="sizer" aria-hidden="true" style=${styleMap({ "--_bk-tabs-sizer": `${this.overflowWidth()}px` })}></span>` : nothing;
     const list = this.linkMode
-      ? html`<nav class="list" part="tablist" aria-label=${ifDefined(this.label)}><slot name="tab"></slot>${sizer}</nav>`
-      : html`<div class="list" part="tablist" role="tablist" aria-orientation=${vertical ? "vertical" : "horizontal"}
+      ? html`<nav class="list bk-edges-viewport" part="tablist" aria-label=${ifDefined(this.label)}><slot name="tab"></slot>${sizer}</nav>`
+      : html`<div class="list bk-edges-viewport" part="tablist" role="tablist" aria-orientation=${vertical ? "vertical" : "horizontal"}
           aria-label=${ifDefined(this.label)}><slot name="tab"></slot>${sizer}</div>`;
+    // A row that scrolls has a shadow on each side that hides tabs: the frame around the row contains the shadows.
+    const track = this.overflow === "scroll" && !vertical ? html`<div class="track bk-edges">${list}${scrollEdges("inline")}</div>` : list;
     const entries = this.menuOpen ? this.menuTabs : this.overflowed;
     const more = html`<bk-menu class="more ${entries.length ? "" : "off"}" part="more" placement="bottom-end" @select=${this.onMoreSelect}
         @click=${{ handleEvent: this.onMoreClick, capture: true }} @navigate=${this.onMoreNavigate} @open=${this.onMoreOpen} @close=${this.onMoreClose}>
@@ -748,7 +759,7 @@ export class BkTabs extends LitElement {
           aria-label=${this.addLabel || this.i18n.t("tabAdd")} @click=${() => emit(this, "add")}><bk-icon name="add"></bk-icon></button>`
       : nothing;
     return html`${this.orientation === "auto" ? html`<span class="orientation-window" aria-hidden="true"><span class="orientation-probe"></span></span>` : nothing}<div class="tabs">
-      <div class="bar" part="bar">${list}${more}${this.ends.length || this.addable ? html`<div class="end">${add}<slot name="end"></slot></div>` : nothing}</div>
+      <div class="bar" part="bar">${track}${more}${this.ends.length || this.addable ? html`<div class="end">${add}<slot name="end"></slot></div>` : nothing}</div>
       <div class="panels" part="panels"><slot name="panel"></slot></div>
     </div>`;
   }

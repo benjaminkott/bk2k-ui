@@ -218,7 +218,10 @@ export const StickyHeader: Story = {
   </bk-table>`,
 };
 
-/** A wide table scrolls sideways inside the element and becomes a focusable region. */
+/**
+ * A wide table scrolls sideways inside the element and becomes a focusable region. A shadow shows the side that
+ * hides columns. It disappears at the end of the scroll.
+ */
 export const Wide: Story = {
   parameters: { width: "md" },
   render: () => html`<div>

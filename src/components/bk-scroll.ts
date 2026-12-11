@@ -3,6 +3,7 @@ import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
 import { resizeObserver } from "../internal/server.js";
+import { scrollEdgeStyles, scrollEdges } from "../internal/scroll-edges.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-scroll.js";
 import "#bk/i18n/parts/de/components/bk-scroll.js";
@@ -59,45 +60,20 @@ export class BkScroll extends LitElement {
     this.scrolling = false;
   }
 
-  static styles = [base, css`
-    :host { display: block; min-width: 0; min-height: 0; --_bk-scroll-size: var(--bk-scroll-shadow-size, var(--bk-space-4)); }
-    /* The frame is the scope of the two timelines the viewport names: the edges lie beside the viewport, not in it. */
-    .frame { position: relative; block-size: inherit; max-block-size: inherit; min-height: 0; timeline-scope: --bk-scroll-block, --bk-scroll-inline; }
-    .viewport {
-      block-size: inherit; max-block-size: inherit; min-block-size: 0; overscroll-behavior: contain;
-      scroll-timeline: --bk-scroll-block block, --bk-scroll-inline inline;
+  static styles = [base, scrollEdgeStyles, css`
+    :host {
+      display: block; min-width: 0; min-height: 0;
+      --_bk-scroll-edges-size: var(--bk-scroll-shadow-size, var(--bk-space-4)); --_bk-scroll-edges-color: var(--bk-scroll-shadow-color, var(--bk-shadow-edge));
     }
+    /* The frame is the scope of the two timelines the viewport names: the edges lie beside the viewport, not in it. */
+    .frame { position: relative; block-size: inherit; max-block-size: inherit; min-height: 0; }
+    .viewport { block-size: inherit; max-block-size: inherit; min-block-size: 0; overscroll-behavior: contain; }
     :host(:is([axis="block"], :not([axis]))) .viewport { overflow-block: auto; overflow-inline: hidden; }
     :host([axis="inline"]) .viewport { overflow-inline: auto; overflow-block: hidden; }
     /* Content that runs sideways keeps its natural width: it does not shrink to the width of the area (a row of columns). */
     :host([axis="inline"]) ::slotted(*) { min-inline-size: max-content; }
     :host([axis="both"]) .viewport { overflow: auto; }
     .viewport:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
-    /* The shadows: lie over the edges, never catch the pointer; shown by the scroll position (scroll-driven animation). */
-    .edge { position: absolute; pointer-events: none; opacity: 0; z-index: 1; display: none; }
-    :host(:is([axis="block"], [axis="both"], :not([axis]))) .edge.b { display: block; inset-inline: 0; block-size: var(--_bk-scroll-size); }
-    :host(:is([axis="inline"], [axis="both"])) .edge.i { display: block; inset-block: 0; inline-size: var(--_bk-scroll-size); }
-    .edge.b.start { inset-block-start: 0; background: linear-gradient(to bottom, var(--bk-scroll-shadow-color, var(--bk-shadow-edge)), transparent); }
-    .edge.b.end { inset-block-end: 0; background: linear-gradient(to top, var(--bk-scroll-shadow-color, var(--bk-shadow-edge)), transparent); }
-    .edge.i.start { inset-inline-start: 0; background: linear-gradient(to right, var(--bk-scroll-shadow-color, var(--bk-shadow-edge)), transparent); }
-    .edge.i.end { inset-inline-end: 0; background: linear-gradient(to left, var(--bk-scroll-shadow-color, var(--bk-shadow-edge)), transparent); }
-    :host(:dir(rtl)) .edge.i.start { background: linear-gradient(to left, var(--bk-scroll-shadow-color, var(--bk-shadow-edge)), transparent); }
-    :host(:dir(rtl)) .edge.i.end { background: linear-gradient(to right, var(--bk-scroll-shadow-color, var(--bk-shadow-edge)), transparent); }
-    @keyframes bk-scroll-show { to { opacity: 1; } }
-    @keyframes bk-scroll-hide { from { opacity: 1; } to { opacity: 0; } }
-    @supports (animation-timeline: scroll()) {
-      .edge.start { animation: bk-scroll-show linear both; animation-range: 0px var(--_bk-scroll-size); }
-      .edge.end { animation: bk-scroll-hide linear both; animation-range: calc(100% - var(--_bk-scroll-size)) 100%; }
-      .edge.b { animation-timeline: --bk-scroll-block; }
-      .edge.i { animation-timeline: --bk-scroll-inline; }
-    }
-    @media (forced-colors: active) {
-      .edge { background: none !important; }
-      .edge.b.start { border-block-start: var(--bk-border-width) solid CanvasText; block-size: 0; }
-      .edge.b.end { border-block-end: var(--bk-border-width) solid CanvasText; block-size: 0; }
-      .edge.i.start { border-inline-start: var(--bk-border-width) solid CanvasText; inline-size: 0; }
-      .edge.i.end { border-inline-end: var(--bk-border-width) solid CanvasText; inline-size: 0; }
-    }
   `];
 
   disconnectedCallback() {
@@ -134,9 +110,10 @@ export class BkScroll extends LitElement {
   }
 
   render() {
-    return html`<div class="frame"><div class="viewport" part="viewport" tabindex=${this.scrolling ? "0" : nothing} role=${this.scrolling ? "region" : nothing}
+    const axis = this.axis;
+    return html`<div class="frame bk-edges"><div class="viewport bk-edges-viewport" part="viewport" tabindex=${this.scrolling ? "0" : nothing} role=${this.scrolling ? "region" : nothing}
         aria-label=${this.scrolling ? this.label || this.i18n.t("content") : nothing}><slot @slotchange=${this.observe}></slot></div>
-      <span class="edge b start"></span><span class="edge b end"></span><span class="edge i start"></span><span class="edge i end"></span></div>`;
+      ${axis === "inline" ? nothing : scrollEdges("block")}${axis === "block" ? nothing : scrollEdges("inline")}</div>`;
   }
 }
 

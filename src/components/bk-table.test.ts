@@ -113,6 +113,28 @@ describe("bk-table", () => {
     expect(scroller(t).hasAttribute("role")).toBe(false);
   });
 
+  it("a wide table shows a shadow on each side that hides columns, beside the pinned columns", async () => {
+    const cells = Array.from({ length: 8 }, (_, i) => `<td>Column&nbsp;value&nbsp;${i}</td>`).join("");
+    const t = await mount(`<div style="width: 240px"><bk-table><table><thead><tr><th scope="col" data-pin="start">Name</th>${cells.replaceAll("td", "th")}</tr></thead>
+      <tbody><tr><th scope="row">Alpha</th>${cells}</tr></tbody></table></bk-table></div>`);
+    await frame();
+    await t.updateComplete;
+    const edge = (side: string) => t.shadowRoot!.querySelector<HTMLElement>(`.bk-edge.i.${side}`)!;
+    expect(edge("start")).toBeTruthy();
+    expect(edge("end").getBoundingClientRect().right).toBe(scroller(t).getBoundingClientRect().right);
+    // The start shadow lies at the end of the pinned column, where the scrolled cells pass beneath it.
+    const pin = t.querySelector("thead th")!.getBoundingClientRect();
+    expect(Math.round(edge("start").getBoundingClientRect().left)).toBe(Math.round(pin.right));
+    expect(getComputedStyle(edge("end")).pointerEvents).toBe("none");
+    if (!CSS.supports("animation-timeline", "scroll()")) return;
+    expect(getComputedStyle(edge("start")).opacity).toBe("0");
+    expect(Number(getComputedStyle(edge("end")).opacity)).toBe(1);
+    scroller(t).scrollLeft = scroller(t).scrollWidth;
+    await frame();
+    expect(Number(getComputedStyle(edge("start")).opacity)).toBe(1);
+    expect(getComputedStyle(edge("end")).opacity).toBe("0");
+  });
+
   it("keeps watching its size after it is moved in the DOM", async () => {
     const t = await mount(`<div style="width: 4000px">${table()}</div>`);
     await frame();

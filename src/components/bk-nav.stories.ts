@@ -285,6 +285,23 @@ export const Horizontal: Story = {
 };
 
 /**
+ * A horizontal row that is wider than its container scrolls sideways. A shadow shows the side that hides items. On
+ * load the current item is in view. Tab moves through all items, and the row scrolls to the focused link.
+ */
+export const HorizontalScroll: Story = {
+  name: "Horizontal row that scrolls",
+  parameters: { width: "xs" },
+  render: () => html`<bk-nav orientation="horizontal" label="Views">
+    <bk-nav-item href="#">Overview</bk-nav-item>
+    <bk-nav-item href="#">Sessions</bk-nav-item>
+    <bk-nav-item href="#">Questions</bk-nav-item>
+    <bk-nav-item href="#" current>Clients</bk-nav-item>
+    <bk-nav-item href="#">Feedback</bk-nav-item>
+    <bk-nav-item href="#">Log</bk-nav-item>
+  </bk-nav>`,
+};
+
+/**
  * `<bk-nav-divider>` draws a hairline between zones of the nav: across in a vertical nav and in
  * the rail, upright in a horizontal one. It is decoration and stays out of the list of links; use a
  * `<bk-nav-group>` with a label when the zones need names.
