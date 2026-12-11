@@ -25,6 +25,10 @@ const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
  * </bk-timeline-item>
  * ```
  *
+ * The time stays at the end of the line of the title, and a long title wraps. When the item has no room for
+ * --bk-timeline-title-min beside the time, the time goes under the title. All items of a timeline have the same
+ * width, so they all keep the time in the same place.
+ *
  * `time` is an ISO date or date-time. The element shows it in the page locale (`Intl`) in a `<time>`
  * element. The `end` slot replaces it, for example with a `<bk-time-relative>`. The marker is a dot in
  * the colour of `tone`. The `marker` slot replaces it with an avatar, an icon or an icon tile
@@ -68,6 +72,7 @@ const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
  * @cssprop --bk-timeline-line-color - Colour of the connecting line (default --bk-line).
  * @cssprop --bk-timeline-line-width - Thickness of the connecting line (default --bk-indicator-width).
  * @cssprop --bk-timeline-line-gap - Space between the line and the markers (default --bk-space-1).
+ * @cssprop --bk-timeline-title-min - Minimum width of the title beside the time. A narrower item puts the time under the title (default --bk-width-xs).
  * @cssprop --bk-timeline-title-fg - Title colour (default --bk-text).
  * @cssprop --bk-timeline-title-size - Title size (default --bk-type-body; compact: --bk-type-small).
  * @cssprop --bk-timeline-title-weight - Title weight (default --bk-weight-medium).
@@ -153,8 +158,12 @@ export class BkTimelineItem extends LitElement {
     .main { display: block; flex: 1 1 auto; min-inline-size: 0; padding-block-end: var(--bk-timeline-spacing, var(--_bk-tl-sp, var(--bk-space-flow))); }
     :host(:last-child) .main { padding-block-end: 0; }
     .head { display: flex; flex-wrap: var(--_bk-tl-wrap, wrap); align-items: center; column-gap: var(--bk-space-inline); min-block-size: var(--_bk-timeline-item-m); }
+    /*
+     * The title has a basis of 0 and a minimum width. So the line of the title breaks only when the item is narrower than
+     * the minimum width plus the time, and then it breaks for each item of the timeline, not only for a long title.
+     */
     .title {
-      flex: 1 1 auto; min-inline-size: 0; overflow-wrap: anywhere;
+      flex: 1 1 0; min-inline-size: min(100%, var(--bk-timeline-title-min, var(--bk-width-xs))); overflow-wrap: anywhere;
       color: var(--bk-timeline-title-fg, var(--bk-text)); font-size: var(--bk-timeline-title-size, var(--_bk-tl-title, var(--bk-type-body)));
       font-weight: var(--bk-timeline-title-weight, var(--bk-weight-medium)); line-height: var(--bk-line-height-heading);
     }

@@ -232,6 +232,29 @@ export const Wide: Story = {
 };
 
 /**
+ * `data-overflow="ellipsis"` keeps a long text (a user agent, a URL) on one line with an ellipsis, at most
+ * `--bk-table-ellipsis-width` wide. The cell has the font of the row, so each row has the same height. `title` gives
+ * the whole text to the pointer. A card (`responsive="cards"`) shows the whole text.
+ */
+export const LongText: Story = {
+  name: "Long text",
+  render: () => html`<bk-table>
+    <table><caption>User agents</caption>
+      <thead><tr><th scope="col">User agent</th><th scope="col">Last path</th><th scope="col" data-type="number">Sessions</th></tr></thead>
+      <tbody>${[
+        ["agent-cli/2.1.340 (sdk-ts, agent-sdk/0.3.310, client-app/backoffice/0.3.0)", "/v1/records/search?owner=alex-rivera&state=open&page=4", 161],
+        ["fetchtool/8.18.0", "/v1/health", 8],
+        ["Tallyway/5.0 (desktop; x86_64) Render/537.36 (layout engine) Viewer/140.0 Shell/537.36", "/v1/records/42/history", 1],
+      ].map(([agent, path, n]) => html`<tr>
+        <td data-overflow="ellipsis" title=${agent}>${agent}</td>
+        <td data-overflow="ellipsis" title=${path}>${path}</td>
+        <td data-type="number">${n}</td>
+      </tr>`)}</tbody>
+    </table>
+  </bk-table>`,
+};
+
+/**
  * `sortable` turns header cells with `data-sort` into sort buttons. The table fires `sort`; the app
  * sorts its rows and renders them again (here: into the `tbody`). A new column starts with its
  * `data-sort-dir` (p95: descending).

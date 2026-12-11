@@ -17,8 +17,12 @@ import "./bk-timeline-item.js";
  * </bk-timeline>
  * ```
  *
- * The time stays at the end of the line of the title. A title in a truncating
+ * The time stays at the end of the line of the title. In a narrow timeline (less than
+ * --bk-timeline-title-min beside the time) the time of each item goes under its title. A title in a truncating
  * `<bk-text slot="heading" overflow="ellipsis">` ends in an ellipsis.
+ *
+ * Several blocks below the title (a tool call, an error, a link) go into one `<bk-stack>`: the stack gives them the
+ * same space. Do not add margins to the blocks.
  *
  * The timeline is a list for assistive technology. Name it with `label` (or `aria-label`).
  *

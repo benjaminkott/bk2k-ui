@@ -33,3 +33,32 @@ describe("bk-timeline", () => {
     expect((t as unknown as { internals: ElementInternals }).internals.role).toBe("list");
   });
 });
+
+describe("bk-timeline-item head", () => {
+  /** True when the time of the item is on the line of its title. */
+  const besideTitle = (item: Element) => {
+    const root = item.shadowRoot!;
+    const title = root.querySelector(".title")!.getBoundingClientRect();
+    const end = root.querySelector(".end")!.getBoundingClientRect();
+    return end.top < title.bottom - 1;
+  };
+  const pair = `<bk-timeline label="T">
+    <bk-timeline-item heading="typo3_feedback_record_lookup_with_a_long_name" time="2026-11-12T09:30"></bk-timeline-item>
+    <bk-timeline-item heading="Short" time="2026-11-12T09:30"></bk-timeline-item></bk-timeline>`;
+
+  it("all items keep the time at the end of the title line when the row has room for it", async () => {
+    const host = await mount(pair);
+    host.style.width = "420px";
+    const [long, short] = host.querySelectorAll("bk-timeline-item");
+    expect(besideTitle(short)).toBe(true);
+    expect(besideTitle(long)).toBe(true);
+  });
+
+  it("all items put the time under the title in a narrow timeline", async () => {
+    const host = await mount(pair);
+    host.style.width = "240px";
+    const [long, short] = host.querySelectorAll("bk-timeline-item");
+    expect(besideTitle(long)).toBe(false);
+    expect(besideTitle(short)).toBe(false);
+  });
+});

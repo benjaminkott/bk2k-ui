@@ -154,6 +154,11 @@ const tableStyles = css`
       background: var(--bk-table-foot-bg, transparent);
     }
     bk-table > table > * > tr > [data-type="number"] { text-align: end; font-variant-numeric: tabular-nums; }
+    /* A long text keeps to one line with an ellipsis, in the font of the row, so each row has the same height. */
+    bk-table > table > * > tr > [data-overflow="ellipsis"] {
+      max-inline-size: var(--bk-table-ellipsis-width, var(--bk-width-lg));
+      overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    }
     /* Yes/no cells: a mark in place of the value, centred in the column. A text value of the column ("Unlimited") centres too. */
     bk-table > table > * > tr > :is([data-bk-check], [data-bk-check-column], th[data-type="check"]) { text-align: center; }
     bk-table > table > * > tr > [data-bk-check] > .bk-table-check {
@@ -435,6 +440,10 @@ const tableStyles = css`
     bk-table:state(cards) > table > :is(tbody, tfoot) > tr > [data-bk-label]:not([data-bk-number], [data-type="number"], [data-bk-check]) {
       flex-wrap: wrap; row-gap: var(--bk-table-card-block-gap, var(--bk-space-1)); text-align: start;
     }
+    /* A card has room for the whole long text: it wraps. */
+    bk-table:state(cards) > table > :is(tbody, tfoot) > tr > [data-overflow="ellipsis"] {
+      max-inline-size: none; overflow: visible; white-space: normal; overflow-wrap: anywhere;
+    }
     /* th[data-card="block"]: the value always stands under its label. */
     bk-table:state(cards) > table > :is(tbody, tfoot) > tr > [data-bk-card="block"] { display: block; text-align: start; }
     bk-table:state(cards) > table > :is(tbody, tfoot) > tr > [data-bk-card="block"][data-bk-label]::before {
@@ -518,6 +527,10 @@ const tableStyles = css`
  *   value is `data-value`, else the text of the cell: `true` and `yes` show a check mark. `false`, `no` and
  *   an empty cell show a quiet dash. The case does not matter, and the words of the catalog count too. A number such as `1` or `0` stays text. A hidden text "Yes" or "No" (i18n `tableYes`, `tableNo`) names the mark, and the
  *   element hides the value of the app. Other values of the column ("Unlimited", a price) stay text, centred like the marks.
+ * - `data-overflow="ellipsis"` on a cell keeps a long text (a URL, a user agent, an error) on one line with an ellipsis.
+ *   The cell is at most `--bk-table-ellipsis-width` wide and has the font of the row, so each row has the same height.
+ *   Screen readers read the whole text, and a card (`responsive="cards"`) shows it whole. For the pointer, put the
+ *   whole text in `title` or link to a page with it.
  * - `data-highlight` on a header cell marks its column, for example the recommended plan of a comparison: a tint
  *   and a frame from the header to the last row. A hidden note in the header cell names it: the value of
  *   `data-highlight`, else "Recommended" (i18n `tableRecommended`).
@@ -765,6 +778,7 @@ const tableStyles = css`
  * @cssprop --bk-table-head-leading - Header line height (default --bk-line-height-heading).
  * @cssprop --bk-table-head-bg - Header background (default transparent; --bk-layer-sticky-bg with `sticky-header`).
  * @cssprop --bk-table-foot-bg - Footer background (default transparent; --bk-layer-sticky-bg with `sticky-footer`).
+ * @cssprop --bk-table-ellipsis-width - Maximum width of a cell with `data-overflow="ellipsis"` (default --bk-width-lg).
  * @cssprop --bk-table-row-head-weight - Weight of `<th>` in body rows (default --bk-weight-medium).
  * @cssprop --bk-table-caption-fg - Caption colour (default --bk-text-muted).
  * @cssprop --bk-table-caption-gap - Space under the caption (default --bk-space-2).

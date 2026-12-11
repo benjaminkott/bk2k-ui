@@ -34,6 +34,40 @@ describe("bk-table", () => {
     expect(getComputedStyle(t.querySelector("tbody tr:last-child td")!).borderBottomStyle).toBe("none");
   });
 
+  it("data-overflow=\"ellipsis\" keeps a long text on one line, as wide as the token, in the font of the row", async () => {
+    const long = "A long text that does not fit into the column ".repeat(6);
+    const body = `<tr><th scope="row">Row</th><td data-overflow="ellipsis">${long}</td></tr><tr><th scope="row">Other</th><td>Short</td></tr><tr><th scope="row">Last</th><td>Short</td></tr>`;
+    const t = await mount(`<div style="width: 600px">${table("", body)}</div>`);
+    const cut = t.querySelector<HTMLElement>("td[data-overflow]")!;
+    const plain = t.querySelector<HTMLElement>("tbody tr:nth-child(2) td")!;
+    const s = getComputedStyle(cut);
+    expect(s.whiteSpace).toBe("nowrap");
+    expect(s.textOverflow).toBe("ellipsis");
+    expect(s.overflow).toBe("hidden");
+    // the table keeps to its width and cuts the text; it does not scroll sideways
+    expect(cut.scrollWidth).toBeGreaterThan(cut.clientWidth);
+    expect(scroller(t).scrollWidth).toBeLessThanOrEqual(scroller(t).clientWidth);
+    // the same font as the other cells, so each row has the same height
+    expect(s.fontSize).toBe(getComputedStyle(plain).fontSize);
+    expect(s.lineHeight).toBe(getComputedStyle(plain).lineHeight);
+    expect(cut.closest("tr")!.getBoundingClientRect().height).toBe(plain.closest("tr")!.getBoundingClientRect().height);
+    // a table as wide as its content: the token sets the width of the cell
+    const narrow = await mount(`<div style="display: inline-block">${table(`style="--bk-table-ellipsis-width: 120px"`, body)}</div>`);
+    expect(narrow.querySelector("td[data-overflow]")!.getBoundingClientRect().width).toBe(120);
+  });
+
+  it("data-overflow=\"ellipsis\" shows the whole text in a card", async () => {
+    const long = "A long text that does not fit into the card ".repeat(4);
+    const t = await mount(`<div style="width: 300px">${table(`responsive="cards"`,
+      `<tr><th scope="row">Row</th><td data-overflow="ellipsis">${long}</td></tr>`)}</div>`);
+    await frame();
+    expect(t.matches(":state(cards)")).toBe(true);
+    const cut = t.querySelector<HTMLElement>("td[data-overflow]")!;
+    expect(getComputedStyle(cut).whiteSpace).not.toBe("nowrap");
+    expect(cut.scrollWidth).toBeLessThanOrEqual(cut.clientWidth);
+    expect(cut.getBoundingClientRect().right).toBeLessThanOrEqual(t.getBoundingClientRect().right);
+  });
+
   it("flush lines the first and last cell up with the table edge", async () => {
     const t = await mount(table("flush"));
     const th = t.querySelector("thead th")!;

@@ -11,6 +11,10 @@ import "./bk-icon.js";
 import "./bk-icon-tile.js";
 import "./bk-time-relative.js";
 import "./bk-text.js";
+import "./bk-code.js";
+import "./bk-link.js";
+import "./bk-message-tool.js";
+import "./bk-stack.js";
 
 type Args = { tone: string; current: boolean; heading: string; description: string; time: string; label?: string };
 
@@ -112,6 +116,37 @@ export const RichItems: Story = {
     </bk-timeline-item>
     <bk-timeline-item heading="Deploy 41" description="Grace Holt" time=${ago(2000)}>
       <bk-cluster><bk-button size="sm" variant="ghost" icon="refresh">Roll back</bk-button></bk-cluster>
+    </bk-timeline-item>
+  </bk-timeline>`,
+};
+
+/**
+ * Several blocks below the title go into one `bk-stack`: a tool call, an error and a link get the same space. Each
+ * time stays at the end of the line of its title, also beside a long title. In a narrow timeline each time goes under
+ * its title.
+ */
+export const BlocksBelowTheTitle: Story = {
+  name: "Blocks below the title",
+  render: () => html`<bk-timeline label="Calls in order">
+    <bk-timeline-item tone="danger" heading="search_records_by_owner_and_state" description="152 ms · 0.1 KB · error" time="2026-11-12T08:21">
+      <bk-stack>
+        <bk-message-tool name="search_records_by_owner_and_state" state="error" size="sm">
+          <bk-code slot="input" language="json">{ "owner": "Alex Rivera" }</bk-code>
+        </bk-message-tool>
+        <bk-text tone="danger">The tool is not available.</bk-text>
+        <bk-link href="#">Request and answer</bk-link>
+      </bk-stack>
+    </bk-timeline-item>
+    <bk-timeline-item tone="success" heading="list_tools" description="155 ms · 232.1 KB" time="2026-11-12T08:21">
+      <bk-link href="#">Request and answer</bk-link>
+    </bk-timeline-item>
+    <bk-timeline-item tone="success" heading="read_resource" description="210 ms · 19.6 KB" time="2026-11-12T08:22">
+      <bk-stack>
+        <bk-message-tool name="read_resource" state="done" size="sm">
+          <bk-code slot="input" language="json">{ "uri": "docs://guide" }</bk-code>
+        </bk-message-tool>
+        <bk-link href="#">Request and answer</bk-link>
+      </bk-stack>
     </bk-timeline-item>
   </bk-timeline>`,
 };
