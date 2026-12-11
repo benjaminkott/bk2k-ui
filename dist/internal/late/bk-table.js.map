@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../../src/internal/late/bk-table.ts"],
+  "sourcesContent": ["import type { LateParts } from \"../late.js\";\n\n/** The elements of the optional features of bk-table. The condition `bk-static` replaces this module with static.ts. */\nexport const lateParts: LateParts = {\n  \"bk-checkbox\": () => import(\"../../components/bk-checkbox.js\"),\n  \"bk-filter-bar\": () => import(\"../../components/bk-filter-bar.js\"),\n  \"bk-popover\": () => import(\"../../components/bk-popover.js\"),\n  \"bk-menu-context\": () => import(\"../../components/bk-menu-context.js\"),\n  \"bk-menu-item\": () => import(\"../../components/bk-menu-item.js\"),\n  \"bk-menu-divider\": () => import(\"../../components/bk-menu-divider.js\"),\n  \"bk-menu-label\": () => import(\"../../components/bk-menu-label.js\"),\n  \"bk-input-number\": () => import(\"../../components/bk-input-number.js\"),\n  \"bk-input-text\": () => import(\"../../components/bk-input-text.js\"),\n  \"bk-skeleton\": () => import(\"../../components/bk-skeleton.js\"),\n  \"bk-select\": () => import(\"../../components/bk-select.js\"),\n};\n"],
+  "mappings": "AAGO,MAAM,YAAuB;EAClC,eAAe,MAAM,OAAO,iCAAiC;EAC7D,iBAAiB,MAAM,OAAO,mCAAmC;EACjE,cAAc,MAAM,OAAO,gCAAgC;EAC3D,mBAAmB,MAAM,OAAO,qCAAqC;EACrE,gBAAgB,MAAM,OAAO,kCAAkC;EAC/D,mBAAmB,MAAM,OAAO,qCAAqC;EACrE,iBAAiB,MAAM,OAAO,mCAAmC;EACjE,mBAAmB,MAAM,OAAO,qCAAqC;EACrE,iBAAiB,MAAM,OAAO,mCAAmC;EACjE,eAAe,MAAM,OAAO,iCAAiC;EAC7D,aAAa,MAAM,OAAO,+BAA+B;;",
+  "names": []
+}
