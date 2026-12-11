@@ -2,7 +2,7 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
-## Unreleased
+## 0.7.19
 
 ### New
 
