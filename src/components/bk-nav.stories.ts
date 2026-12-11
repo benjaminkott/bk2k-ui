@@ -285,7 +285,7 @@ export const Horizontal: Story = {
 };
 
 /**
- * A horizontal row that is wider than its container scrolls sideways. A shadow shows the side that hides items. On
+ * A horizontal row that is wider than its container scrolls sideways. The items fade out on the side that hides more items. On
  * load the current item is in view. Tab moves through all items, and the row scrolls to the focused link.
  */
 export const HorizontalScroll: Story = {

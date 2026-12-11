@@ -117,8 +117,7 @@ const keyOf = (el: BkTabsItem | BkTabsPanel, i: number) => el.value || String(i)
  * @csspart more - The "More" menu of the tabs that do not fit.
  * @csspart panels - Wrapper of the panels.
  * @cssprop --bk-tabs-gap - Space between tabs (default --bk-space-1).
- * @cssprop --bk-tabs-scroll-shadow-size - With `overflow="scroll"`: width of the shadow on a side that hides tabs (default --bk-space-4).
- * @cssprop --bk-tabs-scroll-shadow-color - With `overflow="scroll"`: colour of that shadow (default --bk-shadow-edge).
+ * @cssprop --bk-tabs-scroll-fade-size - With `overflow="scroll"`: width of the fade on a side that hides tabs (default --bk-space-8).
  * @cssprop --bk-tabs-more-gap - Space between the tabs and the "More" menu (default --bk-space-cluster).
  * @csspart add - The add button of `addable` tabs.
  * @cssprop --bk-tabs-add-size - Size of the add button (default the tab height of the size).
@@ -335,10 +334,11 @@ export class BkTabs extends LitElement {
       overflow-x: auto; scrollbar-width: none; overscroll-behavior-inline: contain; scroll-snap-type: inline proximity;
     }
     :host([overflow="scroll"]) ::slotted(bk-tabs-item) { scroll-snap-align: start; }
+    /* Only a row that scrolls fades at its edges: the mask would clip the focus ring of a tab at the edge. */
+    :host(:not([overflow="scroll"])) .list, :host(:state(vertical)) .list { mask-image: none; }
     .track {
       position: relative; display: flex; flex: 1; min-width: 0;
-      --_bk-scroll-edges-size: var(--bk-tabs-scroll-shadow-size, var(--bk-space-4));
-      --_bk-scroll-edges-color: var(--bk-tabs-scroll-shadow-color, var(--bk-shadow-edge));
+      --_bk-scroll-edges-size: var(--bk-tabs-scroll-fade-size, var(--bk-space-8));
     }
     :host([overflow="scroll"]) .more { display: none; }
     .more { flex: none; display: flex; align-items: center; margin-inline-start: calc(var(--bk-tabs-more-gap, var(--bk-space-cluster)) - var(--bk-space-cluster)); }
@@ -509,9 +509,21 @@ export class BkTabs extends LitElement {
     Promise.all(this.tabs.map((t) => t.updateComplete)).then(() => {
       const list = this.renderRoot?.querySelector<HTMLElement>(".list");
       if (this.vertical || !list || !tab.isConnected || list.scrollWidth <= list.clientWidth) return;
+      // The scroll padding keeps the tab out of the fades at the edges.
+      const style = getComputedStyle(list);
       const box = list.getBoundingClientRect();
+      const left = box.left + (Number.parseFloat(style.scrollPaddingLeft) || 0);
+      const right = box.right - (Number.parseFloat(style.scrollPaddingRight) || 0);
       const r = tab.getBoundingClientRect();
-      const dx = r.left < box.left ? r.left - box.left : r.right > box.right ? Math.min(r.right - box.right, r.left - box.left) : 0;
+      // A scroll by dx shows the whole tab when dx is between lo and hi. The row snaps the start edge of a tab to its own
+      // start edge: take the snap point in that range that is nearest, so the snap does not move the tab into a fade.
+      const lo = r.right - right, hi = r.left - left;
+      if (lo <= 0 && hi >= 0) return;
+      const rtl = this.matches(":dir(rtl)");
+      const snaps = this.tabs.map((t) => { const b = t.getBoundingClientRect(); return rtl ? b.right - right : b.left - left; })
+        .filter((d) => d >= lo && d <= hi);
+      const fallback = hi < 0 ? hi : lo;
+      const dx = snaps.length ? snaps.reduce((a, b) => (Math.abs(b) < Math.abs(a) ? b : a)) : fallback;
       if (!dx) return;
       const still = first || matchMedia("(prefers-reduced-motion: reduce)").matches;
       list.scrollBy({ left: dx, behavior: still ? "instant" : "smooth" });
@@ -745,7 +757,7 @@ export class BkTabs extends LitElement {
       ? html`<nav class="list bk-edges-viewport" part="tablist" aria-label=${ifDefined(this.label)}><slot name="tab"></slot>${sizer}</nav>`
       : html`<div class="list bk-edges-viewport" part="tablist" role="tablist" aria-orientation=${vertical ? "vertical" : "horizontal"}
           aria-label=${ifDefined(this.label)}><slot name="tab"></slot>${sizer}</div>`;
-    // A row that scrolls has a shadow on each side that hides tabs: the frame around the row contains the shadows.
+    // A row that scrolls fades out on each side that hides tabs: the frame around the row names the scroll timelines.
     const track = this.overflow === "scroll" && !vertical ? html`<div class="track bk-edges">${list}${scrollEdges("inline")}</div>` : list;
     const entries = this.menuOpen ? this.menuTabs : this.overflowed;
     const more = html`<bk-menu class="more ${entries.length ? "" : "off"}" part="more" placement="bottom-end" @select=${this.onMoreSelect}

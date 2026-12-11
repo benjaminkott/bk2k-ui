@@ -24,7 +24,7 @@ type Story = StoryObj<Args>;
 
 export const Playground: Story = {};
 
-/** `axis="inline"` for content that runs sideways, such as a line of code. The shadows sit at the inline start and end. */
+/** `axis="inline"` for content that runs sideways, such as a line of code. The fades are at the inline start and end. */
 export const Inline: Story = {
   args: { axis: "inline", label: "Code" },
   argTypes: { axis: { control: false } },

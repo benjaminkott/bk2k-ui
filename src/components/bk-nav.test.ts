@@ -989,7 +989,7 @@ describe("bk-nav horizontal overflow", () => {
   const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   const list = (nav: BkNav) => nav.shadowRoot!.querySelector<HTMLElement>(".list")!;
 
-  it("a row wider than its container scrolls, shows the current item and a shadow on the hidden side", async () => {
+  it("a row wider than its container scrolls, shows the current item and fades the items on the hidden side", async () => {
     const nav = await mount(views(5));
     await frame();
     expect(internals(nav).states.has("scrolls")).toBe(true);
@@ -1005,14 +1005,35 @@ describe("bk-nav horizontal overflow", () => {
     const bar = getComputedStyle(link(nav.querySelector("[current]")!), "::before");
     expect(bar.display).toBe("block");
     expect(list(nav).scrollHeight).toBeLessThanOrEqual(list(nav).clientHeight);
+    // The edges are no visible box: the marks have no size and no paint (they are hairlines in forced colours only).
     const edge = (side: string) => nav.shadowRoot!.querySelector<HTMLElement>(`.bk-edge.i.${side}`)!;
-    expect(getComputedStyle(edge("end")).pointerEvents).toBe("none");
+    for (const side of ["start", "end"]) {
+      const style = getComputedStyle(edge(side));
+      expect([style.pointerEvents, style.backgroundImage, style.width]).toEqual(["none", "none", "0px"]);
+    }
     if (!CSS.supports("animation-timeline", "scroll()")) return;
-    expect(Number(getComputedStyle(edge("start")).opacity)).toBe(1);
+    // The items fade into the background: a mask on the row, as long as the token, only on the side that hides items.
+    const fade = (name: string) => getComputedStyle(list(nav)).getPropertyValue(`--_bk-scroll-edges-${name}`);
+    expect(getComputedStyle(list(nav)).maskImage).toContain("linear-gradient");
+    expect([fade("is"), fade("ie")]).toEqual(["32px", "0px"]);
+    // The current item stops before the fade at the start: the row keeps the scroll padding free.
+    expect(item.left).toBeGreaterThanOrEqual(box.left + 32 - 1);
     list(nav).scrollLeft = 0;
     await frame();
-    expect(getComputedStyle(edge("start")).opacity).toBe("0");
-    expect(Number(getComputedStyle(edge("end")).opacity)).toBe(1);
+    expect([fade("is"), fade("ie")]).toEqual(["0px", "32px"]);
+    // The fade is as tall as the row and ends at the edge of the scroll area: it is the mask of the row itself.
+    expect(getComputedStyle(list(nav)).maskImage).toContain("rgba(0, 0, 0, 0)");
+    nav.style.setProperty("--bk-nav-scroll-fade-size", "20px");
+    await frame();
+    expect(fade("ie")).toBe("20px");
+  });
+
+  it("a row that does not scroll has no mask, so the focus ring of an item at the edge shows in full", async () => {
+    const nav = await mount(views(0));
+    nav.parentElement!.style.width = "1200px";
+    await frame();
+    expect(internals(nav).states.has("scrolls")).toBe(false);
+    expect(getComputedStyle(list(nav)).maskImage).toBe("none");
   });
 
   it("a wider container ends the scroll", async () => {

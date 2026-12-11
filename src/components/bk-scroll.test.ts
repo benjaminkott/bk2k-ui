@@ -36,16 +36,22 @@ describe("bk-scroll", () => {
     expect(getComputedStyle(viewport(el)).overflowY).toBe("auto");
   });
 
-  it("shows a shadow only on the edge that hides content (scroll-driven, no listeners)", async () => {
+  it("fades the content only at the edge that hides content (scroll-driven, no listeners)", async () => {
     if (!CSS.supports("animation-timeline", "scroll()")) return;
     const el = await mount(`<bk-scroll style="max-block-size: 100px" label="Files">${rows}</bk-scroll>`);
     const v = viewport(el);
+    const fade = (name: string) => getComputedStyle(v).getPropertyValue(`--_bk-scroll-edges-${name}`);
     expect(getComputedStyle(edge(el, "b.start")).opacity).toBe("0");
     expect(Number(getComputedStyle(edge(el, "b.end")).opacity)).toBe(1);
+    expect(getComputedStyle(edge(el, "b.end")).backgroundImage).toBe("none");
+    expect([fade("bs"), fade("be")]).toEqual(["0px", "32px"]);
     v.scrollTop = v.scrollHeight;
     await settle();
     expect(Number(getComputedStyle(edge(el, "b.start")).opacity)).toBe(1);
     expect(getComputedStyle(edge(el, "b.end")).opacity).toBe("0");
+    expect([fade("bs"), fade("be")]).toEqual(["32px", "0px"]);
+    // The block axis does not fade sideways.
+    expect([fade("is"), fade("ie")]).toEqual(["0px", "0px"]);
   });
 
   it("the edges never catch the pointer", async () => {

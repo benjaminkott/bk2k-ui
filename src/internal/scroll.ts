@@ -4,8 +4,8 @@
  * `el.scrollIntoView()` scrolls every scrolling ancestor, the document too: a listbox that shows
  * its selected option on the first render moves the whole page to it. This helper walks up the
  * flat tree (slots and shadow roots included) from `el` to `stop`, the host of the component, and
- * scrolls only the containers on that way, by the least distance ("nearest"). A list that does not
- * scroll moves nothing.
+ * scrolls only the containers on that way, by the least distance ("nearest"). It keeps the
+ * `scroll-padding` of each container free. A list that does not scroll moves nothing.
  */
 export function revealInside(el: Element | null | undefined, stop: Element) {
   if (!el) return;
@@ -13,9 +13,13 @@ export function revealInside(el: Element | null | undefined, stop: Element) {
     if (!(node instanceof HTMLElement) || !scrolls(node)) continue;
     const box = node.getBoundingClientRect();
     const r = el.getBoundingClientRect();
-    // The scroll port is the padding box: the border does not scroll.
-    const top = box.top + node.clientTop, left = box.left + node.clientLeft;
-    const bottom = top + node.clientHeight, right = left + node.clientWidth;
+    // The scroll port is the padding box: the border does not scroll. The scroll padding (for example the fade of
+    // scroll-edges.ts) makes the area where the element shows smaller, as with the native scrollIntoView().
+    const pad = getComputedStyle(node);
+    const px = (v: string) => Number.parseFloat(v) || 0;
+    const top = box.top + node.clientTop + px(pad.scrollPaddingTop), left = box.left + node.clientLeft + px(pad.scrollPaddingLeft);
+    const bottom = box.top + node.clientTop + node.clientHeight - px(pad.scrollPaddingBottom);
+    const right = box.left + node.clientLeft + node.clientWidth - px(pad.scrollPaddingRight);
     if (r.top < top) node.scrollTop -= top - r.top;
     else if (r.bottom > bottom) node.scrollTop += Math.min(r.bottom - bottom, r.top - top);
     if (r.left < left) node.scrollLeft -= left - r.left;

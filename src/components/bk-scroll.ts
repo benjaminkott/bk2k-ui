@@ -11,9 +11,9 @@ import "#bk/i18n/parts/load/components/bk-scroll.js";
 // end of texts
 
 /**
- * A box that scrolls and shows that it has more content: a soft shadow is on each edge that hides content and disappears when
- * the user scrolls to the edge. Use it for lists, menus, code blocks and any content that has a fixed height or width. The shadows come
- * from CSS scroll-driven animations: there are no scroll listeners. A browser without them shows no shadow, and the area still scrolls.
+ * A box that scrolls and shows that it has more content: the content fades out at each edge that hides more of it. The fade
+ * disappears when the user scrolls to the edge. Use it for lists, menus, code blocks and any content that has a fixed height or width. CSS scroll-driven
+ * animations control the fades: there are no scroll listeners. A browser without them shows no fade, and the area still scrolls.
  *
  * ```html
  * <bk-scroll axis="block" label="Recent files"><bk-menu-list>…</bk-menu-list></bk-scroll>
@@ -22,8 +22,8 @@ import "#bk/i18n/parts/load/components/bk-scroll.js";
  * Give the element a height (`max-block-size`) or, for `axis="inline"`, let its container limit the width. With
  * `axis="inline"` the content keeps its natural width (`max-content`): a row of columns does not shrink. While the
  * content overflows, the scroll area is a named region. The user can focus it with Tab and scroll it with the arrow keys, Page Up and
- * Page Down. It works in right-to-left text: the inline shadows are at the inline start and end. In forced colours a hairline
- * replaces each shadow.
+ * Page Down. It works in right-to-left text: the inline fades are at the inline start and end. In forced colours a hairline
+ * replaces each fade.
  *
  * Content, not a container: it draws no surface. Put it in a card or panel for one.
  *
@@ -31,8 +31,7 @@ import "#bk/i18n/parts/load/components/bk-scroll.js";
  *
  * @slot - The content that scrolls.
  * @csspart viewport - The scrolling box.
- * @cssprop --bk-scroll-shadow-size - Thickness of the shadow at an edge (default --bk-space-4).
- * @cssprop --bk-scroll-shadow-color - Colour of the shadow (default --bk-shadow-edge).
+ * @cssprop --bk-scroll-fade-size - Length of the fade at an edge that hides content (default --bk-space-8).
  *
  * @tag bk-scroll
  * @a11y While the content overflows, the viewport is a focusable `region` (`label`, i18n `content`), so keyboard users can scroll it. Without overflow it has no role and no Tab stop.
@@ -63,12 +62,13 @@ export class BkScroll extends LitElement {
   static styles = [base, scrollEdgeStyles, css`
     :host {
       display: block; min-width: 0; min-height: 0;
-      --_bk-scroll-edges-size: var(--bk-scroll-shadow-size, var(--bk-space-4)); --_bk-scroll-edges-color: var(--bk-scroll-shadow-color, var(--bk-shadow-edge));
+      --_bk-scroll-edges-size: var(--bk-scroll-fade-size, var(--bk-space-8));
     }
     /* The frame is the scope of the two timelines the viewport names: the edges lie beside the viewport, not in it. */
     .frame { position: relative; block-size: inherit; max-block-size: inherit; min-height: 0; }
     .viewport { block-size: inherit; max-block-size: inherit; min-block-size: 0; overscroll-behavior: contain; }
-    :host(:is([axis="block"], :not([axis]))) .viewport { overflow-block: auto; overflow-inline: hidden; }
+    :host(:is([axis="block"], :not([axis]))) .viewport { overflow-block: auto; overflow-inline: hidden; --_bk-scroll-edges-inline: 0; --_bk-scroll-edges-block: 1; }
+    :host([axis="both"]) .viewport { --_bk-scroll-edges-block: 1; }
     :host([axis="inline"]) .viewport { overflow-inline: auto; overflow-block: hidden; }
     /* Content that runs sideways keeps its natural width: it does not shrink to the width of the area (a row of columns). */
     :host([axis="inline"]) ::slotted(*) { min-inline-size: max-content; }

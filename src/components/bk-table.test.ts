@@ -115,7 +115,7 @@ describe("bk-table", () => {
     expect(scroller(t).hasAttribute("role")).toBe(false);
   });
 
-  it("a wide table shows a shadow on each side that hides columns, beside the pinned columns", async () => {
+  it("a wide table fades the cells on each side that hides columns, beside the pinned columns", async () => {
     const cells = Array.from({ length: 8 }, (_, i) => `<td>Column&nbsp;value&nbsp;${i}</td>`).join("");
     const t = await mount(`<div style="width: 240px"><bk-table><table><thead><tr><th scope="col" data-pin="start">Name</th>${cells.replaceAll("td", "th")}</tr></thead>
       <tbody><tr><th scope="row">Alpha</th>${cells}</tr></tbody></table></bk-table></div>`);
@@ -128,13 +128,21 @@ describe("bk-table", () => {
     const pin = t.querySelector("thead th")!.getBoundingClientRect();
     expect(Math.round(edge("start").getBoundingClientRect().left)).toBe(Math.round(pin.right));
     expect(getComputedStyle(edge("end")).pointerEvents).toBe("none");
+    expect(getComputedStyle(edge("end")).backgroundImage).toBe("none");
     if (!CSS.supports("animation-timeline", "scroll()")) return;
+    const fade = (name: string) => getComputedStyle(scroller(t)).getPropertyValue(`--_bk-scroll-edges-${name}`);
     expect(getComputedStyle(edge("start")).opacity).toBe("0");
     expect(Number(getComputedStyle(edge("end")).opacity)).toBe(1);
+    expect([fade("is"), fade("ie")]).toEqual(["0px", "32px"]);
     scroller(t).scrollLeft = scroller(t).scrollWidth;
     await frame();
     expect(Number(getComputedStyle(edge("start")).opacity)).toBe(1);
     expect(getComputedStyle(edge("end")).opacity).toBe("0");
+    expect([fade("is"), fade("ie")]).toEqual(["32px", "0px"]);
+    // The pinned column stays opaque: the mask starts its fade at the end of the column.
+    expect(getComputedStyle(scroller(t)).maskImage).toContain(`${Math.round(pin.width)}px`);
+    // A table that scrolls in the block direction does not fade at the top and bottom (it has no block marks).
+    expect([fade("bs"), fade("be")]).toEqual(["0px", "0px"]);
   });
 
   it("the line at the edge of a pinned column shows only while the table scrolls sideways", async () => {

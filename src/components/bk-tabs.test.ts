@@ -505,22 +505,33 @@ describe("bk-tabs: overflow=scroll", () => {
     expect(getComputedStyle(l).scrollbarWidth).toBe("none");
   });
 
-  it("shows a shadow on each side that hides tabs; the default overflow has none", async () => {
+  it("fades the tabs on each side that hides tabs; the default overflow has no fade", async () => {
     const el = await mount(scrolling(`value="wednesday"`));
     await settleLayout(el);
     const edge = (side: string) => el.shadowRoot!.querySelector<HTMLElement>(`.track .bk-edge.i.${side}`)!;
     expect(edge("end")).toBeTruthy();
     expect(getComputedStyle(edge("end")).pointerEvents).toBe("none");
     expect(Math.round(edge("end").getBoundingClientRect().right)).toBe(Math.round(list(el).getBoundingClientRect().right));
+    expect(getComputedStyle(edge("end")).backgroundImage).toBe("none");
+    // The selected tab stops outside the fades: the row keeps its scroll padding free.
+    expect(list(el).scrollLeft).toBeGreaterThan(0);
+    const l = list(el).getBoundingClientRect();
+    const r = all(el).tabs.find((t) => t.value === "wednesday")!.getBoundingClientRect();
+    expect(r.left).toBeGreaterThanOrEqual(l.left + 32 - 1);
+    expect(r.right).toBeLessThanOrEqual(l.right - 32 + 1);
+    const fade = (name: string) => getComputedStyle(list(el)).getPropertyValue(`--_bk-scroll-edges-${name}`);
     if (CSS.supports("animation-timeline", "scroll()")) {
+      expect(getComputedStyle(list(el)).maskImage).toContain("linear-gradient");
       list(el).scrollLeft = list(el).scrollWidth;
       await frames(2);
       expect(Number(getComputedStyle(edge("start")).opacity)).toBe(1);
       expect(getComputedStyle(edge("end")).opacity).toBe("0");
+      expect([fade("is"), fade("ie")]).toEqual(["32px", "0px"]);
     }
     el.overflow = "menu";
     await settleLayout(el);
     expect(el.shadowRoot!.querySelector(".bk-edge")).toBeNull();
+    expect(getComputedStyle(list(el)).maskImage).toBe("none");
   });
 
   it("shows the selected tab on the first render without motion, and scrolls to a tab that the user selects", async () => {

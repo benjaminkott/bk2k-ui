@@ -42,7 +42,7 @@ import "#bk/i18n/parts/load/components/bk-nav.js";
  * - `text`: the accent colour on the text, no bar and no fill.
  *
  * A horizontal nav that is wider than its container scrolls sideways (a swipe on a touch screen, no visible
- * scroll bar). A soft shadow is on each side that hides items, and the current item is in view on load.
+ * scroll bar). The items fade out on each side that hides more items, and the current item is in view on load.
  * Tab moves through all items: the row scrolls each focused link into view.
  *
  * Inside a collapsed `<bk-shell-app>` the shell sets `collapsed`: items show only their icons,
@@ -109,8 +109,7 @@ import "#bk/i18n/parts/load/components/bk-nav.js";
  * @cssprop --bk-nav-tooltip-count-bg - Count badge background inside a rail tooltip (default --bk-surface).
  * @cssprop --bk-nav-tooltip-count-fg - Count badge text colour inside a rail tooltip (default --bk-text).
  * @cssprop --bk-nav-rail-size - Width of the box that centres the items while collapsed (default 100%; `<bk-shell-app>` sets it so that they do not move during the transition).
- * @cssprop --bk-nav-scroll-shadow-size - Width of the shadow on a side of a horizontal nav that hides items (default --bk-space-4).
- * @cssprop --bk-nav-scroll-shadow-color - Colour of that shadow (default --bk-shadow-edge).
+ * @cssprop --bk-nav-scroll-fade-size - Width of the fade on a side of a horizontal nav that hides items (default --bk-space-8).
  * @cssprop --bk-nav-horizontal-gap - Space between items in a horizontal nav (default --bk-space-2).
  * @cssprop --bk-nav-horizontal-item-height - Height of an item and a group button in a horizontal nav (default --bk-control-md).
  * @cssprop --bk-nav-horizontal-item-padding - Inline padding of an item and a group button in a horizontal nav (default --bk-space-3).
@@ -195,8 +194,7 @@ export class BkNav extends LitElement {
   static styles = [base, scrollEdgeStyles, css`
     :host {
       display: block;
-      --_bk-scroll-edges-size: var(--bk-nav-scroll-shadow-size, var(--bk-space-4));
-      --_bk-scroll-edges-color: var(--bk-nav-scroll-shadow-color, var(--bk-shadow-edge));
+      --_bk-scroll-edges-size: var(--bk-nav-scroll-fade-size, var(--bk-space-8));
     }
     nav { position: relative; }
     .list { display: flex; flex-direction: column; gap: var(--bk-nav-gap, var(--bk-row-spacing)); margin: 0; padding: 0; }
@@ -215,6 +213,8 @@ export class BkNav extends LitElement {
       padding-block-end: var(--_bk-nav-room); margin-block-end: calc(-1 * var(--_bk-nav-room));
     }
     :host(:state(scrolls)) .list::-webkit-scrollbar { display: none; }
+    /* A row that does not scroll has no fade: the mask would clip the focus ring of an item at the edge. */
+    :host(:not(:state(scrolls))) .list { mask-image: none; }
     /* The variants hand the mark of the current item to the items and groups of the row (they read it only when horizontal). */
     :host([variant="pills"]), :host([variant="solid"]), :host([variant="text"]) { --_bk-nav-mark-bar: none; }
     :host([variant="pills"]) {

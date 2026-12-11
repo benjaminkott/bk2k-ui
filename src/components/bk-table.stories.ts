@@ -219,8 +219,8 @@ export const StickyHeader: Story = {
 };
 
 /**
- * A wide table scrolls sideways inside the element and becomes a focusable region. A shadow shows the side that
- * hides columns. It disappears at the end of the scroll.
+ * A wide table scrolls sideways inside the element and becomes a focusable region. The cells fade out on the side
+ * that hides columns. The fade disappears at the end of the scroll.
  */
 export const Wide: Story = {
   parameters: { width: "md" },

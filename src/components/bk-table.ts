@@ -550,7 +550,7 @@ const tableStyles = css`
  *   (hairlines between columns too).
  * - A wide table scrolls sideways inside the element. While it overflows, the element is a
  *   focusable, named region (from `label`, else the caption), so the keyboard can scroll it.
- *   A soft shadow is on each side that hides columns, beside the pinned columns. It disappears at the end of the scroll.
+ *   The cells fade out on each side that hides columns, beside the pinned columns. The fade disappears at the end of the scroll.
  * - `sticky-header` keeps the header row in view while the table scrolls vertically. `sticky-footer`
  *   does the same for the footer row (a total). Set a height on the element (`max-block-size`, or fill a `<bk-pane>`).
  *   The scroller has a scroll padding as high as the header and the footer, so a focused cell never
@@ -850,8 +850,7 @@ const tableStyles = css`
  * @cssprop --bk-table-surface-bg - With `surface`: background (default --bk-layer-raised-bg).
  * @cssprop --bk-table-surface-border - With `surface`: border colour (default --bk-layer-raised-border).
  * @cssprop --bk-table-surface-radius - With `surface`: corner radius (default --bk-radius-container, else --bk-radius-md).
- * @cssprop --bk-table-scroll-shadow-size - Width of the shadow on a side that hides columns (default --bk-space-4).
- * @cssprop --bk-table-scroll-shadow-color - Colour of that shadow (default --bk-shadow-edge).
+ * @cssprop --bk-table-scroll-fade-size - Width of the fade on a side that hides columns (default --bk-space-8).
  * @cssprop --bk-table-surface-shadow - With `surface`: shadow (default --bk-layer-raised-shadow).
  * @cssprop --bk-table-card-border - Border of a card (default --bk-layer-raised-border).
  * @cssprop --bk-table-card-radius - Corner radius of a card (default --bk-radius-container, else --bk-radius-md).
@@ -1131,8 +1130,7 @@ export class BkTable extends LitElement {
     :host {
       display: block; min-inline-size: 0;
       --_bk-table-pad: var(--bk-table-cell-pad-block, var(--bk-row-pad));
-      --_bk-scroll-edges-size: var(--bk-table-scroll-shadow-size, var(--bk-space-4));
-      --_bk-scroll-edges-color: var(--bk-table-scroll-shadow-color, var(--bk-shadow-edge));
+      --_bk-scroll-edges-size: var(--bk-table-scroll-fade-size, var(--bk-space-8));
     }
     /* A table with its own frame starts a new inset context. Layout wrappers otherwise pass the container's inset. */
     :host([surface]) { --_bk-table-container-edge: initial; }
@@ -2356,7 +2354,7 @@ export class BkTable extends LitElement {
     this.syncEdges();
   }
 
-  /** The scroll shadows start beside the pinned columns: the cells scroll beneath those, not beneath the edge. */
+  /** The scroll fades start beside the pinned columns: the cells scroll beneath those, not beneath the edge. */
   private syncEdges() {
     const frame = this.renderRoot?.querySelector<HTMLElement>(".frame");
     const head = this.headRow;
