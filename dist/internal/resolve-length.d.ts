@@ -1,0 +1,19 @@
+/** The names of the width scale (`--bk-width-*`) and of the breakpoint scale (`--bk-breakpoint-*`). */
+export type WidthStep = "2xs" | "xs" | "sm" | "md" | "lg" | "xl";
+export type BreakpointStep = "sm" | "md" | "lg" | "xl";
+/** Whether a value is a step of the width scale. */
+export declare function isWidthStep(value: unknown): value is WidthStep;
+/** Whether a value is a step of the breakpoint scale. */
+export declare function isBreakpointStep(value: unknown): value is BreakpointStep;
+/**
+ * Resolves a length in the context of an element, in px. A token is a `calc()` or a `rem` expression, and a custom
+ * property keeps it unresolved. A hidden probe takes the value as a margin, and its computed margin is the length in px.
+ * `value` is a token name (`"--bk-width-md"`) or a CSS length (`"var(--bk-app-breakpoint, 900px)"`). The result is
+ * `fallback` during server rendering, for an element that is not connected, and for a value that does not resolve.
+ */
+export declare function resolveLength(el: Element, value: string, fallback?: number): number;
+/** A step of the width scale in px (`md` → `--bk-width-md`), resolved in the context of the element. */
+export declare function widthStep(el: Element, step: WidthStep, fallback?: number): number;
+/** A step of the breakpoint scale in px (`md` → `--bk-breakpoint-md`), resolved in the context of the element. */
+export declare function breakpointStep(el: Element, step: BreakpointStep, fallback?: number): number;
+//# sourceMappingURL=resolve-length.d.ts.map

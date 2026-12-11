@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../../src/internal/late/bk-folder-browser.ts"],
+  "sourcesContent": ["import type { LateParts } from \"../late.js\";\n\n/**\n * The optional parts of bk-folder-browser: the menu of the places, and the name field of `creatable` with its busy mark.\n * The condition `bk-static` replaces this module with static.ts.\n */\nexport const lateParts: LateParts = {\n  \"bk-menu\": () => import(\"../../components/bk-menu.js\"),\n  \"bk-input-text\": () => import(\"../../components/bk-input-text.js\"),\n  \"bk-spinner\": () => import(\"../../components/bk-spinner.js\"),\n};\n"],
+  "mappings": "AAMO,MAAM,YAAuB;EAClC,WAAW,MAAM,OAAO,6BAA6B;EACrD,iBAAiB,MAAM,OAAO,mCAAmC;EACjE,cAAc,MAAM,OAAO,gCAAgC;;",
+  "names": []
+}
