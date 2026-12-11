@@ -81,6 +81,7 @@ export const lateParts: LateParts = {
   "bk-footnotes": () => import("../../components/bk-footnotes.js"),
   "bk-footnotes-item": () => import("../../components/bk-footnotes-item.js"),
   "bk-form-guard": () => import("../../components/bk-form-guard.js"),
+  "bk-form-row": () => import("../../components/bk-form-row.js"),
   "bk-form-steps": () => import("../../components/bk-form-steps.js"),
   "bk-grid": () => import("../../components/bk-grid.js"),
   "bk-icon": () => import("../../components/bk-icon.js"),

@@ -200,3 +200,24 @@ describe("pointer target", () => {
     }
   });
 });
+
+describe("whole pixels", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("the track of a switch is on the middle of the first line of its label, in whole pixels", async () => {
+    const host = await mount(`<bk-switch size="sm">Option</bk-switch><bk-switch>Option</bk-switch>`);
+    for (const el of host.querySelectorAll("bk-switch")) {
+      const track = box(el, ".indicator");
+      const text = box(el, "[part=label]");
+      expect((track.top - el.getBoundingClientRect().top) % 1, el.size).toBe(0);
+      expect(Math.abs((track.top + track.bottom) / 2 - (text.top + text.bottom) / 2), el.size).toBeLessThanOrEqual(0.5);
+    }
+  });
+
+  it("the box of a checkbox stands on whole pixels at each size", async () => {
+    const host = await mount(`<bk-checkbox size="sm">Option</bk-checkbox><bk-checkbox>Option</bk-checkbox><bk-checkbox size="lg">Option</bk-checkbox>`);
+    for (const el of host.querySelectorAll("bk-checkbox")) {
+      expect((box(el, ".indicator").top - el.getBoundingClientRect().top) % 1, el.size).toBe(0);
+    }
+  });
+});

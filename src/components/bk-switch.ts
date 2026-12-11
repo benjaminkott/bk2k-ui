@@ -74,6 +74,14 @@ export class BkSwitch extends ToggleControl {
       --_bk-switch-h: var(--bk-switch-height, var(--bk-switch-height-md, var(--bk-icon-md)));
       --_bk-switch-w: var(--bk-switch-width, var(--bk-switch-width-md, calc(1.8 * var(--_bk-switch-h))));
     }
+    /*
+     * The track is centred on the first line of the label, in whole pixels (the 1px is the padding of .text).
+     * A track that is higher than the line starts at the top of the label (see toggle-control.ts).
+     */
+    :host {
+      --_bk-switch-top: max(0px, round(calc((1lh - var(--_bk-switch-h)) / 2 + 1px), 1px));
+      --_bk-toggle-control-centre: calc(var(--_bk-switch-top) + var(--_bk-switch-h) / 2);
+    }
     :host([size="sm"]) {
       --_bk-switch-h: var(--bk-switch-height, var(--bk-switch-height-sm, var(--bk-icon-sm)));
       --_bk-switch-w: var(--bk-switch-width, var(--bk-switch-width-sm, calc(1.8 * var(--_bk-switch-h))));
@@ -89,7 +97,7 @@ export class BkSwitch extends ToggleControl {
       --_bk-switch-inset: var(--bk-switch-inset, var(--bk-space-0));
       /* Round at the default --bk-radius-scale; a look with sharper corners makes the track and the thumb squarer. */
       --_bk-switch-radius: var(--bk-switch-radius, calc(var(--_bk-switch-h) / 2 * min(1, var(--bk-radius-scale))));
-      flex: none; width: var(--_bk-switch-w); height: var(--_bk-switch-h); border-radius: var(--_bk-switch-radius);
+      flex: none; width: var(--_bk-switch-w); height: var(--_bk-switch-h); margin-top: var(--_bk-switch-top); border-radius: var(--_bk-switch-radius);
       background: var(--bk-switch-track, var(--bk-line-mid)); box-shadow: inset 0 0 0 var(--bk-border-width) var(--bk-switch-border, var(--bk-line-strong));
       transition: background-color var(--bk-duration) var(--bk-ease);
     }

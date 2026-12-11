@@ -100,9 +100,20 @@ export abstract class ToggleControl extends FormControl {
      * and the line of its label is a whole number of pixels high. A track or a box on half a pixel paints
      * its knob or its mark off centre.
      */
-    :host { display: inline-flex; vertical-align: top; --_bk-toggle-control-fs: var(--bk-text-md); }
-    :host([size="sm"]) { --_bk-toggle-control-fs: var(--bk-type-small); }
-    :host([size="lg"]) { --_bk-toggle-control-fs: var(--bk-type-lead); }
+    :host { display: inline-flex; vertical-align: top; --_bk-toggle-control-fs: var(--bk-text-md); --_bk-toggle-control-line: var(--bk-field-height-md, var(--bk-control-md)); }
+    :host([size="sm"]) { --_bk-toggle-control-fs: var(--bk-type-small); --_bk-toggle-control-line: var(--bk-field-height-sm, var(--bk-control-sm)); }
+    :host([size="lg"]) { --_bk-toggle-control-fs: var(--bk-type-lead); --_bk-toggle-control-line: var(--bk-field-height-lg, var(--bk-control-lg)); }
+    /*
+     * In a row of form controls (bk-form-row sets --_bk-form-row-toggle to 1) the label is as high as a field of
+     * the size, and the middle of the control is on its middle line. --_bk-toggle-control-centre is the distance
+     * from the top of the label to the middle of the control: a box is centred on the first line, which is 1lh
+     * high and starts 1px below the top (the padding of .text). Outside such a row both values are 0.
+     */
+    :host { --_bk-toggle-control-centre: calc(1lh / 2 + 1px); }
+    label {
+      min-block-size: calc(var(--_bk-form-row-toggle, 0) * var(--_bk-toggle-control-line));
+      padding-block-start: calc(var(--_bk-form-row-toggle, 0) * max(0px, round(down, calc(var(--_bk-toggle-control-line) / 2 - var(--_bk-toggle-control-centre)), 1px)));
+    }
     label { position: relative; display: inline-flex; align-items: flex-start; gap: var(--bk-space-inline); cursor: pointer; color: var(--bk-text); font-size: var(--_bk-toggle-control-fs); line-height: var(--bk-line-height-tight); }
     /* Label first: the control goes to the end of the row; the host fills the width it gets. */
     :host([label-position="start"]) label { flex: 1; flex-direction: row-reverse; justify-content: space-between; }

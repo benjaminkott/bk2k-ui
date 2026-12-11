@@ -85,6 +85,7 @@ export * from "./components/bk-input-group.js";
 export * from "./components/bk-input-time-zone.js";
 export * from "./components/bk-input-search.js";
 export * from "./components/bk-form-guard.js";
+export * from "./components/bk-form-row.js";
 export * from "./components/bk-form-steps.js";
 export * from "./components/bk-grid.js";
 export * from "./components/bk-icon.js";

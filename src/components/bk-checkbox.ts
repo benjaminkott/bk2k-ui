@@ -74,7 +74,7 @@ export class BkCheckbox extends ToggleControl {
     :host([size="lg"]) { --_bk-checkbox-box: ${checkboxSize.lg}; }
     .indicator {
       flex: none; display: grid; place-items: center;
-      width: var(--_bk-checkbox-box); height: var(--_bk-checkbox-box); margin-top: calc((1lh - var(--_bk-checkbox-box)) / 2 + 1px);
+      width: var(--_bk-checkbox-box); height: var(--_bk-checkbox-box); margin-top: round(calc((1lh - var(--_bk-checkbox-box)) / 2 + 1px), 1px);
       border-radius: var(--bk-checkbox-radius, var(--bk-radius-xs));
       background: var(--bk-checkbox-bg, var(--bk-surface)); border: var(--bk-border-width) solid var(--bk-checkbox-border, var(--bk-line-strong)); box-shadow: var(--bk-shadow-control);
       color: var(--bk-checkbox-checked-fg, var(--bk-on-accent));

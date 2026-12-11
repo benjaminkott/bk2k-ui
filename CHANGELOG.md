@@ -14,6 +14,21 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   A top `nav` now has the page width for its room: a long nav moves to the drawer in a wide window too. Set
   `--bk-app-header-width: 100%` to give it the width of the window.
 
+### New
+
+- `bk-form-row` is a row of form controls that fills its container: the fields of a filter, a checkbox or a switch,
+  and the submit button. The fields share the free room, each at least `--bk-form-row-field-min` wide. A button and a
+  toggle keep their width. The row wraps by itself: in a narrow container each field has a line of its own. The
+  controls stand on one bottom line. An app that made such a row with its own flex CSS can remove the CSS.
+
+### Fixes
+
+- In a `bk-form-row`, a `bk-checkbox`, a `bk-switch` and a `bk-radio` are as high as a field of their size, and the
+  control is on the middle line of the fields and the buttons. Before, in a row that aligned its controls at the
+  bottom, a checkbox was about 4 px below that line. Give the toggle the `size` of the fields.
+- The box of `<bk-checkbox size="sm">` stands on whole pixels. Before, it was half a pixel off the pixel grid.
+- The track of `<bk-switch size="sm">` is on the middle of the first line of its label. Before, it was 2 px higher.
+
 ### Smaller things
 
 - BUILDING.md has the recipe "Site frame": brand, top nav, the menu of the theme and the actions in `header-end`, and

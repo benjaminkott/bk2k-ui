@@ -119,7 +119,7 @@ role:
 | **Container** | a surface: layer background, border, shadow, radius, padding | `bk-surface`, `bk-card`, `bk-panel`, shell regions, the modal surface of `bk-dialog`, the popover surface |
 | **Content / control** | function, no surface of its own | `bk-nav`, `bk-tabs`, `bk-listbox`, `bk-menu-list`, `bk-calendar`, form fields, charts, `bk-stat`, `bk-image-viewer`, `bk-command-menu`, `bk-kbd-shortcuts` |
 | **Behaviour** | invisible behaviour around content | `bk-dialog` (modal), `bk-popover` (anchor, light dismiss), `bk-tooltip`, `bk-toast-group` (region) |
-| **Layout** | arrangement, no surface | `bk-stack`, `bk-lines`, `bk-cluster`, `bk-bar`, `bk-grid`, `bk-columns`, `bk-split` |
+| **Layout** | arrangement, no surface | `bk-stack`, `bk-lines`, `bk-cluster`, `bk-bar`, `bk-grid`, `bk-form-row`, `bk-columns`, `bk-split` |
 
 - Content never has a card look (no background, border, shadow or outer padding of its own). Put
   it in a container. Controls keep their control box (the border of a field, the fill of a
@@ -135,7 +135,7 @@ role:
   `--bk-space-flow`, `bk-lines` `--bk-space-lines`, `bk-cluster` `--bk-space-cluster`, `bk-grid`
   `--bk-space-components`. A stack of cards, surfaces or panels (also mixed) uses `--bk-space-components` too.
   Only direct children without `hidden` count; wrappers form their own structure and are not inspected for containers.
-  A grid of text-box fields uses
+  A grid of text-box fields and a `bk-form-row` use
   `--bk-space-flow` in both directions. The relationship sets the rhythm, not the direction. If something needs other spacing, it is a different structure (a
   `bk-lines` instead of a `bk-stack`, a region of a container).
 - **Alignment comes from regions.** There is no `justify`. Container regions place their content:
@@ -464,7 +464,7 @@ Use explicit `vertical` only when the side-by-side layout must stay at every wid
 `Examples/Studio` shows Settings and Project access in the existing app frame.
 
 **Job:** the user enters or changes data and saves it.
-**Stories:** `Examples/Pages Editor` (the page Edit block), `Patterns/Validation Timing`, `Foundations/Consistency` (Form composition).
+**Stories:** `Examples/Pages Editor` (the page Edit block), `Patterns/Validation Timing`, `Foundations/Consistency` (Form composition), `Layout/Form Row`.
 
 ```html
 <bk-form-guard>
@@ -507,6 +507,24 @@ Rules:
 - Put neighbouring text-box fields in a plain `bk-grid`. It chooses the field minimum automatically and shares the
   label, control and message tracks in each row. Long labels, hints and validation messages need no fixed heights.
   When fields stack, they keep their natural heights. A grid with mixed content uses the normal grid minimum.
+- Put the controls of a filter or of a short one-line form in a `bk-form-row`: fields, a checkbox or a switch, and
+  the submit button. The fields fill the row, and the row wraps in a narrow container. The toggle and the button are
+  level with the boxes of the fields. Give all controls the same `size`. The app needs no CSS for it.
+
+  ```html
+  <bk-card>
+    <form method="get">
+      <bk-form-row>
+        <bk-select name="owner" label="Owner" size="sm" clearable placeholder="All">…</bk-select>
+        <bk-select name="status" label="Status" size="sm" clearable placeholder="All">…</bk-select>
+        <bk-checkbox name="errors" value="1" size="sm">Only with errors</bk-checkbox>
+        <bk-button type="submit" size="sm" variant="solid" tone="accent">Show</bk-button>
+      </bk-form-row>
+    </form>
+  </bk-card>
+  ```
+
+  A hint or an error below a field moves its box up in a form row. Use a `bk-grid` for fields with messages.
 - Use a real `<form>`. The fields are form-associated: `FormData`, `reset`, `required` and
   `checkValidity()` work as on native fields.
 - Every field has a visible `label`. A `hint` states what the field needs before the user types.

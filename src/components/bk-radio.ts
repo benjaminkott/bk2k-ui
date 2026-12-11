@@ -107,10 +107,11 @@ export class BkRadio extends LitElement {
       --_bk-radio-size: var(--bk-radio-size, ${checkboxSize.md});
       --_bk-toggle-control-fs: var(--bk-text-md);
       --_bk-radio-card-pad: var(--bk-radio-card-padding-md, var(--bk-space-3));
+      --_bk-radio-line: var(--bk-field-height-md, var(--bk-control-md));
       display: flex; min-width: 0; outline: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
     }
-    :host(:state(sm)) { --_bk-radio-size: var(--bk-radio-size, ${checkboxSize.sm}); --_bk-toggle-control-fs: var(--bk-type-small); --_bk-radio-card-pad: var(--bk-radio-card-padding-sm, var(--bk-space-2)); }
-    :host(:state(lg)) { --_bk-radio-size: var(--bk-radio-size, ${checkboxSize.lg}); --_bk-toggle-control-fs: var(--bk-type-lead); --_bk-radio-card-pad: var(--bk-radio-card-padding-lg, var(--bk-space-4)); }
+    :host(:state(sm)) { --_bk-radio-size: var(--bk-radio-size, ${checkboxSize.sm}); --_bk-toggle-control-fs: var(--bk-type-small); --_bk-radio-card-pad: var(--bk-radio-card-padding-sm, var(--bk-space-2)); --_bk-radio-line: var(--bk-field-height-sm, var(--bk-control-sm)); }
+    :host(:state(lg)) { --_bk-radio-size: var(--bk-radio-size, ${checkboxSize.lg}); --_bk-toggle-control-fs: var(--bk-type-lead); --_bk-radio-card-pad: var(--bk-radio-card-padding-lg, var(--bk-space-4)); --_bk-radio-line: var(--bk-field-height-lg, var(--bk-control-lg)); }
     :host([disabled]), :host(:state(disabled)) { cursor: not-allowed; }
     :host(:state(readonly)) { cursor: default; }
     .base {
@@ -120,6 +121,11 @@ export class BkRadio extends LitElement {
       /* Whole pixels, so the circle does not stand on half a pixel (see toggle-control.ts). */
       line-height: var(--bk-line-height-tight);
       user-select: none;
+    }
+    /* In a row of form controls (bk-form-row) the radio is as high as a field, with the circle on its middle line (see toggle-control.ts). */
+    .base {
+      min-height: max(var(--bk-space-6), calc(var(--_bk-form-row-toggle, 0) * var(--_bk-radio-line)));
+      padding-block-start: max(var(--bk-space-0), calc(var(--_bk-form-row-toggle, 0) * round(down, calc((var(--_bk-radio-line) - 1lh) / 2 - 1px), 1px)));
     }
     .base::before { content: ""; position: absolute; inset-inline: 0; inset-block: min(0px, max(calc(-1 * var(--bk-space-1)), calc((100% - var(--bk-target-min)) / 2))); }
     :host([disabled]) .base, :host(:state(disabled)) .base { opacity: var(--bk-disabled-opacity); }
