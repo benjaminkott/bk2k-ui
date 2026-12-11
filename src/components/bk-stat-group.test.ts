@@ -16,6 +16,39 @@ describe("bk-stat-group", () => {
     expect(b[2].top).toBeGreaterThan(b[0].top);
   });
 
+  it("balances the rows: eight stats with room for seven make two rows of four, not seven and one", async () => {
+    // xs is 160px: 1150px has room for seven stats.
+    const el = await mount<BkStatGroup>(`<bk-stat-group min="xs" style="width: 1150px; --bk-stat-group-gap: 0px">${cells(8)}</bk-stat-group>`, "bk-stat-group");
+    const b = boxes(el);
+    expect(b[3].top).toBe(b[0].top);
+    expect(b[4].top).toBeGreaterThan(b[0].top);
+    expect(b[7].top).toBe(b[4].top);
+    expect(Math.round(b[4].width)).toBe(Math.round(b[0].width));
+  });
+
+  it("balances the rows with divided too, and a shorter last row fills the row", async () => {
+    // Room for five stats: seven stats make a row of four and a row of three.
+    const el = await mount<BkStatGroup>(`<bk-stat-group divided min="xs" style="width: 860px">${cells(7)}</bk-stat-group>`, "bk-stat-group");
+    const b = boxes(el);
+    const host = el.getBoundingClientRect();
+    expect(b[3].top).toBe(b[0].top);
+    expect(b[4].top).toBeGreaterThan(b[0].top);
+    expect(b[6].top).toBe(b[4].top);
+    expect(Math.round(b[6].right)).toBe(Math.round(b[3].right));
+    expect(b[6].right).toBeGreaterThanOrEqual(host.right);
+  });
+
+  it("follows its width: one row while all stats fit, balanced rows after a resize", async () => {
+    const el = await mount<BkStatGroup>(`<bk-stat-group min="xs" style="width: 1300px; --bk-stat-group-gap: 0px">${cells(8)}</bk-stat-group>`, "bk-stat-group");
+    expect(boxes(el)[7].top).toBe(boxes(el)[0].top);
+    el.style.width = "1150px";
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    await el.updateComplete;
+    const b = boxes(el);
+    expect(b[3].top).toBe(b[0].top);
+    expect(b[4].top).toBeGreaterThan(b[0].top);
+  });
+
   it("a large value keeps inside its stat: the stat takes the width of its value and wraps to the next row", async () => {
     const stat = (v: string) => `<bk-stat size="lg" lang="de" label="Ziel" value="${v}"></bk-stat>`;
     const el = await mount<BkStatGroup>(`<bk-stat-group divided min="xs" style="width: 540px">${stat("8500")}${stat("8650")}${stat("7700")}</bk-stat-group>`, "bk-stat-group");

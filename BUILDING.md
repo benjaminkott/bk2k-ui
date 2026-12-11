@@ -615,7 +615,12 @@ Rules:
 
 Rules:
 - Show a few numbers that the user can act on. A number that nobody acts on does not belong here.
-- Each card is as high as its content. The page scrolls.
+- Each card shows all of its content. The page scrolls, not the card.
+- The cards of one row in a `bk-grid` are equally high. Put cards side by side only when their content has a
+  similar length (a chart beside its breakdown). For a short card beside a long one, set `align="start"` on the grid.
+  For many cards of different length, use `variant="masonry"`.
+- A `bk-stat-group` balances its rows: eight stats make two rows of four, not seven and one. Do not split the
+  stats into two groups for this.
 - One filter (a date range, a `bk-filter-bar`) drives every chart of the page.
 - A list of things that need attention links each row to the record.
 

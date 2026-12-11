@@ -112,12 +112,15 @@ export const Group: Story = {
   render: () => html`<bk-stat-group divided>${kpis.map(([l, v]) => html`<bk-stat label=${l} value=${v}></bk-stat>`)}</bk-stat-group>`,
 };
 
-/** In a narrow row the stats wrap; the hairlines follow, also between the rows. */
+/**
+ * In a narrow row the stats wrap, and the rows are balanced. Eight stats with room for six make two rows of
+ * four, not a row of six and a row of two. The hairlines follow, also between the rows.
+ */
 export const GroupWrapping: Story = {
   name: "Group wrapping",
-  parameters: { width: "md" },
+  parameters: { width: "2xl" },
   render: () => html`<bk-card>
-    <bk-stat-group divided>${kpis.map(([l, v]) => html`<bk-stat label=${l} value=${v} size="sm" delta="12" delta-label="24 h"></bk-stat>`)}</bk-stat-group>
+    <bk-stat-group divided>${[...kpis, ["Followers", 5120], ["Likes", 61204], ["Shares", 734]].map(([l, v]) => html`<bk-stat label=${l} value=${v} size="sm" delta="12" delta-label="24 h"></bk-stat>`)}</bk-stat-group>
   </bk-card>`,
 };
 

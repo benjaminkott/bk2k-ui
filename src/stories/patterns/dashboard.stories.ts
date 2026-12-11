@@ -22,7 +22,7 @@ const meta = {
     width: "2xl",
     docs: {
       description: {
-        component: `A dashboard is cards in a grid: the page scrolls, each card is as high as its content.
+        component: `A dashboard is cards in a grid. Each card shows all of its content, and the page scrolls. The cards of one row are equally high.
 
 - **Layout.** \`bk-grid\` places the cards, as many columns as fit at \`min\`.
 - **Arrange.** To let the user change the order, put the cards in \`<bk-sortable orientation="grid">\` instead. A handle in each card header moves it: drag it, press Space, the arrow keys and Space, or click it for a menu of moves. The app handles \`reorder\` and keeps the order (in its data and, if it wants, in its settings).
