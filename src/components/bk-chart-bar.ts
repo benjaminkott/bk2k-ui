@@ -136,6 +136,12 @@ function alignedTicks(start: Ticks, lo: number, hi: number): Ticks | null {
  * <bk-chart-bar aria-label="Views per day" x="day" detail="date" labels href="?day={date}" current="Wed" .data=${days}></bk-chart-bar>
  * ```
  *
+ * **Category labels.** Each column has its label when the labels fit level. Days, hours, years and other sequences
+ * (dates, numbers, or texts that start with a digit) then show every n-th label, at an even step. The first and the
+ * last shown label stay under their columns. Names never thin out: they tilt by 45° and show in full up to about 40%
+ * of the chart height. The tooltip and the table show a shortened name in full. With a second label (`detail`) or
+ * very narrow columns, names thin out as sequences do. For many long names, use `orientation="horizontal"`.
+ *
  * This is content without a surface. Put it in a `<bk-surface>` or `<bk-card>`.
  *
  * @tag bk-chart-bar
@@ -476,6 +482,17 @@ export class BkChartBar extends LitElement {
     return inferSeries(this.series, this.data, this.x);
   }
 
+  /**
+   * True when the categories form a sequence (days, hours, years, bins): dates, numbers, or texts that start with a
+   * digit (`2026-11-12`, `08:00`). A sequence can show every n-th label. Names must all show.
+   */
+  private get ordered(): boolean {
+    return this.contiguous || this.viewRows.every((r) => {
+      const v = r?.[this.x];
+      return v instanceof Date || typeof v === "number" || /^[-+]?\d/.test(String(v ?? "").trim());
+    });
+  }
+
   private category(row: ChartRow): string {
     const v = row?.[this.x];
     if (v instanceof Date) return formatTime(this.i18n.locale, v.getTime());
@@ -579,21 +596,37 @@ export class BkChartBar extends LitElement {
     const labelPad = this.labels ? fs + 4 + s.clear + s.gap : 0;
     let ticks, fmtTick: (v: number) => string;
     let ticks2: Ticks | null = null, fmtTick2: (v: number) => string = (v) => String(v);
+    // The length of a tilted category label (0: the labels stand level).
+    let tilt = 0;
     if (!horizontal) {
       H = this.chart.height;
       y0 = Math.max(labelPad, fs / 2 + 2);
-      y1 = H - (fs + 10 + s.clear + (hasDetail ? lineStep : 0) + markSpace);
-      ticks = niceTicks(lo, hi, Math.max(2, Math.round((y1 - y0) / 48)));
-      if (percent) ticks = niceTicks(0, 1, 4);
-      fmtTick = axisFormatter(locale, ticks.ticks, percent ? { style: "percent" } : this.valueFormat);
-      const tickW = Math.max(...ticks.ticks.map((t) => measureText(fmtTick(t), fs, font)));
-      x0 = this.variant === "minimal" ? 0 : Math.ceil(tickW + 8);
-      x1 = W - 4;
-      if (hasEnd) {
-        ticks2 = alignedTicks(ticks, lo2, hi2) ?? niceTicks(lo2, hi2, ticks.ticks.length - 1);
-        fmtTick2 = axisFormatter(locale, ticks2.ticks, endFormat);
-        if (this.variant !== "minimal") x1 = W - Math.ceil(Math.max(...ticks2.ticks.map((t) => measureText(fmtTick2(t), fs, font))) + 8);
+      const valueAxis = (bottom: number) => {
+        const yEnd = H - bottom;
+        let tk = niceTicks(lo, hi, Math.max(2, Math.round((yEnd - y0) / 48)));
+        if (percent) tk = niceTicks(0, 1, 4);
+        const fmt = axisFormatter(locale, tk.ticks, percent ? { style: "percent" } : this.valueFormat);
+        const tickW = Math.max(...tk.ticks.map((v) => measureText(fmt(v), fs, font)));
+        let tk2: Ticks | null = null, fmt2 = fmtTick2, end = W - 4;
+        if (hasEnd) {
+          tk2 = alignedTicks(tk, lo2, hi2) ?? niceTicks(lo2, hi2, tk.ticks.length - 1);
+          fmt2 = axisFormatter(locale, tk2.ticks, endFormat);
+          if (this.variant !== "minimal") end = W - Math.ceil(Math.max(...tk2.ticks.map((v) => measureText(fmt2(v), fs, font))) + 8);
+        }
+        return { yEnd, tk, fmt, tk2, fmt2, start: this.variant === "minimal" ? 0 : Math.ceil(tickW + 8), end };
+      };
+      let axis = valueAxis(fs + 10 + s.clear + (hasDetail ? lineStep : 0) + markSpace);
+      // Names (not a sequence of days or numbers) are never thinned out: when they do not fit level, they tilt by 45°.
+      // A tilted label needs a band of one line; it is at most about 40% of the chart height long.
+      const band = (axis.end - axis.start) / Math.max(1, n);
+      if (n > 1 && !hasDetail && !this.ordered && catW + 8 > band && band >= (fs + s.clear) * Math.SQRT2) {
+        tilt = Math.min(catW, Math.max(fs * 4, H * 0.4 * Math.SQRT2 - fs));
+        axis = valueAxis(Math.ceil((tilt + fs) * Math.SQRT1_2) + s.clear + 4 + markSpace);
+        // The first label runs to the start under the value axis: move the plot so that it ends inside the chart.
+        const need = Math.min(measureText(cats[0], fs, font), tilt) * Math.SQRT1_2 + fs, half = 1 / (2 * n);
+        if (axis.start + (axis.end - axis.start) * half < need) axis.start = Math.ceil((need - axis.end * half) / (1 - half));
       }
+      ({ yEnd: y1, tk: ticks, fmt: fmtTick, tk2: ticks2, fmt2: fmtTick2, start: x0, end: x1 } = axis);
     } else {
       const per = stacked ? 1 : Math.max(1, kb);
       const groupW = this.contiguous ? s.barMax : per * (s.barMax * (1 + gh) + (gh ? s.gap : 0)) + (per - 1) * s.gap;
@@ -724,7 +757,7 @@ export class BkChartBar extends LitElement {
       return { j, d };
     }).filter((l) => l !== null);
 
-    return { H, x0, x1, y0, y1, ticks, fmtTick, ticks2, fmtTick2, endScale, valueScale, bands, bars, ghosts, lines, marks, cmp: !!cmpRows, t, zero, cats, details, hasDetail, empty, lineStep, values, totals, seriesLabels, horizontal, stacked, percent, series, n, k, kb };
+    return { H, x0, x1, y0, y1, ticks, fmtTick, ticks2, fmtTick2, endScale, valueScale, bands, bars, ghosts, lines, marks, cmp: !!cmpRows, t, zero, cats, details, hasDetail, empty, lineStep, tilt, values, totals, seriesLabels, horizontal, stacked, percent, series, n, k, kb };
   }
 
   /* ---------------------------------------------------------------- interaction */
@@ -962,24 +995,46 @@ export class BkChartBar extends LitElement {
       const y = Math.round(base + fs * 0.25 + s.clear / 2);
       return svg`<rect class="current-mark" x=${x} y=${y} width=${mw} height=${s.indicator} rx=${s.indicator / 2}></rect>`;
     };
-    if (!h) {
+    if (!h && L.tilt) {
+      // Tilted names: every label shows, its end under the centre of its band, at most `tilt` long and inside the chart.
+      const y = L.y1 + s.clear + fs / 2;
+      catLabels = L.cats.map((c, i) => {
+        const x = L.bands.center(i);
+        const text = fitText(c, Math.min(L.tilt, (x - 2) * Math.SQRT2 - fs), fs, font);
+        return svg`<text class=${cur[i] ? "tilted current" : "tilted"} x=${x} y=${y} dy="0.32em" text-anchor="end" transform="rotate(-45 ${x} ${y})">${text}</text>`;
+      });
+    } else if (!h) {
       const base1 = L.y1 + fs + 4 + s.clear, base2 = base1 + L.lineStep;
       const maxW = Math.max(...L.cats.map(width), ...L.details.map(width));
       // A label stays inside the plot: the first and last ones don't run into the value axis or past the end.
       const place = (w: number, i: number) => Math.min(Math.max(L.bands.center(i), L.x0 + w / 2), L.x1 - w / 2);
-      // Every n-th label, n as small as it can be: the labels that move inward at the ends must stay clear too.
-      const pick = (every: number) => L.cats.map((c, i) => {
-        if (i % every) return null;
+      // Every n-th label, from the label `from`. `moved` is true when a label at an end moves off the centre of its band.
+      const pick = (every: number, from: number) => L.cats.map((c, i) => {
+        if (i < from || (i - from) % every) return null;
         const text = fitText(c, L.bands.width * every - 4, fs, font);
         const detail = L.details[i] ? fitText(L.details[i], L.bands.width * every - 4, fs, font) : "";
         const w = Math.max(width(text), width(detail));
-        return { text, detail, x: place(w, i), w };
+        return { text, detail, x: place(w, i), w, moved: Math.abs(place(w, i) - L.bands.center(i)) > 0.5 };
       });
       const clear = (shown: ReturnType<typeof pick>) => shown.filter((p) => p !== null)
         .every((p, j, all) => j === 0 || p.x - p.w / 2 >= all[j - 1].x + all[j - 1].w / 2 + 4);
+      // n as small as it can be. The labels keep an even step: the first label is the earliest one that stays on the
+      // centre of its band. The last one of the step that fits on the centre of its band ends the row: the last column
+      // needs no label. Only when no start allows that, a label at an end moves inward.
+      const choose = (every: number) => {
+        for (let from = 0; from < Math.min(every, L.n); from++) {
+          const shown = pick(every, from);
+          if (shown[from]?.moved) continue;
+          for (let i = L.n - 1; i > from && (!shown[i] || shown[i]!.moved); i--) shown[i] = null;
+          if (!shown.some((p) => p?.moved) && clear(shown)) return shown;
+        }
+        const shown = pick(every, 0);
+        return clear(shown) ? shown : null;
+      };
       let every = Math.max(1, Math.ceil((maxW + 8) / Math.max(1, L.bands.width)));
-      let shown = pick(every);
-      while (every < L.cats.length && !clear(shown)) shown = pick(++every);
+      let shown = choose(every);
+      while (!shown && every < L.n) shown = choose(++every);
+      shown ??= pick(every, 0);
       catLabels = shown.map((p, i) => {
         const mark = cur[i] ? currentMark(p?.x ?? L.bands.center(i), Math.min(p?.w ?? 0, L.bands.width), L.hasDetail ? base2 : base1, "middle") : nothing;
         if (!p) return svg`${mark}`;

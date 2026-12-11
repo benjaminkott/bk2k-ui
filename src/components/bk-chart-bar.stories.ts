@@ -192,11 +192,34 @@ export const TableView: Story = {
   render: () => html`<bk-chart-bar heading="Active users by platform" x="q" x-label="Quarter" table .data=${quarters} .series=${platforms}></bk-chart-bar>`,
 };
 
-/** Narrow containers: category labels thin out instead of colliding. */
+/** Narrow containers: the category labels do not collide. */
 export const Narrow: Story = {
   render: () => html`<bk-grid min="md">
     <bk-chart-bar heading="Views per day" x="day" .data=${week} .series=${[{ key: "views", label: "Views" }]}></bk-chart-bar>
     <bk-chart-bar heading="By platform" x="q" .data=${quarters} .series=${platforms}></bk-chart-bar>
+  </bk-grid>`,
+};
+
+const month = Array.from({ length: 30 }, (_, i) => ({
+  day: new Date(Date.UTC(2026, 10, 12 + i)).toISOString().slice(0, 10),
+  requests: Math.round(120 + 80 * Math.sin(i / 3) + i * 6),
+}));
+const reports = [
+  { name: "invoice-export", scheduled: 12, manual: 9 }, { name: "customer-onboarding-summary", scheduled: 4, manual: 11 },
+  { name: "inventory-audit", scheduled: 7, manual: 3 }, { name: "quarterly-revenue-forecast", scheduled: 2, manual: 6 },
+  { name: "support-backlog", scheduled: 5, manual: 5 }, { name: "access-review", scheduled: 1, manual: 4 },
+  { name: "shipping-delays-by-region", scheduled: 3, manual: 2 }, { name: "payroll-check", scheduled: 2, manual: 1 },
+  { name: "vendor-contract-renewals", scheduled: 1, manual: 1 },
+];
+
+/**
+ * Category labels that do not fit level. The days show every n-th label at an even step. The names tilt, so that each
+ * column keeps its name. The tooltip and the table show a shortened name in full.
+ */
+export const CategoryLabels: Story = {
+  render: () => html`<bk-grid min="md">
+    <bk-chart-bar heading="Requests per day" x="day" .data=${month} .series=${[{ key: "requests", label: "Requests" }]}></bk-chart-bar>
+    <bk-chart-bar heading="Reports run" x="name" .data=${reports} .series=${[{ key: "scheduled", label: "Scheduled" }, { key: "manual", label: "Manual" }]}></bk-chart-bar>
   </bk-grid>`,
 };
 

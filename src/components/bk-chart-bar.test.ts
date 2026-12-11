@@ -71,7 +71,7 @@ describe("bk-chart-bar", () => {
   });
 
   it("keeps long category labels inside the plot, clear of the value axis", async () => {
-    const days = Array.from({ length: 12 }, (_, i) => ({ q: `Wednesday, Oct ${10 + i}`, web: 100 + i * 10 }));
+    const days = Array.from({ length: 12 }, (_, i) => ({ q: `${10 + i} October, Wednesday`, web: 100 + i * 10 }));
     const el = await chart("", days, [series[0]]);
     const svgEl = el.shadowRoot!.querySelector("svg")!;
     const ticks = [...svgEl.querySelectorAll<SVGTextElement>("text.tick")];
@@ -85,12 +85,57 @@ describe("bk-chart-bar", () => {
 
   // 640px: the labels fit at 12px but not at the drawn 18px. 480px: every other one fits, until the ends move inward.
   for (const width of [640, 480]) it(`thins out category labels by their drawn size, also when it is a calc() (${width}px)`, async () => {
-    const days = Array.from({ length: 7 }, (_, i) => ({ q: `Wed, Nov ${15 + i}`, web: 100 + i * 10 }));
+    const days = Array.from({ length: 7 }, (_, i) => ({ q: `${15 + i} Nov, Wed`, web: 100 + i * 10 }));
     const el = await chart(`style="inline-size: ${width}px; --demo-size: 12px; --bk-chart-label-size: calc(var(--demo-size) * 1.5)"`, days, [series[0]]);
     const labels = [...el.shadowRoot!.querySelectorAll<SVGTextElement>("g[aria-hidden] text:not(.tick)")].filter((t) => t.textContent);
     const boxes = labels.map((t) => t.getBoundingClientRect());
     expect(parseFloat(getComputedStyle(labels[0]).fontSize)).toBe(18);
     for (let i = 1; i < boxes.length; i++) expect(boxes[i].left).toBeGreaterThanOrEqual(boxes[i - 1].right);
+  });
+
+  // 540px: a plot of about 500px, as in a card of half a page. 420px: the smallest step fits only when the last column
+  // has no label.
+  for (const [width, least] of [[540, 5], [420, 4]]) it(`shows every n-th day at an even step, each label under the centre of its column (${width}px)`, async () => {
+    const days = Array.from({ length: 30 }, (_, i) => ({ q: new Date(Date.UTC(2026, 10, 12 + i)).toISOString().slice(0, 10), web: 10 + i }));
+    const el = await chart(`style="inline-size: ${width}px"`, days, [series[0]]);
+    const labels = ($$(el, "g[aria-hidden] text:not(.tick)") as SVGTextElement[]).filter((t) => t.textContent);
+    const bars = ($$(el, "path.mark") as SVGPathElement[]).map((m) => { const b = m.getBoundingClientRect(); return b.left + b.width / 2; });
+    expect(labels.length).toBeGreaterThanOrEqual(least);
+    expect(labels.length).toBeLessThan(30);
+    const centres = labels.map((t) => { const b = t.getBoundingClientRect(); return b.left + b.width / 2; });
+    const index = labels.map((t) => days.findIndex((d) => d.q === t.textContent));
+    for (let j = 0; j < labels.length; j++) expect(Math.abs(centres[j] - bars[index[j]])).toBeLessThan(1);
+    const steps = index.slice(1).map((v, j) => v - index[j]);
+    expect(new Set(steps).size).toBe(1);
+    // The smallest step: one column less and two labels would touch.
+    const band = bars[1] - bars[0], widest = Math.max(...labels.map((t) => t.getBoundingClientRect().width));
+    expect((steps[0] - 1) * band).toBeLessThan(widest + 4);
+  });
+
+  it("tilts long names so that every column keeps its label, inside the chart", async () => {
+    const names = ["core-patch-checkout", "extension-testing", "extension-health", "backend-module-development", "extension-documentation",
+      "content-element-development", "core-issue-triage", "distribution-content", "sitepackage-development"];
+    const d = names.map((q, i) => ({ q, web: 10 - i, ios: i }));
+    const el = await chart("", d);
+    const labels = ($$(el, "g[aria-hidden] text:not(.tick)") as SVGTextElement[]).filter((t) => t.textContent);
+    expect(labels.length).toBe(names.length);
+    expect(labels.every((t) => t.getAttribute("transform")?.startsWith("rotate(-45"))).toBe(true);
+    expect(labels.map((t) => t.textContent)).toContain("core-patch-checkout");
+    const box = el.shadowRoot!.querySelector("svg")!.getBoundingClientRect();
+    for (const t of labels) {
+      const b = t.getBoundingClientRect();
+      expect(b.left).toBeGreaterThanOrEqual(box.left);
+      expect(b.bottom).toBeLessThanOrEqual(box.bottom + 0.5);
+    }
+  });
+
+  it("thins out names with a second label instead of tilting them", async () => {
+    const names = ["core-patch-checkout", "extension-testing", "extension-health", "backend-module-development", "extension-documentation", "core-issue-triage"];
+    const d = names.map((q, i) => ({ q, web: 10 - i, when: `Day ${i}` }));
+    const el = await chart(`detail="when"`, d, [series[0]]);
+    const labels = ($$(el, "g[aria-hidden] text:not(.tick):not(.detail)") as SVGTextElement[]).filter((t) => t.textContent);
+    expect(labels.length).toBeLessThan(names.length);
+    expect(labels.some((t) => t.hasAttribute("transform"))).toBe(false);
   });
 
   it("draws one bar per value, colours by slot and caps the thickness", async () => {
