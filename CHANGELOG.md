@@ -2,6 +2,40 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## Unreleased
+
+### New
+
+- `bk-table`: `data-overflow="ellipsis"` on a cell keeps a long text (a URL, a user agent, an error) on one line with
+  an ellipsis, at most `--bk-table-ellipsis-width` wide. The cell has the font of the row, so each row has the same
+  height. A card shows the whole text. An app that made such a cell with its own CSS can remove the CSS.
+- `bk-nav`: a horizontal row that is wider than its container scrolls sideways. A shadow shows the side that hides
+  items, and the current item is in view on load. New tokens `--bk-nav-scroll-shadow-size` and
+  `--bk-nav-scroll-shadow-color`. An app that put the nav in its own scrolling wrapper can remove the wrapper.
+- `bk-table`: a wide table shows a shadow on the side that hides columns, beside the pinned columns. New tokens
+  `--bk-table-scroll-shadow-size` and `--bk-table-scroll-shadow-color`.
+- `bk-tabs`: `overflow="scroll"` shows a shadow on the side that hides tabs. New tokens `--bk-tabs-scroll-shadow-size`
+  and `--bk-tabs-scroll-shadow-color`.
+
+### Fixes
+
+- `bk-stat-group` balances the rows when it wraps: each row has the same number of stats, for example two rows of four
+  instead of seven and one. A shorter last row fills the width.
+- `bk-timeline-item`: each item of a timeline puts its time in the same place. Before, a long title pushed its time
+  under the title. In a narrow timeline, the time of each item goes under its title (`--bk-timeline-title-min`).
+- `bk-chart-bar`: the category labels of a sequence (days, hours, numbers) thin out at the smallest even step that
+  fits. Each shown label stays under the centre of its column. Before, the first label moved off its column, and the
+  gaps between the labels were uneven.
+- `bk-chart-bar`: category names never thin out. When they do not fit level, they tilt by 45°. A long name ends with
+  an ellipsis, and the tooltip and the table show it in full. For many long names, use `orientation="horizontal"`.
+
+### Smaller things
+
+- BUILDING.md, Dashboard: the cards of one row are equally high. Set `align="start"` for a short card beside a long
+  one, and use `variant="masonry"` for many cards of different length.
+- The docs of `bk-timeline` say to put several blocks below the title of an item into one `bk-stack`.
+- `bk-scroll`: the scroll shadows are a shared module. The look and the tokens of `bk-scroll` stay the same.
+
 ## 0.7.18
 
 ### Changes that need a line in the app
