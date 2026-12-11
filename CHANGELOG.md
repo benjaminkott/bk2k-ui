@@ -2,6 +2,34 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.21
+
+### Changes that need a line in the app
+
+- The scroll cue of `bk-nav`, `bk-tabs`, `bk-table` and `bk-scroll` is a fade, not a shadow. The tokens
+  `--bk-nav-scroll-shadow-size`, `--bk-tabs-scroll-shadow-size`, `--bk-table-scroll-shadow-size` and
+  `--bk-scroll-shadow-size` are now `--bk-nav-scroll-fade-size`, `--bk-tabs-scroll-fade-size`,
+  `--bk-table-scroll-fade-size` and `--bk-scroll-fade-size` (default `--bk-space-8`). The colour tokens
+  `--bk-*-scroll-shadow-color` are gone: the fade has no colour. An app that set one of these tokens renames it.
+
+### New
+
+- `@bk2k/ui/icons.json` maps each name of the core icon set to its SVG string, with the source, the version of
+  Material Symbols and the licence. A tool that draws the icons without the library (a native UI, a build step) reads
+  it. Each SVG has only a `viewBox` and `<path d>` elements: no size, no colour, no style.
+- New core icons: `wifi`, `wifi-off`, `wifi-0-bar` to `wifi-4-bar`, `battery-full`, `battery-0-bar` to
+  `battery-6-bar`, `battery-charging`, `battery-alert`, `casino`, `timer`, `hourglass`, `qr-code`, `qr-code-scanner`,
+  `shuffle`, `leaderboard`, `trophy`, `groups`, `person-add`, `smartphone` and `sd-card`.
+
+### Fixes
+
+- `bk-nav`, `bk-tabs`, `bk-table`, `bk-scroll`: the content fades out into its background on each side that hides
+  more content. Before, a grey bar with a hard edge lay over the end of the row, taller than the items. The fade is a
+  mask on the scroll area: it has no box, it is as tall as the row, and it ends at the edge of the scroll area. In a
+  table, the pinned columns stay opaque. In forced colours a hairline marks the edge.
+- `bk-nav`, `bk-tabs`: the current item or the selected tab scrolls into view outside the fade. A focused item does the
+  same (`scroll-padding`).
+
 ## 0.7.20
 
 ### Fixes
