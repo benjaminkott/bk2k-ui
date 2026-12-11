@@ -1,0 +1,6 @@
+import { t as e } from "./rolldown-runtime-BMBA7GOT.js";
+import { i as t } from "./registry-BTiSxoP0.js";
+// dist/icons/set/arrow-drop-down.js
+var n = /* @__PURE__ */ e({ icon: () => r }), r = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 -960 960 960\"><path d=\"M464-376 306-533q-2-2-3.5-4.76-1.5-2.77-1.5-5.92 0-6.32 4.13-10.82 4.12-4.5 10.87-4.5h328q6.75 0 10.88 4.64 4.12 4.63 4.12 10.81 0 1.55-5 10.55L496-376q-3 3-7.06 5t-8.94 2q-4.87 0-8.94-2-4.06-2-7.06-5Z\"/></svg>";
+t({ "arrow-drop-down": r });
+export { r as n, n as t };
