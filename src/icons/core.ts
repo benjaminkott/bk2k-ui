@@ -218,6 +218,35 @@ import { icon as i_videocam } from "./set/videocam.js";
 import { icon as i_videocam_off } from "./set/videocam-off.js";
 import { icon as i_call_end } from "./set/call-end.js";
 import { icon as i_screen_share } from "./set/screen-share.js";
+import { icon as i_wifi } from "./set/wifi.js";
+import { icon as i_wifi_off } from "./set/wifi-off.js";
+import { icon as i_wifi_0_bar } from "./set/wifi-0-bar.js";
+import { icon as i_wifi_1_bar } from "./set/wifi-1-bar.js";
+import { icon as i_wifi_2_bar } from "./set/wifi-2-bar.js";
+import { icon as i_wifi_3_bar } from "./set/wifi-3-bar.js";
+import { icon as i_wifi_4_bar } from "./set/wifi-4-bar.js";
+import { icon as i_battery_full } from "./set/battery-full.js";
+import { icon as i_battery_0_bar } from "./set/battery-0-bar.js";
+import { icon as i_battery_1_bar } from "./set/battery-1-bar.js";
+import { icon as i_battery_2_bar } from "./set/battery-2-bar.js";
+import { icon as i_battery_3_bar } from "./set/battery-3-bar.js";
+import { icon as i_battery_4_bar } from "./set/battery-4-bar.js";
+import { icon as i_battery_5_bar } from "./set/battery-5-bar.js";
+import { icon as i_battery_6_bar } from "./set/battery-6-bar.js";
+import { icon as i_battery_charging } from "./set/battery-charging.js";
+import { icon as i_battery_alert } from "./set/battery-alert.js";
+import { icon as i_casino } from "./set/casino.js";
+import { icon as i_timer } from "./set/timer.js";
+import { icon as i_hourglass } from "./set/hourglass.js";
+import { icon as i_qr_code } from "./set/qr-code.js";
+import { icon as i_qr_code_scanner } from "./set/qr-code-scanner.js";
+import { icon as i_shuffle } from "./set/shuffle.js";
+import { icon as i_leaderboard } from "./set/leaderboard.js";
+import { icon as i_trophy } from "./set/trophy.js";
+import { icon as i_groups } from "./set/groups.js";
+import { icon as i_person_add } from "./set/person-add.js";
+import { icon as i_smartphone } from "./set/smartphone.js";
+import { icon as i_sd_card } from "./set/sd-card.js";
 
 export const coreIcons = {
   "add": i_add,
@@ -437,6 +466,35 @@ export const coreIcons = {
   "videocam-off": i_videocam_off,
   "call-end": i_call_end,
   "screen-share": i_screen_share,
+  "wifi": i_wifi,
+  "wifi-off": i_wifi_off,
+  "wifi-0-bar": i_wifi_0_bar,
+  "wifi-1-bar": i_wifi_1_bar,
+  "wifi-2-bar": i_wifi_2_bar,
+  "wifi-3-bar": i_wifi_3_bar,
+  "wifi-4-bar": i_wifi_4_bar,
+  "battery-full": i_battery_full,
+  "battery-0-bar": i_battery_0_bar,
+  "battery-1-bar": i_battery_1_bar,
+  "battery-2-bar": i_battery_2_bar,
+  "battery-3-bar": i_battery_3_bar,
+  "battery-4-bar": i_battery_4_bar,
+  "battery-5-bar": i_battery_5_bar,
+  "battery-6-bar": i_battery_6_bar,
+  "battery-charging": i_battery_charging,
+  "battery-alert": i_battery_alert,
+  "casino": i_casino,
+  "timer": i_timer,
+  "hourglass": i_hourglass,
+  "qr-code": i_qr_code,
+  "qr-code-scanner": i_qr_code_scanner,
+  "shuffle": i_shuffle,
+  "leaderboard": i_leaderboard,
+  "trophy": i_trophy,
+  "groups": i_groups,
+  "person-add": i_person_add,
+  "smartphone": i_smartphone,
+  "sd-card": i_sd_card,
 } as const;
 
 export type CoreIconName = keyof typeof coreIcons;

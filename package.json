@@ -53,6 +53,7 @@
       "types": "./dist/icons/registry.d.ts",
       "default": "./dist/icons/registry.js"
     },
+    "./icons.json": "./dist/icons/icons.json",
     "./icons/core.js": {
       "types": "./dist/icons/core.d.ts",
       "default": "./dist/icons/core.js"
@@ -197,7 +198,7 @@
   "customElements": "custom-elements.json",
   "scripts": {
     "storybook": "cem analyze && storybook dev -p ${STORYBOOK_PORT:-6020} --no-open",
-    "build": "node scripts/element-tags.mjs --check && rm -rf dist && tsc -p tsconfig.build.json && node scripts/strip-css-comments.mjs && node scripts/fonts.mjs && node scripts/tokens-css.mjs && node scripts/reset-css.mjs && node scripts/standalone.mjs && cem analyze && node scripts/jsx-types.mjs && node scripts/slim-dist.mjs",
+    "build": "node scripts/element-tags.mjs --check && rm -rf dist && tsc -p tsconfig.build.json && cp src/icons/icons.json dist/icons/ && node scripts/strip-css-comments.mjs && node scripts/fonts.mjs && node scripts/tokens-css.mjs && node scripts/reset-css.mjs && node scripts/standalone.mjs && cem analyze && node scripts/jsx-types.mjs && node scripts/slim-dist.mjs",
     "build-storybook": "cem analyze && storybook build",
     "build-site": "vite build site",
     "analyze": "cem analyze",

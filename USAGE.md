@@ -1491,7 +1491,7 @@ Playwright on the inner input. The input receives no pointer events, so `check()
 
 ## Icons
 
-The core set has about 200 Material Symbols Rounded icons. Each icon is a module of its own that registers it. An
+The core set has about 250 Material Symbols Rounded icons. Each icon is a module of its own that registers it. An
 icon that your markup names loads when the page first shows it. To draw it in the first paint and on the server,
 import it (`import "@bk2k/ui/icons/home.js"`), or import all icons (`import "@bk2k/ui/icons/core.js"`). An element
 imports the icons that it draws itself. The names
@@ -1501,6 +1501,11 @@ names: `copy` (content_copy), `external` (open_in_new), `chevron-down`/`-up` (ke
 `printer` (print), `sparkle` (wand_stars), `grid` (grid_view), `actual-size` (crop_free), `eyedropper` (colorize), `sidebar-collapse`/`-expand` (left_panel_close/open).
 The story *Display/Icon › Core set* shows every icon. An icon that more than one app needs belongs in the
 core set. Add it in `scripts/icons.mjs`, then run `make icons`. This also writes the icon imports of the elements.
+
+A tool that draws the icons without the library (a native UI, a build step) reads `@bk2k/ui/icons.json`. The file maps
+each name of the core set to its SVG string. It also gives the source, the version of Material Symbols and the licence
+(Apache-2.0). Each SVG has only a `viewBox` (`0 -960 960 960`) and `<path d>` elements: no size, no colour, no style.
+The tool sets the fill itself.
 
 More icons:
 

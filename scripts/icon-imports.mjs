@@ -11,7 +11,8 @@ const check = process.argv.includes("--check");
 const WORDS = new Set(["label", "group", "description", "image", "error", "info", "filter", "search", "sort", "link", "menu", "home",
   "settings", "key", "lock", "mail", "person", "star", "send", "stop", "update", "history", "language", "code", "dashboard", "block",
   "palette", "inventory", "memory", "help", "sync", "remove", "add", "edit", "delete", "close", "check", "copy", "warning", "schedule",
-  "inbox", "folder", "upload", "download", "refresh", "favorite", "visibility", "external", "terminal", "extension", "build", "chat"]);
+  "inbox", "folder", "upload", "download", "refresh", "favorite", "visibility", "external", "terminal", "extension", "build", "chat",
+  "groups", "timer", "shuffle"]);
 const names = readdirSync("src/icons/set").map((f) => f.replace(/\.ts$/, "")).sort();
 const START = "// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)";
 const END = "// end of icons";
