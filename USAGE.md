@@ -189,6 +189,10 @@ import { registerTranslations } from "@bk2k/ui/i18n.js";
 import { openLightbox } from "@bk2k/ui/bk-lightbox.js";
 ```
 
+Do not use the native `window.confirm()`, `alert()` and `prompt()`. They have no styles, block the page and ignore
+the locale of the app. Use `confirmDialog()`, `chooseDialog()` and `promptDialog()` instead. Show a message without
+a question with `toast()`.
+
 Importing any component also adds the design tokens to the page. You set up nothing else.
 
 Import each element that a view uses. Without its import, an element stays unknown and its content can disappear.

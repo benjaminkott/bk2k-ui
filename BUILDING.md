@@ -1664,6 +1664,9 @@ Rules:
   scrolls its body itself.
 - **A component for each thing.** Nine equal cards under each other, each with one heading, one
   chip and four pictures. One table or one grid shows the same in one screen.
+- **Native browser dialogs.** `window.confirm()`, `alert()` and `prompt()` have no styles, block the page and
+  ignore the locale of the app. Use `confirmDialog()`, `chooseDialog()` and `promptDialog()` from
+  `@bk2k/ui/confirm.js`. Show a message without a question with `toast()`.
 - **No look at the result.** The agent did not open the screen at a narrow width and did not see
   the clipped table.
 
