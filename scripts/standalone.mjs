@@ -4,7 +4,8 @@
 // folder. Here every element is a file that contains all that it needs: bk-button.js, bk-input-text.js, …,
 // with the code they share (lit, the tokens, the internals) in chunks/. auto.js loads the file of
 // each bk-* element of the page (src/auto.ts), all.js is the whole library. toast.js, confirm.js, appearance.js,
-// bind.js, links.js and modal.js contain the functions of the library, for a page that needs a function but not all of all.js. tokens.css, reset.css and fonts.css
+// bind.js, links.js and modal.js contain the functions of the library, for a page that needs a function but not all of all.js.
+// lit.js gives the page the Lit of the elements (html, render, repeat, …), so the page renders its own regions with it. tokens.css, reset.css and fonts.css
 // (with fonts/) lie beside them, so the folder is all a server has to serve.
 //
 // Run after tsc: it bundles what tsc wrote to dist/.
@@ -34,11 +35,22 @@ entry["modal"] = "dist/modal.js";
 // theme.ts and appearance.ts are two modules: one entry contains both, from a module that the plugin makes up. Vite
 // turns the name of an entry into a path, so the plugin compares the end of the path.
 entry["appearance"] = "virtual:bk-appearance";
+// lit.js: the parts of Lit that a page needs to render its own regions (a live dashboard updates only what changed).
+// It is the same Lit as in the elements: the build puts it in one chunk, so a page with lit.js has one copy of Lit.
+entry["lit"] = "virtual:bk-lit";
+const lit = [
+  `export { html, svg, render, nothing, noChange } from "lit";`,
+  `export { repeat } from "lit/directives/repeat.js";`,
+  `export { live } from "lit/directives/live.js";`,
+  `export { ifDefined } from "lit/directives/if-defined.js";`,
+  `export { classMap } from "lit/directives/class-map.js";`,
+].join("\n");
 const appearance = {
   name: "bk-appearance",
   enforce: "pre",
-  resolveId: (id) => (id.endsWith("virtual:bk-appearance") ? "\0bk-appearance" : null),
-  load: (id) => (id === "\0bk-appearance" ? `export * from "${resolve("dist/theme.js")}";\nexport * from "${resolve("dist/appearance.js")}";` : null),
+  resolveId: (id) => (id.endsWith("virtual:bk-appearance") ? "\0bk-appearance" : id.endsWith("virtual:bk-lit") ? "\0bk-lit" : null),
+  load: (id) => (id === "\0bk-appearance" ? `export * from "${resolve("dist/theme.js")}";\nexport * from "${resolve("dist/appearance.js")}";`
+    : id === "\0bk-lit" ? lit : null),
 };
 
 const result = await build({
@@ -65,6 +77,11 @@ for (const chunk of chunks) {
   const outside = [...chunk.imports, ...chunk.dynamicImports].filter((name) => !written.has(name));
   if (outside.length) fail(`${chunk.fileName} imports ${outside.join(", ")}, which is not in the build.`);
 }
+// lit.js and the elements share one Lit: a second copy would render the templates of the page with another Lit.
+const withLit = chunks.filter((c) => c.moduleIds.some((id) => id.includes("/lit-html/lit-html.js")));
+if (withLit.length !== 1) fail(`Lit is in ${withLit.length} files, not in one chunk.`);
+const litFile = chunks.find((c) => c.fileName === "lit.js");
+if (litFile === withLit[0] || !litFile.imports.includes(withLit[0].fileName)) fail("lit.js does not import the Lit chunk of the elements.");
 // A browser finds the imports of a file only when it has the file. A chain of chunks that import chunks costs one
 // round trip for each step (up to 9 for an element). So each file also imports all chunks that it needs indirectly,
 // at its top. Then the browser loads them all at once, one round trip after the file. The added imports have the
@@ -102,7 +119,7 @@ copyFileSync("THIRD-PARTY-LICENSES.txt", join(out, "THIRD-PARTY-LICENSES.txt"));
 const files = [];
 const walk = (dir) => readdirSync(dir).forEach((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : files.push(join(dir, f))));
 walk(out);
-const missing = [...elements, "auto", "all", "i18n-de", "icons", "toast", "confirm", "appearance", "bind", "links", "modal"].filter((name) => !files.includes(join(out, `${name}.js`)));
+const missing = [...elements, "auto", "all", "i18n-de", "icons", "toast", "confirm", "appearance", "bind", "links", "modal", "lit"].filter((name) => !files.includes(join(out, `${name}.js`)));
 if (missing.length) fail(`no file for ${missing.join(", ")}.`);
 const kb = (n) => `${Math.round(n / 1024)} kB`;
 const size = (f) => statSync(f).size;

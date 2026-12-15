@@ -619,10 +619,54 @@ Rules:
 - The cards of one row in a `bk-grid` are equally high. Put cards side by side only when their content has a
   similar length (a chart beside its breakdown). For a short card beside a long one, set `align="start"` on the grid.
   For many cards of different length, use `variant="masonry"`.
+- A main column beside a narrower side column (requests beside events) is `<bk-grid ratio="2:1" min="md" align="start">`.
+  The columns stack when the narrow column is narrower than `min`. Do not write your own grid with a media query.
 - A `bk-stat-group` balances its rows: eight stats make two rows of four, not seven and one. Do not split the
   stats into two groups for this.
 - One filter (a date range, a `bk-filter-bar`) drives every chart of the page.
 - A list of things that need attention links each row to the record.
+
+### Live data
+
+**Job:** the page shows the state of a system and updates it every few seconds. The user can read, scroll and open
+details while it updates.
+
+```html
+<script type="module">
+  import { html, render, repeat } from "/assets/bk/lit.js"; // a bundler: from "lit"
+
+  const row = (e) => html`<tr><td data-overflow="nowrap">${e.time}</td><td>${e.text}</td></tr>`;
+  const events = (list) => html`<bk-card heading="Events" level="2"><bk-table>
+    <table><caption>Events</caption><thead><tr><th scope="col">Time</th><th scope="col">Event</th></tr></thead>
+    <tbody>${repeat(list, (e) => e.id, row)}</tbody></table></bk-table></bk-card>`;
+
+  async function load() {
+    const data = await fetch("/api/state", { cache: "no-store" }).then((r) => r.json());
+    render(events(data.events), document.getElementById("events"));
+  }
+</script>
+```
+
+Rules:
+- Render each region with Lit `render()` into an element that stays in the page. Lit changes only the texts and
+  attributes that changed. So the focus, the hover, the scroll position, a selection and an open `bk-disclosure` stay.
+  Lit also escapes the values: write no `esc()` and no `innerHTML`.
+- Use `repeat()` with a key for rows that come and go. Then a row keeps its elements while it moves.
+- A page without a bundler imports `html`, `render` and `repeat` from `lit.js` of the standalone build. It is the Lit
+  of the elements, so the page loads no second copy.
+- A server that sends finished HTML replaces only a region that changed. Give each `bk-disclosure` in it a
+  `persist-key`: the new element opens in the state that the user chose.
+- Load again every few seconds. Do not start a load while the last one runs. Stop while the page is hidden
+  (`document.hidden`), and load at once when it shows again (`visibilitychange`).
+- When a load fails, keep the last data on the screen and show a `bk-alert tone="danger"` above it. Wait longer after
+  each failure. Remove the alert after the next good load.
+- A value that only counts (a time, a number of requests) changes without an announcement. Announce only a change that
+  the user waits for (a device is paired) in a `role="status"` region that is always in the page.
+- Write a time as `bk-time-relative`: it updates itself between two loads.
+
+Mistakes that agents made:
+- `innerHTML` for each region on each load. The focus and the open details are lost, and the page flickers.
+- A copy of the last HTML for each region, to compare. Lit compares the values itself.
 
 ### Data that the server computes
 

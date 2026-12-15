@@ -328,8 +328,8 @@ Serve the folder (`node_modules/@bk2k/ui/dist/standalone`) and add the loader to
 
 - `auto.js` loads the file of each `bk-*` element that is in the page, and of those that the page adds later. A page
   can also load single files itself (`bk-button.js`). `all.js` is the whole library with its functions.
-- Five small files contain the functions of the library, each with the elements that it renders. Load one of them
-  instead of `all.js` (about 2.4 MB):
+- Small files contain the functions of the library, each with the elements that it renders. Load one of them
+  instead of `all.js` (about 2.4 MB). `lit.js` contains the parts of Lit that a page needs to render its own regions:
 
   | File | Exports | With its imports, before compression |
   |---|---|---|
@@ -338,6 +338,7 @@ Serve the folder (`node_modules/@bk2k/ui/dist/standalone`) and add the loader to
   | `appearance.js` | `initAppearance()`, `setTheme()`, `setPalette()`, `setTextScale()`, the getters (the modules `theme.js` and `appearance.js` of the package in one file) | about 50 kB |
   | `links.js` | `setLinkResolver()`, `resolveHref()`, `installLinkDelegation()` (see "Routers and localised links") | about 1 kB |
   | `modal.js` | `isModalOpen()`, `onModalChange()` (see "Open modals") | about 1 kB |
+  | `lit.js` | `html`, `svg`, `render`, `nothing`, `noChange`, `repeat`, `live`, `ifDefined`, `classMap`: the Lit of the elements, to render the regions of the page (recipe "Live data" in BUILDING.md) | a few kB; Lit itself is in a chunk that each element loads |
 
   ```html
   <script type="module">
@@ -642,8 +643,8 @@ A React 19 app uses the elements directly. The package has their JSX types in `j
 | `bk-presence-cursor` | the pointer of another person: arrow and name chip in a colour from the name (like `bk-avatar`); the app sets the position |
 | `bk-prose` | formatted text from Markdown or a CMS: `html` (the app sanitizes it) in the type registers; code blocks become copyable `bk-code`; `images` for a viewer; `<mark>` is text marked as with a highlighter; an element with `data-mention` is a person named in the text; `a[data-citation]` becomes a `bk-message-citation`; `dl`, `dt` and `dd` stack (term in semibold `--bk-prose-term-fg`, definition without indent, paragraph gap between entries; no side-by-side layout); `.parse` + `markdown` or `append(chunk)` with `streaming`: only the last block parses again, and a caret shows at the end; with `parse`, a code block in `markdown`/`md`/`mdown` gets a Source/Preview switch (Preview shows the block parsed with `parse` in the frame of the code block, the copy button copies the source in both views, a Markdown block in a preview shows only as code; parts `markdown` and `preview`, tokens `--bk-prose-preview-*`) |
 | `bk-code-diff` | changes to files: each file has a heading (path cut at its start, new or deleted, +/− counts) that opens and closes its lines; added and removed lines are tinted; `.files` of `{ path, kind?, lines }`; build `lines` with `lineDiff(before, after)` from `@bk2k/ui/bk-code-diff.js`; `collapsed` |
-| `bk-code-stack` | a stack trace: the error in danger text; own frames with their location; runs of library frames (`internal` regexp) folded into "6 internal frames"; `trace` text or `error` + `frames`; `copyable` (a refused copy opens the copy by hand; cancelable `copyfailed`) |
 | `bk-code-display` | a short code to read (a pairing code to compare with the display of a device, a code to type on another device): large monospace characters in groups (`group`, default 3; `0` no groups); `variant="plain\|boxes"` (`boxes`: one box for each character, as `bk-input-code`); `size`; `copyable` copies the code without the gaps; `label` names it; screen readers read it character by character; for a code that the user types, use `bk-input-code` |
+| `bk-code-stack` | a stack trace: the error in danger text; own frames with their location; runs of library frames (`internal` regexp) folded into "6 internal frames"; `trace` text or `error` + `frames`; `copyable` (a refused copy opens the copy by hand; cancelable `copyfailed`) |
 | `bk-button-copy` | copies `value`, the element in `for`, or its parent field (in an `end` slot of `bk-input-text`) to the clipboard; icon button, labelled with slot content; check mark and "Copied" announcement; cancelable native `copy` event; when the browser refuses the copy, it fires a cancelable `copyfailed` (`detail.error`, `detail.text`) and opens the dialog of `copyByHand()`; a cancelled `copyfailed` shows the error mark and announces "Cannot copy." instead |
 | `bk-button-share` | shares `url` (default the page) with the system share sheet, or copies the link if there is no share sheet (icon and name change to "Copy link", then "Link copied"); `heading`, `text`; slot text makes it a labelled button; `share` event with `{ method, url }`; a refused copy opens the copy by hand (cancelable `copyfailed`, as on `bk-button-copy`) |
 | `bk-button-top` | floating back-to-top button: shows after `--bk-button-top-threshold` (600px) of scrolling the document or the element in `for`; scrolls (instant with reduced motion); moves the focus to the start; avoids the safe areas, the keyboard, the status bar and the bottom nav |
