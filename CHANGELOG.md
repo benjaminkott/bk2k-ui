@@ -10,6 +10,14 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   `<dialog>`. No field takes the focus, also not a field with `autofocus`. Use it for a viewer with its own keyboard
   shortcuts that also contains fields: `<bk-dialog autofocus heading="…">`.
 - `jsx.d.ts`: each element accepts `autofocus`, for example `bk-combobox` and `bk-dialog`.
+- `bk-code-display`: a short code to read, for example a pairing code. It shows large monospace characters in groups
+  (`group`), as text or in boxes (`variant="boxes"`). `copyable` adds a copy button. Screen readers read the code
+  character by character.
+- `bk-disclosure`: `persist-key` saves the open state in the app state. A region that the page replaces keeps the
+  disclosures that the user opened.
+- `bk-table`: `data-overflow="nowrap"` on a cell keeps a short value on one line, for example a time. A card wraps it.
+- `dist/standalone/lit.js`: the Lit of the elements (`html`, `render`, `repeat` and more), so a page without a bundler
+  renders its own regions with it. The recipe "Live data" in BUILDING.md shows how.
 
 ### Fixes
 
@@ -20,6 +28,7 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - `bk-dialog`, `bk-drawer`: the focus that an app sets in the `open` event stays. Before, the dialog moved it to the first
   field one frame later.
 - `bk-split`: a field with `autofocus` in the pane that shows stays in the tab order.
+- `bk-table`: a cell with `data-type="number"` keeps its value on one line ("12 ms").
 
 ## 0.7.21
 
