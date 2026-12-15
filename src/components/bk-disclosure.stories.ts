@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
+import "./bk-app-state.js";
 import "./bk-code.js";
 import "./bk-disclosure.js";
 import "./bk-icon.js";
@@ -107,4 +108,12 @@ export const States: Story = {
     <bk-disclosure label="Focus" data-state="focus"><bk-code wrap>npm test</bk-code></bk-disclosure>
     <bk-disclosure label="Disabled, hover" disabled data-state="hover" data-state-still><bk-code wrap>npm test</bk-code></bk-disclosure>
   </bk-stack>`,
+};
+
+/** With `persist-key`, open or close the line and reload: it comes back from the app state (entry `disclosure:<key>`, stored as `bk:bk-storybook:…`). A live dashboard that replaces its markup keeps the open lines this way. */
+export const Persisted: Story = {
+  name: "Persisted state",
+  render: () => html`<bk-app-state storage-key="bk-storybook"><bk-disclosure label="Ran git log --oneline" persist-key="story-disclosure">
+    <bk-code wrap>35976d8 bk-dialog: a scrolled body keeps a gap to the footer</bk-code>
+  </bk-disclosure></bk-app-state>`,
 };

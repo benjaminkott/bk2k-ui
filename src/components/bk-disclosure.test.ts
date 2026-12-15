@@ -185,4 +185,33 @@ describe("bk-disclosure", () => {
     expect(caret.right).toBeGreaterThan(box.right - 16);
     expect(d.shadowRoot!.querySelector(".caret")!.getAttribute("name")).toBe("chevron-down");
   });
+
+  it("persist-key keeps the open state that the user chose, also in a new element with the same key", async () => {
+    localStorage.removeItem("bk:disclosure:job-1");
+    const host = await mount(`<bk-disclosure label="Ran git log" persist-key="job-1">x</bk-disclosure>`);
+    const d = host.querySelector<BkDisclosure>("bk-disclosure")!;
+    button(d).click();
+    await d.updateComplete;
+    expect(d.open).toBe(true);
+    expect(localStorage.getItem("bk:disclosure:job-1")).toBe("true");
+    // A live region replaces its markup: the new element opens in the stored state.
+    host.innerHTML = `<bk-disclosure label="Ran git log" persist-key="job-1">x</bk-disclosure>`;
+    const again = host.querySelector<BkDisclosure>("bk-disclosure")!;
+    await again.updateComplete;
+    expect(again.open).toBe(true);
+    button(again).click();
+    await again.updateComplete;
+    expect(localStorage.getItem("bk:disclosure:job-1")).toBe("false");
+    localStorage.removeItem("bk:disclosure:job-1");
+  });
+
+  it("without persist-key the element stores nothing", async () => {
+    const before = localStorage.length;
+    const host = await mount(`<bk-disclosure label="Ran git log">x</bk-disclosure>`);
+    const d = host.querySelector<BkDisclosure>("bk-disclosure")!;
+    button(d).click();
+    await d.updateComplete;
+    expect(d.open).toBe(true);
+    expect(localStorage.length).toBe(before);
+  });
 });

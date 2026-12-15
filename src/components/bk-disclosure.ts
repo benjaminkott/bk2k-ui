@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing } from "lit";
 import { define } from "../internal/define.js";
 import { emitToggle } from "../internal/events.js";
 import { SlotController } from "../internal/slots.js";
+import { StateController } from "../internal/state.js";
 import { base, interactive } from "../internal/styles.js";
 import "./bk-icon.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
@@ -32,6 +33,10 @@ import "../icons/set/chevron-down.js";
  * - The content shows under the line while `open`. Click, Enter or Space toggles it.
  * - `size="sm"` sets the line in small text. `faint` sets the quietest text level, for steps
  *   that are less important than the answer around them.
+ *
+ * With `persist-key` the element saves the open state that the user chose in the app state (entry
+ * `disclosure:<persist-key>`, see `<bk-app-state>`). A new element with the same key opens in that state. So a page that
+ * replaces a region with new markup (a live dashboard) keeps the disclosures that the user opened.
  *
  * Closed content uses `hidden="until-found"`. Ctrl+F and `#fragment` links find text in it and open it (a `toggle` event fires).
  *
@@ -73,6 +78,7 @@ export class BkDisclosure extends LitElement {
     size: { reflect: true, useDefault: true },
     faint: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
+    persistKey: { attribute: "persist-key" },
   };
 
   /** Text of the button. */
@@ -87,8 +93,19 @@ export class BkDisclosure extends LitElement {
   declare faint: boolean;
   /** The button cannot be used. The content keeps its state. */
   declare disabled: boolean;
+  /** Remembers `open` in the app state (entry `disclosure:<persist-key>`, see `<bk-app-state>`). */
+  declare persistKey: string | undefined;
 
   private slots = new SlotController(this);
+
+  /** `open` as the markup sets it. The element returns to this value when the app removes the stored entry. */
+  private authored?: boolean;
+  private stored = new StateController<boolean>(this, () => this.persistKey && `disclosure:${this.persistKey}`, {
+    onChange: (v) => {
+      this.authored ??= this.open;
+      this.open = typeof v === "boolean" ? v : this.authored;
+    },
+  });
 
   constructor() {
     super();
@@ -167,10 +184,11 @@ export class BkDisclosure extends LitElement {
     @media (forced-colors: active) { .button:focus-visible { outline-color: Highlight; } }
   `];
 
-  /** Opens or closes it (default: toggles the state) as the user does. Fires `toggle`. */
+  /** Opens or closes it (default: toggles the state) as the user does. It saves the state and fires `toggle`. */
   toggle(open = !this.open) {
     if (open === this.open) return;
     this.open = open;
+    this.stored.set(open);
     emitToggle(this, open);
   }
 
