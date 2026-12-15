@@ -216,6 +216,7 @@ export * from "./components/bk-code.js";
 export * from "./components/bk-prose.js";
 export * from "./components/bk-disclosure.js";
 export * from "./components/bk-code-diff.js";
+export * from "./components/bk-code-display.js";
 export * from "./components/bk-code-stack.js";
 export * from "./components/bk-button-copy.js";
 export * from "./components/bk-button-share.js";

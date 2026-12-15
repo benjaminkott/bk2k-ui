@@ -28,7 +28,7 @@ export const cloakTags: readonly string[] = [
   "bk-chart-bar", "bk-chart-bar-list", "bk-chart-bridge", "bk-chart-bullet", "bk-chart-calendar", "bk-chart-donut", "bk-chart-funnel",
   "bk-chart-heatmap", "bk-chart-histogram", "bk-chart-legend", "bk-chart-line", "bk-chart-mark",
   "bk-chart-scatter", "bk-chart-sparkline", "bk-chart-stacked-bar", "bk-chart-tracker", "bk-chart-waterfall",
-  "bk-checkbox", "bk-checkbox-group", "bk-chip", "bk-chip-group", "bk-cluster", "bk-code", "bk-code-diff",
+  "bk-checkbox", "bk-checkbox-group", "bk-chip", "bk-chip-group", "bk-cluster", "bk-code", "bk-code-diff", "bk-code-display",
   "bk-code-stack", "bk-color-panel", "bk-columns", "bk-combobox", "bk-command-menu", "bk-command-palette",
   "bk-composer", "bk-delta", "bk-diagram", "bk-dialog", "bk-disclosure", "bk-divider", "bk-drawer",
   "bk-drop-target", "bk-empty-state", "bk-error-summary", "bk-facts", "bk-facts-item", "bk-feature", "bk-fieldset",

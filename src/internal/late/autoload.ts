@@ -54,6 +54,7 @@ export const lateParts: LateParts = {
   "bk-cluster": () => import("../../components/bk-cluster.js"),
   "bk-code": () => import("../../components/bk-code.js"),
   "bk-code-diff": () => import("../../components/bk-code-diff.js"),
+  "bk-code-display": () => import("../../components/bk-code-display.js"),
   "bk-code-stack": () => import("../../components/bk-code-stack.js"),
   "bk-color-panel": () => import("../../components/bk-color-panel.js"),
   "bk-columns": () => import("../../components/bk-columns.js"),
