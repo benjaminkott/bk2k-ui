@@ -70,6 +70,36 @@ describe("bk-table", () => {
     expect(cut.getBoundingClientRect().right).toBeLessThanOrEqual(t.getBoundingClientRect().right);
   });
 
+  it("data-overflow=\"nowrap\" keeps a short value on one line; a card wraps it again", async () => {
+    const own = (attrs: string) => `<bk-table ${attrs}><table><caption>Events</caption><thead><tr><th scope="col">Name</th><th scope="col">Seen</th>
+      <th scope="col">Before</th><th scope="col">Note</th></tr></thead><tbody><tr><th scope="row">Row</th><td data-overflow="nowrap">3 seconds ago</td>
+      <td>3 seconds ago</td><td>${"Text that fills the row ".repeat(12)}</td></tr></tbody></table></bk-table>`;
+    const t = await mount(`<div style="width: 400px">${own("")}</div>`);
+    const [kept, plain] = [...t.querySelectorAll<HTMLElement>("tbody td")];
+    const line = parseFloat(getComputedStyle(kept).lineHeight);
+    expect(getComputedStyle(kept).whiteSpace).toBe("nowrap");
+    // the plain cell with the same text wraps, the marked cell stays on one line
+    expect(plain.getBoundingClientRect().height).toBeGreaterThan(line * 1.5);
+    const range = document.createRange();
+    range.selectNodeContents(kept);
+    expect(range.getClientRects().length).toBe(1);
+    const cards = await mount(`<div style="width: 300px">${own(`responsive="cards"`)}</div>`);
+    await frame();
+    expect(cards.matches(":state(cards)")).toBe(true);
+    expect(getComputedStyle(cards.querySelector("td[data-overflow]")!).whiteSpace).not.toBe("nowrap");
+  });
+
+  it("data-type=\"number\" keeps a value with its unit on one line", async () => {
+    const t = await mount(`<div style="width: 300px"><bk-table><table><caption>Requests</caption><thead><tr><th scope="col">Name</th>
+      <th scope="col" data-type="number">Time</th><th scope="col">Note</th></tr></thead><tbody><tr><th scope="row">Row</th>
+      <td data-type="number">1 234 ms</td><td>${"Text that fills the row ".repeat(12)}</td></tr></tbody></table></bk-table></div>`);
+    const cell = t.querySelector<HTMLElement>("td[data-type]")!;
+    expect(getComputedStyle(cell).whiteSpace).toBe("nowrap");
+    const range = document.createRange();
+    range.selectNodeContents(cell);
+    expect(range.getClientRects().length).toBe(1);
+  });
+
   it("flush lines the first and last cell up with the table edge", async () => {
     const t = await mount(table("flush"));
     const th = t.querySelector("thead th")!;

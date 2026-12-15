@@ -258,6 +258,26 @@ export const LongText: Story = {
 };
 
 /**
+ * `data-overflow="nowrap"` keeps a short value on one line: a time, a relative time. The column grows for it, and the
+ * long note wraps. A cell with `data-type="number"` keeps its unit on its line without the attribute.
+ */
+export const ShortValues: Story = {
+  name: "Short values",
+  parameters: { width: "md" },
+  render: () => html`<bk-table>
+    <table><caption>Requests</caption>
+      <thead><tr><th scope="col">Time</th><th scope="col">Last seen</th><th scope="col">Note</th><th scope="col" data-type="number">Duration</th></tr></thead>
+      <tbody>${[
+        ["14:02:11", "3 seconds ago", "The record was saved after a retry because the first answer of the storage service did not arrive in time.", "1 240 ms"],
+        ["14:01:58", "16 seconds ago", "Saved.", "38 ms"],
+      ].map(([time, seen, note, ms]) => html`<tr>
+        <td data-overflow="nowrap">${time}</td><td data-overflow="nowrap">${seen}</td><td>${note}</td><td data-type="number">${ms}</td>
+      </tr>`)}</tbody>
+    </table>
+  </bk-table>`,
+};
+
+/**
  * `sortable` turns header cells with `data-sort` into sort buttons. The table fires `sort`; the app
  * sorts its rows and renders them again (here: into the `tbody`). A new column starts with its
  * `data-sort-dir` (p95: descending).

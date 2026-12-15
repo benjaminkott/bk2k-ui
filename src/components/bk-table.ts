@@ -154,7 +154,10 @@ const tableStyles = css`
       font-weight: var(--bk-table-foot-weight, var(--bk-weight-medium)); border-block-start: var(--bk-border-width) solid var(--bk-table-border-strong, var(--bk-line-strong)); border-block-end: 0;
       background: var(--bk-table-foot-bg, transparent);
     }
-    bk-table > table > * > tr > [data-type="number"] { text-align: end; font-variant-numeric: tabular-nums; }
+    /* A number keeps its unit on its line ("12 ms"). */
+    bk-table > table > * > tr > [data-type="number"] { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    /* A short value (a time, "3 s ago") keeps to one line. The column grows for it. */
+    bk-table > table > * > tr > [data-overflow="nowrap"] { white-space: nowrap; }
     /* A long text keeps to one line with an ellipsis, in the font of the row, so each row has the same height. */
     bk-table > table > * > tr > [data-overflow="ellipsis"] {
       max-inline-size: var(--bk-table-ellipsis-width, var(--bk-width-lg));
@@ -452,6 +455,7 @@ const tableStyles = css`
     bk-table:state(cards) > table > :is(tbody, tfoot) > tr > [data-overflow="ellipsis"] {
       max-inline-size: none; overflow: visible; white-space: normal; overflow-wrap: anywhere;
     }
+    bk-table:state(cards) > table > :is(tbody, tfoot) > tr > [data-overflow="nowrap"] { white-space: normal; }
     /* th[data-card="block"]: the value always stands under its label. */
     bk-table:state(cards) > table > :is(tbody, tfoot) > tr > [data-bk-card="block"] { display: block; text-align: start; }
     bk-table:state(cards) > table > :is(tbody, tfoot) > tr > [data-bk-card="block"][data-bk-label]::before {
@@ -530,7 +534,7 @@ const tableStyles = css`
  * </bk-table>
  * ```
  *
- * - `data-type="number"` on a cell aligns it to the end with tabular figures.
+ * - `data-type="number"` on a cell aligns it to the end with tabular figures. The value stays on one line ("12 ms").
  * - `data-type="check"` on a header cell (the whole column) or on one cell shows a yes/no value as a mark. The
  *   value is `data-value`, else the text of the cell: `true` and `yes` show a check mark. `false`, `no` and
  *   an empty cell show a quiet dash. The case does not matter, and the words of the catalog count too. A number such as `1` or `0` stays text. A hidden text "Yes" or "No" (i18n `tableYes`, `tableNo`) names the mark, and the
@@ -539,6 +543,8 @@ const tableStyles = css`
  *   The cell is at most `--bk-table-ellipsis-width` wide and has the font of the row, so each row has the same height.
  *   Screen readers read the whole text, and a card (`responsive="cards"`) shows it whole. For the pointer, put the
  *   whole text in `title` or link to a page with it.
+ * - `data-overflow="nowrap"` on a cell keeps a short value on one line: a time, a relative time ("3 s ago"), a status.
+ *   The column grows for it. Do not use it for a long text: use `ellipsis`. A card (`responsive="cards"`) wraps the value again.
  * - `data-highlight` on a header cell marks its column, for example the recommended plan of a comparison: a tint
  *   and a frame from the header to the last row. A hidden note in the header cell names it: the value of
  *   `data-highlight`, else "Recommended" (i18n `tableRecommended`).
