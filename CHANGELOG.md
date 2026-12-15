@@ -2,6 +2,25 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.22
+
+### New
+
+- `bk-dialog`, `bk-drawer`: `autofocus` on the element puts the first focus on the dialog itself, as on the native
+  `<dialog>`. No field takes the focus, also not a field with `autofocus`. Use it for a viewer with its own keyboard
+  shortcuts that also contains fields: `<bk-dialog autofocus heading="…">`.
+- `jsx.d.ts`: each element accepts `autofocus`, for example `bk-combobox` and `bk-dialog`.
+
+### Fixes
+
+- `bk-button` and all form fields: the inner control is enabled again when the app sets the property `disabled` to `true`
+  and then to `false`. Before, the element looked enabled to the app, but it took no click and no input.
+- `bk-dialog`, `bk-drawer`, `bk-popover`, `bk-split`: the first focus goes to a field whose `autofocus` the app sets as a
+  property, as React 19 does. Before, only the attribute worked.
+- `bk-dialog`, `bk-drawer`: the focus that an app sets in the `open` event stays. Before, the dialog moved it to the first
+  field one frame later.
+- `bk-split`: a field with `autofocus` in the pane that shows stays in the tab order.
+
 ## 0.7.21
 
 ### Changes that need a line in the app

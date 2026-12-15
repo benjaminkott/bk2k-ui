@@ -158,8 +158,11 @@ type BkAttr<T> = T extends string | number | boolean | null | undefined ? T : st
 /** The properties of an element whose attribute has another name, when the value is not text, a number or a boolean. */
 type BkProps<E, K extends keyof E> = { [P in K as E[P] extends string | number | boolean | null | undefined ? never : P]?: E[P] };
 
-/** The props of an element: its own, then those of React for an HTML element without the ones that the element replaces. */
-type BkElementProps<E, Own, Drop extends string = never> = Own &
+/**
+ * The props of an element: its own, then those of React for an HTML element without the ones that the element replaces.
+ * \`autofocus\` is a property of each HTML element, and React 19 sets it. The types of React have only \`autoFocus\`.
+ */
+type BkElementProps<E, Own, Drop extends string = never> = Own & { autofocus?: boolean } &
   Omit<React.HTMLAttributes<E>, keyof Own | Drop> &
   React.ClassAttributes<E> & { class?: string };
 

@@ -781,6 +781,76 @@ describe("bk-dialog first focus", () => {
     expect(document.activeElement).toBe(el.querySelector('[value="cancel"]'));
   });
 
+  const twoFields = (attributes = "", second = "") => `<bk-dialog heading="Edit" ${attributes}><bk-input-text label="A"></bk-input-text>
+    <bk-input-text label="B" ${second}></bk-input-text></bk-dialog>`;
+
+  it("finds a field whose `autofocus` the app set as a property (React 19)", async () => {
+    const el = await mount(twoFields());
+    const [, b] = el.querySelectorAll("bk-input-text");
+    b.autofocus = true;
+    el.show();
+    await el.updateComplete;
+    expect(focused()).toBe(inner(b));
+  });
+
+  it("`autofocus` set as a property wins over Cancel of an alert dialog", async () => {
+    const el = await mount(`<bk-dialog alert heading="Rename?"><bk-input-text label="Name"></bk-input-text>
+      <button slot="footer" data-close value="cancel">Cancel</button></bk-dialog>`);
+    const field = el.querySelector("bk-input-text")!;
+    field.autofocus = true;
+    el.show();
+    await el.updateComplete;
+    expect(focused()).toBe(inner(field));
+  });
+
+  it("with `autofocus` on the dialog, the dialog itself has the focus, also before an [autofocus] element (as on the native dialog)", async () => {
+    for (const second of ["", "autofocus"]) {
+      const el = await open(twoFields("autofocus", second));
+      await new Promise((r) => setTimeout(r, 50));
+      expect(focused()).toBe(native(el));
+      el.close();
+      await el.updateComplete;
+    }
+  });
+
+  it("takes `autofocus` of the dialog as a property, also when the dialog opens in the same task as it renders", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    host.innerHTML = twoFields();
+    const el = host.querySelector("bk-dialog")!;
+    el.autofocus = true;
+    el.show();
+    await el.updateComplete;
+    await new Promise((r) => setTimeout(r, 50));
+    expect(focused()).toBe(native(el));
+  });
+
+  it("`autofocus` on a drawer focuses the drawer itself", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    host.innerHTML = `<bk-drawer heading="Filters" autofocus><bk-input-text label="A"></bk-input-text></bk-drawer>`;
+    const el = host.querySelector("bk-drawer")!;
+    await el.updateComplete;
+    el.show();
+    await el.updateComplete;
+    await new Promise((r) => setTimeout(r, 50));
+    expect(focused()).toBe(native(el));
+  });
+
+  it("a closed dialog with `autofocus` in the content does not take the first focus of the outer dialog", async () => {
+    const el = await open(`<bk-dialog heading="Outer"><bk-dialog heading="Inner" autofocus></bk-dialog><bk-input-text label="A"></bk-input-text></bk-dialog>`);
+    expect(focused()).toBe(inner(el.querySelector("bk-input-text")!));
+  });
+
+  it("the focus that the app sets in the `open` event stays", async () => {
+    const el = await mount(twoFields());
+    el.addEventListener("open", () => native(el).focus());
+    el.show();
+    await el.updateComplete;
+    await new Promise((r) => setTimeout(r, 50));
+    expect(focused()).toBe(native(el));
+  });
+
   it("without a field the dialog itself has the focus", async () => {
     const el = await open(`<bk-dialog heading="Info"><p>Text</p><bk-button>More</bk-button></bk-dialog>`);
     expect(focused()).toBe(native(el));

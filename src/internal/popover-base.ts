@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { anchorPopover, containsDeep, deepActiveElement, popupOffset, rendered, setTriggerAria, triggerInactive, type Placement } from "./anchor.js";
+import { hasAutofocus } from "./first-focus.js";
 import { commandOf, installCommandFallback } from "./command.js";
 import { LocalizeController, type MessageKey } from "../i18n.js";
 import { emitLifecycle, emitToggle } from "./events.js";
@@ -304,7 +305,7 @@ export class PopoverBase extends LitElement {
   /** Moves focus into the freshly opened panel. Subclasses override for their own model. */
   protected focusOnOpen(_intent: OpenFocus) {
     const els = [...this.querySelectorAll<HTMLElement>("*")].filter((el) => !this.trigger?.contains(el));
-    for (const el of [...els.filter((el) => el.hasAttribute("autofocus")), ...els]) {
+    for (const el of [...els.filter(hasAutofocus), ...els]) {
       if (el.getAttribute("tabindex") === "-1" || (el as HTMLElement & { disabled?: boolean }).disabled) continue;
       el.focus({ preventScroll: true });
       if (containsDeep(el, deepActiveElement())) return;

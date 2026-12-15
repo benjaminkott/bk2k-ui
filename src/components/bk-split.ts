@@ -9,6 +9,7 @@ import "./bk-menu-divider.js";
 import "./bk-menu-item.js";
 import { LocalizeController } from "../i18n.js";
 import { deepActiveElement } from "../internal/anchor.js";
+import { hasAutofocus } from "../internal/first-focus.js";
 import { StateController } from "../internal/state.js";
 import { base, grip } from "../internal/styles.js";
 import "./bk-button.js";
@@ -567,9 +568,12 @@ export class BkSplit extends LitElement {
     if (!this.stacked || !this.show || !before || before === this.show) return;
     const pane = this.panes[this.show === "detail" ? this.panes.length - 1 : 0];
     if (!pane) return;
-    const target = pane.querySelector<HTMLElement>("[autofocus], h1, h2, h3, [role='heading']") ?? pane;
-    if (!target.hasAttribute("tabindex") && !target.matches("a[href], button, input, select, textarea")) target.tabIndex = -1;
-    target.focus({ preventScroll: false });
+    const target = [...pane.querySelectorAll<HTMLElement>("*")].find((el) => hasAutofocus(el) || el.matches("h1, h2, h3, [role='heading']")) ?? pane;
+    target.focus();
+    // A heading and the pane take no focus on their own. A field does: a tab index would take it out of the tab order.
+    if (target.matches(":focus-within") || target.hasAttribute("tabindex")) return;
+    target.tabIndex = -1;
+    target.focus();
   }
 
   private onBack = () => {

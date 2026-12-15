@@ -2,7 +2,7 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { deepActiveElement, setTriggerAria, sheetActive } from "../internal/anchor.js";
-import { firstFocusTarget } from "../internal/first-focus.js";
+import { firstFocusTarget, hasAutofocus } from "../internal/first-focus.js";
 import type { SheetMode } from "../internal/popover-base.js";
 import { commandOf, installCommandFallback } from "../internal/command.js";
 import { BackdropPress } from "../internal/backdrop.js";
@@ -76,6 +76,11 @@ export interface DialogCloseDetail {
  *
  * An open tooltip takes the first Esc (WCAG 1.4.13). The built-in tooltip of `bk-button` does not show in a dialog, so one
  * Esc closes the dialog. A `bk-tooltip` of the app in the dialog takes the first Esc, and the second Esc closes the dialog.
+ *
+ * **First focus.** When the dialog opens, the focus goes to the element with `autofocus` in the content, else to the first
+ * enabled and visible form field, else to the dialog itself. `autofocus` on the `bk-dialog` puts the focus on the dialog
+ * itself, as on the native `<dialog>`: no field takes it, also not a field with `autofocus`. Use it for content with
+ * its own keyboard shortcuts (a viewer). It is the native attribute, and the property `autofocus` sets it too.
  *
  * For a one-line yes/no question, use `confirmDialog()` from the same module.
  *
@@ -163,7 +168,7 @@ export interface DialogCloseDetail {
  * @keyboard Escape - Close the dialog (fires a cancelable `cancel`; not with `dismissible="false"`).
  * @keyboard Tab, Shift + Tab - Move the focus inside the dialog. It does not leave the dialog (not with `floating`).
  * @keyboard Arrow keys - On the move button or the resize handle of a floating dialog: move or resize it (Shift: larger steps).
- * @a11y A native modal `<dialog>` in the top layer: the page behind is inert. It gets its name from `heading`. The first focus is on the `[autofocus]` element, else the first enabled and visible form field (native or form-associated, also in the open shadow root of a component in the content). An alert dialog (`alert`) is an `alertdialog` and focuses the least destructive action. When the dialog closes, the focus returns to the element that opened it.
+ * @a11y A native modal `<dialog>` in the top layer: the page behind is inert. It gets its name from `heading`. The first focus is on the dialog itself with `autofocus` on it, else on the `[autofocus]` element, else on the first enabled and visible form field (native or form-associated, also in the open shadow root of a component in the content). An alert dialog (`alert`) is an `alertdialog` and focuses the least destructive action. When the dialog closes, the focus returns to the element that opened it.
  * @tag bk-dialog
  */
 export class BkDialog extends LitElement {
@@ -535,7 +540,7 @@ export class BkDialog extends LitElement {
   private firstTarget(): HTMLElement | null {
     const d = this.dialog;
     const found = d && firstFocusTarget(d);
-    if (found?.hasAttribute("autofocus")) return found;
+    if (found && hasAutofocus(found)) return found;
     if (this.alert) {
       const answer = this.querySelector<HTMLElement>('[data-close][value="cancel"]') ?? this.querySelector<HTMLElement>("[data-close]");
       if (answer) return answer;
@@ -543,18 +548,25 @@ export class BkDialog extends LitElement {
     return found;
   }
 
-  /** Focuses the first target, else the dialog itself (not the close button). */
+  /** Focuses the dialog itself with `autofocus` on the host, else the first target, else the dialog (not the close button). */
   private focusFirst() {
+    // As on the native dialog: `autofocus` of the dialog comes before that of its content.
+    if (this.autofocus) {
+      this.dialog?.focus();
+      return;
+    }
     const target = this.firstTarget();
     if (target) target.focus();
     else this.dialog?.focus();
     // A dialog built and opened in one task has no rendered buttons yet and a hidden footer, and a component of the
     // app in the content has not rendered its fields yet. Search again once they are there.
-    if (!target || deepActiveElement() !== target) {
+    const now = deepActiveElement();
+    if (!target || now !== target) {
       void this.updateComplete.then(() => requestAnimationFrame(() => {
         // Only while the focus is in the dialog's own parts: the user did not move it yet. Asked of the shadow root,
         // not of the document: in the shadow root of a component of the app, the document sees that component.
-        if (!this.open || !this.shadowRoot?.activeElement) return;
+        // The focus that the app set in the `open` event stays too.
+        if (!this.open || !this.shadowRoot?.activeElement || deepActiveElement() !== now) return;
         const again = this.firstTarget();
         if (again && deepActiveElement() !== again) again.focus();
       }));

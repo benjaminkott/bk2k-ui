@@ -35,20 +35,29 @@ export function isFormField(el: Element): el is HTMLElement {
   return (el.constructor as { formAssociated?: boolean }).formAssociated === true && "validity" in el;
 }
 
+/**
+ * Whether the app asks for the first focus on `el`: the `autofocus` attribute or the property. The property of a native
+ * element writes the attribute. A field of the library has its own property, which does not write it, and React 19 sets
+ * the property.
+ */
+export function hasAutofocus(el: Element): boolean {
+  return el.hasAttribute("autofocus") || (el as HTMLElement).autofocus === true;
+}
+
 /** Whether the user can focus `el` now: it is not disabled, not inert and it shows. */
 function usable(el: Element): el is HTMLElement {
   return el instanceof HTMLElement && !el.matches(":disabled") && !el.closest("[inert]") && el.checkVisibility();
 }
 
 /**
- * The element that takes the first focus in `root`: the first `[autofocus]` element, else the first form field that
+ * The element that takes the first focus in `root`: the first element with `autofocus`, else the first form field that
  * is enabled and visible. Both searches go through open shadow roots and slots in the order in which the content
  * renders. A form field does not search inside itself.
  */
 export function firstFocusTarget(root: ParentNode): HTMLElement | null {
   let field: HTMLElement | null = null;
   for (const el of flatTree(root)) {
-    if (el.hasAttribute("autofocus") && usable(el)) return el;
+    if (hasAutofocus(el) && usable(el)) return el;
     if (!field && isFormField(el) && usable(el)) field = el;
   }
   return field;

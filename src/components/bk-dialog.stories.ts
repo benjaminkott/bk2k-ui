@@ -103,6 +103,26 @@ export const Alert: Story = {
     </bk-dialog>`,
 };
 
+/**
+ * `autofocus` on the dialog puts the first focus on the dialog itself, as on the native `<dialog>`. No field takes it, so
+ * the keys of the content work at once: here the arrow keys of the viewer.
+ */
+export const Autofocus: Story = {
+  name: "Focus on the dialog",
+  render: () => html`<bk-button @click=${open}>Review</bk-button>
+    <bk-dialog heading="Review" size="sm" autofocus @keydown=${(e: KeyboardEvent) => {
+      if ((e.target as Element).localName !== "bk-dialog" || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+      toast(e.key === "ArrowLeft" ? "Previous entry" : "Next entry");
+    }}>
+      <bk-stack>
+        <p>The arrow keys change the entry. Tab moves to the fields.</p>
+        <bk-select label="Status" value="open"><option value="open">Open</option><option value="done">Done</option></bk-select>
+        <bk-input-text label="Note"></bk-input-text>
+      </bk-stack>
+      <bk-button slot="footer" data-close>Close</bk-button>
+    </bk-dialog>`,
+};
+
 /** Esc and backdrop clicks do nothing: the user must choose a button. */
 export const Forced: Story = {
   name: "Not dismissible",

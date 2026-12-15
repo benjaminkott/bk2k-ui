@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "./bk-split.js";
+import "./bk-input-text.js";
 import type { BkSplit, SplitEventDetail } from "./bk-split.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
@@ -607,6 +608,25 @@ describe("bk-split show (one pane at a time)", () => {
     expect(el.querySelector("#detail")!.hasAttribute("data-unshown")).toBe(true);
     expect(el.querySelector("#list")!.hasAttribute("data-unshown")).toBe(false);
     expect(el.contains(document.activeElement)).toBe(true);
+  });
+
+  it("moves the focus to a field whose `autofocus` the app set as a property, and leaves the field in the tab order", async () => {
+    const el = await mount(markup.replace("<h2>Detail</h2>", `<bk-input-text label="Name"></bk-input-text>`).replace(`show="detail"`, `show="list"`), 400);
+    const field = el.querySelector("bk-input-text")!;
+    field.autofocus = true;
+    el.show = "detail";
+    await el.updateComplete;
+    await settle();
+    expect(document.activeElement).toBe(field);
+    expect(field.hasAttribute("tabindex")).toBe(false);
+  });
+
+  it("moves the focus to the heading of the pane without an autofocus element", async () => {
+    const el = await mount(markup.replace(`show="detail"`, `show="list"`), 400);
+    el.show = "detail";
+    await el.updateComplete;
+    await settle();
+    expect(document.activeElement).toBe(el.querySelector("h2"));
   });
 
   it("wide, both panes show and show changes nothing", async () => {

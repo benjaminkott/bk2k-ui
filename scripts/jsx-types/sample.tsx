@@ -37,6 +37,8 @@ export function Sample() {
       <bk-button onClick={(event) => event.currentTarget.disabled} onclick={(event) => event.button} />
       <bk-chart-line ref={chart} data={[{ x: 1, y: 2 }]} series={[{ key: "y", label: "Y" }]} />
       <bk-dialog heading="Hello" onclose={(event) => event.detail.returnValue} oncancel={(event: Event) => event.preventDefault()} />
+      {/* The native `autofocus`, also on an element that declares no property for it. */}
+      <bk-dialog heading="Viewer" autofocus><bk-combobox label="Tag" autofocus /><bk-input-text label="Name" autofocus={true} /></bk-dialog>
       {/* A property whose attribute has another name and takes an object: the property too. */}
       <bk-input-number label="Price" format-options='{"style":"percent"}' formatOptions={{ style: "percent" }} onchange={(event: Event) => event.target} onChange={(event) => event.currentTarget.value} />
 

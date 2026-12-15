@@ -307,6 +307,16 @@ export abstract class FormControl extends LitElement {
     this.bkSyncStates();
   }
 
+  /**
+   * Reflects `disabled` before the render, not after it as Lit does. The browser calls `formDisabledCallback` while the
+   * attribute changes. After the render, its `requestUpdate()` has no effect (an update runs), and the inner control
+   * keeps the old state.
+   */
+  protected shouldUpdate(changed: PropertyValues): boolean {
+    if (changed.has("disabled")) this.toggleAttribute("disabled", !!this.disabled);
+    return super.shouldUpdate(changed);
+  }
+
   formDisabledCallback(disabled: boolean) {
     this.fieldsetDisabled = disabled;
     this.requestUpdate();

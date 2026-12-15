@@ -77,6 +77,15 @@ describe("bk-popover", () => {
     expect(deepActiveElement()?.id).toBe("apply");
   });
 
+  it("finds a field whose `autofocus` the app set as a property (React 19)", async () => {
+    const p = await mount(markup.replace(`<button id="apply">Apply</button>`, `<bk-input-text label="Name"></bk-input-text>`));
+    const field = p.querySelector("bk-input-text")!;
+    field.autofocus = true;
+    p.show();
+    await frame(p);
+    expect(document.activeElement).toBe(field);
+  });
+
   it("Esc calls preventDefault and lets the key bubble: the handler of an app sees defaultPrevented", async () => {
     const p = await mount(markup);
     const seen: boolean[] = [];

@@ -382,6 +382,12 @@ export class BkButton extends LitElement implements AriaForwarding, CustomSubmit
   /** Whether the button takes no action: `disabled` (also from a `<fieldset>`), `disabled-reason` or `loading`. */
   get inactive() { return this.isDisabled || this.loading || !!this.disabledReason; }
 
+  /** Reflects `disabled` before the render, so `formDisabledCallback` runs before it (see `FormControl`). */
+  protected shouldUpdate(changed: PropertyValues): boolean {
+    if (changed.has("disabled")) this.toggleAttribute("disabled", !!this.disabled);
+    return super.shouldUpdate(changed);
+  }
+
   formDisabledCallback(disabled: boolean) {
     this.fieldsetDisabled = disabled;
     this.requestUpdate();
