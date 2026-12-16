@@ -2,6 +2,12 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## Unreleased
+
+### Smaller things
+
+- Inter 5.3.2, JetBrains Mono 5.3.1 and Material Symbols 0.51.0. The icons of the core set look the same.
+
 ## 0.7.23
 
 ### Fixes
