@@ -235,7 +235,8 @@ of the system. An app with its own fonts sets `--bk-font` and `--bk-font-mono` a
 
 The own Lit components of an app start their styles with `base` from `@bk2k/ui/base.js`
 (`static styles = [base, css\`…\`]`). In their shadow roots, `base` sets the same box sizing, font, `hidden`, thin
-scroll bars and focus ring on native links and buttons as in the components of the library.
+scroll bars and focus ring on native links and buttons as in the components of the library. A plain `<a href>` has the
+look of `bk-link` there too.
 Do not style scroll bars with `::-webkit-scrollbar`.
 
 The cloak of `tokens.css` works only in the light DOM. Its rule does not enter a shadow root. An
@@ -1266,6 +1267,17 @@ document.addEventListener("navigate", (e) => {
 Show a navigation that takes time with `busy` on `<bk-shell-app>`. Set it when the router starts to load the next page,
 and remove it when the new content is in place. The shell shows a bar at the top only when the load takes longer
 than `--bk-loading-delay`.
+
+### Plain links
+
+A plain `<a href>` has the look of a standalone `bk-link`, with the same tokens (`--bk-link-fg`, `--bk-link-underline`).
+This applies in the page and in shadow roots with `base`. Each link style of the app wins over it.
+
+| Use | For |
+|---|---|
+| `bk-link` | a link that the app writes: in a cell, in a fact, at the end of a row, in a sentence (`variant="inline"`), in a list of links (`variant="quiet"`). It fires `navigate` for the router, resolves its `href`, and shows the icon of a new tab |
+| a plain `<a href>` | HTML that the app does not build from elements, for example a text from a CMS or a page of a server without a router |
+| a plain `<a href>` in a component that asks for one | the crumbs of `bk-breadcrumbs`, the row link of `bk-table` (`data-row-link`), the links of `bk-shell-sites` and `bk-page-footer-column`. The component sets their look |
 
 ### The own links of the app
 

@@ -2,6 +2,16 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## Unreleased
+
+### New
+
+- A plain `<a href>` has the look of `bk-link`: its colour, underline, hover and focus ring, from the `--bk-link-*` tokens.
+  Before, it had the blue of the browser, which is hard to read in the dark theme. This applies to the page and to each
+  shadow root with `base` from `@bk2k/ui/base.js`. The rule has no specificity and is in a cascade layer, so each link
+  style of an app wins. Row links (`data-row-link`) and the links in `bk-breadcrumbs`, `bk-shell-sites` and
+  `bk-page-footer-column` stay as they are. USAGE.md ("Plain links") says when to use `bk-link` and when a plain `<a>`.
+
 ## 0.7.24
 
 ### New

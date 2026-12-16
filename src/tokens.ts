@@ -59,6 +59,7 @@
  *   prefers-contrast: more          sets --bk-contrast: 1 (stronger lines, darker muted text, stronger tints)
  *   pointer: coarse                 --bk-target-min is 44px (touch targets), --bk-field-font-min is 16px (no zoom on focus in iOS)
  */
+import { plainLinkCss } from "./internal/link-styles.js";
 /**
  * The six base colours and their defaults. More are optional:
  *   --bk-accent-2   a second accent for gradients, highlights and bands (default: the accent)
@@ -877,7 +878,7 @@ ${hues()}
     :root { --bk-target-min: 44px; --bk-field-font-min: 16px; } /* iOS zooms into a field with text below 16px */
   }
 }
-`;
+${plainLinkCss}`;
 
 /**
  * Puts the tokens into the document once, as the FIRST `<style>` in `<head>`. Called by every

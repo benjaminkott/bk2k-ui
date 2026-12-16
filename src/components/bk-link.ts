@@ -1,8 +1,9 @@
-import { LitElement, css, html, nothing } from "lit";
+import { LitElement, css, html, nothing, unsafeCSS } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { controlsList, type AriaForwarding, type TriggerAria } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
 import { LinkController } from "../internal/link.js";
+import { linkFocus, linkHover, linkRest } from "../internal/link-styles.js";
 import { base, srOnly } from "../internal/styles.js";
 import { LocalizeController } from "../i18n.js";
 import "./bk-icon.js";
@@ -43,6 +44,11 @@ export type { NavigateDetail } from "../internal/link.js";
  * sets `rel="noopener noreferrer"` unless `rel` is set. It also shows the `external` icon after the text, and a screen
  * reader hears "(opens in a new tab)". To hide the icon, set `bk-link::part(new-tab) { display: none }`; the text stays.
  * Keyboard focus shows the focus ring.
+ *
+ * A plain `<a href>` in the content of an app has the look of a standalone link, with the same tokens. Use `bk-link` for
+ * another variant, for the icon and the text of a new tab, and for a link that the router of the app handles
+ * (`navigate`). Use a plain `<a>` in HTML that the app does not build from elements (a text from a CMS), and where a
+ * component asks for one (`bk-breadcrumbs`, `data-row-link` in `bk-table`).
  *
  * @slot - The link text.
  * @csspart link - The `<a>`.
@@ -114,14 +120,10 @@ export class BkLink extends LitElement implements AriaForwarding {
 
   static styles = [base, srOnly, css`
     :host { display: inline; white-space: nowrap; }
-    a {
-      color: var(--bk-link-fg, var(--bk-accent-text));
-      text-decoration: underline; text-decoration-color: var(--bk-link-underline, color-mix(in oklch, currentColor 35%, transparent));
-      text-underline-offset: var(--bk-link-underline-offset, 0.15em);
-      border-radius: var(--bk-link-radius, var(--bk-radius-sm)); outline: none;
+    a {${unsafeCSS(linkRest)}
     }
     @media (hover: hover) {
-      a:hover { color: var(--bk-link-hover-fg, var(--bk-link-fg, var(--bk-accent-text))); text-decoration-color: currentColor; }
+      a:hover { ${unsafeCSS(linkHover)} }
     }
     :host([variant="inline"]) a { color: var(--bk-link-inline-fg, inherit); text-decoration-color: currentColor; }
     /* A quiet link stands in a list of links: each one is a target of the smallest size (WCAG 2.5.8). */
@@ -145,7 +147,7 @@ export class BkLink extends LitElement implements AriaForwarding {
       --bk-icon-size: var(--bk-link-new-tab-size, var(--bk-icon-xs)); color: inherit;
     }
     :host(:dir(rtl)) .new-tab { scale: -1 1; }
-    a:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    a:focus-visible { ${unsafeCSS(linkFocus)} }
     @media (forced-colors: active) { a { color: LinkText; } a:focus-visible { outline-color: Highlight; } }
   `];
 

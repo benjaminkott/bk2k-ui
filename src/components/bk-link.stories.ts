@@ -1,10 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import "./bk-link.js";
+import "./bk-facts.js";
+import "./bk-facts-item.js";
 import "./bk-item.js";
 import "./bk-item-group.js";
 import "./bk-lines.js";
 import "./bk-stack.js";
+import "./bk-table.js";
 import "./bk-text.js";
 
 type Args = { variant: "standalone" | "inline" | "quiet" | "title"; text: string };
@@ -63,6 +66,29 @@ export const NewTab: Story = {
 };
 
 /**
+ * A plain `<a href>` in the content of an app has the look of a standalone link: in a text, in a fact and in a cell.
+ * A link with `data-row-link` keeps the look of its row.
+ */
+export const PlainLinks: Story = {
+  parameters: { width: "lg" },
+  argTypes: { variant: { control: false }, text: { control: false } },
+  render: () => html`<bk-stack>
+    <bk-text>The editors read the <a href="#">notes of the release</a> before they update.</bk-text>
+    <bk-facts>
+      <bk-facts-item label="Owner"><a href="#">Alex Rivera</a></bk-facts-item>
+      <bk-facts-item label="Project"><a href="#">Backoffice</a></bk-facts-item>
+    </bk-facts>
+    <bk-table><table>
+      <thead><tr><th scope="col">Record</th><th scope="col">Owner</th></tr></thead>
+      <tbody>
+        <tr><td><a href="#">Desk lamp</a></td><td>Alex Rivera</td></tr>
+        <tr><td><a data-row-link href="#">Row link</a></td><td>Sam Okafor</td></tr>
+      </tbody>
+    </table></bk-table>
+  </bk-stack>`,
+};
+
+/**
  * Interaction states: hover makes the underline of a standalone link full, gives a quiet link the
  * text colour and its underline, and underlines a title link. Keyboard focus shows the ring.
  */
@@ -72,6 +98,9 @@ export const States: Story = {
     <bk-link href="#">Rest</bk-link>
     <bk-link href="#" data-state="hover">Hover</bk-link>
     <bk-link href="#" data-state="focus">Focus</bk-link>
+    <a href="#">Plain rest</a>
+    <a href="#" data-state="hover">Plain hover</a>
+    <a href="#" data-state="focus">Plain focus</a>
     <bk-link href="#" variant="inline" data-state="focus">Inline focus</bk-link>
     <bk-link href="#" variant="quiet">Quiet rest</bk-link>
     <bk-link href="#" variant="quiet" data-state="hover">Quiet hover</bk-link>

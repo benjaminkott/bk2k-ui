@@ -329,7 +329,7 @@ Each recipe lists the job, a skeleton, the rules and the mistakes that agents ma
           </tr></thead>
           <tbody>
             <tr>
-              <td><a href="/records/r1">Record name</a></td>
+              <td><bk-link href="/records/r1">Record name</bk-link></td>
               <td><bk-chip size="sm" tone="success" dot>Released</bk-chip></td>
               <td>9</td>
               <td><bk-menu placement="bottom-end">…</bk-menu></td>
@@ -352,7 +352,7 @@ Rules:
 - A state is a `bk-chip` with a tone and a short word: "Released", "Changed", "Failed". The chip
   does not wrap. Put the details (versions, counts, dates) in a column of their own or on the
   detail page.
-- The name links to the detail page. The actions of a row go into one menu in the last column.
+- The name links to the detail page, with a `bk-link`. If the whole row is the link, use `<a data-row-link href>`. The actions of a row go into one menu in the last column.
 - A person in a cell (an owner, an author) is a small avatar beside the name. The avatar is decorative:
   the name beside it names the person. A long name gets an ellipsis.
   `<bk-cluster nowrap><bk-avatar name="Alex Rivera" size="xs" decorative></bk-avatar><bk-text variant="inherit" overflow="ellipsis">Alex Rivera</bk-text></bk-cluster>`

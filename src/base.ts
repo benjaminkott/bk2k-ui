@@ -1,10 +1,11 @@
 import { css, unsafeCSS } from "lit";
 import { cloakCss } from "./internal/cloak.js";
+import { plainLinkCss } from "./internal/link-styles.js";
 
 /**
  * Base rules for the shadow roots of an app's own components: the same box sizing, font,
  * `hidden` and thin scroll bars that the library's components get, and the focus ring on native
- * links, buttons, summaries and elements with a `tabindex`.
+ * links, buttons, summaries and elements with a `tabindex`. A plain `<a href>` has the look of `bk-link`.
  *
  * ```ts
  * import { base } from "@bk2k/ui/base.js";
@@ -25,6 +26,7 @@ export const base = css`
   a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
     outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset);
   }
+  ${unsafeCSS(plainLinkCss)}
 `;
 
 /**
