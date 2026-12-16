@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import "./bk-split-grid.js";
 import type { BkSplitGrid, SplitGridDragOutsideDetail, SplitGridDropOutsideDetail, SplitGridReorderDetail, SplitGridResizeDetail } from "./bk-split-grid.js";
 
@@ -43,6 +43,7 @@ function pointer(target: EventTarget, type: string, x: number, y = 100) {
 afterEach(() => {
   document.body.innerHTML = "";
   localStorage.clear();
+  vi.restoreAllMocks();
 });
 
 describe("bk-split-grid", () => {
@@ -180,6 +181,55 @@ describe("bk-split-grid", () => {
     expect(el.shadowRoot!.getAnimations().length).toBe(1);
     await leaving;
     expect(el.panes.length).toBe(3);
+  });
+
+  it("a new width that changes the number of columns starts no motion", async () => {
+    const el = await mount(`<bk-split-grid min="lg">${panes(4)}</bk-split-grid>`);
+    const animate = vi.spyOn(Element.prototype, "animate");
+    for (const [width, columns] of [[700, 2], [300, 1], [1000, 3]]) {
+      el.parentElement!.style.width = `${width}px`;
+      await frame();
+      await el.updateComplete;
+      expect(el.columnCount).toBe(columns);
+    }
+    expect(animate).not.toHaveBeenCalled();
+  });
+
+  it("the first layout starts no motion", async () => {
+    const animate = vi.spyOn(Element.prototype, "animate");
+    const el = await mount(`<bk-split-grid min="lg">${panes(4)}</bk-split-grid>`);
+    expect(el.columnCount).toBe(3);
+    expect(animate).not.toHaveBeenCalled();
+  });
+
+  it("the answer of the app to a new width, other areas, starts no motion", async () => {
+    const el = await mount(`<bk-split-grid min="lg" areas="a b, a c">${panes(3)}</bk-split-grid>`);
+    const animate = vi.spyOn(Element.prototype, "animate");
+    let answers = 0;
+    el.addEventListener("resize", () => { answers++; el.areas = el.fit < 2 ? "a, b, c" : "a b, a c"; });
+    for (const [width, columns] of [[300, 1], [1000, 2]]) {
+      el.parentElement!.style.width = `${width}px`;
+      await frame();
+      await el.updateComplete;
+      expect(el.columnCount).toBe(columns);
+    }
+    expect(answers).toBe(2);
+    expect(animate).not.toHaveBeenCalled();
+  });
+
+  it("other areas at the same width still move the panes, also after the width changed", async () => {
+    const el = await mount(`<bk-split-grid min="lg" areas="a b, a c">${panes(3)}</bk-split-grid>`);
+    const animate = vi.spyOn(Element.prototype, "animate");
+    el.areas = "a a, b c";
+    await el.updateComplete;
+    expect(animate).toHaveBeenCalled();
+    boxes(el);
+    el.parentElement!.style.width = "900px";
+    await frame();
+    animate.mockClear();
+    el.areas = "a b, a c";
+    await el.updateComplete;
+    expect(animate).toHaveBeenCalled();
   });
 
   it("resize and change carry the sizes of both axes", async () => {

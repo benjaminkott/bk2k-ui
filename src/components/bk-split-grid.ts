@@ -178,6 +178,7 @@ const gapMiddle = (fr: number[], k: number) => at(sum(fr, k + 1), k + 0.5, fr.le
  * - **Zoom.** A pane with `data-zoomed` fills the element. The other panes are hidden until the pane loses `data-zoomed`.
  * - **Motion.** Panes move to their new place when the layout or the panes change. A new pane
  *   grows in. `leave(panes)` fades panes out before the app removes them. With reduced motion there is no motion.
+ *   A layout that follows a new width of the element shows at once, also when the app answers `resize` with other `areas`.
  * - Below `stack-below` px of width the panes stack in one column, each at least
  *   `--bk-split-grid-stack-min` high, and scroll.
  *
@@ -310,6 +311,8 @@ export class BkSplitGrid extends LitElement {
   }
   /** Where each pane's cell was before the panes changed; animations start there. */
   private lastBoxes: Map<Element, DOMRect> | null = null;
+  /** The frame in which the layout follows a new width. The panes do not glide then: the room around them already has its new size. */
+  private widthFrame = 0;
   /** A divider drag, while it lasts. */
   private resizing = false;
 
@@ -431,7 +434,13 @@ export class BkSplitGrid extends LitElement {
   private mutations = mutationObserver(() => this.requestUpdate());
 
   private sizer = resizeObserver(([entry]) => {
-    this.width = entry.contentRect.width;
+    const width = entry.contentRect.width;
+    if (width !== this.width) {
+      // The answer of the app to `resize` (other `areas`) renders in the same frame, so it belongs to the new width too.
+      cancelAnimationFrame(this.widthFrame);
+      this.widthFrame = requestAnimationFrame(() => { this.widthFrame = 0; });
+    }
+    this.width = width;
     const grid = this.renderRoot.querySelector<HTMLElement>(".grid");
     this.gapPx = (grid && parseFloat(getComputedStyle(grid).columnGap)) || 0;
     this.readScale();
@@ -482,6 +491,8 @@ export class BkSplitGrid extends LitElement {
     this.paneObserver.disconnect();
     this.sizer.disconnect();
     this.gridSizer.disconnect();
+    cancelAnimationFrame(this.widthFrame);
+    this.widthFrame = 0;
   }
 
   /** Watches `data-zoomed` and `hidden` on the panes themselves. */
@@ -515,7 +526,9 @@ export class BkSplitGrid extends LitElement {
       const wantRows = this.storedRows.value ?? this.rowSizes;
       this.rfr = valid(wantRows, r) ? normalize(wantRows) : this.defaults("row");
     }
-    if (this.hasUpdated && (moved || n !== this.shownCols || r !== this.shownRows || changed.has("areas") || changed.has("rows") || changed.has("cols"))) this.lastBoxes = this.boxes();
+    // Panes that come, go or change places always move. Another layout of the same panes moves them only at the same width.
+    const laidOut = n !== this.shownCols || r !== this.shownRows || changed.has("areas") || changed.has("rows") || changed.has("cols");
+    if (this.hasUpdated && (moved || (laidOut && !this.widthFrame))) this.lastBoxes = this.boxes();
     this.shown = panes;
     this.shownZoom = zoom;
     this.shownCols = n;

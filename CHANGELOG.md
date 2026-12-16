@@ -2,6 +2,13 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## Unreleased
+
+### Fixes
+
+- `bk-split-grid`: a layout that follows a new width of the element shows at once, also when the app answers `resize` with
+  other `areas`. Before, the panes moved and scaled from their old places after a window got another size, and when the page loaded.
+
 ## 0.7.25
 
 ### New
