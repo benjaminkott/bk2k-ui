@@ -10,7 +10,7 @@ import "./bk-input-text.js";
 import "./bk-select.js";
 import "./bk-stack.js";
 
-type Args = { heading: string; description: string; placement: string; size: string; dismissible: boolean; swipe: boolean };
+type Args = { heading: string; description: string; placement: string; size: string; dismissible: boolean; closedby: "any" | "closerequest"; swipe: boolean };
 
 const open = (e: Event) => ((e.target as HTMLElement).closest("bk-button")!.nextElementSibling as BkDrawer).show();
 
@@ -24,13 +24,14 @@ const filters = html`<bk-stack>
 const meta = {
   title: "Overlays/Drawer",
   component: "bk-drawer",
-  args: { heading: "Filters", description: "Narrow down the project list.", placement: "end", size: "md", dismissible: true, swipe: false },
+  args: { heading: "Filters", description: "Narrow down the project list.", placement: "end", size: "md", dismissible: true, closedby: "any", swipe: false },
   argTypes: {
     placement: { control: "inline-radio", options: ["start", "end", "top", "bottom"] },
     size: { control: "inline-radio", options: ["sm", "md", "lg", "full"] },
+    closedby: { control: "inline-radio", options: ["any", "closerequest"] },
   },
   render: (a) => html`<bk-button icon="filter" @click=${open}>Filters</bk-button>
-    <bk-drawer heading=${a.heading} description=${a.description} placement=${a.placement} size=${a.size} .dismissible=${a.dismissible} ?swipe=${a.swipe}
+    <bk-drawer heading=${a.heading} description=${a.description} placement=${a.placement} size=${a.size} closedby=${a.closedby} .dismissible=${a.dismissible} ?swipe=${a.swipe}
       @close=${(e: CustomEvent) => toast(`closed with "${e.detail.returnValue}"`)}>
       ${filters}
       <bk-button slot="footer" data-close value="reset">Reset</bk-button>

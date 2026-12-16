@@ -12,17 +12,17 @@ import "./bk-input-text.js";
 import "./bk-select.js";
 import "./bk-stack.js";
 
-type Args = { heading: string; description: string; size: string; dismissible: boolean; sheet: string };
+type Args = { heading: string; description: string; size: string; dismissible: boolean; closedby: "any" | "closerequest"; sheet: string };
 
 const open = (e: Event) => ((e.target as HTMLElement).nextElementSibling as BkDialog).show();
 
 const meta = {
   title: "Overlays/Dialog",
   component: "bk-dialog",
-  args: { heading: "Rename project", description: "The new name shows everywhere the project is linked.", size: "md", dismissible: true, sheet: "auto" },
-  argTypes: { size: { control: "inline-radio", options: ["sm", "md", "lg", "full"] }, sheet: { control: "inline-radio", options: ["auto", "never", "always"] } },
+  args: { heading: "Rename project", description: "The new name shows everywhere the project is linked.", size: "md", dismissible: true, closedby: "any", sheet: "auto" },
+  argTypes: { size: { control: "inline-radio", options: ["sm", "md", "lg", "full"] }, closedby: { control: "inline-radio", options: ["any", "closerequest"] }, sheet: { control: "inline-radio", options: ["auto", "never", "always"] } },
   render: (a) => html`<bk-button @click=${open}>Open dialog</bk-button>
-    <bk-dialog heading=${a.heading} description=${a.description} size=${a.size} sheet=${a.sheet} .dismissible=${a.dismissible}
+    <bk-dialog heading=${a.heading} description=${a.description} size=${a.size} sheet=${a.sheet} closedby=${a.closedby} .dismissible=${a.dismissible}
       @close=${(e: CustomEvent) => toast(`closed with "${e.detail.returnValue}"`)}>
       <bk-input-text label="Name" value="Design review"></bk-input-text>
       <bk-button slot="footer" data-close value="cancel">Cancel</bk-button>
