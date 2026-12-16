@@ -1,0 +1,1 @@
+{"version":3,"file":"time-zone.d.ts","sourceRoot":"","sources":["../../src/internal/time-zone.ts"],"names":[],"mappings":"AAyBA;;;;GAIG;AACH,wBAAgB,aAAa,CAAC,KAAK,EAAE,MAAM,EAAE,GAAG,EAAE,IAAI,EAAE,GAAG,EAAE,OAAO,EAAE,IAAI,EAAE,MAAM,GAAG,SAAS,GAAG,IAAI,GAAG,IAAI,CAa3G;AAED,8GAA8G;AAC9G,wBAAgB,SAAS,CAAC,CAAC,EAAE,IAAI,EAAE,IAAI,EAAE,MAAM,GAAG,SAAS,GAAG,MAAM,CAInE"}
