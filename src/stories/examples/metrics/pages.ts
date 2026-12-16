@@ -184,7 +184,7 @@ const mixCard = (heading: string, description: string, names: string[], rows: { 
   <bk-stack>
     <bk-chart-legend .items=${names.map((label, i) => ({ label, color: colors?.[i] }))}></bk-chart-legend>
     ${rows.map((r) => html`<bk-lines>
-      <bk-bar><bk-text variant="small">${r.label}</bk-text><bk-text slot="end" variant="small" muted tabular>${number.format(sum(r.parts))}</bk-text></bk-bar>
+      <bk-bar><bk-text variant="small">${r.label}</bk-text><bk-text slot="end" variant="small" muted tabular><bk-number value=${sum(r.parts)}></bk-number></bk-text></bk-bar>
       <bk-chart-stacked-bar variant="thin" bare aria-label="${heading}: ${r.label}" .data=${r.parts.map((value, i) => ({ label: names[i], value, color: colors?.[i] }))}></bk-chart-stacked-bar>
     </bk-lines>`)}
   </bk-stack>

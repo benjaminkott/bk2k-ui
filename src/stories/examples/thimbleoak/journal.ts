@@ -1,5 +1,5 @@
 import { html } from "lit";
-import { articleBody, articles, daysAgo, longDate, picture } from "./data.js";
+import { articleBody, articles, daysAgo, picture } from "./data.js";
 import { photo } from "./frame.js";
 import "../../../index.js";
 
@@ -10,7 +10,8 @@ type Article = (typeof articles)[number];
 /** The category and the read time: what the heading does not say. */
 const kicker = (a: Article) => `${a.category} · ${a.minutes} min read`;
 
-const byline = (a: Article) => html`<bk-item description=${longDate(daysAgo(a.days))}>
+const byline = (a: Article) => html`<bk-item>
+  <bk-time slot="description" datetime=${daysAgo(a.days)} date-style="long"></bk-time>
   <bk-avatar slot="start" name=${a.author} size="sm" decorative></bk-avatar>${a.author}
 </bk-item>`;
 
@@ -68,7 +69,7 @@ export const articlePage = () => {
             <bk-avatar slot="start" name=${a.author} decorative></bk-avatar>${a.author}
           </bk-item>
           <bk-text slot="end" variant="small" muted>
-            <time datetime=${daysAgo(a.days)}>${longDate(daysAgo(a.days))}</time> · <bk-time-relative datetime=${daysAgo(a.days)}></bk-time-relative>
+            <bk-time datetime=${daysAgo(a.days)} date-style="long"></bk-time> · <bk-time-relative datetime=${daysAgo(a.days)}></bk-time-relative>
           </bk-text>
         </bk-bar>
       </bk-stack>

@@ -11,6 +11,12 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   `time-style="medium"` has the seconds). `zoned` adds the name of the zone, `time-zone` sets another zone. A value
   without a time (`2026-12-16`) is the same day in every zone:
   `<bk-time datetime="2026-12-16T12:48:08Z" time-style="medium" zoned>12:48:08 UTC</bk-time>`.
+- `bk-number`: a number, a share (`percent`), money (`currency="EUR"`) or a measure (`unit="kilometer"`) in the locale of
+  the page. `digits` sets the number of decimals, `notation="compact"` shortens from 10,000:
+  `<bk-number value="19.9" currency="EUR"></bk-number>`.
+- `formatNumber` and `formatDateRange` in `@bk2k/ui/format.js`: "12,400", "46%", "€19.90" and "Dec 16 – 18, 2026".
+- `bk-table`: copy, CSV and the editor of a cell take the raw `datetime` or `value` of a cell with only a `bk-time`, a
+  `bk-time-relative` or a `bk-number`.
 - `formatDateTime`: `timeZoneName` also works with `dateStyle` and `timeStyle`. Before, it threw.
 
 ### Fixes
@@ -20,6 +26,7 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### Smaller things
 
+- `formatBytes`: sizes from 1000 GB show in terabytes ("5 TB"). Before, they showed as "5,000 GB".
 - `bk-time-relative`: the tooltip always names the zone and shows the seconds ("… at 13:48:08 CET"). Before, it did so
   only with `time-zone`.
 - USAGE.md and Storybook have a section "Format" with the elements and the functions that format a value. The stories of

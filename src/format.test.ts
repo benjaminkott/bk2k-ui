@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBytes, formatCompactNumber, formatDateTime, formatDuration, formatRelative, toDate, toDateTimeLocal } from "./format.js";
+import { formatBytes, formatCompactNumber, formatDateRange, formatDateTime, formatDuration, formatNumber, formatRelative, toDate, toDateTimeLocal } from "./format.js";
 
 const now = Date.UTC(2026, 10, 1, 12, 0, 0);
 const MIN = 60_000;
@@ -62,6 +62,25 @@ describe("format", () => {
     expect(() => formatDateTime(now, { locale: "en", timeZone: "Mars/Base" })).toThrow(RangeError);
   });
 
+  it("formatNumber writes numbers, shares, money and measures", () => {
+    expect(formatNumber(12400, { locale: "de" })).toBe("12.400");
+    expect(formatNumber(0.46, { locale: "en", style: "percent" })).toBe("46%");
+    expect(formatNumber(19.9, { locale: "en", style: "currency", currency: "EUR" })).toBe("€19.90");
+    expect(formatNumber(12, { locale: "en", style: "unit", unit: "kilometer" })).toBe("12 km");
+    expect([formatNumber(NaN), formatNumber(Infinity)]).toEqual(["", ""]);
+  });
+
+  it("formatDateRange leaves out the parts that both dates share", () => {
+    const range = (a: string, b: string, options = {}) => formatDateRange(a, b, { locale: "en", ...options }).replace(/\s/g, " ");
+    expect(range("2026-12-16", "2026-12-18")).toBe("Dec 16 – 18, 2026");
+    expect(range("2026-12-16", "2026-12-18", { locale: "de", dateStyle: "long" })).toBe("16.–18. Dezember 2026");
+    expect(range("2026-12-16", "2026-12-16")).toBe("Dec 16, 2026");
+    // Calendar days do not move in a zone west of UTC; a moment does.
+    expect(range("2026-12-16", "2026-12-18", { timeZone: "America/New_York" })).toBe("Dec 16 – 18, 2026");
+    expect(range("2026-12-16T02:00:00Z", "2026-12-18T02:00:00Z", { timeZone: "America/New_York" })).toBe("Dec 15 – 17, 2026");
+    expect([formatDateRange("", "2026-12-18"), formatDateRange("2026-12-16", "nope")]).toEqual(["", ""]);
+  });
+
   it("toDateTimeLocal gives the value of a datetime-local input in a zone", () => {
     expect(toDateTimeLocal("2026-11-12T09:30:00Z", { timeZone: "UTC" })).toBe("2026-11-12T09:30");
     expect(toDateTimeLocal("2026-11-12T09:30:00Z", { timeZone: "Asia/Tokyo" })).toBe("2026-11-12T18:30");
@@ -75,6 +94,7 @@ describe("format", () => {
     expect(formatBytes(0, { locale: "en" })).toBe("0 B");
     expect(formatBytes(1_500_000, { locale: "en" })).toBe("1.5 MB");
     expect(formatBytes(1_500_000, { locale: "de" })).toMatch(/^1,5\s?MB$/);
-    expect(formatBytes(5_000_000_000_000, { locale: "en" })).toMatch(/GB$/);
+    expect(formatBytes(5_000_000_000_000, { locale: "en" })).toBe("5 TB");
+    expect(formatBytes(5_000_000_000_000_000, { locale: "en" })).toBe("5,000 TB");
   });
 });

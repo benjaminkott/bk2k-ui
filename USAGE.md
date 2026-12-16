@@ -660,7 +660,7 @@ A React 19 app uses the elements directly. The package has their JSX types in `j
 | `bk-toolbar` | one tab stop for a row of controls (APG toolbar: arrow keys, Home/End), `label`, `orientation`; `variant="floating"` for a small raised bar over media |
 | `bk-zoom` | zoom control for a view that the app draws: zoom out, slider, zoom in and the level in percent; `value` is a factor (1 = 100 %); `min`, `max`, `step`, `increment`; `orientation="vertical"` for a map-style column; `editable` makes the level a field (type "150" or "150 %"; Enter sets it; Escape restores it; text without a number shows an error); `.toLevel` and `.fromLevel` map a value that is not a factor (for example, a camera position from 0 to 1) to the zoom factor and back |
 | `bk-action-bar` | floating bar for a selection: `count` ("3 selected", hidden at 0), actions in the default slot, a clear button that fires `close`; place it over a `bk-table selection` |
-| `bk-time`, `bk-time-relative`, `bk-time-countdown` | a date, a time or a duration in the locale of the page: see [Format](#format) |
+| `bk-number`, `bk-time`, `bk-time-relative`, `bk-time-countdown` | a number, a date, a time or a duration in the locale of the page: see [Format](#format) |
 | `bk-kbd` | keycaps, platform-aware: `<bk-kbd keys="Mod+K">` |
 | `bk-link` | text link, a real `<a>` in the size of the text around it: `variant="standalone"` (accent, faint underline, full underline on hover; for the end of a row), `inline` (the colour of the text, underlined; in a sentence) or `quiet` (muted, no underline at rest; for a list of links such as the link columns of a footer); `target="_blank"` shows the `external` icon and says "(opens in a new tab)" (`::part(new-tab)` hides the icon) |
 | `bk-alert` | inline message with `tone`, `heading`, actions, `dismissible`, `banner`; `variant="soft"` tints the whole box in the tone; `variant="inline"` has no box (icon and text in the tone), for a short status next to a button ("Saved.", with `live`); `live` announces it once when it is inserted and when the text changes; `autofocus` moves the focus to it once when it renders (after a redirect), as a named region |
@@ -1367,6 +1367,7 @@ elements are for HTML, the functions for texts that code writes. Storybook has b
 
 | Tag | For |
 |---|---|
+| `bk-number` | a number ("12,400"), a share with `percent` (0.46 is "46%"), money with `currency="EUR"` or a measure with `unit="kilometer"`; `digits` sets the number of decimals; `notation="compact"` shortens from 10,000 ("12.4K"), the tooltip and screen readers have the exact number |
 | `bk-time` | an absolute date, a time or both in the zone of the browser: the server writes UTC, each reader sees the local time; `date-style` and `time-style` (`short`, `medium`, `long`, `full`; one alone shows only the date or only the time, `medium` has the seconds); `zoned` adds the name of the zone ("CET"); `time-zone` (IANA) sets another zone; the tooltip has the full date, time and zone |
 | `bk-time-relative` | self-updating "3 minutes ago" (the tooltip has the full date, time and zone), or the time since a moment with `format="duration"`; `time-zone` (IANA) writes the absolute date in that zone |
 | `bk-time-countdown` | time down to `to` (or up from `from`): `<time>` with `format="clock"` (04:12) or `text`; no live region for each second; polite announcements at 1 minute, 10 seconds and the end (`silent` turns them off); `end` event; `urgent` for the last minute; stops while the tab is hidden |
@@ -1376,12 +1377,16 @@ elements are for HTML, the functions for texts that code writes. Storybook has b
 <bk-time datetime="2026-12-16T12:48:08Z" date-style="medium"></bk-time>              <!-- 16 Dec 2026 -->
 <bk-time datetime="2026-12-16T12:48:08Z" time-style="medium" zoned></bk-time>        <!-- 13:48:08 CET -->
 <bk-time datetime="2026-12-16"></bk-time>                                            <!-- 16 Dec 2026, in every zone -->
+<bk-number value="19.9" currency="EUR"></bk-number>                                  <!-- €19.90 -->
+<bk-number value="0.463" percent digits="1"></bk-number>                             <!-- 46.3% -->
 ```
 
 - Write `Z` or an offset (`+01:00`) in `datetime`. Without one, the browser reads the value as its own local time.
 - A value without a time (`2026-12-16`) is a calendar day in `bk-time`. It is the same day in every zone.
-- The content of a time element shows while the date is missing or invalid. Write the text of the server there.
+- The content of `bk-time` and `bk-number` shows while the value is missing or invalid. Write the text of the server there.
 - The language decides the name of the zone: "CET" in British English, "GMT+1" in American English, "MEZ" in German.
+- The text of these elements is in their shadow root: `textContent` of a cell does not contain it. `bk-table` copies and
+  exports the `datetime` or the `value` of a cell with only one of them.
 
 ### Functions
 
@@ -1391,8 +1396,10 @@ elements are for HTML, the functions for texts that code writes. Storybook has b
 | Function | Text |
 |---|---|
 | `formatDateTime(date, options)` | "16 Dec 2026, 13:48"; the options of `Intl.DateTimeFormat`; `timeZoneName` also works with `dateStyle` and `timeStyle` |
+| `formatDateRange(start, end, options)` | "Dec 16 – 18, 2026": the parts that both dates share show once |
 | `formatRelative(date, options)` | "3 minutes ago" |
 | `formatDuration(ms, options)` | "2 hr, 15 min"; `style` `short`, `long`, `narrow` or `digital` |
+| `formatNumber(n, options)` | "12,400"; the options of `Intl.NumberFormat`: percent, currency, unit, digits |
 | `formatCompactNumber(n, options)` | "12.4K" |
 | `formatBytes(bytes, options)` | "1.5 MB" |
 | `toDateTimeLocal(date, options)` | "2026-12-16T13:48", the value of an `<input type="datetime-local">` |

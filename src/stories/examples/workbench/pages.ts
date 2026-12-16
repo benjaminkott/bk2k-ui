@@ -203,8 +203,8 @@ export const usagePage = () => html`
               ${usageRows.map((r) => html`<tr>
                 <th scope="row">${r.task}</th><td>${r.project}</td><td>${r.model}</td>
                 <td><bk-chip size="sm" tone=${statusTone[r.status]} dot>${statusText[r.status]}</bk-chip></td>
-                <td data-type="number">${r.turns}</td><td data-type="number">${r.tokens.toLocaleString("en")}</td>
-                <td data-type="number">${r.cost.toLocaleString("en", { style: "currency", currency: "USD" })}</td>
+                <td data-type="number">${r.turns}</td><td data-type="number"><bk-number value=${r.tokens}></bk-number></td>
+                <td data-type="number"><bk-number value=${r.cost} currency="USD"></bk-number></td>
               </tr>`)}
             </tbody>
           </table>

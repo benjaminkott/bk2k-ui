@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
-import { formatBytes, formatCompactNumber, formatDateTime, formatDuration, formatRelative, toDateTimeLocal } from "../format.js";
+import { formatBytes, formatCompactNumber, formatDateRange, formatDateTime, formatDuration, formatNumber, formatRelative, toDateTimeLocal } from "../format.js";
 import "../components/bk-stack.js";
 import "../components/bk-table.js";
 
@@ -13,7 +13,7 @@ const meta = {
 code renders, a chart, an ARIA label. Each function uses \`Intl\`, keeps its formatters, and takes the \`locale\` in its options (default
 \`<html lang>\`).
 
-In HTML, use the elements of this group: \`bk-time\`, \`bk-time-relative\` and \`bk-time-countdown\`.`,
+In HTML, use the elements of this group: \`bk-number\`, \`bk-time\`, \`bk-time-relative\` and \`bk-time-countdown\`.`,
       },
     },
   },
@@ -30,6 +30,7 @@ const groups: [string, [string, (locale: string) => string][]][] = [
     ["formatDateTime(date)", (locale) => formatDateTime(AT, { locale })],
     ["formatDateTime(date, { dateStyle: \"long\" })", (locale) => formatDateTime(AT, { locale, dateStyle: "long" })],
     ["formatDateTime(date, { timeStyle: \"medium\", timeZone, timeZoneName: \"short\" })", (locale) => formatDateTime(AT, { locale, timeStyle: "medium", timeZone: zone, timeZoneName: "short" })],
+    ["formatDateRange(start, end, { dateStyle: \"long\" })", (locale) => formatDateRange("2026-12-16", "2026-12-18", { locale, dateStyle: "long" })],
     ["formatRelative(date)", (locale) => formatRelative(Date.now() - 3 * MIN, { locale })],
     ["toDateTimeLocal(date, { timeZone })", () => toDateTimeLocal(AT, { timeZone: zone })],
   ]],
@@ -39,6 +40,9 @@ const groups: [string, [string, (locale: string) => string][]][] = [
     ["formatDuration(ms, { style: \"digital\" })", (locale) => formatDuration(135 * MIN, { locale, style: "digital" })],
   ]],
   ["Number and size", [
+    ["formatNumber(12400)", (locale) => formatNumber(12400, { locale })],
+    ["formatNumber(0.46, { style: \"percent\" })", (locale) => formatNumber(0.46, { locale, style: "percent" })],
+    ["formatNumber(19.9, { style: \"currency\", currency: \"EUR\" })", (locale) => formatNumber(19.9, { locale, style: "currency", currency: "EUR" })],
     ["formatCompactNumber(12400)", (locale) => formatCompactNumber(12400, { locale })],
     ["formatCompactNumber(3200000)", (locale) => formatCompactNumber(3200000, { locale })],
     ["formatBytes(1500000)", (locale) => formatBytes(1500000, { locale })],

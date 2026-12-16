@@ -8,8 +8,7 @@ import "../../../index.js";
  * an article stands on the orange in the reading width.
  */
 
-const date = new Intl.DateTimeFormat("en", { day: "numeric", month: "long", year: "numeric" });
-const kicker = (a: Article) => html`${a.category} · <time datetime=${a.date}>${date.format(new Date(a.date))}</time> · ${a.minutes} min read`;
+const kicker = (a: Article) => html`${a.category} · <bk-time datetime=${a.date} date-style="long"></bk-time> · ${a.minutes} min read`;
 
 /** An article as a cream card: the cover, the category and the date, the title and the first lines. */
 const articleCard = (a: Article, level = 2) => html`<bk-card class="sleeve" data-theme="light" href="#" heading=${a.title} level=${level}>

@@ -21,6 +21,7 @@ import "../../components/bk-stack.js";
 import "../../components/bk-status-dot.js";
 import "../../components/bk-table.js";
 import "../../components/bk-text.js";
+import "../../components/bk-time.js";
 import "../../components/bk-timeline.js";
 import "../../components/bk-timeline-item.js";
 
@@ -78,13 +79,13 @@ export const RolesMatrix: StoryObj = {
 interface Entry { time: string; actor: string; action: string; target: string; ip: string }
 const ACTIONS: Record<string, "info" | "success" | "warning" | "danger"> = { Signed_in: "info", Created: "success", Changed: "warning", Deleted: "danger" };
 const LOG: Entry[] = [
-  { time: "Dec 7, 10:42", actor: "Alex Rivera", action: "Changed", target: "Role of Mia Chen: Editor to Admin", ip: "203.0.113.24" },
-  { time: "Dec 7, 09:15", actor: "Sam Ortega", action: "Created", target: "Page Pricing", ip: "198.51.100.7" },
-  { time: "Dec 6, 17:03", actor: "Mia Chen", action: "Deleted", target: "Page Old landing", ip: "203.0.113.58" },
-  { time: "Dec 6, 14:30", actor: "Jo Winter", action: "Signed_in", target: "Web app", ip: "192.0.2.91" },
-  { time: "Dec 6, 11:12", actor: "Alex Rivera", action: "Changed", target: "Plan: Team to Business", ip: "203.0.113.24" },
-  { time: "Dec 5, 16:48", actor: "Sam Ortega", action: "Signed_in", target: "Web app", ip: "198.51.100.7" },
-  { time: "Dec 5, 09:01", actor: "Jo Winter", action: "Created", target: "API key Reporting", ip: "192.0.2.91" },
+  { time: "2026-12-07T10:42:00Z", actor: "Alex Rivera", action: "Changed", target: "Role of Mia Chen: Editor to Admin", ip: "203.0.113.24" },
+  { time: "2026-12-07T09:15:00Z", actor: "Sam Ortega", action: "Created", target: "Page Pricing", ip: "198.51.100.7" },
+  { time: "2026-12-06T17:03:00Z", actor: "Mia Chen", action: "Deleted", target: "Page Old landing", ip: "203.0.113.58" },
+  { time: "2026-12-06T14:30:00Z", actor: "Jo Winter", action: "Signed_in", target: "Web app", ip: "192.0.2.91" },
+  { time: "2026-12-06T11:12:00Z", actor: "Alex Rivera", action: "Changed", target: "Plan: Team to Business", ip: "203.0.113.24" },
+  { time: "2026-12-05T16:48:00Z", actor: "Sam Ortega", action: "Signed_in", target: "Web app", ip: "198.51.100.7" },
+  { time: "2026-12-05T09:01:00Z", actor: "Jo Winter", action: "Created", target: "API key Reporting", ip: "192.0.2.91" },
 ];
 
 /** Filter by search and by action. The table shows who, what and when; a filter that excludes everything shows an empty state. */
@@ -115,7 +116,7 @@ export const AuditLog: StoryObj = {
           <table>
             <thead><tr><th scope="col">Time</th><th scope="col">Person</th><th scope="col">Action</th><th scope="col">Target</th><th scope="col">IP address</th></tr></thead>
             <tbody>${rows.map((e) => html`<tr>
-              <td>${e.time}</td>
+              <td data-overflow="nowrap"><bk-time datetime=${e.time}></bk-time></td>
               <td><bk-cluster nowrap><bk-avatar name=${e.actor} size="xs" decorative></bk-avatar><bk-text variant="inherit" overflow="ellipsis">${e.actor}</bk-text></bk-cluster></td>
               <td><bk-chip size="sm" tone=${ACTIONS[e.action]}>${e.action.replace("_", " ")}</bk-chip></td>
               <td>${e.target}</td>

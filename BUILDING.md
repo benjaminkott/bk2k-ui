@@ -1356,8 +1356,8 @@ Rules:
   <bk-table surface label="Positions">
     <table>
       <thead><tr><th scope="col">Description</th><th scope="col" data-type="number">Amount</th></tr></thead>
-      <tbody><tr><th scope="row">Design workshop</th><td data-type="number">€2,400.00</td></tr></tbody>
-      <tfoot><tr><th scope="row">Total</th><td data-type="number"><bk-text strong tabular>€2,856.00</bk-text></td></tr></tfoot>
+      <tbody><tr><th scope="row">Design workshop</th><td data-type="number"><bk-number value="2400" currency="EUR"></bk-number></td></tr></tbody>
+      <tfoot><tr><th scope="row">Total</th><td data-type="number"><bk-text strong><bk-number value="2856" currency="EUR"></bk-number></bk-text></td></tr></tfoot>
     </table>
   </bk-table>
 </bk-stack>
@@ -1366,8 +1366,7 @@ Rules:
 Rules:
 - The status is a chip in `badges`: `success` paid, `warning` open, `danger` overdue. Put the main action in `actions`.
 - The parties and the facts are cards in a `bk-grid`. The positions are one `bk-table surface`. The totals are in the `tfoot`.
-- Write money with `Intl.NumberFormat` (`style: "currency"`) in the locale and the currency of the invoice. Right-align numbers
-  with `data-type="number"` and use `tabular` for a number outside a table.
+- Write money as `bk-number` with the `currency` of the invoice. Right-align numbers with `data-type="number"`.
 - In the form, each position is a row of the table with a field in each cell. Each field has an `aria-label`. "Add position" adds a
   row. The remove button has the name of the position and is disabled for the last row.
 - Keep the positions in the data of the app and render again on `input`. Use `repeat` with an id, so the focus stays in the field.

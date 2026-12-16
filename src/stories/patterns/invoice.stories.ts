@@ -15,11 +15,13 @@ import "../../components/bk-input-text.js";
 import "../../components/bk-lines.js";
 import "../../components/bk-menu.js";
 import "../../components/bk-menu-item.js";
+import "../../components/bk-number.js";
 import "../../components/bk-page-header.js";
 import "../../components/bk-select.js";
 import "../../components/bk-stack.js";
 import "../../components/bk-table.js";
 import "../../components/bk-text.js";
+import "../../components/bk-time.js";
 import "../../components/bk-visually-hidden.js";
 
 const meta = {
@@ -32,7 +34,7 @@ const meta = {
 
 - **Detail**: the page header names the invoice, shows the status as a chip and has the main action. The parties are two cards in a \`bk-grid\`, the facts are a \`bk-facts\`, the positions are a \`bk-table\` with the totals in its \`tfoot\`.
 - **Form**: the positions are rows of a \`bk-table\` with a field in each cell. "Add position" adds a row, the remove button of a row removes it. The total updates on every \`input\`.
-- Write money with \`Intl.NumberFormat\` and \`style: "currency"\`, in the locale and the currency of the invoice. Numbers in a column are right-aligned (\`data-type="number"\`).
+- Write money with \`bk-number\` and the \`currency\` of the invoice. Numbers in a column are right-aligned (\`data-type="number"\`).
 - The status chip uses the tone of the meaning: success for paid, warning for open, danger for overdue.`,
       },
     },
@@ -41,7 +43,7 @@ const meta = {
 export default meta;
 
 const CURRENCY = "EUR";
-const money = (value: number) => new Intl.NumberFormat("en", { style: "currency", currency: CURRENCY }).format(value);
+const money = (value: number) => html`<bk-number value=${value} currency=${CURRENCY}></bk-number>`;
 
 interface Position { id: number; description: string; quantity: string; price: string }
 const number = (text: string) => Number.parseFloat(text.replace(",", ".")) || 0;
@@ -85,8 +87,8 @@ export const Detail: StoryObj = {
         </bk-card>
         <bk-card heading="Details" level="2">
           <bk-facts layout="rows">
-            <bk-facts-item label="Invoice date">Dec 1, 2026</bk-facts-item>
-            <bk-facts-item label="Due date">Dec 15, 2026</bk-facts-item>
+            <bk-facts-item label="Invoice date"><bk-time datetime="2026-12-01"></bk-time></bk-facts-item>
+            <bk-facts-item label="Due date"><bk-time datetime="2026-12-15"></bk-time></bk-facts-item>
             <bk-facts-item label="Terms">14 days net</bk-facts-item>
             <bk-facts-item label="Reference">PO-88121</bk-facts-item>
           </bk-facts>

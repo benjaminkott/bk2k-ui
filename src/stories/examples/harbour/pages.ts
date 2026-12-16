@@ -1,6 +1,6 @@
 import { html } from "lit";
 import { photos, type Photo } from "../../photos.js";
-import { experiences, price, review, rooms, stories, type Room } from "./data.js";
+import { experiences, review, rooms, stories, type Room } from "./data.js";
 import { submit } from "./frame.js";
 import "../../../index.js";
 
@@ -15,14 +15,13 @@ const picture = (p: Photo, ratio: string, decorative = false) =>
   html`<bk-picture src=${p.src} alt=${decorative ? "" : p.alt} ratio=${ratio}></bk-picture>`;
 
 /** A date of the journal, in the locale of the page. */
-const day = (iso: string) => new Intl.DateTimeFormat("en", { dateStyle: "long" }).format(new Date(iso));
 
 /** A room as a card: the photo, the name, a short text and the price for one night. */
 const roomCard = (r: Room) => html`<bk-card href="#" heading=${r.name} level="3" media-ratio="4/3" variant="flat" padding="sm">
   <img slot="media" src=${r.photo.src} alt="" loading="lazy" />
   <bk-text slot="eyebrow" variant="small" muted>${r.view} · ${r.size} m² · ${r.guests} guests</bk-text>
   <bk-text muted>${r.text}</bk-text>
-  <bk-text slot="footer" variant="small">From <bk-text strong tabular>${price(r.price)}</bk-text> a night</bk-text>
+  <bk-text slot="footer" variant="small">From <bk-text strong tabular><bk-number value=${r.price} currency="EUR" digits="0"></bk-number></bk-text> a night</bk-text>
 </bk-card>`;
 
 /** A story of the journal as a card. */
@@ -127,7 +126,7 @@ const roomBand = (r: Room, i: number) => html`<bk-page-section layer=${i % 2 ? "
       <bk-facts>
         <bk-facts-item label="Size">${r.size} m²</bk-facts-item>
         <bk-facts-item label="Guests">Up to ${r.guests}</bk-facts-item>
-        <bk-facts-item label="A night from">${price(r.price)}</bk-facts-item>
+        <bk-facts-item label="A night from"><bk-number value=${r.price} currency="EUR" digits="0"></bk-number></bk-facts-item>
       </bk-facts>
       <bk-cluster>
         <bk-button variant="solid" tone="accent" href="#">Book the ${r.name.toLowerCase()}</bk-button>
@@ -171,7 +170,7 @@ const storyText = `<p>The alarm goes at five. By six the three boats of the vill
 export const articlePage = () => html`
   <bk-page-hero class="cover-story" width="prose" heading=${stories[0].heading}>
     <img slot="background" src=${stories[0].photo.src} alt="" fetchpriority="high" />
-    <bk-text slot="eyebrow" variant="eyebrow">${stories[0].topic} · ${day(stories[0].date)}</bk-text>
+    <bk-text slot="eyebrow" variant="eyebrow">${stories[0].topic} · <bk-time datetime=${stories[0].date} date-style="long"></bk-time></bk-text>
     ${stories[0].lead}
   </bk-page-hero>
 

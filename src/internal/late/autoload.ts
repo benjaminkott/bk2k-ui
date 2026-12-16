@@ -149,6 +149,7 @@ export const lateParts: LateParts = {
   "bk-nav-group": () => import("../../components/bk-nav-group.js"),
   "bk-nav-item": () => import("../../components/bk-nav-item.js"),
   "bk-nav-toc": () => import("../../components/bk-nav-toc.js"),
+  "bk-number": () => import("../../components/bk-number.js"),
   "bk-overflow": () => import("../../components/bk-overflow.js"),
   "bk-page-cta": () => import("../../components/bk-page-cta.js"),
   "bk-page-footer": () => import("../../components/bk-page-footer.js"),

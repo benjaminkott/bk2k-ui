@@ -1,6 +1,6 @@
 import { html, nothing } from "lit";
 import type { BkText } from "../../../components/bk-text.js";
-import { faq, features, longDate, partners, people, plans, portrait, posts, scene, steps, stories } from "./data.js";
+import { faq, features, partners, people, plans, portrait, posts, scene, steps, stories } from "./data.js";
 import "../../../index.js";
 
 /*
@@ -15,7 +15,7 @@ import "../../../index.js";
 const teaser = (p: (typeof posts)[number]) => {
   const picture = html`<bk-picture ratio="3/2">${scene(p.scene, p.shift)}</bk-picture>`;
   const text = html`<bk-lines>
-    <bk-text variant="small" muted>${p.category} · ${longDate(p.date)}</bk-text>
+    <bk-text variant="small" muted>${p.category} · <bk-time datetime=${p.date} date-style="long"></bk-time></bk-text>
     <bk-text variant="h3" level="3"><bk-link variant="title" href="#">${p.title}</bk-link></bk-text>
     <bk-text>${p.text}</bk-text>
   </bk-lines>`;

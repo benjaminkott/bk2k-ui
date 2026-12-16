@@ -822,6 +822,15 @@ describe("bk-table copy and CSV", () => {
     expect(t.toCSV({ delimiter: ";", header: false })).toBe(`Alpha;"says ""hi"", then\nleaves";1234.5\r\nBeta;plain;9`);
   });
 
+  it("exports the raw value of a cell with only a bk-time or a bk-number", async () => {
+    const t = await mount(`<bk-table><table><thead><tr><th>Time</th><th>Views</th><th>Note</th><th>Login</th></tr></thead><tbody><tr>
+      <td><bk-time datetime="2026-12-16T12:48:08Z">16 Dec, 12:48 UTC</bk-time></td><td><b><bk-number value="12400"></bk-number></b></td>
+      <td>Seen <bk-time datetime="2026-12-16"></bk-time></td><td><bk-time>never</bk-time></td></tr></tbody></table></bk-table>`);
+    expect(t.toCSV({ header: false })).toBe("2026-12-16T12:48:08Z,12400,Seen,never");
+    t.querySelector("bk-time")!.datetime = new Date("2026-12-17T12:48:08Z");
+    expect(t.toCSV({ header: false })).toMatch(/^2026-12-17T12:48:08.000Z,/);
+  });
+
   it("skips hidden columns and exports only the selected rows on request", async () => {
     const t = await mount(`<bk-table selection="multiple"><table>${data}</table></bk-table>`);
     t.hiddenColumns = ["note"];

@@ -6,9 +6,6 @@ import type { TableSortDetail } from "../../../components/bk-table.js";
 import { owners, pageHistory, pages, sections, site, statuses, type PageRow, type Section, type Status } from "./data.js";
 import "../../../index.js";
 
-const number = new Intl.NumberFormat("en");
-const percent = new Intl.NumberFormat("en", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const seconds = new Intl.NumberFormat("en", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const sectionName = Object.fromEntries(sections) as Record<Section, string>;
 
 const PAGE_SIZE = 10;
@@ -109,9 +106,9 @@ const tableOf = (s: Report, rows: PageRow[], change: Change, open: (row: PageRow
         <th scope="row"><bk-text variant="inherit" mono overflow="nowrap">${r.path}</bk-text></th>
         <td>${sectionName[r.section]}</td>
         <td><bk-cluster nowrap><bk-avatar name=${r.owner} size="xs" decorative></bk-avatar><bk-text variant="inherit" overflow="ellipsis">${r.owner}</bk-text></bk-cluster></td>
-        <td data-type="number">${number.format(r.views)}</td>
-        <td data-type="number">${number.format(r.visitors)}</td>
-        <td data-type="number">${percent.format(r.bounce)}</td>
+        <td data-type="number"><bk-number value=${r.views}></bk-number></td>
+        <td data-type="number"><bk-number value=${r.visitors}></bk-number></td>
+        <td data-type="number"><bk-number value=${r.bounce} percent digits="1"></bk-number></td>
         <td><bk-chart-sparkline label="Views of ${r.path}, last 14 days" .values=${r.trend} class="row-trend"></bk-chart-sparkline></td>
         <td><bk-chip size="sm" tone=${statuses[r.status][1]} dot>${statuses[r.status][0]}</bk-chip></td>
         <td><bk-button size="sm" variant="ghost" label="Details of ${r.path}" @click=${() => open(r)}>Details</bk-button></td>
@@ -146,10 +143,10 @@ const details = (r: PageRow) => html`<bk-stack>
   <bk-facts min="2xs">
     <bk-facts-item label="Title">${r.title}</bk-facts-item>
     <bk-facts-item label="Owner">${r.owner}</bk-facts-item>
-    <bk-facts-item label="Views">${number.format(r.views)}</bk-facts-item>
-    <bk-facts-item label="Visitors">${number.format(r.visitors)}</bk-facts-item>
-    <bk-facts-item label="Bounce rate">${percent.format(r.bounce)}</bk-facts-item>
-    <bk-facts-item label="Load time, p75">${seconds.format(r.load)} s</bk-facts-item>
+    <bk-facts-item label="Views"><bk-number value=${r.views}></bk-number></bk-facts-item>
+    <bk-facts-item label="Visitors"><bk-number value=${r.visitors}></bk-number></bk-facts-item>
+    <bk-facts-item label="Bounce rate"><bk-number value=${r.bounce} percent digits="1"></bk-number></bk-facts-item>
+    <bk-facts-item label="Load time, p75"><bk-number value=${r.load} digits="1"></bk-number> s</bk-facts-item>
     <bk-facts-item label="Address" wide><bk-link href="#">https://${site}${r.path}</bk-link></bk-facts-item>
   </bk-facts>
   <bk-divider></bk-divider>
@@ -169,7 +166,7 @@ const report = (s: Report, change: Change, open: (row: PageRow) => void) => {
   const rows = sorted(found, s.sortKey, s.sortDir).slice((s.page - 1) * PAGE_SIZE, s.page * PAGE_SIZE);
   return html`
     <bk-page-header heading="Pages" description="Every page of ${site} with its traffic from October 23 to November 21.">
-      <bk-chip slot="badges">${number.format(found.length)}</bk-chip>
+      <bk-chip slot="badges"><bk-number value=${found.length}></bk-number></bk-chip>
       <bk-button slot="actions" icon="download">Export</bk-button>
       <bk-button slot="actions" variant="solid" tone="accent" icon="add">Save as report</bk-button>
     </bk-page-header>
@@ -178,7 +175,7 @@ const report = (s: Report, change: Change, open: (row: PageRow) => void) => {
       ${found.length
         ? html`${tableOf(s, rows, change, open)}${footer(s, found.length, change)}`
         : html`<bk-empty-state icon="search-off" heading="No page matches these filters" level="2">
-            Remove a filter or search for another word. The report covers ${number.format(pages.length)} pages.
+            Remove a filter or search for another word. The report covers <bk-number value=${pages.length}></bk-number> pages.
             <bk-button slot="actions" variant="solid" tone="accent" @click=${() => change(noFilters)}>Clear the filters</bk-button>
             <bk-button slot="actions">Change the period</bk-button>
           </bk-empty-state>`}

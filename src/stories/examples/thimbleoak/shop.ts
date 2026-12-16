@@ -15,7 +15,7 @@ export const productCard = (p: Product, level = 3) => html`<bk-card href="#" hea
   ${p.badge ? html`<bk-chip slot="media-start" size="sm" tone=${p.badge[1]} variant="solid">${p.badge[0]}</bk-chip>` : nothing}
   <bk-text slot="eyebrow" variant="small" muted>${p.category}</bk-text>
   <bk-bar>
-    <bk-text strong tabular>${price(p.price)}</bk-text>
+    <bk-text strong tabular><bk-number value=${p.price} currency="EUR" digits="0"></bk-number></bk-text>
     <bk-cluster slot="end" role="img" aria-label="${p.colours.length} colours: ${p.colours.map((c) => c.name).join(", ")}">
       ${p.colours.map((c) => html`<bk-swatch color=${c.hex} size="xs" shape="circle"></bk-swatch>`)}
     </bk-cluster>
@@ -159,7 +159,7 @@ export const productPage = () => html`
             <bk-input-rating readonly .value=${reviews.rating} step="0.5" aria-label="Average rating" size="sm"></bk-input-rating>
             <bk-link href="#">${reviews.rating} · ${reviews.count} reviews</bk-link>
           </bk-cluster>
-          <bk-text variant="h2" tabular>${price(featured.price)}</bk-text>
+          <bk-text variant="h2" tabular><bk-number value=${featured.price} currency="EUR" digits="0"></bk-number></bk-text>
           <bk-text muted>${featured.text}</bk-text>
           ${buyForm}
         </bk-stack>

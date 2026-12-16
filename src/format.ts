@@ -7,7 +7,7 @@
  *   formatCompactNumber(12400, { locale: "en" });          // "12.4K"
  */
 
-import { cached, dateFormat, numberFormat } from "./internal/intl.js";
+import { DATE_ONLY, cached, dateFormat, numberFormat } from "./internal/intl.js";
 
 export type DateInput = Date | string | number;
 
@@ -118,6 +118,16 @@ export function formatDuration(ms: number, options: DurationOptions = {}): strin
     .join(style === "narrow" ? " " : ", ");
 }
 
+/**
+ * A number as the locale writes it: "12,400" (en), "12.400" (de). The other options are those of `Intl.NumberFormat`:
+ * `{ style: "percent" }` writes 0.46 as "46%", `{ style: "currency", currency: "EUR" }` writes "€19.90", and
+ * `{ style: "unit", unit: "kilometer" }` writes "12 km". Returns "" for NaN and an infinite number.
+ */
+export function formatNumber(n: number, options: { locale?: string } & Intl.NumberFormatOptions = {}): string {
+  const { locale = defaultLocale(), ...fmt } = options;
+  return Number.isFinite(n) ? numberFormat(locale, fmt).format(n) : "";
+}
+
 export interface CompactOptions {
   locale?: string;
   /** `short` (default) "12K", `long` "12 thousand". */
@@ -167,9 +177,27 @@ function formatStyledWithZone(d: Date, locale: string, options: Intl.DateTimeFor
   return dateStyle ? dateFormat(locale, { ...rest, dateStyle, timeStyle: style }).format(d).replace(time, () => zoned) : zoned;
 }
 
-const BYTE_UNITS = ["byte", "kilobyte", "megabyte", "gigabyte"] as const;
+/**
+ * A period as the locale writes it, without the parts that the two dates share: "Dec 16 – 18, 2026" (en),
+ * "16.–18.12.2026" (de). The options are those of `Intl.DateTimeFormat`; the default is `dateStyle: "medium"`.
+ * Two strings without a time (`2026-12-16`) are calendar days: they stay the same in every zone. Returns "" when one
+ * of the dates is invalid.
+ */
+export function formatDateRange(start: DateInput, end: DateInput, options: { locale?: string } & Intl.DateTimeFormatOptions = {}): string {
+  const a = toDate(start), b = toDate(end);
+  if (!a || !b) return "";
+  const { locale = defaultLocale(), ...fmt } = options;
+  const days = [start, end].every((v) => typeof v === "string" && DATE_ONLY.test(v));
+  const { timeZone, ...style } = fmt;
+  return dateFormat(locale, {
+    ...(Object.keys(style).length ? style : { dateStyle: "medium" }),
+    timeZone: days ? "UTC" : timeZone,
+  }).formatRange(a, b);
+}
 
-/** A size in bytes as the locale writes it, in steps of 1000: "512 B", "1.5 MB" ("1,5 MB" in German). Units stop at gigabyte. */
+const BYTE_UNITS = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte"] as const;
+
+/** A size in bytes as the locale writes it, in steps of 1000: "512 B", "1.5 MB" ("1,5 MB" in German). Units stop at terabyte. */
 export function formatBytes(bytes: number, options: { locale?: string } = {}): string {
   const locale = options.locale ?? defaultLocale();
   let n = Math.max(0, bytes);

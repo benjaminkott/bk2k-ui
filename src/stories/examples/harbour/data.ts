@@ -47,5 +47,3 @@ export const footerLinks = [
   { label: "Help", links: ["Questions", "Change a booking", "Accessibility", "Contact"] },
 ];
 
-/** A price for one night in euros. */
-export const price = (value: number) => new Intl.NumberFormat("en", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(value);

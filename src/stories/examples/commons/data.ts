@@ -160,5 +160,3 @@ export const footerLinks = [
   { label: "Foundation", links: ["About us", "Governance", "Jobs"] },
 ];
 
-/** A date of the data as a long date in English. */
-export const longDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });

@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing, render, unsafeCSS, type PropertyValues,
 import { styleMap } from "../internal/style-map.js";
 import { scrollEdgeStyles, scrollEdges } from "../internal/scroll-edges.js";
 import { define } from "../internal/define.js";
+import { toDate } from "../format.js";
 import { announce } from "../internal/announcer.js";
 import { LinkController, anchorOf, navigateAnchor, resolveAnchors } from "../internal/link.js";
 import { emitDetail, emitToggle } from "../internal/events.js";
@@ -96,6 +97,8 @@ const DRAG_THRESHOLD = 3;
 const PAGE_ROWS = 10;
 /** Cells the element adds to every row. */
 const GENERATED = "[data-bk-select], [data-bk-handle]";
+/** The elements that show a raw value formatted. */
+const FORMATTED = "bk-time, bk-time-relative, bk-number";
 /** Elements in a cell that can receive focus (cell navigation makes them part of the grid). */
 const WIDGETS = "button, a[href], input, select, textarea, bk-checkbox, bk-button, bk-switch, bk-link, bk-select, .bk-table-resize, [tabindex]:not(td, th, tr)";
 /** Controls in a row with a row link (`a[data-row-link]`) that keep their own click: they stay on top of its hit area. */
@@ -645,7 +648,8 @@ const tableStyles = css`
  * announces it. The browser copies a text that the user selected as usual. `toCSV({ selectedOnly, delimiter })`
  * returns the rows as CSV (RFC 4180): the header row first, without the checkbox, handle and hidden
  * columns. Each field is the text of the cell, or its `data-value`. Put the raw number there, so the file is not
- * formatted for one locale.
+ * formatted for one locale. A cell with only a `bk-time` or a `bk-number` needs no `data-value`: the field is the
+ * `datetime` or the `value` of the element.
  *
  * **Columns.** `th[data-resizable]` has a drag handle: a focusable separator with the width as its
  * value (`aria-valuenow`, `aria-valuemin`, `aria-valuemax`, `aria-valuetext` "240 pixels"). Arrow Left and
@@ -1367,6 +1371,20 @@ export class BkTable extends LitElement {
     return squash(note && all.endsWith(note) ? all.slice(0, -note.length) : all);
   }
 
+  /**
+   * The value of a cell to edit, copy and export: `data-value`, else the raw value of an element that formats it (the text
+   * of `bk-time` and `bk-number` is in their shadow root), else the text.
+   */
+  private cellValue(cell: HTMLTableCellElement) {
+    if (cell.dataset.value !== undefined) return cell.dataset.value;
+    const text = this.text(cell);
+    const formatted = cell.querySelector<HTMLElement & { datetime?: Date | string | number; value?: number }>(FORMATTED);
+    // Other text in the cell ("Updated …"): the cell is a text, not one value.
+    if (!formatted || text !== squash(formatted.textContent)) return text;
+    const raw = formatted.datetime ?? formatted.value ?? formatted.getAttribute("datetime") ?? formatted.getAttribute("value");
+    return raw instanceof Date ? toDate(raw)?.toISOString() ?? text : String(raw ?? "") || text;
+  }
+
   private rowName(row: HTMLTableRowElement) {
     const cell = this.appCells(row).find((c) => c.textContent?.trim());
     return cell ? this.text(cell) : row.dataset.key ?? "";
@@ -1636,8 +1654,7 @@ export class BkTable extends LitElement {
     const hidden = new Set<number>();
     const heads = head ? this.appCells(head) : [];
     heads.forEach((c, i) => c.hasAttribute("data-bk-hidden") && hidden.add(i));
-    const value = (c: HTMLTableCellElement) => c.dataset.value ?? this.text(c);
-    const line = (cells: HTMLTableCellElement[]) => cells.filter((_, i) => !hidden.has(i)).map((c) => csvField(value(c), delimiter)).join(delimiter);
+    const line = (cells: HTMLTableCellElement[]) => cells.filter((_, i) => !hidden.has(i)).map((c) => csvField(this.cellValue(c), delimiter)).join(delimiter);
     const lines = rows.map((r) => line(this.appCells(r)));
     if (header && heads.length) lines.unshift(line(heads));
     return lines.join("\r\n");
@@ -1672,7 +1689,7 @@ export class BkTable extends LitElement {
     } else {
       const cell = (deepActiveElement() as Element | null)?.closest?.("td, th") as HTMLTableCellElement | null;
       if (!cell || cell.closest("bk-table") !== this || this.navigation !== "cell") return false;
-      text = cell.dataset.value ?? this.text(cell);
+      text = this.cellValue(cell);
       message = this.i18n.t("copied");
     }
     const ok = await copyText(text);
@@ -2970,7 +2987,7 @@ export class BkTable extends LitElement {
       if (this.editing) return;
     }
     const head = this.headOf(cell);
-    const old = cell.dataset.value ?? this.text(cell);
+    const old = this.cellValue(cell);
     const field = document.createElement(cell.dataset.field === "number" ? "bk-input-number" : "bk-input-text") as unknown as FieldLike;
     field.className = "bk-table-editor";
     field.setAttribute("size", "sm");

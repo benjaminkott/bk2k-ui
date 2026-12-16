@@ -1,5 +1,4 @@
 import { html, nothing } from "lit";
-import { formatDateTime } from "../../../format.js";
 import { collections, kinds, views, type Collection, type Entry } from "./data.js";
 import "../../../index.js";
 
@@ -28,7 +27,6 @@ function contents(id: Selection) {
   return { heading: c.name, icon: c.icon, description: `${c.entries.length} entries. ${c.description}`, rows: c.entries.map((e) => ({ ...e, collection: c })), view: false };
 }
 
-const day = (iso: string) => formatDateTime(iso, { locale: "en-GB", dateStyle: "medium" });
 
 /** The actions of an entry: one menu at the end of its row. */
 const entryMenu = (e: Row) => html`<bk-menu placement="bottom-end">
@@ -45,7 +43,7 @@ const entryRow = (e: Row, view: boolean) => html`<tr>
   ${view ? html`<td>${e.collection.name}</td>` : nothing}
   <td><bk-cluster>${e.tags.map((t) => html`<bk-chip size="sm">${t}</bk-chip>`)}</bk-cluster></td>
   <td><bk-cluster nowrap><bk-avatar name=${e.by} size="xs" decorative></bk-avatar><bk-text variant="inherit" overflow="ellipsis">${e.by}</bk-text></bk-cluster></td>
-  <td><time datetime=${e.added}>${day(e.added)}</time></td>
+  <td><bk-time datetime=${e.added}></bk-time></td>
   <td>${entryMenu(e)}</td>
 </tr>`;
 

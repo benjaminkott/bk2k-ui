@@ -1,7 +1,6 @@
 import { html, nothing } from "lit";
 import { toast } from "../../../components/bk-toast-group.js";
 import { lineDiff } from "../../../components/bk-code-diff.js";
-import { formatDateTime } from "../../../format.js";
 import type { MenuSelectDetail } from "../../../components/bk-menu.js";
 import { picture } from "../data.js";
 import { blockTypes, compare, currentPage, media, selectedBlock, selectedMedia, site, versions, type BlockType } from "./data.js";
@@ -113,7 +112,6 @@ export const saveFailedBanner = () => html`<bk-alert slot="banner" banner tone="
 type MediaFile = (typeof media)[number];
 type View = "grid" | "list";
 
-const day = (iso: string) => formatDateTime(iso, { locale: "en-GB", day: "numeric", month: "short", year: "numeric" });
 const kind = (f: MediaFile) => (f.name.endsWith(".png") ? "PNG" : "JPEG");
 
 /** Shows the chosen view. Both views are in the page; they share the selection. */
@@ -168,7 +166,7 @@ const fileRow = (f: MediaFile) => html`<tr data-file=${f.name} data-selected=${s
   <td>${f.pixels}</td>
   <td data-type="number">${f.size}</td>
   <td>${usage(f)}</td>
-  <td>${day(f.changed)}</td>
+  <td><bk-time datetime=${f.changed} date-style="medium"></bk-time></td>
   <td>${f.by}</td>
   <td>${fileMenu(f)}</td>
 </tr>`;
@@ -221,14 +219,12 @@ export const mediaPage = (view: View = "grid") => html`<bk-pane label="Media">
 
 /* ---------------------------------------------------------------- history and workflow */
 
-const stamp = (iso: string) => formatDateTime(iso, { locale: "en-GB", dateStyle: "medium", timeStyle: "short" });
-
 /** A version: who saved it and what changed. Its actions are in a menu at the end of its row. */
 const versionItem = (v: (typeof versions)[number]) => html`<bk-timeline-item tone=${v.tone} ?current=${"current" in v}>
   <bk-avatar slot="marker" name=${v.by} size="xs" decorative></bk-avatar>
   <bk-cluster slot="heading" nowrap>Version ${v.n}<bk-chip size="sm" tone=${v.tone}>${v.state}</bk-chip></bk-cluster>
   <span slot="description">${v.by} · ${v.what}</span>
-  <time slot="end" datetime=${v.time}>${stamp(v.time)}</time>
+  <bk-time slot="end" datetime=${v.time}></bk-time>
   <bk-menu slot="end" placement="bottom-end"
       @select=${(e: CustomEvent<MenuSelectDetail>) => e.detail.value === "restore" && toast(`Version ${v.n} is the new draft`, { tone: "success" })}>
     <bk-button slot="trigger" size="sm" variant="ghost" icon="more-vert" label=${`Actions for version ${v.n}`}></bk-button>

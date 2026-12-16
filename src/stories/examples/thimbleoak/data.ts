@@ -8,9 +8,6 @@ export const daysAgo = (days: number) => new Date(Date.now() - days * 864e5).toI
 export const price = (value: number) =>
   new Intl.NumberFormat(document.documentElement.lang || "en", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(value);
 
-/** A date in the page language. */
-export const longDate = (iso: string) =>
-  new Intl.DateTimeFormat(document.documentElement.lang || "en", { dateStyle: "long" }).format(new Date(iso));
 
 /* ---------------------------------------------------------------- pictures */
 

@@ -33,7 +33,7 @@ const meta = {
 - Labels have no colon and no full stop. Sentences in hints and messages end with a full stop.
 
 ### Numbers and dates come from Intl
-- Format every number, date, time, duration and size in the locale of the element: \`Intl.NumberFormat\`, \`Intl.DateTimeFormat\`, \`Intl.RelativeTimeFormat\`, or the helpers of \`@bk2k/ui/format.js\`.
+- Format every number, date, time, duration and size in the locale of the element: \`Intl.NumberFormat\`, \`Intl.DateTimeFormat\`, \`Intl.RelativeTimeFormat\`, the elements \`bk-number\` and \`bk-time\`, or the helpers of \`@bk2k/ui/format.js\`.
 - Do not build a plural with \`count === 1 ? … : …\`. A text that depends on a number is a plural message: \`{ one: "{count} file", other: "{count} files" }\`. The library picks the form with \`Intl.PluralRules\` for the language.
 - Write times relative where the moment matters (*3 minutes ago*, \`bk-time-relative\`), absolute where the date matters (an invoice date, \`bk-time\`).`,
       },

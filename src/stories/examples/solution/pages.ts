@@ -8,8 +8,6 @@ import "../../../index.js";
  * The background changes only where the topic changes: the proof (the case story) and the call to action.
  */
 
-const euro = new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
-
 /** The picture of the carrier flow: the deliveries of today, each paid when its proof of delivery is in. */
 const carrierPicture = () => html`<bk-surface layer="raised" padding="lg">
   <bk-stack>
@@ -19,7 +17,7 @@ const carrierPicture = () => html`<bk-surface layer="raised" padding="lg">
     </bk-bar>
     <bk-item-group label="Deliveries today" divided>
       ${deliveries.map((d) => html`<bk-item icon="local-shipping" description=${d.route}>${d.id}
-        <bk-text slot="end" variant="small">${euro.format(d.amount)}</bk-text>
+        <bk-text slot="end" variant="small"><bk-number value=${d.amount} currency="EUR" digits="0"></bk-number></bk-text>
         ${d.state === "paid"
           ? html`<bk-chip slot="end" size="sm" tone="success">Paid</bk-chip>`
           : html`<bk-chip slot="end" size="sm" tone="attention">Check rate</bk-chip>`}
@@ -33,7 +31,7 @@ const supplierPicture = () => html`<bk-surface layer="raised" padding="lg">
   <bk-stack>
     <bk-bar>
       <bk-text variant="h3" level="3">Invoice 7731</bk-text>
-      <bk-text slot="end" variant="small" muted>${euro.format(12400)}</bk-text>
+      <bk-text slot="end" variant="small" muted><bk-number value="12400" currency="EUR" digits="0"></bk-number></bk-text>
     </bk-bar>
     <bk-steps label="Three-way match of invoice 7731">
       ${matchSteps.map((s) => html`<bk-steps-item state=${s.state} heading=${s.name} description=${s.text}></bk-steps-item>`)}
