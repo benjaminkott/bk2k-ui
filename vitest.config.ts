@@ -1,5 +1,9 @@
 import { defineConfig } from "vitest/config";
 import { playwright } from "@vitest/browser-playwright";
+import type { BrowserCommand } from "vitest/node";
+
+/** Moves the real pointer out of the page (src/test-setup.ts calls it before each test file). */
+const parkPointer: BrowserCommand<[]> = ({ page }) => page.mouse.move(-10, -10);
 
 export default defineConfig({
   // The subpath imports of package.json (`#bk/…`) point to dist/. The tests use the sources.
@@ -15,6 +19,7 @@ export default defineConfig({
       enabled: true,
       headless: true,
       provider: playwright(),
+      commands: { parkPointer },
       instances: [{ browser: "chromium" }],
     },
   },

@@ -1,5 +1,6 @@
 // Loaded before every test file (vitest.config.ts).
-import { afterEach } from "vitest";
+import { afterEach, beforeAll } from "vitest";
+import { commands } from "vitest/browser";
 // The German texts, which an app imports itself (`@bk2k/ui/i18n/de.js`), so the tests of German texts find them.
 import "./i18n/de.js";
 
@@ -10,6 +11,14 @@ import { lateIcons } from "./components/bk-icon.js";
 // Each module brings the texts that it uses (scripts/text-parts.mjs). A text that no loaded catalog contains fails the
 // test, so a missing text shows here and not in an app.
 import { missingTexts } from "./i18n.js";
+
+declare module "vitest/browser" {
+  interface BrowserCommands { parkPointer(): Promise<void> }
+}
+// The test files of a worker share one browser page, and its pointer stays where the last file left it. An element that
+// a test puts under it gets `pointerenter` and `:hover`. So each file starts with the pointer outside the page.
+beforeAll(() => commands.parkPointer());
+
 afterEach(() => {
   const missing = [...missingTexts];
   missingTexts.clear();
