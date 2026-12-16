@@ -67,6 +67,7 @@ import { icon as i_photo_library } from "./set/photo-library.js";
 import { icon as i_arrow_up } from "./set/arrow-up.js";
 import { icon as i_arrow_down } from "./set/arrow-down.js";
 import { icon as i_unfold_more } from "./set/unfold-more.js";
+import { icon as i_unfold_less } from "./set/unfold-less.js";
 import { icon as i_eyedropper } from "./set/eyedropper.js";
 import { icon as i_send } from "./set/send.js";
 import { icon as i_stop } from "./set/stop.js";
@@ -315,6 +316,7 @@ export const coreIcons = {
   "arrow-up": i_arrow_up,
   "arrow-down": i_arrow_down,
   "unfold-more": i_unfold_more,
+  "unfold-less": i_unfold_less,
   "eyedropper": i_eyedropper,
   "send": i_send,
   "stop": i_stop,

@@ -68,6 +68,7 @@ export const iconLoaders: Readonly<Record<string, () => Promise<unknown>>> = {
   "arrow-up": () => import("./set/arrow-up.js"),
   "arrow-down": () => import("./set/arrow-down.js"),
   "unfold-more": () => import("./set/unfold-more.js"),
+  "unfold-less": () => import("./set/unfold-less.js"),
   "eyedropper": () => import("./set/eyedropper.js"),
   "send": () => import("./set/send.js"),
   "stop": () => import("./set/stop.js"),

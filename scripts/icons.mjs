@@ -23,7 +23,7 @@ const ICONS = {
   "zoom-in": "zoom_in", "zoom-out": "zoom_out", "contrast": "contrast", "dashboard": "dashboard", "language": "language",
   "help": "help", "bar-chart": "bar_chart", "group": "group", "label": "label", "archive": "archive", "lock": "lock", "mail": "mail",
   "check-small": "check_small", "sidebar-collapse": "left_panel_close", "sidebar-expand": "left_panel_open", "trending-up": "trending_up", "trending-down": "trending_down", "photo-library": "photo_library",
-  "arrow-up": "arrow_upward", "arrow-down": "arrow_downward", "unfold-more": "unfold_more", "eyedropper": "colorize",
+  "arrow-up": "arrow_upward", "arrow-down": "arrow_downward", "unfold-more": "unfold_more", "unfold-less": "unfold_less", "eyedropper": "colorize",
   "send": "send", "stop": "stop", "drag-indicator": "drag_indicator", "fit-screen": "fit_screen", "actual-size": "crop_free",
   // More Material Symbols that apps use (an app dashboard, an agent UI); names in kebab-case.
   "ac-unit": "ac_unit", "account-tree": "account_tree", "add-circle": "add_circle", "alt-route": "alt_route",

@@ -18,6 +18,10 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   in full (Markdown formatted, JSON in a text as a tree), and a long array shows 100 items at a time. The content is the
   JSON text, `value` sets data. `path` selects a value by its JSON Pointer, and `select` reports it, so an app can keep
   it in the address: `<bk-json depth="3" copyable>{"result": …}</bk-json>`. The HTML of a value stays text.
+- `bk-json-browser`: browses a large JSON document. The tree is beside the selected value, which shows in full: Markdown
+  formatted, JSON in a text as a tree, an array of similar objects as a table. It has a search with "Show only matches",
+  the raw text, and buttons that copy a value or its path: `<bk-json-browser path="/result">…</bk-json-browser>`.
+- The icon `unfold-less`.
 - `formatNumber` and `formatDateRange` in `@bk2k/ui/format.js`: "12,400", "46%", "€19.90" and "Dec 16 – 18, 2026".
 - `bk-table`: copy, CSV and the editor of a cell take the raw `datetime` or `value` of a cell with only a `bk-time`, a
   `bk-time-relative` or a `bk-number`.

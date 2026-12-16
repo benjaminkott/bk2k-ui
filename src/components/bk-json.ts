@@ -81,7 +81,7 @@ const LEAD = 24;
  * web address (`http`, `https`) becomes a link.
  *
  * `variant="block"` (default) is on the sunken layer, as `bk-code`. `variant="plain"` has no background, no border and
- * no padding.
+ * no padding. For a large document, use `bk-json-browser`: it adds a search and shows the selected value in full.
  *
  * @slot - The JSON text.
  * @csspart base - The block.
