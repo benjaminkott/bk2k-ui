@@ -145,4 +145,15 @@ describe("bk-command-menu", () => {
       document.documentElement.lang = "";
     }
   });
+
+  it("a long description ends with an ellipsis and does not widen the row", async () => {
+    const el = await mount("", { items: [{ id: "a", label: "Page", description: "A long description of this page ".repeat(8) }] });
+    el.style.width = "300px";
+    await new Promise((r) => requestAnimationFrame(r));
+    const list = el.shadowRoot!.querySelector<HTMLElement>("[role=listbox]")!;
+    const text = el.shadowRoot!.querySelector<HTMLElement>(".description")!;
+    expect(list.scrollWidth).toBeLessThanOrEqual(list.clientWidth);
+    expect(text.scrollWidth).toBeGreaterThan(text.clientWidth);
+    expect(getComputedStyle(text).textOverflow).toBe("ellipsis");
+  });
 });

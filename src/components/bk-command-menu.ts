@@ -205,7 +205,7 @@ export class BkCommandMenu extends LitElement {
       scroll-padding-block: var(--bk-space-8) var(--bk-space-2);
     }
     .list:empty { display: none; }
-    [role="group"] { display: grid; gap: var(--bk-listbox-option-spacing, var(--bk-row-spacing)); }
+    [role="group"] { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--bk-listbox-option-spacing, var(--bk-row-spacing)); }
     [role="group"] + [role="group"] { margin-block-start: var(--bk-space-2); }
     /* Listbox rows (optionStyles); the highlighted option (aria-activedescendant, aria-selected) looks like a hovered one: the pointer moves the highlight. */
     .list {

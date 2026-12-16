@@ -6,6 +6,11 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### New
 
+- `bk-code-diff`: lines on demand. A file without `lines` starts closed, and `loadfile` asks for them when the user opens it. Set
+  `files` again with the `lines`, or with an `error` (a button asks again). A `note` is a remark below the lines,
+  `kind: "rename"` names a moved file, and content with `slot="file-<index>"` shows in place of the lines (an image).
+- `bk-dialog`: `closedby="closerequest"`, as on the native `<dialog>`: a click on the backdrop does not close it, Esc and the
+  close button do.
 - A plain `<a href>` has the look of `bk-link`: its colour, underline, hover and focus ring, from the `--bk-link-*` tokens.
   Before, it had the blue of the browser, which is hard to read in the dark theme. This applies to the page and to each
   shadow root with `base` from `@bk2k/ui/base.js`. The rule has no specificity and is in a cascade layer, so each link
@@ -18,6 +23,15 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 - `bk-shell-app`: the header is a size container, so `bk-button collapse` works in it. An app can remove a `container-type`
   that it set on `body` for this.
+
+### Smaller things
+
+- `bk-alert`: the actions are at the end of the text while both fit on one line. Before, they were always below it.
+- `bk-command-menu`, `bk-command-palette`: a description that is longer than its row ends with an ellipsis. Before, the row grew
+  past the edge of a narrow palette.
+- `bk-table`: with `responsive="cards"` an empty cell (`<td></td>`) does not show in its card. Before, its label was there without
+  a value.
+- `bk-code-diff`: a file that the user opened or closed stays so when the app sets `files` again. Before, all files opened.
 
 ## 0.7.24
 

@@ -1196,6 +1196,15 @@ describe("bk-table cards", () => {
     expect(row.hasAttribute("role")).toBe(false);
     expect(row.cells[1].hasAttribute("data-bk-label")).toBe(false);
   });
+
+  it("an empty cell does not show in a card, also with the comments of a template library", async () => {
+    const t = await mount(`<div style="width: 300px"><bk-table responsive="cards"><table><thead><tr><th scope="col">Name</th><th scope="col">Open</th><th scope="col">Owner</th><th scope="col">Size</th></tr></thead>
+      <tbody><tr><th scope="row">Backoffice</th><td></td><td><!----></td><td>7</td></tr></tbody></table></bk-table></div>`);
+    await frame();
+    await t.updateComplete;
+    const row = t.querySelector<HTMLTableRowElement>("tbody tr")!;
+    expect([...row.cells].map((c) => getComputedStyle(c).display)).toEqual(["flex", "none", "none", "flex"]);
+  });
 });
 
 describe("bk-table hidden card columns", () => {

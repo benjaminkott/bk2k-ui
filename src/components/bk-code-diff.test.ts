@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "./bk-code-diff.js";
 import { lineDiff, type BkCodeDiff } from "./bk-code-diff.js";
+import type { BkButton } from "./bk-button.js";
 
 async function mount(files: unknown, attrs = ""): Promise<BkCodeDiff> {
   const host = document.createElement("div");
@@ -65,6 +66,51 @@ describe("bk-code-diff", () => {
     expect(el.isOpen(0)).toBe(true);
     expect(el.isOpen(1)).toBe(false);
     expect(toggled).toBe(1);
+  });
+
+  it("asks for the lines of a file that has none when it opens, and keeps it open when they arrive", async () => {
+    const el = await mount([{ path: "a.ts" }, { path: "b.ts", kind: "rename" }]);
+    const root = el.shadowRoot!;
+    const asked: string[] = [];
+    el.addEventListener("loadfile", (e) => asked.push((e as CustomEvent).detail.file.path));
+    expect(el.isOpen(0)).toBe(false);
+    expect(root.querySelector("[part=heading] .sr-only")).toBeNull();
+    expect(root.querySelectorAll(".kind")[0].textContent).toBe("renamed");
+
+    root.querySelector<HTMLButtonElement>("[part=heading]")!.click();
+    await el.updateComplete;
+    expect(asked).toEqual(["a.ts"]);
+    expect(root.querySelector("[part=lines]")!.getAttribute("aria-busy")).toBe("true");
+
+    el.files = [{ path: "a.ts", error: "Out of reach" }, el.files[1]];
+    await el.updateComplete;
+    expect(el.isOpen(0)).toBe(true);
+    expect(root.querySelector("[role=alert]")!.textContent).toBe("Out of reach");
+    const again = root.querySelector<BkButton>(".failed bk-button")!;
+    await again.updateComplete;
+    again.click();
+    expect(asked).toEqual(["a.ts", "a.ts"]);
+
+    el.files = [{ path: "a.ts", lines: lineDiff("a", "b"), note: "Cut" }, el.files[1]];
+    await el.updateComplete;
+    expect(el.isOpen(0)).toBe(true);
+    expect(root.querySelectorAll(".line")).toHaveLength(2);
+    expect(root.querySelector("[part=note]")!.textContent).toBe("Cut");
+    expect(asked).toHaveLength(2);
+  });
+
+  it("shows slotted content in place of the lines, and asks for none", async () => {
+    const el = await mount([{ path: "logo.svg" }]);
+    let asked = 0;
+    el.addEventListener("loadfile", () => asked++);
+    el.innerHTML = `<p slot="file-0">Before and after</p>`;
+    await new Promise((r) => setTimeout(r));
+    await el.updateComplete;
+    expect(el.isOpen(0)).toBe(true);
+    const head = el.shadowRoot!.querySelector<HTMLButtonElement>("[part=heading]")!;
+    head.click();
+    head.click();
+    expect(asked).toBe(0);
   });
 });
 

@@ -123,6 +123,16 @@ export const Autofocus: Story = {
     </bk-dialog>`,
 };
 
+/** `closedby="closerequest"`: a click beside the dialog does not lose the answers; Esc and the close button close it. */
+export const KeepsAnswers: Story = {
+  name: "Stays open on the backdrop",
+  render: () => html`<bk-button @click=${open}>Open</bk-button>
+    <bk-dialog heading="New project" description="Step 1 of 3" closedby="closerequest" size="sm">
+      <bk-input-text label="Name"></bk-input-text>
+      <bk-button slot="footer" variant="solid" tone="accent">Next</bk-button>
+    </bk-dialog>`,
+};
+
 /** Esc and backdrop clicks do nothing: the user must choose a button. */
 export const Forced: Story = {
   name: "Not dismissible",

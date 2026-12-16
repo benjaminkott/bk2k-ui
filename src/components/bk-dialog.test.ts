@@ -91,6 +91,16 @@ describe("bk-dialog alert", () => {
     expect(normal.open).toBe(false);
   });
 
+  it("closedby=closerequest keeps the dialog open on the backdrop, and Esc still closes it", async () => {
+    const el = await mount(`<bk-dialog heading="Hi" closedby="closerequest"></bk-dialog>`);
+    el.show();
+    await el.updateComplete;
+    clickBackdrop(el);
+    expect(el.open).toBe(true);
+    native(el).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true, cancelable: true }));
+    expect(el.open).toBe(false);
+  });
+
   it("light dismiss needs the press and the click on the backdrop", async () => {
     const el = await mount(`<bk-dialog heading="Hi"><p>Body</p></bk-dialog>`);
     const body = el.querySelector("p")!;

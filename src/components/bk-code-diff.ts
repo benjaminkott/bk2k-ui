@@ -1,13 +1,17 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
-import { emitToggle } from "../internal/events.js";
+import { emitDetail, emitToggle } from "../internal/events.js";
+import { SlotController } from "../internal/slots.js";
 import { base, interactive, srOnly } from "../internal/styles.js";
+import "./bk-button.js";
 import "./bk-icon.js";
+import "./bk-spinner.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/add.js";
 import "../icons/set/chevron-down.js";
 import "../icons/set/delete.js";
+import "../icons/set/update.js";
 // end of icons
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-code-diff.js";
@@ -24,10 +28,21 @@ export interface CodeDiffLine {
 /** The change to one file. `added` and `removed` are counted from `lines` when left out. */
 export interface CodeDiffFile {
   path: string;
-  kind?: "add" | "delete" | "update";
-  lines: CodeDiffLine[];
+  kind?: "add" | "delete" | "update" | "rename";
+  /** Unset: the app has not loaded the lines. The file starts closed, and `loadfile` asks for them when it opens. */
+  lines?: CodeDiffLine[];
   added?: number;
   removed?: number;
+  /** A remark below the lines, for example that the change is longer than what shows. */
+  note?: string;
+  /** Why the lines could not be loaded. It shows instead of them, with a button that asks again. */
+  error?: string;
+}
+
+/** `detail` of `loadfile`. */
+export interface CodeDiffLoadDetail {
+  file: CodeDiffFile;
+  index: number;
 }
 
 /** Number of unchanged lines that `lineDiff` keeps around each change. */
@@ -102,14 +117,31 @@ export function lineDiff(before: string, after: string, context = CONTEXT): Code
  * ```
  *
  * The heading of each file is a disclosure button (`aria-expanded`) that shows and hides the lines of the file.
- * `collapsed` closes them at the start. Screen readers announce "added" or "removed" before each changed line.
+ * `collapsed` closes them at the start. A file that the user opened or closed stays so when `files` changes. Screen readers announce "added" or "removed" before each changed line.
  *
- * i18n keys: `diffNew`, `diffDeleted`, `diffAdded`, `diffRemoved`, `diffCounts`, `diffNoChanges`.
+ * **Lines on demand.** A change to many files does not load every file at once. Leave out `lines`: the file starts closed, and
+ * `loadfile` fires when the user opens it. Set `files` again with the lines, or with an `error`. Without known
+ * counts the heading shows none.
+ *
+ * ```js
+ * diff.files = [{ path: "src/app.ts" }, { path: "src/main.ts" }];
+ * diff.addEventListener("loadfile", async (e) => {
+ *   const lines = await load(e.detail.file.path);
+ *   diff.files = diff.files.map((f) => (f.path === e.detail.file.path ? { ...f, lines } : f));
+ * });
+ * ```
+ *
+ * **A file that has no lines** (an image, a binary file): put content with `slot="file-<index>"` in the element. It shows
+ * in place of the lines, for example a `<bk-image-compare>`.
+ *
+ * i18n keys: `diffNew`, `diffDeleted`, `diffRenamed`, `diffAdded`, `diffRemoved`, `diffCounts`, `diffNoChanges`, `diffRetry`, `loading`.
  *
  * @tag bk-code-diff
+ * @slot file-{index} - Content in place of the lines of the file with this index (from 0), for example the two versions of an image.
  * @csspart file - The box of one file.
  * @csspart heading - The heading button of a file.
  * @csspart lines - The lines of a file.
+ * @csspart note - The remark below the lines.
  * @cssprop --bk-code-diff-bg - Background of a file (default --bk-layer-sunken-bg).
  * @cssprop --bk-code-diff-border - Border of a file (default --bk-line).
  * @cssprop --bk-code-diff-radius - Corner radius of a file (default --bk-radius-md).
@@ -121,21 +153,24 @@ export function lineDiff(before: string, after: string, context = CONTEXT): Code
  * @cssprop --bk-code-diff-del-bg - Background of a removed line (default --bk-danger-soft).
  * @cssprop --bk-code-diff-del-fg - Sign and count colour of removals (default --bk-danger-text).
  * @fires {ToggleEvent} toggle - The element fires a `ToggleEvent` when the user opens or closes a file. Read which file with `isOpen(index)`. The event does not bubble.
+ * @fires {CustomEvent<CodeDiffLoadDetail>} loadfile - The user opens a file without `lines`, or asks again after an `error`. `detail` is `{ file, index }`. Bubbles, composed.
  * @a11y The heading of each file is a native button with `aria-expanded` that controls its lines. A screen reader announces "added" or "removed" before each changed line. The plus and minus signs and the counts are hidden from screen readers.
  */
 export class BkCodeDiff extends LitElement {
   static properties = {
     files: { attribute: false },
     collapsed: { type: Boolean, reflect: true },
-    closed: { state: true },
+    chosen: { state: true },
   };
 
   /** The files and their lines. */
   declare files: CodeDiffFile[];
   /** The files are closed at the start: only their headings show. */
   declare collapsed: boolean;
-  /** Indexes of the closed files. */
-  private declare closed: Set<number>;
+  /** What the user chose, by path: open or closed. A file that is not in it has its start state. */
+  private declare chosen: Map<string, boolean>;
+
+  private slots = new SlotController(this);
 
   private i18n = new LocalizeController(this);
 
@@ -143,7 +178,7 @@ export class BkCodeDiff extends LitElement {
     super();
     this.files = [];
     this.collapsed = false;
-    this.closed = new Set();
+    this.chosen = new Map();
   }
 
   static styles = [base, srOnly, interactive, css`
@@ -181,6 +216,9 @@ export class BkCodeDiff extends LitElement {
     .line.del { background: var(--bk-code-diff-del-bg, var(--bk-danger-soft)); color: var(--bk-text); }
     .line.del .sign { color: var(--bk-code-diff-del-fg, var(--bk-danger-text)); }
     .gap { margin-block: var(--bk-space-1); border-block-start: var(--bk-border-width) dashed var(--bk-code-diff-border, var(--bk-line)); }
+    .note { margin-block-start: var(--bk-space-1-5); padding: var(--bk-space-1-5) var(--bk-space-3) 0; border-block-start: var(--bk-border-width) solid var(--bk-code-diff-border, var(--bk-line)); font-family: var(--bk-font); font-size: var(--bk-text-xs); color: var(--bk-text-muted); }
+    .failed { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--bk-space-2); padding: var(--bk-space-1-5) var(--bk-space-3); font-family: var(--bk-font); color: var(--bk-danger-text); }
+    ::slotted(*) { padding-inline: var(--bk-space-3); font-family: var(--bk-font); }
     .empty { padding: var(--bk-space-1-5) var(--bk-space-3); color: var(--bk-text-faint); font-size: var(--bk-text-xs); }
     @media (forced-colors: active) {
       .line.add, .line.del { forced-color-adjust: none; background: Canvas; color: CanvasText; }
@@ -189,27 +227,38 @@ export class BkCodeDiff extends LitElement {
   `];
 
   protected willUpdate(changed: PropertyValues) {
-    if (changed.has("collapsed") || changed.has("files")) this.closed = new Set(this.collapsed ? this.files.map((_, i) => i) : []);
+    if (changed.has("collapsed") && this.hasUpdated) this.chosen = new Map();
   }
 
   /** Returns whether file `index` shows its lines. */
   isOpen(index: number) {
-    return !this.closed.has(index);
+    const file = this.files?.[index];
+    if (!file) return false;
+    return this.chosen.get(file.path) ?? !(this.collapsed || this.isPending(file, index));
+  }
+
+  /** The app has neither the lines nor other content for the file. */
+  private isPending(file: CodeDiffFile, index: number) {
+    return !file.lines && !this.slots.has(`file-${index}`);
   }
 
   private toggle(index: number) {
-    const closed = new Set(this.closed);
-    const open = closed.has(index);
-    if (open) closed.delete(index);
-    else closed.add(index);
-    this.closed = closed;
+    const file = this.files[index];
+    const open = !this.isOpen(index);
+    this.chosen = new Map(this.chosen).set(file.path, open);
     emitToggle(this, open);
+    if (open) this.load(index);
+  }
+
+  private load(index: number) {
+    const file = this.files[index];
+    if (this.isPending(file, index)) emitDetail<CodeDiffLoadDetail>(this, "loadfile", { file, index });
   }
 
   private counts(f: CodeDiffFile) {
     return {
-      added: f.added ?? f.lines.filter((l) => l.type === "add").length,
-      removed: f.removed ?? f.lines.filter((l) => l.type === "del").length,
+      added: f.added ?? f.lines?.filter((l) => l.type === "add").length,
+      removed: f.removed ?? f.lines?.filter((l) => l.type === "del").length,
     };
   }
 
@@ -223,19 +272,27 @@ export class BkCodeDiff extends LitElement {
         <button class="heading interactive" part="heading" type="button" aria-expanded=${String(open)} aria-controls=${id} @click=${() => this.toggle(index)}>
           <bk-icon class="chevron" name="chevron-down"></bk-icon>
           <span class="path" title=${f.path}><bdi>${f.path}</bdi></span>
-          ${f.kind === "add" || f.kind === "delete" ? html`<span class="kind">${t(f.kind === "add" ? "diffNew" : "diffDeleted")}</span>` : nothing}
-          <span class="sr-only">${t("diffCounts", { added, removed })}</span>
+          ${f.kind && f.kind !== "update" ? html`<span class="kind">${t(f.kind === "add" ? "diffNew" : f.kind === "delete" ? "diffDeleted" : "diffRenamed")}</span>` : nothing}
+          ${added === undefined && removed === undefined ? nothing : html`<span class="sr-only">${t("diffCounts", { added: added ?? 0, removed: removed ?? 0 })}</span>`}
           ${added ? html`<span class="add-n" aria-hidden="true">+${added}</span>` : nothing}
           ${removed ? html`<span class="del-n" aria-hidden="true">−${removed}</span>` : nothing}
         </button>
-        <div class="lines" part="lines" id=${id} ?hidden=${!open}>
-          ${f.lines.length ? f.lines.map((l) => l.type === "gap"
+        <div class="lines" part="lines" id=${id} ?hidden=${!open} aria-busy=${open && !f.error && this.isPending(f, index) ? "true" : nothing}>
+          <slot name=${`file-${index}`}></slot>${this.slots.has(`file-${index}`) ? nothing : !f.lines ? this.renderPending(f, index) : f.lines.length ? f.lines.map((l) => l.type === "gap"
             ? html`<div class="gap" aria-hidden="true"></div>`
             : html`<div class="line ${l.type}"><span class="sign" aria-hidden="true">${l.type === "add" ? "+" : l.type === "del" ? "−" : ""}</span><span>${l.type === "ctx" ? nothing : html`<span class="sr-only">${t(l.type === "add" ? "diffAdded" : "diffRemoved")}: </span>`}${l.text || " "}</span></div>`)
             : html`<div class="empty">${t("diffNoChanges")}</div>`}
+          ${f.note ? html`<div class="note" part="note">${f.note}</div>` : nothing}
         </div>
       </div>`;
     });
+  }
+
+  private renderPending(f: CodeDiffFile, index: number) {
+    const t = this.i18n.t.bind(this.i18n);
+    return f.error
+      ? html`<div class="failed"><span role="alert">${f.error}</span><bk-button size="sm" @click=${() => this.load(index)}>${t("diffRetry")}</bk-button></div>`
+      : html`<div class="empty"><bk-spinner size="sm"></bk-spinner> ${t("loading")}</div>`;
   }
 }
 

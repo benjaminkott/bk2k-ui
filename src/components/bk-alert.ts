@@ -152,7 +152,15 @@ export class BkAlert extends LitElement {
     :host([banner]) .box { border-radius: var(--bk-alert-radius, 0); border-inline: 0; }
     :host(:focus) { outline: none; }
     :host(:focus-visible) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
-    .actions { margin-top: var(--bk-space-1); }
+    /* The actions are at the end of the text while both fit on one line, else below it. A small button there is centred on
+       the first line and does not make the box higher: it is taller than the line by --_bk-alert-rise on each side. */
+    .content {
+      --_bk-alert-rise: max(0px, calc((var(--bk-control-sm) - 1lh) / 2));
+      display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: var(--bk-space-4);
+      row-gap: calc(var(--_bk-msg-content-gap) + var(--bk-space-1) + var(--_bk-alert-rise));
+    }
+    .text { flex: 1 1 auto; }
+    .actions { margin-block: calc(-1 * var(--_bk-alert-rise)); }
     .close { margin: calc(-1 * var(--bk-space-1)) calc(-1 * var(--bk-space-1-5)) calc(-1 * var(--bk-space-1)) 0; }
     @media (forced-colors: active) { :host(:not([variant="inline"])) .box { border: var(--bk-border-width) solid CanvasText; } }
   `];

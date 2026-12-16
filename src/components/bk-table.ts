@@ -454,6 +454,8 @@ const tableStyles = css`
     bk-table:state(cards) > table > :is(tbody, tfoot) > tr > [data-bk-label]:not([data-bk-number], [data-type="number"], [data-bk-check]) {
       flex-wrap: wrap; row-gap: var(--bk-table-card-block-gap, var(--bk-space-1)); text-align: start;
     }
+    /* A label without a value says nothing. The comments of a template library (Lit) do not count as content. */
+    bk-table:state(cards) > table > :is(tbody, tfoot) > tr > [data-bk-label]:empty { display: none; }
     /* A card has room for the whole long text: it wraps. */
     bk-table:state(cards) > table > :is(tbody, tfoot) > tr > [data-overflow="ellipsis"] {
       max-inline-size: none; overflow: visible; white-space: normal; overflow-wrap: anywhere;
@@ -733,7 +735,7 @@ const tableStyles = css`
  * `th` in the body), `th[data-card="hidden"]` leaves a column out. `th[data-card="meta"]` shows a short value (a
  * position, a change, the disclosure button of an expandable row) in the head of the card, next to the title, without
  * its label. A meta value that does not fit next to the title moves under it. A text value is at the end beside its label while it fits. A longer text wraps under its label, starts at
- * the start edge and uses the full width of the card. A
+ * the start edge and uses the full width of the card. An empty cell (`<td></td>`) does not show. A
  * number (`data-type="number"` on the header cell or the cell) and a yes/no mark always stay at the end beside their label.
  * `th[data-card="block"]` puts the value of a column under its label in every card. A cell in a card is one flex row:
  * the label is at the start, and the children of the cell spread over the row with space between them. Put several elements of a cell (a chip

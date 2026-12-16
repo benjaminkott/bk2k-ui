@@ -8,4 +8,7 @@ registerTextPart("de", "components/bk-code-diff", {
   diffNew: "neu",
   diffNoChanges: "Keine Zeilen geändert",
   diffRemoved: "entfernt",
+  diffRenamed: "umbenannt",
+  diffRetry: "Erneut versuchen",
+  loading: "Lädt…",
 });

@@ -787,6 +787,8 @@ export const en = {
   composerCompletions: "Suggestions",
   diffNew: "new",
   diffDeleted: "deleted",
+  diffRenamed: "renamed",
+  diffRetry: "Try again",
   diffAdded: "added",
   diffRemoved: "removed",
   diffCounts: { by: "added", one: "{added} line added, {removed} removed", other: "{added} lines added, {removed} removed" },

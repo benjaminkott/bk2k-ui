@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
-import { lineDiff, type CodeDiffFile } from "./bk-code-diff.js";
+import { lineDiff, type BkCodeDiff, type CodeDiffFile, type CodeDiffLoadDetail } from "./bk-code-diff.js";
 import "./bk-code-diff.js";
 import "./bk-stack.js";
+import "./bk-text.js";
 
 type Args = { collapsed: boolean };
 
@@ -62,6 +63,34 @@ export const Collapsed: Story = { args: { collapsed: true } };
 export const NoLineChanges: Story = {
   name: "No line changes",
   render: () => html`<bk-code-diff .files=${[{ path: "scripts/build.sh", kind: "update", lines: [] }]}></bk-code-diff>`,
+};
+
+/**
+ * Lines on demand: the files have no `lines`, so they start closed. `loadfile` fires when one opens; the app sets `files`
+ * again with the lines, or with an `error` (the second file) and a button that asks again. `note` is a remark below the lines.
+ */
+export const LinesOnDemand: Story = {
+  name: "Lines on demand",
+  render: () => html`<bk-code-diff .files=${[
+    { path: "src/components/greeting/x-greeting.ts" },
+    { path: "docs/out-of-reach.md", kind: "add" },
+    { path: "src/hello.ts", kind: "rename", lines: [], added: 0, removed: 0 },
+  ] satisfies CodeDiffFile[]} @loadfile=${(e: CustomEvent<CodeDiffLoadDetail>) => {
+    const diff = e.currentTarget as BkCodeDiff;
+    const answer = (change: Partial<CodeDiffFile>) => { diff.files = diff.files.map((f, i) => (i === e.detail.index ? { ...f, ...change } : f)); };
+    answer({ error: undefined });
+    setTimeout(() => answer(e.detail.index === 0
+      ? { lines: lineDiff(before, after), note: "The change is longer than what shows here." }
+      : { error: "The server did not answer." }), 600);
+  }}></bk-code-diff>`,
+};
+
+/** A file without lines (an image): content in `file-<index>` shows in place of them. */
+export const OtherContent: Story = {
+  name: "Other content",
+  render: () => html`<bk-code-diff .files=${[{ path: "public/logo.svg", kind: "update" }, files[1]]}>
+    <bk-text slot="file-0" muted>Two versions of an image go here.</bk-text>
+  </bk-code-diff>`,
 };
 
 /** The heading of a file at rest, under the pointer, pressed and with keyboard focus. */

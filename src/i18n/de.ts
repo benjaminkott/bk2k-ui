@@ -705,6 +705,8 @@ export const de: Messages = {
   composerCompletions: "Vorschläge",
   diffNew: "neu",
   diffDeleted: "gelöscht",
+  diffRenamed: "umbenannt",
+  diffRetry: "Erneut versuchen",
   diffAdded: "hinzugefügt",
   diffRemoved: "entfernt",
   diffCounts: { by: "added", one: "{added} Zeile hinzugefügt, {removed} entfernt", other: "{added} Zeilen hinzugefügt, {removed} entfernt" },

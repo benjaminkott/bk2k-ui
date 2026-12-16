@@ -65,6 +65,8 @@ export interface DialogCloseDetail {
  * focus is on the least destructive action: the `[autofocus]` element, else the button with
  * `value="cancel"`, else the first `data-close` button. A click on the backdrop does not close it.
  * Esc and the close button still close it. Add `dismissible="false"` to disable them too.
+ * A dialog with answers of the user (a wizard, a long form) sets `closedby="closerequest"`, as on the native `<dialog>`: a click
+ * beside it does not close it, and Esc and the close button do.
  * The dialog also accepts `role="alert"`. It reads `role` once, removes it from the host and sets `alert`, so the host
  * itself does not announce as an alert. Use `alert` in server HTML: the dialog then changes no attribute.
  *
@@ -180,6 +182,7 @@ export class BkDialog extends LitElement {
     bare: { type: Boolean, reflect: true },
     size: { reflect: true, useDefault: true },
     dismissible: { type: Boolean },
+    closedby: {},
     alert: { type: Boolean, reflect: true },
     closeLabel: { attribute: "close-label" },
     floating: { type: Boolean, reflect: true },
@@ -205,6 +208,12 @@ export class BkDialog extends LitElement {
   declare size: "sm" | "md" | "lg" | "full";
   /** Esc, a click on the backdrop and the close button dismiss the dialog (default true). Set `dismissible="false"` or the property to false for choices that the user must make. */
   declare dismissible: boolean;
+  /**
+   * What dismisses the dialog, as on the native `<dialog>`: `any` (default) is Esc, the backdrop and the close button;
+   * `closerequest` is all of them except the backdrop, for a dialog with answers that a click beside it must not lose.
+   * Without effect with `dismissible="false"`, where nothing dismisses it.
+   */
+  declare closedby: "any" | "closerequest";
   /** Alert dialog: `role="alertdialog"`, the first focus is on the least destructive action, no light dismiss. `role="alert"` on the element sets it too. */
   declare alert: boolean;
   /** Accessible name of the close button (default: i18n `close`). */
@@ -236,6 +245,7 @@ export class BkDialog extends LitElement {
     this.description = "";
     this.size = "md";
     this.dismissible = true;
+    this.closedby = "any";
     this.alert = false;
     this.closeLabel = "";
     this.floating = false;
@@ -651,7 +661,7 @@ export class BkDialog extends LitElement {
   /** Light dismiss: the press and the click are both on the backdrop (see `BackdropPress`). */
   private onBackdrop(e: MouseEvent) {
     const hit = this.backdropPress.isBackdropClick(e);
-    if (this.alert) return; // an alert needs an answer: no light dismiss
+    if (this.alert || this.closedby === "closerequest") return; // an alert needs an answer: no light dismiss
     if (hit) this.dismiss();
   }
 

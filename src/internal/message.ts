@@ -65,9 +65,11 @@ export function messageTemplate(p: MessageParts) {
   return html`<div class="box ${p.boxClass ?? ""}" part="base">
     <slot name="icon">${p.icon ? html`<bk-icon class="icon" part="icon" name=${p.icon}></bk-icon>` : nothing}</slot>
     <div class="content">
-      ${p.prefix ? html`<span class="sr-only">${p.prefix}:</span>` : nothing}
-      <slot name="heading">${p.heading}</slot>
-      <div class="message" part="message"><slot></slot></div>
+      <div class="text">
+        ${p.prefix ? html`<span class="sr-only">${p.prefix}:</span>` : nothing}
+        <slot name="heading">${p.heading}</slot>
+        <div class="message" part="message"><slot></slot></div>
+      </div>
       ${p.actions === "below" ? html`<div class="actions" ?hidden=${!p.hasActions}>${actions}</div>` : nothing}
     </div>
     ${p.actions === "end"
@@ -100,7 +102,8 @@ export const messageStyles = css`
   }
   /* With a heading the first line is the heading's: the icon centres on its line height. */
   .box:has(.heading) .icon { margin-block-start: round(calc((var(--bk-line-height-heading) - var(--bk-icon-md)) / 2), 1px); }
-  .content { flex: 1; min-width: 0; display: grid; gap: var(--_bk-msg-content-gap); }
+  .content { flex: 1; min-width: 0; }
+  .text { min-width: 0; display: grid; gap: var(--_bk-msg-content-gap); }
   .heading, ::slotted([slot="heading"]) { margin: 0; font-size: inherit; font-weight: var(--bk-weight-semibold); line-height: var(--bk-line-height-heading); }
   .message { overflow-wrap: anywhere; }
   .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-cluster); }
