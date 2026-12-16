@@ -132,8 +132,8 @@ export function parseSizes(value: string | null): number[] {
  * - Below the width of `float-below` (a step of the breakpoint scale) (side by side only) a collapsible pane at either end floats:
  *   it releases its room to its neighbour and is over the neighbour at the edge, like the aside of an app
  *   shell (a details column beside a conversation). It starts closed there and opens again as a
- *   column when the split is wide again, unless the user opened or closed it with `toggle()`: then it keeps that state
- *   (`release(pane)` makes it follow the width again). An open floating pane closes on Escape and
+ *   column when the split is wide again, unless the app called `toggle()` for it: then it keeps that state, also when
+ *   `toggle(pane, force)` changed nothing (`release(pane)` makes it follow the width again). An open floating pane closes on Escape and
  *   on a press in the rest of the split, like an overlay. If the focus was in it, the focus returns
  *   to the element that opened it with `toggle()`.
  *
@@ -1025,13 +1025,17 @@ export class BkSplit extends LitElement {
    * Collapses a collapsible pane (`data-collapsible`), or restores it when collapsed, like the
    * divider does; `force` only opens (true) or only closes (false). For a button that shows or hides
    * a side pane. Returns whether the pane is open. Stacked panes always show.
+   * With `float-below`, the pane keeps this state when the split starts or stops floating, until `release(pane)`.
+   * This applies also when `force` is the state that the pane already has: then no size changes and no `change` fires.
    */
   toggle(pane: Element, force?: boolean): boolean {
     const k = this.panes.indexOf(pane as HTMLElement);
     if (k < 0) return false;
     const open = this.fr[k] > 0;
-    if (!this.collapsible(k) || this.stacked || force === open) return open;
+    if (!this.collapsible(k) || this.stacked) return open;
+    // The choice counts also when the pane already has the wanted state: the width must not change it later.
     this.chosen.add(pane);
+    if (force === open) return open;
     if (!open) {
       const opener = deepActiveElement();
       if (opener && !pane.contains(opener)) this.openers.set(pane, opener);

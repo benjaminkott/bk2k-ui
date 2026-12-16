@@ -317,6 +317,53 @@ describe("bk-split float-below", () => {
     expect(resized).toBe(2);
   });
 
+  it("keeps a closed pane closed in a wide split after toggle(pane, false), until release()", async () => {
+    const el = await mount(`<bk-split sizes="70 30" float-below="lg"><main>Main</main><aside data-collapsible data-min="sm">Details</aside></bk-split>`, 600);
+    const side = el.children[1] as HTMLElement;
+    let changes = 0;
+    el.addEventListener("change", () => changes++);
+    expect(side.hasAttribute("data-collapsed")).toBe(true);
+    expect(el.toggle(side, false)).toBe(false); // already closed: only the choice is new
+    (el.parentElement as HTMLElement).style.width = "1000px";
+    await frame();
+    await frame();
+    expect(el.floating).toBe(false);
+    expect(side.hasAttribute("data-collapsed")).toBe(true);
+    el.release(side);
+    await frame();
+    expect(side.hasAttribute("data-collapsed")).toBe(false);
+    expect(changes).toBe(0);
+  });
+
+  it("keeps an open pane open in a narrow split after toggle(pane, true), until release()", async () => {
+    const el = await mount(`<bk-split sizes="70 30" float-below="lg"><main>Main</main><aside data-collapsible data-min="sm">Details</aside></bk-split>`, 1000);
+    const side = el.children[1] as HTMLElement;
+    let changes = 0;
+    el.addEventListener("change", () => changes++);
+    expect(el.toggle(side, true)).toBe(true); // already open: only the choice is new
+    expect(rounded(el.sizes)).toEqual([70, 30]);
+    (el.parentElement as HTMLElement).style.width = "600px";
+    await frame();
+    await frame();
+    expect(el.floating).toBe(true);
+    expect(side.hasAttribute("data-collapsed")).toBe(false);
+    el.release(side);
+    await frame();
+    expect(side.hasAttribute("data-collapsed")).toBe(true);
+    expect(changes).toBe(0);
+  });
+
+  it("does not register toggle() while the split is stacked", async () => {
+    const el = await mount(`<bk-split sizes="70 30" stack-below="md" float-below="lg"><main>Main</main><aside data-collapsible data-min="sm">Details</aside></bk-split>`, 500);
+    const side = el.children[1] as HTMLElement;
+    expect(el.toggle(side, true)).toBe(true);
+    (el.parentElement as HTMLElement).style.width = "700px";
+    await frame();
+    await frame();
+    expect(el.floating).toBe(true);
+    expect(side.hasAttribute("data-collapsed")).toBe(true);
+  });
+
   it("starts a pane that comes while the split floats closed, also with stored sizes", async () => {
     localStorage.setItem("bk:split:late-side", JSON.stringify([0.6, 0.4]));
     const el = await mount(`<bk-split sizes="3 1" float-below="lg" persist-key="late-side"><main>Main</main></bk-split>`, 600);

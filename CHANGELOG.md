@@ -2,6 +2,14 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## Unreleased
+
+### Fixes
+
+- `bk-split`: with `float-below`, `toggle(pane, true)` and `toggle(pane, false)` also count when the pane already has
+  that state. The pane keeps the state when the split starts or stops floating, until `release(pane)`. Before, a closed
+  pane opened by itself in a wide split, and an open pane closed by itself in a narrow one.
+
 ## 0.7.22
 
 ### New
