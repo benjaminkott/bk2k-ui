@@ -102,6 +102,7 @@ export * from "./components/bk-input-text.js";
 export * from "./components/bk-input-rich.js";
 export * from "./components/bk-item-group.js";
 export * from "./components/bk-item.js";
+export * from "./components/bk-json.js";
 export * from "./components/bk-kbd.js";
 export * from "./components/bk-lightbox.js";
 export * from "./components/bk-link.js";

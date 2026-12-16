@@ -230,7 +230,8 @@ export class BkTreeItem extends LitElement {
   toggle(open = !this.expanded) {
     if (!this.isBranch || this.disabled || open === this.expanded) return;
     // Focus inside a closing branch moves to the branch, as it would otherwise vanish.
-    if (!open && this !== document.activeElement && this.contains(document.activeElement)) this.focus();
+    const active = (this.getRootNode() as Document | ShadowRoot).activeElement;
+    if (!open && this !== active && this.contains(active)) this.focus();
     this.expanded = open;
     emitToggle(this, open);
   }

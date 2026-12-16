@@ -14,6 +14,10 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - `bk-number`: a number, a share (`percent`), money (`currency="EUR"`) or a measure (`unit="kilometer"`) in the locale of
   the page. `digits` sets the number of decimals, `notation="compact"` shortens from 10,000:
   `<bk-number value="19.9" currency="EUR"></bk-number>`.
+- `bk-json`: JSON as a tree, for example the answer of a tool. Each object and array opens and closes. A long text opens
+  in full (Markdown formatted, JSON in a text as a tree), and a long array shows 100 items at a time. The content is the
+  JSON text, `value` sets data. `path` selects a value by its JSON Pointer, and `select` reports it, so an app can keep
+  it in the address: `<bk-json depth="3" copyable>{"result": …}</bk-json>`. The HTML of a value stays text.
 - `formatNumber` and `formatDateRange` in `@bk2k/ui/format.js`: "12,400", "46%", "€19.90" and "Dec 16 – 18, 2026".
 - `bk-table`: copy, CSV and the editor of a cell take the raw `datetime` or `value` of a cell with only a `bk-time`, a
   `bk-time-relative` or a `bk-number`.
@@ -21,6 +25,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### Fixes
 
+- `bk-tree` in a shadow root: when a branch with the focused item closes, the focus moves to the branch. Before, the focus
+  was lost.
 - `formatDateTime`, `formatCompactNumber`, `formatDuration`, `formatBytes`: an invalid locale (`de_DE`) formats in
   English. Before, it threw, and an element with such a `lang` did not render.
 

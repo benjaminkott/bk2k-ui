@@ -113,6 +113,7 @@ export const lateParts: LateParts = {
   "bk-input-week": () => import("../../components/bk-input-week.js"),
   "bk-item": () => import("../../components/bk-item.js"),
   "bk-item-group": () => import("../../components/bk-item-group.js"),
+  "bk-json": () => import("../../components/bk-json.js"),
   "bk-kbd": () => import("../../components/bk-kbd.js"),
   "bk-kbd-shortcuts": () => import("../../components/bk-kbd-shortcuts.js"),
   "bk-lightbox": () => import("../../components/bk-lightbox.js"),

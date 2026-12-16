@@ -685,6 +685,14 @@ export const en = {
   copyByHandKeys: "The browser does not let the page copy. Press {keys} to copy the selected text.",
   copyByHandTouch: "The browser does not let the page copy. Touch and hold the selected text, then select Copy.",
   copyByHandDone: "Done",
+  // json
+  jsonCopyValue: "Copy value",
+  jsonCopyPath: "Copy path",
+  jsonShowText: "Show as text",
+  jsonEntries: { by: "n", one: "{count} entry", other: "{count} entries" },
+  jsonItems: { by: "n", one: "{count} item", other: "{count} items" },
+  jsonShowMore: "Show {count} more",
+  jsonInvalid: "Not valid JSON",
   // file drop
   fileDropPrompt: "Drop a file here or",
   fileDropPromptMany: "Drop files here or",
