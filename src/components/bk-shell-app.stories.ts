@@ -384,6 +384,20 @@ export const SearchAtTheEnd: Story = {
 };
 
 /**
+ * A long text at the end of the header: `bk-text overflow="ellipsis"` gets shorter before the brand and the buttons. The header
+ * is a size container, so a button with `collapse` shows only its icon in a narrow header. Switch `screen` to compare.
+ */
+export const HeaderText: Story = {
+  name: "Header: long text and collapse",
+  args: { screen: "phone" },
+  render: (a) => stage(html`<bk-shell-app>${brand("header")}
+    <bk-text slot="header-end" variant="small" muted overflow="ellipsis">backoffice.example.com · 192.0.2.10:8080 · updated at 14:02:11</bk-text>
+    <bk-button slot="header-end" variant="outline" icon="add" collapse="sm" label="New artifact">New artifact</bk-button>
+    ${content}
+  </bk-shell-app>`, a.screen),
+};
+
+/**
  * `header-placement="sidebar"`: the brand and the search are at the top of the sidebar, and there is no header row. The
  * search field takes the full width of the sidebar. Collapse the sidebar (`sidebarCollapsed`): the rail shows a search icon,
  * and the icon or Mod+K (⌘K on a Mac) expands the sidebar and moves the focus into the field. On a phone (the screen

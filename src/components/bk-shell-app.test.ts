@@ -19,6 +19,7 @@ import "./bk-nav-divider.js";
 import "./bk-input-text.js";
 import "./bk-kbd.js";
 import "./bk-button.js";
+import "./bk-text.js";
 import type { ShellAppToggleEvent, BkShellApp } from "./bk-shell-app.js";
 import type { BkNav } from "./bk-nav.js";
 import type { BkNavItem } from "./bk-nav-item.js";
@@ -960,6 +961,77 @@ describe("bk-shell-app modes", () => {
     await settled();
     expect(s.sections).toBe(true);
     expect(s.querySelector("bk-page-section")!.getBoundingClientRect().width).toBe(s.getBoundingClientRect().width);
+  });
+
+  describe("the content of the header end", () => {
+    const LONG = "backoffice.example.com · 192.0.2.10:8080 · updated at 14:02:11";
+    const button = (id: string, label: string) => `<bk-button id="${id}" slot="header-end" icon="add" label="${label}" variant="ghost"></bk-button>`;
+    const text = (attrs = "") => `<bk-text id="text" slot="header-end" variant="small" overflow="ellipsis" ${attrs}>${LONG}</bk-text>`;
+    const rect = (s: BkShellApp, sel: string) => s.querySelector(sel)!.getBoundingClientRect();
+
+    it("is in a size container: a button with collapse shows only its icon in a narrow header", async () => {
+      const s = await mountMarkup("1000px", `<bk-shell-app><span slot="header">Brand</span>
+        <bk-button id="add" slot="header-end" icon="add" label="New record" collapse="sm">New record</bk-button><p>x</p></bk-shell-app>`);
+      await settled();
+      expect(rect(s, "#add").width).toBeGreaterThan(80);
+      s.parentElement!.style.width = "390px";
+      await settled();
+      expect(rect(s, "#add").width).toBe(rect(s, "#add").height);
+    });
+
+    for (const dir of ["ltr", "rtl"]) {
+      it(`cuts a long text with overflow="ellipsis" before the brand and the buttons (${dir})`, async () => {
+        const s = await mountMarkup("1200px", `<bk-shell-app dir="${dir}"><span id="brand" slot="header" style="white-space: nowrap">Tallyway console</span>
+          ${text()}${button("add", "Add")}<p>x</p></bk-shell-app>`);
+        await settled();
+        const full = rect(s, "#text").width;
+        const brand = rect(s, "#brand").width;
+        const el = s.querySelector<HTMLElement>("#text")!;
+        expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth);
+        // The text is beside the button at the end, not in the middle of the free room.
+        const gap = () => dir === "rtl" ? rect(s, "#text").left - rect(s, "#add").right : rect(s, "#add").left - rect(s, "#text").right;
+        expect(gap()).toBeLessThan(20);
+        const add = rect(s, "#add").width;
+        s.parentElement!.style.width = "390px";
+        await settled();
+        const inner = $(s, ".header-inner");
+        expect(inner.scrollWidth).toBeLessThanOrEqual(inner.clientWidth);
+        expect(rect(s, "#text").width).toBeLessThan(full);
+        expect(rect(s, "#text").width).toBeGreaterThan(100);
+        expect(rect(s, "#brand").width).toBeCloseTo(brand, 0);
+        expect(rect(s, "#add").width).toBe(add);
+        s.parentElement!.style.width = "1200px";
+        await settled();
+        expect(rect(s, "#text").width).toBeCloseTo(full, 0);
+      });
+    }
+
+    it("keeps the buttons in the header when there is no room for the text", async () => {
+      const s = await mountMarkup("320px", `<bk-shell-app><span slot="header" style="white-space: nowrap; overflow: hidden">A long name of an app that fills the header</span>
+        ${text()}${button("one", "One")}${button("two", "Two")}<p>x</p></bk-shell-app>`);
+      await settled();
+      const shell = s.getBoundingClientRect();
+      expect(rect(s, "#one").right).toBeLessThanOrEqual(rect(s, "#two").left);
+      expect(rect(s, "#two").right).toBeLessThanOrEqual(shell.right);
+      expect(rect(s, "#one").width).toBe(rect(s, "#one").height);
+    });
+
+    it("does not cut the text while the header has room beside a nav", async () => {
+      const s = await mountMarkup("1300px", `<bk-shell-app><span slot="header">Brand</span>
+        <bk-nav slot="nav" orientation="horizontal"><bk-nav-item href="#a">Home</bk-nav-item><bk-nav-item href="#b">Records</bk-nav-item></bk-nav>
+        ${text()}<p>x</p></bk-shell-app>`);
+      await settled();
+      const el = s.querySelector<HTMLElement>("#text")!;
+      expect(s.narrow).toBe(false);
+      expect(el.clientWidth).toBeGreaterThan(200);
+      expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth);
+    });
+
+    it("hides a text with data-header-priority as a whole", async () => {
+      const s = await mountMarkup("390px", `<bk-shell-app><span slot="header">Brand</span>${text("data-header-priority")}${button("add", "Add")}<p>x</p></bk-shell-app>`);
+      await settled();
+      await vi.waitFor(() => expect(s.querySelector<HTMLElement>("#text")!.hidden).toBe(true));
+    });
   });
 
   it("header priority: items give way lowest first while the header does not fit, and come back", async () => {

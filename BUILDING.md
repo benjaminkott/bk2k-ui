@@ -1673,8 +1673,9 @@ Rules:
   The footer of an app that is not a site can be a sequence of sections. For one more footer row,
   add one more section.
 - Nothing in a header, a nav or a status bar overlaps at any width. Content that does not fit
-  must adapt: collapse a label (`collapse`), hide an extra (`data-header-priority`), or move the
-  nav to the menu.
+  must adapt: collapse a label (`collapse`), cut a text (`bk-text overflow="ellipsis"` in `header-end`), hide an
+  extra (`data-header-priority`), or move the nav to the menu. The header of `bk-shell-app` is a size container, so
+  `collapse` needs no CSS of the app there.
 - Set `sheet="never"` on a popover over a canvas or a 3D view (floating tools, a layer menu). By
   default a `bk-popover` becomes a bottom sheet on a phone. The sheet covers the view and puts a
   scrim over it, so the user cannot see the change that the tool makes.

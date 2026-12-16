@@ -218,6 +218,10 @@ const SEARCH_SHORTCUT = "header-search";
  *   another way (a menu). The shell measures again when the content of the `header`,
  *   `nav` or `header-end` slot changes (an element is added, removed, gets `hidden` or changes its text) or gets smaller.
  *
+ * **Long text at the end of the header.** A `<bk-text overflow="ellipsis">` in `header-end` (a host name, a state) gets
+ *   shorter before anything else in the header gives way. With `data-header-priority` the text hides as a whole instead.
+ *   The header is a size container: a `<bk-button collapse>` in it shows only its icon while the header is narrow.
+ *
  * **A frame in its own scheme.** `--bk-app-frame-scheme: dark` shows the header, the sidebar, the drawer of the modules and
  * the ground around the content in the dark scheme, while the content follows the theme of the page (`light` does the
  * opposite). Every token in these regions follows the scheme of the region: the nav, the brand, the fields and the
@@ -731,6 +735,8 @@ export class BkShellApp extends LitElement {
       backdrop-filter: var(--bk-app-header-backdrop, none); -webkit-backdrop-filter: var(--bk-app-header-backdrop, none);
       border-block-end: var(--bk-border-width) solid var(--_bk-shell-app-header-border);
       box-shadow: var(--bk-app-header-shadow, none);
+      /* The size container of the header content: a button with collapse follows the width of the header. */
+      container-type: inline-size;
     }
     .header-inner {
       display: flex; align-items: center; gap: var(--_bk-shell-app-header-gap); height: 100%;
@@ -822,6 +828,13 @@ export class BkShellApp extends LitElement {
     :host(:state(nav-center)) .header.has-nav .header-inner.no-end::after { content: ""; flex: 1 1 0; }
     :host(:state(nav-center)) .nav-row .nav { justify-content: safe center; }
     .header-end { display: flex; align-items: center; gap: var(--_bk-shell-app-header-end-gap); flex: none; }
+    /* A text with an ellipsis in the end region takes the free room, at most its own width. The region never gets
+       narrower than its other items. So the text gives way first, and then the start region. */
+    .header.end-text .header-end { flex: 1 1 auto; justify-content: flex-end; }
+    .header.end-text .header-end ::slotted(*) { flex-shrink: 0; }
+    .header.end-text .header-end ::slotted([overflow="ellipsis"]:not([data-header-priority])) { flex: 1 1 0; inline-size: 0; max-inline-size: max-content; }
+    .header.end-text .header-start { flex: 0 1 auto; }
+    .header.end-text .nav { flex-grow: 0; }
     /* Frameless buttons at the edges of the header: their icon or text lines up with the content of the page, not their
        box. The header has less padding on that side (not a negative margin: the header then does not overflow). */
     .header-inner { --_bk-shell-app-pull-end: var(--_bk-shell-app-end-pull, 0px); --_bk-shell-app-pull-start: 0px; }
@@ -890,6 +903,7 @@ export class BkShellApp extends LitElement {
     .sidebar-header.head { flex-wrap: wrap; column-gap: var(--_bk-shell-app-header-gap); row-gap: var(--_bk-shell-app-band-pad); }
     .head ::slotted(:is(${unsafeCSS(SEARCH)})) { order: 1; flex: 1 1 100%; min-inline-size: 0; }
     .head ::slotted([slot="header-end"]:not(${unsafeCSS(SEARCH)})) { flex: none; }
+    .head ::slotted([slot="header-end"][overflow="ellipsis"]) { flex: 0 1 auto; min-inline-size: 0; }
     .head-gap { flex: 1 0 0; }
     /* The search icon of the rail is a row under the brand row: it starts where the field starts in the expanded sidebar. */
     .rail-search-row { flex: none; display: flex; padding: 0 var(--_bk-shell-app-pad) var(--_bk-shell-app-band-pad); }
@@ -1954,6 +1968,8 @@ export class BkShellApp extends LitElement {
     const own = !this.headerInSidebar && !(inDrawer && this.navigationOpen);
     const at = own ? this.searchSlot : "";
     const end = own && this.has("header-end");
+    // A text that can be cut takes the free room of the header. With data-header-priority it hides as a whole.
+    const endText = end && [...(lightDom(this)?.children ?? [])].some((el) => el.matches('[slot="header-end"][overflow="ellipsis"]:not([data-header-priority])'));
     const width = this.headerWidth;
     const navBox = html`<div class="nav"><slot name="nav"></slot></div>`;
     // Below the breakpoint the icon button stands where the field was: after the start content, or first in the end region.
@@ -1961,7 +1977,7 @@ export class BkShellApp extends LitElement {
       aria-expanded="false" @click=${inDrawer ? this.searchInDrawer : this.openSearch}></bk-button>` : nothing;
     const searchCancel = search && this.searchOpen ? html`<bk-button variant="ghost" class="search-cancel" part="search-cancel" @click=${() => this.closeSearch(true)}>${this.t("cancel")}</bk-button>` : nothing;
     const inStart = at !== "header-end";
-    return html`<header class="header ${nav && !row ? "has-nav" : ""} ${row ? "has-row" : ""} ${at === "header-end" ? "end-search" : ""}" part="header" role="banner" @keydown=${this.onHeaderKeydown}>
+    return html`<header class="header ${nav && !row ? "has-nav" : ""} ${row ? "has-row" : ""} ${at === "header-end" ? "end-search" : ""} ${endText ? "end-text" : ""}" part="header" role="banner" @keydown=${this.onHeaderKeydown}>
       <div class="header-inner ${width} ${end ? "" : "no-end"} ${toggle ? "has-toggle" : ""}">
         ${toggle ? html`<bk-button variant="ghost" class="toggle" part="toggle" icon=${icon} label=${label} @click=${this.onHeaderToggle}></bk-button>` : nothing}
         <div class="header-start ${at === "header" ? "search" : ""}">${this.brandInHeader ? html`<slot name="sidebar-header"></slot>` : own ? html`<slot name="header"></slot>` : nothing}${this.snapTitle

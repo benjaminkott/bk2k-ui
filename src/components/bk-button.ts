@@ -94,6 +94,7 @@ const pressedConverter = {
  *   `container-type: inline-size` on a toolbar or header, and the button collapses below 640px of its width
  *   (`collapse="sm"`: 480px, `collapse="lg"`: 960px). The label stays the accessible name and
  *   becomes the tooltip. The button needs an icon, and `collapse` has no effect without a container ancestor. The
+ *   header of `<bk-shell-app>` is such a container. The
  *   start icon stays. A button with only an end icon (`icon-end`) keeps the end icon.
  *
  * The element passes `aria-current` on the host (a page in a pager, the current step) to the inner control and

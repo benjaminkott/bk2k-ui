@@ -11,6 +11,13 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   shadow root with `base` from `@bk2k/ui/base.js`. The rule has no specificity and is in a cascade layer, so each link
   style of an app wins. Row links (`data-row-link`) and the links in `bk-breadcrumbs`, `bk-shell-sites` and
   `bk-page-footer-column` stay as they are. USAGE.md ("Plain links") says when to use `bk-link` and when a plain `<a>`.
+- `bk-shell-app`: a `bk-text overflow="ellipsis"` in `header-end` gets shorter when the header has no room for it. Before, a
+  long text there made the page wider than a phone.
+
+### Fixes
+
+- `bk-shell-app`: the header is a size container, so `bk-button collapse` works in it. An app can remove a `container-type`
+  that it set on `body` for this.
 
 ## 0.7.24
 
