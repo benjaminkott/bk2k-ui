@@ -1,0 +1,57 @@
+import { css, html, unsafeCSS } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
+import "../components/bk-swatch.js";
+const swatchRowStyles = (prefix) => css`
+  /* The swatch sits one step inside its button (room for the ring): the row comes out by that step, so the colours line up with the label. */
+  .swatches { display: flex; flex-wrap: wrap; gap: var(${unsafeCSS(prefix)}-gap, var(--bk-space-1)); margin: calc(-1 * var(--bk-space-0)); }
+  .swatch {
+    display: grid; place-items: center; padding: 0; margin: 0; border: 0; background: none; font: inherit;
+    inline-size: var(--_bk-swatch-row-size, var(--bk-space-6)); block-size: var(--_bk-swatch-row-size, var(--bk-space-6));
+    border-radius: var(${unsafeCSS(prefix)}-radius, var(--bk-radius-sm));
+    --_bk-interactive-focus-offset: var(--bk-focus-offset-inset);
+  }
+  .swatch.round { border-radius: var(--bk-radius-full); }
+  .swatch bk-swatch { --bk-swatch-size-sm: calc(var(--_bk-swatch-row-size, var(--bk-space-6)) - 2 * var(--bk-space-0)); pointer-events: none; }
+  .swatch[aria-checked="true"] bk-swatch { --bk-swatch-ring: var(--bk-text); --bk-swatch-ring-width: calc(2 * var(--bk-border-width)); }
+  .swatch:disabled { cursor: not-allowed; }
+  @media (forced-colors: active) {
+    .swatch[aria-checked="true"] { outline: calc(2 * var(--bk-border-width)) solid Highlight; }
+  }
+`;
+function swatchRow(o) {
+  const n = o.items.length;
+  const onKeydown = (e, i) => {
+    const rtl = o.host.matches(":dir(rtl)");
+    const to = {
+      ArrowRight: i + (rtl ? -1 : 1),
+      ArrowDown: i + 1,
+      ArrowLeft: i + (rtl ? 1 : -1),
+      ArrowUp: i - 1,
+      Home: 0,
+      End: n - 1
+    }[e.key];
+    if (to === void 0)
+      return;
+    e.preventDefault();
+    const next = (to + n) % n;
+    o.pick(next);
+    void o.host.updateComplete.then(() => o.host.renderRoot.querySelectorAll(".swatch")[next]?.focus());
+  };
+  return html`<div class="swatches" part="swatches" role="radiogroup" aria-label=${ifDefined(o.labelledby ? void 0 : o.label)}
+      aria-labelledby=${ifDefined(o.labelledby)} aria-describedby=${ifDefined(o.describedby)}
+      aria-required=${ifDefined(o.required ? "true" : void 0)} aria-invalid=${ifDefined(o.invalid ? "true" : void 0)}>
+    ${o.items.map((item, i) => {
+    const focusable = o.checked >= 0 ? i === o.checked : i === 0;
+    return html`<button type="button" class="swatch interactive ${o.shape === "circle" ? "round" : ""}" part="swatch" role="radio"
+        aria-checked=${i === o.checked ? "true" : "false"} aria-label=${item.label} title=${item.label}
+        tabindex=${focusable && !o.disabled ? "0" : "-1"} ?disabled=${o.disabled}
+        @click=${() => o.pick(i)} @keydown=${(e) => onKeydown(e, i)}>
+        <bk-swatch size="sm" shape=${o.shape ?? "square"} color=${item.color} variant=${item.color ? "solid" : "dashed"}></bk-swatch></button>`;
+  })}
+  </div>`;
+}
+export {
+  swatchRow,
+  swatchRowStyles
+};
+//# sourceMappingURL=swatches.js.map
