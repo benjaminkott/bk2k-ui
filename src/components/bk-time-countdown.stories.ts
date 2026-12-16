@@ -10,7 +10,7 @@ type Args = { seconds: number; format: string; silent: boolean };
 const in_ = (seconds: number) => new Date(Date.now() + seconds * 1000).toISOString();
 
 const meta = {
-  title: "Display/Time Countdown",
+  title: "Format/Time Countdown",
   component: "bk-time-countdown",
   args: { seconds: 275, format: "clock", silent: false },
   argTypes: {

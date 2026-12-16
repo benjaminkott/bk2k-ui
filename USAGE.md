@@ -660,8 +660,7 @@ A React 19 app uses the elements directly. The package has their JSX types in `j
 | `bk-toolbar` | one tab stop for a row of controls (APG toolbar: arrow keys, Home/End), `label`, `orientation`; `variant="floating"` for a small raised bar over media |
 | `bk-zoom` | zoom control for a view that the app draws: zoom out, slider, zoom in and the level in percent; `value` is a factor (1 = 100 %); `min`, `max`, `step`, `increment`; `orientation="vertical"` for a map-style column; `editable` makes the level a field (type "150" or "150 %"; Enter sets it; Escape restores it; text without a number shows an error); `.toLevel` and `.fromLevel` map a value that is not a factor (for example, a camera position from 0 to 1) to the zoom factor and back |
 | `bk-action-bar` | floating bar for a selection: `count` ("3 selected", hidden at 0), actions in the default slot, a clear button that fires `close`; place it over a `bk-table selection` |
-| `bk-time-relative` | self-updating "3 minutes ago", durations and dates in the page locale; `time-zone` (IANA) writes the absolute date in that zone |
-| `bk-time-countdown` | time down to `to` (or up from `from`): `<time>` with `format="clock"` (04:12) or `text`; no live region for each second; polite announcements at 1 minute, 10 seconds and the end (`silent` turns them off); `end` event; `urgent` for the last minute; stops while the tab is hidden |
+| `bk-time`, `bk-time-relative`, `bk-time-countdown` | a date, a time or a duration in the locale of the page: see [Format](#format) |
 | `bk-kbd` | keycaps, platform-aware: `<bk-kbd keys="Mod+K">` |
 | `bk-link` | text link, a real `<a>` in the size of the text around it: `variant="standalone"` (accent, faint underline, full underline on hover; for the end of a row), `inline` (the colour of the text, underlined; in a sentence) or `quiet` (muted, no underline at rest; for a list of links such as the link columns of a footer); `target="_blank"` shows the `external` icon and says "(opens in a new tab)" (`::part(new-tab)` hides the icon) |
 | `bk-alert` | inline message with `tone`, `heading`, actions, `dismissible`, `banner`; `variant="soft"` tints the whole box in the tone; `variant="inline"` has no box (icon and text in the tone), for a short status next to a button ("Saved.", with `live`); `live` announces it once when it is inserted and when the text changes; `autofocus` moves the focus to it once when it renders (after a redirect), as a named region |
@@ -1359,10 +1358,45 @@ An overlay that closes on Esc (a dialog, drawer, popover, menu, the popup of a s
 `preventDefault()` on that `keydown` and lets it bubble. An Esc handler of the app checks `e.defaultPrevented`
 and does nothing when it is true.
 
-## Formatting
+## Format
 
-`@bk2k/ui/format.js`: `formatRelative`, `formatDuration`, `formatCompactNumber`, `formatDateTime`, `formatBytes`
-(all use `Intl`, cached, with the locale from the element or `<html lang>`). `<bk-time-relative>` updates itself.
+A value (a date, a time, a duration, a number, a size) shows in the locale of the page, formatted with `Intl`. The
+elements are for HTML, the functions for texts that code writes. Storybook has both in the group *Format*.
+
+### Elements
+
+| Tag | For |
+|---|---|
+| `bk-time` | an absolute date, a time or both in the zone of the browser: the server writes UTC, each reader sees the local time; `date-style` and `time-style` (`short`, `medium`, `long`, `full`; one alone shows only the date or only the time, `medium` has the seconds); `zoned` adds the name of the zone ("CET"); `time-zone` (IANA) sets another zone; the tooltip has the full date, time and zone |
+| `bk-time-relative` | self-updating "3 minutes ago" (the tooltip has the full date, time and zone), or the time since a moment with `format="duration"`; `time-zone` (IANA) writes the absolute date in that zone |
+| `bk-time-countdown` | time down to `to` (or up from `from`): `<time>` with `format="clock"` (04:12) or `text`; no live region for each second; polite announcements at 1 minute, 10 seconds and the end (`silent` turns them off); `end` event; `urgent` for the last minute; stops while the tab is hidden |
+
+```html
+<bk-time datetime="2026-12-16T12:48:08Z">16 Dec 2026, 12:48 UTC</bk-time>            <!-- 16 Dec 2026, 13:48 -->
+<bk-time datetime="2026-12-16T12:48:08Z" date-style="medium"></bk-time>              <!-- 16 Dec 2026 -->
+<bk-time datetime="2026-12-16T12:48:08Z" time-style="medium" zoned></bk-time>        <!-- 13:48:08 CET -->
+<bk-time datetime="2026-12-16"></bk-time>                                            <!-- 16 Dec 2026, in every zone -->
+```
+
+- Write `Z` or an offset (`+01:00`) in `datetime`. Without one, the browser reads the value as its own local time.
+- A value without a time (`2026-12-16`) is a calendar day in `bk-time`. It is the same day in every zone.
+- The content of a time element shows while the date is missing or invalid. Write the text of the server there.
+- The language decides the name of the zone: "CET" in British English, "GMT+1" in American English, "MEZ" in German.
+
+### Functions
+
+`@bk2k/ui/format.js` contains the functions. They keep their formatters. The `locale` option has the default
+`<html lang>`.
+
+| Function | Text |
+|---|---|
+| `formatDateTime(date, options)` | "16 Dec 2026, 13:48"; the options of `Intl.DateTimeFormat`; `timeZoneName` also works with `dateStyle` and `timeStyle` |
+| `formatRelative(date, options)` | "3 minutes ago" |
+| `formatDuration(ms, options)` | "2 hr, 15 min"; `style` `short`, `long`, `narrow` or `digital` |
+| `formatCompactNumber(n, options)` | "12.4K" |
+| `formatBytes(bytes, options)` | "1.5 MB" |
+| `toDateTimeLocal(date, options)` | "2026-12-16T13:48", the value of an `<input type="datetime-local">` |
+| `toDate(value)` | a `Date` from a `Date`, an ISO string or milliseconds; `undefined` for an invalid value |
 
 ## Translations
 

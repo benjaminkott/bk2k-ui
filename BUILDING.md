@@ -663,6 +663,7 @@ Rules:
 - A value that only counts (a time, a number of requests) changes without an announcement. Announce only a change that
   the user waits for (a device is paired) in a `role="status"` region that is always in the page.
 - Write a time as `bk-time-relative`: it updates itself between two loads.
+  Write an absolute time as `bk-time`: the server writes UTC, and each reader sees the local time.
 
 Mistakes that agents made:
 - `innerHTML` for each region on each load. The focus and the open details are lost, and the page flickers.

@@ -52,7 +52,7 @@ export const cloakTags: readonly string[] = [
   "bk-split-grid", "bk-stack", "bk-stat", "bk-stat-group", "bk-status-dot", "bk-steps", "bk-steps-item",
   "bk-surface", "bk-swatch", "bk-swatch-group", "bk-swatch-palette", "bk-switch", "bk-table", "bk-tabs",
   "bk-tabs-item", "bk-tabs-panel", "bk-tasks", "bk-tasks-item", "bk-testimonial", "bk-text",
-  "bk-time-countdown", "bk-time-relative", "bk-timeline", "bk-timeline-item", "bk-toast", "bk-toast-group",
+  "bk-time", "bk-time-countdown", "bk-time-relative", "bk-timeline", "bk-timeline-item", "bk-toast", "bk-toast-group",
   "bk-toolbar", "bk-tooltip", "bk-tree", "bk-tree-item", "bk-video", "bk-visually-hidden", "bk-zoom",
 ];
 

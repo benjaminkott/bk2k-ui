@@ -31,6 +31,13 @@ describe("time-zone", () => {
 });
 
 describe("bk-time-relative", () => {
+  it("names the zone of the browser in the tooltip", async () => {
+    const iso = "2026-11-12T09:30:00Z";
+    const el = await mount(`<bk-time-relative lang="en-GB" datetime="${iso}"></bk-time-relative>`);
+    const name = new Intl.DateTimeFormat("en-GB", { timeZoneName: "short" }).formatToParts(new Date(iso)).find((p) => p.type === "timeZoneName")!.value;
+    expect(time(el)!.title.endsWith(` ${name}`)).toBe(true);
+  });
+
   it("renders <time> in the element's locale with the absolute date as title", async () => {
     const iso = new Date(Date.now() - 3 * 60_000).toISOString();
     const el = await mount(`<span lang="de"><bk-time-relative datetime="${iso}"></bk-time-relative></span>`);

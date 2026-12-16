@@ -35,7 +35,7 @@ const meta = {
 ### Numbers and dates come from Intl
 - Format every number, date, time, duration and size in the locale of the element: \`Intl.NumberFormat\`, \`Intl.DateTimeFormat\`, \`Intl.RelativeTimeFormat\`, or the helpers of \`@bk2k/ui/format.js\`.
 - Do not build a plural with \`count === 1 ? … : …\`. A text that depends on a number is a plural message: \`{ one: "{count} file", other: "{count} files" }\`. The library picks the form with \`Intl.PluralRules\` for the language.
-- Write times relative where the moment matters (*3 minutes ago*, \`bk-time-relative\`), absolute where the date matters (an invoice date).`,
+- Write times relative where the moment matters (*3 minutes ago*, \`bk-time-relative\`), absolute where the date matters (an invoice date, \`bk-time\`).`,
       },
     },
   },

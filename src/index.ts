@@ -146,6 +146,7 @@ export * from "./components/bk-scroll.js";
 export * from "./components/bk-progress.js";
 export * from "./components/bk-radio.js";
 export * from "./components/bk-radio-group.js";
+export * from "./components/bk-time.js";
 export * from "./components/bk-time-relative.js";
 export * from "./components/bk-time-countdown.js";
 export * from "./components/bk-segmented-item.js";

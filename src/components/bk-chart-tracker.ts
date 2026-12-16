@@ -4,7 +4,7 @@ import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
 import { adoptChartTokens } from "../charts/chart-tokens.js";
 import { chartT } from "../charts/i18n.js";
-import { formatPercent } from "../charts/format.js";
+import { formatPercent } from "../internal/intl.js";
 import { ChartController, chartStyles, renderFrame, type TableModel } from "../charts/frame.js";
 import "./bk-chart-legend.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)

@@ -47,7 +47,7 @@ function onVisibility() {
 
 /**
  * A date that updates itself: "3 minutes ago", "in 2 days", "yesterday", in the locale the
- * element renders in (closest `lang`). Hover shows the absolute date and time.
+ * element renders in (closest `lang`). Hover shows the absolute date and time with the zone.
  *
  * ```html
  * <bk-time-relative datetime="2026-11-01T09:30:00Z"></bk-time-relative>
@@ -60,6 +60,8 @@ function onVisibility() {
  *
  * `time-zone` (an IANA zone such as `Europe/Berlin`) shows the absolute date and time (the tooltip and
  * `format="datetime"`) in that zone, with its name ("CET"). A relative text does not depend on a zone.
+ *
+ * `bk-time` shows an absolute date or time in other formats: only the date, only the time, with seconds, with the zone.
  *
  * `src/format.ts` has the same formatting as pure functions (`formatRelative`,
  * `formatDuration`, `formatDateTime`).
@@ -155,7 +157,7 @@ export class BkTimeRelative extends LitElement {
     const diff = d.getTime() - now;
     this.nextUpdate = now + this.interval(diff);
     const zone = this.timeZone || undefined;
-    const absolute = formatDateTime(d, zone ? { locale, dateStyle: "full", timeStyle: "long", timeZone: zone } : { locale, dateStyle: "full", timeStyle: "short" });
+    const absolute = formatDateTime(d, { locale, dateStyle: "full", timeStyle: "long", timeZone: zone });
     const text = this.format === "datetime"
       ? formatDateTime(d, zone ? { locale, year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short", timeZone: zone } : { locale })
       : this.format === "duration" ? formatDuration(diff, { locale })

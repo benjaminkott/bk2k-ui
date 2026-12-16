@@ -3,6 +3,7 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { formatDateTime, toDate } from "../format.js";
+import { DATE_ONLY } from "../internal/intl.js";
 import { SlotController } from "../internal/slots.js";
 import { base } from "../internal/styles.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
@@ -10,9 +11,6 @@ import "../icons/set/info.js";
 // end of icons
 
 export type TimelineTone = "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention";
-
-/** A date without a time ("2026-11-14") is a calendar day, not midnight UTC. */
-const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * One event of a `<bk-timeline>`: a marker on the line, a title with the time at its end, a

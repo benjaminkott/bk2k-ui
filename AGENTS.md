@@ -237,7 +237,8 @@ a role or a rule changes. Library-only rules:
   "Usage".
 - The Storybook groups match the roles. Give a story the title `<Group>/<Name>`, the name in Title Case:
   `Layout` (arrangement, no surface), `Containers` (a surface), `Page` (the frame and the bands of a
-  page), `Navigation`, `Actions`, `Forms`, `Display`, `Conversation` (the parts of a chat), `Feedback`,
+  page), `Navigation`, `Actions`, `Forms`, `Display`, `Format` (a value
+  in the locale of the page: elements and functions), `Conversation` (the parts of a chat), `Feedback`,
   `Overlays` (behaviour only: the inline content of an overlay is in the group of what it is,
   `bk-menu-list` in `Actions`), `Drag & Drop`, `Charts`. The order of the groups is in `storySorts` in
   `.storybook/main.ts`.

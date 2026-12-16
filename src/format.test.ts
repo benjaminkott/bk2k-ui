@@ -42,6 +42,26 @@ describe("format", () => {
     expect(formatDateTime("2026-11-12T23:30:00Z", { locale: "en-GB", timeZone: "Asia/Tokyo", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })).toBe("13/11, 08:30");
   });
 
+  it("formatDateTime adds the zone to the styles, at the place of the language", () => {
+    const at = "2026-12-12T13:48:08Z";
+    const zoned = (locale: string, options: Intl.DateTimeFormatOptions) => formatDateTime(at, { locale, timeZone: "Europe/Berlin", timeZoneName: "short", ...options });
+    expect(zoned("en-GB", { dateStyle: "medium", timeStyle: "short" })).toBe("12 Dec 2026, 14:48 CET");
+    expect(zoned("de", { timeStyle: "medium" })).toBe("14:48:08 MEZ");
+    expect(zoned("en-GB", { dateStyle: "medium" })).toBe("12 Dec 2026 CET");
+    expect(zoned("en-GB", { timeStyle: "long" })).toBe("14:48:08 CET");
+    expect(zoned("en-GB", { timeStyle: "short", timeZoneName: "long" })).toBe("14:48 Central European Standard Time");
+    // Chinese writes the zone before the time, Vietnamese the time before the date, Korean "long" in words.
+    expect(zoned("zh", { dateStyle: "medium", timeStyle: "short" })).toBe("2026年12月12日 GMT+1 14:48");
+    expect(zoned("vi", { dateStyle: "medium", timeStyle: "short" })).toMatch(/^14:48 GMT\+1 12/);
+    expect(zoned("ko", { timeStyle: "short" })).toMatch(/2:48 GMT\+1$/);
+  });
+
+  it("formats in English for an invalid locale, and throws for an unknown zone", () => {
+    expect(formatDateTime(now, { locale: "de_DE", timeZone: "UTC", dateStyle: "medium" })).toBe("Nov 1, 2026");
+    expect(formatCompactNumber(12_400, { locale: "de_DE" })).toBe("12.4K");
+    expect(() => formatDateTime(now, { locale: "en", timeZone: "Mars/Base" })).toThrow(RangeError);
+  });
+
   it("toDateTimeLocal gives the value of a datetime-local input in a zone", () => {
     expect(toDateTimeLocal("2026-11-12T09:30:00Z", { timeZone: "UTC" })).toBe("2026-11-12T09:30");
     expect(toDateTimeLocal("2026-11-12T09:30:00Z", { timeZone: "Asia/Tokyo" })).toBe("2026-11-12T18:30");

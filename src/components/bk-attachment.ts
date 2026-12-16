@@ -3,7 +3,7 @@ import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
 import { base, srOnly } from "../internal/styles.js";
-import { formatPercent } from "../charts/format.js";
+import { formatPercent } from "../internal/intl.js";
 import "./bk-icon.js";
 import "./bk-button.js";
 import "./bk-progress.js";

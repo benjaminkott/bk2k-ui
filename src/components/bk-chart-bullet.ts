@@ -5,7 +5,8 @@ import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
 import { adoptChartTokens } from "../charts/chart-tokens.js";
 import { chartT } from "../charts/i18n.js";
-import { formatValue, numberFormat } from "../charts/format.js";
+import { formatValue } from "../charts/format.js";
+import { numberFormat } from "../internal/intl.js";
 import { niceTicks } from "../charts/scale.js";
 import { ChartController, chartStyles, type TooltipRow } from "../charts/frame.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)

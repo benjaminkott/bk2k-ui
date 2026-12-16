@@ -4,7 +4,8 @@ import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
 import { adoptChartTokens } from "../charts/chart-tokens.js";
 import { chartT } from "../charts/i18n.js";
-import { formatPercent, formatValue } from "../charts/format.js";
+import { formatValue } from "../charts/format.js";
+import { formatPercent } from "../internal/intl.js";
 import { ChartController, chartStyles, fitText, measureText, renderEmptyPlot, renderFrame, roundRectPath, type TableModel, type TooltipModel } from "../charts/frame.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-chart-funnel.js";

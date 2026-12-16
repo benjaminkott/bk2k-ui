@@ -205,6 +205,7 @@ export const lateParts: LateParts = {
   "bk-tasks-item": () => import("../../components/bk-tasks-item.js"),
   "bk-testimonial": () => import("../../components/bk-testimonial.js"),
   "bk-text": () => import("../../components/bk-text.js"),
+  "bk-time": () => import("../../components/bk-time.js"),
   "bk-time-countdown": () => import("../../components/bk-time-countdown.js"),
   "bk-time-relative": () => import("../../components/bk-time-relative.js"),
   "bk-timeline": () => import("../../components/bk-timeline.js"),

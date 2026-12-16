@@ -18,7 +18,7 @@ const config: StorybookConfig = {
     method: "alphabetical",
     order: [
       "Foundations", ["Tokens", "Theming", "Presets", "Theme Builder", "Elevation & Surfaces", "Layers", "Chart Colours", "Translations", "Content Guidelines", "Consistency"],
-      "Layout", "Containers", "Page", "Navigation", "Actions", "Forms", "Display", "Conversation", "Feedback", "Overlays",
+      "Layout", "Containers", "Page", "Navigation", "Actions", "Forms", "Display", "Format", "Conversation", "Feedback", "Overlays",
       "Drag & Drop", "Charts", "Patterns", "Examples",
     ],
   }],

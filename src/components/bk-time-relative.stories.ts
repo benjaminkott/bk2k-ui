@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
-import { formatCompactNumber, formatDuration, formatRelative } from "../format.js";
 import "./bk-time-relative.js";
 import "./bk-stack.js";
 
@@ -10,7 +9,7 @@ const MIN = 60_000;
 const at = (ms: number) => new Date(Date.now() + ms).toISOString();
 
 const meta = {
-  title: "Display/Time Relative",
+  title: "Format/Time Relative",
   component: "bk-time-relative",
   args: { offset: -3 * MIN, format: "relative", numeric: "auto", lang: "en" },
   argTypes: {
@@ -64,21 +63,4 @@ export const TimeZones: Story = {
     <span>Tokyo: <bk-time-relative datetime="2026-11-12T09:30:00Z" format="datetime" time-zone="Asia/Tokyo"></bk-time-relative></span>
     <span lang="de">Hover: <bk-time-relative datetime=${at(-3 * MIN)} time-zone="Europe/Berlin"></bk-time-relative></span>
   </bk-stack>`,
-};
-
-/** The pure helpers from src/format.ts, for places that aren't elements (tables, charts, aria text). */
-export const Helpers: Story = {
-  render: () => {
-    const rows: [string, string, string][] = [
-      ["formatRelative(-3 min)", formatRelative(Date.now() - 3 * MIN, { locale: "en" }), formatRelative(Date.now() - 3 * MIN, { locale: "de" })],
-      ["formatDuration(2 h 15 min)", formatDuration(135 * MIN, { locale: "en" }), formatDuration(135 * MIN, { locale: "de" })],
-      ["formatDuration(…, narrow)", formatDuration(135 * MIN, { locale: "en", style: "narrow" }), formatDuration(135 * MIN, { locale: "de", style: "narrow" })],
-      ["formatCompactNumber(12 400)", formatCompactNumber(12_400, { locale: "en" }), formatCompactNumber(12_400, { locale: "de" })],
-      ["formatCompactNumber(3.2 M)", formatCompactNumber(3_200_000, { locale: "en" }), formatCompactNumber(3_200_000, { locale: "de" })],
-    ];
-    return html`<table class="demo-table">
-      <thead><tr><th scope="col" align="start">call</th><th scope="col" align="start">en</th><th scope="col" align="start">de</th></tr></thead>
-      <tbody>${rows.map(([c, en, de]) => html`<tr><td><code>${c}</code></td><td>${en}</td><td lang="de">${de}</td></tr>`)}</tbody>
-    </table>`;
-  },
 };

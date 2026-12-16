@@ -4,28 +4,8 @@
  * Axis rule (dataviz): ticks in full under 10,000 (0 / 1,000 / 2,000), compact on an axis that
  * reaches 10,000 (0 / 10K / 20K), one style per axis.
  */
+import { dateFormat, formatPercent, numberFormat } from "../internal/intl.js";
 import type { TimeUnit } from "./scale.js";
-
-const cache = new Map<string, Intl.NumberFormat | Intl.DateTimeFormat>();
-/** A cached Intl.NumberFormat for `locale` (English when the locale is invalid). Invalid options throw. */
-export function numberFormat(locale: string, opts: Intl.NumberFormatOptions): Intl.NumberFormat {
-  const key = `n|${locale}|${JSON.stringify(opts)}`;
-  let f = cache.get(key) as Intl.NumberFormat | undefined;
-  if (!f) {
-    try { f = new Intl.NumberFormat(locale, opts); } catch { f = new Intl.NumberFormat("en", opts); }
-    cache.set(key, f);
-  }
-  return f;
-}
-function dtf(locale: string, opts: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
-  const key = `d|${locale}|${JSON.stringify(opts)}`;
-  let f = cache.get(key) as Intl.DateTimeFormat | undefined;
-  if (!f) {
-    try { f = new Intl.DateTimeFormat(locale, opts); } catch { f = new Intl.DateTimeFormat("en", opts); }
-    cache.set(key, f);
-  }
-  return f;
-}
 
 /** Formats a data value (tooltips, tables, direct labels) with the chart's Intl options. */
 export function formatValue(locale: string, v: number | null | undefined, opts: Intl.NumberFormatOptions = {}): string {
@@ -37,11 +17,6 @@ export function formatValue(locale: string, v: number | null | undefined, opts: 
 /** Formats a share 0..1 in whole percent; a share above 0 below 1 % reads "<1%", not "0%". */
 export function formatShare(locale: string, share: number): string {
   return share > 0 && share < 0.01 ? `<${formatPercent(locale, 0.01)}` : formatPercent(locale, share);
-}
-
-/** Formats a share 0..1 as a percentage ("46 %" in German). */
-export function formatPercent(locale: string, share: number, digits = 0): string {
-  return numberFormat(locale, { style: "percent", maximumFractionDigits: digits }).format(Number.isFinite(share) ? share : 0);
 }
 
 /**
@@ -72,7 +47,7 @@ export function axisFormatter(locale: string, ticks: readonly number[], opts: In
  */
 export function timeTickFormatter(locale: string, unit: TimeUnit) {
   if (unit === "month") {
-    const short = dtf(locale, { month: "short" }), long = dtf(locale, { month: "short", year: "numeric" });
+    const short = dateFormat(locale, { month: "short" }), long = dateFormat(locale, { month: "short", year: "numeric" });
     return (t: number, index = 1) => (index === 0 || new Date(t).getMonth() === 0 ? long : short).format(t);
   }
   const opts: Intl.DateTimeFormatOptions =
@@ -80,12 +55,12 @@ export function timeTickFormatter(locale: string, unit: TimeUnit) {
     : unit === "minute" || unit === "hour" ? { hour: "2-digit", minute: "2-digit" }
     : unit === "day" || unit === "week" ? { day: "numeric", month: "short" }
     : { year: "numeric" };
-  const f = dtf(locale, opts);
+  const f = dateFormat(locale, opts);
   return (t: number, _index = 1) => f.format(t);
 }
 
 /** Full date (and time, when the data steps below a day) for tooltips and tables. */
 export function formatTime(locale: string, t: number, opts?: Intl.DateTimeFormatOptions, withTime = false): string {
   if (!Number.isFinite(t)) return "–";
-  return dtf(locale, opts ?? (withTime ? { dateStyle: "medium", timeStyle: "short" } : { dateStyle: "medium" })).format(t);
+  return dateFormat(locale, opts ?? (withTime ? { dateStyle: "medium", timeStyle: "short" } : { dateStyle: "medium" })).format(t);
 }

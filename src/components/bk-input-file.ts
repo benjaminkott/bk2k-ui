@@ -5,7 +5,7 @@ import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { emit, emitDetail } from "../internal/events.js";
 import { formatBytes } from "../format.js";
-import { formatPercent } from "../charts/format.js";
+import { formatPercent } from "../internal/intl.js";
 import { describedBy, fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
 import { SlotController } from "../internal/slots.js";

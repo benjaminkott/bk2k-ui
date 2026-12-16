@@ -2,10 +2,12 @@
  * Locale-aware display helpers on Intl, free of DOM. Pass the locale a component renders in
  * (`this.i18n.locale`); without one they use `<html lang>`, else "en".
  *
- *   formatRelative(Date.now() - 180_000, { locale: "de" }); // "vor 3 Minuten"
- *   formatDuration(8_130_000, { locale: "en" });            // "2 hr, 15 min"
- *   formatCompactNumber(12_400, { locale: "en" });          // "12.4K"
+ *   formatRelative(Date.now() - 180000, { locale: "de" }); // "vor 3 Minuten"
+ *   formatDuration(8130000, { locale: "en" });            // "2 hr, 15 min"
+ *   formatCompactNumber(12400, { locale: "en" });          // "12.4K"
  */
+
+import { cached, dateFormat, numberFormat } from "./internal/intl.js";
 
 export type DateInput = Date | string | number;
 
@@ -26,14 +28,6 @@ export function toDate(value: DateInput | null | undefined): Date | undefined {
   if (value === null || value === undefined || value === "") return undefined;
   const d = value instanceof Date ? value : new Date(typeof value === "string" && /^\d+$/.test(value) ? Number(value) : value);
   return Number.isNaN(d.getTime()) ? undefined : d;
-}
-
-// Intl formatters are costly to create, so the module reuses them across every instance.
-const cache = new Map<string, unknown>();
-function cached<T>(key: string, make: () => T): T {
-  let f = cache.get(key) as T | undefined;
-  if (!f) cache.set(key, (f = make()));
-  return f;
 }
 
 const rtf = (locale: string, numeric: "auto" | "always", style: Intl.RelativeTimeFormatStyle) =>
@@ -120,8 +114,7 @@ export function formatDuration(ms: number, options: DurationOptions = {}): strin
   }
   const unitDisplay = style === "long" ? "long" : style === "narrow" ? "narrow" : "short";
   return (Object.entries(parts) as [DurationUnit, number][])
-    .map(([unit, n]) => cached(`nf|${locale}|${unit}|${unitDisplay}`, () =>
-      new Intl.NumberFormat(locale, { style: "unit", unit: unit.slice(0, -1), unitDisplay })).format(n))
+    .map(([unit, n]) => numberFormat(locale, { style: "unit", unit: unit.slice(0, -1), unitDisplay }).format(n))
     .join(style === "narrow" ? " " : ", ");
 }
 
@@ -133,26 +126,45 @@ export interface CompactOptions {
   maximumFractionDigits?: number;
 }
 
-/** 12_400 as "12.4K" ("12.400" stays "12.400" under 10,000 in German: Intl decides per locale). */
+/** 12400 as "12.4K" ("12.400" stays "12.400" under 10,000 in German: Intl decides per locale). */
 export function formatCompactNumber(n: number, options: CompactOptions = {}): string {
   const locale = options.locale ?? defaultLocale();
   const display = options.display ?? "short";
   const digits = options.maximumFractionDigits ?? 1;
-  return cached(`cn|${locale}|${display}|${digits}`, () =>
-    new Intl.NumberFormat(locale, { notation: "compact", compactDisplay: display, maximumFractionDigits: digits })).format(n);
+  return numberFormat(locale, { notation: "compact", compactDisplay: display, maximumFractionDigits: digits }).format(n);
 }
 
 /**
  * A date (and time) as the locale writes it: "1 Nov 2026, 14:05" (en-GB), "01.11.2026, 14:05" (de).
  * `timeZone` takes an IANA zone ("Europe/Berlin", "America/New_York", "UTC") and writes the date in
- * that zone, not in the zone of the browser; add `timeZoneName: "short"` to print its name ("CET").
+ * that zone, not in the zone of the browser. `timeZoneName: "short"` adds the name of the zone ("CET"),
+ * also with `dateStyle` and `timeStyle`, where `Intl.DateTimeFormat` throws.
  */
 export function formatDateTime(value: DateInput, options: { locale?: string } & Intl.DateTimeFormatOptions = {}): string {
   const d = toDate(value);
   if (!d) return "";
-  const { locale, ...fmt } = options;
-  const opts: Intl.DateTimeFormatOptions = Object.keys(fmt).length ? fmt : { dateStyle: "medium", timeStyle: "short" };
-  return cached(`dtf|${locale ?? defaultLocale()}|${JSON.stringify(opts)}`, () => new Intl.DateTimeFormat(locale ?? defaultLocale(), opts)).format(d);
+  const { locale = defaultLocale(), ...fmt } = options;
+  if (fmt.timeZoneName && (fmt.dateStyle || fmt.timeStyle)) return formatStyledWithZone(d, locale, fmt);
+  return dateFormat(locale, Object.keys(fmt).length ? fmt : { dateStyle: "medium", timeStyle: "short" }).format(d);
+}
+
+/**
+ * The date and time in `dateStyle` and `timeStyle`, with the name of the zone. Languages put the name in different
+ * places: after the time, before it (Chinese), in brackets. The time style "long" is the style "medium" with the name,
+ * so it shows the place: the function puts the time of the wanted style into it.
+ */
+function formatStyledWithZone(d: Date, locale: string, options: Intl.DateTimeFormatOptions): string {
+  const { dateStyle, timeStyle, timeZoneName, ...rest } = options;
+  const name = dateFormat(locale, { ...rest, timeZoneName }).formatToParts(d).find((p) => p.type === "timeZoneName")?.value ?? "";
+  if (!timeStyle) return `${dateFormat(locale, { ...rest, dateStyle }).format(d)} ${name}`;
+  // "long" and "full" contain a name of their own.
+  const style = timeStyle === "short" ? "short" : "medium";
+  const time = dateFormat(locale, { ...rest, timeStyle: style }).format(d);
+  const medium = dateFormat(locale, { ...rest, timeStyle: "medium" }).format(d);
+  const long = dateFormat(locale, { ...rest, timeStyle: "long" }).formatToParts(d).map((p) => p.type === "timeZoneName" ? name : p.value).join("");
+  // Some languages write "long" in words (Korean, Thai). There the name follows the time.
+  const zoned = long.includes(medium) ? long.replace(medium, () => time) : `${time} ${name}`;
+  return dateStyle ? dateFormat(locale, { ...rest, dateStyle, timeStyle: style }).format(d).replace(time, () => zoned) : zoned;
 }
 
 const BYTE_UNITS = ["byte", "kilobyte", "megabyte", "gigabyte"] as const;
@@ -166,8 +178,7 @@ export function formatBytes(bytes: number, options: { locale?: string } = {}): s
     n /= 1000;
     u++;
   }
-  const format = (unit: number) => cached(`nf-b|${locale}|${unit}`, () =>
-    new Intl.NumberFormat(locale, { style: "unit", unit: BYTE_UNITS[unit], unitDisplay: "short", maximumFractionDigits: unit ? 1 : 0 }));
+  const format = (unit: number) => numberFormat(locale, { style: "unit", unit: BYTE_UNITS[unit], unitDisplay: "short", maximumFractionDigits: unit ? 1 : 0 });
   if (u) return format(u).format(n);
   // Intl writes a plain byte as a word ("512 byte"). Take the symbol of the kilobyte without its "k": "512 B", "512 o".
   return format(1).formatToParts(n).map((p) => p.type === "unit" ? p.value.replace(/^k/i, "") : p.value).join("");
@@ -181,8 +192,7 @@ export function formatBytes(bytes: number, options: { locale?: string } = {}): s
 export function toDateTimeLocal(value: DateInput, options: { timeZone?: string } = {}): string {
   const d = toDate(value);
   if (!d) return "";
-  const parts = cached(`dtl|${options.timeZone ?? ""}`, () =>
-    new Intl.DateTimeFormat("en-CA", { timeZone: options.timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }))
+  const parts = dateFormat("en-CA", { timeZone: options.timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" })
     .formatToParts(d);
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "00";
   const time = `${get("hour")}:${get("minute")}`;

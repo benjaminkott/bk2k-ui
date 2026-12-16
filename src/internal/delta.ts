@@ -1,5 +1,5 @@
 /** Helpers for a change against a previous value, shared by bk-stat and bk-delta. */
-import { numberFormat } from "../charts/format.js";
+import { numberFormat } from "./intl.js";
 
 /** The direction of a change. */
 export type DeltaDirection = "up" | "down" | "flat";

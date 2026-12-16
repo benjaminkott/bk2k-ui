@@ -4,8 +4,26 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ## Unreleased
 
+### New
+
+- `bk-time`: an absolute date, a time or both, in the zone of the browser. The server writes UTC, and each reader sees
+  the local time. `date-style` and `time-style` select the format (one alone shows only the date or only the time,
+  `time-style="medium"` has the seconds). `zoned` adds the name of the zone, `time-zone` sets another zone. A value
+  without a time (`2026-12-16`) is the same day in every zone:
+  `<bk-time datetime="2026-12-16T12:48:08Z" time-style="medium" zoned>12:48:08 UTC</bk-time>`.
+- `formatDateTime`: `timeZoneName` also works with `dateStyle` and `timeStyle`. Before, it threw.
+
+### Fixes
+
+- `formatDateTime`, `formatCompactNumber`, `formatDuration`, `formatBytes`: an invalid locale (`de_DE`) formats in
+  English. Before, it threw, and an element with such a `lang` did not render.
+
 ### Smaller things
 
+- `bk-time-relative`: the tooltip always names the zone and shows the seconds ("… at 13:48:08 CET"). Before, it did so
+  only with `time-zone`.
+- USAGE.md and Storybook have a section "Format" with the elements and the functions that format a value. The stories of
+  `bk-time-relative` and `bk-time-countdown` move there from "Display".
 - Inter 5.3.2, JetBrains Mono 5.3.1 and Material Symbols 0.51.0. The icons of the core set look the same.
 
 ## 0.7.23
