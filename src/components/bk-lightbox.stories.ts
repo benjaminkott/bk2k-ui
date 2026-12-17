@@ -68,10 +68,10 @@ export const Playground: Story = {};
  */
 export const LinksAndFigures: Story = {
   name: "Links and figures",
-  render: () => html`<bk-lightbox style="--bk-lightbox-thumb-size: 200px">
-    ${items.slice(0, 3).map((it) => html`<a href=${it.full!}><img src=${it.src} alt=${it.alt} class="demo-thumb"></a>`)}
-    ${items.slice(3, 6).map((it) => html`<figure class="demo-figure">
-      <img src=${it.src} alt=${it.alt} data-full=${it.full!} class="demo-thumb">
+  render: () => html`<bk-lightbox style="--bk-lightbox-thumb-size: 200px; --bk-lightbox-thumb-aspect: 4 / 3">
+    ${items.slice(0, 3).map((it) => html`<a href=${it.full!}><img src=${it.src} alt=${it.alt}></a>`)}
+    ${items.slice(3, 6).map((it) => html`<figure>
+      <img src=${it.src} alt=${it.alt} data-full=${it.full!}>
       <figcaption class="demo-note">${it.alt}</figcaption>
     </figure>`)}
   </bk-lightbox>`,

@@ -168,8 +168,6 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 .demo-rounded { border-radius: var(--bk-radius-lg); overflow: hidden; }
 /* Media in cards and galleries. */
 .demo-media { aspect-ratio: 2 / 1; object-fit: cover; }
-.demo-thumb { display: block; inline-size: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--bk-radius-md); }
-.demo-figure { display: grid; gap: var(--bk-space-1); margin: 0; }
 /* A positioned area with controls laid over content (floating buttons). */
 .demo-float-stage { position: relative; block-size: 12.5rem; overflow: hidden; }
 .demo-float-bottom { position: absolute; inset-inline-start: 50%; inset-block-end: var(--bk-space-4); translate: -50% 0; }

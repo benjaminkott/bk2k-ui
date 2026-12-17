@@ -283,6 +283,36 @@ describe("bk-lightbox", () => {
     expect(lb.viewer!.current).toBe(items[2]);
   });
 
+  it("gives the image of a link, button or figure child the thumbnail size, in the grid and in the strip", async () => {
+    const lb = await mount(`<bk-lightbox style="--bk-lightbox-thumb-size: 80px; inline-size: 400px">
+      <a href="${items[0].full}"><img src="${items[0].src}" alt="a"></a>
+      <button type="button"><img src="${items[1].src}" alt="b"></button>
+      <figure><img src="${items[2].src}" alt="c"><figcaption>C</figcaption></figure>
+      <button data-index="2" aria-label="View all 3 images">+1</button></bk-lightbox>`);
+    await settle();
+    const imgs = [...lb.querySelectorAll("img")];
+    await Promise.all(imgs.map((i) => (i.complete ? null : new Promise((r) => i.addEventListener("load", r, { once: true })))));
+    const tile = lb.querySelector<HTMLElement>("[data-index]")!.getBoundingClientRect();
+    for (const img of imgs) {
+      const r = img.getBoundingClientRect();
+      // Square thumbnails as wide as their column, as the "+1" tile beside them.
+      expect(Math.round(r.width)).toBe(Math.round(tile.width));
+      expect(Math.round(r.height)).toBe(Math.round(r.width));
+    }
+    // The tile without an image keeps its own look.
+    expect(getComputedStyle(lb.querySelector("[data-index]")!).borderTopStyle).toBe("solid");
+
+    lb.setAttribute("variant", "strip");
+    lb.style.setProperty("--bk-lightbox-thumb-height", "50px");
+    await lb.updateComplete;
+    for (const img of imgs) {
+      const r = img.getBoundingClientRect();
+      expect(r.height).toBe(50);
+      // 40×30 images keep their aspect at 50px high.
+      expect(Math.round(r.width)).toBe(67);
+    }
+  });
+
   it("strip shows thumbnails in a row at one height; a data-index child opens that image of items", async () => {
     const lb = await mount(`<bk-lightbox variant="strip" style="--bk-lightbox-thumb-height: 50px">
       <img src="${items[0].src}" alt="one"><img src="${items[1].src}" alt="two">
