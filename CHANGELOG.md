@@ -2,12 +2,16 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
-## Unreleased
+## 0.7.26
 
 ### Fixes
 
 - `bk-split-grid`: a layout that follows a new width of the element shows at once, also when the app answers `resize` with
   other `areas`. Before, the panes moved and scaled from their old places after a window got another size, and when the page loaded.
+- `bk-lightbox`: the image in a link, button or figure child has the look of a thumbnail: the size of the gallery column or
+  the height of the strip, `--bk-lightbox-thumb-aspect`, the radius and the hover. Before, the image kept its natural size,
+  and a large screenshot in a `<a href>` broke the layout of the page. `--bk-lightbox-caption-gap` sets the gap above the
+  `<figcaption>` of a figure.
 
 ## 0.7.25
 
