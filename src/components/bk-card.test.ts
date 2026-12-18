@@ -329,6 +329,15 @@ describe("bk-card", () => {
     expect(opacity("button")).toBe("1");
   });
 
+  it("media runs a little into the border, so no background shows between them in a round corner", async () => {
+    const el = await mount<BkCard>(`<bk-card media-ratio="2/1">${img}Body</bk-card>`, "bk-card");
+    const base = getComputedStyle(part(el, "base"));
+    expect(base.overflow).toBe("clip");
+    expect(base.getPropertyValue("overflow-clip-margin")).toBe("0.25px");
+    const plain = await mount<BkCard>(`<bk-card>Body</bk-card>`, "bk-card");
+    expect(getComputedStyle(part(plain, "base")).overflow).toBe("hidden");
+  });
+
   it("the plate of the checkbox over the media has the same space on each side of the box", async () => {
     const el = await mount<BkCard>(`<bk-card media-ratio="1" selectable heading="Harbour" style="width: 300px">${img}</bk-card>`, "bk-card");
     const check = part(el, "select") as HTMLElement & { updateComplete: Promise<boolean> };

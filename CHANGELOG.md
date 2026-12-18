@@ -18,6 +18,7 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   `media-end`, so it is in the corner.
 - `bk-checkbox`, `bk-switch`: without a label the element is as wide as its box or its track. Before, it kept the gap to a label.
 - `bk-card`: the box of a `selectable` card is in the middle of its plate over the media.
+- `bk-card`: no light line shows between the border and the media in the round corners.
 
 ## 0.7.27
 

@@ -340,6 +340,9 @@ export class BkCard extends LitElement {
       position: relative; overflow: hidden; aspect-ratio: var(--_bk-card-ratio, var(--bk-card-media-ratio, auto));
       background: var(--bk-card-media-bg, transparent);
     }
+    /* In a round corner the border and the picture both cover a pixel in part, and the background of the card shows between
+       them as a light line. The picture runs a quarter of a pixel into the border there, so the line is gone. */
+    .card:has(> .media:not([hidden])) { overflow: clip; overflow-clip-margin: 0.25px; }
     /* Media beside the content: the card is a size container, so the layout follows the room of the card. */
     :host([media-position="start"]), :host([media-position="end"]) { container-type: inline-size; }
     @container (min-width: 30rem) {
