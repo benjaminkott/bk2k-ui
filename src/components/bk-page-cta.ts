@@ -88,11 +88,12 @@ export class BkPageCta extends LitElement {
       border-radius: var(--bk-page-cta-radius, var(--bk-radius-xl)); box-shadow: var(--bk-page-cta-shadow, var(--bk-layer-raised-shadow));
       position: relative;
     }
-    /* The ring: an image over the border, cut to a ring in the radius of the box. */
+    /* The ring: an image over the border, cut to a ring in the radius of the box. Its width is a real border, so the
+       browser rounds it to whole device pixels, as the border of the box. */
     .box::after {
       content: ""; position: absolute; inset: calc(-1 * var(--bk-border-width)); pointer-events: none; border-radius: inherit;
-      padding: var(--bk-border-width); background: var(--bk-page-cta-ring, none);
-      mask: linear-gradient(currentColor 0 0) content-box exclude, linear-gradient(currentColor 0 0);
+      border: var(--bk-border-width) solid transparent; background: var(--bk-page-cta-ring, none); background-origin: border-box;
+      mask: linear-gradient(currentColor 0 0) padding-box exclude, linear-gradient(currentColor 0 0) border-box;
     }
     /* The ring replaces the border: at a fractional device pixel ratio a border below it shows as a line beside it. */
     @media (forced-colors: none) {

@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { setHostVars } from "../internal/host-vars.js";
 import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
 import { LinkController } from "../internal/link.js";
@@ -105,7 +106,7 @@ export type { NavigateDetail } from "../internal/link.js";
  * @cssprop --bk-card-shadow - Shadow (default --bk-layer-raised-shadow; `elevated`: --bk-layer-overlay-shadow).
  * @cssprop --bk-card-shadow-hover - Shadow of a card with `href` on hover (default --bk-layer-overlay-shadow).
  * @cssprop --bk-card-border-hover - Border colour of a card with `href` on hover (default --bk-line-mid). It shows with `--bk-card-ring-hover: none`.
- * @cssprop --bk-card-lift-hover - How far a card with `href` moves up on hover (default --bk-space-0, 2px, in whole pixels). Use whole pixels. `0`
+ * @cssprop --bk-card-lift-hover - How far a card with `href` moves up on hover (default --bk-space-0, 2px). The card rounds it to whole device pixels. `0`
  *   switches it off. With reduced motion the card stays in place.
  * @cssprop --bk-card-ring - An image (for example a gradient) that the card shows as its ring at rest, in place of the border, in its radius
  *   (default none). A `selected` card shows its own ring.
@@ -259,17 +260,19 @@ export class BkCard extends LitElement {
       text-decoration: none; transition: box-shadow var(--bk-duration), border-color var(--bk-duration), translate var(--bk-duration) var(--bk-ease);
     }
     /* The rings: an image over the border, cut to a ring in the radius of the card. ::before is the ring at rest,
-       ::after the ring of a card with href on hover. The card clips its content, so the rings are on the host. */
+       ::after the ring of a card with href on hover. The card clips its content, so the rings are on the host.
+       The width of the ring is a real border: the browser rounds it to whole device pixels, as the border of the card. A
+       padding or a shadow there gives sides of different widths at a fractional device pixel ratio. */
     :host { position: relative; }
     :host::before, :host([href])::after {
       content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit;
-      padding: var(--bk-card-border-width, var(--bk-border-width));
-      mask: linear-gradient(currentColor 0 0) content-box exclude, linear-gradient(currentColor 0 0);
+      border: var(--bk-card-border-width, var(--bk-border-width)) solid transparent;
+      mask: linear-gradient(currentColor 0 0) padding-box exclude, linear-gradient(currentColor 0 0) border-box;
       transition: opacity var(--bk-duration), translate var(--bk-duration) var(--bk-ease);
     }
-    :host::before { background: var(--bk-card-ring, none); }
+    :host::before { background: var(--bk-card-ring, none); background-origin: border-box; }
     :host([selected])::before { display: none; }
-    :host([href])::after { background: var(--bk-card-ring-hover, linear-gradient(135deg, var(--bk-accent-solid), var(--bk-info-solid))); opacity: 0; }
+    :host([href])::after { background: var(--bk-card-ring-hover, linear-gradient(135deg, var(--bk-accent-solid), var(--bk-info-solid))); background-origin: border-box; opacity: 0; }
     :host([variant="elevated"]) .card { border-color: transparent; box-shadow: var(--bk-card-shadow, var(--bk-layer-overlay-shadow)); }
     :host([variant="flat"]) .card { border-color: transparent; box-shadow: none; background: var(--bk-card-bg, var(--bk-layer-sunken-bg)); --bk-ground: var(--bk-card-bg, var(--bk-layer-sunken-bg)); }
     /* Tone: the tint lies over the layer background, so --bk-card-bg stays the base. */
@@ -294,7 +297,8 @@ export class BkCard extends LitElement {
       :host([href]) .card:hover { box-shadow: var(--bk-card-shadow-hover, var(--bk-layer-overlay-shadow)); border-color: var(--bk-card-border-hover, var(--bk-line-mid)); }
       :host([href]:not([selected]):hover)::after { opacity: 1; }
       :host([href]:not([selected]):hover) .card, :host([href]:not([selected]):hover)::before, :host([href]:not([selected]):hover)::after {
-        translate: 0 calc(-1 * var(--bk-card-lift-hover, round(var(--bk-space-0), 1px)));
+        /* Whole device pixels: half a pixel blurs the ring and the text. snapLift() sets the size of one. */
+        translate: 0 calc(-1 * round(var(--bk-card-lift-hover, var(--bk-space-0)), var(--_bk-card-device-pixel, 1px)));
       }
     }
     /* A ring replaces the border. At a fractional device pixel ratio the edges of the card and of the ring lie between two
@@ -430,6 +434,11 @@ export class BkCard extends LitElement {
     .footer { position: relative; padding-block-start: var(--bk-card-footer-padding-start, 0px); margin-block-start: var(--_bk-card-grid-footer-margin, auto); display: flex; flex-wrap: wrap; align-items: center; justify-content: var(--bk-card-footer-justify, flex-end); gap: var(--bk-space-cluster); }
   `];
 
+  /** The size of a device pixel, for the lift on hover. CSS cannot read it, and the zoom of the page changes it. */
+  private snapLift() {
+    if (this.href) setHostVars(this, { "--_bk-card-device-pixel": `${1 / devicePixelRatio}px` });
+  }
+
   /** Rows line up with the header only under a start visual that is the first item of the header, with a body that has padding. */
   private get alignsRows() {
     return this.slots.has("start") && !(this.selectable && !this.slots.has("media")) && this.padding !== "none";
@@ -498,7 +507,7 @@ export class BkCard extends LitElement {
           ? { "--_bk-card-start-size": `${this.startSize}px`, "--_bk-card-start-gap": "var(--bk-space-cluster)" } : {})}><slot></slot></div>
         <div class="footer" part="footer" ?hidden=${!s.has("footer")}><slot name="footer"></slot></div>
       </div>`;
-    return html`<div class="card" part="base">${this.href
+    return html`<div class="card" part="base" @pointerenter=${this.snapLift}>${this.href
       ? html`<a class="cover" part="link" ?inert=${this.busyState.inert} href=${this.links.href(this.href)} @click=${this.links.click} aria-label=${name}
         aria-describedby=${described ? "description" : nothing}></a>` : nothing}${content}${this.busyState.veil()}</div>`;
   }

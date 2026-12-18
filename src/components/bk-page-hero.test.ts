@@ -133,6 +133,8 @@ describe("bk-page-cta", () => {
     const ring = getComputedStyle(ringed, "::after");
     expect(ring.backgroundImage).toContain("linear-gradient");
     expect(ring.borderRadius).toBe(getComputedStyle(ringed).borderRadius);
+    expect(ring.borderTopWidth).toBe(getComputedStyle(ringed).borderTopWidth);
+    expect(ring.maskClip).toBe("padding-box, border-box");
     expect(ring.inset).toBe(`-${getComputedStyle(ringed).borderTopWidth}`);
     expect(getComputedStyle(plain, "::after").backgroundImage).toBe("none");
     expect(getComputedStyle(ringed).borderTopColor).toBe("rgba(0, 0, 0, 0)");

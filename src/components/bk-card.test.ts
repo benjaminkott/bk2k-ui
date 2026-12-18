@@ -205,6 +205,36 @@ describe("bk-card", () => {
     expect(getComputedStyle(chosen, "::after").opacity).toBe("0");
   });
 
+  it("cuts the rings with a real border, which the browser rounds to whole device pixels as the border of the card", async () => {
+    const el = await mount<BkCard>(`<bk-card href="#open" heading="Ring" style="--bk-card-border-width: 1.6px; --bk-card-ring: linear-gradient(red, blue)">Body</bk-card>`, "bk-card");
+    for (const pseudo of ["::before", "::after"]) {
+      const ring = getComputedStyle(el, pseudo);
+      expect(ring.borderTopWidth).toBe(getComputedStyle(part(el, "base")).borderTopWidth);
+      expect(ring.paddingTop).toBe("0px");
+      expect(ring.maskClip).toBe("padding-box, border-box");
+      expect(ring.backgroundOrigin).toBe("border-box");
+    }
+  });
+
+  it("the lift on hover is a whole number of device pixels", async () => {
+    const own = Object.getOwnPropertyDescriptor(window, "devicePixelRatio")!;
+    try {
+      for (const ratio of [1.1, 1.25, 1.5, 1.75]) {
+        Object.defineProperty(window, "devicePixelRatio", { configurable: true, value: ratio });
+        const el = await mount<BkCard>(`<bk-card href="#open" heading="Lift" style="--bk-duration: 0ms">Body</bk-card>`, "bk-card");
+        await userEvent.unhover(el);
+        await userEvent.hover(el);
+        for (const style of [getComputedStyle(part(el, "base")), getComputedStyle(el, "::after")]) {
+          const pixels = -parseFloat(style.translate.split(" ")[1]) * ratio;
+          expect(pixels).toBeGreaterThan(1.9);
+          expect(pixels).toBeCloseTo(Math.round(pixels), 2);
+        }
+      }
+    } finally {
+      Object.defineProperty(window, "devicePixelRatio", own);
+    }
+  });
+
   it("with reduced motion a link card stays in place on hover and still shows the ring", async () => {
     const session = cdp() as unknown as { send(method: string, params: object): Promise<unknown> };
     await session.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });

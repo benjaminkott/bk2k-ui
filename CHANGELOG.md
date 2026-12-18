@@ -2,6 +2,16 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.28
+
+### Fixes
+
+- `bk-card`: the ring (`--bk-card-ring`, `--bk-card-ring-hover`) has the same width on all sides at a fractional device pixel
+  ratio (1.25, 1.5, 1.75). Before, one side was 1 device pixel wide and another side 2, by the position of the card.
+- `bk-card`: the lift on hover (`--bk-card-lift-hover`) is a whole number of device pixels. Before, 2 px were 2.5 device pixels
+  at 1.25, and the ring and the text were blurred.
+- `bk-page-cta`: `--bk-page-cta-ring` has the same width on all sides.
+
 ## 0.7.27
 
 ### Fixes
