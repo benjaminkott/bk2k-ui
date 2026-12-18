@@ -399,6 +399,8 @@ How to run them:
   check fails this way, report it. Do not start it again unchanged.
 - A crashed browser starts again by itself. If the machine is short of memory, add
   `ARGS=--workers=2`.
+- The tests run in a network of their own (`scripts/own-network.mjs`). In the normal network, Chromium stops its requests when
+  Docker starts a container, and a test file fails with "Failed to import test file".
 - One check run at a time on the machine. `make verify`, `make test` (also in `make check`) and
   each browser check get a lock (`scripts/lock.mjs`). A run of another session waits and prints
   `waiting for another check run: …`. This is correct. Do not stop it. Do not work around it.

@@ -203,7 +203,7 @@
     "build-site": "vite build site",
     "analyze": "cem analyze",
     "typecheck": "cem analyze && tsc --noEmit",
-    "test": "cem analyze && vitest run",
+    "test": "cem analyze && node scripts/own-network.mjs vitest run",
     "test:watch": "vitest",
     "a11y": "node scripts/a11y.mjs",
     "release": "node scripts/release.mjs"
