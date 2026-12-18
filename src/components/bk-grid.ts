@@ -147,6 +147,9 @@ export class BkGrid extends LitElement {
       --_bk-card-grid-display: grid; --_bk-card-grid-tracks: subgrid; --_bk-card-grid-span: 1 / -1;
       --_bk-card-grid-header-align: start; --_bk-card-grid-footer-margin: 0px;
     }
+    /* The box of the probe is as wide as the grid (onResize sets it), so a percentage minimum is a share of the grid.
+       The host does not get a position: that would move absolutely positioned content of the app. */
+    .probe-box { position: absolute; inline-size: 100%; block-size: 0; visibility: hidden; pointer-events: none; }
     .probe { position: absolute; inline-size: var(--_bk-grid-min); block-size: 0; visibility: hidden; pointer-events: none; }
     :host([align="start"]) { align-items: start; }
     :host([align="center"]) { align-items: center; }
@@ -240,7 +243,7 @@ export class BkGrid extends LitElement {
   private internals = this.attachInternals();
   // The number of columns follows the width of the grid: count them when it changes.
   private layout = new LayoutController(this, () => this.measureColumns());
-  private sizes = resizeObserver(this.layout.request);
+  private sizes = resizeObserver((entries) => this.onResize(entries));
   private observed = new Set<Element>();
   private content = mutationObserver(() => this.requestUpdate());
   private waiting = new Set<string>();
@@ -258,6 +261,14 @@ export class BkGrid extends LitElement {
     this.sizes.disconnect();
     this.observed.clear();
     this.content.disconnect();
+  }
+
+  /** Gives the box of the probe the width of the grid before the measurement, so a percentage minimum is right at once. */
+  private onResize(entries: ResizeObserverEntry[]) {
+    const own = entries.find((e) => e.target === this);
+    const box = this.renderRoot.querySelector<HTMLElement>(".probe-box");
+    if (own && box) box.style.inlineSize = `${own.contentRect.width}px`;
+    this.layout.request();
   }
 
   /**
@@ -376,7 +387,7 @@ export class BkGrid extends LitElement {
     // The probe resolves the minimum column width as a length in px.
     return html`<slot @slotchange=${this.layout.request}></slot>
       ${Array.from({ length: this.fieldGaps }, (_, i) => html`<span class="field-gap" aria-hidden="true" style=${styleMap({ gridRow: String((i + 1) * 4) })}></span>`)}
-      <span class="probe" aria-hidden="true"></span>`;
+      <span class="probe-box" aria-hidden="true"><span class="probe"></span></span>`;
   }
 }
 

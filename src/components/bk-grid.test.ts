@@ -38,6 +38,21 @@ describe("bk-grid spans", () => {
     await expect.poll(() => el.matches(":state(cols-3)")).toBe(true);
   });
 
+  it("a percentage minimum is a share of the grid, not of a wider positioned ancestor", async () => {
+    document.body.innerHTML = `<div style="position:relative;width:1400px"><bk-grid style="width:700px;--bk-grid-min:40%;--bk-grid-gap:0px">
+      <div data-span="4">Overview</div><div>Details</div><div>Notes</div></bk-grid></div>`;
+    await settled();
+    const el = document.querySelector("bk-grid")!;
+    await expect.poll(() => el.matches(":state(cols-2)")).toBe(true);
+    expect(getComputedStyle(el).gridTemplateColumns.split(" ").length).toBe(2);
+    expect(el.children[0].getBoundingClientRect().width).toBeCloseTo(700, 0);
+    // The share follows the width of the grid.
+    el.style.width = "500px";
+    await frames(3);
+    expect(el.matches(":state(cols-2)")).toBe(true);
+    expect(el.children[0].getBoundingClientRect().width).toBeCloseTo(500, 0);
+  });
+
   it("updates spans when min or cols changes without resizing the container", async () => {
     const { el, items } = await grid(430);
     el.min = "md";

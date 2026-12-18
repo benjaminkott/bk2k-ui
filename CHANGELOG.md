@@ -8,6 +8,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 - `bk-alert`, `bk-toast`: content that cannot wrap, for example a `<pre>` with `overflow-x: auto`, scrolls in the
   box. Before, it made the text column wider than the box.
+- `bk-grid`: a percentage in `--bk-grid-min` is a share of the grid for the spans and the shared rows too. Before, the grid counted
+  its columns against a positioned ancestor, so an item with `data-span` could have the wrong width.
 
 ## 0.7.29
 
