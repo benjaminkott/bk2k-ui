@@ -1,0 +1,30 @@
+import { registerTextPart } from "../../../../i18n.js";
+registerTextPart("de", "components/bk-input-file", {
+  attachmentFailed: "Die Datei l\xE4sst sich nicht anh\xE4ngen",
+  attachmentUploading: "Wird hochgeladen\u2026",
+  close: "Schlie\xDFen",
+  copy: "Kopieren",
+  fileAdd: "Hinzuf\xFCgen",
+  fileBrowse: "ausw\xE4hlen",
+  fileBrowseFolder: "Ordner ausw\xE4hlen",
+  fileBrowseMany: "ausw\xE4hlen",
+  fileCount: { one: "{count} Datei", other: "{count} Dateien" },
+  fileCountOf: { by: "max", one: "{count} von {max} Datei", other: "{count} von {max} Dateien" },
+  fileDropPrompt: "Datei hier ablegen oder",
+  fileDropPromptFolders: "Dateien oder Ordner hier ablegen oder",
+  fileDropPromptMany: "Dateien hier ablegen oder",
+  fileList: "Ausgew\xE4hlte Dateien",
+  fileMoveItem: "{position}: {item} verschieben",
+  fileRemoveAll: "Alle entfernen",
+  fileReplace: "Ersetzen",
+  fileRequired: "W\xE4hlen Sie eine Datei aus.",
+  fileRetryItem: "{item} erneut versuchen",
+  fileTooLarge: "{name} ist gr\xF6\xDFer als {max}.",
+  filesLeftOut: { one: "{count} Datei l\xE4sst sich nicht hinzuf\xFCgen. Entfernen Sie eine Datei, um Platz zu schaffen.", other: "{count} Dateien lassen sich nicht hinzuf\xFCgen. Entfernen Sie Dateien, um Platz zu schaffen." },
+  filesSelected: { "=0": "Keine Datei ausgew\xE4hlt", one: "{count} Datei ausgew\xE4hlt", other: "{count} Dateien ausgew\xE4hlt" },
+  progress: "Fortschritt",
+  remove: "Entfernen",
+  removeItem: "{item} entfernen",
+  viewItem: "{item} ansehen"
+});
+//# sourceMappingURL=bk-input-file.js.map
