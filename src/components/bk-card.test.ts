@@ -329,6 +329,16 @@ describe("bk-card", () => {
     expect(opacity("button")).toBe("1");
   });
 
+  it("the plate of the checkbox over the media has the same space on each side of the box", async () => {
+    const el = await mount<BkCard>(`<bk-card media-ratio="1" selectable heading="Harbour" style="width: 300px">${img}</bk-card>`, "bk-card");
+    const check = part(el, "select") as HTMLElement & { updateComplete: Promise<boolean> };
+    await check.updateComplete;
+    const plate = check.getBoundingClientRect(), box = check.shadowRoot!.querySelector("[part=box]")!.getBoundingClientRect();
+    const space = [box.left - plate.left, box.top - plate.top, plate.right - box.right, plate.bottom - box.bottom];
+    expect(space[0]).toBeGreaterThan(0);
+    expect(space).toEqual([space[0], space[0], space[0], space[0]]);
+  });
+
   it("a revealed item keeps its room: the visible items do not move, and it shows at the same place on each card", async () => {
     for (const slot of ["media-start", "media-end", "media-bottom-start", "media-bottom-end"]) for (const dir of ["ltr", "rtl"]) {
       const el = await mount<BkCard>(`<bk-card dir="${dir}" media-ratio="1" style="width: 300px; --bk-duration-fast: 0ms">${img}

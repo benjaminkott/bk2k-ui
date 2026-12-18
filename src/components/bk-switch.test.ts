@@ -221,3 +221,20 @@ describe("whole pixels", () => {
     }
   });
 });
+
+describe("a checkbox and a switch without a label", () => {
+  it("are as wide as the box or the track; a label, a description and the required marker keep their text", async () => {
+    await import("./bk-checkbox.js");
+    for (const [tag, name] of [["bk-checkbox", "box"], ["bk-switch", "track"]]) {
+      const host = document.createElement("div");
+      host.innerHTML = `<${tag} aria-label="On"></${tag}><${tag} label="On"></${tag}><${tag} aria-label="On" description="More"></${tag}><${tag} aria-label="On" required></${tag}>`;
+      document.body.append(host);
+      const els = [...host.children] as (HTMLElement & { updateComplete: Promise<boolean> })[];
+      await Promise.all(els.map((el) => el.updateComplete));
+      const rest = els.map((el) => el.getBoundingClientRect().width - el.shadowRoot!.querySelector(`[part=${name}]`)!.getBoundingClientRect().width);
+      expect(rest[0], tag).toBe(0);
+      for (const width of rest.slice(1)) expect(width, tag).toBeGreaterThan(8);
+      host.remove();
+    }
+  });
+});

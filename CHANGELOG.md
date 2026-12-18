@@ -16,6 +16,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - `bk-card`: a badge over the media stays in place when an item with `data-reveal` shows on hover. The hidden
   item keeps its room, so it shows at the same place on each card. Before, it pushed the badge aside. Put the item last in
   `media-end`, so it is in the corner.
+- `bk-checkbox`, `bk-switch`: without a label the element is as wide as its box or its track. Before, it kept the gap to a label.
+- `bk-card`: the box of a `selectable` card is in the middle of its plate over the media.
 
 ## 0.7.27
 

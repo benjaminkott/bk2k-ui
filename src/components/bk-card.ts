@@ -366,6 +366,8 @@ export class BkCard extends LitElement {
       padding: var(--bk-space-1); border-radius: var(--bk-radius-sm);
       background: var(--bk-card-select-bg, var(--bk-layer-overlay-bg)); box-shadow: var(--bk-layer-raised-shadow);
     }
+    /* No line of text is beside the box, so it needs no offset to the middle of one. */
+    .overlay .select::part(box) { margin-top: 0; }
     /* Revealed items: hidden until the card is hovered or holds focus. Touch screens always show them. A hidden item keeps
        its room, so the visible items do not move. Tab reaches it, the card then holds focus and shows it. */
     .overlay ::slotted(*) { transition: opacity var(--bk-duration-fast) var(--bk-ease); }

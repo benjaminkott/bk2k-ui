@@ -120,7 +120,8 @@ export abstract class ToggleControl extends FormControl {
     :host([disabled]) label, :host(:state(disabled)) label { cursor: not-allowed; opacity: var(--bk-disabled-opacity); }
     :host(:state(readonly)) label { cursor: default; }
     .text { display: grid; gap: var(--bk-space-0); padding-top: 1px; }
-    .text:empty { display: none; }
+    /* Without a label there is no text, and no gap before it. */
+    .text[hidden] { display: none; }
     /* The pointer target is at least --bk-target-min, also for a small control without a label. */
     .indicator { position: relative; }
     .indicator::before { content: ""; position: absolute; inset: min(0px, calc((100% - var(--bk-target-min)) / 2)); }
@@ -197,7 +198,7 @@ export abstract class ToggleControl extends FormControl {
     return html`<label part="base">
       ${this.renderIndicator(input)}
       <slot name="start"></slot>
-      <span class="text"><span part="label" id="label">${defaultSlot(this.slots, this.label)}${this.required ? requiredMarker(this.requiredText) : nothing}</span>${error
+      <span class="text" ?hidden=${!labelled && !this.required && !error && !this.description}><span part="label" id="label">${defaultSlot(this.slots, this.label)}${this.required ? requiredMarker(this.requiredText) : nothing}</span>${error
         ? html`<span class="error" part="error" id="error">${error}</span>`
         : this.description ? html`<span class="hint" part="description" id="description">${this.description}</span>` : nothing}</span>
       <slot name="end"></slot>
