@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "./bk-alert.js";
+import "./bk-toast.js";
 import type { BkAlert } from "./bk-alert.js";
 
 async function mount(markup: string): Promise<BkAlert> {
@@ -20,6 +21,25 @@ describe("bk-alert", () => {
     expect(box(plain).backgroundColor).toBe("rgb(1, 2, 3)");
     const soft = await mount(`<bk-alert tone="danger" variant="soft" style="--bk-layer-raised-bg: rgb(1, 2, 3); --bk-danger-soft: rgb(4, 5, 6)">x</bk-alert>`);
     expect(box(soft).backgroundColor).toBe("rgb(4, 5, 6)");
+  });
+
+  it("content that cannot wrap scrolls in the alert and does not make it wider", async () => {
+    const line = "x".repeat(400);
+    for (const actions of ["", `<button slot="actions">Retry</button>`]) {
+      const el = await mount(`<bk-alert tone="danger" heading="Failed" style="width: 300px"><p>Text</p><pre style="overflow-x: auto">${line}</pre>${actions}</bk-alert>`);
+      const inner = el.shadowRoot!.querySelector(".box")!.getBoundingClientRect();
+      const pre = el.querySelector("pre")!;
+      expect(pre.getBoundingClientRect().right).toBeLessThanOrEqual(inner.right);
+      expect(el.querySelector("p")!.getBoundingClientRect().right).toBeLessThanOrEqual(inner.right);
+      expect(pre.scrollWidth).toBeGreaterThan(pre.clientWidth);
+    }
+  });
+
+  it("bk-toast uses the same layout: content that cannot wrap scrolls in it", async () => {
+    document.body.innerHTML = `<bk-toast style="width: 300px"><pre style="overflow-x: auto">${"x".repeat(400)}</pre></bk-toast>`;
+    const el = document.querySelector("bk-toast")!;
+    await el.updateComplete;
+    expect(el.querySelector("pre")!.getBoundingClientRect().right).toBeLessThanOrEqual(el.getBoundingClientRect().right);
   });
 
   it("inline: no box, no padding, the text in the tone", async () => {

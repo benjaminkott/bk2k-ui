@@ -2,6 +2,13 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.30
+
+### Fixes
+
+- `bk-alert`, `bk-toast`: content that cannot wrap, for example a `<pre>` with `overflow-x: auto`, scrolls in the
+  box. Before, it made the text column wider than the box.
+
 ## 0.7.29
 
 ### Fixes
