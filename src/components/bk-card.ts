@@ -38,8 +38,8 @@ export type { NavigateDetail } from "../internal/link.js";
  * across the bottom edge of the media, from edge to edge, for example a bar with a name or a note. An overlay
  * item with `data-reveal` shows only while the card has hover or focus (always on touch
  * screens). For example, a favourite star stays visible and the delete button next to it shows on hover.
- * A hidden item takes no space, so a visible item is flush in the corner. It stays in the Tab
- * order. When it gets focus, the card shows it.
+ * A hidden item keeps its room: a visible item beside it does not move, and the item shows at the same place on each
+ * card. Put it last in `media-end`, so it is in the corner. It stays in the Tab order. When it gets focus, the card shows it.
  *
  * A linked card shows that it opens with an arrow in `actions` that has `data-reveal`
  * (`<bk-icon slot="actions" name="arrow-forward" data-reveal>`). The arrow shows on hover or focus and
@@ -366,17 +366,16 @@ export class BkCard extends LitElement {
       padding: var(--bk-space-1); border-radius: var(--bk-radius-sm);
       background: var(--bk-card-select-bg, var(--bk-layer-overlay-bg)); box-shadow: var(--bk-layer-raised-shadow);
     }
-    /* Revealed items: hidden until the card is hovered or holds focus. Touch screens always show them.
-       A hidden item leaves the flow (absolute), so the visible items sit flush in the corner. It stays
-       focusable: Tab reaches it, the card then holds focus and shows it. */
+    /* Revealed items: hidden until the card is hovered or holds focus. Touch screens always show them. A hidden item keeps
+       its room, so the visible items do not move. Tab reaches it, the card then holds focus and shows it. */
     .overlay ::slotted(*) { transition: opacity var(--bk-duration-fast) var(--bk-ease); }
     /* Written as "hidden, then shown on hover/focus" with positive selectors only: :not(:hover) breaks
        the state simulation in stories. */
     @media (hover: hover) {
-      .overlay ::slotted([data-reveal]:not([data-reveal="false"])) { position: absolute; opacity: 0; pointer-events: none; }
+      .overlay ::slotted([data-reveal]:not([data-reveal="false"])) { opacity: 0; pointer-events: none; }
       :host(:hover) .overlay ::slotted([data-reveal]:not([data-reveal="false"])),
       :host(:focus-within) .overlay ::slotted([data-reveal]:not([data-reveal="false"])) {
-        position: static; opacity: 1; pointer-events: auto;
+        opacity: 1; pointer-events: auto;
       }
     }
     .inner { display: var(--_bk-card-grid-display, flex); grid-template-rows: var(--_bk-card-grid-tracks, none); grid-row: var(--_bk-card-grid-span, auto);

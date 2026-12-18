@@ -13,6 +13,9 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - `bk-page-cta`: `--bk-page-cta-ring` has the same width on all sides.
 - `bk-card`, `bk-page-cta`: the ring is a surface behind the card, not a mask over it. So the card needs an opaque background:
   a ring shows through a translucent one. A card with `--bk-card-bg: transparent` and a `plain` call to action show no ring.
+- `bk-card`: a badge over the media stays in place when an item with `data-reveal` shows on hover. The hidden
+  item keeps its room, so it shows at the same place on each card. Before, it pushed the badge aside. Put the item last in
+  `media-end`, so it is in the corner.
 
 ## 0.7.27
 

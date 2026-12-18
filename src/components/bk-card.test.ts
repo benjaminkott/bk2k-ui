@@ -329,22 +329,37 @@ describe("bk-card", () => {
     expect(opacity("button")).toBe("1");
   });
 
-  it("a hidden revealed item takes no space; Tab reaches it and shows it", async () => {
+  it("a revealed item keeps its room: the visible items do not move, and it shows at the same place on each card", async () => {
+    for (const slot of ["media-start", "media-end", "media-bottom-start", "media-bottom-end"]) for (const dir of ["ltr", "rtl"]) {
+      const el = await mount<BkCard>(`<bk-card dir="${dir}" media-ratio="1" style="width: 300px; --bk-duration-fast: 0ms">${img}
+        <span slot="${slot}" id="chip" style="inline-size: 40px; block-size: 20px"></span>
+        <button slot="${slot}" data-reveal id="act" style="inline-size: 30px; block-size: 30px"></button>Body</bk-card><p id="beside">Beside</p>`, "bk-card");
+      const box = (sel: string) => { const r = el.querySelector(sel)!.getBoundingClientRect(), card = el.getBoundingClientRect(); return [r.x - card.x, r.y - card.y, r.width, r.height]; };
+      await userEvent.hover(document.querySelector("#beside")!);
+      const before = box("#chip");
+      await userEvent.hover(el);
+      expect(getComputedStyle(el.querySelector("#act")!).opacity).toBe("1");
+      expect(box("#chip"), `${slot} ${dir}`).toEqual(before);
+      // The item has the same place in the corner on a card without the chip.
+      const place = box("#act").slice(0, 2);
+      if (!slot.endsWith("end")) continue;
+      const alone = await mount<BkCard>(`<bk-card dir="${dir}" media-ratio="1" style="width: 300px">${img}
+        <button slot="${slot}" data-reveal style="inline-size: 30px; block-size: 30px"></button>Body</bk-card>`, "bk-card");
+      const other = alone.querySelector("button")!.getBoundingClientRect(), card = alone.getBoundingClientRect();
+      expect([other.x - card.x, other.y - card.y], `${slot} ${dir}`).toEqual(place);
+    }
+  });
+
+  it("a hidden revealed item takes no pointer; Tab reaches it and shows it", async () => {
     const el = await mount<BkCard>(`<bk-card media-ratio="2/1" style="width: 300px; --bk-duration-fast: 0ms">${img}
       <button slot="media-end" id="star" data-reveal="false">Star</button><button slot="media-end" data-reveal id="del">Delete</button>Body</bk-card>`, "bk-card");
     await userEvent.unhover(el);
-    const end = () => part(el, "media-end").getBoundingClientRect();
-    const star = () => el.querySelector("#star")!.getBoundingClientRect();
-    // The star sits flush in the corner: the overlay is only as wide as the star.
-    expect(Math.round(end().right - star().right)).toBe(0);
-    expect(Math.round(end().width)).toBe(Math.round(star().width));
     const del = el.querySelector<HTMLElement>("#del")!;
     expect(getComputedStyle(del).pointerEvents).toBe("none");
     del.focus();
     expect(document.activeElement).toBe(del);
     expect(getComputedStyle(del).opacity).toBe("1");
-    expect(getComputedStyle(del).position).toBe("static");
-    expect(end().width).toBeGreaterThan(star().width);
+    expect(getComputedStyle(del).pointerEvents).toBe("auto");
   });
 
   it("tints with tone and marks selected", async () => {
