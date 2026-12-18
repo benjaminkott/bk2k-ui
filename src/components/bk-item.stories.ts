@@ -232,7 +232,7 @@ export const Reordering: Story = {
   parameters: { width: "md" },
   argTypes: { unread: { control: false }, title: { control: false }, description: { control: false }, icon: { control: false }, href: { control: false } },
   render: () => html`<bk-item-group label="Apps" surface divided editing uncontrolled>
-    ${["Backoffice", "Onboarding", "Billing"].map((name) => html`<bk-item>${name}
+    ${["Paylark", "Tallyway", "Lemonwave"].map((name) => html`<bk-item>${name}
       <bk-switch slot="end" checked>Show in the menu</bk-switch>
       <bk-button slot="handle" variant="ghost" icon="drag-indicator" label=${`Move ${name}`}></bk-button></bk-item>`)}
   </bk-item-group>`,
