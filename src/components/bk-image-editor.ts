@@ -725,7 +725,7 @@ export class BkImageEditor extends LitElement {
     }
     this.status = "loading";
     const img = new Image();
-    if (this.crossorigin) img.crossOrigin = this.crossorigin;
+    if (this.crossorigin) img.setAttribute("crossorigin", this.crossorigin);
     img.src = this.src;
     try {
       await img.decode();
