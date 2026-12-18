@@ -1,0 +1,32 @@
+/*
+ * The look of the Tilewick app: its one bridge file of bk tokens (see "Look of an app" in AGENTS.md).
+ * The settings of a small device: a quiet blue violet, cool greys that are almost black in the dark theme, no shadows and
+ * headings in the monospace font. The logos of the apps have their own colours. An app sets the same
+ * properties on :root; the example sets them on its root (.tilewick, a scope).
+ */
+.tilewick {
+  --bk-accent: oklch(0.56 0.12 280);
+  --bk-neutral: oklch(0.55 0.014 275);
+  --bk-bg-light: 0.975;
+  --bk-bg-dark: 0.14;
+  --bk-font-heading: var(--bk-font-mono);
+  --bk-weight-heading: var(--bk-weight-semibold);
+  --bk-radius-scale: 0.8;
+  --bk-shadow-strength: 0;
+  /* The charts are quiet too: the accent, then greys and a lighter step of the accent. */
+  --bk-chart-1: light-dark(#6462d4, #7678e5);
+  --bk-chart-2: light-dark(#8a8a96, #8f8f9c);
+  --bk-chart-3: light-dark(#a9a8e6, #b4b5f0);
+  --bk-chart-4: light-dark(#5a5a66, #c9c9d2);
+  /* A value in its normal range is no message, so it has the accent. Only a warning and a problem have a colour. */
+  --bk-meter-success: var(--bk-accent-solid);
+}
+
+/* The tile of an app is in the middle of its ground. */
+.tilewick .tile-stage { display: grid; align-content: center; }
+
+/* The logo of an app has the sizes and the corners of an icon tile. */
+.tilewick :is(.app-logo-sm, .app-logo-md, .app-logo-lg) { --bk-logo-radius: var(--bk-radius-md); }
+.tilewick .app-logo-sm { --bk-logo-size: var(--bk-control-sm); }
+.tilewick .app-logo-md { --bk-logo-size: var(--bk-control-md); }
+.tilewick .app-logo-lg { --bk-logo-size: var(--bk-control-lg); }

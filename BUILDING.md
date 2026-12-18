@@ -34,6 +34,7 @@ recipes run.
 
 - **The sidebar contains the sections of the app**, not the records. A list of 20 records in the
   sidebar repeats the content and shows no overview. Show records as content: a table or a list.
+  A section with a few records that the user sets up one by one can show them in the `nav-panel` (recipe "Sections and records").
 - **The aside is closed by default.** A log, a job queue or help is something the user looks at
   sometimes. Open it with a `data-aside-toggle` button. Do not let it use a third of every screen.
 - **One frame for the whole app.** Do not mix a scrolling page and a workspace in one view.
@@ -625,6 +626,43 @@ Rules:
   stats into two groups for this.
 - One filter (a date range, a `bk-filter-bar`) drives every chart of the page.
 - A list of things that need attention links each row to the record.
+
+### Sections and records
+
+**Job:** the user sets up a few records of one section, one by one, and moves between them.
+**Stories:** `Patterns/Sections And Records`, `Examples/Tilewick` (a whole app with a store and a page of the device).
+
+```html
+<bk-shell-app>
+  <bk-nav slot="sidebar" label="Sections">…</bk-nav>
+  <bk-panel slot="nav-panel" heading="Apps">
+    <bk-nav label="Apps">
+      <bk-nav-item href="/apps" icon="format-list-bulleted">Overview</bk-nav-item>
+      <bk-nav-divider></bk-nav-divider>
+      <bk-nav-item href="/apps/1" icon="payments" current>Paylark</bk-nav-item>
+    </bk-nav>
+  </bk-panel>
+  <bk-stack>
+    <bk-page-header heading="Paylark">
+      <bk-button slot="breadcrumbs" variant="ghost" size="sm" data-nav-panel-toggle></bk-button>
+      <bk-breadcrumbs slot="breadcrumbs" nowrap><a href="/apps">Apps</a><span>Paylark</span></bk-breadcrumbs>
+      <bk-button slot="actions" type="submit" variant="solid" tone="accent">Save</bk-button>
+    </bk-page-header>
+    …
+  </bk-stack>
+</bk-shell-app>
+```
+
+Rules:
+- The `sidebar` contains the sections. The `nav-panel` contains the records of the current section, and only while that
+  section is open. Use it for up to about 20 records. For more records, use a table.
+- The overview page manages the records (order, visibility, state). The panel only opens them.
+- The `data-nav-panel-toggle` button is the first item in the `breadcrumbs` of each page of the section, also of
+  the overview. On a phone it opens the panel as a drawer. A `bk-nav slot="drawer"` with the same items adds the records
+  to the menu of the phone, under the sections.
+- A record in the panel has a `bk-status-dot` only when it needs the user.
+- A store is a section without a panel: the user looks around in it. All previews in a grid have the same size: set
+  `media-ratio` on each `bk-card`.
 
 ### Live data
 
