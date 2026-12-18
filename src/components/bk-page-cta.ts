@@ -34,7 +34,7 @@ import { base, headingType } from "../internal/styles.js";
  * @cssprop --bk-page-cta-fg - Text colour (default --bk-text; `plain`: the colour of the band).
  * @cssprop --bk-page-cta-border - Border colour (default --bk-layer-raised-border; `plain`: transparent).
  * @cssprop --bk-page-cta-shadow - Shadow (default --bk-layer-raised-shadow; `plain`: none).
- * @cssprop --bk-page-cta-ring - An image (for example a gradient) that the box shows as its ring, over the border, in its radius
+ * @cssprop --bk-page-cta-ring - An image (for example a gradient) that the box shows as its ring, in place of the border, in its radius
  *   (default none).
  * @cssprop --bk-page-cta-radius - Corner radius (default --bk-radius-xl).
  * @cssprop --bk-page-cta-padding-block - Space above and below the content (default --bk-space-10).
@@ -93,6 +93,10 @@ export class BkPageCta extends LitElement {
       content: ""; position: absolute; inset: calc(-1 * var(--bk-border-width)); pointer-events: none; border-radius: inherit;
       padding: var(--bk-border-width); background: var(--bk-page-cta-ring, none);
       mask: linear-gradient(currentColor 0 0) content-box exclude, linear-gradient(currentColor 0 0);
+    }
+    /* The ring replaces the border: at a fractional device pixel ratio a border below it shows as a line beside it. */
+    @media (forced-colors: none) {
+      @container style(--bk-page-cta-ring) and (not style(--bk-page-cta-ring: none)) { .box { border-color: transparent; } }
     }
     /* The border stays transparent, so the content keeps its place when the variant changes. */
     :host([variant="plain"]) .box {

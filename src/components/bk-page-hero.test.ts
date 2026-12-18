@@ -126,7 +126,7 @@ describe("bk-page-hero", () => {
 describe("bk-page-cta", () => {
   afterEach(() => (document.body.innerHTML = ""));
 
-  it("--bk-page-cta-ring draws an image as a ring over the border, in the radius of the box", async () => {
+  it("--bk-page-cta-ring draws an image as a ring in place of the border, in the radius of the box", async () => {
     const host = await mount(`<bk-page-cta heading="Go" style="--bk-page-cta-ring: linear-gradient(red, blue)">Text</bk-page-cta>
       <bk-page-cta heading="Plain">Text</bk-page-cta>`);
     const [ringed, plain] = [...host.querySelectorAll("bk-page-cta")].map((c) => c.shadowRoot!.querySelector(".box")!);
@@ -135,6 +135,8 @@ describe("bk-page-cta", () => {
     expect(ring.borderRadius).toBe(getComputedStyle(ringed).borderRadius);
     expect(ring.inset).toBe(`-${getComputedStyle(ringed).borderTopWidth}`);
     expect(getComputedStyle(plain, "::after").backgroundImage).toBe("none");
+    expect(getComputedStyle(ringed).borderTopColor).toBe("rgba(0, 0, 0, 0)");
+    expect(getComputedStyle(plain).borderTopColor).not.toBe("rgba(0, 0, 0, 0)");
   });
 
   it("is a narrow, centred surface with a level-2 heading, text and actions", async () => {

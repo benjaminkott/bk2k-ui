@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { userEvent } from "vitest/browser";
+import { cdp, userEvent } from "vitest/browser";
 // The icons that the tests name as an app would: the whole set.
 import "../icons/core.js";
 import "./bk-button.js";
@@ -203,6 +203,47 @@ describe("bk-card", () => {
     await userEvent.hover(chosen);
     expect(getComputedStyle(chosen.shadowRoot!.querySelector(".card")!).translate).toBe("none");
     expect(getComputedStyle(chosen, "::after").opacity).toBe("0");
+  });
+
+  it("with reduced motion a link card stays in place on hover and still shows the ring", async () => {
+    const session = cdp() as unknown as { send(method: string, params: object): Promise<unknown> };
+    await session.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+    try {
+      const el = await mount<BkCard>(`<bk-card href="#open" heading="Still" style="--bk-duration: 0ms">Body</bk-card>`, "bk-card");
+      await userEvent.hover(el);
+      expect(getComputedStyle(el, "::after").opacity).toBe("1");
+      expect(getComputedStyle(part(el, "base")).translate).toBe("none");
+      expect(getComputedStyle(el, "::after").translate).toBe("none");
+    } finally {
+      await session.send("Emulation.setEmulatedMedia", { features: [] });
+    }
+  });
+
+  it("a ring replaces the border; a ring of none and a selected card keep it", async () => {
+    const clear = "rgba(0, 0, 0, 0)";
+    const card = (attrs: string, tokens = "") => mount<BkCard>(`<bk-card heading="Ring" ${attrs} style="--bk-duration: 0ms; --bk-card-border: rgb(1, 2, 3);
+      --bk-card-border-hover: rgb(4, 5, 6); --bk-card-selected-border: rgb(7, 8, 9); ${tokens}">Body</bk-card>`, "bk-card");
+    const border = (el: BkCard) => getComputedStyle(part(el, "base")).borderTopColor;
+    const rest = "--bk-card-ring: linear-gradient(red, blue)";
+    // At rest.
+    expect(border(await card(""))).toBe("rgb(1, 2, 3)");
+    expect(border(await card("", "--bk-card-ring: none"))).toBe("rgb(1, 2, 3)");
+    expect(border(await card("", rest))).toBe(clear);
+    expect(border(await card(`tone="success"`, rest))).toBe(clear);
+    expect(border(await card("selected", rest))).toBe("rgb(7, 8, 9)");
+    // On hover.
+    const hovered = async (attrs: string, tokens = "") => {
+      const el = await card(`href="#open" ${attrs}`, tokens);
+      await userEvent.unhover(el);
+      const before = border(el);
+      await userEvent.hover(el);
+      return [before, border(el)];
+    };
+    expect(await hovered("")).toEqual(["rgb(1, 2, 3)", clear]);
+    expect((await hovered(`tone="success"`))[1]).toBe(clear);
+    expect(await hovered("", "--bk-card-ring-hover: none")).toEqual(["rgb(1, 2, 3)", "rgb(4, 5, 6)"]);
+    expect(await hovered("", `--bk-card-ring-hover: none; ${rest}`)).toEqual([clear, clear]);
+    expect(await hovered("selected")).toEqual(["rgb(7, 8, 9)", "rgb(7, 8, 9)"]);
   });
 
   it("an overlay item with data-reveal shows on hover and focus only; the others stay", async () => {

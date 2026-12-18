@@ -104,12 +104,12 @@ export type { NavigateDetail } from "../internal/link.js";
  * @cssprop --bk-card-radius - Corner radius (default --bk-radius-container, else --bk-radius-lg).
  * @cssprop --bk-card-shadow - Shadow (default --bk-layer-raised-shadow; `elevated`: --bk-layer-overlay-shadow).
  * @cssprop --bk-card-shadow-hover - Shadow of a card with `href` on hover (default --bk-layer-overlay-shadow).
- * @cssprop --bk-card-border-hover - Border colour of a card with `href` on hover (default --bk-line-mid).
+ * @cssprop --bk-card-border-hover - Border colour of a card with `href` on hover (default --bk-line-mid). It shows with `--bk-card-ring-hover: none`.
  * @cssprop --bk-card-lift-hover - How far a card with `href` moves up on hover (default --bk-space-0, 2px, in whole pixels). Use whole pixels. `0`
  *   switches it off. With reduced motion the card stays in place.
- * @cssprop --bk-card-ring - An image (for example a gradient) that the card shows as its ring at rest, over the border, in its radius
+ * @cssprop --bk-card-ring - An image (for example a gradient) that the card shows as its ring at rest, in place of the border, in its radius
  *   (default none). A `selected` card shows its own ring.
- * @cssprop --bk-card-ring-hover - An image that a card with `href` shows as its ring on hover, over the border, in its radius (default a
+ * @cssprop --bk-card-ring-hover - An image that a card with `href` shows as its ring on hover, in place of the border, in its radius (default a
  *   gradient from --bk-accent-solid to --bk-info-solid). `none` switches it off. A `selected` card shows its own ring.
  * @cssprop --bk-card-padding - Inner padding of `padding="md"`, the default (default --bk-space-5).
  * @cssprop --bk-card-padding-sm - Inner padding of `padding="sm"` (default --bk-space-3).
@@ -297,7 +297,22 @@ export class BkCard extends LitElement {
         translate: 0 calc(-1 * var(--bk-card-lift-hover, round(var(--bk-space-0), 1px)));
       }
     }
-    @media (prefers-reduced-motion: reduce) { :host([href]:hover) .card, :host([href]:hover)::before, :host([href]:hover)::after { translate: none; } }
+    /* A ring replaces the border. At a fractional device pixel ratio the edges of the card and of the ring lie between two
+       pixels, so a border below the ring shows as a line beside it. The border fades while the ring fades in. A ring of
+       none keeps the border. A browser without style queries keeps it too. */
+    @media (forced-colors: none) {
+      @container style(--bk-card-ring) and (not style(--bk-card-ring: none)) {
+        :host(:not([selected])) .card, :host(:not([selected])) .card:hover { border-color: transparent; }
+      }
+    }
+    @media (hover: hover) and (forced-colors: none) {
+      @container not style(--bk-card-ring-hover: none) {
+        :host([href]:not([selected]):hover) .card { border-color: transparent; }
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      :host([href]:not([selected]):hover) .card, :host([href]:not([selected]):hover)::before, :host([href]:not([selected]):hover)::after { translate: none; }
+    }
     @media (forced-colors: active) { :host::before, :host([href])::after { display: none; } }
     .card:has(> .cover:active) { box-shadow: var(--bk-card-shadow, var(--bk-layer-raised-shadow)); background-image: linear-gradient(var(--bk-pressed), var(--bk-pressed)); }
     :host([tone]) .card:has(> .cover:active) { background-image: linear-gradient(var(--bk-pressed), var(--bk-pressed)), linear-gradient(var(--_bk-card-tint), var(--_bk-card-tint)); }
