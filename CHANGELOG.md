@@ -2,6 +2,13 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.29
+
+### Fixes
+
+- `bk-grid`, `bk-lightbox`: the elements are in `custom-elements.json` and `jsx.d.ts` again. Without the entry, a React app with
+  TypeScript failed with the error TS2339. The build now fails when an element has no entry in the manifest.
+
 ## 0.7.28
 
 ### New

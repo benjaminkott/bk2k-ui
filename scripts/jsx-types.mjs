@@ -29,6 +29,16 @@ import { dirname, join } from "node:path";
 
 const manifest = JSON.parse(readFileSync("custom-elements.json", "utf8"));
 
+// Each element of the library has an entry in the manifest. The analyzer reads `@tag` from the comment directly above
+// the class: with a function or a constant between them, the element has no entry and no type.
+const inManifest = new Set(manifest.modules.flatMap((m) => m.declarations ?? []).filter((d) => d.customElement).map((d) => d.tagName));
+const tags = readFileSync("src/internal/elements.ts", "utf8").match(/libraryTags = "([^"]+)"/)[1].split(" ").map((t) => `bk-${t}`);
+const lost = tags.filter((t) => !inManifest.has(t));
+if (lost.length) {
+  console.error(`✗ custom-elements.json has no entry for ${lost.join(", ")}. Put the comment with @tag directly above the class.`);
+  process.exit(1);
+}
+
 // The camel-case handlers of React that work on a custom element (see above).
 const reactHandlers = new Set(["onChange", "onInput", "onClick", "onCopy", "onDrop"]);
 // Props that React handles itself: an element of the library does not get its own type for them.

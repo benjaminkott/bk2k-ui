@@ -7,6 +7,13 @@ import { isWidthStep } from "../internal/resolve-length.js";
 import { lightDom, mutationObserver, resizeObserver } from "../internal/server.js";
 import { LayoutController } from "../internal/layout.js";
 
+/** The minimum of the `min` attribute: a step of the width scale, `none`, or the token and the default of the content. */
+function gridMin(min: string | undefined): string {
+  if (min === "none") return "0px";
+  if (isWidthStep(min)) return `var(--bk-width-${min})`;
+  return "var(--bk-grid-min, var(--_bk-grid-default-min, 240px))";
+}
+
 /**
  * Responsive grid. By default it fits as many columns as there is room for, each at least `min`
  * wide (no media queries needed). With few items, they fill the row. Set `cols` for a maximum number of columns. The grid shows at most `cols` columns, and
@@ -86,13 +93,6 @@ import { LayoutController } from "../internal/layout.js";
  *
  * @tag bk-grid
  */
-/** The minimum of the `min` attribute: a step of the width scale, `none`, or the token and the default of the content. */
-function gridMin(min: string | undefined): string {
-  if (min === "none") return "0px";
-  if (isWidthStep(min)) return `var(--bk-width-${min})`;
-  return "var(--bk-grid-min, var(--_bk-grid-default-min, 240px))";
-}
-
 export class BkGrid extends LitElement {
   static properties = {
     min: { reflect: true },

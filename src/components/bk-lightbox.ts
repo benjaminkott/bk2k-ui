@@ -26,6 +26,34 @@ export type LightboxChangeDetail = ImageViewerChangeDetail;
 export type LightboxPageDetail = ImageViewerPageDetail;
 
 /**
+ * Styles of the image inside a link, button or figure child. The image is light DOM below the slotted child, so
+ * `::slotted()` cannot reach it. The layer gives any app CSS priority. `:has(> img)` keeps a "+5" tile without an image
+ * as the tile of the shadow styles.
+ */
+const thumbStyles = css`
+  @layer bk.components {
+    bk-lightbox > :is(a, button):has(> img) {
+      display: block; padding: 0; border: 0; background: none; overflow: hidden;
+      aspect-ratio: auto; block-size: auto; inline-size: auto; max-inline-size: 100%;
+    }
+    bk-lightbox > figure:has(> img) { display: grid; align-content: start; gap: var(--bk-lightbox-caption-gap, var(--bk-space-1)); }
+    bk-lightbox > :is(a, button, figure) > img {
+      display: block; inline-size: 100%; block-size: auto; object-fit: cover;
+      aspect-ratio: var(--bk-lightbox-thumb-aspect, 1);
+      border-radius: var(--bk-lightbox-thumb-radius, var(--bk-radius-md));
+      background: var(--bk-lightbox-thumb-bg, var(--bk-surface-2));
+      transition: opacity var(--bk-duration-fast) var(--bk-ease);
+    }
+    bk-lightbox[variant="strip"] > :is(a, button, figure) > img {
+      inline-size: auto; max-inline-size: 100%; block-size: var(--bk-lightbox-thumb-height, 72px);
+      aspect-ratio: var(--bk-lightbox-thumb-aspect, auto);
+    }
+    @media (hover: hover) { bk-lightbox > :is(a, button, figure):hover > img { opacity: 0.88; } }
+    bk-lightbox > :is(a, button, figure):active > img { opacity: 0.8; }
+  }
+`;
+
+/**
  * A gallery that opens a full-screen `<bk-image-viewer>` (zoom, pan, swipe, counter, captions,
  * optional filmstrip) in a bare, modal `<bk-dialog>` (top layer, inert background, focus trap, Esc
  * closes). The lightbox is the behaviour. The viewer is the content, and you can use it inline.
@@ -126,34 +154,6 @@ export type LightboxPageDetail = ImageViewerPageDetail;
  * @keyboard Enter, Space - On an image of the gallery: open the image in the lightbox.
  * @a11y The viewer is a modal `<bk-dialog>` with a focus trap. An image of the gallery is a `button` in the tab order with `aria-haspopup="dialog"`; a link keeps its role. When the viewer closes, the focus returns to the image that opened it.
  */
-/**
- * Styles of the image inside a link, button or figure child. The image is light DOM below the slotted child, so
- * `::slotted()` cannot reach it. The layer gives any app CSS priority. `:has(> img)` keeps a "+5" tile without an image
- * as the tile of the shadow styles.
- */
-const thumbStyles = css`
-  @layer bk.components {
-    bk-lightbox > :is(a, button):has(> img) {
-      display: block; padding: 0; border: 0; background: none; overflow: hidden;
-      aspect-ratio: auto; block-size: auto; inline-size: auto; max-inline-size: 100%;
-    }
-    bk-lightbox > figure:has(> img) { display: grid; align-content: start; gap: var(--bk-lightbox-caption-gap, var(--bk-space-1)); }
-    bk-lightbox > :is(a, button, figure) > img {
-      display: block; inline-size: 100%; block-size: auto; object-fit: cover;
-      aspect-ratio: var(--bk-lightbox-thumb-aspect, 1);
-      border-radius: var(--bk-lightbox-thumb-radius, var(--bk-radius-md));
-      background: var(--bk-lightbox-thumb-bg, var(--bk-surface-2));
-      transition: opacity var(--bk-duration-fast) var(--bk-ease);
-    }
-    bk-lightbox[variant="strip"] > :is(a, button, figure) > img {
-      inline-size: auto; max-inline-size: 100%; block-size: var(--bk-lightbox-thumb-height, 72px);
-      aspect-ratio: var(--bk-lightbox-thumb-aspect, auto);
-    }
-    @media (hover: hover) { bk-lightbox > :is(a, button, figure):hover > img { opacity: 0.88; } }
-    bk-lightbox > :is(a, button, figure):active > img { opacity: 0.8; }
-  }
-`;
-
 export class BkLightbox extends LitElement {
   static properties = {
     open: { type: Boolean, reflect: true },
