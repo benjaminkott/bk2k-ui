@@ -2,6 +2,17 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.27
+
+### Fixes
+
+- `bk-card`: the ring (`--bk-card-ring`, `--bk-card-ring-hover`) replaces the border of the card. Before, the border stayed
+  below the ring and showed as a line beside it at a fractional device pixel ratio (1.25, 1.5, 1.75). The ring fades in as
+  before, and the border fades out. A ring of `none` keeps the border. If a ring has transparent parts, the border does not
+  show through them any more.
+- `bk-page-cta`: `--bk-page-cta-ring` replaces the border of the box in the same way.
+- `bk-card`: with reduced motion a card with `href` stays in place on hover. Before, it moved up.
+
 ## 0.7.26
 
 ### Fixes
