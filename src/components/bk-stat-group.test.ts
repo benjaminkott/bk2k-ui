@@ -38,6 +38,19 @@ describe("bk-stat-group", () => {
     expect(b[6].right).toBeGreaterThanOrEqual(host.right);
   });
 
+  it("a percentage minimum is a share of the group, not of a wider positioned ancestor", async () => {
+    const tops = async (attrs: string, min: string) => {
+      const host = await mount<HTMLElement>(`<div style="position: relative; width: 1400px"><bk-stat-group ${attrs} style="width: 700px; --bk-stat-group-gap: 0px; --bk-stat-group-min: ${min}">${cells(4)}</bk-stat-group></div>`, "div");
+      const el = host.querySelector("bk-stat-group")!;
+      await el.updateComplete;
+      return new Set(boxes(el).map((b) => b.top)).size;
+    };
+    for (const attrs of ["", "divided"]) {
+      expect(await tops(attrs, "max(120px, calc(100% / 4 - 1px))")).toBe(1);
+      expect(await tops(attrs, "calc(100% / 2 - 1px)")).toBe(2);
+    }
+  });
+
   it("follows its width: one row while all stats fit, balanced rows after a resize", async () => {
     const el = await mount<BkStatGroup>(`<bk-stat-group min="xs" style="width: 1300px; --bk-stat-group-gap: 0px">${cells(8)}</bk-stat-group>`, "bk-stat-group");
     expect(boxes(el)[7].top).toBe(boxes(el)[0].top);

@@ -29,7 +29,7 @@ import { base } from "../internal/styles.js";
  * @tag bk-stat-group
  * @slot - The stats.
  * @csspart row - The wrapping row.
- * @cssprop --bk-stat-group-min - Minimum width of a stat (default 150px). The `min` attribute has priority.
+ * @cssprop --bk-stat-group-min - Minimum width of a stat (default 150px). A percentage is a share of the row. The `min` attribute has priority.
  * @cssprop --bk-stat-group-gap - Gap between stats without `divided` (default --bk-space-components).
  * @cssprop --bk-stat-group-padding-block - Space above and below each stat with `divided` (default --bk-space-3).
  * @cssprop --bk-stat-group-padding-inline - Space before and after each stat with `divided` (default --bk-space-4).
@@ -60,7 +60,8 @@ export class BkStatGroup extends LitElement {
       --_bk-stat-group-gap: var(--bk-stat-group-gap, var(--bk-space-components));
     }
     :host([divided]) { --_bk-stat-group-gap: 0px; }
-    .row { display: flex; flex-wrap: wrap; gap: var(--_bk-stat-group-gap); }
+    /* The row is the containing block of the probe: a percentage minimum is the same length in both. */
+    .row { position: relative; display: flex; flex-wrap: wrap; gap: var(--_bk-stat-group-gap); }
     /* A stat is never narrower than its value: a large value moves to the next row instead of running over the line. */
     ::slotted(*) { flex: 1 1 var(--_bk-stat-group-min, var(--bk-stat-group-min, 150px)); min-width: min-content; }
     /*
@@ -160,8 +161,7 @@ export class BkStatGroup extends LitElement {
   }
 
   render() {
-    return html`<div class="clip"><div class="row" part="row"><slot @slotchange=${this.watch}></slot></div></div>
-      <span class="probe" aria-hidden="true"></span>`;
+    return html`<div class="clip"><div class="row" part="row"><slot @slotchange=${this.watch}></slot><span class="probe" aria-hidden="true"></span></div></div>`;
   }
 }
 

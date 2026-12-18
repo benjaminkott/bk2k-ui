@@ -8,6 +8,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 - `bk-grid`, `bk-lightbox`: the elements are in `custom-elements.json` and `jsx.d.ts` again. Without the entry, a React app with
   TypeScript failed with the error TS2339. The build now fails when an element has no entry in the manifest.
+- `bk-stat-group`: a percentage in `--bk-stat-group-min` is a share of the row. Before, the group measured it against a
+  positioned ancestor, so the stats could wrap although they had room. An app can remove its `position: relative` on the group.
 
 ## 0.7.28
 
