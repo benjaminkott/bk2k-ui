@@ -129,14 +129,21 @@ describe("bk-page-cta", () => {
   it("--bk-page-cta-ring draws an image as a ring in place of the border, in the radius of the box", async () => {
     const host = await mount(`<bk-page-cta heading="Go" style="--bk-page-cta-ring: linear-gradient(red, blue)">Text</bk-page-cta>
       <bk-page-cta heading="Plain">Text</bk-page-cta>`);
-    const [ringed, plain] = [...host.querySelectorAll("bk-page-cta")].map((c) => c.shadowRoot!.querySelector(".box")!);
-    const ring = getComputedStyle(ringed, "::after");
+    const hosts = [...host.querySelectorAll("bk-page-cta")];
+    const [ringed, plain] = hosts.map((c) => c.shadowRoot!.querySelector(".box")!);
+    const ring = getComputedStyle(hosts[0], "::after");
     expect(ring.backgroundImage).toContain("linear-gradient");
     expect(ring.borderRadius).toBe(getComputedStyle(ringed).borderRadius);
-    expect(ring.borderTopWidth).toBe(getComputedStyle(ringed).borderTopWidth);
-    expect(ring.maskClip).toBe("padding-box, border-box");
-    expect(ring.inset).toBe(`-${getComputedStyle(ringed).borderTopWidth}`);
-    expect(getComputedStyle(plain, "::after").backgroundImage).toBe("none");
+    expect(ring.zIndex).toBe("-1");
+    // The ring has the box of the host, and the host has the size of the box.
+    expect(ring.inset).toBe("0px");
+    const outer = hosts[0].getBoundingClientRect(), box = ringed.getBoundingClientRect();
+    expect([outer.x, outer.y, outer.width, outer.height]).toEqual([box.x, box.y, box.width, box.height]);
+    expect(getComputedStyle(ringed).backgroundClip).toBe("padding-box");
+    expect(getComputedStyle(plain).backgroundClip).toBe("border-box");
+    expect(getComputedStyle(ringed).boxShadow).toBe("none");
+    expect(ring.boxShadow).toBe(getComputedStyle(plain).boxShadow);
+    expect(getComputedStyle(hosts[1], "::after").backgroundImage).toBe("none");
     expect(getComputedStyle(ringed).borderTopColor).toBe("rgba(0, 0, 0, 0)");
     expect(getComputedStyle(plain).borderTopColor).not.toBe("rgba(0, 0, 0, 0)");
   });

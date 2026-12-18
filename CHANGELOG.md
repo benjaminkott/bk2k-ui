@@ -11,6 +11,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - `bk-card`: the lift on hover (`--bk-card-lift-hover`) is a whole number of device pixels. Before, 2 px were 2.5 device pixels
   at 1.25, and the ring and the text were blurred.
 - `bk-page-cta`: `--bk-page-cta-ring` has the same width on all sides.
+- `bk-card`, `bk-page-cta`: the ring is a surface behind the card, not a mask over it. So the card needs an opaque background:
+  a ring shows through a translucent one. A card with `--bk-card-bg: transparent` and a `plain` call to action show no ring.
 
 ## 0.7.27
 

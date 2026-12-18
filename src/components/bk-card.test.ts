@@ -205,15 +205,53 @@ describe("bk-card", () => {
     expect(getComputedStyle(chosen, "::after").opacity).toBe("0");
   });
 
-  it("cuts the rings with a real border, which the browser rounds to whole device pixels as the border of the card", async () => {
-    const el = await mount<BkCard>(`<bk-card href="#open" heading="Ring" style="--bk-card-border-width: 1.6px; --bk-card-ring: linear-gradient(red, blue)">Body</bk-card>`, "bk-card");
-    for (const pseudo of ["::before", "::after"]) {
-      const ring = getComputedStyle(el, pseudo);
-      expect(ring.borderTopWidth).toBe(getComputedStyle(part(el, "base")).borderTopWidth);
-      expect(ring.paddingTop).toBe("0px");
-      expect(ring.maskClip).toBe("padding-box, border-box");
-      expect(ring.backgroundOrigin).toBe("border-box");
+  it("a ring is a surface behind the card, which ends at the inner radius of its border; a transparent card shows no ring", async () => {
+    const card = (tokens: string) => mount<BkCard>(`<bk-card href="#open" heading="Ring" style="--bk-duration: 0ms; --bk-card-border-hover: rgb(4, 5, 6); ${tokens}">Body</bk-card>`, "bk-card");
+    const clip = (el: BkCard) => getComputedStyle(part(el, "base")).backgroundClip;
+    const el = await card("");
+    expect(getComputedStyle(el).isolation).toBe("isolate");
+    expect(getComputedStyle(el, "::after").zIndex).toBe("-1");
+    await userEvent.unhover(el);
+    expect(clip(el)).toBe("border-box");
+    await userEvent.hover(el);
+    expect(clip(el)).toBe("padding-box");
+    // The ring has the shadow: the shadow of the card would darken the ring below it.
+    expect(getComputedStyle(part(el, "base")).boxShadow).toBe("none");
+    expect(getComputedStyle(el, "::after").boxShadow).not.toBe("none");
+    const rest = await card("--bk-card-ring: linear-gradient(red, blue)");
+    expect(clip(rest)).toBe("padding-box");
+    expect(getComputedStyle(part(rest, "base")).boxShadow).toBe("none");
+    expect(getComputedStyle(rest, "::before").boxShadow).not.toBe("none");
+    const none = await card("--bk-card-ring-hover: none");
+    await userEvent.hover(none);
+    expect(clip(none)).toBe("border-box");
+    expect(getComputedStyle(part(none, "base")).boxShadow).not.toBe("none");
+    const clear = await card("--bk-card-bg: transparent; --bk-card-ring: linear-gradient(red, blue)");
+    await userEvent.hover(clear);
+    expect(getComputedStyle(part(clear, "base")).borderTopColor).toBe("rgb(4, 5, 6)");
+    for (const pseudo of ["::before", "::after"]) expect(getComputedStyle(clear, pseudo).display).toBe("none");
+  });
+
+  it("after hover the card covers the ring only when the ring is gone", async () => {
+    const el = await mount<BkCard>(`<bk-card href="#open" heading="Fade" style="--bk-duration: 400ms">Body</bk-card><p id="beside">Beside the card</p>`, "bk-card");
+    const base = getComputedStyle(part(el, "base")), ring = getComputedStyle(el, "::after");
+    const beside = document.querySelector("#beside")!;
+    await userEvent.hover(beside);
+    await userEvent.hover(el);
+    await expect.poll(() => ring.opacity).toBe("1");
+    const seen: [number, string][] = [];
+    // Vitest sends the action when something waits for it.
+    const left = userEvent.hover(beside).then(() => undefined);
+    for (const start = performance.now(); performance.now() - start < 3000;) {
+      await new Promise((r) => requestAnimationFrame(r));
+      seen.push([Number(ring.opacity), base.backgroundClip]);
+      if (ring.opacity === "0") break;
     }
+    await left;
+    const fading = seen.filter(([opacity]) => opacity > 0.05 && opacity < 1);
+    expect(fading.length).toBeGreaterThan(0);
+    for (const [, clip] of fading) expect(clip).toBe("padding-box");
+    await expect.poll(() => base.backgroundClip).toBe("border-box");
   });
 
   it("the lift on hover is a whole number of device pixels", async () => {

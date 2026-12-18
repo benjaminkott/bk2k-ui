@@ -109,9 +109,9 @@ export type { NavigateDetail } from "../internal/link.js";
  * @cssprop --bk-card-lift-hover - How far a card with `href` moves up on hover (default --bk-space-0, 2px). The card rounds it to whole device pixels. `0`
  *   switches it off. With reduced motion the card stays in place.
  * @cssprop --bk-card-ring - An image (for example a gradient) that the card shows as its ring at rest, in place of the border, in its radius
- *   (default none). A `selected` card shows its own ring.
+ *   (default none). It needs an opaque `--bk-card-bg`. A `selected` card shows its own ring.
  * @cssprop --bk-card-ring-hover - An image that a card with `href` shows as its ring on hover, in place of the border, in its radius (default a
- *   gradient from --bk-accent-solid to --bk-info-solid). `none` switches it off. A `selected` card shows its own ring.
+ *   gradient from --bk-accent-solid to --bk-info-solid). `none` switches it off. It needs an opaque `--bk-card-bg`. A `selected` card shows its own ring.
  * @cssprop --bk-card-padding - Inner padding of `padding="md"`, the default (default --bk-space-5).
  * @cssprop --bk-card-padding-sm - Inner padding of `padding="sm"` (default --bk-space-3).
  * @cssprop --bk-card-padding-lg - Inner padding of `padding="lg"` (default --bk-space-6).
@@ -256,25 +256,27 @@ export class BkCard extends LitElement {
       background: var(--bk-card-bg, var(--bk-layer-raised-bg)); color: var(--bk-card-fg, var(--bk-text));
       --bk-ground: var(--bk-card-bg, var(--bk-layer-raised-bg)); --bk-ground-tint: transparent;
       border: var(--bk-card-border-width, var(--bk-border-width)) solid var(--bk-card-border, var(--bk-layer-raised-border));
-      border-radius: var(--bk-card-radius, var(--bk-radius-container, var(--bk-radius-lg))); box-shadow: var(--bk-card-shadow, var(--bk-layer-raised-shadow));
-      text-decoration: none; transition: box-shadow var(--bk-duration), border-color var(--bk-duration), translate var(--bk-duration) var(--bk-ease);
+      border-radius: var(--bk-card-radius, var(--bk-radius-container, var(--bk-radius-lg))); box-shadow: var(--_bk-card-shadow);
+      text-decoration: none;
+      transition: box-shadow var(--bk-duration), border-color var(--bk-duration), translate var(--bk-duration) var(--bk-ease), background-clip 0s var(--bk-duration);
+      transition-behavior: allow-discrete;
     }
-    /* The rings: an image over the border, cut to a ring in the radius of the card. ::before is the ring at rest,
-       ::after the ring of a card with href on hover. The card clips its content, so the rings are on the host.
-       The width of the ring is a real border: the browser rounds it to whole device pixels, as the border of the card. A
-       padding or a shadow there gives sides of different widths at a fractional device pixel ratio. */
-    :host { position: relative; }
+    /* The rings: a full surface behind the card, in its radius. ::before is the ring at rest, ::after the ring of a card with
+       href on hover. The border of the card gets transparent, and its background stops at the inner radius of the border.
+       So the ring shows in place of the border. The browser rounds a border to whole device pixels: all sides have the same
+       width at a fractional device pixel ratio. */
+    :host { position: relative; isolation: isolate; --_bk-card-shadow: var(--bk-card-shadow, var(--bk-layer-raised-shadow)); }
+    :host([variant="elevated"]) { --_bk-card-shadow: var(--bk-card-shadow, var(--bk-layer-overlay-shadow)); }
+    :host([variant="flat"]) { --_bk-card-shadow: none; }
     :host::before, :host([href])::after {
-      content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit;
-      border: var(--bk-card-border-width, var(--bk-border-width)) solid transparent;
-      mask: linear-gradient(currentColor 0 0) padding-box exclude, linear-gradient(currentColor 0 0) border-box;
-      transition: opacity var(--bk-duration), translate var(--bk-duration) var(--bk-ease);
+      content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+      transition: opacity var(--bk-duration), box-shadow var(--bk-duration), translate var(--bk-duration) var(--bk-ease);
     }
-    :host::before { background: var(--bk-card-ring, none); background-origin: border-box; }
+    :host::before { background: var(--bk-card-ring, none); }
     :host([selected])::before { display: none; }
-    :host([href])::after { background: var(--bk-card-ring-hover, linear-gradient(135deg, var(--bk-accent-solid), var(--bk-info-solid))); background-origin: border-box; opacity: 0; }
-    :host([variant="elevated"]) .card { border-color: transparent; box-shadow: var(--bk-card-shadow, var(--bk-layer-overlay-shadow)); }
-    :host([variant="flat"]) .card { border-color: transparent; box-shadow: none; background: var(--bk-card-bg, var(--bk-layer-sunken-bg)); --bk-ground: var(--bk-card-bg, var(--bk-layer-sunken-bg)); }
+    :host([href])::after { background: var(--bk-card-ring-hover, linear-gradient(135deg, var(--bk-accent-solid), var(--bk-info-solid))); opacity: 0; }
+    :host([variant="elevated"]) .card { border-color: transparent; }
+    :host([variant="flat"]) .card { border-color: transparent; background: var(--bk-card-bg, var(--bk-layer-sunken-bg)); --bk-ground: var(--bk-card-bg, var(--bk-layer-sunken-bg)); }
     /* Tone: the tint lies over the layer background, so --bk-card-bg stays the base. */
     :host([tone]) .card {
       background: linear-gradient(var(--_bk-card-tint), var(--_bk-card-tint)), var(--bk-card-bg, var(--bk-layer-raised-bg));
@@ -301,19 +303,24 @@ export class BkCard extends LitElement {
         translate: 0 calc(-1 * round(var(--bk-card-lift-hover, var(--bk-space-0)), var(--_bk-card-device-pixel, 1px)));
       }
     }
-    /* A ring replaces the border. At a fractional device pixel ratio the edges of the card and of the ring lie between two
-       pixels, so a border below the ring shows as a line beside it. The border fades while the ring fades in. A ring of
-       none keeps the border. A browser without style queries keeps it too. */
+    /* Where a ring shows, the card uncovers it. A ring of none keeps the border, and so does a card with a transparent
+       background: the ring would show through the whole card. After hover the background keeps its inner radius until the
+       ring is gone. The ring has the shadow in place of the card: a browser can paint a shadow one pixel below the border,
+       and there it darkens the ring. */
     @media (forced-colors: none) {
-      @container style(--bk-card-ring) and (not style(--bk-card-ring: none)) {
-        :host(:not([selected])) .card, :host(:not([selected])) .card:hover { border-color: transparent; }
+      @container style(--bk-card-ring) and (not style(--bk-card-ring: none)) and (not style(--bk-card-bg: transparent)) {
+        :host(:not([selected])) .card, :host(:not([selected])) .card:hover { border-color: transparent; background-clip: padding-box; box-shadow: none; }
+        :host::before { box-shadow: var(--_bk-card-shadow); }
       }
     }
     @media (hover: hover) and (forced-colors: none) {
-      @container not style(--bk-card-ring-hover: none) {
-        :host([href]:not([selected]):hover) .card { border-color: transparent; }
+      @container (not style(--bk-card-ring-hover: none)) and (not style(--bk-card-bg: transparent)) {
+        :host([href]:not([selected]):hover) .card { border-color: transparent; background-clip: padding-box; box-shadow: none; transition-delay: 0s; }
+        :host([href]:not([selected]):hover)::after { box-shadow: var(--bk-card-shadow-hover, var(--bk-layer-overlay-shadow)); }
+        :host([href]:not([selected]):hover)::before { box-shadow: none; }
       }
     }
+    @container style(--bk-card-bg: transparent) { :host::before, :host([href])::after { display: none; } }
     @media (prefers-reduced-motion: reduce) {
       :host([href]:not([selected]):hover) .card, :host([href]:not([selected]):hover)::before, :host([href]:not([selected]):hover)::after { translate: none; }
     }

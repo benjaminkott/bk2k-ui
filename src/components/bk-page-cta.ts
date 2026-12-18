@@ -35,7 +35,7 @@ import { base, headingType } from "../internal/styles.js";
  * @cssprop --bk-page-cta-border - Border colour (default --bk-layer-raised-border; `plain`: transparent).
  * @cssprop --bk-page-cta-shadow - Shadow (default --bk-layer-raised-shadow; `plain`: none).
  * @cssprop --bk-page-cta-ring - An image (for example a gradient) that the box shows as its ring, in place of the border, in its radius
- *   (default none).
+ *   (default none). It needs an opaque `--bk-page-cta-bg`. The `plain` variant shows no ring.
  * @cssprop --bk-page-cta-radius - Corner radius (default --bk-radius-xl).
  * @cssprop --bk-page-cta-padding-block - Space above and below the content (default --bk-space-10).
  * @cssprop --bk-page-cta-padding-inline - Space beside the content (default --bk-space-8).
@@ -88,17 +88,23 @@ export class BkPageCta extends LitElement {
       border-radius: var(--bk-page-cta-radius, var(--bk-radius-xl)); box-shadow: var(--bk-page-cta-shadow, var(--bk-layer-raised-shadow));
       position: relative;
     }
-    /* The ring: an image over the border, cut to a ring in the radius of the box. Its width is a real border, so the
-       browser rounds it to whole device pixels, as the border of the box. */
-    .box::after {
-      content: ""; position: absolute; inset: calc(-1 * var(--bk-border-width)); pointer-events: none; border-radius: inherit;
-      border: var(--bk-border-width) solid transparent; background: var(--bk-page-cta-ring, none); background-origin: border-box;
-      mask: linear-gradient(currentColor 0 0) padding-box exclude, linear-gradient(currentColor 0 0) border-box;
+    /* The ring: a full surface behind the box, in its radius. The border of the box gets transparent, and its background
+       stops at the inner radius of the border, so the ring shows in place of the border. The surface is on the host, which
+       has the size of the box: an inset of the border width rounds to other device pixels than the border. It has the shadow
+       in place of the box: a browser can paint a shadow one pixel below the border, and there it darkens the ring. */
+    :host { position: relative; isolation: isolate; }
+    :host::after {
+      content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+      border-radius: var(--bk-page-cta-radius, var(--bk-radius-xl)); background: var(--bk-page-cta-ring, none);
     }
-    /* The ring replaces the border: at a fractional device pixel ratio a border below it shows as a line beside it. */
     @media (forced-colors: none) {
-      @container style(--bk-page-cta-ring) and (not style(--bk-page-cta-ring: none)) { .box { border-color: transparent; } }
+      @container style(--bk-page-cta-ring) and (not style(--bk-page-cta-ring: none)) {
+        :host(:not([variant="plain"])) .box { border-color: transparent; background-clip: padding-box; box-shadow: none; }
+        :host::after { box-shadow: var(--bk-page-cta-shadow, var(--bk-layer-raised-shadow)); }
+      }
     }
+    /* The plain variant has no background that covers the ring. */
+    :host([variant="plain"])::after { display: none; }
     /* The border stays transparent, so the content keeps its place when the variant changes. */
     :host([variant="plain"]) .box {
       background: var(--bk-page-cta-bg, transparent); color: var(--bk-page-cta-fg, inherit);
@@ -115,7 +121,7 @@ export class BkPageCta extends LitElement {
       color: var(--bk-page-cta-body-fg, var(--bk-text-muted)); font-size: var(--bk-type-body); line-height: var(--bk-line-height-body);
     }
     .actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--bk-space-cluster); margin-block-start: var(--bk-space-2); }
-    @media (forced-colors: active) { :host(:not([variant="plain"])) .box { border-color: CanvasText; } .box::after { display: none; } }
+    @media (forced-colors: active) { :host(:not([variant="plain"])) .box { border-color: CanvasText; } :host::after { display: none; } }
   `];
 
   render() {
