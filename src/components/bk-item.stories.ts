@@ -227,6 +227,17 @@ export const EditMode: Story = {
   },
 };
 
+/** A `handle` in an `editing` group moves the row. It stays beside the `end` content: in a narrow list both move below the title together. */
+export const Reordering: Story = {
+  parameters: { width: "md" },
+  argTypes: { unread: { control: false }, title: { control: false }, description: { control: false }, icon: { control: false }, href: { control: false } },
+  render: () => html`<bk-item-group label="Apps" surface divided editing uncontrolled>
+    ${["Backoffice", "Onboarding", "Billing"].map((name) => html`<bk-item>${name}
+      <bk-switch slot="end" checked>Show in the menu</bk-switch>
+      <bk-button slot="handle" variant="ghost" icon="drag-indicator" label=${`Move ${name}`}></bk-button></bk-item>`)}
+  </bk-item-group>`,
+};
+
 /** Rows of a selectable group: hover, pressed, keyboard focus and selected. */
 export const States: Story = {
   render: () => {

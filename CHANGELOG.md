@@ -2,6 +2,13 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.31
+
+### Fixes
+
+- `bk-item`: the drag handle of an `editing` group stays beside the `end` content. In a narrow list, both move below the title
+  together. Before, the handle could wrap alone to the start of the next line. The check of a selected row does the same.
+
 ## 0.7.30
 
 ### Fixes

@@ -354,7 +354,12 @@ export class BkItem extends LitElement {
     :host([overflow="ellipsis"]) .row { flex-wrap: nowrap; }
     :host([overflow="ellipsis"]) .lead { flex-basis: 0; }
     :host([overflow="ellipsis"]) .title, :host([overflow="ellipsis"]) .desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
-    .end { flex: none; margin-inline-start: auto; display: inline-flex; align-items: center; gap: var(--bk-space-cluster); color: var(--bk-text-muted); font-size: var(--bk-type-small); }
+    /* The end content, the handle and the check are one unit at the end of the row: with too little room they move below the
+       text together. Content as wide as the row puts the handle below it, also at the end. */
+    .tail { flex: none; max-inline-size: 100%; margin-inline-start: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: inherit; }
+    :host([align="start"]) .tail { align-items: flex-start; }
+    :host([overflow="ellipsis"]) .tail { flex-wrap: nowrap; }
+    .end { flex: none; display: inline-flex; align-items: center; gap: var(--bk-space-cluster); color: var(--bk-text-muted); font-size: var(--bk-type-small); }
 
     /* href: the title link covers the row; end controls sit above it */
     .link { outline: none; }
@@ -421,9 +426,9 @@ export class BkItem extends LitElement {
         ${title}
         <span class="desc" part="description" ?hidden=${!hasDesc}><slot name="description">${this.description}</slot></span>
       </span></span>
-      <span class="end" part="end" role=${cell} ?hidden=${!this.slots.has("end")}><slot name="end"></slot></span>
+      <span class="tail" ?hidden=${!this.slots.has("end") && !this.editing && !this.selectable}><span class="end" part="end" role=${cell} ?hidden=${!this.slots.has("end")}><slot name="end"></slot></span>
       ${this.editing ? html`<span class="handle" part="handle"><slot name="handle"></slot></span>` : nothing}
-      ${this.selectable ? html`<span class="check" part="check" aria-hidden="true"><bk-icon name="check"></bk-icon></span>` : nothing}
+      ${this.selectable ? html`<span class="check" part="check" aria-hidden="true"><bk-icon name="check"></bk-icon></span>` : nothing}</span>
     </div>`;
     // The slots always render: a slot that is not in the shadow tree never reports its content.
     return html`<div class=${swipeStart || swipeEnd ? "swipe on" : "swipe"} @scroll=${this.onSwipeScroll} @keydown=${this.onSwipeKey}>

@@ -360,6 +360,33 @@ describe("bk-item-group reordering", () => {
     await settle();
   };
 
+  for (const dir of ["ltr", "rtl"]) it(`the handle stays at the end of the row beside the end content, at each width (${dir})`, async () => {
+    const root = await mount(`<div dir="${dir}"><bk-item-group editing><bk-item>Backoffice<button slot="end" style="inline-size: 150px">Show</button>
+      <bk-button slot="handle" variant="ghost" icon="drag-indicator" label="Move Backoffice"></bk-button></bk-item></bk-item-group></div>`);
+    const box = root.firstElementChild as HTMLElement, item = root.querySelector("bk-item")!;
+    const lines = new Set<boolean>();
+    for (let width = 240; width <= 640; width += 10) {
+      box.style.width = `${width}px`;
+      const [row, lead, end, handle] = [part(item, "base"), item.shadowRoot!.querySelector(".lead")!, part(item, "end"), part(item, "handle")].map((el) => el.getBoundingClientRect());
+      const pad = parseFloat(getComputedStyle(part(item, "base")).paddingInlineEnd);
+      const gap = dir === "ltr" ? row.right - pad - handle.right : handle.left - row.left - pad;
+      expect(Math.abs(gap), `${width}px`).toBeLessThan(1);
+      expect(Math.abs((end.top + end.bottom) - (handle.top + handle.bottom)), `${width}px`).toBeLessThan(2);
+      lines.add(end.top >= lead.bottom);
+    }
+    // The widths cover both layouts: on the line of the title, and below it.
+    expect(lines.size).toBe(2);
+  });
+
+  it("a handle without room beside wide end content goes below it, at the end of the row", async () => {
+    const root = await mount(`<div style="width: 260px"><bk-item-group editing><bk-item>Backoffice<button slot="end" style="inline-size: 240px">Show</button>
+      <bk-button slot="handle" variant="ghost" icon="drag-indicator" label="Move Backoffice"></bk-button></bk-item></bk-item-group></div>`);
+    const item = root.querySelector("bk-item")!;
+    const row = part(item, "base").getBoundingClientRect(), handle = part(item, "handle").getBoundingClientRect();
+    expect(handle.right).toBeLessThanOrEqual(row.right);
+    expect(handle.left).toBeGreaterThan(row.left + row.width / 2);
+  });
+
   it("a row moves with the keyboard from its handle and fires a cancelable reorder", async () => {
     const host = await mount(rows);
     const group = host.querySelector<Group>("bk-item-group")!;
