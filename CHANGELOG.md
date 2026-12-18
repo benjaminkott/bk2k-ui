@@ -8,6 +8,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 - `bk-item`: the drag handle of an `editing` group stays beside the `end` content. In a narrow list, both move below the title
   together. Before, the handle could wrap alone to the start of the next line. The check of a selected row does the same.
+- `bk-card`: a `bk-surface` in the `media` slot draws no border and no shadow of its own. Before, its square corners showed in the
+  round corners of the card.
 
 ## 0.7.30
 

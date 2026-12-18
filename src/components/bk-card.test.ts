@@ -6,6 +6,7 @@ import "./bk-button.js";
 import "./bk-card.js";
 import "./bk-icon.js";
 import "./bk-icon-tile.js";
+import "./bk-surface.js";
 import type { BkCard } from "./bk-card.js";
 import { mount } from "../charts/test-utils.js";
 import { toggle } from "../testing.js";
@@ -87,6 +88,15 @@ describe("bk-card", () => {
     const media = part(el, "media");
     expect(media.hidden).toBe(false);
     expect(Math.round(media.getBoundingClientRect().height)).toBe(149);
+  });
+
+  it("shows one border: a surface in the media has none of its own and fills the region", async () => {
+    const el = await mount<BkCard>(`<bk-card media-ratio="2/1" style="width: 300px"><bk-surface slot="media" tone="accent" radius="none"><bk-surface>Tile</bk-surface></bk-surface>Body</bk-card>`, "bk-card");
+    const [surface, tile] = el.querySelectorAll("bk-surface");
+    expect(getComputedStyle(surface).borderTopWidth).toBe("0px");
+    expect(getComputedStyle(surface).boxShadow).toBe("none");
+    expect(getComputedStyle(tile).borderTopWidth).toBe("1px");
+    expect(surface.getBoundingClientRect().height).toBeCloseTo(part(el, "media").getBoundingClientRect().height, 1);
   });
 
   it("places the overlays in the top corners of the media", async () => {

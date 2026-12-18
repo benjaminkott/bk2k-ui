@@ -353,6 +353,8 @@ export class BkCard extends LitElement {
     /* Media runs to the edges of the card: a picture or a video in it has no corners of its own. */
     .media { --bk-radius-container: 0px; }
     .pic::slotted(*) { display: block; width: 100%; height: 100%; object-fit: var(--bk-card-media-fit, cover); }
+    /* The card has the border. A second one with square corners would show in the round corners of the card. */
+    .pic::slotted(bk-surface) { border: 0; box-shadow: none; }
     .overlay {
       position: absolute; inset-block-start: var(--bk-card-overlay-inset, var(--bk-space-2));
       max-inline-size: calc(100% - 2 * var(--bk-card-overlay-inset, var(--bk-space-2)));
