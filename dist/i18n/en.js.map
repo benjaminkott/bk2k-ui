@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../src/i18n/en.ts"],
+  "sourcesContent": ["/**\n * All English texts of the components. Each element loads the English texts that it uses, so an app needs this module\n * only in two cases: a bundle with the condition `bk-static` (USAGE.md, \"A bundle without code splitting\"), and an app\n * control that renders texts of the library with `LocalizeController`.\n *\n *     import \"@bk2k/ui/i18n/en.js\";\n *\n * Import it before `registerTranslations(\"en\", \u2026)`: it registers every English text again.\n */\nimport { en, registerTranslations } from \"../i18n.js\";\n\nregisterTranslations(\"en\", en);\n"],
+  "mappings": "AASA,SAAS,IAAI,4BAA4B;AAEzC,qBAAqB,MAAM,EAAE;",
+  "names": []
+}
