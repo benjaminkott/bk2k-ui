@@ -135,6 +135,14 @@ describe("bk-checkbox-group", () => {
     expect(el.invalid).toBe(false);
   });
 
+  it("has no limit after the app removes max", async () => {
+    const el = (await mount(form(`max="1"`))).firstElementChild as HTMLElementTagNameMap["bk-checkbox-group"];
+    expect(el.checkValidity()).toBe(false);
+    el.removeAttribute("max");
+    await flush(el);
+    expect(el.checkValidity()).toBe(true);
+  });
+
   it("a box with its own required does not block the form", async () => {
     const f = await mount<HTMLFormElement>(`<form><bk-checkbox-group name="x"><bk-checkbox value="a" required>A</bk-checkbox></bk-checkbox-group></form>`);
     expect(f.checkValidity()).toBe(true);

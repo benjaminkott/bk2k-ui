@@ -2,7 +2,7 @@ import { css, html, isServer, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { LocalizeController, type MessageKey } from "../i18n.js";
 import { define } from "../internal/define.js";
-import { CounterState } from "../internal/counter.js";
+import { CounterState, counterTemplate } from "../internal/counter.js";
 import { emit } from "../internal/events.js";
 import { describedBy, fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
@@ -335,7 +335,7 @@ export class BkInputRich extends FormControl {
 
   protected computeValidity() {
     if (this.required && !this.value) return { flags: { valueMissing: true } as ValidityStateFlags, message: this.i18n.t("richTextRequired") };
-    if (this.maxlength !== undefined && this.maxlength >= 0 && this.length > this.maxlength) {
+    if (this.maxlength != null && this.maxlength >= 0 && this.length > this.maxlength) {
       return { flags: { tooLong: true } as ValidityStateFlags, message: this.i18n.t("richTextTooLong", { max: this.maxlength }) };
     }
     return { flags: {}, message: "" };
@@ -819,8 +819,7 @@ export class BkInputRich extends FormControl {
     return html`<div @click=${this.onLabelClick}>${fieldTemplate({
       label: this.label, hint: this.fieldHint(this.hint), error: errorText, required: this.required, requiredText: this.requiredText,
       optional: this.optional, optionalText: this.optionalText, labelFor: "control", control: box,
-      footEnd: counter ? html`<span class=${counter.level === 2 ? "limit" : counter.level === 1 ? "warn" : ""} part="counter" aria-hidden="true">${counter.visible}</span>
-        <span class="sr-only" id="counter">${counter.label}</span><span class="sr-only" aria-live="polite">${counter.live}</span>` : undefined,
+      footEnd: counter ? counterTemplate(counter) : undefined,
     })}</div>`;
   }
 }

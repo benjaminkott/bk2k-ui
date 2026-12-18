@@ -5,5 +5,8 @@ registerTextPart("de", "components/bk-input-tags", {
   clear: "Leeren",
   remove: "Entfernen",
   removed: "Entfernt",
+  valueCountLabel: ({ max }) => (max === "" ? { one: "{count} Wert", other: "{count} Werte" } : "{count} von {max} Werten"),
   valueRequired: "Geben Sie einen Wert ein.",
+  valuesAtMost: { by: "max", one: "Geben Sie höchstens {max} Wert ein.", other: "Geben Sie höchstens {max} Werte ein." },
+  valuesLeft: { one: "{left} Wert übrig", other: "{left} Werte übrig" },
 });

@@ -16,6 +16,7 @@ async function mount(markup: string): Promise<BkInputTags> {
   return el;
 }
 const input = (el: BkInputTags) => el.shadowRoot!.querySelector("input")!;
+const counter = (el: BkInputTags) => el.shadowRoot!.querySelector<HTMLElement>("[part=counter]")!;
 const tags = (el: BkInputTags) => [...el.shadowRoot!.querySelectorAll("bk-chip")].map((c) => c.textContent!.trim());
 async function type(el: BkInputTags, keys: string) {
   await userEvent.keyboard(keys);
@@ -139,6 +140,79 @@ describe("bk-input-tags", () => {
     await el.updateComplete;
     expect(el.values).toEqual([]);
     expect(new FormData(host).getAll("tags")).toEqual([]);
+  });
+
+  it("more values than max are not valid; the field keeps them and still adds and removes tags", async () => {
+    const el = await mount(`<bk-input-tags label="Tags" max="2"></bk-input-tags>`);
+    el.values = ["a", "b"];
+    await el.updateComplete;
+    expect(el.checkValidity()).toBe(true);
+    input(el).focus();
+    await type(el, "c{Enter}");
+    expect(el.values).toEqual(["a", "b", "c"]);
+    expect(el.validity.rangeOverflow).toBe(true);
+    expect(el.validationMessage).toBe("Enter at most 2 values.");
+    await type(el, "{Backspace}");
+    expect(el.values).toEqual(["a", "b"]);
+    expect(el.checkValidity()).toBe(true);
+    // A new limit checks the values again, and without the attribute there is no limit.
+    el.max = 1;
+    await el.updateComplete;
+    expect(el.validationMessage).toBe("Enter at most 1 value.");
+    el.removeAttribute("max");
+    await el.updateComplete;
+    expect(el.checkValidity()).toBe(true);
+  });
+
+  it("max and counter count the slotted chips that are not removed", async () => {
+    const el = await mount(`<bk-input-tags label="Tags" max="1" counter><bk-chip>a</bk-chip><bk-chip>b</bk-chip><bk-chip removed>c</bk-chip></bk-input-tags>`);
+    expect(counter(el).textContent).toBe("2 / 1");
+    expect(el.validity.rangeOverflow).toBe(true);
+    el.querySelector<BkChip>("bk-chip")!.removed = true;
+    await expect.poll(() => counter(el).textContent).toBe("1 / 1");
+    expect(el.checkValidity()).toBe(true);
+  });
+
+  it("counter shows and describes the count, warns from 90 % and announces each level once", async () => {
+    const el = await mount(`<bk-input-tags label="Tags"></bk-input-tags>`);
+    const list = (n: number) => Array.from({ length: n }, (_, i) => `t${i}`);
+    const live = () => el.shadowRoot!.querySelector("[aria-live]")!.textContent;
+    const set = async (n: number) => {
+      el.values = list(n);
+      await el.updateComplete;
+    };
+    expect(counter(el)).toBeNull();
+    el.counter = true;
+    await set(1);
+    expect(counter(el).textContent).toBe("1");
+    expect(el.shadowRoot!.querySelector("#counter")!.textContent).toBe("1 value");
+    el.setAttribute("max", "10");
+    await set(8);
+    expect(counter(el).textContent).toBe("8 / 10");
+    expect(counter(el).className).toBe("");
+    expect(input(el).getAttribute("aria-describedby")).toBe("tags-text counter");
+    expect(el.shadowRoot!.querySelector("#counter")!.textContent).toBe("8 of 10 values");
+    const rest = getComputedStyle(counter(el)).color;
+    await set(9);
+    expect(counter(el).className).toBe("warn");
+    expect(live()).toBe("1 value left");
+    const warn = getComputedStyle(counter(el)).color;
+    await set(12);
+    expect(counter(el).className).toBe("limit");
+    expect(counter(el).textContent).toBe("12 / 10");
+    expect(live()).toBe("0 values left");
+    expect(new Set([rest, warn, getComputedStyle(counter(el)).color]).size).toBe(3);
+    el.removeAttribute("max");
+    await el.updateComplete;
+    expect(counter(el).textContent).toBe("12");
+    expect(counter(el).className).toBe("");
+  });
+
+  it("the limit message and the counter are in the language of the page", async () => {
+    const el = await mount(`<div lang="de"><bk-input-tags label="Schlagwörter" max="1" counter></bk-input-tags></div>`);
+    el.values = ["a", "b"];
+    await expect.poll(() => el.validationMessage).toBe("Geben Sie höchstens 1 Wert ein.");
+    expect(el.shadowRoot!.querySelector("#counter")!.textContent).toBe("2 von 1 Werten");
   });
 
   it("reset restores the values of the first connection; disabled and readonly fields keep their tags", async () => {

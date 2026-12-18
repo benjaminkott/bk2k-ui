@@ -441,6 +441,10 @@ export const en = {
   characterCount: "{count} / {max}",
   characterCountLabel: ({ max }: Params): string | PluralMessage => (max === "" ? { one: "{count} character", other: "{count} characters" } : "{count} of {max} characters"),
   charactersLeft: { one: "{left} character left", other: "{left} characters left" },
+  // input-tags
+  valuesAtMost: { by: "max", one: "Enter at most {max} value.", other: "Enter at most {max} values." },
+  valueCountLabel: ({ max }: Params): string | PluralMessage => (max === "" ? { one: "{count} value", other: "{count} values" } : "{count} of {max} values"),
+  valuesLeft: { one: "{left} value left", other: "{left} values left" },
   // combobox
   comboboxLoading: "Loading…",
   comboboxNoResults: "No results",

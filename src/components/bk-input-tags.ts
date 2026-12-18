@@ -1,6 +1,7 @@
 import { css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { live } from "lit/directives/live.js";
+import { counterStyles, CounterState, counterTemplate } from "../internal/counter.js";
 import { define } from "../internal/define.js";
 import { emit, emitDetail } from "../internal/events.js";
 import { lightDom, mutationObserver } from "../internal/server.js";
@@ -51,6 +52,13 @@ function listFormat(locale: string) {
  * - **Separators**: `separators` sets the characters that end a value when the user types them and that split a
  *   pasted list, for example `separators=", ;"`. A space in it stands for any white space. A pasted list also splits at
  *   line breaks and tabs.
+ * - **Limit**: `max` sets the highest number of values. More values are not valid (`validity.rangeOverflow`). The field
+ *   cuts off nothing and still adds a value over the limit, so the user can select which tags to remove. To refuse a value
+ *   at the limit, cancel the `add` event.
+ * - **Counter**: `counter` shows the number of values below the box, at the end: `3 / 10` with `max`, else only the
+ *   count. It turns to the warning colour from 90 % of `max` and to the danger colour at the limit or over it. Screen
+ *   readers read the count in the description of the field and hear it once at 90 % and once at the limit. A
+ *   `removed` chip does not count.
  * - **Events**: before the field adds a value, it fires a cancelable `add` event (`detail.value`). Before it removes a
  *   value (Backspace or the remove button of a chip), it fires a cancelable `remove` event (`detail.value`). Cancel the
  *   event to keep the list as it is, for example for a value that is not valid. The typed text of a cancelled `add`
@@ -70,13 +78,13 @@ function listFormat(locale: string) {
  *   `start` slot, `prefix` and `suffix` (the prefix comes before the tags), the `end` slot and `clearable`. The clear
  *   button empties the typed text and the values of the field (not slotted chips).
  *
- * i18n keys: `valueRequired`, `clear`; the chips use `removeItem` and `restoreItem`. `clear-label` overrides the name of
+ * i18n keys: `valueRequired`, `valuesAtMost`, `characterCount`, `valueCountLabel`, `valuesLeft`, `clear`; the chips use `removeItem` and `restoreItem`. `clear-label` overrides the name of
  * the clear button.
  *
  * @tag bk-input-tags
  * @keyboard Enter, Comma - Add the typed text as a tag. Enter in an empty field submits the form. `separators` sets other keys than the comma.
  * @keyboard Backspace - In an empty field, remove the last tag (not a `removed` chip).
- * @a11y A native text `<input>` with its `<label>`. The description of the input lists the values. The remove button of each chip is a native button in the tab order, named "Remove {item}" ("Restore {item}" on a `removed` chip). The clear button is not in the tab order.
+ * @a11y A native text `<input>` with its `<label>`. The description of the input lists the values and has the count of `counter`. The remove button of each chip is a native button in the tab order, named "Remove {item}" ("Restore {item}" on a `removed` chip). The clear button is not in the tab order.
  * @fires {Event} restore - The `restore` event of a slotted `removed` chip, unchanged (the chip is the target).
  * @slot - `<bk-chip>` elements that the app controls (see "Slotted chips").
  * @slot start - Leading content inside the box, for example a `<bk-icon>`.
@@ -91,12 +99,16 @@ function listFormat(locale: string) {
  * @csspart prefix - The `prefix` text.
  * @csspart suffix - The `suffix` text.
  * @csspart clear-button - The clear button of `clearable`.
+ * @csspart counter - The counter of `counter`.
  * @csspart hint - Hint text under the box.
  * @csspart error - Error text.
  * @cssprop --bk-input-tags-font-size - Text size in the box (default from `size`: --bk-type-small, --bk-type-body, --bk-type-lead).
  * @cssprop --bk-input-tags-tag-gap - Space between the tags and the text (default --bk-space-1).
  * @cssprop --bk-input-tags-tags-padding - Padding of the box with tags above, below and before the first chip (default the inset of a button in a field: --bk-field-button-inset, else --bk-space-0 / --bk-space-1 / --bk-space-1-5 by size).
  * @cssprop --bk-input-tags-input-min-width - Narrowest text field next to the tags before it wraps (default --bk-target-min).
+ * @cssprop --bk-input-counter-color - Colour of the counter (default --bk-field-hint-color, else --bk-text-muted).
+ * @cssprop --bk-input-counter-warning-color - Colour of the counter from 90 % of `max` (default --bk-warning-text).
+ * @cssprop --bk-input-counter-limit-color - Colour of the counter at or over `max` (default --bk-danger-text).
  * @cssprop --bk-field-* - Shared field tokens, see `<bk-input-text>`.
  * @fires {CustomEvent<InputTagsAddDetail>} add - The user adds a value (Enter, comma, paste, blur). Cancelable: cancel it to keep the list as it is. It bubbles and is composed.
  * @fires {CustomEvent<InputTagsRemoveDetail>} remove - The user removes a value (Backspace, or the remove button of a chip of the field). Cancelable. It bubbles and is composed. With slotted chips, `detail.chip` is the chip. The field stops the `remove` event of a slotted chip at the field and fires this event instead.
@@ -111,10 +123,12 @@ export class BkInputTags extends TextField {
     readonly: { type: Boolean, reflect: true },
     enterKeyHint: { attribute: "enterkeyhint" },
     separators: {},
+    max: { type: Number },
+    counter: { type: Boolean, reflect: true },
     text: { state: true },
   };
 
-  static styles = [TextField.styles, tagFieldStyles("input-tags"), css`
+  static styles = [TextField.styles, tagFieldStyles("input-tags"), counterStyles, css`
     :host { --_bk-text-field-font-size: var(--bk-input-tags-font-size); }
   `];
 
@@ -130,6 +144,10 @@ export class BkInputTags extends TextField {
    * line breaks and tabs.
    */
   declare separators: string | undefined;
+  /** The highest number of values. More values are not valid (`rangeOverflow`), but the field keeps them. */
+  declare max: number | undefined;
+  /** Shows the number of values below the box (`3 / 10` with `max`). */
+  declare counter: boolean;
   /** The typed text that is not a tag yet. */
   private declare text: string;
 
@@ -140,11 +158,13 @@ export class BkInputTags extends TextField {
   private connectedOnce = false;
   private observer = mutationObserver(() => this.requestUpdate());
   private split = new TagSeparators();
+  private counterState = new CounterState("valueCountLabel", "valuesLeft");
 
   constructor() {
     super();
     this.readonly = false;
     this.enterKeyHint = "";
+    this.counter = false;
     this.text = "";
   }
 
@@ -230,9 +250,11 @@ export class BkInputTags extends TextField {
   }
 
   protected computeValidity() {
-    return this.required && !this.values.length
-      ? { flags: { valueMissing: true } as ValidityStateFlags, message: this.i18n.t("valueRequired") }
-      : { flags: {}, message: "" };
+    const count = this.values.length;
+    if (this.required && !count) return { flags: { valueMissing: true } as ValidityStateFlags, message: this.i18n.t("valueRequired") };
+    // A removed attribute gives null.
+    if (this.max != null && count > this.max) return { flags: { rangeOverflow: true } as ValidityStateFlags, message: this.i18n.t("valuesAtMost", { max: this.max }) };
+    return { flags: {}, message: "" };
   }
 
   /* ---------- clear button ---------- */
@@ -377,13 +399,14 @@ export class BkInputTags extends TextField {
     if (changed.has("separators")) this.split = new TagSeparators(this.separators);
     // Readonly or disabled: the typed text is no use.
     if ((changed.has("readonly") || changed.has("disabled")) && !this.changeable) this.text = "";
+    if (this.counter) this.counterState.update(this.i18n, this.values.length, this.max, this.hasUpdated);
   }
 
   render() {
     const controlled = this.controlled;
     const values = this.values;
     const tags = controlled || values.length > 0;
-    const desc = this.descriptionIds(values.length ? "tags-text" : undefined);
+    const desc = this.descriptionIds(values.length ? "tags-text" : undefined, this.counter ? "counter" : undefined);
     const removable = this.changeable;
     const invalid = this.showInvalid;
     return html`<div @focusout=${this.onFocusOut}>
@@ -404,7 +427,7 @@ export class BkInputTags extends TextField {
         ${this.renderSuffix()}
         ${this.renderClear()}
         ${this.renderEnd()}
-      </div>`)}
+      </div>`, { footEnd: this.counter ? counterTemplate(this.counterState) : undefined })}
     </div>`;
   }
 }

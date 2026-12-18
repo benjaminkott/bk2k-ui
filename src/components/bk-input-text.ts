@@ -3,7 +3,7 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import { live } from "lit/directives/live.js";
 import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
-import { CounterState } from "../internal/counter.js";
+import { counterStyles, CounterState, counterTemplate } from "../internal/counter.js";
 import { emit } from "../internal/events.js";
 import { maskCaret, maskFormat, maskIsNumeric, maskLength, maskRaw } from "../internal/mask.js";
 import { TextField } from "../internal/text-field.js";
@@ -314,7 +314,7 @@ export class BkInputText extends TextField {
     return undefined;
   };
 
-  static styles = [TextField.styles, css`
+  static styles = [TextField.styles, counterStyles, css`
     :host { --_bk-text-field-font-size: var(--bk-input-font-size); }
     :host([mono]) :is(input, textarea) { font-family: var(--bk-input-mono-font, var(--bk-font-mono)); font-variant-numeric: tabular-nums; }
     /* Round controls stay round in one line only: a text box with several lines caps its corners. */
@@ -345,9 +345,6 @@ export class BkInputText extends TextField {
     :host([size="lg"]) { --_bk-input-text-end-pad: var(--bk-field-padding-lg, var(--bk-space-4)); }
     :host(:not([multiline])) .box:not(:has(.action)) ::slotted(bk-button[slot="end"]),
     :host(:not([multiline])) .box:not(:has(.action)) ::slotted(bk-button-copy[slot="end"]) { margin-inline-end: calc(var(--_bk-control-box-inset) - var(--_bk-input-text-end-pad)); }
-    .foot-end .warn { color: var(--bk-input-counter-warning-color, var(--bk-warning-text)); }
-    .foot-end .limit { color: var(--bk-input-counter-limit-color, var(--bk-danger-text)); }
-    .foot-end { color: var(--bk-input-counter-color, var(--bk-field-hint-color, var(--bk-text-muted))); font-variant-numeric: tabular-nums; }
     @media (forced-colors: active) { .action { color: ButtonText; } .action:disabled { color: GrayText; } }
   `];
 
@@ -561,8 +558,7 @@ export class BkInputText extends TextField {
           @pointerdown=${this.keepFocus} @click=${this.toggleReveal}><bk-icon name=${this.revealed ? "visibility-off" : "visibility"}></bk-icon></button>` : nothing}
         ${this.renderEnd()}
       </div>`, {
-      footEnd: counter ? html`<span class=${counter.level === 2 ? "limit" : counter.level === 1 ? "warn" : ""} part="counter" aria-hidden="true">${counter.visible}</span>
-        <span class="sr-only" id="counter">${counter.label}</span><span class="sr-only" aria-live="polite">${counter.live}</span>` : undefined,
+      footEnd: counter ? counterTemplate(counter) : undefined,
     });
   }
 }

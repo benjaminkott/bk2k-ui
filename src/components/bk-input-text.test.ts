@@ -221,6 +221,15 @@ describe("bk-input-text counter", () => {
     expect(root(el).querySelector("[part=counter]")!.className).toBe("warn");
   });
 
+  it("shows only the count after the app removes maxlength", async () => {
+    const el = await input(`<bk-input-text counter maxlength="5" value="12345"></bk-input-text>`);
+    expect(root(el).querySelector("[part=counter]")!.className).toBe("limit");
+    el.removeAttribute("maxlength");
+    await el.updateComplete;
+    expect(root(el).querySelector("[part=counter]")!.textContent).toBe("5");
+    expect(root(el).querySelector("[part=counter]")!.className).toBe("");
+  });
+
   it("formats numbers in the locale, works for multiline and without maxlength", async () => {
     const host = await mount(`<div lang="de"><bk-input-text multiline counter maxlength="2000" value="abc"></bk-input-text><bk-input-text counter value="abcd"></bk-input-text></div>`);
     const [a, b] = host.querySelectorAll("bk-input-text");

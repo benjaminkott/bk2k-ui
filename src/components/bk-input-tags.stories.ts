@@ -13,7 +13,7 @@ import "./bk-stack.js";
 
 type Args = {
   label: string; hint: string; error: string; placeholder?: string; values: string[]; size: string;
-  clearable: boolean; required: boolean; disabled: boolean; readonly: boolean;
+  max?: number; counter: boolean; clearable: boolean; required: boolean; disabled: boolean; readonly: boolean;
   /** Manifest rows without a control (no visible effect in the Playground). */
   separators?: string;
 };
@@ -24,15 +24,16 @@ const meta = {
   parameters: { width: "sm" },
   args: {
     label: "Tags", hint: "Press Enter or comma to add a tag.", error: "", placeholder: "Add a tag", values: ["design", "forms"], size: "md",
-    clearable: false, required: false, disabled: false, readonly: false,
+    counter: false, clearable: false, required: false, disabled: false, readonly: false,
   },
   argTypes: {
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
     values: { control: "object" },
+    max: { control: { type: "number", min: 1 } },
     separators: { control: false },
   },
   render: (a) => html`<bk-input-tags label=${a.label} hint=${a.hint} error=${a.error} size=${a.size} .values=${a.values}
-      placeholder=${ifDefined(a.placeholder)} ?clearable=${a.clearable} ?required=${a.required} ?disabled=${a.disabled}
+      placeholder=${ifDefined(a.placeholder)} max=${ifDefined(a.max)} ?counter=${a.counter} ?clearable=${a.clearable} ?required=${a.required} ?disabled=${a.disabled}
       ?readonly=${a.readonly}></bk-input-tags>`,
 } satisfies Meta<Args>;
 export default meta;
@@ -59,6 +60,21 @@ export const Sizes: Story = {
 /** `separators=" "`: a typed space ends a tag, and a pasted text splits at each white space. For one-word tags. */
 export const Separators: Story = {
   render: () => html`<bk-input-tags label="Labels" separators=" " hint="Press Space or Enter to add a label." .values=${["bug", "forms"]}></bk-input-tags>`,
+};
+
+const topics = ["design", "forms", "tokens", "layout", "charts", "icons", "motion", "themes", "docs", "tests", "colour", "type"];
+
+/**
+ * `max` sets the highest number of tags, and `counter` shows the count. The field keeps the tags over the limit: it is
+ * not valid until the user removes them.
+ */
+export const Limit: Story = {
+  render: () => html`<bk-stack>
+    <bk-input-tags label="Below the limit" max="10" counter hint="Add up to 10 tags." .values=${topics.slice(0, 3)}></bk-input-tags>
+    <bk-input-tags label="Near the limit" max="10" counter hint="Add up to 10 tags." .values=${topics.slice(0, 9)}></bk-input-tags>
+    <bk-input-tags label="Over the limit" max="10" counter error="Enter at most 10 values." .values=${topics}></bk-input-tags>
+    <bk-input-tags label="Without a limit" counter .values=${topics.slice(0, 3)}></bk-input-tags>
+  </bk-stack>`,
 };
 
 /* The diff of the tags of a record: the app controls the slotted chips. */

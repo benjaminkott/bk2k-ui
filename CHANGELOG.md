@@ -4,6 +4,12 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ## 0.7.28
 
+### New
+
+- `bk-input-tags`: `max` sets the highest number of values. More values are not valid (`validity.rangeOverflow`, a translated
+  message). The field keeps them, so the user can select which tags to remove. To refuse a value at the limit, cancel `add`.
+- `bk-input-tags`: `counter` shows the number of values below the box (`3 / 10` with `max`), as in `bk-input-text`.
+
 ### Fixes
 
 - `bk-card`: the ring (`--bk-card-ring`, `--bk-card-ring-hover`) has the same width on all sides at a fractional device pixel
@@ -19,6 +25,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - `bk-checkbox`, `bk-switch`: without a label the element is as wide as its box or its track. Before, it kept the gap to a label.
 - `bk-card`: the box of a `selectable` card is in the middle of its plate over the media.
 - `bk-card`: no light line shows between the border and the media in the round corners.
+- `bk-checkbox-group`, `bk-input-rich`, `bk-input-text`: there is no limit after the app removes the attribute `max` or
+  `maxlength`. Before, the limit was 0.
 
 ## 0.7.27
 

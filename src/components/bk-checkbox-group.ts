@@ -231,7 +231,7 @@ export class BkCheckboxGroup extends FormControl {
         ? { flags: { valueMissing: true } as ValidityStateFlags, message: translate(locale, "checkAtLeastOne") }
         : { flags: { rangeUnderflow: true } as ValidityStateFlags, message: translate(locale, "checkAtLeast", { min }) };
     }
-    if (this.max !== undefined && count > this.max) {
+    if (this.max != null && count > this.max) {
       return { flags: { rangeOverflow: true } as ValidityStateFlags, message: translate(locale, "checkAtMost", { max: this.max }) };
     }
     return { flags: {}, message: "" };
