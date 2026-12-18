@@ -68,9 +68,9 @@ export const homePage = () => html`
 
   <bk-page-section heading="Already running in production" description="Cities, universities and companies run their sites on the platform.">
     <bk-link slot="actions" href="#">Read their stories</bk-link>
-    <bk-grid min="xs">
-      ${partners.map((p) => html`<bk-text muted>${p.logo}</bk-text>`)}
-    </bk-grid>
+    <bk-logo-wall>
+      ${partners.map((name) => html`<bk-brand><bk-icon slot="start" name=${`demo-${name.toLowerCase()}`}></bk-icon>${name}</bk-brand>`)}
+    </bk-logo-wall>
   </bk-page-section>
 
   <bk-page-section layer="sunken">

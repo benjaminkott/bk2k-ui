@@ -8,6 +8,7 @@ import "../../components/bk-shell-app.js";
 import "../../components/bk-nav.js";
 import "../../components/bk-nav-item.js";
 import "../../components/bk-nav-group.js";
+import "../demo-logos.js";
 
 export type Page = "dashboard" | "projects" | "project" | "gallery" | "settings";
 
@@ -20,7 +21,7 @@ export function appFrame(current: Page, content: TemplateResult, opts: { collaps
   const item = (page: Page, label: string, icon: string, count?: number) =>
     html`<bk-nav-item href="#" icon=${icon} ?current=${current === page} count=${count ?? ""}>${label}</bk-nav-item>`;
   return html`<bk-shell-app class="studio" ?sidebar-collapsed=${opts.collapsed}>
-    <bk-brand slot="header" href="#"><bk-icon-tile slot="start" icon="palette" tone="accent" variant="solid" size="sm"></bk-icon-tile>Studio</bk-brand>
+    <bk-brand slot="header" href="#"><bk-icon slot="start" name="demo-studio-duo"></bk-icon>Studio</bk-brand>
     <bk-input-text slot="header" data-header-priority type="search" clearable size="sm" placeholder="Search…" aria-label="Search">
       <bk-kbd slot="end" keys="Mod+K" size="sm"></bk-kbd>
     </bk-input-text>

@@ -5,7 +5,7 @@ import "./bk-brand.js";
 import "./bk-page-section.js";
 import "./bk-stack.js";
 import "./bk-text.js";
-import { acmeLogo, commonsLogo, metricsLogo, payrollLogo, thimbleoakLogo } from "../stories/examples/logos.js";
+import "../stories/demo-logos.js";
 
 const meta = {
   title: "Display/Logo Wall",
@@ -15,11 +15,11 @@ export default meta;
 type Story = StoryObj;
 
 const brands = () => html`
-  <bk-brand>${thimbleoakLogo()}Thimbleoak</bk-brand>
-  <bk-brand>${acmeLogo()}Acme</bk-brand>
-  <bk-brand>${metricsLogo()}Metrics</bk-brand>
-  <bk-brand>${commonsLogo()}Commons</bk-brand>
-  <bk-brand>${payrollLogo()}Paylark</bk-brand>`;
+  <bk-brand><bk-icon slot="start" name="demo-thimbleoak-duo"></bk-icon>Thimbleoak</bk-brand>
+  <bk-brand><bk-icon slot="start" name="demo-acme-duo"></bk-icon>Acme</bk-brand>
+  <bk-brand><bk-icon slot="start" name="demo-metrics-duo"></bk-icon>Metrics</bk-brand>
+  <bk-brand><bk-icon slot="start" name="demo-commons-duo"></bk-icon>Commons</bk-brand>
+  <bk-brand><bk-icon slot="start" name="demo-paylark-duo"></bk-icon>Paylark</bk-brand>`;
 
 /** The marks of five customers: muted, grey and at the size of the lead text. Each row stands in the centre. */
 export const Playground: Story = {

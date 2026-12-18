@@ -14,6 +14,7 @@ import "../../components/bk-shell-centered.js";
 import "../../components/bk-stack.js";
 import "../../components/bk-switch.js";
 import "../../components/bk-text.js";
+import "../demo-logos.js";
 
 const SCREENS = ["sign-in", "sign-up", "forgot-password", "two-factor", "magic-link", "sso", "session-expired", "account-suspended"] as const;
 type Screen = (typeof SCREENS)[number];
@@ -118,7 +119,7 @@ const screens: Record<Screen, () => TemplateResult> = {
 };
 
 const view = (a: Args) => html`<bk-shell-centered>
-  <bk-brand slot="header" href="#">Paylark</bk-brand>
+  <bk-brand slot="header" href="#"><bk-icon slot="start" name="demo-paylark-duo"></bk-icon>Paylark</bk-brand>
   ${screens[a.screen]()}
   <span slot="footer"><bk-link href="#" variant="quiet">Help</bk-link> · <bk-link href="#" variant="quiet">Privacy</bk-link></span>
 </bk-shell-centered>`;

@@ -1,0 +1,2 @@
+/* A demo logo in full colour, at the size of a large icon tile. */
+.demo-logo-tile { --bk-logo-size: var(--bk-control-lg); }

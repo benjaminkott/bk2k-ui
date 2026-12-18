@@ -1,7 +1,7 @@
 import { html, nothing } from "lit";
-import { acmeLogo, commonsLogo, metricsLogo, payrollLogo, thimbleoakLogo } from "../logos.js";
 import { config, configPoints, customers, features, proof, services, stats, terminal, testimonial, traffic } from "./data.js";
 import "../../../index.js";
+import "../../demo-logos.js";
 
 /*
  * The landing page is a sequence of bands: a `bk-page-hero` and `bk-page-section` elements, direct
@@ -9,8 +9,6 @@ import "../../../index.js";
  * The proof band centres its numbers and its quote: a centred section centres a `bk-stat` and a `bk-testimonial` too.
  * The background changes only where the topic changes: the product, the features, the code, the proof, the action.
  */
-
-const logos = { Thimbleoak: thimbleoakLogo, Acme: acmeLogo, Metrics: metricsLogo, Commons: commonsLogo, "Paylark": payrollLogo };
 
 const requestSeries = [{ key: "requests", label: "Requests per minute" }];
 
@@ -64,7 +62,7 @@ export const launchPage = () => html`
     <bk-stack>
       <bk-text variant="small" muted>More than 9,000 teams run their services on Driftdeck.</bk-text>
       <bk-logo-wall>
-        ${customers.map((name) => html`<bk-brand>${logos[name]()}${name}</bk-brand>`)}
+        ${customers.map((name) => html`<bk-brand><bk-icon slot="start" name=${`demo-${name.toLowerCase()}-duo`}></bk-icon>${name}</bk-brand>`)}
       </bk-logo-wall>
     </bk-stack>
   </bk-page-section>

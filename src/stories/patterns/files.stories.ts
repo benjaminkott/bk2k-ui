@@ -27,6 +27,7 @@ import "../../components/bk-table.js";
 import "../../components/bk-text.js";
 import "../../components/bk-tree.js";
 import "../../components/bk-tree-item.js";
+import "../demo-logos.js";
 
 const meta = {
   title: "Patterns/Files",
@@ -106,7 +107,7 @@ const drive = () => {
       </bk-card>`)}
     </bk-grid>`;
     render(html`<bk-shell-app>
-      <bk-brand slot="header" href="#">Cloudbox</bk-brand>
+      <bk-brand slot="header" href="#"><bk-icon slot="start" name="demo-cloudbox-duo"></bk-icon>Cloudbox</bk-brand>
       <bk-split stack-below="md" sizes="26 74" .show=${show}
         @change=${(e: CustomEvent<{ show?: "list" | "detail" }>) => { if (e.detail.show) { show = e.detail.show; draw(); } }}>
         <bk-panel heading="Folders" level="1" data-min="sm" data-keep-size>

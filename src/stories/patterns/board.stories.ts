@@ -20,6 +20,7 @@ import "../../components/bk-stack.js";
 import "../../components/bk-surface.js";
 import "../../components/bk-text.js";
 import "../../components/bk-visually-hidden.js";
+import "../demo-logos.js";
 
 const meta = {
   title: "Patterns/Board",
@@ -119,7 +120,7 @@ const board = () => {
 const inShell = () => {
   const root = document.createElement("div");
   render(html`<bk-shell-app>
-    <bk-brand slot="header" href="#">Taskwave</bk-brand>
+    <bk-brand slot="header" href="#"><bk-icon slot="start" name="demo-taskwave-duo"></bk-icon>Taskwave</bk-brand>
     <bk-nav slot="sidebar" label="Sections">
       <bk-nav-item href="#" icon="space-dashboard" current>Board</bk-nav-item>
       <bk-nav-item href="#" icon="calendar">Calendar</bk-nav-item>

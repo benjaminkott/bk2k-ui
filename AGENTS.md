@@ -603,6 +603,9 @@ half-done files of another, and a finished task goes to `main` at once.
 - Examples are generic. An example shows no real app, product, brand, project or person.
 - An example app has a short invented name: one word, two or three syllables (`Paylark`, `Tallyway`, `Lemonwave`).
   Do not name it "Example …" or after its kind ("Example Records"). Check that the name is not a known brand or product.
+- A demo that shows apps, projects or services uses the demo logos (`src/stories/demo-logos.ts`). They have one
+  colour, two colours (the text and the second accent) or full colour. They are not in the package.
+  `Examples/Demo Logos` shows them. Add a logo there, not in one example.
 - The same applies to the content of stories, tests and documentation: use neutral names
   (`backoffice`, `Alex Rivera`, `example.com`). Code, docs and commit messages also never name a real app, brand or
   product.

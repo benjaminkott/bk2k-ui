@@ -8,6 +8,7 @@ import "../../../index.js";
 // The look: base colours and knobs in one stylesheet, as an app keeps them in its bridge file.
 import "./bk.css";
 import "../../../components/bk-shell-app.js";
+import "../../demo-logos.js";
 
 export type Module = "layout" | "editor" | "media" | "history";
 
@@ -103,7 +104,7 @@ export function pagesFrame(current: Module, content: TemplateResult, opts: Frame
     <bk-shell-app ?sidebar-collapsed=${opts.collapsed} ?nav-panel-collapsed=${opts.navPanelCollapsed}>
       ${opts.banner ?? (ws.id === "live" ? workspaceBanner() : nothing)}
       <bk-brand slot="header" href="#">
-        <bk-icon-tile slot="start" icon="account-tree" variant="solid" tone="accent" size="sm"></bk-icon-tile>Pages
+        <bk-icon slot="start" name="demo-pages-duo"></bk-icon>Pages
         <bk-text variant="small" muted data-header-priority="4">${site.domain}</bk-text>
       </bk-brand>
       <bk-input-text slot="header-end" data-header-search type="search" size="sm" clearable placeholder="Search pages and records" aria-label="Search pages and records">

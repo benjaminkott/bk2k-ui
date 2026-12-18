@@ -1,4 +1,5 @@
 import { html, nothing } from "lit";
+import { demoLogo } from "../../demo-logos.js";
 import { toast } from "../../../components/bk-toast-group.js";
 import type { BkSplitGrid } from "../../../components/bk-split-grid.js";
 import { messages, paneComposer } from "./conversation.js";
@@ -85,7 +86,7 @@ export const sideBySidePage = () => html`<bk-pane label="Side by side">
  */
 const taskCard = (t: Task) => html`<bk-card href="#" heading=${t.title} tone=${t.status === "attention" ? "attention" : nothing}>
   <bk-text slot="eyebrow" variant="small" mono muted overflow="ellipsis">${t.project} · ${t.branch}</bk-text>
-  <bk-logo slot="start" name=${t.project} class="project-mark" decorative></bk-logo>
+  <bk-logo slot="start" name=${t.project} src=${demoLogo(t.project)} class="project-mark" decorative></bk-logo>
   <bk-stack>
     <bk-lines>
       <bk-text variant="eyebrow" faint>Last reply · <bk-time-relative datetime=${minutesAgo(t.ago)}></bk-time-relative></bk-text>

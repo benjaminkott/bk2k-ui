@@ -1,15 +1,15 @@
 import { html, nothing } from "lit";
 import { themeMenu } from "../theme-control.js";
-import { commonsLogo } from "../logos.js";
 import { footerLinks, navigation, sites } from "./data.js";
 import type { BkButton } from "../../../components/bk-button.js";
 import type { MenuSelectDetail } from "../../../components/bk-menu.js";
 import "../../../index.js";
 // The look: base colours and knobs in one stylesheet, as an app keeps them in its bridge file.
 import "./bk.css";
+import "../../demo-logos.js";
 
 /** The name of the foundation with its logo. */
-export const brand = (slot?: string) => html`<bk-brand slot=${slot ?? ""} href="#">${commonsLogo()}Commons</bk-brand>`;
+export const brand = (slot?: string) => html`<bk-brand slot=${slot ?? ""} href="#"><bk-icon slot="start" name="demo-commons-duo"></bk-icon>Commons</bk-brand>`;
 
 /** The row above the header: links to the other sites of the foundation, tools at the end. */
 const siteBand = html`<bk-shell-sites slot="banner">

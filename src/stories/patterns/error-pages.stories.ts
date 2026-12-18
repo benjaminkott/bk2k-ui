@@ -9,6 +9,7 @@ import "../../components/bk-shell-centered.js";
 import "../../components/bk-stack.js";
 import "../../components/bk-text.js";
 import "../../components/bk-time-countdown.js";
+import "../demo-logos.js";
 
 const SCREENS = ["not-found", "server-error", "maintenance", "coming-soon"] as const;
 type Screen = (typeof SCREENS)[number];
@@ -71,7 +72,7 @@ const screens: Record<Screen, () => TemplateResult> = {
 };
 
 const view = (a: Args) => html`<bk-shell-centered>
-  <bk-brand slot="header" href="#">Paylark</bk-brand>
+  <bk-brand slot="header" href="#"><bk-icon slot="start" name="demo-paylark-duo"></bk-icon>Paylark</bk-brand>
   ${screens[a.screen]()}
   <span slot="footer"><bk-link href="#" variant="quiet">Help</bk-link> · <bk-link href="#" variant="quiet">Privacy</bk-link></span>
 </bk-shell-centered>`;

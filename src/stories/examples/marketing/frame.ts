@@ -1,13 +1,13 @@
 import { html } from "lit";
 import { themeMenu } from "../theme-control.js";
-import { payrollLogo } from "../logos.js";
 import { footerLinks, navigation } from "./data.js";
 import "../../../index.js";
 // The look: base colours and knobs in one stylesheet, as an app keeps them in its bridge file.
 import "./bk.css";
+import "../../demo-logos.js";
 
 /** The name of the product with its logo. */
-export const brand = (slot: string) => html`<bk-brand slot=${slot} href="#">${payrollLogo()}Paylark</bk-brand>`;
+export const brand = (slot: string) => html`<bk-brand slot=${slot} href="#"><bk-icon slot="start" name="demo-paylark-duo"></bk-icon>Paylark</bk-brand>`;
 
 /** The footer of the site: the brand with one sentence, the link columns and the legal row. */
 const footer = html`<bk-page-footer slot="footer">

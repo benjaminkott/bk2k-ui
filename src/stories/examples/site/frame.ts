@@ -1,16 +1,16 @@
 import { html, nothing } from "lit";
 import { themeMenu } from "../theme-control.js";
-import { acmeLogo } from "../logos.js";
 import { footerLinks } from "./data.js";
 import "../../../index.js";
 // The look: base colours and knobs in one stylesheet, as an app keeps them in its bridge file.
 import "./bk.css";
+import "../../demo-logos.js";
 
 export type Page = "home" | "pricing" | "docs" | "changelog" | "contact";
 
 /** The name of the site with its logo: a bolt on a tile in the gradient of the two accents. */
 export const brand = (slot?: string) => html`<bk-brand slot=${slot ?? nothing} href="#">
-  ${acmeLogo()}Acme</bk-brand>`;
+  <bk-icon slot="start" name="demo-acme-duo"></bk-icon>Acme</bk-brand>`;
 
 /**
  * Footer band 1: the brand and the link columns. Each column is a navigation with its own name:

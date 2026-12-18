@@ -3,6 +3,7 @@ import { html, render } from "lit";
 import { ref } from "lit/directives/ref.js";
 import "../index.js";
 import "../components/bk-shell-app.js";
+import "./demo-logos.js";
 import { normalizeColor } from "../components/bk-color-panel.js";
 import type { TableSortDetail } from "../components/bk-table.js";
 import { looks, type Look, type LookName } from "../looks.js";
@@ -163,7 +164,7 @@ const chips = (["neutral", "accent", "info", "success", "warning", "danger", "at
 let dialog: (HTMLElement & { show(): void; close(): void }) | undefined;
 
 const preview = (sort: { key: string; dir: string }, onSort: (d: TableSortDetail) => void) => html`<bk-shell-app sidebar-collapsed>
-  <bk-brand slot="header" href="#"><bk-icon-tile slot="start" icon="bolt" tone="accent" variant="solid" size="sm"></bk-icon-tile>Acme</bk-brand>
+  <bk-brand slot="header" href="#"><bk-icon slot="start" name="demo-acme-duo"></bk-icon>Acme</bk-brand>
   <bk-nav slot="nav" orientation="horizontal" label="Sections">
     <bk-nav-item href="#" current>Workspace</bk-nav-item>
     <bk-nav-item href="#">Reports</bk-nav-item>

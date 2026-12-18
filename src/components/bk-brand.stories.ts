@@ -3,7 +3,7 @@ import { html } from "lit";
 import "./bk-brand.js";
 import "./bk-stack.js";
 import "./bk-icon.js";
-import { acmeLogo, metricsLogo, thimbleoakLogo } from "../stories/examples/logos.js";
+import "../stories/demo-logos.js";
 
 type Args = { name: string; href: string; collapsed: boolean };
 
@@ -35,15 +35,15 @@ export const Suffix: Story = {
 };
 
 /**
- * A logo of its own: an inline svg or an image in `start`. Parts in `currentColor` follow the text in
+ * A logo of its own: a registered icon, an inline svg or an image in `start`. Parts in `currentColor` follow the text in
  * both themes; brand colours stay fixed. A wide logo keeps its ratio. A wordmark holds the name: it
  * gets the name as `aria-label` (or `alt`), and the default slot stays empty.
  */
 export const CustomLogo: Story = {
   render: () => html`<bk-stack align="start">
-    <bk-brand href="#">${metricsLogo()}Metrics</bk-brand>
-    <bk-brand href="#">${thimbleoakLogo()}Thimbleoak</bk-brand>
-    <bk-brand href="#">${acmeLogo()}Acme</bk-brand>
+    <bk-brand href="#"><bk-icon slot="start" name="demo-metrics-duo"></bk-icon>Metrics</bk-brand>
+    <bk-brand href="#"><bk-icon slot="start" name="demo-thimbleoak-duo"></bk-icon>Thimbleoak</bk-brand>
+    <bk-brand href="#"><bk-icon slot="start" name="demo-acme-duo"></bk-icon>Acme</bk-brand>
     <bk-brand href="#"><svg slot="start" viewBox="0 0 88 24" role="img" aria-label="Northwind">
       <path fill="currentColor" d="M2 20V4h3l7 10V4h3v16h-3L5 10v10z" />
       <text x="16" y="19" fill="currentColor" font-size="17" font-weight="600" letter-spacing="-0.5">orthwind</text>

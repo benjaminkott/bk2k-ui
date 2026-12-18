@@ -7,6 +7,7 @@ import type { BkNavItem } from "../../../components/bk-nav-item.js";
 import "../../../index.js";
 // The look: base colours and knobs in one stylesheet, as an app keeps them in its bridge file.
 import "./bk.css";
+import "../../demo-logos.js";
 
 interface FrameOptions {
   /** The sidebar starts as a rail. */
@@ -63,7 +64,7 @@ export function libraryFrame(current: Selection, opts: FrameOptions = {}) {
   const item = (id: string, name: string, icon: string, total?: number) =>
     html`<bk-nav-item href="#" data-id=${id} icon=${icon} total=${total ?? ""} ?current=${current === id}>${name}</bk-nav-item>`;
   return html`<bk-shell-app class="library" data-bk-scope header-placement="sidebar" ?sidebar-collapsed=${opts.collapsed}>
-    <bk-brand slot="header" href="#"><bk-icon-tile slot="start" icon="book-2" tone="accent" variant="solid" size="sm"></bk-icon-tile>Library</bk-brand>
+    <bk-brand slot="header" href="#"><bk-icon slot="start" name="demo-library-duo"></bk-icon>Library</bk-brand>
     <bk-input-text slot="header" data-header-search type="search" clearable placeholder="Find a collection" aria-label="Find a collection"
         @input=${filterNavigation}>
       <bk-icon slot="start" name="search"></bk-icon>

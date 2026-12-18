@@ -1,16 +1,16 @@
 import { html, nothing } from "lit";
 import { toast } from "../../../components/bk-toast-group.js";
-import { harbourLogo } from "../logos.js";
 import { themeMenu } from "../theme-control.js";
 import { footerLinks } from "./data.js";
 import "../../../index.js";
 // The look: base colours and knobs in one stylesheet, as an app keeps them in its bridge file.
 import "./bk.css";
+import "../../demo-logos.js";
 
 export type Page = "home" | "rooms" | "journal" | "gallery";
 
 /** The name of the house with its logo, a low sun over the waves. */
-export const brand = (slot?: string) => html`<bk-brand slot=${slot ?? nothing} href="#">${harbourLogo()}Harbour House</bk-brand>`;
+export const brand = (slot?: string) => html`<bk-brand slot=${slot ?? nothing} href="#"><bk-icon slot="start" name="demo-harbour-house-duo"></bk-icon>Harbour House</bk-brand>`;
 
 /** A form of the demo does not send: it says what a real one does. */
 export const submit = (message: string) => (e: SubmitEvent) => {

@@ -1,17 +1,17 @@
 import { html, nothing } from "lit";
 import { toast } from "../../../components/bk-toast-group.js";
 import { themeMenu } from "../theme-control.js";
-import { thimbleoakLogo } from "../logos.js";
 import { categories, footerLinks, picture, products } from "./data.js";
 import "../../../index.js";
 // The look: base colours and knobs in one stylesheet, as an app keeps them in its bridge file.
 import "./bk.css";
+import "../../demo-logos.js";
 
 export type Page = "home" | "products" | "about" | "team" | "careers" | "journal" | "contact";
 
 /** The name of the company with its logo, an acorn. */
 export const brand = (slot?: string) => html`<bk-brand slot=${slot ?? nothing} href="#">
-  ${thimbleoakLogo()}Thimbleoak</bk-brand>`;
+  <bk-icon slot="start" name="demo-thimbleoak-duo"></bk-icon>Thimbleoak</bk-brand>`;
 
 /** A picture on its own: it fills its column at a fixed ratio and takes the corners of the containers. */
 export const photo = (src: string, alt: string, ratio: string, slot?: string) =>

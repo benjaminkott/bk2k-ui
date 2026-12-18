@@ -1,9 +1,17 @@
 // Sample data for the Acme site. Every name, company and number is invented.
+import type { DemoLogo } from "../../demo-logos.js";
 
 /** An ISO date-time that lies `days` before now, so relative times read the same on every run. */
 export const daysAgo = (days: number) => new Date(Date.now() - days * 864e5).toISOString();
 
-export const customers = ["Tallpine Labs", "Kite & Anchor", "Mossgate", "Orbit Nine", "Riverbend Co", "Northfield Studio"];
+export const customers: { name: string; logo: DemoLogo }[] = [
+  { name: "Tallpine Labs", logo: "tallpine" },
+  { name: "Kite & Anchor", logo: "kite-and-anchor" },
+  { name: "Mossgate", logo: "mossgate" },
+  { name: "Orbit Nine", logo: "orbit-nine" },
+  { name: "Riverbend Co", logo: "riverbend" },
+  { name: "Northfield Studio", logo: "northfield" },
+];
 
 export const features = [
   { icon: "bolt", name: "Deploys in seconds", text: "Push a branch and Acme builds it, runs the checks and puts it online. A normal change is live in under a minute." },

@@ -14,7 +14,7 @@ const meta = {
 foundation sits above the header (\`bk-shell-sites\` in the \`banner\` slot of \`bk-shell-app\`). The home page is a sequence of bands: a hero
 with the announcement as its eyebrow, features, a logo wall, a picture beside text, teasers, plans, people, questions and a call to action.
 The look is a few knobs on the root of the example (\`src/stories/examples/commons/bk.css\`): an orange accent, small
-corners and a short rule under the headings of the bands (\`--bk-heading-rule\`). The pictures and the partner logos
+corners and a short rule under the headings of the bands (\`--bk-heading-rule\`). The pictures
 are inline SVGs in the colours of the palette: choose another palette in the toolbar, and they change with it.`,
       },
     },

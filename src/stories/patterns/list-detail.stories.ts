@@ -17,6 +17,7 @@ import "../../components/bk-tabs.js";
 import "../../components/bk-tabs-item.js";
 import "../../components/bk-tabs-panel.js";
 import "../../components/bk-text.js";
+import "../demo-logos.js";
 
 const meta = {
   title: "Patterns/List And Detail",
@@ -60,7 +61,7 @@ const listAndDetail = () => {
     const record = RECORDS.find((r) => r.value === open)!;
     const shown = RECORDS.filter((r) => r.name.toLowerCase().includes(query));
     render(html`<bk-shell-app>
-      <bk-brand slot="header" href="#">Backoffice</bk-brand>
+      <bk-brand slot="header" href="#"><bk-icon slot="start" name="demo-backoffice-duo"></bk-icon>Backoffice</bk-brand>
       <bk-split stack-below="md" sizes="35 65" .show=${show}
         @change=${(e: CustomEvent<{ show?: "list" | "detail" }>) => { if (e.detail.show) { show = e.detail.show; draw(); } }}>
         <bk-panel heading="Records" description=${`${shown.length} records`} level="1" data-min="md" data-keep-size>

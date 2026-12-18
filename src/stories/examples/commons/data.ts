@@ -2,7 +2,7 @@ import { unsafeHTML } from "lit/directives/unsafe-html.js";
 
 /*
  * The content of the Commons example: the site of an open-source foundation that does not exist.
- * The pictures and the partner logos are inline SVGs in the colours of the palette. The portraits
+ * The pictures are inline SVGs in the colours of the palette. The portraits
  * are SVG data URIs. The example needs no files.
  */
 
@@ -69,27 +69,8 @@ export function portrait(skin: string, shirt: string, hue: number) {
   return "data:image/svg+xml," + encodeURIComponent(svg);
 }
 
-/**
- * A partner logo: a mark and a word in the colour of the text around it (`currentColor`), the way a
- * logo wall shows the logos of others. It is an inline SVG, so it follows the theme. The name of the
- * partner is its name.
- */
-function partnerLogo(mark: string, word: string, name: string) {
-  return unsafeHTML(`<svg viewBox="0 0 180 56" width="180" height="56" role="img" aria-label="${name}">
-    <g fill="currentColor">${mark}
-      <text x="56" y="36" font-family="system-ui, sans-serif" font-size="22" font-weight="700" letter-spacing="2">${word}</text>
-    </g>
-  </svg>`);
-}
-
-export const partners = [
-  { name: "Fathom", logo: partnerLogo('<path d="M24 8 40 28 24 48 8 28Z M24 18 32 28 24 38 16 28Z" fill-rule="evenodd"/>', "FATHOM", "Fathom") },
-  { name: "Cinder", logo: partnerLogo('<path d="M24 10A18 18 0 1 0 40 36 14 14 0 1 1 24 10Z"/>', "CINDER", "Cinder") },
-  { name: "Bevel", logo: partnerLogo('<path d="M8 10H40L30 28 40 46H8L18 28Z"/>', "BEVEL", "Bevel") },
-  { name: "Aster", logo: partnerLogo('<path d="M24 6 28 22 44 18 32 30 40 46 24 36 8 46 16 30 4 18 20 22Z"/>', "ASTER", "Aster") },
-  { name: "Loom", logo: partnerLogo('<circle cx="18" cy="28" r="12"/><circle cx="32" cy="28" r="12" opacity=".6"/>', "LOOM", "Loom") },
-  { name: "North", logo: partnerLogo('<path fill-rule="evenodd" d="M24 10A18 18 0 1 1 24 46 18 18 0 1 1 24 10Z M24 16 31 38H17Z"/>', "NORTH", "North") },
-];
+/** The partners on the logo wall, each with its demo logo in the colour of the text (`demo-<name>`). */
+export const partners = ["Fathom", "Cinder", "Bevel", "Aster", "Loom", "North"];
 
 /** The other sites of the foundation, in the band above the header. */
 export const sites = {

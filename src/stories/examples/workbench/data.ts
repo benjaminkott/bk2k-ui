@@ -6,7 +6,7 @@ export type TaskStatus = "attention" | "running" | "done";
 export interface Task {
   id: string;
   title: string;
-  project: string;
+  project: "storefront" | "backoffice" | "docs-site";
   branch: string;
   status: TaskStatus;
   /** Second line in the navigation. */

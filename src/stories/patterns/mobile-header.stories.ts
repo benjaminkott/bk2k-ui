@@ -13,6 +13,7 @@ import "../../components/bk-page-section.js";
 import "../../components/bk-shell-app.js";
 import "../../components/bk-stack.js";
 import "../../components/bk-text.js";
+import "../demo-logos.js";
 
 const meta = {
   title: "Patterns/Mobile Header",
@@ -32,7 +33,7 @@ const meta = {
 } satisfies Meta;
 export default meta;
 
-const brand = html`<bk-brand slot="header" href="#">Backoffice</bk-brand>`;
+const brand = html`<bk-brand slot="header" href="#"><bk-icon slot="start" name="demo-backoffice-duo"></bk-icon>Backoffice</bk-brand>`;
 const rows = Array.from({ length: 30 }, (_, i) => html`<bk-text>Order ${1000 + i}: Alex Rivera, shipped</bk-text>`);
 
 /** Below the breakpoint the field is an icon. The icon opens it across the header; Cancel or Esc closes it. */

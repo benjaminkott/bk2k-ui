@@ -1,4 +1,5 @@
 import { html, nothing } from "lit";
+import { demoLogo } from "../../demo-logos.js";
 import { toast } from "../../../components/bk-toast-group.js";
 import type { BkButton } from "../../../components/bk-button.js";
 import type { BkSplit } from "../../../components/bk-split.js";
@@ -179,7 +180,7 @@ export const details = (t: Task) => html`<bk-panel heading="Details" description
 
 const head = (t: Task, open: boolean) => html`<bk-bar slot="header">
   <bk-cluster nowrap>
-    <bk-logo name=${t.project} size="sm" decorative></bk-logo>
+    <bk-logo name=${t.project} src=${demoLogo(t.project)} size="sm" decorative></bk-logo>
     <bk-text variant="h3" level="1" overflow="ellipsis" data-bar-uncut>${t.title}</bk-text>
     <bk-text variant="small" muted mono overflow="ellipsis" data-bar-priority="1">${t.branch}</bk-text>
   </bk-cluster>

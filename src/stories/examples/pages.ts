@@ -4,6 +4,7 @@ import { toast } from "../../components/bk-toast-group.js";
 import { confirmDialog } from "../../components/confirm.js";
 import { activity, people, picture, projects } from "./data.js";
 import "../../index.js";
+import "../demo-logos.js";
 
 /* ---------------------------------------------------------------- dashboard */
 
@@ -220,7 +221,7 @@ export const galleryPage = () => html`<bk-stack>
 /* ---------------------------------------------------------------- sign in */
 
 export const signInPage = () => html`<bk-shell-centered class="studio">
-  <bk-brand slot="header" href="#"><bk-icon-tile slot="start" icon="palette" tone="accent" variant="solid" size="sm"></bk-icon-tile>Studio</bk-brand>
+  <bk-brand slot="header" href="#"><bk-icon slot="start" name="demo-studio-duo"></bk-icon>Studio</bk-brand>
   <bk-card variant="elevated" heading="Sign in" level="1" description="You get a link by email. You need no password." class="studio-sign-in">
     <form @submit=${(e: SubmitEvent) => { e.preventDefault(); toast("Magic link sent. Check your inbox.", { tone: "success" }); }}>
       <bk-stack>

@@ -2,6 +2,7 @@ import { html, nothing } from "lit";
 import { toast } from "../../../components/bk-toast-group.js";
 import type { BkStat } from "../../../components/bk-stat.js";
 import { comparison, customers, daysAgo, deploys, faq, features, plans, releases, requests, stats, steps, testimonials } from "./data.js";
+import { demoLogo } from "../../demo-logos.js";
 import "../../../index.js";
 
 /*
@@ -74,8 +75,8 @@ export const homePage = (opts: { steps?: "horizontal" | "vertical" } = {}) => ht
     <bk-stack>
       <bk-text variant="small" muted>More than 12,000 teams ship with Acme, from the first product to the public company.</bk-text>
       <bk-grid min="xs">
-        ${customers.map((name) => html`<bk-cluster nowrap>
-          <bk-logo name=${name} decorative></bk-logo><bk-text strong muted overflow="nowrap">${name}</bk-text>
+        ${customers.map(({ name, logo }) => html`<bk-cluster nowrap>
+          <bk-logo name=${name} src=${demoLogo(logo)} decorative></bk-logo><bk-text strong muted overflow="nowrap">${name}</bk-text>
         </bk-cluster>`)}
       </bk-grid>
     </bk-stack>
