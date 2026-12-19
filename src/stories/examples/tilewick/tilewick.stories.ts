@@ -9,8 +9,10 @@ const meta = {
     stage: "full",
     docs: {
       description: {
-        component: `The settings of a screen on a desk that shows small apps as tiles. The sidebar has three sections: the installed apps, the store
-and the device. The apps stand in a panel beside the sidebar. All links work: install an app in the store, and it is in the panel.
+        component: `The admin interface of a small screen with a microcontroller. The screen stands on a desk and shows small apps as tiles. The page runs on
+the screen, and the user opens it in a browser. It contains all that the user can set up: the apps and the store, then the settings (screen,
+controls, network, connections, general), then the system (device, updates and backup, log). A first start asks for the Wi-Fi. All links work:
+install an app in the store, and it is in the panel. Change a setting, and the page shows what it does.
 The look is a few knobs on the root of the example (\`src/stories/examples/tilewick/bk.css\`): a quiet blue violet on cool greys,
 logos of the apps in their own colours, and headings in the monospace font.`,
       },
@@ -32,11 +34,38 @@ export const Store: Story = { render: () => tilewick("#/store") };
 /** One app of the store: its tile, what it uses, what is new and the reviews. */
 export const StoreApp: Story = { name: "Store app", render: () => tilewick("#/store/fernbracket") };
 
-/** The whole system: what needs attention first, then the figures, then each part, the networks and the drives. */
+/** The display: brightness, look, the change of the apps, the night. The preview shows the changes before the user saves them. */
+export const Screen: Story = { render: () => tilewick("#/screen") };
+
+/** Three buttons with two actions each, touch, sound, the light on the back and the sensors with their correction. */
+export const Controls: Story = { render: () => tilewick("#/controls") };
+
+/** The Wi-Fi, the address, and the network that the screen starts when the Wi-Fi is lost. */
+export const Network: Story = { render: () => tilewick("#/network") };
+
+/** The message broker, the interface for programs and the calls to other systems. */
+export const Connections: Story = { render: () => tilewick("#/connections") };
+
+/** Name, language, units, time and the password of this page. */
+export const General: Story = { render: () => tilewick("#/general") };
+
+/** The state of the board: what needs attention first, then the figures, the memory, the storage and what each app uses. */
 export const Device: Story = { render: () => tilewick("#/device") };
+
+/** The firmware with the version before, the backup and the reset. Install shows the progress. */
+export const Updates: Story = { render: () => tilewick("#/updates") };
+
+/** The last lines of the log, with a filter for the level. */
+export const Log: Story = { render: () => tilewick("#/log") };
+
+/** The first start: the screen has its own network, and asks for the Wi-Fi, a name and the first apps. */
+export const FirstStart: Story = { name: "First start", render: () => tilewick("#/start") };
 
 /** On a phone the overview is the list of the apps. The button above the heading opens the panel, and the menu contains the apps too. */
 export const Mobile: Story = { parameters: { stage: "phone" }, render: () => tilewick("#/apps") };
 
 /** The store on a phone. */
 export const MobileStore: Story = { name: "Mobile store", parameters: { stage: "phone" }, render: () => tilewick("#/store") };
+
+/** A page of settings on a phone, the device that the user has at hand for the setup. */
+export const MobileScreen: Story = { name: "Mobile screen", parameters: { stage: "phone" }, render: () => tilewick("#/screen") };

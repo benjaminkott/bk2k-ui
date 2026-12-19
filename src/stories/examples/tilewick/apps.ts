@@ -36,10 +36,10 @@ export const appsPage = ({ apps, move, show }: AppsOptions) => {
   </bk-stack>`;
 };
 
-interface SetupOptions { dirty: boolean; edit: () => void; save: () => void; remove: () => void }
+interface SetupOptions { dirty: boolean; failed: boolean; edit: () => void; save: () => void; remove: () => void }
 
 /** The setup of one app: its settings and sources, and the tile as the screen shows it. */
-export const setupPage = (a: App, { dirty, edit, save, remove }: SetupOptions) => html`<bk-form-guard>
+export const setupPage = (a: App, { dirty, failed, edit, save, remove }: SetupOptions) => html`<bk-form-guard>
   <form @input=${edit} @submit=${(e: Event) => { e.preventDefault(); save(); }}>
     <bk-stack>
       <bk-page-header heading=${a.name} description=${a.now}>
@@ -64,6 +64,27 @@ export const setupPage = (a: App, { dirty, edit, save, remove }: SetupOptions) =
               <bk-switch name="wake" label="Wake the screen" description="The screen goes on when the app has something new." label-position="start"></bk-switch>
             </bk-stack>
           </bk-card>
+          <bk-card heading="On the screen" level="2">
+            <bk-stack>
+              <bk-segmented name="size" label="Size of the tile" value="large" block>
+                <bk-segmented-item value="small">Small</bk-segmented-item><bk-segmented-item value="large">Large</bk-segmented-item>
+              </bk-segmented>
+              <bk-input-number name="seconds" label="Time on the screen" hint="Empty: the time from Screen." suffix="s" min="5" max="600" step="5"></bk-input-number>
+              <bk-fieldset legend="Days"><bk-chip-group name="days" label="Days" selection="multiple" .values=${["1", "2", "3", "4", "5"]}>
+                ${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day, i) => html`<bk-chip value=${i + 1}>${day}</bk-chip>`)}
+              </bk-chip-group></bk-fieldset>
+              <bk-grid cols="2" min="2xs">
+                <bk-input-time name="from" label="From" hour-cycle="h23" value="07:00"></bk-input-time><bk-input-time name="to" label="To" hour-cycle="h23" value="19:00"></bk-input-time>
+              </bk-grid>
+            </bk-stack>
+          </bk-card>
+          <bk-card heading="Sign-in" description="The screen keeps the password and never shows it" level="2">
+            <bk-stack>
+              <bk-input-text name="user" label="User" autocomplete="off" value="desk@example.com"></bk-input-text>
+              <bk-input-text name="password" type="password" label="Password" autocomplete="off" value=${failed ? "" : "example-password"}
+                error=${failed ? "The sign-in failed today at 14:26. Enter the password again." : ""}></bk-input-text>
+            </bk-stack>
+          </bk-card>
           <bk-card heading="Sources" level="2">
             <bk-button slot="actions" type="button" size="sm" icon="add">Add source</bk-button>
             <bk-item-group label="Sources" divided>
@@ -76,7 +97,7 @@ export const setupPage = (a: App, { dirty, edit, save, remove }: SetupOptions) =
           ${stage(a.tile())}
           <bk-card heading="About the app" level="2">
             <bk-stack>
-              <bk-meter label="Memory" min="0" max="8" low="6" high="7.2" optimum="0" value=${a.memory} show-value value-text=${`${a.memory} GB`}>of 8 GB for each app</bk-meter>
+              <bk-meter label="Memory" min="0" max="96" low="72" high="86" optimum="0" value=${a.memory} show-value value-text=${`${a.memory} kB`}>of 96 kB for each app</bk-meter>
               <bk-facts layout="rows">
                 <bk-facts-item label="Version">${a.version}</bk-facts-item>
                 <bk-facts-item label="Uses">${a.access}</bk-facts-item>

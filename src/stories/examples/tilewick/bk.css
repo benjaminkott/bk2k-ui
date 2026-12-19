@@ -30,3 +30,6 @@
 .tilewick .app-logo-sm { --bk-logo-size: var(--bk-control-sm); }
 .tilewick .app-logo-md { --bk-logo-size: var(--bk-control-md); }
 .tilewick .app-logo-lg { --bk-logo-size: var(--bk-control-lg); }
+
+/* The preview of the screen: the panel is square. */
+.tilewick .screen { display: grid; align-content: center; justify-self: center; inline-size: min(100%, var(--bk-width-sm)); aspect-ratio: 1; }

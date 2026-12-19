@@ -1,17 +1,25 @@
-import { html, nothing, render } from "lit";
+import { html, nothing, render, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import type { NavigateDetail } from "../../../internal/link.js";
 import { themeNav } from "../theme-control.js";
 import { appsPage, setupPage } from "./apps.js";
 import { APPS, type App } from "./data.js";
 import { devicePage } from "./device.js";
+import type { SettingsOptions, Values } from "./form.js";
+import { connectionsPage, controlsPage, DEFAULTS, generalPage, networkPage, screenPage } from "./settings.js";
+import { startPage } from "./start.js";
 import { OFFERS, offerPage, storePage, type Offer, type StoreView } from "./store.js";
+import { logPage, updatesPage, type Level, type UpdateState } from "./system.js";
 import "../../../index.js";
 import "../../demo-logos.js";
 // The look: base colours and knobs in one stylesheet, as an app keeps them in its bridge file.
 import "./bk.css";
 
-const SECTIONS = [["apps", "apps", "Apps"], ["store", "storefront", "Store"], ["device", "desktop-windows", "Device"]] as const;
+type Section = readonly [value: string, icon: string, label: string];
+const CONTENT: Section[] = [["apps", "apps", "Apps"], ["store", "storefront", "Store"]];
+const SETTINGS: Section[] = [["screen", "desktop-windows", "Screen"], ["controls", "tune", "Controls"], ["network", "wifi", "Network"], ["connections", "link", "Connections"], ["general", "settings", "General"]];
+const SYSTEM: Section[] = [["device", "memory", "Device"], ["updates", "update", "Updates"], ["log", "terminal", "Log"]];
+const PAGES: Record<string, (o: SettingsOptions) => TemplateResult> = { screen: screenPage, controls: controlsPage, network: networkPage, connections: connectionsPage, general: generalPage };
 
 const appItems = (apps: App[], id: string | undefined) => html`
   <bk-nav-item href="#/apps" icon="format-list-bulleted" ?current=${!id}>Overview</bk-nav-item>
@@ -34,14 +42,19 @@ export function tilewick(start: string) {
   let dirty = false;
   let view: StoreView = { query: "", category: "all", updated: false };
 
-  const go = (to: string) => { address = to; dirty = false; draw(); window.scrollTo({ top: 0 }); };
+  let saved: Values = DEFAULTS;
+  let live = saved;
+  let update: UpdateState = {};
+  let level: Level = "all";
+
+  const go = (to: string) => { address = to; dirty = false; live = saved; draw(); window.scrollTo({ top: 0 }); };
   const store = (id: string | undefined) => {
     const options = {
       view,
       change: (next: Partial<StoreView>) => { view = { ...view, ...next }; draw(); },
       installed: (app: string) => apps.some((a) => a.id === app),
       install: (o: Offer) => {
-        apps = [...apps, { id: o.id, name: o.name, icon: o.icon, now: "Installed now", shown: true, version: o.version, memory: 0.4,
+        apps = [...apps, { id: o.id, name: o.name, icon: o.icon, now: "Installed now", shown: true, version: o.version, memory: 40,
           access: o.access.map(([, name]) => name).join(", "), sources: [["This device", "192.0.2.40"]], tile: () => o.preview(false) }];
         draw();
       },
@@ -49,13 +62,28 @@ export function tilewick(start: string) {
     const offer = OFFERS.find((o) => o.id === id);
     return offer ? offerPage(offer, options) : storePage(options);
   };
+  /** The installation of the firmware: a step every 200 ms until the end, and no step after the app is gone. */
+  const install = () => {
+    const progress = (update.progress ?? -5) + 5;
+    update = progress > 100 ? { done: true } : { progress };
+    draw();
+    if (!update.done) setTimeout(() => { if (root.isConnected) install(); }, 200);
+  };
   const page = (section: string, id: string | undefined) => {
+    if (section in PAGES) return PAGES[section]({
+      saved, live, dirty, go,
+      edit: (changes) => { live = { ...live, ...changes }; dirty = true; draw(); },
+      save: () => { saved = live; dirty = false; draw(); },
+    });
     if (section === "device") return devicePage();
+    if (section === "updates") return updatesPage({ update, install, go });
+    if (section === "log") return logPage(level, (next) => { level = next; draw(); });
     if (section === "store") return store(id);
     const app = apps.find((a) => a.id === id);
     return app
       ? setupPage(app, {
         dirty,
+        failed: app.state?.[0] === "danger",
         edit: () => { dirty = true; draw(); },
         save: () => { dirty = false; draw(); },
         remove: () => { apps = apps.filter((a) => a !== app); go("#/apps"); },
@@ -68,15 +96,20 @@ export function tilewick(start: string) {
   };
   const draw = () => {
     const [, section, id] = address.split("/");
+    if (section === "start") { render(startPage(go), root); return; }
+    const item = ([value, icon, label]: Section) => html`<bk-nav-item href=${`#/${value}`} icon=${icon} ?current=${value === section}>${label}
+      ${value === "updates" && !update.done ? html`<bk-status-dot slot="end" tone="accent" label="Update available"></bk-status-dot>` : nothing}</bk-nav-item>`;
     render(html`<bk-shell-app class="tilewick" data-bk-scope>
       <bk-brand slot="sidebar-header" href="#/apps"><bk-icon slot="start" name="demo-tilewick-accent"></bk-icon>Tilewick</bk-brand>
       <bk-nav slot="sidebar" label="Sections">
-        ${SECTIONS.map(([value, icon, label]) => html`<bk-nav-item href=${`#/${value}`} icon=${icon} ?current=${value === section}>${label}</bk-nav-item>`)}
+        ${CONTENT.map(item)}
+        <bk-nav-group label="Settings">${SETTINGS.map(item)}</bk-nav-group>
+        <bk-nav-group label="System">${SYSTEM.map(item)}</bk-nav-group>
       </bk-nav>
       ${themeNav()}
       ${section === "apps" ? html`${panel(apps, id)}
         <!-- On a phone the menu contains the apps too, under the sections. -->
-        <bk-nav slot="drawer" label="Apps"><bk-nav-group label="Apps">${appItems(apps, id)}</bk-nav-group></bk-nav>` : nothing}
+        <bk-nav slot="drawer" label="Open an app"><bk-nav-group label="Apps">${appItems(apps, id)}</bk-nav-group></bk-nav>` : nothing}
       ${page(section, id)}
     </bk-shell-app>`, root);
   };

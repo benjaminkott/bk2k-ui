@@ -21,35 +21,35 @@ const CATEGORIES = [["all", "All"], ["work", "Work"], ["home", "Home"], ["screen
 const LABEL = Object.fromEntries(CATEGORIES) as Record<StoreView["category"], string>;
 
 export const OFFERS: Offer[] = [
-  { id: "fernbracket", name: "Fernbracket", icon: "demo-fernbracket", category: "home", size: "1.1 MB", version: "2.3", rating: 4.8, installs: 12400, about: "Tells you when the plants need water.",
+  { id: "fernbracket", name: "Fernbracket", icon: "demo-fernbracket", category: "home", size: "110 kB", version: "2.3", rating: 4.8, installs: 12400, about: "Tells you when the plants need water.",
     long: "Put a sensor into the soil. The screen shows how wet it is, and a plant that needs water comes first.",
     access: [["devices", "Bluetooth", "It reads the sensors in the soil."], ["notifications", "Notifications", "It tells you when a plant is dry."]],
     preview: (large) => html`<bk-stack>${[["Basil", 38], ["Fern", 64], ["Olive tree", 72], ["Mint", 81]].slice(0, large ? 4 : 3).map(([plant, wet]) =>
       html`<bk-meter label=${plant} max="100" value=${wet} low="30" high="50" optimum="100" show-value></bk-meter>`)}</bk-stack>` },
-  { id: "quillmarrow", name: "Quillmarrow", icon: "demo-quillmarrow", category: "work", size: "0.8 MB", version: "1.6", rating: 4.5, installs: 8600, about: "Notes that every screen shows at once.",
+  { id: "quillmarrow", name: "Quillmarrow", icon: "demo-quillmarrow", category: "work", size: "80 kB", version: "1.6", rating: 4.5, installs: 8600, about: "Notes that every screen shows at once.",
     long: "Write a note on one screen, and all the others show it. A note with a date disappears when the day is over.",
     access: [["wifi", "Network", "It sends the notes to your other screens."]],
     preview: () => html`<bk-item-group label="Notes" divided>
       <bk-item icon="check-circle" description="Until Friday">Order the new badges</bk-item>
       <bk-item icon="radio-button-unchecked" description="Today">Water for the meeting</bk-item>
     </bk-item-group>` },
-  { id: "copperlune", name: "Copperlune", icon: "demo-copperlune", category: "screen", size: "0.3 MB", version: "1.1", rating: 4.2, installs: 3100, about: "Dims the screen when the room gets dark.",
+  { id: "copperlune", name: "Copperlune", icon: "demo-copperlune", category: "screen", size: "30 kB", version: "1.1", rating: 4.2, installs: 3100, about: "Dims the screen when the room gets dark.",
     long: "The screen follows the light in the room. At night it is so dark that it does not disturb you.",
     access: [["light-mode", "Light sensor", "It measures the light in the room."]],
     preview: () => html`<bk-stat label="Brightness" value="40" unit="%" note="Dark from 21:30">
       <bk-chart-sparkline slot="chart" decorative .values=${[92, 95, 96, 94, 90, 84, 73, 60, 48, 42, 40, 40]}></bk-chart-sparkline></bk-stat>` },
-  { id: "tidewhistle", name: "Tidewhistle", icon: "demo-tidewhistle", category: "work", size: "0.6 MB", version: "3.0", rating: 4.6, installs: 21800, about: "Collects the messages of all apps.",
+  { id: "tidewhistle", name: "Tidewhistle", icon: "demo-tidewhistle", category: "work", size: "60 kB", version: "3.0", rating: 4.6, installs: 21800, about: "Collects the messages of all apps.",
     long: "All apps send their messages to one list. You choose which of them may wake the screen.",
     access: [["notifications", "Notifications", "It reads the messages of the other apps."]],
     preview: () => html`<bk-item-group label="Messages" divided>
       <bk-item icon="demo-paylark" description="Paylark">The pay run is ready</bk-item>
       <bk-item icon="demo-noonpetal" description="Noonpetal">The meeting starts at 14:00</bk-item>
     </bk-item-group>` },
-  { id: "marblefinch", name: "Marblefinch", icon: "demo-marblefinch", category: "screen", size: "2.4 MB", version: "1.9", rating: 4.9, installs: 17300, about: "Shows a new picture every morning.",
-    long: "The screen shows one picture from your folder each day. It never shows the same picture twice in a month.",
-    access: [["folder", "Files", "It reads the folder that you choose."]],
+  { id: "marblefinch", name: "Marblefinch", icon: "demo-marblefinch", category: "screen", size: "240 kB", version: "1.9", rating: 4.9, installs: 17300, about: "Shows a new picture every morning.",
+    long: "The screen shows one picture from the SD card each day. It never shows the same picture twice in a month.",
+    access: [["folder", "Files", "It reads a folder on the SD card."]],
     preview: () => html`<bk-picture src=${photos.coast.src} alt="" ratio="21/9" loading="eager"></bk-picture>` },
-  { id: "lanternquay", name: "Lanternquay", icon: "demo-lanternquay", category: "home", size: "1.0 MB", version: "2.0", rating: 4.4, installs: 9700, about: "Switches the lamps of a room.",
+  { id: "lanternquay", name: "Lanternquay", icon: "demo-lanternquay", category: "home", size: "100 kB", version: "2.0", rating: 4.4, installs: 9700, about: "Switches the lamps of a room.",
     long: "Each lamp gets a switch on the screen. One button switches all of them off when you leave.",
     access: [["wifi", "Network", "It sends the commands to the lamps."]],
     preview: () => html`<bk-stack>
@@ -57,7 +57,7 @@ export const OFFERS: Offer[] = [
       <bk-switch label="Shelf" label-position="start"></bk-switch>
       <bk-switch label="Window" label-position="start" checked></bk-switch>
     </bk-stack>` },
-  { id: "cinderplum", name: "Cinderplum", icon: "demo-cinderplum", category: "home", size: "0.5 MB", version: "1.4", rating: 4.3, installs: 2900, about: "Counts down to the days that matter.",
+  { id: "cinderplum", name: "Cinderplum", icon: "demo-cinderplum", category: "home", size: "50 kB", version: "1.4", rating: 4.3, installs: 2900, about: "Counts down to the days that matter.",
     long: "Choose a day, and the screen counts down to it. The next day moves up when one is over.",
     access: [["calendar", "Calendar", "It reads the days that you mark."]],
     preview: () => html`<bk-stat label="Summer party" value="24" unit="days" note="Saturday, 6 June">
@@ -134,7 +134,7 @@ export const storePage = (options: StoreOptions) => {
         </bk-card>
       </bk-grid>
       ${view.updated ? nothing : region("Updates", html`<bk-item-group label="Updates" surface>
-        <bk-item description="Version 1.2 shows the late invoices first. 1.2 MB">
+        <bk-item description="Version 1.2 shows the late invoices first. 120 kB">
           ${logo("tallyway")}Tallyway
           <bk-button slot="end" size="sm" icon="update" aria-label="Update Tallyway" @click=${() => change({ updated: true })}>Update</bk-button>
         </bk-item>
@@ -157,7 +157,7 @@ export const offerPage = (o: Offer, options: StoreOptions) => {
     <bk-card><bk-stat-group divided>
       <bk-stat label="Rating" value=${o.rating} note="of 5 stars"></bk-stat>
       <bk-stat label="Installs" value=${compact.format(o.installs)} note="on all screens"></bk-stat>
-      <bk-stat label="Size" value=${o.size.split(" ")[0]} unit="MB" note=${`Version ${o.version}`}></bk-stat>
+      <bk-stat label="Size" value=${o.size.split(" ")[0]} unit=${o.size.split(" ")[1]} note=${`Version ${o.version}`}></bk-stat>
       <bk-stat label="Category" value=${LABEL[o.category]} note="English, German"></bk-stat>
     </bk-stat-group></bk-card>
     <bk-grid ratio="1:1">

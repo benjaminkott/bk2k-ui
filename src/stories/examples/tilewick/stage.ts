@@ -7,5 +7,5 @@ export const stage = (tile: unknown, slot?: "media") => html`<bk-surface class="
 </bk-surface>`;
 
 /** The logo of an app in its own colours, at the size of an icon tile. The navigation shows the form in one colour. */
-export const logo = (id: string, size: "sm" | "md" | "lg" = "md", slot: "start" | undefined = "start") =>
+export const logo = (id: string, size: "sm" | "md" | "lg" = "md", slot: "start" | null = "start") =>
   html`<bk-logo slot=${slot ?? nothing} class="app-logo-${size}" name=${id} src=${demoLogo(id as DemoLogo)} decorative></bk-logo>`;
