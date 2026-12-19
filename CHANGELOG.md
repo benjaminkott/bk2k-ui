@@ -4,6 +4,11 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ## 0.7.31
 
+### New
+
+- `typefaces.js`: the font `figtree` (Figtree) for the headings and for the text. The app loads it, for example with
+  `@fontsource-variable/figtree`.
+
 ### Fixes
 
 - `bk-text`: `variant="inherit"` also takes the font of the text around it. Before, a part of a heading in another font, for

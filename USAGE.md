@@ -1052,7 +1052,7 @@ between the bands (`dense`, `default`, `airy`). Use `applyShape("round"); applyD
 
 **Fonts:** `@bk2k/ui/typefaces.js` sets two fonts, chosen freely: a font for the headings (with the display text and
 the labels) and a font for the text. Use `applyFonts({ heading: "serif", text: "inter" })`. A role without a font keeps
-the fonts of the app. `fonts` lists the fonts: `inter`, `plex`, `serif` for both roles; `condensed`, `bagel`, `mono`,
+the fonts of the app. `fonts` lists the fonts: `inter`, `plex`, `figtree`, `serif` for both roles; `condensed`, `bagel`, `mono`,
 `plex-mono` for the headings only. `headingTokens()` and `textTokens()` return the properties for the bridge file. The
 library loads only Inter and JetBrains Mono. The app loads the other fonts, for example with Fontsource.
 

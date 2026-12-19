@@ -10,7 +10,7 @@
  *
  * The library loads only Inter and JetBrains Mono (fonts.css). The app loads the other fonts, for example with the
  * packages of Fontsource: `@fontsource/ibm-plex-sans`, `@fontsource/ibm-plex-mono`,
- * `@fontsource-variable/source-serif-4`, `@fontsource/bagel-fat-one`, `@fontsource/barlow-condensed`.
+ * `@fontsource-variable/figtree`, `@fontsource-variable/source-serif-4`, `@fontsource/bagel-fat-one`, `@fontsource/barlow-condensed`.
  * Apply the fonts after a look: a look can set fonts too, and the last one wins.
  * The tokens are also a plain list of properties: copy them into the CSS of an app.
  */
@@ -21,6 +21,7 @@ const inter = '"Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", 
 const jetbrains = '"JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 const plex = '"IBM Plex Sans", system-ui, sans-serif';
 const plexMono = '"IBM Plex Mono", ui-monospace, monospace';
+const figtree = '"Figtree Variable", "Figtree", system-ui, sans-serif';
 const serif = '"Source Serif 4 Variable", Georgia, serif';
 const condensed = '"Barlow Condensed", "Arial Narrow", sans-serif';
 const bagel = '"Bagel Fat One", system-ui, sans-serif';
@@ -64,6 +65,15 @@ export const fonts = {
     description: "Technical and calm, with IBM Plex Mono for code.",
     heading: { "--bk-font-display": plex, "--bk-font-heading": plex, "--bk-tracking-display": "-0.01em", "--bk-tracking-heading": "-0.01em" },
     text: { "--bk-font": plex, "--bk-font-mono": plexMono },
+  },
+  figtree: {
+    label: "Figtree",
+    description: "Friendly and open, with bold headings: a service, a shop, a community.",
+    heading: {
+      "--bk-font-display": figtree, "--bk-font-heading": figtree,
+      "--bk-weight-display": "var(--bk-weight-bold)", "--bk-weight-heading": "var(--bk-weight-bold)",
+    },
+    text: { "--bk-font": figtree },
   },
   serif: {
     label: "Source Serif",
