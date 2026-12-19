@@ -120,7 +120,7 @@ const board = () => {
 const inShell = () => {
   const root = document.createElement("div");
   render(html`<bk-shell-app>
-    <bk-brand slot="header" href="#"><bk-icon slot="start" name="demo-taskwave-duo"></bk-icon>Taskwave</bk-brand>
+    <bk-brand slot="header" href="#"><bk-icon slot="start" name="demo-taskwave-accent"></bk-icon>Taskwave</bk-brand>
     <bk-nav slot="sidebar" label="Sections">
       <bk-nav-item href="#" icon="space-dashboard" current>Board</bk-nav-item>
       <bk-nav-item href="#" icon="calendar">Calendar</bk-nav-item>

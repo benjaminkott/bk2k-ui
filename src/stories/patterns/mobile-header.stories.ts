@@ -33,7 +33,7 @@ const meta = {
 } satisfies Meta;
 export default meta;
 
-const brand = html`<bk-brand slot="header" href="#"><bk-icon slot="start" name="demo-backoffice-duo"></bk-icon>Backoffice</bk-brand>`;
+const brand = html`<bk-brand slot="header" href="#"><bk-icon slot="start" name="demo-backoffice-accent"></bk-icon>Backoffice</bk-brand>`;
 const rows = Array.from({ length: 30 }, (_, i) => html`<bk-text>Order ${1000 + i}: Alex Rivera, shipped</bk-text>`);
 
 /** Below the breakpoint the field is an icon. The icon opens it across the header; Cancel or Esc closes it. */

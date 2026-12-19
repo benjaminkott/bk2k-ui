@@ -60,8 +60,8 @@ interface App { id: string; name: string; icon: string; now: string; shown: bool
 const APPS: App[] = [
   { id: "paylark", name: "Paylark", icon: "demo-paylark", now: "The next pay run is on 28 May", shown: true },
   { id: "tallyway", name: "Tallyway", icon: "demo-tallyway", now: "12 invoices are open, 2 are late", shown: true },
-  { id: "lemonwave", name: "Lemonwave", icon: "demo-lemonwave", now: "The sign-in is no longer valid", shown: true,
-    state: ["danger", "Error", "Lemonwave refused the sign-in. Enter the password again."] },
+  { id: "noonpetal", name: "Noonpetal", icon: "demo-noonpetal", now: "The sign-in is no longer valid", shown: true,
+    state: ["danger", "Error", "Noonpetal refused the sign-in. Enter the password again."] },
   { id: "inkwhistle", name: "Inkwhistle", icon: "demo-inkwhistle", now: "148 documents, 3 are new", shown: false },
   { id: "bramblecart", name: "Bramblecart", icon: "demo-bramblecart", now: "No value for 10 minutes", shown: true,
     state: ["warning", "Waiting", "Bramblecart has sent no value for 10 minutes."] },
@@ -165,7 +165,7 @@ const app = (start: string) => () => {
     const [, section, id] = address.split("/");
     const current = apps.find((m) => m.id === id);
     render(html`<bk-shell-app>
-      <bk-brand slot="sidebar-header" href="#/apps"><bk-icon slot="start" name="demo-backoffice-duo"></bk-icon>Backoffice</bk-brand>
+      <bk-brand slot="sidebar-header" href="#/apps"><bk-icon slot="start" name="demo-backoffice-accent"></bk-icon>Backoffice</bk-brand>
       <bk-nav slot="sidebar" label="Sections">
         ${SECTIONS.map(([value, icon, label]) => html`<bk-nav-item href=${`#/${value}`} icon=${icon} ?current=${value === section}>${label}</bk-nav-item>`)}
       </bk-nav>
@@ -191,7 +191,7 @@ const app = (start: string) => () => {
 export const Overview: StoryObj = { parameters: { stage: "full" }, render: app("#/apps") };
 
 /** A record: the button of the panel is before the trail, \`Save\` and the menu are the actions. */
-export const Record: StoryObj = { parameters: { stage: "full" }, render: app("#/apps/lemonwave") };
+export const Record: StoryObj = { parameters: { stage: "full" }, render: app("#/apps/noonpetal") };
 
 /** On a phone the overview is the list of the records. The panel is a drawer for a change from one record to the next. */
-export const Phone: StoryObj = { parameters: { stage: "phone" }, render: app("#/apps/lemonwave") };
+export const Phone: StoryObj = { parameters: { stage: "phone" }, render: app("#/apps/noonpetal") };

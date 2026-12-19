@@ -164,7 +164,7 @@ const chips = (["neutral", "accent", "info", "success", "warning", "danger", "at
 let dialog: (HTMLElement & { show(): void; close(): void }) | undefined;
 
 const preview = (sort: { key: string; dir: string }, onSort: (d: TableSortDetail) => void) => html`<bk-shell-app sidebar-collapsed>
-  <bk-brand slot="header" href="#"><bk-icon slot="start" name="demo-acme-duo"></bk-icon>Acme</bk-brand>
+  <bk-brand slot="header" href="#"><bk-icon slot="start" name="demo-acme-accent"></bk-icon>Acme</bk-brand>
   <bk-nav slot="nav" orientation="horizontal" label="Sections">
     <bk-nav-item href="#" current>Workspace</bk-nav-item>
     <bk-nav-item href="#">Reports</bk-nav-item>

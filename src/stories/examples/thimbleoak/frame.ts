@@ -11,7 +11,7 @@ export type Page = "home" | "products" | "about" | "team" | "careers" | "journal
 
 /** The name of the company with its logo, an acorn. */
 export const brand = (slot?: string) => html`<bk-brand slot=${slot ?? nothing} href="#">
-  <bk-icon slot="start" name="demo-thimbleoak-duo"></bk-icon>Thimbleoak</bk-brand>`;
+  <bk-icon slot="start" name="demo-thimbleoak-accent"></bk-icon>Thimbleoak</bk-brand>`;
 
 /** A picture on its own: it fills its column at a fixed ratio and takes the corners of the containers. */
 export const photo = (src: string, alt: string, ratio: string, slot?: string) =>

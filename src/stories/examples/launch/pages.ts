@@ -62,7 +62,7 @@ export const launchPage = () => html`
     <bk-stack>
       <bk-text variant="small" muted>More than 9,000 teams run their services on Driftdeck.</bk-text>
       <bk-logo-wall>
-        ${customers.map((name) => html`<bk-brand><bk-icon slot="start" name=${`demo-${name.toLowerCase()}-duo`}></bk-icon>${name}</bk-brand>`)}
+        ${customers.map((name) => html`<bk-brand><bk-icon slot="start" name=${`demo-${name.toLowerCase()}-accent`}></bk-icon>${name}</bk-brand>`)}
       </bk-logo-wall>
     </bk-stack>
   </bk-page-section>

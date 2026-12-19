@@ -71,7 +71,7 @@ const inbox = () => {
     const shown = data.filter((m) => m.folder === folder && `${m.from} ${m.subject}`.toLowerCase().includes(query));
     const mail = data.find((m) => m.id === open && m.folder === folder);
     render(html`<bk-shell-app>
-      <bk-brand slot="header" href="#"><bk-icon slot="start" name="demo-postbox-duo"></bk-icon>Postbox</bk-brand>
+      <bk-brand slot="header" href="#"><bk-icon slot="start" name="demo-postbox-accent"></bk-icon>Postbox</bk-brand>
       <bk-nav slot="sidebar" label="Folders">
         ${FOLDERS.map(([id, icon, name]) => html`<bk-nav-item href="#" icon=${icon} count=${ifDefined(unread(id) || undefined)} ?current=${folder === id}
           @navigate=${(e: Event) => { e.preventDefault(); folder = id; open = null; show = "list"; draw(); }}>${name}</bk-nav-item>`)}

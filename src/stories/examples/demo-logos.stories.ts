@@ -20,10 +20,13 @@ const meta = {
         component: `The logos of invented apps for the demos. Use them in a story, a pattern or an example that shows apps, projects or services.
 Import \`src/stories/demo-logos.ts\`. The package does not contain them. Choose the form by the use:
 
-- **One colour** (\`icon="demo-paylark"\`): the colour of the text. For a navigation, a dense list and small sizes.
-- **Two colours** (\`icon="demo-paylark-duo"\`): the text and the second accent of the theme. For the brand of an app. Change the palette in the toolbar to see it.
-- **Full colour** (\`demoLogo("paylark")\`, an address for a \`bk-logo\` or an \`<img>\`): an app icon in its own colours, the same
-  in each theme. For a store, a list of services, a wall of customers.`,
+- **The colour of the text** (\`icon="demo-paylark"\`): for a navigation, a dense list and small sizes.
+- **The accent of the theme** (\`name="demo-paylark-accent"\`): for the brand of an app. Change the palette in the toolbar to see it.
+- **Two colours of the theme** (\`name="demo-paylark-duo"\`): the accent for the light side, the text for the dark side. Also for the brand of an app.
+- **Its own colours** (\`demoLogo("paylark")\`, an address for a \`bk-logo\` or an \`<img>\`): an app icon that is the same in each
+  theme. Some icons have one colour, others have two. For a store, a list of services, a wall of customers.
+
+A mark has three shades of one colour: light planes, dark planes and the shadow where a plane folds.`,
       },
     },
   },
@@ -35,7 +38,7 @@ const names = (Object.keys(DEMO_LOGOS) as DemoLogo[]).sort();
 const label = (name: DemoLogo) => `${name[0].toUpperCase()}${name.slice(1).replaceAll("-", " ")}`;
 const half = Math.ceil(names.length / 2);
 
-/** Each logo in its three forms: one colour, two colours, full colour. */
+/** Each logo in its four forms: the colour of the text, the accent of the theme, two colours of the theme, its own colours. */
 export const AllLogos: StoryObj = {
   name: "All logos",
   render: () => html`<bk-grid cols="2" min="lg">${[names.slice(0, half), names.slice(half)].map((list) => html`<bk-item-group label=${`${label(list[0])} to ${label(list.at(-1)!)}`} surface divided>
@@ -43,6 +46,7 @@ export const AllLogos: StoryObj = {
       <bk-cluster slot="end">
         <bk-icon size="sm" name=${`demo-${name}`}></bk-icon>
         <bk-icon-tile size="lg" icon=${`demo-${name}`}></bk-icon-tile>
+        <bk-icon-tile size="lg" icon=${`demo-${name}-accent`}></bk-icon-tile>
         <bk-icon-tile size="lg" icon=${`demo-${name}-duo`}></bk-icon-tile>
         <bk-logo class="demo-logo-tile" name=${name} src=${demoLogo(name)} decorative></bk-logo>
       </bk-cluster>

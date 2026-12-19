@@ -7,7 +7,7 @@ import "./bk.css";
 import "../../demo-logos.js";
 
 /** The name of the product with its logo. */
-export const brand = (slot: string) => html`<bk-brand slot=${slot} href="#"><bk-icon slot="start" name="demo-driftdeck-duo"></bk-icon>Driftdeck</bk-brand>`;
+export const brand = (slot: string) => html`<bk-brand slot=${slot} href="#"><bk-icon slot="start" name="demo-driftdeck-accent"></bk-icon>Driftdeck</bk-brand>`;
 
 /** The footer of the site: the brand with one sentence, the link columns and the legal row. */
 const footer = html`<bk-page-footer slot="footer">

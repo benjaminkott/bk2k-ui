@@ -51,7 +51,7 @@ const tile = (p: (typeof PEOPLE)[number]) => html`<bk-surface layer="sunken" pad
 </bk-surface>`;
 
 const call = (open: boolean) => html`<bk-shell-app ?aside-open=${open}>
-  <bk-brand slot="header" href="#"><bk-icon slot="start" name="demo-huddle-duo"></bk-icon>Huddle</bk-brand>
+  <bk-brand slot="header" href="#"><bk-icon slot="start" name="demo-huddle-accent"></bk-icon>Huddle</bk-brand>
   <bk-chip slot="header-end" size="sm" tone="danger" dot>Recording</bk-chip>
   <bk-button slot="header-end" variant="ghost" icon="chat" label="Chat" data-aside-toggle></bk-button>
   <bk-pane label="Weekly sync">

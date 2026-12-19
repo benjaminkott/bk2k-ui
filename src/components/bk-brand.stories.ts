@@ -41,9 +41,9 @@ export const Suffix: Story = {
  */
 export const CustomLogo: Story = {
   render: () => html`<bk-stack align="start">
-    <bk-brand href="#"><bk-icon slot="start" name="demo-metrics-duo"></bk-icon>Metrics</bk-brand>
-    <bk-brand href="#"><bk-icon slot="start" name="demo-thimbleoak-duo"></bk-icon>Thimbleoak</bk-brand>
-    <bk-brand href="#"><bk-icon slot="start" name="demo-acme-duo"></bk-icon>Acme</bk-brand>
+    <bk-brand href="#"><bk-icon slot="start" name="demo-metrics-accent"></bk-icon>Metrics</bk-brand>
+    <bk-brand href="#"><bk-icon slot="start" name="demo-thimbleoak-accent"></bk-icon>Thimbleoak</bk-brand>
+    <bk-brand href="#"><bk-icon slot="start" name="demo-acme-accent"></bk-icon>Acme</bk-brand>
     <bk-brand href="#"><svg slot="start" viewBox="0 0 88 24" role="img" aria-label="Northwind">
       <path fill="currentColor" d="M2 20V4h3l7 10V4h3v16h-3L5 10v10z" />
       <text x="16" y="19" fill="currentColor" font-size="17" font-weight="600" letter-spacing="-0.5">orthwind</text>

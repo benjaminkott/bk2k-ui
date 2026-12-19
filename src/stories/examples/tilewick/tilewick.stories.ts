@@ -24,7 +24,7 @@ type Story = StoryObj;
 export const Apps: Story = { render: () => tilewick("#/apps") };
 
 /** The setup of one app, with its tile as the screen shows it. */
-export const Setup: Story = { render: () => tilewick("#/apps/lemonwave") };
+export const Setup: Story = { render: () => tilewick("#/apps/noonpetal") };
 
 /** The store: a search, categories, an app of the week, the updates, a ranking, and a card with a preview for each app. */
 export const Store: Story = { render: () => tilewick("#/store") };

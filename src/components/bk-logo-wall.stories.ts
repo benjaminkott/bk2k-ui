@@ -15,11 +15,11 @@ export default meta;
 type Story = StoryObj;
 
 const brands = () => html`
-  <bk-brand><bk-icon slot="start" name="demo-thimbleoak-duo"></bk-icon>Thimbleoak</bk-brand>
-  <bk-brand><bk-icon slot="start" name="demo-acme-duo"></bk-icon>Acme</bk-brand>
-  <bk-brand><bk-icon slot="start" name="demo-metrics-duo"></bk-icon>Metrics</bk-brand>
-  <bk-brand><bk-icon slot="start" name="demo-commons-duo"></bk-icon>Commons</bk-brand>
-  <bk-brand><bk-icon slot="start" name="demo-paylark-duo"></bk-icon>Paylark</bk-brand>`;
+  <bk-brand><bk-icon slot="start" name="demo-thimbleoak-accent"></bk-icon>Thimbleoak</bk-brand>
+  <bk-brand><bk-icon slot="start" name="demo-acme-accent"></bk-icon>Acme</bk-brand>
+  <bk-brand><bk-icon slot="start" name="demo-metrics-accent"></bk-icon>Metrics</bk-brand>
+  <bk-brand><bk-icon slot="start" name="demo-commons-accent"></bk-icon>Commons</bk-brand>
+  <bk-brand><bk-icon slot="start" name="demo-paylark-accent"></bk-icon>Paylark</bk-brand>`;
 
 /** The marks of five customers: muted, grey and at the size of the lead text. Each row stands in the centre. */
 export const Playground: Story = {

@@ -119,7 +119,7 @@ const screens: Record<Screen, () => TemplateResult> = {
 };
 
 const view = (a: Args) => html`<bk-shell-centered>
-  <bk-brand slot="header" href="#"><bk-icon slot="start" name="demo-paylark-duo"></bk-icon>Paylark</bk-brand>
+  <bk-brand slot="header" href="#"><bk-icon slot="start" name="demo-paylark-accent"></bk-icon>Paylark</bk-brand>
   ${screens[a.screen]()}
   <span slot="footer"><bk-link href="#" variant="quiet">Help</bk-link> · <bk-link href="#" variant="quiet">Privacy</bk-link></span>
 </bk-shell-centered>`;

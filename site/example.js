@@ -105,6 +105,8 @@ const target = (el) => {
   for (const text of texts) { const id = route(text); if (id) return id; }
 };
 document.getElementById("app").addEventListener("click", (e) => {
+  // An example with its own router (Tilewick) opened the link itself.
+  if (e.defaultPrevented) return;
   // The link of the app (not the inner <a> of a component): the first element in the document with an href.
   const el = e.composedPath().find((n) => n instanceof Element && n.getRootNode() === document && n.hasAttribute("href"));
   const href = el?.getAttribute("href");

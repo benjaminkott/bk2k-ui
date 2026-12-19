@@ -69,7 +69,7 @@ export function tilewick(start: string) {
   const draw = () => {
     const [, section, id] = address.split("/");
     render(html`<bk-shell-app class="tilewick" data-bk-scope>
-      <bk-brand slot="sidebar-header" href="#/apps"><bk-icon slot="start" name="demo-tilewick-duo"></bk-icon>Tilewick</bk-brand>
+      <bk-brand slot="sidebar-header" href="#/apps"><bk-icon slot="start" name="demo-tilewick-accent"></bk-icon>Tilewick</bk-brand>
       <bk-nav slot="sidebar" label="Sections">
         ${SECTIONS.map(([value, icon, label]) => html`<bk-nav-item href=${`#/${value}`} icon=${icon} ?current=${value === section}>${label}</bk-nav-item>`)}
       </bk-nav>

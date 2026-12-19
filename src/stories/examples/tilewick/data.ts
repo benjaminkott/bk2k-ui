@@ -18,8 +18,8 @@ export const APPS: App[] = [
     sources: [["Invoices", "192.0.2.31"], ["Payments", "192.0.2.32"]],
     tile: () => html`<bk-stat label="Open invoices" value="12" note="2 are late">
       <bk-chart-sparkline slot="chart" decorative .values=${[18, 17, 19, 16, 15, 17, 14, 13, 14, 12, 13, 12]}></bk-chart-sparkline></bk-stat>` },
-  { id: "lemonwave", name: "Lemonwave", icon: "demo-lemonwave", now: "The sign-in is no longer valid", shown: true, version: "2.0", memory: 6.4, access: "Network",
-    state: ["danger", "Error", "Lemonwave refused the sign-in. Enter the password again."],
+  { id: "noonpetal", name: "Noonpetal", icon: "demo-noonpetal", now: "The sign-in is no longer valid", shown: true, version: "2.0", memory: 6.4, access: "Network",
+    state: ["danger", "Error", "Noonpetal refused the sign-in. Enter the password again."],
     sources: [["Team calendar", "192.0.2.40"], ["Rooms", "192.0.2.41"]],
     tile: () => html`<bk-item-group label="Today" divided>
       <bk-item icon="calendar" description="09:30, room 2">Planning</bk-item>

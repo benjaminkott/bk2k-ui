@@ -43,7 +43,7 @@ export const OFFERS: Offer[] = [
     access: [["notifications", "Notifications", "It reads the messages of the other apps."]],
     preview: () => html`<bk-item-group label="Messages" divided>
       <bk-item icon="demo-paylark" description="Paylark">The pay run is ready</bk-item>
-      <bk-item icon="demo-lemonwave" description="Lemonwave">The meeting starts at 14:00</bk-item>
+      <bk-item icon="demo-noonpetal" description="Noonpetal">The meeting starts at 14:00</bk-item>
     </bk-item-group>` },
   { id: "marblefinch", name: "Marblefinch", icon: "demo-marblefinch", category: "screen", size: "2.4 MB", version: "1.9", rating: 4.9, installs: 17300, about: "Shows a new picture every morning.",
     long: "The screen shows one picture from your folder each day. It never shows the same picture twice in a month.",

@@ -54,7 +54,7 @@ const NETWORKS = [
 ] as const;
 
 const USERS = [
-  { id: "lemonwave", name: "Lemonwave", cpu: 14.2, gpu: 48, memory: 6.4 },
+  { id: "noonpetal", name: "Noonpetal", cpu: 14.2, gpu: 48, memory: 6.4 },
   { id: "tallyway", name: "Tallyway", cpu: 8.1, gpu: 0, memory: 3.1 },
   { id: "paylark", name: "Paylark", cpu: 4.6, gpu: 13, memory: 2.2 },
   { id: "inkwhistle", name: "Inkwhistle", cpu: 1.3, gpu: 0, memory: 0.9 },
