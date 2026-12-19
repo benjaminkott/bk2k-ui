@@ -8,9 +8,12 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import { getTheme, resolvedTheme, setTheme, type Theme } from "../../theme.js";
 import type { BkButton } from "../../components/bk-button.js";
 import type { MenuSelectDetail } from "../../components/bk-menu.js";
+import type { BkNavItem } from "../../components/bk-nav-item.js";
 import "../../components/bk-button.js";
 import "../../components/bk-menu.js";
 import "../../components/bk-menu-item.js";
+import "../../components/bk-nav.js";
+import "../../components/bk-nav-item.js";
 import "../../components/bk-segmented-item.js";
 import "../../components/bk-segmented.js";
 
@@ -34,7 +37,9 @@ export const themeSegmented = (o: Options = {}) => html`<bk-segmented class=${if
 const shown = () => (getTheme() === "system" ? "contrast" : resolvedTheme() === "dark" ? "dark-mode" : "light-mode");
 const named = () => `Theme: ${THEMES.find(([value]) => value === getTheme())![2]}`;
 
-/** An icon button with a menu (a header). */
+const menuItems = () => THEMES.map(([value, icon, label]) => html`<bk-menu-item type="radio" name="theme" value=${value} icon=${icon} ?checked=${value === getTheme()}>${label}</bk-menu-item>`);
+
+/** An icon button with a menu (a header). In a sidebar, each row has a label: use `themeNav` there. */
 export const themeMenu = (o: Options = {}) => html`<bk-menu class=${ifDefined(o.class)} slot=${ifDefined(o.slot)}
     @select=${(e: CustomEvent<MenuSelectDetail>) => {
       setTheme(e.detail.value as Theme);
@@ -43,5 +48,16 @@ export const themeMenu = (o: Options = {}) => html`<bk-menu class=${ifDefined(o.
       button.label = named();
     }}>
   <bk-button variant="ghost" slot="trigger" icon=${shown()} size=${o.size ?? "md"} label=${named()}></bk-button>
-  ${THEMES.map(([value, icon, label]) => html`<bk-menu-item type="radio" name="theme" value=${value} icon=${icon} ?checked=${value === getTheme()}>${label}</bk-menu-item>`)}
+  ${menuItems()}
 </bk-menu>`;
+
+/** A row with an icon and a label that opens the menu (the footer row of a sidebar). */
+export const themeNav = () => html`<bk-nav slot="sidebar-footer" label="Preferences">
+  <bk-menu label="Appearance" @select=${(e: CustomEvent<MenuSelectDetail>) => {
+    setTheme(e.detail.value as Theme);
+    (e.currentTarget as HTMLElement).querySelector<BkNavItem>("bk-nav-item")!.icon = shown();
+  }}>
+    <bk-nav-item slot="trigger" icon=${shown()}>Appearance</bk-nav-item>
+    ${menuItems()}
+  </bk-menu>
+</bk-nav>`;

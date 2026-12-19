@@ -455,6 +455,8 @@ Rules:
   text, and each group without a visible item. When no item is left, the app hides the `bk-nav` and shows the empty
   state in the sidebar.
 - Put the actions that the rail must show into `sidebar-footer`. The rail hides the `header-end` content.
+- Give each row of the sidebar a label. An icon button alone in a row looks broken beside the nav items. Use a
+  `bk-nav-item` in a `bk-nav`, also for a menu (`slot="trigger"`). The rail hides the labels by itself.
 - In card mode, mark the column of the row menu with `th[data-card="meta"]`: the menu is then in the head of the card.
 
 ### Form

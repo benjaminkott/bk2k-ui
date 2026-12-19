@@ -3,6 +3,9 @@
 // A bar that runs out of room has to give way (collapse labels, hide extras, go to the menu); this
 // finds the places where it doesn't.
 //
+// It also finds an icon without a label that is alone in a row of the open sidebar. The rows beside it have a label
+// (the nav items, the collapse toggle), so the row looks broken: use a nav item with a text.
+//
 //   node scripts/bars.mjs [--changed[=<ref>]] [--filter=<story-id prefix>] [--workers=<n>]
 import { storyFilesUsing } from "./affected.mjs";
 import { openStory, openStorybook, parseArgs, pool, storyCache, storyUrl } from "./storybook.mjs";
@@ -33,6 +36,22 @@ const scan = (page) => page.evaluate(() => {
       if (w > 1.5 && h > 1.5) found.push(`${name(a)} overlaps ${name(c)}`);
     }
   });
+  // The rail shows only icons on purpose.
+  if (!shell.hasAttribute("sidebar-collapsed")) {
+    const rows = [...shell.children].filter((c) => ["sidebar", "sidebar-footer"].includes(c.slot));
+    const parts = rows.flatMap((c) => [c, ...c.querySelectorAll("*")]).filter(visible);
+    const text = (e) => [...e.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.data.trim());
+    const FIELD = "bk-input-search,bk-input-text,bk-combobox,bk-select";
+    for (const b of parts.filter((e) => e.matches("bk-button,button") && !e.textContent.trim())) {
+      const r = b.getBoundingClientRect();
+      const beside = parts.some((e) => {
+        if (e === b || !(text(e) || e.matches(FIELD))) return false;
+        const o = e.getBoundingClientRect();
+        return Math.min(r.bottom, o.bottom) - Math.max(r.top, o.top) > 1.5;
+      });
+      if (!beside) found.push(`${name(b)} is an icon without a label, alone in its row of the sidebar`);
+    }
+  }
   return found;
 });
 

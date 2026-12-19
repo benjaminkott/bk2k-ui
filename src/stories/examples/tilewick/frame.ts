@@ -1,7 +1,7 @@
 import { html, nothing, render } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import type { NavigateDetail } from "../../../internal/link.js";
-import { themeMenu } from "../theme-control.js";
+import { themeNav } from "../theme-control.js";
 import { appsPage, setupPage } from "./apps.js";
 import { APPS, type App } from "./data.js";
 import { devicePage } from "./device.js";
@@ -73,7 +73,7 @@ export function tilewick(start: string) {
       <bk-nav slot="sidebar" label="Sections">
         ${SECTIONS.map(([value, icon, label]) => html`<bk-nav-item href=${`#/${value}`} icon=${icon} ?current=${value === section}>${label}</bk-nav-item>`)}
       </bk-nav>
-      ${themeMenu({ slot: "sidebar-footer" })}
+      ${themeNav()}
       ${section === "apps" ? html`${panel(apps, id)}
         <!-- On a phone the menu contains the apps too, under the sections. -->
         <bk-nav slot="drawer" label="Apps"><bk-nav-group label="Apps">${appItems(apps, id)}</bk-nav-group></bk-nav>` : nothing}
