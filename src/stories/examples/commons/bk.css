@@ -1,6 +1,6 @@
 /*
  * The look of the Commons site: its one bridge file of bk tokens (see "Look of an app" in AGENTS.md).
- * An orange accent on warm greys, small corners, a short rule under the headings of the bands.
+ * An orange accent on warm greys, a sturdy grotesque, small corners, a short rule under the headings of the bands.
  * An app sets the same properties on :root. The example sets them on its root (.commons, a scope).
  */
 .commons {
@@ -9,6 +9,7 @@
   --bk-bg-light: 1;
   --bk-bg-dark: 0.16;
   --bk-radius-scale: 0.8;
+  --bk-font: "Archivo Variable", system-ui, sans-serif;
   --bk-weight-heading: var(--bk-weight-semibold);
   /* A site header has more room on a wide screen than on a phone. */
   --bk-height-header: calc(var(--bk-control-md) + var(--bk-space-8));

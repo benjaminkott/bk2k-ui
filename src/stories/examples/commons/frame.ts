@@ -5,6 +5,8 @@ import type { BkButton } from "../../../components/bk-button.js";
 import type { MenuSelectDetail } from "../../../components/bk-menu.js";
 import "../../../index.js";
 // The look: base colours and knobs in one stylesheet, as an app keeps them in its bridge file.
+// The font of the example. It is not in the package.
+import "@fontsource-variable/archivo";
 import "./bk.css";
 import "../../demo-logos.js";
 

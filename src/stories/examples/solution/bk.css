@@ -1,6 +1,6 @@
 /*
  * The look of the Tallyway site: its one bridge file of bk tokens (see "Look of an app" in AGENTS.md).
- * A quiet, editorial look: a deep blue accent, warm greys, small corners, no shadows, light headings
+ * A quiet, editorial look: a deep blue accent, warm greys, small corners, no shadows, light headings in a modern sans
  * and more space between the bands. Lines separate the parts, not surfaces.
  * An app sets the same properties on :root. The example sets them on its root (.settle, a scope).
  */
@@ -12,6 +12,7 @@
   --bk-radius-scale: 0.6;
   --bk-shadow-strength: 0;
   --bk-line-strength: 0.9;
+  --bk-font: "Manrope Variable", system-ui, sans-serif;
   --bk-weight-display: var(--bk-weight-light);
   --bk-weight-heading: var(--bk-weight-regular);
   --bk-section-scale: 1.75;

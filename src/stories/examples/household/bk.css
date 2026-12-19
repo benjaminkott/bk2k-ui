@@ -1,7 +1,7 @@
 /*
  * The look of the Hearthfile site: its one bridge file of bk tokens (see "Look of an app" in AGENTS.md).
  * Friendly and bold: a warm coral accent with a teal second accent, warm greys, large round corners,
- * heavy headings and light, vivid tints. An app sets the same properties on :root.
+ * heavy headings in a lively grotesque and light, vivid tints. An app sets the same properties on :root.
  * The example sets them on its root (.household, a scope).
  */
 .household {
@@ -17,6 +17,8 @@
   --bk-radius-chip: var(--bk-radius-full);
   --bk-shadow-strength: 0.5;
   --bk-line-strength: 0.7;
+  --bk-font-display: "Bricolage Grotesque Variable", var(--bk-font);
+  --bk-font-heading: "Bricolage Grotesque Variable", var(--bk-font);
   --bk-weight-heading: var(--bk-weight-bold);
   --bk-weight-display: var(--bk-weight-extrabold);
   --bk-section-scale: 1.75;

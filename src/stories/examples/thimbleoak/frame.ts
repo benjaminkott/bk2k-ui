@@ -4,6 +4,9 @@ import { themeMenu } from "../theme-control.js";
 import { categories, footerLinks, picture, products } from "./data.js";
 import "../../../index.js";
 // The look: base colours and knobs in one stylesheet, as an app keeps them in its bridge file.
+// The font of the example. It is not in the package.
+import "@fontsource-variable/fraunces";
+import "@fontsource-variable/fraunces/wght-italic.css";
 import "./bk.css";
 import "../../demo-logos.js";
 

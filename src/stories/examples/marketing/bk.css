@@ -1,7 +1,7 @@
 /*
  * The look of the Paylark site: its one bridge file of bk tokens (see "Look of an app" in AGENTS.md).
  * A teal accent with a warm amber as the second accent of the pictures, cool greys, round corners,
- * semibold headings and more space between the bands. The navigation stands in the middle of the header.
+ * a friendly geometric font, semibold headings and more space between the bands. The navigation stands in the middle of the header.
  * An app sets the same properties on :root. The example sets them on its root (.payroll, a scope).
  */
 .payroll {
@@ -14,6 +14,7 @@
   --bk-radius-chip: var(--bk-radius-full);
   --bk-shadow-strength: 0.6;
   --bk-line-strength: 0.8;
+  --bk-font: "Figtree Variable", system-ui, sans-serif;
   --bk-weight-heading: var(--bk-weight-semibold);
   --bk-section-scale: 1.75;
   --bk-padding-container: var(--bk-space-6);

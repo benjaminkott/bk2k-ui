@@ -1,7 +1,7 @@
 /*
  * The look of the Thimbleoak site: its one bridge file of bk tokens (see "Look of an app" in AGENTS.md).
  * Base colours and knobs only. The palette "olive" (palettes.ts): cream as the canvas, dark moss as
- * the ink, olive, burnt orange and caramel as the accents, each with a chosen dark value. A serif for
+ * the ink, olive, burnt orange and caramel as the accents, each with a chosen dark value. A soft old-style serif for
  * display and headings, near-square corners with round chips, flat surfaces, more space.
  * Colour is an accent: the actions, the links, the logo and the badges. An app sets the same
  * properties on :root; the example sets them on its root (.thimbleoak, a scope).
@@ -33,10 +33,10 @@
   --bk-line-strength: 0.9;
   --bk-space-scale: 1.15;
   --bk-tint: 0.4;
-  --bk-font-display: "Source Serif 4 Variable", Georgia, serif;
+  --bk-font-display: "Fraunces Variable", Georgia, serif;
   --bk-style-display: italic;
   --bk-weight-display: var(--bk-weight-regular);
-  --bk-font-heading: "Source Serif 4 Variable", Georgia, serif;
+  --bk-font-heading: "Fraunces Variable", Georgia, serif;
   --bk-weight-heading: var(--bk-weight-medium);
   --bk-group-label-transform: uppercase;
   --bk-group-label-tracking: 0.08em;

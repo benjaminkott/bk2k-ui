@@ -1,6 +1,6 @@
 /*
  * The look of the Driftdeck site: its one bridge file of bk tokens (see "Look of an app" in AGENTS.md).
- * A strong violet accent on cool, nearly neutral greys, medium corners and bold headings.
+ * A strong violet accent on cool, nearly neutral greys, medium corners and bold, technical headings.
  * The navigation stands in the middle of the header. The bands have the air of a marketing page.
  * An app sets the same properties on :root. The example sets them on its root (.launch, a scope).
  */
@@ -13,6 +13,8 @@
   --bk-radius-chip: var(--bk-radius-full);
   --bk-shadow-strength: 0.8;
   --bk-line-strength: 0.9;
+  --bk-font-display: "Space Grotesk Variable", var(--bk-font);
+  --bk-font-heading: "Space Grotesk Variable", var(--bk-font);
   --bk-weight-heading: var(--bk-weight-bold);
   --bk-section-scale: 1.75;
   --bk-padding-container: var(--bk-space-6);
