@@ -24,7 +24,7 @@ export function frames(n = 2): Promise<void> {
   });
 }
 
-/** All elements below `root`, also inside open shadow roots. */
+/** `root` itself when it is an element, and all elements below it, also inside open shadow roots. */
 function deepElements(root: ParentNode): Updating[] {
   const out: Updating[] = [];
   const walk = (node: ParentNode) => {
@@ -33,6 +33,10 @@ function deepElements(root: ParentNode): Updating[] {
       if (el.shadowRoot) walk(el.shadowRoot);
     }
   };
+  if (root instanceof Element) {
+    out.push(root);
+    if (root.shadowRoot) walk(root.shadowRoot);
+  }
   walk(root);
   return out;
 }
@@ -47,7 +51,7 @@ export async function updated(el: Element): Promise<void> {
 }
 
 /**
- * Resolves when every custom element below `root` (also in shadow roots) is defined and has
+ * Resolves when `root` and every custom element below it (also in shadow roots) is defined and has
  * finished its Lit update, and the next frame ran. Repeats while an update starts new ones.
  */
 export async function settled(root: ParentNode = document.body): Promise<void> {

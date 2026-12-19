@@ -12,6 +12,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   round corners of the card.
 - `bk-shell-app`, `bk-split`: the line of a divider lies over a sticky header beside it in its whole height. Before, the
   header covered half of the line and half of the area that the pointer can grab.
+- `settled()` (`@bk2k/ui/testing.js`): with an element as its argument, it also waits for that element and for its shadow root.
+  Before, it waited only for the children in the light DOM, so a test could run before a part that loads late was there.
 
 ## 0.7.30
 

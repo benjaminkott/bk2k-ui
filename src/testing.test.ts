@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { chooseOption, fill, fillDate, nextEvent, settled, toggle, updated } from "./testing.js";
+import { chooseOption, fill, fillDate, frames, nextEvent, settled, toggle, updated } from "./testing.js";
 import "./components/bk-select.js";
 import "./components/bk-combobox.js";
 import "./components/bk-input-date.js";
@@ -20,6 +20,22 @@ afterEach(() => {
 const COUNTRIES = `<option value="de">Germany</option><option value="fr">France</option><option value="it">Italy</option>`;
 
 describe("@bk2k/ui/testing.js", () => {
+  it("settled waits for the element itself and for the elements in its shadow root", async () => {
+    const done: string[] = [];
+    // An element that loads a part late: its update ends after some frames.
+    const late = (name: string, n: number) => class extends HTMLElement {
+      updateComplete = frames(n).then(() => { done.push(name); return true; });
+    };
+    customElements.define("test-settled-host", late("host", 5));
+    customElements.define("test-settled-part", late("part", 8));
+    const host = document.createElement("test-settled-host");
+    host.attachShadow({ mode: "open" }).append(document.createElement("test-settled-part"));
+    document.body.append(host);
+    await settled(host);
+    expect(done).toEqual(["host", "part"]);
+    host.remove();
+  });
+
   it("chooseOption picks an option of a select by label or value, with input and change", async () => {
     document.body.innerHTML = `<bk-select label="Country">${COUNTRIES}</bk-select>`;
     const select = document.querySelector<BkSelect>("bk-select")!;
