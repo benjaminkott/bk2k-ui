@@ -1,11 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
-import { html } from "lit";
+import { html, nothing } from "lit";
 import "./bk-logo.js";
 import "./bk-cluster.js";
+import "./bk-icon-tile.js";
 import "./bk-item.js";
 import "./bk-item-group.js";
 
-type Args = { name: string; src: string; size: string; decorative: boolean };
+type Args = { name: string; src: string; size: string; variant?: string; decorative: boolean };
 
 const svg = (body: string, w = 64, h = 64) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`);
 /** A square mark. */
@@ -20,15 +21,23 @@ const meta = {
   args: { name: "backoffice", src: square, size: "lg", decorative: false },
   argTypes: {
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
+    variant: { control: "inline-radio", options: [undefined, "tile"] },
     src: { control: "text" },
     decorative: { control: false },
   },
-  render: (a) => html`<bk-logo name=${a.name} src=${a.src} size=${a.size}></bk-logo>`,
+  render: (a) => html`<bk-logo name=${a.name} src=${a.src} size=${a.size} variant=${a.variant ?? nothing}></bk-logo>`,
 } satisfies Meta<Args>;
 export default meta;
 type Story = StoryObj<Args>;
 
 export const Playground: Story = {};
+
+/** `variant="tile"` gives the logo the sizes and the corners of an icon tile. The two can stand in one list. */
+export const Variants: Story = {
+  render: () => html`<bk-cluster align="end">${["sm", "md", "lg"].map((s) => html`<bk-logo name="bk2k-ui" src=${square} size=${s}></bk-logo>`)}</bk-cluster>
+    <bk-cluster align="end">${["sm", "md", "lg"].map((s) => html`<bk-logo name="bk2k-ui" src=${square} variant="tile" size=${s}></bk-logo>
+      <bk-logo name="bk2k-ui" variant="tile" size=${s}></bk-logo><bk-icon-tile icon="settings" size=${s}></bk-icon-tile>`)}</bk-cluster>`,
+};
 
 /** Without an image the logo shows initials on a colour that comes from the name: the same name always gets the same colour. */
 export const Colours: Story = {

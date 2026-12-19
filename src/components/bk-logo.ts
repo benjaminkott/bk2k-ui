@@ -35,6 +35,13 @@ export function logoInitials(name: string) {
  * <bk-logo name="backoffice" src="/api/project-icon?path=…"></bk-logo>
  * ```
  *
+ * `variant="tile"` gives the logo the sizes and the corners of `<bk-icon-tile>`, for example for the app icons of a store or
+ * a list whose other rows start with an icon tile.
+ *
+ * ```html
+ * <bk-item description="Invoices"><bk-logo slot="start" variant="tile" decorative name="Tallyway" src="/apps/tallyway.svg"></bk-logo>Tallyway</bk-item>
+ * ```
+ *
  * The tile stays empty while the image loads. If the image fails, has no size (a 204 answer) or
  * `src` is empty, the initials show. The logo stores the result for each `src`, so a list that renders again
  * does not flicker. `name` sets the name for assistive technology. Set `decorative` when the page shows the name
@@ -43,8 +50,8 @@ export function logoInitials(name: string) {
  * @tag bk-logo
  * @csspart image - The `<img>`.
  * @csspart initials - The initials tile.
- * @cssprop --bk-logo-size - Width and height (default from `size`: --bk-icon-sm|md|lg).
- * @cssprop --bk-logo-radius - Corner radius of the image and the tile (default --bk-radius-xs).
+ * @cssprop --bk-logo-size - Width and height (default from `size`: --bk-icon-sm|md|lg; `variant="tile"`: --bk-control-sm|md|lg).
+ * @cssprop --bk-logo-radius - Corner radius of the image and the tile (default --bk-radius-xs; `variant="tile"`: --bk-radius-md).
  * @cssprop --bk-logo-bg - Background of the initials tile (default derived from the name's hue).
  * @cssprop --bk-logo-fg - Colour of the initials (default derived from the name's hue).
  * @cssprop --bk-logo-font-weight - Weight of the initials (default --bk-weight-semibold).
@@ -54,6 +61,7 @@ export class BkLogo extends LitElement {
     name: {},
     src: {},
     size: { reflect: true, useDefault: true },
+    variant: { reflect: true },
     decorative: { type: Boolean },
     state: { state: true },
   };
@@ -64,6 +72,8 @@ export class BkLogo extends LitElement {
   declare src: string;
   /** `sm`, `md` (default) or `lg`. */
   declare size: "sm" | "md" | "lg";
+  /** `tile`: the sizes and the corners of `<bk-icon-tile>`. Without it, the logo has the size of an icon. */
+  declare variant: "tile" | undefined;
   /** Hides the logo from assistive technology. Use it when the page shows the name next to the logo. */
   declare decorative: boolean;
   private declare state: "loading" | "ok" | "none";
@@ -82,13 +92,16 @@ export class BkLogo extends LitElement {
 
   static styles = [base, hueColors, css`
     :host {
-      --_bk-logo-size: var(--bk-logo-size, var(--bk-icon-md));
+      --_bk-logo-size: var(--bk-logo-size, var(--bk-icon-md)); --_bk-logo-radius: var(--bk-radius-xs);
       display: inline-grid; flex: none; vertical-align: middle;
       width: var(--_bk-logo-size); height: var(--_bk-logo-size);
     }
     :host([size="sm"]) { --_bk-logo-size: var(--bk-logo-size, var(--bk-icon-sm)); }
     :host([size="lg"]) { --_bk-logo-size: var(--bk-logo-size, var(--bk-icon-lg)); }
-    img, .initials { grid-area: 1 / 1; width: 100%; height: 100%; border-radius: var(--bk-logo-radius, var(--bk-radius-xs)); }
+    :host([variant="tile"]) { --_bk-logo-size: var(--bk-logo-size, var(--bk-control-md)); --_bk-logo-radius: var(--bk-radius-md); }
+    :host([variant="tile"][size="sm"]) { --_bk-logo-size: var(--bk-logo-size, var(--bk-control-sm)); }
+    :host([variant="tile"][size="lg"]) { --_bk-logo-size: var(--bk-logo-size, var(--bk-control-lg)); }
+    img, .initials { grid-area: 1 / 1; width: 100%; height: 100%; border-radius: var(--bk-logo-radius, var(--_bk-logo-radius)); }
     img { object-fit: contain; }
     img.loading { visibility: hidden; }
     .initials {

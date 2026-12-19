@@ -6,6 +6,9 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### New
 
+- `bk-logo`: `variant="tile"` gives the logo the sizes and the corners of `bk-icon-tile`. An app can remove its own values of
+  `--bk-logo-size` and `--bk-logo-radius` for this case.
+- `BUILDING.md`: the recipe "Sections and records" shows a settings page whose records are in the navigation panel.
 - `typefaces.js`: the font `figtree` (Figtree) for the headings and for the text. The app loads it, for example with
   `@fontsource-variable/figtree`.
 

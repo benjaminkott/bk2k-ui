@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { logoInitials, type BkLogo } from "./bk-logo.js";
+import "./bk-icon-tile.js";
 const internals = (el: Element) => (el as unknown as { internals: ElementInternals }).internals;
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
@@ -48,6 +49,25 @@ describe("bk-logo", () => {
     const el = await mount(`<bk-logo name="HTML5Kit-Reference-Docs"></bk-logo>`);
     expect(el.shadowRoot!.querySelector("[part=initials]")!.textContent).toBe("HR");
     expect(el.shadowRoot!.querySelector("img")).toBeNull();
+  });
+
+  it("variant=tile has the size and the corners of an icon tile, with an image and with initials", async () => {
+    for (const size of ["sm", "md", "lg"]) for (const src of ["", square]) {
+      const el = await mount(`<bk-logo name="Acme" variant="tile" size="${size}" src="${src}"></bk-logo>`);
+      await loaded(el);
+      const tile = document.createElement("bk-icon-tile");
+      tile.setAttribute("size", size);
+      el.after(tile);
+      await tile.updateComplete;
+      const [logo, icon] = [el.getBoundingClientRect(), tile.getBoundingClientRect()];
+      expect([logo.width, logo.height]).toEqual([icon.width, icon.height]);
+      const content = el.shadowRoot!.querySelector("[part]")!;
+      expect(getComputedStyle(content).borderRadius).toBe(getComputedStyle(tile).borderRadius);
+    }
+    // The size without the variant stays the size of an icon.
+    const plain = await mount(`<bk-logo name="Acme" size="lg"></bk-logo>`);
+    const tile = await mount(`<bk-logo name="Acme" size="lg" variant="tile"></bk-logo>`);
+    expect(plain.getBoundingClientRect().width).toBeLessThan(tile.getBoundingClientRect().width);
   });
 
   it("shows the image whole and never crops it", async () => {
