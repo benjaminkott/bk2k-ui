@@ -370,7 +370,8 @@ export class BkSplit extends LitElement {
     :host([resizing][axis="vertical"]) { cursor: row-resize; }
     :host([resizing]) ::slotted(*) { pointer-events: none; }
 
-    .divider { position: relative; z-index: 1; cursor: col-resize; touch-action: none; outline: none; --_bk-grip-color: var(--bk-split-divider-hover, var(--bk-accent-solid)); }
+    /* Over the sticky parts of the panes (the header of a pane or a table), which touch the line. */
+    .divider { position: relative; z-index: 4; cursor: col-resize; touch-action: none; outline: none; --_bk-grip-color: var(--bk-split-divider-hover, var(--bk-accent-solid)); }
     :host([axis="vertical"]) .divider { cursor: row-resize; }
     /* Grab area: wider than the line and the track, overlapping the panes a little. */
     .divider::before {
@@ -399,7 +400,7 @@ export class BkSplit extends LitElement {
     .grid { position: relative; }
     /* A floating pane lies over its neighbour at the edge, on the overlay layer. */
     ::slotted([data-floating]) {
-      position: absolute; inset-block: 0; z-index: 2;
+      position: absolute; inset-block: 0; z-index: 5;
       inline-size: min(var(--bk-split-float-width, var(--bk-width-panel)), 100% - var(--bk-split-float-gap, var(--bk-space-8)));
       background: var(--bk-split-float-bg, var(--bk-layer-overlay-bg));
       box-shadow: var(--bk-split-float-shadow, var(--bk-layer-overlay-shadow));

@@ -10,6 +10,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   together. Before, the handle could wrap alone to the start of the next line. The check of a selected row does the same.
 - `bk-card`: a `bk-surface` in the `media` slot draws no border and no shadow of its own. Before, its square corners showed in the
   round corners of the card.
+- `bk-shell-app`, `bk-split`: the line of a divider lies over a sticky header beside it in its whole height. Before, the
+  header covered half of the line and half of the area that the pointer can grab.
 
 ## 0.7.30
 

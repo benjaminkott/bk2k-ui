@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "./bk-split.js";
 import "./bk-input-text.js";
+import "./bk-pane.js";
 import type { BkSplit, SplitEventDetail } from "./bk-split.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
@@ -704,5 +705,13 @@ describe("bk-split show (one pane at a time)", () => {
     const el = await mount(`<bk-split stack-below="md" show="list"><div id="list"><div style="height:120px">List</div></div><div id="detail">Detail</div></bk-split>`, 400);
     expect(Math.round(el.querySelector("#list")!.getBoundingClientRect().height)).toBe(120);
     expect(Math.round(el.getBoundingClientRect().height)).toBe(120);
+  });
+
+  it("the divider lies over a sticky header at the edge of a pane", async () => {
+    const el = await mount(`<bk-split><div>List</div><bk-pane><h2 slot="header">Detail</h2><p>Content</p></bk-pane></bk-split>`, 300);
+    const header = el.querySelector("bk-pane")!.shadowRoot!.querySelector(".region.top")!.getBoundingClientRect();
+    const divider = dividers(el)[0], box = divider.getBoundingClientRect();
+    // The grab area is wider than the line: it reaches over the header.
+    expect(el.shadowRoot!.elementFromPoint(box.right + 2, header.top + 5)).toBe(divider);
   });
 });

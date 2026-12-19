@@ -941,8 +941,10 @@ export class BkShellApp extends LitElement {
     /* The navigation panel and its drag edge share the column after the sidebar; the edge sits on the line after the panel. */
     .nav-panel, .nav-panel-resize { grid-row: 1; grid-column: 2; }
     .no-sidebar :is(.nav-panel, .nav-panel-resize) { grid-column: 1; }
+    /* Over the sticky parts of the content, which can touch the edge (the header of a pane, a band). The body is a
+       stacking context, so the edge stays below the header of the app. */
     .resize {
-      z-index: 1; width: var(--bk-space-2);
+      z-index: calc(var(--bk-z-sticky) + 1); width: var(--bk-space-2);
       overflow: visible; cursor: col-resize; touch-action: none; outline: none;
     }
     .aside-resize { justify-self: start; translate: -50% 0; }

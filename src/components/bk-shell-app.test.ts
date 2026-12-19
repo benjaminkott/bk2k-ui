@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
 import { deepActiveElement } from "../internal/anchor.js";
 // The icons that the tests name as an app would: the whole set.
 import "../icons/core.js";
@@ -718,6 +718,18 @@ describe("bk-shell-app modes", () => {
       expect(s.navPanelCollapsed).toBe(true);
       const again = await panel("1400px", `persist-key="${KEY}"`);
       expect(again.navPanelCollapsed).toBe(true);
+    });
+
+    it("the edge after the panel lies over sticky parts of the content in its whole height", async () => {
+      const size = [innerWidth, innerHeight] as const;
+      await page.viewport(1400, 800);
+      onTestFinished(() => page.viewport(...size));
+      const s = await panel("1400px");
+      // A sticky band of the page (`bk-page-section` uses the level below the header) that reaches over the edge.
+      s.querySelector("p")!.style.cssText = "position: relative; z-index: 9; margin-inline: -100px; height: 100px";
+      const edge = $(s, ".nav-panel-resize"), box = edge.getBoundingClientRect(), band = s.querySelector("p")!.getBoundingClientRect();
+      expect(band.left).toBeLessThan(box.left);
+      for (const x of [box.left + 1, box.right - 1]) expect(s.shadowRoot!.elementFromPoint(x, band.top + 10)).toBe(edge);
     });
 
     it("the edge after the panel changes its width by keyboard, fires resize and persists; Enter resets it", async () => {
