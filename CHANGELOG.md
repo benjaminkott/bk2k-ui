@@ -6,6 +6,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### Fixes
 
+- `bk-text`: `variant="inherit"` also takes the font of the text around it. Before, a part of a heading in another font, for
+  example a gradient text in a serif heading, showed the font of the body text.
 - `bk-item`: the drag handle of an `editing` group stays beside the `end` content. In a narrow list, both move below the title
   together. Before, the handle could wrap alone to the start of the next line. The check of a selected row does the same.
 - `bk-card`: a `bk-surface` in the `media` slot draws no border and no shadow of its own. Before, its square corners showed in the

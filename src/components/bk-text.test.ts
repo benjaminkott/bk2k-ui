@@ -172,6 +172,13 @@ describe("bk-text ellipsis", () => {
     expect(getComputedStyle(plain).fontWeight).toBe("400");
     expect(getComputedStyle(muted).color).not.toBe("rgb(10, 20, 30)");
   });
+
+  it("bk-text variant=inherit takes the font of the heading around it", async () => {
+    const host = await mount(`<h1 style="font-family: serif"><bk-text variant="inherit" gradient>a</bk-text><bk-text variant="inherit" mono>b</bk-text></h1>`);
+    const [plain, mono] = host.querySelectorAll("bk-text");
+    expect(getComputedStyle(plain).fontFamily).toBe("serif");
+    expect(getComputedStyle(mono).fontFamily).toContain("mono");
+  });
 });
 
 describe("bk-text wrapping and cut text", () => {

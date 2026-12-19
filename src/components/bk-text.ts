@@ -197,7 +197,7 @@ export class BkText extends LitElement {
     :host([variant="page"]) { font-size: var(--bk-type-page); }
     :host([variant="display"]) { ${displayType} color: var(--bk-text-color, var(--_bk-text-c)); --_bk-text-w: var(--bk-weight-display, var(--bk-weight-heading, var(--bk-weight-semibold))); font-size: var(--bk-type-display); line-height: var(--bk-line-height-display); letter-spacing: var(--bk-tracking-display); }
     /* Private names of their own, and currentColor: a parent's private variables never leak in. */
-    :host([variant="inherit"]) { text-wrap-style: inherit; font-size: inherit; line-height: inherit; letter-spacing: inherit; font-feature-settings: inherit; --_bk-text-w: inherit; --_bk-text-c: currentColor; }
+    :host([variant="inherit"]) { text-wrap-style: inherit; font-family: inherit; font-size: inherit; line-height: inherit; letter-spacing: inherit; font-feature-settings: inherit; --_bk-text-w: inherit; --_bk-text-c: currentColor; }
     :host([strong]) { --_bk-text-w: var(--bk-weight-semibold); }
     :host([muted]) { --_bk-text-c: var(--bk-text-muted); }
     :host([faint]) { --_bk-text-c: var(--bk-text-faint); }
