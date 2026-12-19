@@ -1,0 +1,13 @@
+import "./lit-DhzMfPbw.js";
+import { l as e } from "./i18n-Bkei1H2i.js";
+// dist/i18n/parts/de/components/bk-avatar.js
+e("de", "components/bk-avatar", {
+	avatar: "Avatar",
+	avatarActive: "aktiv",
+	offline: "Sie sind offline. Die App speichert Ihre Änderungen, sobald die Verbindung wieder da ist.",
+	presence_away: "abwesend",
+	presence_busy: "beschäftigt",
+	presence_offline: "offline",
+	presence_online: "online",
+	remove: "Entfernen"
+});

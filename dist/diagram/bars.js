@@ -1,0 +1,137 @@
+import { MUTED, SECONDARY, SIZE, STRONG, SUBTLE, TONE, fmt, line, rect, text } from "./paint.js";
+import { fit, measure, narrowest, wrap } from "./text.js";
+const ROW = 34;
+const BAR = 16;
+const VALUE = 96;
+const AXIS = { size: SIZE.label, weight: 600 };
+const HEAD = 17;
+const bars = (spec, room, ctx) => {
+  const bands = spec.bands ?? [];
+  const max = spec.max ?? (bands.length || ctx.fail("a scale needs max=, or bands="));
+  const valued = !bands.length || spec.rows.some((r) => r.value !== void 0);
+  const widest = Math.max(
+    ...spec.rows.map((r) => measure(r.label, SIZE.body, r.code ? "mono" : "sans", 600)),
+    ...spec.rows.map((r) => r.sub ? measure(r.sub, SIZE.label, r.code ? "sans" : "mono") : 0),
+    // The axis wraps in the column of the labels: only its longest word widens the column.
+    spec.axis ? narrowest(spec.axis, AXIS) : 0
+  );
+  const labelW = Math.min(widest + 32, room.width * 0.35);
+  const x0 = room.x + labelW;
+  const scale = (room.width - labelW - (valued ? VALUE : 0)) / max;
+  const out = [];
+  let y = room.y;
+  if (bands.length) {
+    const axis = spec.axis ? wrap(spec.axis, labelW - 16, AXIS, `${ctx.name}: the axis`) : [];
+    const heads = bands.map((b) => wrap(b, scale - 16, { size: SIZE.label, face: "mono" }, `${ctx.name}: band ${b}`));
+    const lines = Math.max(axis.length, ...heads.map((h) => h.length));
+    axis.forEach((l, j) => out.push(text(room.x, y + 14 + (lines - axis.length + j) * HEAD, l, { ...AXIS, fill: SECONDARY })));
+    heads.forEach((h, i) => {
+      h.forEach((l, j) => out.push(text(x0 + i * scale + 8, y + 14 + (lines - h.length + j) * HEAD, l, { size: SIZE.label, face: "mono", fill: MUTED })));
+    });
+    y += 32 + (lines - 1) * HEAD;
+  }
+  const top = y;
+  let group;
+  spec.rows.forEach((row, index) => {
+    const what = `${ctx.name}: bar ${row.label}`;
+    if (row.group && row.group !== group) {
+      group = row.group;
+      out.push(text(room.x, y + 22, row.group.toUpperCase(), { size: SIZE.label, face: "mono", weight: 600, spacing: 0.8, fill: MUTED }));
+      y += 32;
+    }
+    const face = row.code ? "mono" : "sans";
+    const subFace = row.code ? "sans" : "mono";
+    const label = wrap(row.label, labelW - 16, { size: SIZE.body, weight: 600, face }, what);
+    const sub = row.sub ? fit(row.sub, labelW - 16, { size: SIZE.label, face: subFace }, what) : "";
+    const h = Math.max(ROW, label.length * 18 + (sub ? 17 : 0) + 14);
+    let ty = y + (h - (label.length * 18 + (sub ? 17 : 0))) / 2 + 13;
+    for (const t of label) {
+      out.push(text(room.x, ty, t, { size: SIZE.body, weight: 600, face }));
+      ty += 18;
+    }
+    if (sub)
+      out.push(text(room.x, ty - 1, sub, { size: SIZE.label, face: subFace, fill: SECONDARY }));
+    const by = y + (h - BAR) / 2;
+    const inked = row.segments.some((s) => !s.absent && (s.tone ?? "ink") === "ink");
+    const claim = row.emphasis ? ctx.emphasis("bar", `bar ${row.label}`) : void 0;
+    let x = x0;
+    let run = [];
+    let runStart = x0;
+    const close = () => {
+      if (!run.length)
+        return;
+      const clip = `${ctx.name}-bar-${index}-${runStart.toFixed(0)}`;
+      out.push(`<clipPath id="${clip}">${rect(runStart, by, x - runStart, BAR, { radius: 4 })}</clipPath>`);
+      out.push(`<g clip-path="url(#${clip})">${run.join("")}</g>`);
+      run = [];
+    };
+    for (const s of row.segments) {
+      if (s.value < 0)
+        ctx.fail(`${what}: a segment of ${s.value}`);
+      const w = s.value * scale;
+      if (s.absent) {
+        close();
+        out.push(rect(x, by, w - 4, BAR, { stroke: STRONG, width: 1.5, radius: 4, dashed: true }));
+        x += w;
+        runStart = x;
+        continue;
+      }
+      const tone = s.tone ?? "ink";
+      run.push(rect(x, by, w, BAR, { fill: claim && tone === "ink" ? claim : TONE[tone] }));
+      x += w;
+    }
+    close();
+    const total = row.segments.reduce((sum, s) => sum + s.value, 0);
+    const filled = row.segments.reduce((sum, s) => sum + (s.absent ? 0 : s.value), 0);
+    const end = Math.max(total, row.target ?? 0);
+    if (end > max)
+      ctx.fail(`${what}: ${end} runs past the end of the scale, ${max}`);
+    if (row.target !== void 0 && row.target > total)
+      out.push(shortfall(x0 + total * scale, x0 + row.target * scale, by, total === 0));
+    if (claim && !inked)
+      out.push(rect(x0 - 6, by - 6, end * scale + 12, BAR + 12, { stroke: claim, width: 2, radius: 6 }));
+    if (valued) {
+      const value = row.value ?? `${fmt(filled)}${spec.unit ? ` ${spec.unit}` : ""}`;
+      out.push(text(x0 + end * scale + 12, by + 12.5, fit(value, VALUE - 12, { size: SIZE.label, face: "mono" }, what), { size: SIZE.label, face: "mono", fill: SECONDARY }));
+    }
+    y += h;
+  });
+  for (let i = 1; i <= bands.length; i++)
+    out.unshift(line(x0 + i * scale, top - 4, x0 + i * scale, y, SUBTLE));
+  if (spec.ticks?.length) {
+    y += 6;
+    out.push(line(x0, y, x0 + max * scale, y, SUBTLE));
+    for (const t of spec.ticks) {
+      const tx = x0 + t * scale;
+      out.push(line(tx, y, tx, y + 5, SUBTLE));
+      out.push(text(tx, y + 22, String(t), { size: SIZE.label, face: "mono", fill: MUTED, anchor: "middle" }));
+    }
+    y += 26;
+  }
+  if (spec.legend?.length && ctx.legend) {
+    y += 30;
+    let x = room.x;
+    for (const entry of spec.legend) {
+      const w = 22 + measure(entry.label, SIZE.label) + 28;
+      if (x + w > room.x + room.width + 28) {
+        x = room.x;
+        y += 24;
+      }
+      out.push(entry.tone === "absent" ? rect(x, y - 11, 12, 12, { stroke: STRONG, width: 1.5, radius: 2, dashed: true }) : rect(x, y - 11, 12, 12, { fill: TONE[entry.tone], radius: 2 }));
+      out.push(text(x + 20, y, entry.label, { size: SIZE.label, fill: SECONDARY }));
+      x += w;
+    }
+    y += 6;
+  }
+  return { svg: out.join("\n"), height: y - room.y };
+};
+const shortfall = (from, to, y, whole) => {
+  const r = Math.min(4, (to - from) / 2);
+  const right = `H${fmt(to - r)} A${r} ${r} 0 0 1 ${fmt(to)} ${fmt(y + r)} V${fmt(y + BAR - r)} A${r} ${r} 0 0 1 ${fmt(to - r)} ${fmt(y + BAR)}`;
+  const d = whole ? `M${fmt(from + r)} ${fmt(y)} ${right} H${fmt(from + r)} A${r} ${r} 0 0 1 ${fmt(from)} ${fmt(y + BAR - r)} V${fmt(y + r)} A${r} ${r} 0 0 1 ${fmt(from + r)} ${fmt(y)}Z` : `M${fmt(from)} ${fmt(y)} ${right} H${fmt(from)}`;
+  return `<path d="${d}" fill="none" stroke="${MUTED}" stroke-width="1.5" stroke-dasharray="5 4"></path>`;
+};
+export {
+  bars
+};
+//# sourceMappingURL=bars.js.map
