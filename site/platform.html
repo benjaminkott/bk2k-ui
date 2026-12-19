@@ -17,9 +17,9 @@
     The fields take part in the forms of the browser. The events and methods have the native names. Each control has the keys of its WAI-ARIA pattern.
   </bk-page-hero>
   <!-- Forms -->
-  <bk-page-section id="forms" class="reading" data-bk-scope layout="split" heading="Forms like the platform" description="The fields are form-associated. FormData, validation, reset and the native events work without glue code.">
+  <bk-page-section id="forms" class="reading" data-bk-scope heading="Forms like the platform" description="The fields are form-associated. FormData, validation, reset and the native events work without glue code.">
     <bk-text slot="eyebrow" variant="eyebrow">Forms</bk-text>
-    <bk-grid ratio="1:1" min="18rem">
+    <bk-grid ratio="2:3">
       <bk-card heading="Book a slot">
         <form id="demo-form">
           <bk-stack>
@@ -38,17 +38,16 @@
           </bk-stack>
         </form>
       </bk-card>
-      <bk-stack>
-        <bk-code id="form-data" heading="new FormData(form)" language="json">{ "submit": "the form to see its data" }</bk-code>
-        <bk-code heading="Read the form" language="ts" copyable>const form = document.querySelector&lt;HTMLFormElement&gt;("#demo-form")!;
-
-form.addEventListener("submit", (event) =&gt; {
-  event.preventDefault();
-  const data = new FormData(form);
-  console.log(Object.fromEntries(data));
-});</bk-code>
-        <bk-text>The browser checks required fields before submit. Each field needs a name to appear in FormData. Unchecked checkboxes have no entry.</bk-text>
-        <bk-code heading="Form markup" language="html" copyable>&lt;form id="demo-form"&gt;
+      <bk-tabs id="form-view" value="data" label="The form">
+        <bk-tabs-item value="data">Result</bk-tabs-item>
+        <bk-tabs-item value="markup">HTML</bk-tabs-item>
+        <bk-tabs-item value="script">TypeScript</bk-tabs-item>
+        <bk-tabs-panel value="data"><bk-stack>
+        <bk-code id="form-data" heading="new FormData(form)" language="json">{ "name": "Book the slot to see your data" }</bk-code>
+        <bk-text>The browser checks the required fields before the submit. A field needs a name to appear in FormData. A checkbox that is not checked has no entry.</bk-text>
+        <bk-link href="https://github.com/benjaminkott/bk2k-ui/blob/main/USAGE.md#forms-behave-like-native-forms">Form reference</bk-link>
+        </bk-stack></bk-tabs-panel>
+        <bk-tabs-panel value="markup"><bk-code heading="Form markup" language="html" copyable>&lt;form id="demo-form"&gt;
   &lt;bk-stack&gt;
     &lt;bk-input-text name="name" label="Name" required&gt;&lt;/bk-input-text&gt;
     &lt;bk-input-date name="date" label="Date" required&gt;&lt;/bk-input-date&gt;
@@ -63,16 +62,22 @@ form.addEventListener("submit", (event) =&gt; {
       &lt;bk-button type="reset"&gt;Reset&lt;/bk-button&gt;
     &lt;/bk-cluster&gt;
   &lt;/bk-stack&gt;
-&lt;/form&gt;</bk-code>
-        <bk-link href="https://github.com/benjaminkott/bk2k-ui/blob/main/USAGE.md#forms-behave-like-native-forms">Form reference</bk-link>
-      </bk-stack>
+&lt;/form&gt;</bk-code></bk-tabs-panel>
+        <bk-tabs-panel value="script"><bk-code heading="Read the form" language="ts" copyable>const form = document.querySelector&lt;HTMLFormElement&gt;("#demo-form")!;
+
+form.addEventListener("submit", (event) =&gt; {
+  event.preventDefault();
+  const data = new FormData(form);
+  console.log(Object.fromEntries(data));
+});</bk-code></bk-tabs-panel>
+      </bk-tabs>
     </bk-grid>
   </bk-page-section>
 
   <!-- Keyboard -->
   <bk-page-section id="keyboard" class="reading" data-bk-scope layer="sunken" layout="split" heading="Made for the keyboard" description="Each control follows its WAI-ARIA pattern: roles, names, focus and the full set of keys. Move to a control with Tab and use the keys in the list.">
     <bk-text slot="eyebrow" variant="eyebrow">Accessibility</bk-text>
-    <bk-grid ratio="1:1" min="18rem" align="start">
+    <bk-grid ratio="1:1" align="start">
       <bk-card heading="Try the keys">
         <bk-stack>
           <bk-select label="Country" value="de">
@@ -113,9 +118,9 @@ form.addEventListener("submit", (event) =&gt; {
   </bk-page-section>
 
   <!-- More of the platform -->
-  <bk-page-section class="reading" data-bk-scope heading="Also part of each element" description="The checks of the library test these for every component before a release.">
-    <bk-text slot="eyebrow" variant="eyebrow">Accessibility</bk-text>
-    <bk-grid min="16rem">
+  <bk-page-section id="more" class="reading" data-bk-scope heading="Also part of each element" description="The checks of the library test these for every component before a release.">
+    <bk-text slot="eyebrow" variant="eyebrow">Built in</bk-text>
+    <bk-grid cols="3">
       <bk-feature heading="Server rendering"><bk-icon-tile slot="media" icon="download" variant="outline" size="lg"></bk-icon-tile>Every component renders on a server with Lit SSR. A framework that hydrates finds the same attributes.</bk-feature>
       <bk-feature heading="Right to left"><bk-icon-tile slot="media" icon="arrow-forward" variant="outline" size="lg"></bk-icon-tile>The layout and the arrow keys follow the writing direction of the page.</bk-feature>
       <bk-feature heading="Contrast"><bk-icon-tile slot="media" icon="visibility" variant="outline" size="lg"></bk-icon-tile>Text has a contrast of at least 4.5:1 in both themes. Forced colours keep each part visible.</bk-feature>

@@ -30,3 +30,22 @@
 /* The wolf head of bk2k follows the accent: the right half in the accent, the left half a lighter step of it. */
 .wolf-main { fill: var(--bk-accent); }
 .wolf-light { fill: color-mix(in oklch, var(--bk-accent), white 25%); }
+
+/* The poster of an example: the picture of the theme that the page shows. */
+.poster, .poster img { display: block; inline-size: 100%; block-size: 100%; }
+.poster img { object-fit: cover; object-position: top; }
+.poster .poster-dark { display: none; }
+[data-theme="dark"] .poster .poster-dark { display: block; }
+[data-theme="dark"] .poster .poster-light { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .poster .poster-dark { display: block; }
+  :root:not([data-theme="light"]) .poster .poster-light { display: none; }
+}
+
+/* The looks in a hero: two columns of small cards, also on a phone. A card has the colour of the page of its look. */
+.looks { --bk-grid-min: 8rem; }
+/* The cards start with the text: a font that breaks the heading into other lines does not move them. */
+@media (min-width: 720px) { bk-page-hero::part(media) { align-self: start; padding-block-start: var(--bk-space-10); } }
+.look { --bk-card-bg: var(--bk-bg); --bk-card-header-min: 3rem; --bk-chart-sparkline-height: 2.5rem; }
+/* "Apply" and "In use" have the same width. */
+.look bk-button { min-inline-size: 4rem; }

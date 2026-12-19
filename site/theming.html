@@ -6,6 +6,7 @@
   <title>Theming · bk2k UI</title>
   <meta name="description" content="Six base colours and a few knobs make the complete look of an app, in light and dark.">
 <!-- include:head -->
+<!-- looks -->
 </head>
 <body>
 <bk-shell-app>
@@ -15,14 +16,13 @@
     <bk-text slot="eyebrow" variant="eyebrow">Theming</bk-text>
     <span slot="heading">Your look, in <bk-text variant="inherit" gradient>six colours and a few knobs.</bk-text></span>
     The look of each element is a set of CSS custom properties. Set the base colours and the knobs once. Every element follows, in light and dark.
-    <bk-button slot="actions" variant="solid" tone="accent" size="lg" id="try-look" icon="tune">Customize</bk-button>
-    <bk-button slot="actions" size="lg" href="./examples.html">See the examples</bk-button>
+    <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="./examples.html" icon-end="arrow-forward">See the examples</bk-button>
+    <!-- look-cards:apply -->
   </bk-page-hero>
   <!-- The knobs change these cards -->
   <bk-page-section class="reading on-fade" data-bk-scope heading="Try the knobs" description="Open Customize and change the knobs. These cards and the whole site follow, in light and dark. The look stays when you go to another page.">
     <bk-text slot="eyebrow" variant="eyebrow">Playground</bk-text>
-    <bk-button slot="actions" id="open-customize" icon="tune">Customize</bk-button>
-      <bk-grid min="20rem">
+      <bk-grid>
         <bk-card heading="Invite people" description="They get an email with a link.">
           <bk-tabs slot="actions" value="team" size="sm" label="Scope">
             <bk-tabs-item value="team">Team</bk-tabs-item>
@@ -67,9 +67,9 @@
             <bk-segmented-item value="month">Month</bk-segmented-item>
           </bk-segmented>
           <bk-stack>
-            <bk-grid min="8rem">
+            <bk-grid min="2xs">
               <bk-stat label="Signups" value="1284" delta="0.18" delta-format='{"style":"percent"}'></bk-stat>
-              <bk-stat label="Churn" value="0.021" value-format='{"style":"percent","maximumFractionDigits":1}' delta="-0.004" delta-format='{"style":"percent","maximumFractionDigits":1}'></bk-stat>
+              <bk-stat label="Churn" value="0.021" value-format='{"style":"percent","maximumFractionDigits":1}' delta="-0.004" inverted delta-format='{"style":"percent","maximumFractionDigits":1}'></bk-stat>
             </bk-grid>
             <bk-chart-sparkline label="Signups per day" values="12,18,21,19,24,9,6,15,22,26,23,29,11,8"></bk-chart-sparkline>
             <bk-meter label="Storage" value="0.72" low="0.6" high="0.85" optimum="0.2" show-value></bk-meter>
@@ -110,9 +110,9 @@
   </bk-page-section>
 
   <!-- The groups of knobs -->
-  <bk-page-section class="reading" data-bk-scope layer="sunken" heading="Six colours and a few knobs" description="The library derives every other colour from the base colours, in light and dark. The knobs set the form.">
+  <bk-page-section class="reading" data-bk-scope layer="sunken" heading="What you can set" description="The library derives every other colour from the base colours, in light and dark. The knobs set the form.">
     <bk-text slot="eyebrow" variant="eyebrow">Tokens</bk-text>
-    <bk-grid min="16rem">
+    <bk-grid cols="3">
       <bk-feature heading="Colour"><bk-icon-tile slot="media" icon="palette" variant="outline" size="lg"></bk-icon-tile>The accent, a second accent, the grey, and success, warning, danger and info. Text keeps a contrast of 4.5:1.</bk-feature>
       <bk-feature heading="Gradient"><bk-icon-tile slot="media" icon="tune" variant="outline" size="lg"></bk-icon-tile>Solid fills can run from the accent to the second accent. Tints and a glow give surfaces a hint of colour.</bk-feature>
       <bk-feature heading="Shape"><bk-icon-tile slot="media" icon="extension" variant="outline" size="lg"></bk-icon-tile>Corners, spacing, the height of controls and the space between the bands of a page.</bk-feature>

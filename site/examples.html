@@ -18,68 +18,75 @@
   </bk-page-hero>
   <!-- All examples in one list: apps and websites -->
   <bk-page-section class="reading" data-bk-scope>
-    <bk-grid min="18rem">
-      <bk-card href="example.html?app=studio" heading="Studio" description="A workspace app: dashboard, projects, a gallery and the settings." media-ratio="16/10">
-            <img slot="media" src="examples/studio.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
-        <bk-chip slot="media-start" size="sm" tone="neutral" variant="solid">App</bk-chip>
-          </bk-card>
-      <bk-card href="example.html?app=records" heading="Records" description="A record label on a page in its own orange: big round type, covers, a shop, artists and a club." media-ratio="16/10">
-            <img slot="media" src="examples/records.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
-        <bk-chip slot="media-start" size="sm" tone="neutral" variant="solid">Website</bk-chip>
-          </bk-card>
-      <bk-card href="example.html?app=tilewick" heading="Tilewick" description="The admin interface of a small screen: its apps, a store, all settings and the hardware." media-ratio="16/10">
-            <img slot="media" src="examples/tilewick.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
-        <bk-chip slot="media-start" size="sm" tone="neutral" variant="solid">App</bk-chip>
-          </bk-card>
-      <bk-card href="example.html?app=metrics" heading="Metrics" description="Analytics: a KPI strip, charts, reports with filters, funnels and alerts." media-ratio="16/10">
-            <img slot="media" src="examples/metrics.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
-        <bk-chip slot="media-start" size="sm" tone="neutral" variant="solid">App</bk-chip>
-          </bk-card>
-      <bk-card href="example.html?app=harbour" heading="Harbour House" description="A small hotel on the coast: photo heroes, a booking bar and room cards." media-ratio="16/10">
-            <img slot="media" src="examples/harbour.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
-        <bk-chip slot="media-start" size="sm" tone="neutral" variant="solid">Website</bk-chip>
-          </bk-card>
-      <bk-card href="example.html?app=pages-editor" heading="Pages" description="The editing backend of a website: a page tree, blocks, media and the history." media-ratio="16/10">
-            <img slot="media" src="examples/pages-editor.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
-        <bk-chip slot="media-start" size="sm" tone="neutral" variant="solid">App</bk-chip>
-          </bk-card>
-      <bk-card href="example.html?app=site" heading="Acme" description="A product site: home, pricing, docs, changelog, contact and sign-up." media-ratio="16/10">
-            <img slot="media" src="examples/site.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
-        <bk-chip slot="media-start" size="sm" tone="neutral" variant="solid">Website</bk-chip>
-          </bk-card>
-      <bk-card href="example.html?app=workbench" heading="Workbench" description="Work with an assistant: a conversation, its steps and tasks side by side." media-ratio="16/10">
-            <img slot="media" src="examples/workbench.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
-        <bk-chip slot="media-start" size="sm" tone="neutral" variant="solid">App</bk-chip>
-          </bk-card>
-      <bk-card href="example.html?app=commons" heading="Commons" description="An open-source foundation: a bar of sister sites, plans, people and questions." media-ratio="16/10">
-            <img slot="media" src="examples/commons.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
-        <bk-chip slot="media-start" size="sm" tone="neutral" variant="solid">Website</bk-chip>
-          </bk-card>
-      <bk-card href="example.html?app=library" heading="Library" description="Collections of entries, with the header in the sidebar and a live search." media-ratio="16/10">
-            <img slot="media" src="examples/library.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
-        <bk-chip slot="media-start" size="sm" tone="neutral" variant="solid">App</bk-chip>
-          </bk-card>
-      <bk-card href="example.html?app=thimbleoak" heading="Thimbleoak" description="A furniture workshop: a shop with a mega menu, products, team and journal." media-ratio="16/10">
-            <img slot="media" src="examples/thimbleoak.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
-        <bk-chip slot="media-start" size="sm" tone="neutral" variant="solid">Website</bk-chip>
-          </bk-card>
-      <bk-card href="example.html?app=launch" heading="Launch" description="A developer platform: a centred showcase with a product preview and logos." media-ratio="16/10">
-            <img slot="media" src="examples/launch.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
-        <bk-chip slot="media-start" size="sm" tone="neutral" variant="solid">Website</bk-chip>
-          </bk-card>
-      <bk-card href="example.html?app=marketing" heading="Marketing" description="The product page of a payroll service: reasons, numbers, features, plans." media-ratio="16/10">
-            <img slot="media" src="examples/marketing.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
-        <bk-chip slot="media-start" size="sm" tone="neutral" variant="solid">Website</bk-chip>
-          </bk-card>
-      <bk-card href="example.html?app=solution" heading="Solution" description="A use-case page, quiet and editorial: light headings, lines, no shadows." media-ratio="16/10">
-            <img slot="media" src="examples/solution.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
-        <bk-chip slot="media-start" size="sm" tone="neutral" variant="solid">Website</bk-chip>
-          </bk-card>
-      <bk-card href="example.html?app=household" heading="Household" description="A friendly and bold landing page: heavy headings and large round tiles." media-ratio="16/10">
-            <img slot="media" src="examples/household.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
-        <bk-chip slot="media-start" size="sm" tone="neutral" variant="solid">Website</bk-chip>
-          </bk-card>
+    <bk-stack>
+    <bk-segmented id="example-filter" aria-label="Kind of example" value="all">
+      <bk-segmented-item value="all">All</bk-segmented-item>
+      <bk-segmented-item value="app">Apps</bk-segmented-item>
+      <bk-segmented-item value="website">Websites</bk-segmented-item>
+    </bk-segmented>
+    <bk-grid>
+      <bk-card data-kind-of-example="app" href="example.html?app=studio" heading="Studio" description="A workspace app: dashboard, projects, a gallery and the settings." media-ratio="16/10">
+        <bk-text slot="eyebrow" variant="caption" muted>App</bk-text>
+        <!-- poster:studio -->
+      </bk-card>
+      <bk-card data-kind-of-example="website" href="example.html?app=records" heading="Records" description="A record label on a page in its own orange: big round type, covers, a shop, artists and a club." media-ratio="16/10">
+        <bk-text slot="eyebrow" variant="caption" muted>Website</bk-text>
+        <!-- poster:records -->
+      </bk-card>
+      <bk-card data-kind-of-example="app" href="example.html?app=tilewick" heading="Tilewick" description="The admin interface of a small screen: its apps, a store, all settings and the hardware." media-ratio="16/10">
+        <bk-text slot="eyebrow" variant="caption" muted>App</bk-text>
+        <!-- poster:tilewick -->
+      </bk-card>
+      <bk-card data-kind-of-example="app" href="example.html?app=metrics" heading="Metrics" description="Analytics: a KPI strip, charts, reports with filters, funnels and alerts." media-ratio="16/10">
+        <bk-text slot="eyebrow" variant="caption" muted>App</bk-text>
+        <!-- poster:metrics -->
+      </bk-card>
+      <bk-card data-kind-of-example="website" href="example.html?app=harbour" heading="Harbour House" description="A small hotel on the coast: photo heroes, a booking bar and room cards." media-ratio="16/10">
+        <bk-text slot="eyebrow" variant="caption" muted>Website</bk-text>
+        <!-- poster:harbour -->
+      </bk-card>
+      <bk-card data-kind-of-example="app" href="example.html?app=pages-editor" heading="Pages" description="The editing backend of a website: a page tree, blocks, media and the history." media-ratio="16/10">
+        <bk-text slot="eyebrow" variant="caption" muted>App</bk-text>
+        <!-- poster:pages-editor -->
+      </bk-card>
+      <bk-card data-kind-of-example="website" href="example.html?app=site" heading="Acme" description="A product site: home, pricing, docs, changelog, contact and sign-up." media-ratio="16/10">
+        <bk-text slot="eyebrow" variant="caption" muted>Website</bk-text>
+        <!-- poster:site -->
+      </bk-card>
+      <bk-card data-kind-of-example="app" href="example.html?app=workbench" heading="Workbench" description="Work with an assistant: a conversation, its steps and tasks side by side." media-ratio="16/10">
+        <bk-text slot="eyebrow" variant="caption" muted>App</bk-text>
+        <!-- poster:workbench -->
+      </bk-card>
+      <bk-card data-kind-of-example="website" href="example.html?app=commons" heading="Commons" description="An open-source foundation: a bar of sister sites, plans, people and questions." media-ratio="16/10">
+        <bk-text slot="eyebrow" variant="caption" muted>Website</bk-text>
+        <!-- poster:commons -->
+      </bk-card>
+      <bk-card data-kind-of-example="app" href="example.html?app=library" heading="Library" description="Collections of entries, with the header in the sidebar and a live search." media-ratio="16/10">
+        <bk-text slot="eyebrow" variant="caption" muted>App</bk-text>
+        <!-- poster:library -->
+      </bk-card>
+      <bk-card data-kind-of-example="website" href="example.html?app=thimbleoak" heading="Thimbleoak" description="A furniture workshop: a shop with a mega menu, products, team and journal." media-ratio="16/10">
+        <bk-text slot="eyebrow" variant="caption" muted>Website</bk-text>
+        <!-- poster:thimbleoak -->
+      </bk-card>
+      <bk-card data-kind-of-example="website" href="example.html?app=launch" heading="Launch" description="A developer platform: a centred showcase with a product preview and logos." media-ratio="16/10">
+        <bk-text slot="eyebrow" variant="caption" muted>Website</bk-text>
+        <!-- poster:launch -->
+      </bk-card>
+      <bk-card data-kind-of-example="website" href="example.html?app=marketing" heading="Marketing" description="The product page of a payroll service: reasons, numbers, features, plans." media-ratio="16/10">
+        <bk-text slot="eyebrow" variant="caption" muted>Website</bk-text>
+        <!-- poster:marketing -->
+      </bk-card>
+      <bk-card data-kind-of-example="website" href="example.html?app=solution" heading="Solution" description="A use-case page, quiet and editorial: light headings, lines, no shadows." media-ratio="16/10">
+        <bk-text slot="eyebrow" variant="caption" muted>Website</bk-text>
+        <!-- poster:solution -->
+      </bk-card>
+      <bk-card data-kind-of-example="website" href="example.html?app=household" heading="Household" description="A friendly and bold landing page: heavy headings and large round tiles." media-ratio="16/10">
+        <bk-text slot="eyebrow" variant="caption" muted>Website</bk-text>
+        <!-- poster:household -->
+      </bk-card>
     </bk-grid>
+    </bk-stack>
   </bk-page-section>
 
 <!-- include:footer -->

@@ -3,16 +3,14 @@
     <bk-nav-item href="./examples.html">Examples</bk-nav-item>
     <bk-nav-item href="./theming.html">Theming</bk-nav-item>
     <bk-nav-item href="./platform.html">Platform</bk-nav-item>
+    <bk-nav-item href="storybook/">Components</bk-nav-item>
+    <bk-nav-item href="https://github.com/benjaminkott/bk2k-ui">GitHub</bk-nav-item>
   </bk-nav>
   <bk-cluster slot="header-end" nowrap>
     <bk-button id="theme" variant="ghost" icon="dark-mode" label="Dark theme" pressed="false"></bk-button>
-    <bk-button data-header-priority variant="ghost" href="https://github.com/benjaminkott/bk2k-ui">GitHub</bk-button>
-    <bk-button data-header-priority variant="ghost" href="storybook/">Components</bk-button>
-    <bk-button data-header-priority="2" variant="solid" tone="accent" href="./start.html">Get started</bk-button>
+    <bk-button data-header-priority variant="solid" tone="accent" href="./start.html">Get started</bk-button>
   </bk-cluster>
-  <!-- The links that the header hides on a narrow screen are in the drawer too. -->
+  <!-- The header hides the button on a narrow screen, so the drawer has the link too. -->
   <bk-nav slot="drawer" label="More">
     <bk-nav-item href="./start.html">Get started</bk-nav-item>
-    <bk-nav-item href="storybook/">Components</bk-nav-item>
-    <bk-nav-item href="https://github.com/benjaminkott/bk2k-ui">GitHub</bk-nav-item>
   </bk-nav>

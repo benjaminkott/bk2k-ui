@@ -4,24 +4,17 @@
 // the preset does not set goes back to the default of the library (data-default). The visitor can then change each knob.
 import { html } from "lit";
 import "./customizer.css";
-import { densities, shapes } from "@bk2k/ui/looks.js";
+import { densities, looks, shapes } from "@bk2k/ui/looks.js";
 import { fonts, headingTokens, textTokens } from "@bk2k/ui/typefaces.js";
-// The fonts of the typefaces. A browser downloads a font file only when a text uses the font.
-import "@fontsource/ibm-plex-sans/400.css";
-import "@fontsource/ibm-plex-sans/500.css";
-import "@fontsource/ibm-plex-sans/600.css";
-import "@fontsource/ibm-plex-mono/400.css";
-import "@fontsource-variable/source-serif-4";
-import "@fontsource/bagel-fat-one";
-import "@fontsource/barlow-condensed/500.css";
-import "@fontsource/barlow-condensed/600.css";
-import "@fontsource/barlow-condensed/700.css";
+import "./fonts.css";
 import { palettes, paletteVars } from "@bk2k/ui/palettes.js";
 import { getTheme, setTheme, THEME_CHANGE_EVENT } from "@bk2k/ui/theme.js";
 
 const STORE = "bk2k-site-look";
 /** The theme of the site and of the examples (partials/head.html applies it before the first paint). */
 const THEME = "bk2k-site-theme";
+/** A look changes the colours, the shapes and the fonts. The sizes stay, so the page does not move under the pointer. */
+const SIZES = new Set(["--bk-space-scale", "--bk-control-scale", "--bk-text-scale"]);
 
 /** The value of a knob as a CSS value, or null when the knob is off. */
 const valueOf = (k) => {
@@ -131,7 +124,7 @@ export function customize({ target, selector, persist = false, own = "The look o
 
   let saved = {};
   try { saved = persist ? JSON.parse(localStorage.getItem(STORE) || "{}") : {}; } catch {}
-  const state = { palette: saved.palette ?? "", shape: saved.shape ?? "", density: saved.density ?? "", headingFont: saved.headingFont ?? "", textFont: saved.textFont ?? "", changes: new Map(Object.entries(saved.changes ?? {})) };
+  const state = { look: saved.look ?? "", palette: saved.palette ?? "", shape: saved.shape ?? "", density: saved.density ?? "", headingFont: saved.headingFont ?? "", textFont: saved.textFont ?? "", changes: new Map(Object.entries(saved.changes ?? {})) };
   /** The knob values with the presets in place: a knob shows a change against them. */
   const begin = new Map();
   /** The knobs whose token has the value of the library on the target (the minifier can write it another way). */
@@ -147,6 +140,8 @@ export function customize({ target, selector, persist = false, own = "The look o
       for (const k of knobs) if (k.dataset.kind === "palette") tokens[k.dataset.token] = k.dataset.default ?? null;
       for (const [name, value] of Object.entries(paletteVars(palettes[state.palette].colors, scope))) if (value) tokens[name] = value;
     }
+    if (state.look) for (const [name, value] of Object.entries(looks[state.look].tokens)) if (!SIZES.has(name)) tokens[name] = value;
+    // The shape, the density and the fonts apply on top of a look.
     // A shape, a density and each font set a complete set of their knobs. The font of the headings comes last: it can
     // name the font of the text.
     if (state.shape) Object.assign(tokens, shapes[state.shape].tokens);
@@ -213,12 +208,13 @@ export function customize({ target, selector, persist = false, own = "The look o
       }
       for (const [token, value] of Object.entries(tokens)) if (!byToken.has(token) && value) lines.push(`  ${token}: ${value};`);
       const kept = Object.fromEntries(Object.entries(tokens).filter(([, v]) => v !== null));
-      localStorage.setItem(STORE, JSON.stringify({ palette: state.palette, shape: state.shape, density: state.density, headingFont: state.headingFont, textFont: state.textFont, changes: Object.fromEntries(state.changes), tokens: kept }));
+      localStorage.setItem(STORE, JSON.stringify({ ...state, changes: Object.fromEntries(state.changes), tokens: kept }));
     } else {
       for (const [token, value] of Object.entries(tokens)) if (value) lines.push(`  ${token}: ${value};`);
     }
     if (bridge) bridge.textContent = `${selector} {\n${lines.join("\n") || "  /* No change yet. */"}\n}`;
     await Promise.all(knobs.map((k) => k.updateComplete));
+    dispatchEvent(new CustomEvent("bk2k-look", { detail: { ...state, changes: Object.fromEntries(state.changes) } }));
   };
   // One render at a time. The events that a render causes when it sets the knobs do not count as changes.
   let busy = Promise.resolve();
@@ -237,19 +233,26 @@ export function customize({ target, selector, persist = false, own = "The look o
     queue();
   };
 
+  /** A preset replaces the changes of its kind. */
+  const preset = (key, kind, name) => {
+    state[key] = name;
+    for (const [token] of state.changes) if (byToken.get(token)?.dataset.kind === kind) state.changes.delete(token);
+    return queue();
+  };
+
+  /** A look, its palette and its fonts replace all presets and changes. Without them it is the look of the site. */
+  const useLook = ({ look = "", palette = "", headingFont = "", textFont = "" } = {}) => {
+    Object.assign(state, { look, palette, shape: "", density: "", headingFont, textFont, changes: new Map() });
+    return queue();
+  };
+
   const parts = [...knobs, paletteSelect, shapeSelect, densitySelect, headingSelect, textSelect].filter(Boolean);
   const started = Promise.all(parts.map((k) => customElements.whenDefined(k.localName))).then(() => {
     for (const k of knobs) {
       k.addEventListener("input", onKnob);
       k.addEventListener("change", onKnob);
     }
-    /** A preset replaces the changes of its kind. */
-    const choose = (key, kind) => (e) => {
-      if (rendering) return;
-      state[key] = e.currentTarget.value;
-      for (const [token] of state.changes) if (byToken.get(token)?.dataset.kind === kind) state.changes.delete(token);
-      queue();
-    };
+    const choose = (key, kind) => (e) => { if (!rendering) void preset(key, kind, e.currentTarget.value); };
     paletteSelect?.addEventListener("change", choose("palette", "palette"));
     shapeSelect?.addEventListener("change", choose("shape", "shape"));
     densitySelect?.addEventListener("change", choose("density", "density"));
@@ -265,13 +268,14 @@ export function customize({ target, selector, persist = false, own = "The look o
       addEventListener(THEME_CHANGE_EVENT, () => { themeChoice.value = getTheme(); queue(); });
     }
     document.getElementById("reset-look")?.addEventListener("click", () => {
-      Object.assign(state, { palette: "", shape: "", density: "", headingFont: "", textFont: "", changes: new Map() });
-      queue();
+      void useLook();
     });
     return queue();
   });
   return {
     /** Writes the look again, for example on a new root element after the example rendered another screen. */
     apply: () => started.then(() => { written = []; return queue(); }),
+    /** Applies a look, a palette and fonts of the library, or nothing for the look of the site. */
+    look: (choice) => started.then(() => useLook(choice)),
   };
 }

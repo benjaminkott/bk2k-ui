@@ -53,7 +53,7 @@ Completion requires the shared source or comparison test, the story, and passing
 
 | File | Purpose |
 |---|---|
-| `index.html` | Introduction, live controls, selected examples, features and documentation links |
+| `index.html` | Introduction, the looks as a picture, selected examples and features. It explains only; the visitor tries the controls on the other pages |
 | `examples.html` | Example cards with posters; no fixed total in the text |
 | `example.html`, `example.js`, `example.css` | An example screen with a toolbar at the bottom centre |
 | `theming.html` | Live compositions, token guidance and the bridge stylesheet |
@@ -65,7 +65,8 @@ Completion requires the shared source or comparison test, the story, and passing
 | `site.css` | Bundles tokens, standard fonts and `bk.css` into the initial stylesheet |
 | `customize.js`, `customizer.css` | Preset controls, token changes, CSS output and customizer layout |
 | `vite.config.js` | Page entries, partial expansion, import resolution and bundle grouping |
-| `posters.mjs` | Poster generation from the built example pages; requires Playwright and ffmpeg |
+| `looks.mjs`, `fonts.css` | The cards of the looks in the hero of the home page and the theming page, and the fonts of the looks |
+| `posters.mjs` | The light and the dark poster of each example and the share picture, from a running site; requires Playwright and ffmpeg |
 | `package.json` | Marks site modules as having side effects so the build keeps them |
 | `../.github/workflows/pages.yml` | Builds and deploys the site with Storybook |
 

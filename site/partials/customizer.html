@@ -2,7 +2,7 @@
      the end corner, with a non-modal popover above it. On a phone the popover is a bottom sheet. -->
 <bk-float>
 <bk-popover id="customize" class="customizer" label="Customize" placement="top-end">
-  <bk-button slot="trigger" variant="solid" tone="accent" size="lg" icon="tune">Customize</bk-button>
+  <bk-button slot="trigger" floating collapse icon="tune">Customize</bk-button>
   <!-- Each knob sets one token (data-token) on the root of the look. data-default is the default of the library: the
        CSS block of the site lists only the values that differ from it. data-kind names the preset that sets the knob. -->
   <bk-stack class="knobs">
@@ -20,13 +20,13 @@
           <bk-select id="preset-palette" label="Palette" hint="Sets the colours and the gradient."></bk-select>
           <bk-divider>Adjust</bk-divider>
           <!-- The colours side by side, then the knobs in pairs: the tab fits without much scrolling. -->
-          <bk-grid cols="3" min="0px">
+          <bk-grid cols="3" min="none">
             <bk-input-color editable size="sm" data-kind="palette" data-token="--bk-accent" data-default="oklch(0.55 0.2 264)" label="Accent" value="#4f46e5" format="hex"></bk-input-color>
             <bk-input-color editable size="sm" data-kind="palette" data-token="--bk-accent-2" data-default="var(--bk-accent)" label="Second accent" value="#ec4899" format="hex"></bk-input-color>
             <bk-input-color editable size="sm" data-kind="palette" data-token="--bk-neutral" data-default="oklch(0.55 0.006 286)" label="Grey" value="#74737d" format="hex"></bk-input-color>
           </bk-grid>
           <bk-text variant="small" muted>The accent colours the buttons, the links, the current item and the highlights. The second accent colours gradients and bands. The grey gives the hue of the lines and the surfaces.</bk-text>
-          <bk-grid cols="2" min="0px">
+          <bk-grid cols="2" min="none">
             <bk-input-slider size="sm" data-kind="palette" data-token="--bk-gradient" data-default="0" label="Gradient" min="0" max="1" step="0.1" value="1" show-value></bk-input-slider>
             <bk-input-slider size="sm" data-kind="palette" data-token="--bk-gradient-angle" data-default="120deg" data-unit="deg" label="Angle" min="0" max="360" step="15" value="120" show-value></bk-input-slider>
             <bk-input-slider size="sm" data-kind="palette" data-token="--bk-tint" data-default="0" label="Tints" min="0" max="1" step="0.1" value="0" show-value></bk-input-slider>
@@ -41,7 +41,7 @@
         <bk-stack>
           <bk-select id="preset-shape" label="Shape" hint="Sets the corners, the lines and the shadows."></bk-select>
           <bk-divider>Adjust</bk-divider>
-          <bk-grid cols="2" min="0px">
+          <bk-grid cols="2" min="none">
             <bk-input-slider size="sm" data-kind="shape" data-token="--bk-radius-scale" data-default="1.4" label="Corners" min="0" max="3" step="0.1" value="1.4" show-value></bk-input-slider>
             <bk-input-slider size="sm" data-kind="shape" data-token="--bk-line-strength" data-default="1" label="Lines" min="0" max="2" step="0.1" value="1" show-value></bk-input-slider>
             <bk-input-slider size="sm" data-kind="shape" data-token="--bk-shadow-strength" data-default="1.5" label="Shadows" min="0" max="3" step="0.1" value="1.5" show-value></bk-input-slider>
@@ -54,7 +54,7 @@
         <bk-stack>
           <bk-select id="preset-density" label="Density" hint="Sets the spacing and the height of the controls."></bk-select>
           <bk-divider>Adjust</bk-divider>
-          <bk-grid cols="2" min="0px">
+          <bk-grid cols="2" min="none">
             <bk-input-slider size="sm" data-kind="density" data-token="--bk-space-scale" data-default="1" label="Spacing" min="0.7" max="1.4" step="0.05" value="1.1" show-value></bk-input-slider>
             <bk-input-slider size="sm" data-kind="density" data-token="--bk-control-scale" data-default="1" label="Controls" min="0.8" max="1.3" step="0.05" value="1" show-value></bk-input-slider>
             <bk-input-slider size="sm" data-kind="density" data-token="--bk-section-scale" data-default="1" label="Bands" min="0.75" max="2.5" step="0.25" value="2" show-value></bk-input-slider>

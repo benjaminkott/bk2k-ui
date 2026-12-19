@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
+import { lookCards, lookStyles } from "./looks.mjs";
 
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
 // The example pages render the example stories from the sources, as Storybook does (.storybook/main.ts).
@@ -30,12 +31,32 @@ const partials = {
     order: "pre",
     handler(html, ctx) {
       const page = basename(ctx.filename);
+      const title = /<title>(.*?)<\/title>/.exec(html)?.[1];
+      const description = /<meta name="description" content="(.*?)">/.exec(html)?.[1];
       return html
+        // The card that a chat or a social network shows for a link to the page.
+        .replace("</head>", title && description ? `  <meta property="og:type" content="website">
+  <meta property="og:title" content="${title}">
+  <meta property="og:description" content="${description}">
+  <meta property="og:url" content="${SITE}${page === "index.html" ? "" : page}">
+  <meta property="og:image" content="${SITE}share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The home page of bk2k UI">
+  <meta name="twitter:card" content="summary_large_image">
+</head>` : "</head>")
+        .replace("<!-- looks -->", () => `  <style>\n${lookStyles()}\n  </style>`)
+        .replace(/<!-- look-cards(:apply)? -->/, (_, apply) => lookCards(!!apply))
+        // The poster of an example in each theme (posters.mjs). site.css shows the one of the theme of the page.
+        .replace(/<!-- poster:([a-z-]+) -->/g, (_, app) => `<span slot="media" class="poster">${["", "-dark"].map((theme) =>
+          `<img class="poster${theme || "-light"}" src="examples/${app}${theme}.webp" alt="" width="800" height="500" loading="lazy" decoding="async">`).join("")}</span>`)
         .replace(/<!-- include:([a-z-]+) -->/g, (_, name) => readFileSync(new URL(`partials/${name}.html`, import.meta.url), "utf8").trimEnd())
         .replace(`<bk-nav-item href="./${page}"`, `<bk-nav-item href="./${page}" current`);
     },
   },
 };
+/** The address of the published site. */
+const SITE = "https://benjaminkott.github.io/bk2k-ui/";
 const PAGES = ["index", "examples", "theming", "platform", "start", "example"];
 
 /**
