@@ -38,11 +38,34 @@ const partials = {
 };
 const PAGES = ["index", "examples", "theming", "platform", "start", "example"];
 
-export default {
+/**
+ * The dev server (`make start`) renders the library from the sources, so a change shows without a build. The tokens come
+ * from src/tokens.ts then: the file in dist/ has an older state and would win. `storybook/` is the Storybook of this checkout.
+ */
+const devServer = {
+  name: "bk-dev-server",
+  enforce: "pre",
+  transform: (code, id) => (id.endsWith("/site/site.css") ? code.replace('@import "../dist/tokens.css";', "") : null),
+  configureServer(server) {
+    server.middlewares.use((request, response, next) => {
+      if (!request.url.startsWith("/storybook/")) return next();
+      response.writeHead(302, { location: `http://localhost:${process.env.STORYBOOK_PORT ?? 6020}/${request.url.slice("/storybook/".length)}` });
+      response.end();
+    });
+  },
+};
+
+export default ({ command, isPreview }) => ({
   base: "./",
-  plugins: [partials, sourceImports],
+  plugins: [partials, sourceImports, ...(command === "serve" && !isPreview ? [devServer] : [])],
+  // The checks copy the sources to .run/, and the build writes dist/: the dev server does not load the page again for them.
+  server: { watch: { ignored: ["**/.run/**", "**/dist/**"] } },
   resolve: {
-    alias: [
+    alias: command === "serve" ? [
+      { find: /^@bk2k\/ui\/(bk-[a-z-]+)\.js$/, replacement: `${src}components/$1.ts` },
+      { find: /^@bk2k\/ui\/(.+\.css)$/, replacement: `${dist}$1` },
+      { find: /^@bk2k\/ui\/([a-z0-9/-]+)\.js$/, replacement: `${src}$1.ts` },
+    ] : [
       { find: /^@bk2k\/ui\/(bk-[a-z-]+\.js)$/, replacement: `${dist}components/$1` },
       { find: /^@bk2k\/ui\/(.+\.css)$/, replacement: `${dist}$1` },
       { find: /^@bk2k\/ui\/([a-z-]+\.js)$/, replacement: `${dist}$1` },
@@ -63,4 +86,4 @@ export default {
         { name: "fonts", test: /[\\/]node_modules[\\/]@fontsource/ },
       ] } },
       input: Object.fromEntries(PAGES.map((p) => [p, fileURLToPath(new URL(`${p}.html`, import.meta.url))])) } },
-};
+});

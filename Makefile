@@ -1,7 +1,7 @@
 # bk2k UI: tasks in one place. Run `make` or `make help`.
 #
-# Thin wrapper over npm and scripts/run.sh: start/stop/status/logs manage Storybook in the
-# background (log and PID in .run/), everything else calls the npm scripts.
+# Thin wrapper over npm and scripts/run.sh: start/stop/status/logs manage Storybook and the
+# site in the background (logs and PIDs in .run/), everything else calls the npm scripts.
 
 .DEFAULT_GOAL := help
 RUN := scripts/run.sh
@@ -27,18 +27,18 @@ help: ## Show this help
 install: ## Install dependencies
 	npm install
 
-start: ## Start Storybook in the background (http://localhost:6020, STORYBOOK_PORT overrides)
+start: ## Start Storybook (http://localhost:6020, STORYBOOK_PORT) and the site (http://localhost:6021, SITE_PORT) in the background
 	@$(RUN) start
 
-stop: ## Stop Storybook
+stop: ## Stop Storybook and the site
 	@$(RUN) stop
 
-restart: stop start ## Restart Storybook
+restart: stop start ## Restart Storybook and the site
 
-status: ## Is Storybook running?
+status: ## Do Storybook and the site run?
 	@$(RUN) status
 
-logs: ## Follow the Storybook log
+logs: ## Follow the logs of Storybook and the site
 	@$(RUN) logs
 
 dev: ## Run Storybook in the foreground

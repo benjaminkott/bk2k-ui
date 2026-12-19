@@ -1,33 +1,51 @@
 #!/usr/bin/env bash
-# Runs Storybook in the background: start | stop | status | logs. PID and log live in .run/.
+# Runs Storybook and the site in the background: start | stop | status | logs. The PIDs and the logs are in .run/.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p .run
-PORT="${STORYBOOK_PORT:-6020}"
-PID=.run/storybook.pid
-PORT_FILE=.run/storybook.port
-LOG=.run/storybook.log
+export STORYBOOK_PORT="${STORYBOOK_PORT:-6020}"
+SITE_PORT="${SITE_PORT:-6021}"
 
-running() { [[ -f $PID ]] && kill -0 "$(cat $PID)" 2>/dev/null; }
+port() { if [[ $1 == site ]]; then echo "$SITE_PORT"; else echo "$STORYBOOK_PORT"; fi; }
+running() { [[ -f .run/$1.pid ]] && kill -0 "$(cat ".run/$1.pid")" 2>/dev/null; }
+# The port of the process that runs. It can be another one than the port of this call.
+address() { echo "http://localhost:$(cat ".run/$1.port" 2>/dev/null || port "$1")"; }
+
+launch() {
+  if [[ $1 == site ]]; then exec setsid node node_modules/vite/bin/vite.js site --port "$SITE_PORT" --strictPort
+  else exec setsid npm run storybook; fi
+}
+
+start() {
+  if running "$1"; then echo "$1 already running on $(address "$1") (pid $(cat ".run/$1.pid"))"; return; fi
+  launch "$1" >".run/$1.log" 2>&1 </dev/null &
+  echo $! >".run/$1.pid"
+  port "$1" >".run/$1.port"
+  for _ in $(seq 1 60); do
+    running "$1" || { echo "$1 failed to start, see .run/$1.log"; tail -20 ".run/$1.log"; return 1; }
+    if curl -fs "$(address "$1")" >/dev/null 2>&1; then echo "$1 running on $(address "$1")"; return; fi
+    sleep 1
+  done
+  echo "$1 still starting, see .run/$1.log"
+}
+
+stop() {
+  if running "$1"; then kill -- -"$(cat ".run/$1.pid")" 2>/dev/null || kill "$(cat ".run/$1.pid")"; echo "$1 stopped"; else echo "$1 not running"; fi
+  rm -f ".run/$1.pid" ".run/$1.port"
+}
+
+status() { if running "$1"; then echo "$1: running on $(address "$1") (pid $(cat ".run/$1.pid"))"; else echo "$1: stopped"; fi; }
 
 case "${1:-status}" in
   start)
-    if running; then echo "storybook already running on http://localhost:$PORT (pid $(cat $PID))"; exit 0; fi
-    STORYBOOK_PORT=$PORT setsid npm run storybook >"$LOG" 2>&1 &
-    echo $! >"$PID"
-    echo "$PORT" >"$PORT_FILE"
-    for _ in $(seq 1 60); do
-      if curl -fs "http://localhost:$PORT" >/dev/null 2>&1; then echo "storybook running on http://localhost:$PORT"; exit 0; fi
-      running || { echo "storybook failed to start, see $LOG"; tail -20 "$LOG"; exit 1; }
-      sleep 1
-    done
-    echo "storybook still starting, see $LOG" ;;
-  stop)
-    if running; then kill -- -"$(cat $PID)" 2>/dev/null || kill "$(cat $PID)"; echo "storybook stopped"; else echo "storybook not running"; fi
-    rm -f "$PID" "$PORT_FILE" ;;
-  status)
-    if running; then echo "storybook: running on http://localhost:$PORT (pid $(cat $PID))"; else echo "storybook: stopped"; fi ;;
-  logs)
-    tail -f "$LOG" ;;
+    # The site reads the fonts from the build.
+    [[ -f dist/fonts.css ]] || npm run build
+    failed=0
+    start storybook || failed=1
+    start site || failed=1
+    exit $failed ;;
+  stop) stop storybook; stop site ;;
+  status) status storybook; status site ;;
+  logs) tail -F .run/storybook.log .run/site.log ;;
   *) echo "usage: $0 start|stop|status|logs"; exit 2 ;;
 esac

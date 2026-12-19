@@ -73,7 +73,7 @@ to copy and the rules of the look of an app. It is in the package too.
 
 ```
 make install      npm install
-make start        Storybook in the background → http://localhost:6020
+make start        Storybook → http://localhost:6020 and the site → http://localhost:6021, in the background
 make check        typecheck, tests and build (fast, while you work)
 make verify       check and all browser checks on the changed stories (before every commit)
 make verify-all   the same on all stories
