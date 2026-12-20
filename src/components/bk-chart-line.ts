@@ -554,15 +554,23 @@ export class BkChartLine extends LitElement {
 
     // X ticks
     let xTicks: { x: number; text: string }[] = [];
+    const width = (tick: { text: string }) => measureText(tick.text, fs, font);
+    const inside = (tick: { x: number; text: string }) => tick.x - width(tick) / 2 >= 0 && tick.x + width(tick) / 2 <= W;
     const xCount = Math.max(2, Math.floor((x1 - x0) / 90));
     if (type === "time") {
       const t = timeTicks(xmin, xmax, xCount);
       const f = timeTickFormatter(locale, t.unit);
       xTicks = t.ticks.map((v, i) => ({ x: xScale(v), text: f(v, i) }));
     } else if (type === "linear") {
-      const t = niceTicks(xmin, xmax, xCount, false);
-      const f = axisFormatter(locale, t.ticks);
-      xTicks = t.ticks.filter((v) => v >= xmin && v <= xmax).map((v) => ({ x: xScale(v), text: f(v) }));
+      // One label gives no scale. The step gets finer until two labels have room in the plot.
+      for (let count = xCount; count <= xCount + 4; count++) {
+        const t = niceTicks(xmin, xmax, count, false);
+        const f = axisFormatter(locale, t.ticks);
+        const found = t.ticks.filter((v) => v >= xmin && v <= xmax).map((v) => ({ x: xScale(v), text: f(v) })).filter(inside);
+        const apart = found.every((tick, i) => !i || tick.x - found[i - 1].x >= (width(tick) + width(found[i - 1])) / 2 + 8);
+        if (count === xCount || apart) xTicks = found;
+        if (xTicks.length > 1) break;
+      }
     } else {
       const labels = order.map((i) => this.xText(rows[i]));
       const maxW = Math.max(0, ...labels.map((l) => measureText(l, fs, font)));
@@ -571,10 +579,7 @@ export class BkChartLine extends LitElement {
       xTicks = labels.map((l, i) => ({ x: xScale(i), text: l })).filter((_, i) => i % every === 0);
     }
     // Keep edge labels inside the box
-    xTicks = xTicks.filter((t) => {
-      const w = measureText(t.text, fs, font) / 2;
-      return t.x - w >= 0 && t.x + w <= W;
-    });
+    xTicks = xTicks.filter(inside);
 
     const endsAt = ends.map((e) => ({ ...e, x: xScale(xs[e.i]) }));
 

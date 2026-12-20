@@ -501,4 +501,24 @@ describe("bk-chart-line gaps", () => {
     const cells = [...el.shadowRoot!.querySelectorAll("table tbody tr")].map((r) => r.querySelectorAll("td")[0]?.textContent!.trim());
     expect(cells.filter((c) => c !== "–")).toEqual(["41", "42", "45", "47"]);
   });
+
+  // The ranges that gave one label: a cutoff from 0.05 to 0.99, and steps that start late.
+  for (const [from, to] of [[0.05, 0.99], [8200, 12800], [3, 11]]) {
+    it(`a narrow linear axis has at least two labels that do not touch: ${from} to ${to}`, async () => {
+      const rows = Array.from({ length: 20 }, (_, i) => ({ x: from + ((to - from) * i) / 19, y: i }));
+      const el = await mount<BkChartLine>(`<div style="width: 258px"><bk-chart-line heading="Trend" x="x" x-type="linear"></bk-chart-line></div>`, "bk-chart-line", (e) => {
+        e.data = rows;
+        e.series = [{ key: "y", label: "Y" }];
+      });
+      await until(() => el.shadowRoot!.querySelector("path.line"));
+      const svg = el.shadowRoot!.querySelector("svg")!.getBoundingClientRect();
+      const labels = [...el.shadowRoot!.querySelectorAll("text.tick[text-anchor=middle]")].map((t) => t.getBoundingClientRect());
+      expect(labels.length).toBeGreaterThanOrEqual(2);
+      labels.forEach((l, i) => {
+        expect(l.left).toBeGreaterThanOrEqual(svg.left - 1);
+        expect(l.right).toBeLessThanOrEqual(svg.right + 1);
+        if (i) expect(l.left).toBeGreaterThan(labels[i - 1].right);
+      });
+    });
+  }
 });
