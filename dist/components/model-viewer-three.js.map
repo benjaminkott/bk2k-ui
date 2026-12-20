@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../src/components/model-viewer-three.ts"],
+  "sourcesContent": ["/**\n * three.js for `bk-model-viewer` in an app with a bundler. Install the optional peer dependency\n * `three` and import this module once, next to the element:\n *\n * ```ts\n * import \"@bk2k/ui/bk-model-viewer.js\";\n * import \"@bk2k/ui/model-viewer-three.js\";\n * ```\n *\n * The module imports nothing at once. It gives the viewer imports of three that the bundler sees:\n * the bundler puts three in a chunk of its own, and the browser loads it when a viewer shows a model.\n * A page without a bundler does not need this module: it maps `three` in its import map.\n *\n * The module does not import the 3MF loader of three: the library reads 3MF files itself, in slices\n * that do not block the page.\n */\nimport { setThreeImporters } from \"../internal/three.js\";\n\nsetThreeImporters({\n  three: () => import(\"three\"),\n  controls: () => import(\"three/addons/controls/OrbitControls.js\"),\n  stl: () => import(\"three/addons/loaders/STLLoader.js\"),\n  obj: () => import(\"three/addons/loaders/OBJLoader.js\"),\n});\n\nexport {};\n"],
+  "mappings": "AAgBA,SAAS,yBAAyB;AAElC,kBAAkB;EAChB,OAAO,MAAM,OAAO,OAAO;EAC3B,UAAU,MAAM,OAAO,wCAAwC;EAC/D,KAAK,MAAM,OAAO,mCAAmC;EACrD,KAAK,MAAM,OAAO,mCAAmC;CACtD;",
+  "names": []
+}
