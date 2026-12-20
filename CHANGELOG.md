@@ -13,6 +13,15 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   a field to choose an icon: search, arrow keys in both directions, and the icon of the choice in the box.
 - `bk-keypad` and `bk-keypad-key`: the display of a programmable keypad, with square keys on fixed places. It is a picture of the device, large or in its
   real size (`real-size`). With `editable` the user chooses, moves, adds and deletes keys on it, also with the keyboard. An app needs no CSS for it.
+- `bk-audio-waveform`: the loudness of a sound over the time, with marked parts and a position that the user can move. With `live` the app adds
+  values while it records (`push(level)`).
+- `bk-audio-level`: the level of a microphone, with the peak and the text "Too quiet", "Good" or "Too loud". The app can set `level` in each frame.
+- `bk-audio-player`: a button, the waveform and the time in one line, for a list of recordings. Only one player of the page plays.
+- `bk-audio-recorder`: the steps of a recording, from the question for the microphone to the result of a check. It does not use the microphone:
+  the app records and sets `state`.
+- `bk-composer`: `dictation` shows a microphone button and the states of a dictation, and `levels` the loudness. The event `dictate` asks the app to start
+  or to stop. While a dictation runs, the caret and the selection stay when the app adds text. The newest words stay in view unless the
+  user scrolled up.
 - `bk-sortable`: `swap` gives the items fixed places, as on a keypad. The moved item and the item at its new place change places, and no
   other item moves. An item with `data-sortable-empty` is an empty place.
 - `shortcuts.js`: `keysOfEvent(event)` gives the key string of a `keydown` event, in the notation of `bk-kbd`.
@@ -29,6 +38,7 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 ### Fixes
 
 - `bk-progress`: the ring (`variant="ring"`) shows its value. Before, its arc had no colour with every accent, because a stroke takes no gradient.
+- `bk-composer`: the toolbar wraps in a narrow box. Before, the send button could stick out of the box.
 - `bk-sortable`, `bk-item-group`: the lifted item leaves the list also when the app gives its items `position: relative`. Before, the other
   items moved by one place during the drag.
 - `bk-sortable`: in the shadow root of a component, an item keeps the focus after a drop with the pointer. Before, the focus was lost.
