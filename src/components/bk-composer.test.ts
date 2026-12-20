@@ -4,7 +4,7 @@ import { deepActiveElement } from "../internal/anchor.js";
 // The icons that the tests name as an app would: the whole set.
 import "../icons/core.js";
 import "./bk-composer.js";
-import type { BkComposer, ComposerSendDetail } from "./bk-composer.js";
+import type { BkComposer, ComposerDictateDetail, ComposerSendDetail } from "./bk-composer.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 async function mount(markup: string): Promise<BkComposer> {
@@ -110,6 +110,138 @@ describe("bk-composer", () => {
     expect(deepActiveElement()).not.toBe(field(el));
     const plain = await mount(`<bk-composer></bk-composer>`);
     expect(getComputedStyle(plain.shadowRoot!.querySelector(".above")!).display).toBe("none");
+  });
+
+  it("dictation adds a microphone button that fires dictate; without it there is none", async () => {
+    expect(button(await mount(`<bk-composer></bk-composer>`), "dictate")).toBeNull();
+    document.body.innerHTML = "";
+    const el = await mount(`<bk-composer dictation="ready" lang="de"></bk-composer>`);
+    const got: boolean[] = [];
+    el.addEventListener("dictate", (e) => got.push((e as CustomEvent<ComposerDictateDetail>).detail.active));
+    expect(button(el, "dictate")!.getAttribute("label")).toBe("Diktieren");
+    expect(el.shadowRoot!.querySelector(".waveform")).toBeNull();
+    await userEvent.click(button(el, "dictate")!);
+    expect(deepActiveElement()).toBe(field(el));
+    el.dictation = "recording";
+    await el.updateComplete;
+    expect(button(el, "dictate")!.getAttribute("label")).toBe("Diktat beenden");
+    // A native click: the locator of userEvent looks for the button by the name that it had before.
+    button(el, "dictate")!.click();
+    expect(got).toEqual([true, false]);
+  });
+
+  it("a recording shows italic text and the levels, hides the end slot and the stop button, and sends without text", async () => {
+    const el = await mount(`<bk-composer dictation="recording" busy><button slot="end">Model</button></bk-composer>`);
+    const got = sends(el);
+    el.levels = [0, 0.5, 2];
+    await el.updateComplete;
+    expect([...el.shadowRoot!.querySelectorAll<HTMLElement>(".waveform i")].map((bar) => bar.style.height)).toEqual(["0%", "40%", "80%"]);
+    expect(getComputedStyle(field(el)).fontStyle).toBe("italic");
+    expect(el.querySelector("button")!.getClientRects().length).toBe(0);
+    expect(button(el, "stop")).toBeNull();
+    expect(button(el, "send")!.disabled).toBe(false);
+    await userEvent.click(field(el));
+    await userEvent.keyboard("{Enter}");
+    expect(got).toEqual([""]);
+    el.dictation = "ready";
+    await el.updateComplete;
+    expect(getComputedStyle(field(el)).fontStyle).toBe("normal");
+    expect(el.querySelector("button")!.getClientRects().length).toBe(1);
+    expect(button(el, "stop")).not.toBeNull();
+  });
+
+  it("a finishing dictation does not send or stop a second time", async () => {
+    const el = await mount(`<bk-composer dictation="finishing" value="Hello"></bk-composer>`);
+    const got = sends(el);
+    expect(button(el, "dictate")!.disabled).toBe(true);
+    await userEvent.click(field(el));
+    await userEvent.keyboard("{Enter}");
+    expect(got).toEqual([]);
+  });
+
+  it("new dictated text leaves the caret where the user set it, and follows a caret at the end", async () => {
+    const el = await mount(`<bk-composer dictation="recording" value="one two"></bk-composer>`);
+    const say = async (value: string) => {
+      el.value = value;
+      await el.updateComplete;
+    };
+    el.focus();
+    el.setSelectionRange(3, 3);
+    await say("one two three");
+    expect([el.selectionStart, el.selectionEnd]).toEqual([3, 3]);
+    el.setSelectionRange(13, 13);
+    await say("one two three four");
+    expect(el.selectionStart).toBe(18);
+    // The last words can come together with the end of the dictation.
+    el.setSelectionRange(4, 7);
+    el.dictation = "ready";
+    await say("one two three four five");
+    expect([el.selectionStart, el.selectionEnd]).toEqual([4, 7]);
+  });
+
+  it("a long dictation keeps the newest words in view, unless the user scrolled up", async () => {
+    const el = await mount(`<bk-composer dictation="recording" max-rows="3"></bk-composer>`);
+    const say = async (lines: number) => {
+      el.value = Array(lines).fill("A line").join("\n");
+      await el.updateComplete;
+    };
+    for (let i = 1; i < 9; i++) await say(i);
+    const { scrollHeight, clientHeight } = field(el);
+    expect(scrollHeight).toBeGreaterThan(clientHeight);
+    expect(field(el).scrollTop).toBeGreaterThan(scrollHeight - clientHeight - 2);
+    field(el).scrollTop = 0;
+    await say(10);
+    expect(field(el).scrollTop).toBe(0);
+  });
+
+  it("the history does not replace dictated text", async () => {
+    const el = await mount(`<bk-composer history dictation="ready"></bk-composer>`);
+    el.value = "old";
+    el.send();
+    el.dictation = "recording";
+    el.value = "spoken";
+    await el.updateComplete;
+    await userEvent.click(field(el));
+    await userEvent.keyboard("{ArrowUp}");
+    expect(el.value).toBe("spoken");
+  });
+
+  it("levels without a usable number draw the lowest bar", async () => {
+    const el = await mount(`<bk-composer dictation="recording"></bk-composer>`);
+    el.levels = [NaN, -1, 0.5];
+    await el.updateComplete;
+    expect([...el.shadowRoot!.querySelectorAll<HTMLElement>(".waveform i")].map((bar) => bar.style.height)).toEqual(["0%", "0%", "40%"]);
+    el.levels = undefined as unknown as number[];
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelectorAll(".waveform i").length).toBe(0);
+  });
+
+  it("a recording moves the focus to the field when it hides the focused control", async () => {
+    const el = await mount(`<bk-composer dictation="ready" busy><button slot="end">Model</button></bk-composer>`);
+    for (const control of [el.querySelector("button")!, button(el, "stop")!]) {
+      control.focus();
+      el.dictation = "recording";
+      await el.updateComplete;
+      expect(deepActiveElement()).toBe(field(el));
+      el.dictation = "ready";
+      await el.updateComplete;
+    }
+  });
+
+  it("in a narrow box the toolbar wraps and stays in the box, and the waveform keeps its width", async () => {
+    const el = await mount(`<div style="width: 200px"><bk-composer dictation="ready" busy cancelable>
+      <button slot="start" style="width: 90px">Attach</button><button slot="end" style="width: 100px">Model</button></bk-composer></div>`);
+    const box = el.shadowRoot!.querySelector(".box")!.getBoundingClientRect();
+    for (const dictation of ["ready", "recording"] as const) {
+      el.dictation = dictation;
+      await el.updateComplete;
+      for (const cls of ["dictate", "cancel", "send"]) {
+        const r = button(el, cls)!.getBoundingClientRect();
+        expect(r.left).toBeGreaterThanOrEqual(box.left);
+        expect(r.right).toBeLessThanOrEqual(box.right);
+      }
+    }
+    expect(el.shadowRoot!.querySelector(".waveform")!.clientWidth).toBeGreaterThanOrEqual(56);
   });
 
   it("busy shows a stop button that fires stop; it goes away when not busy", async () => {
