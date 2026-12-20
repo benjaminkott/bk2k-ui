@@ -1,0 +1,9 @@
+import "./lit-DhzMfPbw.js";
+import { l as e } from "./i18n-BWeHhopH.js";
+// dist/i18n/parts/de/components/bk-period-nav.js
+e("de", "components/bk-period-nav", {
+	periodCurrent: "Aktueller Zeitraum",
+	periodNavLabel: "Zeitraum-Navigation",
+	periodNext: "Nächster Zeitraum",
+	periodPrevious: "Vorheriger Zeitraum"
+});
