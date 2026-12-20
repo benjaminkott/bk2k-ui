@@ -2,6 +2,15 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.33
+
+### Fixes
+
+- `bk-audio-recorder`: in a narrow box, the `actions` go on a line of their own below the button. Before, the box could cut them off. The recorder
+  also keeps its height when it shows that the browser refused the microphone.
+- `bk-chart-line`: a narrow chart with a linear x-axis (`x-type="linear"`) shows at least two labels that do not touch. Before, it could show
+  too few to read the scale.
+
 ## 0.7.32
 
 ### New
