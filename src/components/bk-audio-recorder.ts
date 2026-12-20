@@ -4,6 +4,7 @@ import { LocalizeController } from "../i18n.js";
 import { audioClock, audioLength, type AudioPeak } from "../internal/audio.js";
 import { announce } from "../internal/announcer.js";
 import { emit, emitLifecycle } from "../internal/events.js";
+import { resizeObserver } from "../internal/server.js";
 import { SlotController } from "../internal/slots.js";
 import { base } from "../internal/styles.js";
 import { isEditableEvent, matchesKeys } from "../shortcuts.js";
@@ -62,7 +63,7 @@ export type AudioRecorderState = "idle" | "starting" | "refused" | "countdown" |
  * `recordRefusedHint`, `recordSoon`, `recordOn`, `recordChecking`, `recordAccepted`, `recordRejected`, `recordTake`, `recordTakeOf`.
  *
  * @slot - What the user says or does.
- * @slot actions - More buttons beside the button of the recording, for example to skip a take.
+ * @slot actions - More buttons beside the button of the recording, for example to skip a take. Without enough room there, they are on a line of their own below it. A `bk-button` with `block` also wraps a label that is longer than this line.
  * @csspart prompt - The text of the default slot.
  * @csspart status - The line of the state.
  * @csspart stage - The area of the waveform and of the countdown.
@@ -102,6 +103,8 @@ export class BkAudioRecorder extends LitElement {
     disabled: { type: Boolean, reflect: true },
     elapsed: { state: true },
     zone: { state: true },
+    below: { state: true },
+    shortCancel: { state: true },
   };
 
   /** What the recorder does now. */
@@ -134,11 +137,20 @@ export class BkAudioRecorder extends LitElement {
   declare disabled: boolean;
   private declare elapsed: number;
   private declare zone: AudioZone | undefined;
+  /** What has no room beside the button and goes below it: nothing, the actions, or also the key. */
+  private declare below: "" | "actions" | "all";
+  /** The button to cancel has room for its icon only. */
+  private declare shortCancel: boolean;
 
   private i18n = new LocalizeController(this);
   private slots = new SlotController(this);
   private clock = 0;
   private since = 0;
+  private sizes = resizeObserver(() => this.fit());
+  private watched = new Set<Element>();
+  /** The width of the button to cancel with its text, and that text. */
+  private cancelWidth = 0;
+  private cancelText = "";
 
   constructor() {
     super();
@@ -151,6 +163,8 @@ export class BkAudioRecorder extends LitElement {
     this.label = "";
     this.disabled = false;
     this.elapsed = 0;
+    this.below = "";
+    this.shortCancel = false;
   }
 
   static styles = [base, css`
@@ -167,6 +181,10 @@ export class BkAudioRecorder extends LitElement {
     .still bk-audio-level { display: none; }
     /* Under the state there is one area for the level while it records, and for the reason after that. So no state moves the button. */
     .result { display: grid; gap: var(--bk-space-2); justify-items: center; inline-size: 100%; }
+    /* The longest text of the library for this area has its room in each state, also where it needs a third line. */
+    .details { inline-size: 100%; display: grid; }
+    .details > * { grid-area: 1 / 1; min-inline-size: 0; }
+    .room { visibility: hidden; font-size: var(--bk-type-small); line-height: var(--bk-line-height-body); text-wrap: balance; }
     .detail { inline-size: 100%; display: grid; gap: var(--bk-space-1); align-content: start; justify-items: center; min-block-size: 2lh; font-size: var(--bk-type-small); line-height: var(--bk-line-height-body); color: var(--bk-text-muted); }
     .detail bk-audio-level { inline-size: 100%; max-inline-size: var(--bk-width-2xs); }
     .status { display: flex; align-items: center; gap: var(--bk-space-1-5); min-block-size: 1lh; font-size: var(--bk-type-body); line-height: var(--bk-line-height-body); font-weight: var(--bk-weight-medium); }
@@ -178,7 +196,17 @@ export class BkAudioRecorder extends LitElement {
     /* The button of the recording is in the middle, whatever is beside it. */
     .footer { inline-size: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--bk-space-4); }
     .before { justify-self: end; }
-    .after { justify-self: start; display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-cluster); }
+    .after { justify-self: start; display: flex; align-items: center; gap: var(--bk-space-cluster); }
+    .after > bk-kbd, .after ::slotted(*) { flex: none; }
+    .actions { display: flex; align-items: center; gap: var(--bk-space-cluster); }
+    .actions[hidden] { display: none; }
+    /* No room beside the button: the actions get a line of their own, and a long key too. */
+    .footer:is(.below-actions, .below-all) { row-gap: var(--bk-space-2); }
+    :is(.below-actions, .below-all) .after { display: contents; }
+    :is(.below-actions, .below-all) .actions { grid-column: 1 / -1; justify-self: center; max-inline-size: 100%; flex-wrap: wrap; justify-content: center; }
+    :is(.below-actions, .below-all) .actions ::slotted(*) { max-inline-size: 100%; }
+    .below-actions bk-kbd { justify-self: start; }
+    .below-all bk-kbd { grid-column: 1 / -1; justify-self: center; }
     .main { --_bk-audio-recorder-s: var(--bk-audio-recorder-button-size, var(--bk-space-16)); position: relative; display: grid; margin: var(--bk-space-3); }
     .main::before {
       content: ""; position: absolute; inset: 0; border-radius: var(--bk-radius-full); background: var(--bk-audio-recorder-live, var(--bk-danger-solid)); opacity: 0.18;
@@ -215,12 +243,46 @@ export class BkAudioRecorder extends LitElement {
     super.connectedCallback();
     if (!isServer) document.addEventListener("keydown", this.onPageKey);
     if (this.state === "recording" && this.hasUpdated) this.run();
+    if (this.hasUpdated) this.watch();
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     document.removeEventListener("keydown", this.onPageKey);
     clearInterval(this.clock);
+    this.sizes.disconnect();
+    this.watched.clear();
+  }
+
+  /** Observes the width of the recorder and of all that is beside the button. */
+  private watch = () => {
+    if (isServer || !this.isConnected) return;
+    const root = this.renderRoot;
+    // The stage is as wide as the footer, and its height does not change with the place of the actions.
+    const now = new Set<Element>([...root.querySelectorAll(".stage, .before bk-button, bk-kbd"), ...this.actions]);
+    let removed = false;
+    for (const el of this.watched) if (!now.has(el)) { this.sizes.unobserve(el); removed = true; }
+    for (const el of now) if (!this.watched.has(el)) this.sizes.observe(el);
+    this.watched = now;
+    if (removed) this.fit();
+  };
+
+  private get actions() { return this.renderRoot.querySelector<HTMLSlotElement>("slot[name=actions]")?.assignedElements({ flatten: true }) ?? []; }
+
+  /** Finds what has room beside the button. Layout read: only after a change of a size or of the actions. */
+  private fit() {
+    const footer = this.renderRoot.querySelector(".footer");
+    if (!footer?.clientWidth) return;
+    // The computed value of the columns is in px: the first one is the room on each side of the button.
+    const room = parseFloat(getComputedStyle(footer).gridTemplateColumns) + 0.5;
+    const gap = parseFloat(getComputedStyle(this.renderRoot.querySelector(".actions")!).columnGap) || 0;
+    const width = (el: Element | null) => el?.getBoundingClientRect().width ?? 0;
+    const actions = this.actions.map(width).filter((w) => w > 0);
+    const key = width(this.renderRoot.querySelector("bk-kbd"));
+    const all = [key, ...actions].filter((w) => w > 0);
+    this.below = key > room ? "all" : actions.length && all.reduce((sum, w) => sum + w + gap, -gap) > room ? "actions" : "";
+    if (!this.shortCancel) this.cancelWidth = width(this.renderRoot.querySelector(".before bk-button")) || this.cancelWidth;
+    this.shortCancel = this.cancelWidth > room;
   }
 
   private run() {
@@ -230,6 +292,13 @@ export class BkAudioRecorder extends LitElement {
   }
 
   protected willUpdate(changed: PropertyValues) {
+    const cancel = this.i18n.t("cancel");
+    if (cancel !== this.cancelText) {
+      // A text in another language has another width: the button shows it, and the next fit measures it.
+      this.cancelText = cancel;
+      this.cancelWidth = 0;
+      this.shortCancel = false;
+    }
     if (!changed.has("state") && this.hasUpdated) return;
     if (!isServer) clearInterval(this.clock);
     if (this.state !== "recording") return;
@@ -239,6 +308,7 @@ export class BkAudioRecorder extends LitElement {
   }
 
   protected updated(changed: PropertyValues) {
+    this.watch();
     if (!changed.has("state")) return;
     // A new recording starts with an empty picture; the picture of the last one stays until then.
     if (this.state === "recording") this.wave?.clear();
@@ -320,16 +390,16 @@ export class BkAudioRecorder extends LitElement {
           ${records ? html`<span class="point"></span>` : icon ? html`<bk-icon size="sm" name=${icon}></bk-icon>` : nothing}
           <span>${this.text()}</span>${time ? html`<span class="time">${time}</span>` : nothing}
         </div>
-        <div class="detail ${records ? "" : "still"}" part="result">
+        <div class="details"><span class="room" aria-hidden="true">${t("recordRefusedHint")}</span><div class="detail ${records ? "" : "still"}" part="result">
           <bk-audio-level compact size="sm" .low=${this.low} .high=${this.high} .label=${t("audioLevel")}></bk-audio-level>
           <span class="reason">${hint || reason}</span>
-        </div>
+        </div></div>
       </div>
-      <div class="footer" part="footer">
-        <div class="before">${records ? html`<bk-button variant="ghost" @click=${this.cancel}>${t("cancel")}</bk-button>` : nothing}</div>
+      <div class="footer ${this.below && `below-${this.below}`}" part="footer">
+        <div class="before">${records ? html`<bk-button variant="ghost" icon=${this.shortCancel ? "close" : nothing} label=${this.shortCancel ? t("cancel") : nothing} @click=${this.cancel}>${this.shortCancel ? nothing : t("cancel")}</bk-button>` : nothing}</div>
         <div class="main"><bk-button variant="solid" tone=${records ? "danger" : s === "countdown" ? "neutral" : "accent"} icon=${records ? "stop" : s === "countdown" ? "close" : "mic"}
           label=${action} ?loading=${this.waits} ?disabled=${this.disabled} @click=${this.toggle}></bk-button></div>
-        <div class="after">${this.shortcut ? html`<bk-kbd keys=${this.shortcut}></bk-kbd>` : nothing}<slot name="actions" ?hidden=${!this.slots.has("actions")}></slot></div>
+        <div class="after">${this.shortcut ? html`<bk-kbd keys=${this.shortcut}></bk-kbd>` : nothing}<div class="actions" ?hidden=${!this.slots.has("actions")}><slot name="actions" @slotchange=${this.watch}></slot></div></div>
       </div>
     </div>`;
   }

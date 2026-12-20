@@ -189,7 +189,7 @@ export const de: Messages = {
   recordReady: "Bereit",
   recordStarting: "Wartet auf das Mikrofon …",
   recordRefused: "Kein Zugriff auf das Mikrofon",
-  recordRefusedHint: "Erlauben Sie das Mikrofon für diese Seite in den Einstellungen des Browsers. Nehmen Sie dann noch einmal auf.",
+  recordRefusedHint: "Erlauben Sie der Seite das Mikrofon in den Browser-Einstellungen. Nehmen Sie dann erneut auf.",
   recordSoon: "Gleich geht es los",
   recordOn: "Nimmt auf",
   recordChecking: "Prüft …",

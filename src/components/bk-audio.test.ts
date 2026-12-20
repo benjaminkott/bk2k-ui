@@ -327,6 +327,94 @@ describe("bk-audio-recorder", () => {
     }
   });
 
+  describe("the room beside the button", () => {
+    const STATES = ["idle", "starting", "countdown", "recording", "checking", "accepted", "rejected", "refused"] as const;
+    const sized = async (width: number, attrs: string, labels: string[]) => {
+      const el = await mount<BkAudioRecorder>(`<bk-audio-recorder ${attrs}>Say it${labels.map((l) => `<bk-button slot="actions">${l}</bk-button>`).join("")}</bk-audio-recorder>`,
+        (r) => { r.parentElement!.style.width = `${width}px`; });
+      await ready(el);
+      return el;
+    };
+    const ready = async (el: Element) => { await settled(el); await frame(); await settled(el); };
+    const box = (el: Element) => el.getBoundingClientRect();
+    const parts = (el: Element) => [...el.shadowRoot!.querySelectorAll(".main, .before bk-button, bk-kbd"), ...el.querySelectorAll("[slot=actions]")];
+    const below = (el: Element) => [...el.querySelectorAll("[slot=actions]")].every((a) => box(a).top >= box($(el, ".main")).bottom);
+
+    for (const [lang, one, long, skip] of [["en", "Record a series", "Record a series of twenty", "Skip"], ["de", "Serie aufnehmen", "Serie von zwanzig aufnehmen", "Überspringen"]]) {
+      for (const labels of [[one], [long], [one, skip]]) {
+        for (const width of [246, 316]) {
+          it(`shows all in each state: ${lang}, ${labels.join(" + ")}, ${width}px`, async () => {
+            const el = await sized(width, `lang="${lang}" shortcut="Space"`, labels);
+            const height = box(el).height;
+            for (const state of STATES) {
+              el.state = state;
+              await ready(el);
+              const host = box(el);
+              for (const part of parts(el)) {
+                expect(box(part).left, `${state} ${part.localName}`).toBeGreaterThanOrEqual(host.left - 0.5);
+                expect(box(part).right, `${state} ${part.localName}`).toBeLessThanOrEqual(host.right + 0.5);
+              }
+              expect(below(el)).toBe(true);
+              expect(host.height).toBe(height);
+              expect(Math.abs(box($(el, ".main")).left - host.left - (host.right - box($(el, ".main")).right))).toBeLessThanOrEqual(1);
+            }
+          });
+        }
+      }
+    }
+
+    it("the actions are beside the button when there is room, and follow a change of the width and of the actions", async () => {
+      const el = await sized(700, `shortcut="Space"`, ["Skip"]);
+      expect(below(el)).toBe(false);
+      el.parentElement!.style.width = "300px";
+      await ready(el);
+      expect(below(el)).toBe(true);
+      el.parentElement!.style.width = "700px";
+      await ready(el);
+      expect(below(el)).toBe(false);
+      const more = document.createElement("bk-button");
+      more.slot = "actions";
+      more.textContent = "Record a series of twenty recordings";
+      el.append(more);
+      await ready(el);
+      expect(below(el)).toBe(true);
+      more.remove();
+      await ready(el);
+      expect(below(el)).toBe(false);
+    });
+
+    it("a block button wraps a label that is longer than the line", async () => {
+      const el = await sized(246, "", []);
+      el.insertAdjacentHTML("beforeend", `<bk-button slot="actions" block>Eine Serie von zwanzig Aufnahmen starten</bk-button>`);
+      await ready(el);
+      const button = el.querySelector("bk-button")!, control = button.shadowRoot!.querySelector("button")!;
+      expect(box(button).right).toBeLessThanOrEqual(box(el).right + 0.5);
+      expect(control.scrollWidth).toBeLessThanOrEqual(control.clientWidth);
+    });
+
+    it("a long key goes below the button too", async () => {
+      const el = await sized(246, `lang="de" shortcut="Mod+Shift+Space"`, ["Serie aufnehmen"]);
+      expect(box($(el, "bk-kbd")).top).toBeGreaterThanOrEqual(box($(el, ".main")).bottom);
+      expect(box(el.querySelector("bk-button")!).top).toBeGreaterThanOrEqual(box($(el, "bk-kbd")).bottom);
+    });
+
+    it("the button to cancel shows its icon without room for its text, and the text again with room", async () => {
+      const el = await sized(246, `lang="de" state="recording"`, []);
+      const cancel = $(el, ".before bk-button");
+      expect(cancel.getAttribute("label")).toBe("Abbrechen");
+      expect(cancel.textContent!.trim()).toBe("");
+      el.parentElement!.style.width = "500px";
+      await ready(el);
+      expect(cancel.hasAttribute("label")).toBe(false);
+      expect(cancel.textContent!.trim()).toBe("Abbrechen");
+      el.parentElement!.style.width = "246px";
+      await ready(el);
+      const events = listen(el);
+      cancel.click();
+      expect(events).toEqual(["cancel"]);
+    });
+  });
+
   it("says why, and how to allow the microphone", async () => {
     const el = await mount<BkAudioRecorder>(`<bk-audio-recorder state="refused"></bk-audio-recorder>`);
     expect($(el, ".reason").textContent).toContain("Allow the microphone");

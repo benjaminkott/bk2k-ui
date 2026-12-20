@@ -7,6 +7,7 @@ import "./bk-audio-recorder.js";
 import "./bk-button.js";
 import "./bk-card.js";
 import "./bk-grid.js";
+import "./bk-stack.js";
 
 type Args = { label?: string; rate?: number; state: AudioRecorderState; reason: string; countdown: number; take: number; takes: number; duration: number; low: number; high: number; shortcut: string; disabled: boolean };
 
@@ -62,6 +63,15 @@ export const Series: Story = {
     return html`<bk-card><bk-audio-recorder take="7" takes="20" duration="2" rate="60" low="0.2" high="0.9" shortcut="Space"
       @start=${start} @stop=${(e: Event) => check(e.target as BkAudioRecorder)} @cancel=${(e: Event) => { stop(); (e.target as BkAudioRecorder).state = "idle"; }}>Say “Open the door”.</bk-audio-recorder></bk-card>`;
   },
+};
+
+/** Actions are beside the button. Without enough room there, they are on a line of their own below it. The button stays in the middle. */
+export const Actions: Story = {
+  parameters: { width: "lg" },
+  render: () => html`<bk-stack>
+    <bk-card><bk-audio-recorder take="7" takes="20" duration="2" shortcut="Space">Say “Open the door”.<bk-button slot="actions">Skip</bk-button></bk-audio-recorder></bk-card>
+    <div class="demo-w-sm"><bk-card><bk-audio-recorder take="7" takes="20" duration="2" shortcut="Space">Say “Open the door”.<bk-button slot="actions">Record a series</bk-button><bk-button slot="actions">Skip</bk-button></bk-audio-recorder></bk-card></div>
+  </bk-stack>`,
 };
 
 /** Half of a take: the picture of a recording that runs. */

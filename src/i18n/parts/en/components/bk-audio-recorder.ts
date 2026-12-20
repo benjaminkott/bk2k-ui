@@ -7,6 +7,7 @@ registerTextPart("en", "components/bk-audio-recorder", {
   audioQuiet: "Too quiet",
   cancel: "Cancel",
   close: "Close",
+  details: "Details",
   recordAccepted: "Accepted",
   recordAgain: "Record again",
   recordChecking: "Checking…",
