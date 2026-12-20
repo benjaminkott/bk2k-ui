@@ -12,7 +12,6 @@ import "./bk-button.js";
 import "./bk-image-viewer.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/close.js";
-import "../icons/set/grid.js";
 // end of icons
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-lightbox.js";

@@ -238,9 +238,14 @@ export abstract class TextField extends FormControl {
     return this.clearable;
   }
 
+  /** The clear button is in the tab order. Off by default: a key of the field empties it too. */
+  protected get clearTabbable() {
+    return false;
+  }
+
   protected renderClear() {
     return this.hasClear && this.filled && this.changeable
-      ? html`<button class="action interactive clear" part="clear-button" type="button" tabindex="-1"
+      ? html`<button class="action interactive clear" part="clear-button" type="button" tabindex=${this.clearTabbable ? "0" : "-1"}
           aria-label=${this.clearLabel || this.i18n.t("clear")} @pointerdown=${this.keepFocus} @click=${this.onClear}><bk-icon name="close"></bk-icon></button>`
       : nothing;
   }

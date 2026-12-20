@@ -668,6 +668,88 @@ Rules:
 - A store is a section without a panel: the user looks around in it. All previews in a grid have the same size: set
   `media-ratio` on each `bk-card`.
 
+### Small desktop app
+
+**Job:** an app that runs in the background of a computer, for example for a device. The user opens its window to set it up,
+or when something does not work. The window is about 1000 px wide and can be as narrow as a phone.
+**Story:** `Examples/Marblefinch` (the setup, the overview in three states, the editor of a programmable keypad).
+
+The first setup asks one thing in each step, in the middle of the window:
+
+```html
+<bk-shell-centered>
+  <bk-brand slot="header">Marblefinch</bk-brand>
+  <bk-stack>
+    <bk-page-header eyebrow="Step 2 of 3" heading="Talk instead of typing?" description="Your voice stays on this computer."></bk-page-header>
+    <bk-button variant="solid" tone="accent" block>Load 480 MB and switch on</bk-button>
+    <bk-button variant="ghost" block>Not now</bk-button>
+  </bk-stack>
+  <bk-button slot="footer" variant="ghost" size="sm">Set up later</bk-button>
+  <div slot="media">…</div>
+</bk-shell-centered>
+```
+
+The overview says first whether all is well. Then it has one row for each topic:
+
+```html
+<bk-shell-app breakpoint="sm">
+  <bk-nav slot="sidebar" label="Topics">…</bk-nav>
+  <bk-stack>
+    <bk-page-header heading="Desk does not answer" description="Is the keypad on, and in the same network?">
+      <bk-icon-tile slot="start" size="lg" icon="warning" tone="warning"></bk-icon-tile>
+      <bk-button slot="actions" variant="solid" tone="accent">Search again</bk-button>
+    </bk-page-header>
+    <bk-item-group label="Topics" surface divided>
+      <bk-item href="/keypads" description="Desk">
+        <bk-icon-tile slot="start" icon="keyboard"></bk-icon-tile>Keypads
+        <bk-chip slot="end" size="sm" tone="warning" dot>Not connected</bk-chip>
+      </bk-item>
+      <bk-item href="/keys" description="Play or pause, Screenshot and 3 more">
+        <bk-icon-tile slot="start" icon="apps"></bk-icon-tile>Keys
+        <bk-text slot="end" variant="small" muted>On</bk-text>
+      </bk-item>
+    </bk-item-group>
+  </bk-stack>
+</bk-shell-app>
+```
+
+Rules:
+- A step has one question and at most one solid button. A step that the user can skip has a ghost button for it.
+- A long download does not stop the setup. The choice starts it, and the next step opens at once. Each page that needs the
+  download shows the same `bk-progress`. Write that the user can close the window, if that is true.
+- Derive the heading of the overview from the state of the app. Put the cases in an order, and show only the first one that applies.
+  The page has a button only when the user can do something about it.
+- A normal state is muted text. A `bk-chip` with a tone is only for a topic that needs the user.
+- Things with a place on a device are a picture of the device, not a list: the keys of a keypad are a `bk-keypad`. `editable` is the editor, and
+  without it the keypad is a picture for the overview and the setup (`off` while the device is not connected). The display has one size, and the user divides
+  it (`columns` 3, 4 or 5). Each place is fixed and can be empty. Another grid of fixed places is a `bk-sortable orientation="grid" swap`.
+  The corners of the keys follow `--bk-radius-scale`. A list without places is a `bk-item-group editing`.
+- The icon says what a key does, and the name is optional. The app always has the name, for its lists and for a screen reader. A
+  `bk-switch` shows it on the key. It is on for a new key whose icon does not say enough (a program, a command).
+- Everything in a key is a share of its width, so the key looks the same in each size. The editor shows the display large.
+  A `bk-segmented` switches to its real size (`real-size`), so the user sees what is readable there. Where a name is too
+  small to read (4 × 4 keys or more on 4 inches), the display shows only icons.
+- The editor of a key is beside the keypad (`bk-grid ratio="1:1"`, the keypad with `data-sticky`). A narrow window shows it below.
+  Each change works at once and shows on the keypad. The user deletes a key with Delete or
+  Backspace, with the button on the key under the pointer, or with the button of the editor. There is no question before it: "Undo" in the toast
+  and Ctrl+Z bring the key back (the app keeps the deleted key and calls `focusPlace()`). A line under the keypad names the shortcuts.
+- A new key starts with its action (`bk-command-menu` in a `bk-dialog bare`). The action gives the key its name, its icon and
+  its states, so the key is ready at once. The next dialog has only the one field that the action needs, for example
+  `bk-input-shortcut`.
+- The steps of a key are a `bk-item-group editing` in their order. A `bk-segmented` chooses between a press and a hold.
+- A key with two states has a look for each one: a name, a light (`bk-swatch-group`), and an icon (`bk-combobox layout="grid"`) or a
+  picture (`bk-input-file`). "Try it" runs the steps, and the row of the step that runs shows a spinner.
+- A step of the setup in a wide window has a picture of the device in the `media` slot of `bk-shell-centered`.
+- Set `breakpoint="sm"` on the shell: the sidebar stays in a window of about 1000 px, and a narrow window has the menu.
+
+The keypad of the editor. The app changes its data in each event and renders again:
+
+```html
+<bk-keypad editable label="Keys" columns="3" selected="mic"
+  .keys=${[{ id: "mic", place: 1, icon: "mic-off", label: "Muted", hue: "8", showLabel: true }]}
+  @select=${choose} @add=${askForTheAction} @move=${move} @remove=${remove}></bk-keypad>
+```
+
 ### Live data
 
 **Job:** the page shows the state of a system and updates it every few seconds. The user can read, scroll and open

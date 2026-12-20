@@ -79,6 +79,11 @@ const ICONS = {
   "battery-alert": "battery_alert", "casino": "casino", "timer": "timer", "hourglass": "hourglass",
   "qr-code": "qr_code", "qr-code-scanner": "qr_code_scanner", "shuffle": "shuffle", "leaderboard": "leaderboard",
   "trophy": "trophy", "groups": "groups", "person-add": "person_add", "smartphone": "mobile", "sd-card": "sd_card",
+  // The weather and the home: a small screen, a widget, a smart home.
+  "partly-cloudy-day": "partly_cloudy_day", "rainy": "rainy", "thunderstorm": "thunderstorm", "weather-snowy": "weather_snowy", "foggy": "foggy",
+  "air": "air", "water-drop": "water_drop", "thermostat": "thermostat", "lightbulb": "lightbulb", "power": "power",
+  // Symbols that a user chooses for an entry of their own (a key, a shortcut, a module).
+  "backspace": "backspace", "photo-camera": "photo_camera", "music-note": "music_note", "newspaper": "newspaper", "deployed-code": "deployed_code",
 };
 
 // One module per icon (src/icons/set/<name>.ts): a component imports the icons that it draws, an app the icons that

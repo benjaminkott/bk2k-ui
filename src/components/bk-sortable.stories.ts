@@ -14,7 +14,7 @@ import "./bk-text.js";
 import type { SortableReorderDetail } from "./bk-sortable.js";
 
 
-type Args = { orientation: string; group?: string; handle?: string; label?: string; uncontrolled?: boolean; disabled?: boolean };
+type Args = { orientation: string; group?: string; handle?: string; label?: string; uncontrolled?: boolean; disabled?: boolean; swap?: boolean };
 
 const tasks = [
   { title: "Write the brief", meta: "Today", tone: "warning" },
@@ -45,6 +45,8 @@ const meta = {
     label: { control: false },
     uncontrolled: { control: false },
     disabled: { control: false },
+    // It changes what a drop does. The story "Swap" shows it.
+    swap: { control: false },
   },
   parameters: { width: "md" },
   render: (a) => html`<bk-sortable uncontrolled label="Tasks" orientation=${a.orientation}>${tasks.map(row)}</bk-sortable>`,
@@ -76,6 +78,16 @@ export const Grid: Story = {
     ${["Harbour", "Dunes", "Forest", "Glacier", "Canyon", "Meadow"].map((t, i) => html`<bk-card heading=${t} level="3">
       <bk-text variant="caption" muted>Photo ${i + 1}</bk-text>
     </bk-card>`)}
+  </bk-sortable>`,
+};
+
+/** `swap`: fixed places, as on a keypad. The moved item and the item at its new place change places, and no other item moves. An item with `data-sortable-empty` is an empty place. */
+export const Swap: Story = {
+  name: "Swap (fixed places)",
+  render: () => html`<bk-sortable uncontrolled swap orientation="grid" label="Places" style="--bk-sortable-min: 100px">
+    ${["Mail", "Notes", "Music", "Files", "", "Photos", "", "", "Clock"].map((t) => t
+      ? html`<bk-surface layer="raised" padding="lg"><bk-text align="center">${t}</bk-text></bk-surface>`
+      : html`<bk-surface layer="sunken" padding="lg" data-sortable-empty></bk-surface>`)}
   </bk-sortable>`,
 };
 

@@ -2,6 +2,39 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.32
+
+### New
+
+- `bk-input-shortcut`: a form field that records a keyboard shortcut. The user presses the keys, and the field shows them as
+  `bk-kbd` does. The value is a key string (`Ctrl+Shift+M`). `single-key` also accepts one key without a modifier. An app can remove
+  its own `keydown` handler for this.
+- `bk-combobox`: `layout="grid"` shows the options as tiles with the icon above the label. With `data-icon` on the options, it is
+  a field to choose an icon: search, arrow keys in both directions, and the icon of the choice in the box.
+- `bk-keypad` and `bk-keypad-key`: the display of a programmable keypad, with square keys on fixed places. It is a picture of the device, large or in its
+  real size (`real-size`). With `editable` the user chooses, moves, adds and deletes keys on it, also with the keyboard. An app needs no CSS for it.
+- `bk-sortable`: `swap` gives the items fixed places, as on a keypad. The moved item and the item at its new place change places, and no
+  other item moves. An item with `data-sortable-empty` is an empty place.
+- `shortcuts.js`: `keysOfEvent(event)` gives the key string of a `keydown` event, in the notation of `bk-kbd`.
+- Icons: `air`, `backspace`, `deployed-code`, `foggy`, `lightbulb`, `music-note`, `newspaper`, `partly-cloudy-day`, `photo-camera`,
+  `power`, `rainy`, `thermostat`, `thunderstorm`, `water-drop` and `weather-snowy`. An app can remove its own registration of them.
+- `BUILDING.md`: the recipe "Small desktop app" (a guided setup, an overview that says whether all is well, an editor for the keys of a keypad).
+  `Examples/Marblefinch` shows it.
+
+### Changes
+
+- `bk-sortable`: a drag is grey, not in the accent. This applies to the place where the item drops, its dashed border and the halo of the lifted item.
+  For the old look, set `--bk-sortable-placeholder-bg: var(--bk-accent-soft)` and `--bk-sortable-placeholder-border: var(--bk-accent-solid)`.
+
+### Fixes
+
+- `bk-progress`: the ring (`variant="ring"`) shows its value. Before, its arc had no colour with every accent, because a stroke takes no gradient.
+- `bk-sortable`, `bk-item-group`: the lifted item leaves the list also when the app gives its items `position: relative`. Before, the other
+  items moved by one place during the drag.
+- `bk-sortable`: in the shadow root of a component, an item keeps the focus after a drop with the pointer. Before, the focus was lost.
+- `shortcuts.js`: a shortcut with a letter matches the key that types the letter. Before, `Mod+Z` was the key with the label Y on
+  a German keyboard.
+
 ## 0.7.31
 
 ### New

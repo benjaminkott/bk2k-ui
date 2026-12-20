@@ -1,0 +1,20 @@
+/*
+ * The look of the Marblefinch app: its one bridge file of bk tokens (see "Look of an app" in BUILDING.md).
+ * A small window on a desktop: a deep green, greys with a trace of it, round and friendly letters, few lines. The keypad is
+ * the picture of the app (bk-keypad). An app sets the same properties on :root; the example sets them on its root (.marblefinch, a scope).
+ */
+.marblefinch {
+  --bk-accent: oklch(0.52 0.11 165);
+  --bk-neutral: oklch(0.55 0.012 165);
+  --bk-bg-light: 0.975;
+  --bk-bg-dark: 0.16;
+  --bk-radius-scale: 1.4;
+  --bk-shadow-strength: 0.5;
+  --bk-line-strength: 0.8;
+  --bk-font: "Figtree Variable", sans-serif;
+  --bk-font-heading: var(--bk-font);
+  --bk-width-page: calc(var(--bk-width-lg) * 3);
+}
+
+/* The same app with square corners: the keys of the keypad follow the knob of the corners, as each other part does. */
+.marblefinch.square { --bk-radius-scale: 0; }

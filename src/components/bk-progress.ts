@@ -41,8 +41,8 @@ import "#bk/i18n/parts/load/components/bk-progress.js";
  * @cssprop --bk-progress-height - Bar height (default --bk-space-1-5; sm --bk-space-1, lg --bk-space-2-5).
  * @cssprop --bk-progress-track - Track colour (default --bk-track).
  * @cssprop --bk-progress-radius - Corner radius (default --bk-radius-full).
- * @cssprop --bk-progress-fill - Fill colour, overriding the tone.
- * @cssprop --bk-progress-{tone} - Fill per tone (default --bk-{tone}-solid; accent --bk-accent-fill, a gradient with --bk-gradient; neutral --bk-text-muted).
+ * @cssprop --bk-progress-fill - Fill colour, overriding the tone. The ring takes only a colour, no gradient.
+ * @cssprop --bk-progress-{tone} - Fill per tone (default --bk-{tone}-solid; accent --bk-accent-fill, a gradient with --bk-gradient, in the ring --bk-accent-solid; neutral --bk-text-muted). The ring takes only a colour, no gradient.
  * @cssprop --bk-progress-ring-size - Ring diameter (default from `size`: --bk-control-sm, --bk-control-md, --bk-control-lg).
  * @cssprop --bk-progress-ring-width - Ring stroke width in units of a 24 box (default 3).
  * @cssprop --bk-progress-ring-track - Ring track colour (default --bk-progress-track, else --bk-track).
@@ -111,6 +111,8 @@ export class BkProgress extends LitElement {
     .ringrow { display: flex; align-items: center; gap: var(--bk-space-2); }
     .ring { position: relative; flex: none; display: grid; place-items: center; inline-size: var(--_bk-progress-ring); block-size: var(--_bk-progress-ring); }
     .ring svg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; transform: rotate(-90deg); overflow: visible; }
+    /* The accent fill of the bar is a gradient. A stroke takes only a colour. */
+    .ring.accent { --_bk-bar-fill: var(--bk-progress-accent, var(--bk-accent-solid)); }
     .ring circle { fill: none; stroke-width: var(--bk-progress-ring-width, 3); }
     .rtrack { stroke: var(--bk-progress-ring-track, var(--bk-progress-track, var(--bk-track))); }
     .rfill {

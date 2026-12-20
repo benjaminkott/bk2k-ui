@@ -36,6 +36,13 @@ describe("bk-progress ring", () => {
     expect(getComputedStyle(root.querySelector(".rfill")!).strokeDasharray).toMatch(/^(calc\()?25(px)?\)?[, ]/);
   });
 
+  it("is filled in the accent, also with a gradient: a stroke takes no gradient", async () => {
+    const host = await mount(`<div data-bk-scope style="--bk-accent: #7297ff; --bk-accent-2: #ff7272; --bk-gradient: 1"><bk-progress variant="ring" value="42"></bk-progress><i style="color: var(--bk-accent-solid)"></i></div>`);
+    const fill = getComputedStyle(host.querySelector("bk-progress")!.shadowRoot!.querySelector(".rfill")!).stroke;
+    expect(fill).not.toBe("none");
+    expect(fill).toBe(getComputedStyle(host.querySelector("i")!).color);
+  });
+
   it("without a value it is indeterminate: no valuenow, spinning", async () => {
     const host = await mount(`<bk-progress variant="ring" label="Wait" hide-label></bk-progress>`);
     const root = host.querySelector("bk-progress")!.shadowRoot!;

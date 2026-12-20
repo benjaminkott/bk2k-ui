@@ -301,6 +301,109 @@ describe("bk-sortable", () => {
     expect(el.items.every((i) => !i.style.order)).toBe(true);
   });
 
+  it("the lifted item leaves the flow also when the app positions its items, so no other item moves", async () => {
+    const style = document.createElement("style");
+    style.textContent = ".cell { position: relative; height: 40px }";
+    document.head.append(style);
+    const [el] = await mount(`<bk-sortable orientation="grid" style="--bk-sortable-min: 90px">${[1, 2, 3, 4].map((n) => `<div class="cell">${n}</div>`).join("")}</bk-sortable>`);
+    const [one, two] = el.items;
+    const before = two.offsetLeft;
+    one.focus();
+    await key(one, " ");
+    const during = two.offsetLeft;
+    await key(one, "Escape");
+    style.remove();
+    expect(during).toBe(before);
+  });
+
+  it("in the shadow root of a component, the item keeps the focus after a pointer drop", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = host.attachShadow({ mode: "open" });
+    let list = ["A", "B", "C"];
+    const draw = () => render(html`<bk-sortable label="List" @reorder=${(e: CustomEvent<SortableReorderDetail>) => {
+      const next = [...list];
+      next.splice(e.detail.to, 0, ...next.splice(e.detail.from, 1));
+      list = next;
+      draw();
+    }}>${repeat(list, (t) => t, (t) => html`<div style="height:40px">${t}</div>`)}</bk-sortable>`, root);
+    draw();
+    const el = root.querySelector("bk-sortable")!;
+    await el.updateComplete;
+    await settle();
+    const [a, , c] = el.items;
+    a.focus();
+    const r = c.getBoundingClientRect();
+    await drag(a, r.left + 20, r.bottom - 2);
+    await frame();
+    expect(texts(el)).toEqual(["B", "C", "A"]);
+    expect(root.activeElement?.textContent).toBe("A");
+  });
+
+  describe("swap", () => {
+    const cells = (attrs = "", items = ["1", "2", "3", "4", "5", "6"]) => mount(`<bk-sortable orientation="grid" swap ${attrs} label="Keys" style="--bk-sortable-min: 90px">${items.map((n) =>
+      `<div style="height:40px" ${n === "-" ? "data-sortable-empty" : n === "x" ? "data-sortable-disabled" : ""}>${n}</div>`).join("")}</bk-sortable>`);
+    const centre = (i: HTMLElement) => { const r = i.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] as const; };
+
+    it("pointer: two items change places, and no other item moves", async () => {
+      const [el] = await cells("uncontrolled");
+      const events = collect(el);
+      const [one, two, , , five] = el.items;
+      const at = (i: HTMLElement) => [i.offsetLeft, i.offsetTop];
+      const before = [at(two), at(five)];
+      await drag(one, ...centre(five), { release: false });
+      expect([at(two), at(five)]).toEqual(before);
+      expect(el.items.filter((i) => i.hasAttribute("data-sortable-target"))).toEqual([five]);
+      pointer(one, "pointerup", ...centre(five));
+      await settle();
+      expect(texts(el)).toEqual(["5", "2", "3", "4", "1", "6"]);
+      expect([events[0].detail.from, events[0].detail.to]).toEqual([0, 4]);
+      expect(el.querySelector("[data-sortable-target]")).toBeNull();
+    });
+
+    it("swaps neighbours in both directions", async () => {
+      const [el] = await cells("uncontrolled");
+      await drag(el.items[0], ...centre(el.items[1]));
+      expect(texts(el)).toEqual(["2", "1", "3", "4", "5", "6"]);
+      await drag(el.items[1], ...centre(el.items[0]));
+      expect(texts(el)).toEqual(["1", "2", "3", "4", "5", "6"]);
+    });
+
+    it("back over its own place, nothing changes", async () => {
+      const [el] = await cells("uncontrolled");
+      const events = collect(el);
+      const [one, two] = el.items;
+      const home = centre(one);
+      await drag(one, ...centre(two), { release: false });
+      pointer(one, "pointermove", ...home);
+      await frame();
+      pointer(one, "pointerup", ...home);
+      await settle();
+      expect([events.length, texts(el).join("")]).toEqual([0, "123456"]);
+    });
+
+    it("keyboard: the arrow keys choose the place, and the lifted item stands over it", async () => {
+      const [el] = await cells("uncontrolled");
+      const [one, , , four] = el.items;
+      one.focus();
+      await key(one, " ");
+      await key(one, "ArrowDown");
+      expect(Math.round(one.getBoundingClientRect().top)).toBe(Math.round(four.getBoundingClientRect().top));
+      await key(one, " ");
+      expect(texts(el)).toEqual(["4", "2", "3", "1", "5", "6"]);
+    });
+
+    it("an item goes to an empty place, not to a fixed one, and an empty place cannot be picked up", async () => {
+      const [el] = await cells("uncontrolled", ["1", "x", "3", "4", "-", "-"]);
+      const [one, fixed, , , empty] = el.items;
+      expect(empty.hasAttribute("data-sortable-grip")).toBe(false);
+      await drag(one, ...centre(empty));
+      expect(texts(el)).toEqual(["-", "x", "3", "4", "1", "-"]);
+      await drag(el.items[2], ...centre(fixed));
+      expect(el.items[1]).toBe(fixed);
+    });
+  });
+
   it("keyboard: the lifted item stands over the placeholder at its new place", async () => {
     const [el] = await mount(rows());
     const [a, b] = el.items;

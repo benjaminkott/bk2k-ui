@@ -248,6 +248,21 @@ import { icon as i_groups } from "./set/groups.js";
 import { icon as i_person_add } from "./set/person-add.js";
 import { icon as i_smartphone } from "./set/smartphone.js";
 import { icon as i_sd_card } from "./set/sd-card.js";
+import { icon as i_partly_cloudy_day } from "./set/partly-cloudy-day.js";
+import { icon as i_rainy } from "./set/rainy.js";
+import { icon as i_thunderstorm } from "./set/thunderstorm.js";
+import { icon as i_weather_snowy } from "./set/weather-snowy.js";
+import { icon as i_foggy } from "./set/foggy.js";
+import { icon as i_air } from "./set/air.js";
+import { icon as i_water_drop } from "./set/water-drop.js";
+import { icon as i_thermostat } from "./set/thermostat.js";
+import { icon as i_lightbulb } from "./set/lightbulb.js";
+import { icon as i_power } from "./set/power.js";
+import { icon as i_backspace } from "./set/backspace.js";
+import { icon as i_photo_camera } from "./set/photo-camera.js";
+import { icon as i_music_note } from "./set/music-note.js";
+import { icon as i_newspaper } from "./set/newspaper.js";
+import { icon as i_deployed_code } from "./set/deployed-code.js";
 
 export const coreIcons = {
   "add": i_add,
@@ -497,6 +512,21 @@ export const coreIcons = {
   "person-add": i_person_add,
   "smartphone": i_smartphone,
   "sd-card": i_sd_card,
+  "partly-cloudy-day": i_partly_cloudy_day,
+  "rainy": i_rainy,
+  "thunderstorm": i_thunderstorm,
+  "weather-snowy": i_weather_snowy,
+  "foggy": i_foggy,
+  "air": i_air,
+  "water-drop": i_water_drop,
+  "thermostat": i_thermostat,
+  "lightbulb": i_lightbulb,
+  "power": i_power,
+  "backspace": i_backspace,
+  "photo-camera": i_photo_camera,
+  "music-note": i_music_note,
+  "newspaper": i_newspaper,
+  "deployed-code": i_deployed_code,
 } as const;
 
 export type CoreIconName = keyof typeof coreIcons;

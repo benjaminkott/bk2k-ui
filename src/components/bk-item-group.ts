@@ -7,9 +7,6 @@ import { groupLabel } from "../internal/styles.js";
 import { BkItem } from "./bk-item.js";
 import { BkSortable } from "./bk-sortable.js";
 import { mutationObserver } from "../internal/server.js";
-// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
-import "../icons/set/grid.js";
-// end of icons
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-item-group.js";
 import "#bk/i18n/parts/de/components/bk-item-group.js";

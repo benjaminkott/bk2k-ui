@@ -22,7 +22,6 @@ import type { ChartLegendChangeDetail, ChartLegendItem } from "./bk-chart-legend
 import { StateController } from "../internal/state.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/compare.js";
-import "../icons/set/grid.js";
 // end of icons
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-chart-line.js";

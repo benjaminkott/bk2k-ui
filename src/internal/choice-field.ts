@@ -133,7 +133,7 @@ export abstract class ChoiceField extends TextField {
     rowHeight: "var(--_bk-options-vrow)",
   });
   /** The rows of a virtual list (`optionRows`), set in `willUpdate`. */
-  private layout: OptionRow[] = [];
+  private rowLayout: OptionRow[] = [];
 
   constructor() {
     super();
@@ -341,9 +341,9 @@ export abstract class ChoiceField extends TextField {
   /** Sets the rows of a virtual list; `reveal` moves its window to the active row. Subclasses that change `rows` in `willUpdate` call it again. */
   protected frameRows(reveal: boolean) {
     const rows = this.rows;
-    this.layout = rows.length > 100 ? optionRows(rows) : [];
-    this.virtual.setCount(this.layout.length || rows.length);
-    if (reveal) this.virtual.reveal(this.layout.length ? rowOfOption(this.layout, this.activeIndex) : this.activeIndex);
+    this.rowLayout = rows.length > 100 ? optionRows(rows) : [];
+    this.virtual.setCount(this.rowLayout.length || rows.length);
+    if (reveal) this.virtual.reveal(this.rowLayout.length ? rowOfOption(this.rowLayout, this.activeIndex) : this.activeIndex);
   }
 
   protected updated(changed: PropertyValues) {
@@ -491,7 +491,7 @@ export abstract class ChoiceField extends TextField {
     return html`${renderOptions(rows, {
       prefix: this.key, active: this.popupShown ? this.activeIndex : -1, selected: (o) => chosen.has(o.value) || (none && o.value === ""),
       pick: (i) => this.onRowClick(i), hover: (i) => !rows[i]?.disabled && this.activeIndex !== i && (this.activeIndex = i),
-      label, check: this.rowCheck, allState: rows[0]?.all ? this.allState : undefined, virtual: this.virtual.active ? this.virtual : undefined, rows: this.layout,
+      label, check: this.rowCheck, allState: rows[0]?.all ? this.allState : undefined, virtual: this.virtual.active ? this.virtual : undefined, rows: this.rowLayout,
     })}${renderListEnd(loadingRow)}`;
   }
 }

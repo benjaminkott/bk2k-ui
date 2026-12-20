@@ -11,7 +11,6 @@ import "./bk-icon.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/arrow-right.js";
 import "../icons/set/description.js";
-import "../icons/set/grid.js";
 // end of icons
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-chart-waterfall.js";

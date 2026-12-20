@@ -47,7 +47,6 @@ import "../icons/set/check.js";
 import "../icons/set/chevron-right.js";
 import "../icons/set/drag-indicator.js";
 import "../icons/set/filter.js";
-import "../icons/set/grid.js";
 import "../icons/set/keyboard.js";
 import "../icons/set/more-vert.js";
 import "../icons/set/refresh.js";

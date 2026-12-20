@@ -423,6 +423,10 @@ export const en = {
   resizePane: "Resize pane {index}",
   resizeColumn: "Resize column {index}",
   resizeRow: "Resize row {index}",
+  // keypad
+  keypadAdd: "New key on place {place}",
+  keypadChange: "Change {key}",
+  keypadDelete: "Delete {key}",
   // shortcuts / kbd
   keyboardShortcuts: "Keyboard shortcuts",
   keyCtrl: "Ctrl",
@@ -438,6 +442,12 @@ export const en = {
   keyCommand: "Command",
   keyOption: "Option",
   keyControl: "Control",
+  shortcutPlaceholder: "Press the keys",
+  shortcutRequired: "Press the keys for the shortcut.",
+  shortcutSet: "Shortcut: {keys}",
+  shortcutRemoved: "Shortcut removed",
+  shortcutNeedsModifier: "Hold {keys} while you press the key.",
+  shortcutKeyUnusable: "A shortcut cannot contain this key. Press another key.",
   // meter
   meter: "Meter",
   // inline edit

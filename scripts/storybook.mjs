@@ -222,6 +222,7 @@ export const RTL_STORIES = [
   "display-audio-waveform--",
   "forms-segmented--",
   "forms-input-date--",
+  "forms-combobox--",
   "display-calendar-month--",
   "forms-input-rich--",
   "navigation-tabs--",
@@ -230,6 +231,7 @@ export const RTL_STORIES = [
   "layout-split-grid--",
   "display-carousel--",
   "display-video--",
+  "display-keypad--",
 ];
 export const isRtlStory = (id) => RTL_STORIES.some((p) => id.startsWith(p));
 

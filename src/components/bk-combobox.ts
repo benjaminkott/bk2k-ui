@@ -5,7 +5,7 @@ import { ChoiceField, choiceFieldStyles } from "../internal/choice-field.js";
 import { define } from "../internal/define.js";
 import { emitDetail, emitToggle } from "../internal/events.js";
 import { LoadingController } from "../internal/loading.js";
-import { edgeOption, matchRanges, sameText, type ListboxOption } from "../internal/options.js";
+import { edgeOption, matchRanges, sameText, stepOption, type ListboxOption } from "../internal/options.js";
 import { markMatches } from "../internal/match.js";
 import "./bk-chip.js";
 import "./bk-icon.js";
@@ -105,6 +105,9 @@ type Row = ComboboxOption & { custom?: boolean };
  *   chevron, and a clear button while it has text (as `clearable`). The phone keyboard labels Enter "search". The role
  *   stays `combobox`. Without `multiple`, the rows have no check column: a search finds and goes to an option, so the
  *   meta text ends at the edge of the row.
+ * - **Grid**: `layout="grid"` shows the options as tiles, the icon above the label. Use it when the user chooses by the
+ *   picture, for example an icon for an entry. Typing filters the tiles, and the arrow keys move in both directions. The
+ *   box shows the icon of the choice. A grid renders all its options: for more than a few hundred, use the list.
  * - **Box**: the shared text box of `<bk-input-text>`: the `icon` attribute and the `start` slot,
  *   `prefix` and `suffix` (with tags, the prefix comes before the tags), the `end` slot and
  *   `clearable`. The clear button shows while there is text or a chosen value. It is not in the
@@ -117,6 +120,7 @@ type Row = ComboboxOption & { custom?: boolean };
  *
  * @keyboard ↓, ↑ - Open the list and move down or up.
  * @keyboard Alt + ↓, Alt + ↑ - Open the list without moving the highlight; close the list.
+ * @keyboard ←, → - With `layout="grid"` and an active tile: move in the row. Else the keys move the caret.
  * @keyboard PageUp, PageDown - Jump in the list.
  * @keyboard Enter - Pick the active option (or add the typed text with `allow-custom`).
  * @keyboard Tab - Pick the active option of the open list (with `multiple`: add it when it is not chosen), then move the focus on.
@@ -165,6 +169,10 @@ type Row = ComboboxOption & { custom?: boolean };
  * @cssprop --bk-combobox-popup-offset - Gap between box and popup, read on open (default --bk-space-1).
  * @cssprop --bk-combobox-loadmore-distance - How near the end the list fires `loadmore` (default --bk-space-16).
  * @cssprop --bk-combobox-popup-max-height - Popup max height (default --bk-popup-height-sm, at most half the viewport).
+ * @cssprop --bk-combobox-grid-width - With `layout="grid"`: width of the popup (default --bk-popup-width-md, at least the width of the box).
+ * @cssprop --bk-combobox-grid-gap - With `layout="grid"`: space between the tiles (default --bk-space-1).
+ * @cssprop --bk-combobox-tile-width - With `layout="grid"`: the smallest width of a tile (default 0.75 of --bk-width-2xs). The columns share the width of the popup.
+ * @cssprop --bk-combobox-tile-icon-size - With `layout="grid"`: size of the icon of a tile (default --bk-icon-lg).
  * @cssprop --bk-listbox-option-* - The options are listbox rows: the `<bk-listbox>` option tokens apply (the selected background defaults to transparent here).
  * @cssprop --bk-field-* - Shared field tokens, see `<bk-input-text>`. The clear button reads `--bk-field-button-*` (they replace `--bk-combobox-clear-color` and `--bk-combobox-clear-hover-bg`).
  * @fires {Event} input - When the value changes by the user (pick, tag added or removed, cleared).
@@ -178,6 +186,7 @@ export class BkCombobox extends ChoiceField {
     ...ChoiceField.properties,
     readonly: { type: Boolean, reflect: true },
     type: { reflect: true, useDefault: true },
+    layout: { reflect: true, useDefault: true },
     allowCustom: { type: Boolean, reflect: true, attribute: "allow-custom" },
     autoselect: { type: Boolean, reflect: true },
     max: { type: Number },
@@ -200,6 +209,8 @@ export class BkCombobox extends ChoiceField {
   declare readonly: boolean;
   /** `text` (default) or `search`: the look of a search field (a magnifier, no chevron, a clear button). The role stays `combobox`. */
   declare type: "text" | "search";
+  /** `list` (default): one option in each row. `grid`: tiles with the icon above the label, for a choice by the picture. */
+  declare layout: "list" | "grid";
   /**
    * Whether the list shows. Set it to open or close the list, as on `<details>`. The list shows only when it has
    * something to show (options, the loading row or the empty row), so `open` can stay false after you set it.
@@ -263,6 +274,7 @@ export class BkCombobox extends ChoiceField {
     super();
     this.readonly = false;
     this.type = "text";
+    this.layout = "list";
     this.open = false;
     this.allowCustom = false;
     this.autoselect = false;
@@ -277,9 +289,19 @@ export class BkCombobox extends ChoiceField {
     this.searching = false;
   }
 
-  /** A search combobox shows a magnifier unless it has its own `icon`; `icon=""` shows none. */
+  private get tiled() {
+    return this.layout === "grid";
+  }
+
+  /** A search combobox shows a magnifier and a grid the icon of the choice, unless the field has its own `icon`; `icon=""` shows none. */
   protected get leadIcon(): string | undefined {
-    return this.icon ?? (this.type === "search" ? "search" : undefined);
+    return this.icon ?? (this.type === "search" ? "search" : this.chosenIcon);
+  }
+
+  /** In a grid the user chooses by the picture: the box shows the icon of the chosen option. */
+  private get chosenIcon(): string | undefined {
+    if (!this.tiled || this.multiple || !this.value) return undefined;
+    return this.allOptions.find((o) => o.value === this.value)?.icon;
   }
 
   /** A search combobox always has the clear button. */
@@ -317,6 +339,24 @@ export class BkCombobox extends ChoiceField {
 
   static styles = [...choiceFieldStyles("combobox"), tagFieldStyles("combobox"), css`
     :host { --_bk-text-field-font-size: var(--bk-combobox-font-size); }
+    /* layout="grid": the options are tiles. The columns fill the width of the popup. */
+    :host([layout="grid"]) [popover] { inline-size: var(--bk-combobox-grid-width, var(--bk-popup-width-md)); }
+    .tiles, .tiles [role="group"] {
+      display: grid; gap: var(--bk-combobox-grid-gap, var(--bk-space-1));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--bk-combobox-tile-width, calc(var(--bk-width-2xs) * 0.75))), 1fr));
+    }
+    .tiles > :is([role="group"], .loading-row, .sentinel), .tiles .group-label { grid-column: 1 / -1; }
+    .tiles [role="option"] {
+      position: relative; flex-direction: column; justify-content: flex-start; gap: var(--bk-space-1);
+      padding: var(--bk-space-2) var(--bk-space-1-5); text-align: center; white-space: normal;
+    }
+    .tiles [role="option"] .icon { --bk-icon-size: var(--bk-combobox-tile-icon-size, var(--bk-icon-lg)); }
+    .tiles [role="option"] .text { flex: none; inline-size: 100%; }
+    .tiles [role="option"] .label { font-size: var(--bk-type-small); overflow-wrap: anywhere; hyphens: auto; }
+    .tiles [role="option"] .check { position: absolute; inset-block-start: var(--bk-space-1); inset-inline-end: var(--bk-space-1); }
+    .tiles [role="option"][aria-selected="true"] { background: var(--bk-listbox-option-selected-bg, var(--bk-accent-soft)); }
+    .tiles [role="option"][aria-selected="true"] .icon { color: inherit; }
+    .tiles [role="option"].active { box-shadow: inset 0 0 0 var(--bk-border-width) var(--bk-line-hover); }
     mark {
       background: none; color: var(--bk-combobox-match-color, var(--bk-accent-text));
       font-weight: var(--bk-combobox-match-weight, var(--bk-weight-semibold));
@@ -651,8 +691,20 @@ export class BkCombobox extends ChoiceField {
           else this.close();
           return;
         }
-        this.listKey(e, false);
+        if (this.tiled && this.activeIndex >= 0) {
+          e.preventDefault();
+          this.moveRow(k === "ArrowDown" ? 1 : -1);
+        } else this.listKey(e, false);
         return;
+      case "ArrowLeft":
+      case "ArrowRight": {
+        // In a grid with an active tile the keys move in the row, also right to left. Else they move the caret.
+        if (!this.tiled || !this.popupShown || this.activeIndex < 0 || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
+        e.preventDefault();
+        const forward = (k === "ArrowRight") !== this.matches(":dir(rtl)");
+        this.activeIndex = stepOption(this.visible, this.activeIndex, forward ? 1 : -1);
+        return;
+      }
       case "PageDown":
       case "PageUp":
         this.listKey(e, false);
@@ -715,6 +767,30 @@ export class BkCombobox extends ChoiceField {
       this.addTyped();
       this.visible = this.computeVisible();
     }
+  }
+
+  /** Moves to the tile above or below: the nearest enabled one in the next row that has one. Reads the layout only on the key press. */
+  private moveRow(dir: 1 | -1) {
+    const box = (i: number) => this.renderRoot.querySelector(`#${this.key}-opt-${i}`)?.getBoundingClientRect();
+    const from = box(this.activeIndex);
+    if (!from) return;
+    const centre = from.left + from.width / 2;
+    let best = -1, row: number | undefined, distance = Infinity;
+    for (let i = this.activeIndex + dir; i >= 0 && i < this.visible.length; i += dir) {
+      const r = box(i);
+      if (!r || this.visible[i].disabled || Math.abs(r.top - from.top) < 1) continue;
+      if (row !== undefined && Math.abs(r.top - row) >= 1) break;
+      row = r.top;
+      const d = Math.abs(r.left + r.width / 2 - centre);
+      if (d < distance) [best, distance] = [i, d];
+    }
+    if (best >= 0) this.activeIndex = best;
+  }
+
+  /** The tiles of a grid differ in height and stand side by side: a grid renders all its options. */
+  protected frameRows(reveal: boolean) {
+    if (this.tiled) this.virtual.setCount(0);
+    else super.frameRows(reveal);
   }
 
   private onFocusOut(e: FocusEvent) {
@@ -827,7 +903,7 @@ export class BkCombobox extends ChoiceField {
         </div>`)}
       <div popover="manual" part="popup" @toggle=${this.onPopupToggle} @mousedown=${(e: Event) => e.preventDefault()}>
         ${this.loader.visible && !opts.length && !empty ? html`<div class="message-row" part="status"><bk-spinner></bk-spinner>${this.i18n.t("comboboxLoading")}</div>` : nothing}
-        <div role="listbox" part="listbox" id=${listId} aria-label=${this.label || name || this.i18n.t("options")}
+        <div class=${this.tiled ? "tiles" : nothing} role="listbox" part="listbox" id=${listId} aria-label=${this.label || name || this.i18n.t("options")}
             aria-multiselectable=${this.multiple ? "true" : nothing} aria-busy=${busy ? "true" : nothing}>
           ${this.renderRows(this.rowLabel, more)}
         </div>

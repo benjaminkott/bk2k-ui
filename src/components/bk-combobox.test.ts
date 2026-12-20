@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { html } from "lit";
 import "./bk-combobox.js";
+import "../icons/core.js";
 import { matchRanges, type BkCombobox, type ComboboxOption } from "./bk-combobox.js";
 import { frames } from "../test-utils.js";
 
@@ -1041,5 +1042,66 @@ describe("bk-combobox: an entry of addresses", () => {
     await type(el, "{ArrowDown}{Enter}");
     expect(el.values).toEqual(["alex@example.com"]);
     expect(tags(el)).toEqual(["Alex Rivera"]);
+  });
+});
+
+describe("bk-combobox layout=grid", () => {
+  const names = ["Star", "Heart", "Web", "Folder", "Code", "Terminal", "Keyboard", "Desktop", "Calendar"];
+  const icons = names.map((n, i) => `<option value="${n.toLowerCase()}" data-icon="${["star", "favorite", "language", "folder", "code", "terminal", "keyboard", "desktop-windows", "calendar"][i]}" ${n === "Terminal" ? "disabled" : ""}>${n}</option>`).join("");
+  /** Four tiles in each row. */
+  const grid = async (attrs = "") => {
+    const el = await mount(`<bk-combobox label="Icon" layout="grid" ${attrs} style="--bk-combobox-grid-width: 420px; --bk-combobox-tile-width: 90px">${icons}</bk-combobox>`);
+    input(el).focus();
+    return el;
+  };
+  const rowsOf = (el: BkCombobox) => new Set(options(el).map((o) => o.getBoundingClientRect().top)).size;
+
+  it("shows tiles in rows and the icon of the choice in the box", async () => {
+    const el = await grid(`value="heart"`);
+    expect($(el, ".box .lead").getAttribute("name")).toBe("favorite");
+    await type(el, "{Alt>}{ArrowDown}{/Alt}");
+    expect([popupOpen(el), rowsOf(el)]).toEqual([true, 3]);
+    const tile = options(el)[0];
+    expect(tile.querySelector(".icon")!.getBoundingClientRect().bottom).toBeLessThanOrEqual(tile.querySelector(".label")!.getBoundingClientRect().top);
+    expect(getComputedStyle(options(el)[1]).backgroundColor).not.toBe(getComputedStyle(tile).backgroundColor);
+  });
+
+  it("the arrow keys move in both directions and skip a disabled tile", async () => {
+    const el = await grid();
+    await type(el, "{ArrowDown}");
+    expect(active(el)).toBe("Star");
+    await type(el, "{ArrowRight}");
+    expect(active(el)).toBe("Heart");
+    await type(el, "{ArrowDown}");
+    expect(active(el)).not.toBe("Terminal"); // below Heart, but disabled
+    await type(el, "{ArrowUp}{ArrowLeft}");
+    expect(["Star", "Heart"]).toContain(active(el));
+    await type(el, "{ArrowDown}{Enter}");
+    expect(el.value).toBe("code");
+    expect(popupOpen(el)).toBe(false);
+  });
+
+  it("right to left the arrow keys follow the writing direction", async () => {
+    const el = await grid(`dir="rtl"`);
+    await type(el, "{ArrowDown}{ArrowLeft}");
+    expect(active(el)).toBe("Heart");
+    await type(el, "{ArrowRight}");
+    expect(active(el)).toBe("Star");
+  });
+
+  it("typing filters the tiles, and the arrow keys move the caret while no tile is active", async () => {
+    const el = await grid(`allow-custom`);
+    await type(el, "de{ArrowLeft}x");
+    expect(input(el).value).toBe("dxe");
+    await type(el, "{Backspace}");
+    expect(labels(el).slice(0, 3)).toEqual(["Folder", "Code", "Desktop"]); // then the row that adds the text
+  });
+
+  it("renders all options of a long list", async () => {
+    const el = await grid();
+    el.innerHTML = "";
+    el.options = Array.from({ length: 150 }, (_, i) => ({ value: `${i}`, label: `Icon ${i}`, icon: "star" }));
+    await type(el, "{ArrowDown}");
+    expect(options(el).length).toBe(150);
   });
 });

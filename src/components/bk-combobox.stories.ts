@@ -12,7 +12,7 @@ import "./bk-stack.js";
 import "./bk-swatch.js";
 
 type Args = {
-  label: string; hint: string; error: string; placeholder?: string; value: string; size: string;
+  label: string; hint: string; error: string; placeholder?: string; value: string; size: string; layout?: string;
   multiple: boolean; clearable: boolean; required: boolean; disabled: boolean; readonly: boolean;
   /** Manifest rows without a control (no visible effect in the Playground). */
   allowCustom?: boolean; loading?: boolean; max?: number; debounce?: number; emptyText?: string; query?: string; separators?: string;
@@ -40,7 +40,7 @@ const meta = {
   },
   argTypes: {
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
-    allowCustom: { control: false }, loading: { control: false }, max: { control: false }, debounce: { control: false },
+    layout: { control: false }, allowCustom: { control: false }, loading: { control: false }, max: { control: false }, debounce: { control: false },
     emptyText: { control: false }, query: { control: false }, separators: { control: false },
   },
   render: (a) => html`<bk-combobox label=${a.label} hint=${a.hint} error=${a.error} value=${a.value} size=${a.size}
@@ -215,6 +215,22 @@ export const CustomRows: Story = {
   render: () => html`<bk-combobox label="Colour" placeholder="Search 360 colours…"
     .options=${Array.from({ length: 360 }, (_, h) => ({ value: `oklch(0.65 0.15 ${h})`, label: `Hue ${h}°` }))}
     .renderOption=${(o: ComboboxOption, label: unknown) => html`<bk-cluster><bk-swatch size="xs" shape="circle" color=${o.value}></bk-swatch><span>${label}</span></bk-cluster>`}></bk-combobox>`,
+};
+
+const tiles: [value: string, label: string][] = [["star", "Star"], ["favorite", "Heart"], ["language", "Web"], ["folder", "Folder"], ["code", "Program"],
+  ["terminal", "Terminal"], ["keyboard", "Keyboard"], ["desktop-windows", "Desktop"], ["calendar", "Calendar"], ["notifications", "Bell"],
+  ["schedule", "Clock"], ["music-note", "Music"], ["volume-up", "Sound"], ["mic", "Microphone"], ["mic-off", "Microphone off"], ["videocam", "Video"],
+  ["photo-camera", "Camera"], ["lock", "Lock"], ["lightbulb", "Lamp"], ["home", "House"], ["settings", "Settings"], ["cloud", "Cloud"]];
+
+/**
+ * `layout="grid"` shows the options as tiles with the icon above the label: a field to choose an icon. Typing filters
+ * the tiles, the arrow keys move in both directions, and the box shows the icon of the choice. The app gives the list.
+ */
+export const Grid: Story = {
+  name: "Grid (choose an icon)",
+  render: () => html`<bk-combobox label="Icon" layout="grid" value="mic" placeholder="Search an icon…">
+    ${tiles.map(([value, label]) => html`<option value=${value} data-icon=${value}>${label}</option>`)}
+  </bk-combobox>`,
 };
 
 /** Hover, keyboard focus (focus-within ring on the box), value, tags, invalid, disabled, read-only and required side by side. */

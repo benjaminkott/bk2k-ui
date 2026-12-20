@@ -23,9 +23,11 @@ import "#bk/i18n/parts/load/shortcuts.js";
  * (`/ , . ; ' [ ] - = \` and the backquote), or a key name (`Enter`, `Escape`, `Space`, `Tab`,
  * `Backspace`, `Delete`, `Up`/`Down`/`Left`/`Right`, `Home`, `End`, `PageUp`, `PageDown`, `F1`-`F12`).
  *
- * Matching uses the physical key (`KeyboardEvent.code`), so `Mod+Shift+1` works on a German
- * keyboard where Shift+1 types "!". Punctuation also matches by the character it types (`/` is
- * Shift+7 on German keyboards), and events without a `code` (virtual keyboards) match by `key`.
+ * Matching uses the letter or the digit that the key types, so `Mod+Z` is the key with the label Z on every layout. A key
+ * that types something else matches by its place (`KeyboardEvent.code`): `Mod+Shift+1` works on a German
+ * keyboard where Shift+1 types "!", and `Mod+K` works on a Cyrillic one. Punctuation also matches by the character it
+ * types (`/` is Shift+7 on German keyboards), and events without a `code` (virtual keyboards) match by `key`.
+ * `keysOfEvent()` is the other direction: the keys of a key press, for a field that records a shortcut.
  * The module ignores repeats and IME composition. While focus is in an element that uses the keys itself
  * (see `isEditableEvent`), only shortcuts marked `fields` or `global` run. Inside an
  * element with `data-own-keys` (a terminal, a code editor), which uses keys like Ctrl+L itself,
@@ -142,6 +144,15 @@ const PUNCTUATION_CODES: Record<string, string> = {
   "-": "Minus", "=": "Equal", "\\": "Backslash", "`": "Backquote",
 };
 
+/** The capital of one character. "ß" has no single capital and stays. Key names stay. */
+function upper(char: string): string {
+  const big = char.length === 1 ? char.toUpperCase() : char;
+  return big.length === 1 ? big : char;
+}
+
+/** The Latin letter or the digit that the key press types, in capitals; undefined for every other key. */
+const typedSign = (e: KeyboardEvent) => (/^[a-z0-9]$/i.test(e.key) ? e.key.toUpperCase() : undefined);
+
 /** Splits "Mod+Shift+P" into modifiers and key; `Mod` resolves for the current platform. */
 export function parseKeys(keys: string, apple = isApplePlatform()): Parsed {
   const cacheKey = `${apple}|${keys}`;
@@ -160,7 +171,7 @@ export function parseKeys(keys: string, apple = isApplePlatform()): Parsed {
     else if (m === "shift") out.shift = true;
   }
   const alias = ALIASES[raw.toLowerCase()];
-  out.key = alias ?? (/^f\d{1,2}$/i.test(raw) ? raw.toUpperCase() : raw.length === 1 ? raw.toUpperCase() : raw);
+  out.key = alias ?? (/^f\d{1,2}$/i.test(raw) ? raw.toUpperCase() : upper(raw));
   parsedCache.set(cacheKey, out);
   return out;
 }
@@ -179,16 +190,77 @@ export function matchesKeys(e: KeyboardEvent, keys: string): boolean {
   if (e.ctrlKey !== p.ctrl || e.metaKey !== p.meta || e.altKey !== p.alt) return false;
   const code = codeOf(p.key);
   if (e.code && e.code !== "Unidentified") {
+    // A letter or a digit that the key types counts before its place: on a German keyboard, Z has the place of the US Y.
+    const typed = /^[A-Z0-9]$/.test(p.key) ? typedSign(e) : undefined;
+    if (typed) return typed === p.key && e.shiftKey === p.shift;
     if (e.code === code && e.shiftKey === p.shift) return true;
     // Punctuation sits elsewhere on many layouts (and can need Shift): accept the typed character.
     const punctuation = p.key.length === 1 && !/^[A-Z0-9]$/.test(p.key);
-    return punctuation && e.key === p.key && (p.shift ? e.shiftKey : true);
+    return punctuation && upper(e.key) === p.key && (p.shift ? e.shiftKey : true);
   }
   // No physical key information (virtual keyboards, synthetic events): compare the key value.
   if (e.shiftKey !== p.shift && !(p.key.length === 1 && !/^[A-Z0-9]$/.test(p.key))) return false;
   const k = e.key === " " ? "Space" : e.key.length === 1 ? e.key.toUpperCase() : e.key;
   return k === p.key;
 }
+
+/** The keys with a name that a shortcut can contain, besides F1 to F24. */
+const NAMED_KEYS = new Set(["Enter", "Tab", "Escape", "Backspace", "Delete", "Insert", "Home", "End", "PageUp", "PageDown",
+  "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
+
+/** What Shift types on the punctuation keys of a US keyboard, by the sign without Shift. */
+const US_SHIFTED: Record<string, string> = {
+  "/": "?", ",": "<", ".": ">", ";": ":", "'": "\"", "[": "{", "]": "}", "-": "_", "=": "+", "\\": "|", "`": "~",
+};
+
+const isWindows = () => /^win/i.test((globalThis.navigator as (Navigator & { userAgentData?: { platform?: string } }) | undefined)?.userAgentData?.platform
+  || globalThis.navigator?.platform || "");
+
+/** The modifiers that a key event reports, in the order of a key string: `["Ctrl", "Shift"]`. */
+export function modifiersOfEvent(e: KeyboardEvent, options: { windows?: boolean } = {}): ("Ctrl" | "Alt" | "Shift" | "Meta")[] {
+  // On Windows, AltGr is Ctrl+Alt. The browser reports it as AltGraph only.
+  const altGr = !e.ctrlKey && !e.altKey && e.getModifierState("AltGraph") && (options.windows ?? isWindows());
+  const held = [[e.ctrlKey || altGr, "Ctrl"], [e.altKey || altGr, "Alt"], [e.shiftKey, "Shift"], [e.metaKey, "Meta"]] as const;
+  return held.filter(([on]) => on).map(([, name]) => name);
+}
+
+/** The key of a key press without its modifiers, as a key string names it; undefined for a key that a shortcut cannot contain. */
+function keyOfEvent(e: KeyboardEvent): string | undefined {
+  const k = e.key;
+  if (k === " " || e.code === "Space") return "Space";
+  if (NAMED_KEYS.has(k) || /^F([1-9]|1\d|2[0-4])$/.test(k)) return k;
+  const typed = typedSign(e);
+  if (typed) return typed;
+  // Shift types another sign on a digit, Alt and AltGr on a letter: the place of the key names it.
+  const digit = /^Digit(\d)$/.exec(e.code)?.[1];
+  if (digit) return digit;
+  const third = e.altKey || e.getModifierState("AltGraph");
+  const letter = /^Key([A-Z])$/.exec(e.code)?.[1];
+  if (letter && (third || k === "Dead" || !/^\p{Script=Latin}$/u.test(k))) return letter;
+  if ([...k].length !== 1) return undefined; // a dead key, a media key, a modifier alone
+  const base = Object.keys(PUNCTUATION_CODES).find((c) => PUNCTUATION_CODES[c] === e.code);
+  return e.shiftKey && base && US_SHIFTED[base] === k ? base : upper(k);
+}
+
+/**
+ * The keys of a key press, in the notation of this module: `"Ctrl+Shift+M"`. Undefined for a modifier alone, for a key
+ * that a shortcut cannot contain (a dead key, a media key) and while an input method composes. `<bk-input-shortcut>`
+ * records with it.
+ *
+ * The letters and digits are those that the key shows, on every layout. The modifiers are the ones of the keyboard
+ * (`Ctrl`, `Alt`, `Shift`, `Meta`), never `Mod`. On Windows, AltGr is `Ctrl+Alt`. On other platforms AltGr alone only
+ * selects a sign, and the function returns undefined.
+ */
+export function keysOfEvent(e: KeyboardEvent, options: { windows?: boolean } = {}): string | undefined {
+  if (e.isComposing) return undefined;
+  const held = modifiersOfEvent(e, options);
+  if (e.getModifierState("AltGraph") && !held.includes("Alt")) return undefined;
+  const key = keyOfEvent(e);
+  return key && [...held, key].join("+");
+}
+
+/** Marks the element that records keys. No shortcut runs for a key press there. */
+export const RECORDS_KEYS = "data-bk-records-keys";
 
 const TEXT_INPUT = /^(text|search|email|url|tel|password|number|date|datetime-local|month|week|time)$/i;
 
@@ -240,6 +312,8 @@ export function isEditableEvent(e: Event): boolean {
 
 function onKeydown(e: KeyboardEvent) {
   if (e.repeat || e.isComposing || e.defaultPrevented) return;
+  const source = e.composedPath()[0];
+  if (source instanceof Element && source.hasAttribute(RECORDS_KEYS)) return;
   const matching = new Set<string>();
   for (const s of registry.values()) if (matchesKeys(e, s.keys)) matching.add(s.id);
   if (!matching.size) return;

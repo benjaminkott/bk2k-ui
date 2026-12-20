@@ -5,7 +5,7 @@ import "./components/bk-split.js";
 import "./components/bk-tabs.js";
 import "./components/bk-radio-group.js";
 import {
-  ariaKeyShortcuts, describeKeys, formatKeys, formatKeysText, getShortcuts, isEditableEvent, isKeyCombo, isKeys, matchesKeys, onShortcut,
+  ariaKeyShortcuts, describeKeys, formatKeys, formatKeysText, getShortcuts, isEditableEvent, isKeyCombo, isKeys, keysOfEvent, matchesKeys, onShortcut,
   registerShortcuts, setShortcutPlatform, shortcutHint,
 } from "./shortcuts.js";
 
@@ -68,6 +68,13 @@ describe("shortcuts: matching", () => {
     expect(matchesKeys(new KeyboardEvent("keydown", { key: "k", ctrlKey: true }), "Mod+K")).toBe(true);
     setShortcutPlatform("apple");
     expect(matchesKeys(new KeyboardEvent("keydown", { code: "KeyK", key: "k", metaKey: true }), "Mod+K")).toBe(true);
+  });
+
+  it("a letter matches by its label: Z on a German keyboard has the place of the US Y", () => {
+    const z = new KeyboardEvent("keydown", { code: "KeyY", key: "z", ctrlKey: true });
+    expect([matchesKeys(z, "Ctrl+Z"), matchesKeys(z, "Ctrl+Y")]).toEqual([true, false]);
+    // A Cyrillic letter has no Latin label: the place counts.
+    expect(matchesKeys(new KeyboardEvent("keydown", { code: "KeyK", key: "л", ctrlKey: true }), "Ctrl+K")).toBe(true);
   });
 
   it("runs the newest handler first; false passes to older ones", () => {
@@ -187,5 +194,49 @@ describe("shortcuts: isEditableEvent", () => {
     }
     // A separator that cannot take the focus is only a line.
     expect(result(document.getElementById("line")!, "ArrowLeft")).toBe(false);
+  });
+});
+
+describe("shortcuts: the keys of a key press", () => {
+  const event = (code: string, key: string, held = "", init: KeyboardEventInit = {}) => new KeyboardEvent("keydown", {
+    code, key, ctrlKey: held.includes("c"), altKey: held.includes("a"), shiftKey: held.includes("s"), metaKey: held.includes("m"), ...init,
+  });
+
+  it.each([
+    ["KeyM", "M", "cs", "Ctrl+Shift+M"],
+    ["Digit1", "!", "cs", "Ctrl+Shift+1"], // Shift types another sign on a digit
+    ["Digit7", "/", "cs", "Ctrl+Shift+7"], // German
+    ["Digit1", "&", "c", "Ctrl+1"], // French: the digit needs Shift
+    ["Numpad1", "1", "c", "Ctrl+1"],
+    ["KeyY", "z", "c", "Ctrl+Z"], // German
+    ["Semicolon", "ö", "c", "Ctrl+Ö"], // German
+    ["KeyK", "л", "c", "Ctrl+K"], // Cyrillic
+    ["KeyL", "@", "a", "Alt+L"], // Option on a Mac
+    ["KeyE", "Dead", "a", "Alt+E"], // a dead key of Option
+    ["Slash", "?", "cs", "Ctrl+Shift+/"], // US
+    ["Equal", "+", "cs", "Ctrl+Shift+="], // US
+    ["BracketRight", "+", "c", "Ctrl++"], // German
+    ["ArrowLeft", "ArrowLeft", "ca", "Ctrl+Alt+ArrowLeft"],
+    ["F13", "F13", "", "F13"],
+    ["Space", " ", "a", "Alt+Space"],
+    ["KeyV", "v", "m", "Meta+V"],
+  ])("%s %s with %s is %s, and matchesKeys finds it again", (code, key, held, keys) => {
+    setShortcutPlatform("other");
+    const e = event(code, key, held);
+    expect(keysOfEvent(e)).toBe(keys);
+    expect(matchesKeys(e, keys)).toBe(true);
+  });
+
+  it("AltGr is Ctrl+Alt on Windows and no shortcut elsewhere", () => {
+    const at = event("KeyQ", "@", "", { modifierAltGraph: true });
+    expect(keysOfEvent(at, { windows: true })).toBe("Ctrl+Alt+Q");
+    expect(keysOfEvent(at, { windows: false })).toBeUndefined();
+  });
+
+  it("a modifier alone, a dead key, a media key and a composition have no keys", () => {
+    expect(keysOfEvent(event("ControlLeft", "Control", "c"))).toBeUndefined();
+    expect(keysOfEvent(event("Backquote", "Dead", "c"))).toBeUndefined();
+    expect(keysOfEvent(event("MediaPlayPause", "MediaPlayPause", "c"))).toBeUndefined();
+    expect(keysOfEvent(event("KeyK", "k", "c", { isComposing: true }))).toBeUndefined();
   });
 });
