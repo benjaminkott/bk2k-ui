@@ -52,6 +52,8 @@ for (const file of files) {
     const lines = text.split("\n");
     let last = -1;
     for (let i = 0; i < lines.length; i++) {
+      // Before the block of texts (scripts/text-parts.mjs), not inside it: that script writes its block again as a whole.
+      if (lines[i].startsWith("// texts:")) break;
       if (/^import\b/.test(lines[i])) { last = i; while (!/;\s*$/.test(lines[last]) && last < lines.length - 1) last++; i = last; }
       else if (last >= 0 && lines[i].trim() && !/^\s*(\/\/|\*|\/\*)/.test(lines[i])) break;
     }

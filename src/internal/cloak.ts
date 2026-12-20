@@ -22,7 +22,7 @@
 /** The tags of the library, one for each module in `src/components` (`src/base.test.ts` checks the list). */
 export const cloakTags: readonly string[] = [
   "bk-accordion", "bk-accordion-item", "bk-action-bar", "bk-alert", "bk-alert-offline", "bk-app-state",
-  "bk-attachment", "bk-avatar", "bk-avatar-group", "bk-badge", "bk-bar", "bk-brand", "bk-breadcrumbs",
+  "bk-attachment", "bk-audio-level", "bk-audio-player", "bk-audio-recorder", "bk-audio-waveform", "bk-avatar", "bk-avatar-group", "bk-badge", "bk-bar", "bk-brand", "bk-breadcrumbs",
   "bk-button", "bk-button-copy", "bk-button-group", "bk-button-share", "bk-button-top", "bk-calendar",
   "bk-calendar-event", "bk-calendar-month", "bk-calendar-week", "bk-card", "bk-carousel", "bk-carousel-controls", "bk-carousel-item", "bk-chart-area",
   "bk-chart-bar", "bk-chart-bar-list", "bk-chart-bridge", "bk-chart-bullet", "bk-chart-calendar", "bk-chart-donut", "bk-chart-funnel",

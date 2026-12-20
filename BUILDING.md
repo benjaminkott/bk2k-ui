@@ -90,6 +90,8 @@ For a floating group with a surface, compose `bk-surface layer="overlay"` inside
 |---|---|---|
 | One number that matters, with its change | `bk-stat` (a row of them in `bk-stat-group`) | a big `bk-text` |
 | A part of a limit (a quota, a budget) | `bk-meter` | a progress bar |
+| The level of a microphone now | `bk-audio-level` | `bk-meter`, which renders for each value |
+| The loudness of a recording over the time | `bk-audio-waveform` (with sound: `bk-audio-player`) | `bk-chart-line`, `bk-chart-sparkline` |
 | Parts of one whole | `bk-chart-stacked-bar` (`max` and `rest-label` for what is missing, `show-total` for the sum) | a pie chart |
 | A start, steps up and down, an end (old salary → raises → new salary, gross → deductions → net) | `bk-chart-bridge` (`end-label`; a colour per step with `slot`; `min` when the steps are small against the start) | a stacked bar, a table of differences |
 | Values over time | `bk-chart-line` | a column per day |

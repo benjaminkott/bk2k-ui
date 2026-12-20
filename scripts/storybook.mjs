@@ -219,6 +219,7 @@ export const RTL_STORIES = [
   "display-model-viewer--",
   "display-chip--",
   "display-image-compare--",
+  "display-audio-waveform--",
   "forms-segmented--",
   "forms-input-date--",
   "display-calendar-month--",
