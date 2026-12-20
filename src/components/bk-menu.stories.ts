@@ -17,6 +17,7 @@ import "./bk-dialog.js";
 import "./bk-menu.js";
 import "./bk-menu-item.js";
 import "./bk-menu-list.js";
+import "./bk-lines.js";
 
 type Args = { placement: string; variant?: string; delay?: number; closeDelay?: number };
 

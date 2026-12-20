@@ -10,6 +10,7 @@ import "./bk-cluster.js";
 import "./bk-fieldset.js";
 import "./bk-grid.js";
 import "./bk-stack.js";
+import "./bk-text.js";
 
 type Args = { label: string; tone: string; hue?: string; variant: string; size: string; icon?: string; dot: boolean; removable: boolean; removed: boolean; href?: string; target?: string; rel?: string; download?: string; copyText?: string };
 const hues = ["1", "2", "3", "4", "5", "6", "7", "8"];

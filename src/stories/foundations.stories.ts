@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { tokensCss } from "../tokens.js";
+import "../components/bk-stack.js";
+import "../components/bk-text.js";
 
 const names = (prefix: string) => [...tokensCss.matchAll(/(--bk-[a-z0-9-]+):/g)].map((m) => m[1]).filter((n, i, a) => a.indexOf(n) === i && n.startsWith(prefix));
 const label = (n: string) => html`<code class="demo-token-label">${n}</code>`;

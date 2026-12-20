@@ -6,6 +6,7 @@ import "./bk-page-section.js";
 import "./bk-stack.js";
 import "./bk-text.js";
 import "../stories/demo-logos.js";
+import "./bk-icon.js";
 
 const meta = {
   title: "Display/Logo Wall",
