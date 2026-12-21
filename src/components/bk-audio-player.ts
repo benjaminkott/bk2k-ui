@@ -31,7 +31,8 @@ let playing: BkAudioPlayer | undefined;
  * ```
  *
  * - `peaks` and `marks` go to the waveform (see `bk-audio-waveform`). Without peaks, the player shows a line of dots, and the
- *   user can still move the position.
+ *   user can still move the position. The player does not read the file for its picture: `audioPeaks()`
+ *   (`@bk2k/ui/audio-peaks.js`) gives the `peaks` and the `duration` of a file.
  * - The file loads with the first play, so a list with many players loads nothing. Set `duration` to show the length before
  *   that. Some recordings of a browser name no length in the file: the player then uses `duration`.
  * - `play()`, `pause()` and `currentTime` work as on the native `<audio>`.

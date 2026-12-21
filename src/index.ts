@@ -185,6 +185,7 @@ export * from "./components/bk-swatch-palette.js";
 export * from "./components/bk-toast-group.js";
 export * from "./components/bk-tooltip.js";
 export * from "./components/bk-visually-hidden.js";
+export * from "./components/audio-peaks.js";
 export * from "./components/confirm.js";
 export * from "./components/bk-chart-bar.js";
 export * from "./components/bk-chart-bridge.js";
