@@ -264,4 +264,9 @@ export const iconLoaders: Readonly<Record<string, () => Promise<unknown>>> = {
   "music-note": () => import("./set/music-note.js"),
   "newspaper": () => import("./set/newspaper.js"),
   "deployed-code": () => import("./set/deployed-code.js"),
+  "record-voice-over": () => import("./set/record-voice-over.js"),
+  "graphic-eq": () => import("./set/graphic-eq.js"),
+  "settings-backup-restore": () => import("./set/settings-backup-restore.js"),
+  "star-fill": () => import("./set/star-fill.js"),
+  "favorite-fill": () => import("./set/favorite-fill.js"),
 };

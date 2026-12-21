@@ -1564,7 +1564,7 @@ Playwright on the inner input. The input receives no pointer events, so `check()
 
 ## Icons
 
-The core set has about 260 Material Symbols Rounded icons. Each icon is a module of its own that registers it. An
+The core set has about 270 Material Symbols Rounded icons. Each icon is a module of its own that registers it. An
 icon that your markup names loads when the page first shows it. To draw it in the first paint and on the server,
 import it (`import "@bk2k/ui/icons/home.js"`), or import all icons (`import "@bk2k/ui/icons/core.js"`). An element
 imports the icons that it draws itself. The names

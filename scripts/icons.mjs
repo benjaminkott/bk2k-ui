@@ -84,6 +84,9 @@ const ICONS = {
   "air": "air", "water-drop": "water_drop", "thermostat": "thermostat", "lightbulb": "lightbulb", "power": "power",
   // Symbols that a user chooses for an entry of their own (a key, a shortcut, a module).
   "backspace": "backspace", "photo-camera": "photo_camera", "music-note": "music_note", "newspaper": "newspaper", "deployed-code": "deployed_code",
+  // Voices and sound: a voice app. The filled star and the filled heart are the pressed state of a favourite toggle.
+  "record-voice-over": "record_voice_over", "graphic-eq": "graphic_eq", "settings-backup-restore": "settings_backup_restore",
+  "star-fill": "star-fill", "favorite-fill": "favorite-fill",
 };
 
 // One module per icon (src/icons/set/<name>.ts): a component imports the icons that it draws, an app the icons that

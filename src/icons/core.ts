@@ -263,6 +263,11 @@ import { icon as i_photo_camera } from "./set/photo-camera.js";
 import { icon as i_music_note } from "./set/music-note.js";
 import { icon as i_newspaper } from "./set/newspaper.js";
 import { icon as i_deployed_code } from "./set/deployed-code.js";
+import { icon as i_record_voice_over } from "./set/record-voice-over.js";
+import { icon as i_graphic_eq } from "./set/graphic-eq.js";
+import { icon as i_settings_backup_restore } from "./set/settings-backup-restore.js";
+import { icon as i_star_fill } from "./set/star-fill.js";
+import { icon as i_favorite_fill } from "./set/favorite-fill.js";
 
 export const coreIcons = {
   "add": i_add,
@@ -527,6 +532,11 @@ export const coreIcons = {
   "music-note": i_music_note,
   "newspaper": i_newspaper,
   "deployed-code": i_deployed_code,
+  "record-voice-over": i_record_voice_over,
+  "graphic-eq": i_graphic_eq,
+  "settings-backup-restore": i_settings_backup_restore,
+  "star-fill": i_star_fill,
+  "favorite-fill": i_favorite_fill,
 } as const;
 
 export type CoreIconName = keyof typeof coreIcons;
