@@ -2,6 +2,27 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.34
+
+### New
+
+- `bk-progress`: `segments` shows the bar in parts of the same width, for a task with a known number of steps. The value fills the parts from
+  the start: `value="1.5" max="3" segments="3"` fills the first part and half of the second one. `--bk-progress-segment-gap` is the space
+  between the parts. An app can remove its own row of small bars for this.
+- `audioPeaks()` (`@bk2k/ui/audio-peaks.js`): reads the `peaks` and the `duration` of a sound for `bk-audio-player` and `bk-audio-waveform`. The
+  source is an address, a `Blob`, an `ArrayBuffer` or an `AudioBuffer`. An app can remove its own code that decodes a file to draw it.
+- `bk-audio-recorder`: the state `recorded` is a take that the user decides about. It shows the length of the take and its `reason`, and the button
+  records again. The app puts the button that keeps the take in the `actions` slot.
+- `promptDialog()`: `action(value)` runs an async action with the answer when the user confirms. The dialog stays open with a busy button until the
+  action fulfils, and it shows the error of a rejection. The user can change the answer and try again.
+- Icons: `favorite-fill`, `graphic-eq`, `record-voice-over`, `settings-backup-restore` and `star-fill`. The filled star and the filled heart are
+  the pressed state of a favourite toggle. An app can remove its own registration of them.
+
+### Fixes
+
+- `promptDialog()`: the type of its options accepted the `action` of `confirmDialog()`, and the dialog did not run it. Now the dialog runs it, with
+  the answer as its argument.
+
 ## 0.7.33
 
 ### Fixes
