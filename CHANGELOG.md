@@ -4,6 +4,14 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ## 0.7.35
 
+### New
+
+- Flags: the icon `flag-<code>` draws the flag of a country (`<bk-icon name="flag-de">`, `<option data-icon="flag-gb">`,
+  `<bk-chip icon="flag-fr">`), the same on every system. The 278 flags come from flag-icons (MIT). A page loads only the
+  flags that it shows; `import "@bk2k/ui/icons/flags/de.js"` draws one in the first paint. `flagCodes` lists the codes.
+- `bk-select multiple`: the closed field shows the icon of each chosen option before its label.
+- `bk-filter-bar`: an item can have an `icon`.
+
 ### Fixes
 
 - `bk-input-tags`, `bk-input-duration`, `bk-select-cascade` and `bk-select-tree`: in a `bk-grid` of fields, the box and the hint are on the lines

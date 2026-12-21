@@ -4,6 +4,9 @@ import { html } from "lit";
 // The icons that the tests name as an app would: the whole set.
 import "../icons/core.js";
 import "./bk-select.js";
+import "../icons/flags/de.js";
+import "../icons/flags/fr.js";
+import "../icons/flags/pl.js";
 import type { BkSelect } from "./bk-select.js";
 import { frames } from "../test-utils.js";
 
@@ -201,6 +204,33 @@ describe("bk-select (shared choice field)", () => {
 });
 
 describe("bk-select multiple", () => {
+  it("the closed field shows the icon of each chosen option before its label", async () => {
+    const el = await mount(`<bk-select label="Language" multiple>
+      <option value="de" data-icon="flag-de" selected>German</option>
+      <option value="fr" data-icon="flag-fr">French</option>
+      <option value="ja" selected>Japanese</option>
+      <option value="pl" data-icon="flag-pl" selected>Polish</option></bk-select>`);
+    const value = $(el, "#value");
+    expect(value.textContent!.trim()).toBe("German, Japanese, Polish");
+    const icons = [...value.querySelectorAll("bk-icon")];
+    expect(icons.map((i) => i.getAttribute("name"))).toEqual(["flag-de", "flag-pl"]);
+    // Each icon stands directly before the label of its option.
+    const textAfter = (node: Node): string => {
+      let next = node.nextSibling;
+      while (next && next.nodeType !== Node.TEXT_NODE) next = next.nextSibling;
+      return next?.textContent ?? "";
+    };
+    expect(icons.map(textAfter)).toEqual(["German", "Polish"]);
+    // The icons are decoration: the name of the field has the labels only.
+    expect(icons.every((i) => i.label === "")).toBe(true);
+  });
+
+  it("the closed field without icons is the plain list of the labels", async () => {
+    const el = await mount(`<bk-select label="Language" multiple><option value="de" selected>German</option><option value="pl" selected>Polish</option></bk-select>`);
+    expect($(el, "#value").querySelector("bk-icon")).toBeNull();
+    expect($(el, "#value").textContent!.trim()).toBe("German, Polish");
+  });
+
   const fruits = `<option value="a">Apple</option><option value="b">Banana</option><option value="c" disabled>Cherry</option><option value="d">Date</option>`;
 
   it("starts empty; Enter and Space toggle options and the list stays open", async () => {

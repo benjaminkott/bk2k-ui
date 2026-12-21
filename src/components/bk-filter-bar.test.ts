@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "./bk-filter-bar.js";
+import "../icons/flags/de.js";
+import type { BkChip } from "./bk-chip.js";
 import type { BkFilterBar, FilterBarRemoveDetail } from "./bk-filter-bar.js";
 
 const wait = (ms = 0) => new Promise((r) => setTimeout(r, ms));
@@ -23,6 +25,16 @@ describe("bk-filter-bar", () => {
     expect(chips(bar).every((c) => c.hasAttribute("removable"))).toBe(true);
     expect(bar.shadowRoot!.querySelector("bk-chip-group")!.getAttribute("label")).toBe("Active filters");
     expect(bar.shadowRoot!.querySelector("[part=clear]")!.textContent!.trim()).toBe("Clear all");
+  });
+
+  it("an item with an icon shows it on its chip; an item without one has no icon", async () => {
+    const bar = await mount();
+    bar.items = [{ key: "language", label: "Language: German", icon: "flag-de" }, { key: "status", label: "Status: Open" }];
+    await bar.updateComplete;
+    expect(chips(bar).map((c) => c.getAttribute("icon"))).toEqual(["flag-de", null]);
+    await (chips(bar)[0] as BkChip).updateComplete;
+    expect(chips(bar)[0].shadowRoot!.querySelector("bk-icon")!.getAttribute("name")).toBe("flag-de");
+    expect(chips(bar)[0].textContent).toBe("Language: German");
   });
 
   it("a chip fires remove with its key (once, not the chip's own event)", async () => {

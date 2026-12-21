@@ -62,6 +62,10 @@
       "types": "./dist/icons/brands.d.ts",
       "default": "./dist/icons/brands.js"
     },
+    "./icons/flags/*.js": {
+      "types": "./dist/icons/flags/*.d.ts",
+      "default": "./dist/icons/flags/*.js"
+    },
     "./icons/*.js": {
       "types": "./dist/icons/set/*.d.ts",
       "default": "./dist/icons/set/*.js"
@@ -244,6 +248,7 @@
     "@vitest/browser-playwright": "^5.1.2",
     "axe-core": "^4.14.1",
     "esbuild": "^0.28.2",
+    "flag-icons": "^7.9.0",
     "lit": "^3.3.3",
     "playwright": "^1.66.1",
     "storybook": "^11.0.7",

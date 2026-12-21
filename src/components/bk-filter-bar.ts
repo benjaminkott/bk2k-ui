@@ -7,6 +7,7 @@ import { SlotController } from "../internal/slots.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
 import "./bk-button.js";
+import { ifDefined } from "lit/directives/if-defined.js";
 import "./bk-chip.js";
 import "./bk-chip-group.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
@@ -15,10 +16,14 @@ import "#bk/i18n/parts/de/components/bk-filter-bar.js";
 import "#bk/i18n/parts/load/components/bk-filter-bar.js";
 // end of texts
 
-/** One active filter: `key` identifies it in the events, `label` is the text of its chip ("Status: Open"). */
+/**
+ * One active filter: `key` identifies it in the events, `label` is the text of its chip ("Status: Open"). `icon` is
+ * the name of an icon before the text (a flag: `flag-de`).
+ */
 export interface FilterBarItem {
   key: string;
   label: string;
+  icon?: string;
 }
 
 /** Detail of the `remove` event: the key of the filter that the user removed. */
@@ -120,7 +125,7 @@ export class BkFilterBar extends LitElement {
     return html`<div class="bar" part="base" ?hidden=${!items.length && !this.slots.has("start") && !this.slots.has("end")}>
       <slot name="start" ?hidden=${!this.slots.has("start")}></slot>
       ${items.length ? html`<bk-chip-group part="chips" label=${this.label || this.i18n.t("filterBarLabel")}>${repeat(items, (i) => i.key, (i) =>
-        html`<bk-chip removable value=${i.key} @remove=${(e: Event) => this.onRemove(e, i.key)}>${i.label}</bk-chip>`)}</bk-chip-group>
+        html`<bk-chip removable value=${i.key} icon=${ifDefined(i.icon)} @remove=${(e: Event) => this.onRemove(e, i.key)}>${i.label}</bk-chip>`)}</bk-chip-group>
       <bk-button part="clear" variant="ghost" size="sm" @click=${this.onClear}>${this.clearLabel || this.i18n.t("filterBarClear")}</bk-button>` : nothing}
       <slot name="end" ?hidden=${!this.slots.has("end")}></slot>
     </div>`;

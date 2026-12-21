@@ -6,6 +6,11 @@ import "./bk-icon.js";
 import "./bk-grid.js";
 import "./bk-cluster.js";
 import "./bk-surface.js";
+import "./bk-stack.js";
+import "./bk-chip.js";
+import "./bk-button.js";
+import "./bk-select.js";
+import { flagCodes } from "../icons/flag-codes.js";
 
 type Args = { name: string; size?: string; label: string; tone?: string; muted: boolean; spin: boolean };
 
@@ -61,6 +66,39 @@ export const CoreSet: StoryObj<Args> = {
   render: () => html`<bk-grid min="2xs">
     ${iconNames().map((n) => html`<bk-surface layer="base" bordered padding="sm" radius="md" class="demo-icon-tile">
       <bk-icon name=${n} size="lg"></bk-icon>${n}</bk-surface>`)}
+  </bk-grid>`,
+};
+
+/**
+ * A flag is the icon `flag-<code>`: the code of the country in lower case (`flag-de`, `flag-gb`). It keeps its own
+ * colours, and a page loads only the flags that it shows. A flag shows a country, not a language: the app decides
+ * which country stands for a language. Write the name next to the flag.
+ */
+export const Flags: StoryObj<Args> = {
+  render: () => html`<bk-stack>
+    <bk-cluster>
+      ${["de", "gb", "fr", "es", "it", "pl", "jp", "kr", "in", "sa", "br", "eu"].map((c) => html`<bk-icon name=${`flag-${c}`} size="lg"></bk-icon>`)}
+    </bk-cluster>
+    <bk-cluster>
+      <bk-chip icon="flag-de">German</bk-chip>
+      <bk-chip icon="flag-jp" variant="outline">Japanese</bk-chip>
+      <bk-button icon="flag-fr" variant="outline">French</bk-button>
+    </bk-cluster>
+    <bk-select class="demo-w-sm" label="Languages" multiple select-all clearable>
+      <option value="de" data-icon="flag-de" selected>German</option>
+      <option value="en" data-icon="flag-gb" selected>English</option>
+      <option value="fr" data-icon="flag-fr">French</option>
+      <option value="ja" data-icon="flag-jp">Japanese</option>
+    </bk-select>
+  </bk-stack>`,
+};
+
+/** Every flag, with its code. */
+export const FlagSet: StoryObj<Args> = {
+  name: "Flag set",
+  render: () => html`<bk-grid min="2xs">
+    ${flagCodes.map((c) => html`<bk-surface layer="base" bordered padding="sm" radius="md" class="demo-icon-tile">
+      <bk-icon name=${`flag-${c}`} size="lg"></bk-icon>${c}</bk-surface>`)}
   </bk-grid>`,
 };
 

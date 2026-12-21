@@ -37,7 +37,7 @@ export type SelectValueTemplate = (option: SelectOption) => unknown;
  * Tab or a click), as in the APG pattern.
  *
  * Options are plain `<option>`/`<optgroup>` children (composable, works from any template
- * language) or through the `options` property. `data-icon` on an `<option>` adds an icon,
+ * language) or through the `options` property. `data-icon` on an `<option>` adds an icon (also in the closed field, for each chosen option of a `multiple` select),
  * `data-description` a second line of muted text (`description` in the data). The list opens in the top layer, so it is never
  * clipped by dialogs or cards.
  *
@@ -128,6 +128,7 @@ export type SelectValueTemplate = (option: SelectOption) => unknown;
  * @cssprop --bk-select-loadmore-distance - How near the end the list fires `loadmore` (default --bk-space-16).
  * @cssprop --bk-select-popup-max-height - Popup max height (default --bk-popup-height-sm, at most half the viewport).
  * @cssprop --bk-listbox-option-* - The options are listbox rows: the `<bk-listbox>` option tokens apply (height, padding, radius, font size, hover, pressed and selected colours, icon and hint colour; the selected background defaults to transparent here).
+ * @cssprop --bk-select-list-icon-gap - Space between the icon and the label of a chosen option in the closed field of a `multiple` select (default --bk-space-1).
  * @cssprop --bk-field-* - Shared field tokens, see `<bk-input-text>`.
  * @cssprop --bk-field-label-width - Width of the label column with `label-position="start"` (default --bk-measure-min). A long label wraps.
  * @cssprop --bk-field-label-gap - Gap between the label column and the control with `label-position="start"` (default --bk-space-3).
@@ -271,6 +272,8 @@ export class BkSelect extends ChoiceField {
     .affix { cursor: inherit; }
     .value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--_bk-text-field-fs); display: flex; align-items: center; gap: var(--bk-space-inline); }
     .value-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    /* The icon of a chosen option in the list of a multiple select: one inline space before its label. */
+    .in-list { margin-inline-end: var(--bk-select-list-icon-gap, var(--bk-space-1)); }
     .placeholder { color: var(--bk-field-placeholder, var(--bk-text-faint)); }
   `, collapseRules((host) => `${host} .value-text, ${host} .placeholder { ${visuallyHidden} } ${host} .value { flex: none; }`)];
 
@@ -371,8 +374,17 @@ export class BkSelect extends ChoiceField {
 
   private renderShown() {
     if (this.multiple && this.selection.length) {
-      const text = new Intl.ListFormat(this.i18n.locale, { type: "unit", style: "short" }).format(this.selection.map((v) => this.labelOf(v)));
-      return html`<span class="value-text">${text}</span>`;
+      const list = new Intl.ListFormat(this.i18n.locale, { type: "unit", style: "short" });
+      const chosen = this.selection.map((v) => this.allOptions.find((o) => o.value === v));
+      const labels = this.selection.map((v) => this.labelOf(v));
+      if (!chosen.some((o) => o?.icon)) return html`<span class="value-text">${list.format(labels)}</span>`;
+      // Each chosen option keeps its icon (a flag) before its label. The list format of the locale gives the separators.
+      let at = 0;
+      return html`<span class="value-text">${list.formatToParts(labels).map((part) => {
+        if (part.type !== "element") return part.value;
+        const icon = chosen[at++]?.icon;
+        return html`${icon ? html`<bk-icon class="lead in-list" name=${icon}></bk-icon>` : nothing}${part.value}`;
+      })}</span>`;
     }
     const sel = this.multiple ? undefined : this.selectedOption;
     return sel

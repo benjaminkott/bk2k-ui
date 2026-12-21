@@ -26,6 +26,7 @@ export { CHART_PALETTE, adoptChartTokens, chartTokensCss } from "./charts/chart-
 export * from "./icons/registry.js";
 export { coreIcons, type CoreIconName } from "./icons/core.js";
 export { brandIcons, type BrandIconName } from "./icons/brands.js";
+export { flagCodes, type FlagCode } from "./icons/flag-codes.js";
 
 export * from "./components/bk-accordion.js";
 export * from "./components/bk-accordion-item.js";

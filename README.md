@@ -95,6 +95,6 @@ API conventions, the checks and the release.
 ## Licence
 
 [MIT](LICENSE). The icons come from [Material Symbols](https://fonts.google.com/icons)
-(Apache-2.0), the brand marks partly from [Simple Icons](https://simpleicons.org) (CC0). The fonts Inter and
+(Apache-2.0), the flags from [flag-icons](https://github.com/lipis/flag-icons) (MIT), the brand marks partly from [Simple Icons](https://simpleicons.org) (CC0). The fonts Inter and
 JetBrains Mono are under the SIL Open Font License. `dist/standalone/` bundles Lit (BSD-3-Clause).
 [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt) contains their licences.
