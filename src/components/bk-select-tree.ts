@@ -389,7 +389,7 @@ export class BkSelectTree extends ChoiceField {
     const name = this.label ? undefined : this.forwardedName;
     const { nodes, open } = this.visible();
     const treeName = this.label || name || this.i18n.t("options");
-    return html`<div @click=${(e: Event) => (e.target as Element).matches?.("label") && this.control?.focus()}
+    return html`<div class="field-root" @click=${(e: Event) => (e.target as Element).matches?.("label") && this.control?.focus()}
         @focusout=${(e: FocusEvent) => this.expanded && this.focusLeft(e) && this.close()}>
       ${this.renderField(html`<div class="${this.boxClass}${this.expanded ? " open" : ""}" part="box">
           <div class="trigger" part="trigger" id="control" role="combobox" tabindex=${this.isDisabled ? "-1" : "0"}

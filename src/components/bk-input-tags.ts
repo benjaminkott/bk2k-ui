@@ -409,7 +409,7 @@ export class BkInputTags extends TextField {
     const desc = this.descriptionIds(values.length ? "tags-text" : undefined, this.counter ? "counter" : undefined);
     const removable = this.changeable;
     const invalid = this.showInvalid;
-    return html`<div @focusout=${this.onFocusOut}>
+    return html`<div class="field-root" @focusout=${this.onFocusOut}>
       ${this.renderField(html`<div class="${this.boxClass}${tags ? " has-tags" : ""}${tags && !this.hasLead ? " tags-first" : ""}" part="box" @click=${this.onBoxClick}>
         ${this.renderStart()}
         ${this.renderPrefix()}
