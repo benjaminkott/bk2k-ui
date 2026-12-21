@@ -46,7 +46,7 @@ export interface ChooseOptions extends ConfirmOptions {
 }
 
 /** The icon tile before the heading, if any. */
-function icon(o: ConfirmOptions) {
+function icon(o: Pick<ConfirmOptions, "icon" | "danger">) {
   const name = o.icon ?? (o.danger ? "warning" : undefined);
   return name ? html`<bk-icon-tile slot="start" icon=${name} tone=${o.danger ? "danger" : "neutral"}></bk-icon-tile>` : nothing;
 }
@@ -141,7 +141,7 @@ export function chooseDialog(o: ChooseOptions): Promise<string | null> {
 }
 
 
-export interface PromptOptions extends Omit<ConfirmOptions, "danger"> {
+export interface PromptOptions extends Omit<ConfirmOptions, "danger" | "action"> {
   /** The label of the field. */
   label: string;
   /** The text in the field when the dialog opens, for example the current name. */
@@ -156,6 +156,14 @@ export interface PromptOptions extends Omit<ConfirmOptions, "danger"> {
   trim?: boolean;
   /** Checks the answer (after `trim`) when the user confirms: a message keeps the dialog open and shows in the field; null accepts. */
   validate?: (value: string) => string | null | undefined;
+  /**
+   * An async action that the confirm button starts with the answer, after `validate` accepts it. While it runs, the confirm
+   * button shows `loading`, Cancel is disabled, the field is read-only, and Esc, the backdrop and the close button do not
+   * dismiss the dialog. When the action fulfils, the dialog closes and the promise resolves to the answer. When it rejects,
+   * the dialog stays open and shows the error message in a `bk-alert` (the message "Cannot complete the action." if the
+   * error has no message). The user can change the answer and try again, or cancel.
+   */
+  action?: (value: string) => Promise<unknown>;
 }
 
 let promptCount = 0;
@@ -168,16 +176,24 @@ let promptCount = 0;
  *
  *   const name = await promptDialog({ heading: "Rename the project", label: "Name", value: project.name, confirmLabel: "Rename",
  *     validate: (v) => (names.includes(v) ? "A project with this name exists." : null) });
+ *
+ * With `action`, the dialog runs the async action with the answer and stays open until it fulfils (see `PromptOptions.action`):
+ *
+ *   await promptDialog({ heading: "New project", label: "Name", confirmLabel: "Create", action: (name) => api.createProject(name) });
  */
 export function promptDialog(o: PromptOptions): Promise<string | null> {
   const host = document.createElement("div");
   const locale = localeOf(document.body);
   const id = `bk-prompt-${++promptCount}`;
   let field!: BkInputText;
+  let dialog!: BkDialog;
+  let pending = false;
+  let error = "";
   document.body.append(host);
   const answer = () => (o.trim === false ? field.value : field.value.trim());
-  const submit = (e: Event) => {
+  const submit = async (e: Event) => {
     e.preventDefault();
+    if (pending) return;
     const text = answer();
     const message = o.required !== false && !text.trim() ? translate(localeOf(field), "valueRequired") : o.validate?.(text) || "";
     if (message) {
@@ -185,22 +201,47 @@ export function promptDialog(o: PromptOptions): Promise<string | null> {
       field.reportValidity();
       return;
     }
-    (host.firstElementChild as BkDialog).close("confirm");
+    if (!o.action) return dialog.close("confirm");
+    pending = true;
+    error = "";
+    update();
+    try {
+      await o.action(text);
+      pending = false;
+      update();
+      dialog.close("confirm");
+    } catch (e) {
+      pending = false;
+      error = (e instanceof Error && e.message) || (typeof e === "string" && e) || translate(locale, "actionFailed");
+      update();
+    }
   };
-  render(html`<bk-dialog size="sm" heading=${o.heading}>
+  const edit = () => {
+    field.setCustomValidity("");
+    if (!error) return;
+    // The error is about the last answer.
+    error = "";
+    update();
+  };
+  const view = () => html`<bk-dialog size="sm" heading=${o.heading} .dismissible=${!pending}>
       ${icon(o)}
       <bk-stack>
         ${message(o.message)}
         <form id=${id} @submit=${submit}>
           <bk-input-text name="value" label=${o.label} hint=${o.hint ?? nothing} placeholder=${o.placeholder ?? nothing}
-            .value=${o.value ?? ""} ?required=${o.required !== false} autofocus @input=${() => field.setCustomValidity("")}></bk-input-text>
+            ?required=${o.required !== false} ?readonly=${pending} autofocus @input=${edit}></bk-input-text>
         </form>
+        ${error ? html`<bk-alert tone="danger" variant="soft">${error}</bk-alert>` : nothing}
       </bk-stack>
-      <bk-button slot="footer" data-close value="cancel">${o.cancelLabel ?? translate(locale, "cancel")}</bk-button>
-      <bk-button slot="footer" type="submit" form=${id} variant="solid" tone="accent">${o.confirmLabel ?? translate(locale, "confirm")}</bk-button>
-    </bk-dialog>`, host);
-  const dialog = host.firstElementChild as BkDialog;
+      <bk-button slot="footer" data-close value="cancel" ?disabled=${pending}>${o.cancelLabel ?? translate(locale, "cancel")}</bk-button>
+      <bk-button slot="footer" type="submit" form=${id} ?loading=${pending} variant="solid" tone="accent">${o.confirmLabel ?? translate(locale, "confirm")}</bk-button>
+    </bk-dialog>`;
+  const update = () => render(view(), host);
+  update();
+  dialog = host.firstElementChild as BkDialog;
   field = host.querySelector<BkInputText>("bk-input-text")!;
+  // The start text is set once: a later render does not replace what the user typed.
+  field.value = o.value ?? "";
   return new Promise((resolve) => {
     dialog.addEventListener("close", (e) => {
       resolve((e as CustomEvent<DialogCloseDetail>).detail.returnValue === "confirm" ? answer() : null);

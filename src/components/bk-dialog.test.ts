@@ -586,6 +586,83 @@ describe("confirmDialog action", () => {
   });
 });
 
+describe("promptDialog action", () => {
+  const open = async (action: (value: string) => Promise<unknown>) => {
+    const result = promptDialog({ heading: "New project", label: "Name", value: "Atlas", confirmLabel: "Create", action });
+    await settle();
+    const el = [...document.querySelectorAll("bk-dialog")].at(-1)!;
+    await el.updateComplete;
+    await new Promise((r) => requestAnimationFrame(r));
+    await settle();
+    const buttons = [...el.querySelectorAll<HTMLElement>("bk-button[slot=footer]")];
+    return { result, el, field: el.querySelector<HTMLElement & { value: string; readonly: boolean }>("bk-input-text")!, cancel: buttons[0], confirm: buttons[1] };
+  };
+
+  it("runs the action with the answer, shows a pending state and blocks dismissal, then resolves to the answer", async () => {
+    let finish!: () => void;
+    const got: string[] = [];
+    const { result, el, field, cancel, confirm } = await open((value) => { got.push(value); return new Promise<void>((r) => { finish = r; }); });
+    await userEvent.keyboard("  Atlas 2 {Enter}");
+    await settle();
+    expect(got).toEqual(["Atlas 2"]);
+    expect(confirm.hasAttribute("loading")).toBe(true);
+    expect(cancel.hasAttribute("disabled")).toBe(true);
+    expect(field.readonly).toBe(true);
+    expect(el.dismissible).toBe(false);
+    native(el).dispatchEvent(new Event("cancel", { cancelable: true }));
+    clickBackdrop(el);
+    expect(el.open).toBe(true);
+    // A second Enter does not start the action again.
+    await userEvent.keyboard("{Enter}");
+    expect(got).toHaveLength(1);
+    finish();
+    expect(await result).toBe("Atlas 2");
+    expect(el.open).toBe(false);
+  });
+
+  it("keeps the dialog and the answer on failure, shows the error until the user edits, and allows a retry", async () => {
+    const got: string[] = [];
+    const { result, el, field, confirm } = await open(async (value) => { got.push(value); if (got.length === 1) throw new Error("A project with this name exists."); });
+    await userEvent.keyboard("{Enter}");
+    await settle();
+    await settle();
+    expect(el.open).toBe(true);
+    expect(confirm.hasAttribute("loading")).toBe(false);
+    expect(field.readonly).toBe(false);
+    expect(el.dismissible).toBe(true);
+    expect(field.value).toBe("Atlas");
+    expect(el.querySelector("bk-alert")!.textContent).toContain("A project with this name exists.");
+    field.focus();
+    await userEvent.keyboard("{End} 2");
+    await settle();
+    expect(el.querySelector("bk-alert")).toBeNull();
+    await userEvent.keyboard("{Enter}");
+    expect(await result).toBe("Atlas 2");
+    expect(got).toEqual(["Atlas", "Atlas 2"]);
+  });
+
+  it("does not run the action for an answer that validate refuses, and Cancel gives null", async () => {
+    let calls = 0;
+    const result = promptDialog({ heading: "New project", label: "Name", validate: (v) => (v === "Atlas" ? "Taken." : null), action: async () => { calls++; throw new Error(""); } });
+    await settle();
+    const el = [...document.querySelectorAll("bk-dialog")].at(-1)!;
+    await el.updateComplete;
+    await new Promise((r) => requestAnimationFrame(r));
+    await settle();
+    await userEvent.keyboard("Atlas{Enter}");
+    await settle();
+    expect(calls).toBe(0);
+    await userEvent.keyboard(" 2{Enter}");
+    await settle();
+    await settle();
+    expect(calls).toBe(1);
+    expect(el.querySelector("bk-alert")!.textContent).toContain("Cannot complete the action.");
+    el.querySelector<HTMLElement>('[value="cancel"]')!.click();
+    expect(await result).toBeNull();
+  });
+});
+
+
 
 describe("bk-dialog bottom sheet", () => {
   const root = document.documentElement;
