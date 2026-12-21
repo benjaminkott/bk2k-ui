@@ -1833,6 +1833,10 @@ Rules:
   scrolls its body itself.
 - **A component for each thing.** Nine equal cards under each other, each with one heading, one
   chip and four pictures. One table or one grid shows the same in one screen.
+- **A timeline for results that do not depend on each other.** The files that a user generated one after the other are
+  not the history of one subject. The line of a `bk-timeline` says that they belong together. Show each result as a
+  box of its own: one `bk-card` for each in a `bk-stack`. A timeline is for the events of one subject (an order, a
+  document, a workspace).
 - **Native browser dialogs.** `window.confirm()`, `alert()` and `prompt()` have no styles, block the page and
   ignore the locale of the app. Use `confirmDialog()`, `chooseDialog()` and `promptDialog()` from
   `@bk2k/ui/confirm.js`. Show a message without a question with `toast()`.

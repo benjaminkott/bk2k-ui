@@ -7,6 +7,10 @@ import "./bk-timeline-item.js";
  * A vertical list of events in time order: the revisions of a document, the activity of a workspace,
  * the history of an order.
  *
+ * Use it for the events of one subject: the line says that each item follows from the item before it. Results that
+ * the user made one after the other but that do not depend on each other (generated files, uploads, search results)
+ * are not a timeline. Show them as separate boxes: one `<bk-card>` for each in a `<bk-stack>`, or a `<bk-item-group>`.
+ *
  * Each `<bk-timeline-item>` has a marker on a line that joins the items. It is content and has no surface.
  * For a frame, put it in a `<bk-card>` or a `<bk-surface>`. An item can contain a card of its own.
  *
