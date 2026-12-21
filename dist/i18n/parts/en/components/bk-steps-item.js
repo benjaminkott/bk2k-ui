@@ -1,0 +1,13 @@
+import { registerTextPart } from "../../../../i18n.js";
+registerTextPart("en", "components/bk-steps-item", {
+  close: "Close",
+  remove: "Remove",
+  stepCancelled: "cancelled",
+  stepCurrent: "current",
+  stepDone: "completed",
+  stepError: "failed",
+  stepOutput: "Output",
+  stepPending: "pending",
+  stepSkipped: "skipped"
+});
+//# sourceMappingURL=bk-steps-item.js.map
