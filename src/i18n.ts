@@ -245,6 +245,7 @@ export const en = {
   recordRefusedHint: "Allow the microphone for this page in the settings of the browser. Then record again.",
   recordSoon: "Get ready",
   recordOn: "Recording",
+  recordRecorded: "Recorded",
   recordChecking: "Checking…",
   recordAccepted: "Accepted",
   recordRejected: "Not accepted",

@@ -30,7 +30,7 @@ import "#bk/i18n/parts/load/components/bk-audio-recorder.js";
 // end of texts
 
 /** What the recorder does now. The app sets it. */
-export type AudioRecorderState = "idle" | "starting" | "refused" | "countdown" | "recording" | "checking" | "accepted" | "rejected";
+export type AudioRecorderState = "idle" | "starting" | "refused" | "countdown" | "recording" | "recorded" | "checking" | "accepted" | "rejected";
 
 /**
  * The controls of a recording: what to say, the waveform, the level, and one button to start and to stop. It shows
@@ -50,7 +50,10 @@ export type AudioRecorderState = "idle" | "starting" | "refused" | "countdown" |
  * - The element does not use the microphone: the sound can also come from a server. The app records, sets `state` and calls
  *   `push()` with the loudness (0 to 1). The element fires `start`, `stop` and `cancel`.
  * - The states: `idle`, `starting` (the app waits for the microphone), `refused` (no permission), `countdown` (with the number in
- *   `countdown`), `recording`, `checking`, `accepted` and `rejected`. `reason` says why, under the result.
+ *   `countdown`), `recording`, `recorded`, `checking`, `accepted` and `rejected`. `reason` says why, under the result.
+ * - `recorded` is a take that the user decides about: it shows the length of the take, and the button records again. The app
+ *   puts the button that keeps the take in the `actions` slot and a `bk-audio-player` with the take below the recorder. An
+ *   app that checks or saves each take at once goes from `recording` to `checking`.
  * - A recording with a known length has `duration` (seconds) and `rate` (values in a second): the picture fills from the
  *   start. Without it, the picture moves.
  * - A series: `take` and `takes` show "Take 7 of 20". The app sets the next `take` and the state `countdown` to go on without a click.
@@ -60,10 +63,10 @@ export type AudioRecorderState = "idle" | "starting" | "refused" | "countdown" |
  * It is content without a surface: put it in a `bk-card` or on the page. The recorded takes are a list of `bk-audio-player`.
  *
  * i18n keys: `recorder`, `recordStart`, `recordAgain`, `recordStop`, `cancel`, `recordReady`, `recordStarting`, `recordRefused`,
- * `recordRefusedHint`, `recordSoon`, `recordOn`, `recordChecking`, `recordAccepted`, `recordRejected`, `recordTake`, `recordTakeOf`.
+ * `recordRefusedHint`, `recordSoon`, `recordOn`, `recordRecorded`, `recordChecking`, `recordAccepted`, `recordRejected`, `recordTake`, `recordTakeOf`.
  *
  * @slot - What the user says or does.
- * @slot actions - More buttons beside the button of the recording, for example to skip a take. Without enough room there, they are on a line of their own below it. A `bk-button` with `block` also wraps a label that is longer than this line.
+ * @slot actions - More buttons beside the button of the recording, for example to skip a take or to save a recorded one. Without enough room there, they are on a line of their own below it. A `bk-button` with `block` also wraps a label that is longer than this line.
  * @csspart prompt - The text of the default slot.
  * @csspart status - The line of the state.
  * @csspart stage - The area of the waveform and of the countdown.
@@ -301,6 +304,8 @@ export class BkAudioRecorder extends LitElement {
     }
     if (!changed.has("state") && this.hasUpdated) return;
     if (!isServer) clearInterval(this.clock);
+    // The length of the take is exact at its end, not the time of the last tick.
+    if (!isServer && changed.get("state") === "recording") this.elapsed = (performance.now() - this.since) / 1000;
     if (this.state !== "recording") return;
     this.elapsed = 0;
     if (!isServer) this.since = performance.now();
@@ -351,13 +356,13 @@ export class BkAudioRecorder extends LitElement {
   };
 
   private text() {
-    const keys = { idle: "recordReady", starting: "recordStarting", refused: "recordRefused", countdown: "recordSoon", recording: "recordOn", checking: "recordChecking", accepted: "recordAccepted", rejected: "recordRejected" } as const;
+    const keys = { idle: "recordReady", starting: "recordStarting", refused: "recordRefused", countdown: "recordSoon", recording: "recordOn", recorded: "recordRecorded", checking: "recordChecking", accepted: "recordAccepted", rejected: "recordRejected" } as const;
     return this.i18n.t(keys[this.state]);
   }
 
   private reasonText() {
     if (this.state === "refused") return this.reason || this.i18n.t("recordRefusedHint");
-    return this.state === "accepted" || this.state === "rejected" ? this.reason : "";
+    return this.state === "recorded" || this.state === "accepted" || this.state === "rejected" ? this.reason : "";
   }
 
   private takeText() {
@@ -371,11 +376,13 @@ export class BkAudioRecorder extends LitElement {
     const s = this.state;
     const records = s === "recording";
     const icon = s === "accepted" ? "check-circle" : s === "rejected" ? "error" : s === "refused" ? "mic-off" : "";
-    const time = !records ? "" : this.duration > 0 ? audioClock(this.i18n.locale, Math.min(this.elapsed, this.duration), this.duration) : audioLength(this.i18n.locale, this.elapsed);
+    const kept = s === "recorded";
+    const length = this.duration > 0 ? Math.min(this.elapsed, this.duration) : this.elapsed;
+    const time = kept ? (length > 0 ? audioLength(this.i18n.locale, length) : "") : !records ? "" : this.duration > 0 ? audioClock(this.i18n.locale, length, this.duration) : audioLength(this.i18n.locale, length);
     const reason = this.reasonText();
-    const done = s === "accepted" || s === "rejected";
+    const done = kept || s === "accepted" || s === "rejected";
     // One button for start, stop and the end of the countdown: it keeps the focus.
-    const action = records ? t("recordStop") : s === "countdown" ? t("cancel") : s === "rejected" || s === "refused" ? t("recordAgain") : t("recordStart");
+    const action = records ? t("recordStop") : s === "countdown" ? t("cancel") : kept || s === "rejected" || s === "refused" ? t("recordAgain") : t("recordStart");
     // Too quiet and too loud show at once what the user can change. The first moment of a take is always quiet.
     const hint = records && this.zone === "quiet" && this.elapsed > 1 ? t("audioQuiet") : records && this.zone === "loud" ? t("audioLoud") : "";
     return html`<div class="recorder" role="group" aria-label=${this.label || t("recorder")} @keydown=${this.onKeydown}>
@@ -397,7 +404,7 @@ export class BkAudioRecorder extends LitElement {
       </div>
       <div class="footer ${this.below && `below-${this.below}`}" part="footer">
         <div class="before">${records ? html`<bk-button variant="ghost" icon=${this.shortCancel ? "close" : nothing} label=${this.shortCancel ? t("cancel") : nothing} @click=${this.cancel}>${this.shortCancel ? nothing : t("cancel")}</bk-button>` : nothing}</div>
-        <div class="main"><bk-button variant="solid" tone=${records ? "danger" : s === "countdown" ? "neutral" : "accent"} icon=${records ? "stop" : s === "countdown" ? "close" : "mic"}
+        <div class="main"><bk-button variant="solid" tone=${records ? "danger" : s === "countdown" || kept ? "neutral" : "accent"} icon=${records ? "stop" : s === "countdown" ? "close" : "mic"}
           label=${action} ?loading=${this.waits} ?disabled=${this.disabled} @click=${this.toggle}></bk-button></div>
         <div class="after">${this.shortcut ? html`<bk-kbd keys=${this.shortcut}></bk-kbd>` : nothing}<div class="actions" ?hidden=${!this.slots.has("actions")}><slot name="actions" @slotchange=${this.watch}></slot></div></div>
       </div>

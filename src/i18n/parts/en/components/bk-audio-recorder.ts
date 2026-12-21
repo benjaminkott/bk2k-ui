@@ -13,6 +13,7 @@ registerTextPart("en", "components/bk-audio-recorder", {
   recordChecking: "Checking…",
   recordOn: "Recording",
   recordReady: "Ready",
+  recordRecorded: "Recorded",
   recordRefused: "No access to the microphone",
   recordRefusedHint: "Allow the microphone for this page in the settings of the browser. Then record again.",
   recordRejected: "Not accepted",

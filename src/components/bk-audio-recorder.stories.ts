@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { ref } from "lit/directives/ref.js";
-import { demoPeaks, playPeaks } from "../stories/audio.js";
+import { demoPeaks, demoSound, playPeaks } from "../stories/audio.js";
 import type { AudioRecorderState, BkAudioRecorder } from "./bk-audio-recorder.js";
+import "./bk-audio-player.js";
 import "./bk-audio-recorder.js";
 import "./bk-button.js";
 import "./bk-card.js";
@@ -11,7 +12,7 @@ import "./bk-stack.js";
 
 type Args = { label?: string; rate?: number; state: AudioRecorderState; reason: string; countdown: number; take: number; takes: number; duration: number; low: number; high: number; shortcut: string; disabled: boolean };
 
-const STATES: AudioRecorderState[] = ["idle", "starting", "refused", "countdown", "recording", "checking", "accepted", "rejected"];
+const STATES: AudioRecorderState[] = ["idle", "starting", "refused", "countdown", "recording", "recorded", "checking", "accepted", "rejected"];
 
 const meta = {
   title: "Forms/Audio Recorder",
@@ -74,6 +75,42 @@ export const Actions: Story = {
   </bk-stack>`,
 };
 
+/**
+ * `recorded`: the user decides about the take. The button of the recorder records again, the app adds the button that
+ * keeps the take and a player with it. This demo plays the part of the app with a calculated sound.
+ */
+export const Review: Story = {
+  render: () => {
+    let stop = () => {};
+    const record = (e: Event) => {
+      const r = e.target as BkAudioRecorder;
+      stop();
+      r.reason = "";
+      r.state = "recording";
+      stop = playPeaks(demoPeaks(120, 3), (v) => r.push(v), () => keep(r));
+    };
+    const keep = (r: BkAudioRecorder) => {
+      stop();
+      r.reason = "Listen to the take. Then save it or record again.";
+      r.state = "recorded";
+      const player = r.closest("bk-stack")!.querySelector("bk-audio-player")!;
+      player.peaks = [...r.samples];
+      player.src = demoSound(r.samples, 2);
+      player.hidden = false;
+    };
+    const save = (e: Event) => {
+      const r = (e.target as Element).closest<BkAudioRecorder>("bk-audio-recorder")!;
+      if (r.state !== "recorded") return;
+      r.reason = "The take is in your list.";
+      r.state = "accepted";
+    };
+    return html`<bk-card><bk-stack>
+      <bk-audio-recorder duration="2" rate="60" @start=${record} @stop=${(e: Event) => keep(e.target as BkAudioRecorder)} @cancel=${(e: Event) => { stop(); (e.target as BkAudioRecorder).state = "idle"; }}>Say “Open the door”.<bk-button slot="actions" variant="solid" tone="accent" icon="check" @click=${save}>Save</bk-button></bk-audio-recorder>
+      <bk-audio-player hidden label="Your take" duration="2"></bk-audio-player>
+    </bk-stack></bk-card>`;
+  },
+};
+
 /** Half of a take: the picture of a recording that runs. */
 const running = (el?: Element) => { if (el) void (el as BkAudioRecorder).updateComplete.then(() => (el as BkAudioRecorder).push(...demoPeaks(120).slice(0, 62))); };
 
@@ -81,7 +118,7 @@ const running = (el?: Element) => { if (el) void (el as BkAudioRecorder).updateC
 export const States: Story = {
   parameters: { width: "xl" },
   render: () => html`<bk-grid>${STATES.map((state) => html`<bk-card><bk-audio-recorder ${ref(state === "recording" ? running : undefined)} rate="60" state=${state} take="7" takes="20" duration="2" low="0.2" high="0.9"
-    .peaks=${demoPeaks()} .marks=${[{ from: 0.36, to: 1.6, label: "Word" }]} reason=${state === "accepted" ? "The word is clear." : state === "rejected" ? "The end of the word is cut off." : ""}>Say “Open the door”.</bk-audio-recorder></bk-card>`)}</bk-grid>`,
+    .peaks=${demoPeaks()} .marks=${[{ from: 0.36, to: 1.6, label: "Word" }]} reason=${state === "accepted" ? "The word is clear." : state === "rejected" ? "The end of the word is cut off." : state === "recorded" ? "Listen to the take." : ""}>Say “Open the door”.</bk-audio-recorder></bk-card>`)}</bk-grid>`,
 };
 
 /** The texts are in the language of the page. */

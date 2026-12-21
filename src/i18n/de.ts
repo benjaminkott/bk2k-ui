@@ -192,6 +192,7 @@ export const de: Messages = {
   recordRefusedHint: "Erlauben Sie der Seite das Mikrofon in den Browser-Einstellungen. Nehmen Sie dann erneut auf.",
   recordSoon: "Gleich geht es los",
   recordOn: "Nimmt auf",
+  recordRecorded: "Aufgenommen",
   recordChecking: "Prüft …",
   recordAccepted: "Angenommen",
   recordRejected: "Nicht angenommen",

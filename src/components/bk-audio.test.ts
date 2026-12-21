@@ -314,12 +314,41 @@ describe("bk-audio-recorder", () => {
     expect(el.samples.length).toBe(0);
   });
 
+  it("recorded shows the length of the take and its reason, and the button records again", async () => {
+    const now = vi.spyOn(performance, "now");
+    const el = await mount<BkAudioRecorder>(`<bk-audio-recorder>Say it<bk-button slot="actions">Save</bk-button></bk-audio-recorder>`);
+    const events = listen(el);
+    now.mockReturnValue(10_000);
+    el.state = "recording"; await settled(el);
+    el.push(0.4, 0.5);
+    // The take ends 3.26 s later, between two ticks of the clock.
+    now.mockReturnValue(13_260);
+    el.reason = "Listen to the take."; el.state = "recorded"; await settled(el);
+    expect($(el, ".status").textContent).toContain("Recorded");
+    expect($(el, ".time").textContent).toBe("3.3s");
+    expect($(el, ".reason").textContent).toBe("Listen to the take.");
+    expect(el.samples).toEqual([0.4, 0.5]);
+    expect(main(el).getAttribute("aria-label")).toBe("Record again");
+    expect($(el, ".main bk-button").getAttribute("tone")).toBe("neutral");
+    expect($(el, ".before bk-button")).toBeNull();
+    await vi.waitFor(() => expect(document.querySelector("[data-bk-announcer]")?.textContent).toContain("Recorded. Listen to the take."));
+    // Escape cancels nothing: no sound runs.
+    main(el).focus();
+    await userEvent.keyboard("{Escape}{Enter}");
+    expect(events).toEqual(["start"]);
+    // A known length limits the time, and `peaks` replaces the picture of the recording.
+    el.duration = 2; await settled(el);
+    expect($(el, ".time").textContent).toBe("2.0s");
+    el.peaks = [0.2, 0.8]; await settled(el);
+    expect(($(el, "bk-audio-waveform") as BkAudioWaveform).peaks).toEqual([0.2, 0.8]);
+  });
+
   it("no state moves the button or changes the height", async () => {
     const el = await mount<BkAudioRecorder>(`<bk-audio-recorder take="7" takes="20" duration="2" low="0.2" high="0.9" shortcut="Space">Say it</bk-audio-recorder>`);
     const place = () => { const b = $(el, ".main").getBoundingClientRect(), h = el.getBoundingClientRect(); return [b.left, b.top, b.width, h.height].map(Math.round).join(); };
     const first = place();
-    for (const state of ["starting", "countdown", "recording", "checking", "accepted", "rejected", "refused", "idle"] as const) {
-      el.reason = state === "accepted" ? "The word is clear." : state === "rejected" ? "The end of the word is cut off." : "";
+    for (const state of ["starting", "countdown", "recording", "recorded", "checking", "accepted", "rejected", "refused", "idle"] as const) {
+      el.reason = state === "accepted" ? "The word is clear." : state === "rejected" ? "The end of the word is cut off." : state === "recorded" ? "Listen to the take." : "";
       el.state = state;
       await settled(el);
       expect(`${state} ${place()}`).toBe(`${state} ${first}`);
@@ -328,7 +357,7 @@ describe("bk-audio-recorder", () => {
   });
 
   describe("the room beside the button", () => {
-    const STATES = ["idle", "starting", "countdown", "recording", "checking", "accepted", "rejected", "refused"] as const;
+    const STATES = ["idle", "starting", "countdown", "recording", "recorded", "checking", "accepted", "rejected", "refused"] as const;
     const sized = async (width: number, attrs: string, labels: string[]) => {
       const el = await mount<BkAudioRecorder>(`<bk-audio-recorder ${attrs}>Say it${labels.map((l) => `<bk-button slot="actions">${l}</bk-button>`).join("")}</bk-audio-recorder>`,
         (r) => { r.parentElement!.style.width = `${width}px`; });
