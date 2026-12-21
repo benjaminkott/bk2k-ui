@@ -30,6 +30,14 @@ import "#bk/i18n/parts/load/components/bk-progress.js";
  * left". The estimate shows after the bar has moved by 1 % and at least one second has passed. A value that goes back starts the
  * count again.
  *
+ * `segments` shows the bar in parts of the same width, for a task with a known number of steps (the chunks of an
+ * export, the files of an upload). The value fills the parts from the start: with `max="3"` and `segments="3"`, the
+ * value 1.5 fills the first part and half of the second one. An indeterminate bar and the ring have no parts.
+ *
+ * ```html
+ * <bk-progress label="Generating" value="1.5" max="3" segments="3">Part 2 of 3</bk-progress>
+ * ```
+ *
  * A screen reader announces it as a progressbar with the name from `label`. With `hide-label` the label names the bar but is not visible.
  * Use it for a bar whose context already says what it is (a row in a job list, a card).
  *
@@ -37,10 +45,12 @@ import "#bk/i18n/parts/load/components/bk-progress.js";
  * @slot - Extra text under the bar (for example "12 of 40 files").
  * @csspart track - The bar's track.
  * @csspart indicator - The filled part.
+ * @csspart segment - One part of a bar with `segments`.
  * @csspart label - The label row.
  * @cssprop --bk-progress-height - Bar height (default --bk-space-1-5; sm --bk-space-1, lg --bk-space-2-5).
  * @cssprop --bk-progress-track - Track colour (default --bk-track).
  * @cssprop --bk-progress-radius - Corner radius (default --bk-radius-full).
+ * @cssprop --bk-progress-segment-gap - Space between the parts of a bar with `segments` (default --bk-space-1).
  * @cssprop --bk-progress-fill - Fill colour, overriding the tone. The ring takes only a colour, no gradient.
  * @cssprop --bk-progress-{tone} - Fill per tone (default --bk-{tone}-solid; accent --bk-accent-fill, a gradient with --bk-gradient, in the ring --bk-accent-solid; neutral --bk-text-muted). The ring takes only a colour, no gradient.
  * @cssprop --bk-progress-ring-size - Ring diameter (default from `size`: --bk-control-sm, --bk-control-md, --bk-control-lg).
@@ -64,6 +74,7 @@ export class BkProgress extends LitElement {
     variant: { reflect: true, useDefault: true },
     unit: {},
     eta: { type: Boolean },
+    segments: { type: Number },
   };
 
   /** Current value; omit for an indeterminate bar. */
@@ -82,6 +93,8 @@ export class BkProgress extends LitElement {
   declare tone: "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention";
   /** Shows the estimated time left, from the speed since the first value. */
   declare eta: boolean;
+  /** Number of parts of the bar (2 or more). The value fills them from the start. */
+  declare segments: number | undefined;
   /** Bar height: `sm`, `md` (default) or `lg`. */
   declare size: "sm" | "md" | "lg";
   /** `bar` (default) or `ring`. */
@@ -135,6 +148,13 @@ export class BkProgress extends LitElement {
   private get pct() {
     if (this.value === undefined || this.value === null || Number.isNaN(this.value)) return undefined;
     return Math.min(1, Math.max(0, this.value / (this.max || 100)));
+  }
+
+  /** The fill of each part of a bar with `segments`: undefined without parts or without a value. */
+  private get parts() {
+    const n = Math.floor(this.segments ?? 0), p = this.pct;
+    if (!(n >= 2) || p === undefined) return undefined;
+    return Array.from({ length: n }, (_, i) => Math.min(1, Math.max(0, p * n - i)));
   }
 
   /** The first value and its time: the speed counts from here, so a task that resumes at 40 % does not count the 40 % as instant. */
@@ -200,6 +220,7 @@ export class BkProgress extends LitElement {
       min: 0, max: p === undefined ? undefined : this.max, now: p === undefined ? undefined : this.value,
       valueText: text && left ? `${text}, ${left}` : text,
       hasExtra: this.slots.has(),
+      parts: this.parts,
     });
   }
 }

@@ -5,7 +5,7 @@ import { ref } from "lit/directives/ref.js";
 import "./bk-progress.js";
 import "./bk-stack.js";
 
-type Args = { value?: number; max: number; label: string; showValue: boolean; hideLabel: boolean; tone: string; size: string; variant: string; extra: string; unit: string; eta?: boolean };
+type Args = { value?: number; max: number; label: string; showValue: boolean; hideLabel: boolean; tone: string; size: string; variant: string; extra: string; unit: string; eta?: boolean; segments?: number };
 
 const meta = {
   title: "Feedback/Progress",
@@ -17,12 +17,13 @@ const meta = {
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
     variant: { control: "inline-radio", options: ["bar", "ring"] },
     unit: { control: "select", options: ["", "megabyte", "second", "kilometer"] },
+    segments: { control: { type: "number", min: 2, max: 12 } },
     // The time left needs a value that moves: the story TimeLeft shows it.
     eta: { control: false },
   },
   parameters: { width: "md" },
   render: (a) => html`<bk-progress value=${ifDefined(a.value)} max=${a.max} label=${a.label}
-    ?show-value=${a.showValue} ?hide-label=${a.hideLabel} tone=${a.tone} size=${a.size} variant=${a.variant} unit=${ifDefined(a.unit || undefined)}>${a.extra}</bk-progress>`,
+    ?show-value=${a.showValue} ?hide-label=${a.hideLabel} tone=${a.tone} size=${a.size} variant=${a.variant} unit=${ifDefined(a.unit || undefined)} segments=${ifDefined(a.segments)}>${a.extra}</bk-progress>`,
 } satisfies Meta<Args>;
 export default meta;
 type Story = StoryObj<Args>;
@@ -73,6 +74,18 @@ export const Amount: Story = {
     <bk-progress label="Export" value="42" max="120" unit="megabyte" show-value>Packing the attachments.</bk-progress>
     <bk-progress label="Backup window" value="25" max="40" unit="minute" show-value tone="neutral"></bk-progress>
     <bk-progress label="Import" value="12" max="40" show-value>12 of 40 files</bk-progress>
+  </bk-stack>`,
+};
+
+/**
+ * `segments`: the bar in parts of the same width, for a task with a known number of steps. The value fills the parts
+ * from the start: the second bar is at 1.4 of 3 parts.
+ */
+export const Segments: Story = {
+  render: () => html`<bk-stack>
+    <bk-progress label="Import" value="5" max="8" segments="8" show-value>5 of 8 files</bk-progress>
+    <bk-progress label="Generating" value="1.4" max="3" segments="3" size="lg">Part 2 of 3</bk-progress>
+    <bk-progress label="Setup" value="1" max="4" segments="4" tone="neutral" size="sm">Step 2 of 4</bk-progress>
   </bk-stack>`,
 };
 

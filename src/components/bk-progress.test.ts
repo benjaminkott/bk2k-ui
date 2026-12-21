@@ -141,3 +141,61 @@ describe("bk-progress eta", () => {
     expect(el.shadowRoot!.querySelector(".reta")!.textContent).toBe("Noch etwa 3 Stunden");
   });
 });
+
+describe("bk-progress segments", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  const fills = (el: Element) => [...el.shadowRoot!.querySelectorAll<HTMLElement>(".part .bar")].map((bar) => Math.round((bar.getBoundingClientRect().width / bar.parentElement!.getBoundingClientRect().width) * 100) / 100);
+
+  it("shows one part for each segment, and the value fills them from the start", async () => {
+    const host = await mount(`<div style="width: 320px"><bk-progress label="Generating" value="1.5" max="3" segments="3"></bk-progress></div>`);
+    const el = host.querySelector("bk-progress")!;
+    const parts = [...el.shadowRoot!.querySelectorAll<HTMLElement>("[part=segment]")];
+    expect(parts).toHaveLength(3);
+    // No transition in the first paint of the test: read the end state.
+    for (const bar of el.shadowRoot!.querySelectorAll<HTMLElement>(".bar")) bar.style.transition = "none";
+    expect(fills(el)).toEqual([1, 0.5, 0]);
+    // The parts have the same width and a gap between them.
+    const boxes = parts.map((part) => part.getBoundingClientRect());
+    expect(Math.abs(boxes[0].width - boxes[2].width)).toBeLessThan(1);
+    expect(boxes[1].left - boxes[0].right).toBeGreaterThan(1);
+    expect(boxes[1].left - boxes[0].right).toBeCloseTo(boxes[2].left - boxes[1].right, 0);
+    // It stays one progressbar with the value of the whole task.
+    const bar = el.shadowRoot!.querySelectorAll("[role=progressbar]");
+    expect(bar).toHaveLength(1);
+    expect(bar[0].getAttribute("aria-valuenow")).toBe("1.5");
+    expect(bar[0].getAttribute("aria-valuemax")).toBe("3");
+    expect(bar[0].getAttribute("aria-valuetext")).toBe("50%");
+  });
+
+  it("follows the value, also to the end and back to the start", async () => {
+    const host = await mount(`<div style="width: 320px"><bk-progress value="0" max="4" segments="4"></bk-progress></div>`);
+    const el = host.querySelector("bk-progress")!;
+    const set = async (value: number) => {
+      el.value = value;
+      await el.updateComplete;
+      for (const bar of el.shadowRoot!.querySelectorAll<HTMLElement>(".bar")) bar.style.transition = "none";
+      return fills(el);
+    };
+    expect(await set(0)).toEqual([0, 0, 0, 0]);
+    expect(await set(3.25)).toEqual([1, 1, 1, 0.25]);
+    expect(await set(4)).toEqual([1, 1, 1, 1]);
+    expect(await set(9)).toEqual([1, 1, 1, 1]);
+    expect(await set(1)).toEqual([1, 0, 0, 0]);
+  });
+
+  it("fills from the right in a right-to-left page", async () => {
+    const host = await mount(`<div dir="rtl" style="width: 320px"><bk-progress value="1" max="2" segments="2"></bk-progress></div>`);
+    const el = host.querySelector("bk-progress")!;
+    for (const bar of el.shadowRoot!.querySelectorAll<HTMLElement>(".bar")) bar.style.transition = "none";
+    const parts = [...el.shadowRoot!.querySelectorAll<HTMLElement>("[part=segment]")].map((part) => part.getBoundingClientRect().left);
+    expect(parts[0]).toBeGreaterThan(parts[1]);
+    expect(fills(el)).toEqual([1, 0]);
+  });
+
+  it("has one track without a value, with fewer than two segments and as a ring", async () => {
+    const host = await mount(`<bk-progress id="a" segments="3"></bk-progress><bk-progress id="b" value="40" segments="1"></bk-progress><bk-progress id="c" value="40" segments="3" variant="ring"></bk-progress>`);
+    for (const id of ["a", "b", "c"]) expect(host.querySelector(`#${id}`)!.shadowRoot!.querySelector("[part=segment]"), id).toBeNull();
+    expect(host.querySelector("#a")!.shadowRoot!.querySelector(".track")!.classList.contains("indeterminate")).toBe(true);
+  });
+});

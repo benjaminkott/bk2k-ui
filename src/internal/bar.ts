@@ -1,10 +1,12 @@
 import { css, html, nothing, unsafeCSS } from "lit";
+import { styleMap } from "./style-map.js";
 
 /**
  * Styles of a horizontal value bar (`<bk-progress>`, `<bk-meter>`): label row, track, fill and
  * extra text. `name` is the token prefix: the bar reads `--bk-<name>-height`, `-track`, `-radius`,
- * `-fill`, `-{tone}`, `-label-color` and `-value-color`. The fill fraction comes as `--_bk-bar-p` (0-1)
- * on the host; the tone as a class on the track.
+ * `-fill`, `-{tone}`, `-label-color`, `-value-color` and `-segment-gap`. The fill fraction comes as `--_bk-bar-p` (0-1)
+ * on the host; the tone as a class on the track. A bar in parts has one track for each part: each part sets its own
+ * fraction.
  */
 export function barStyles(name: "progress" | "meter") {
   const t = (prop: string) => unsafeCSS(`--bk-${name}-${prop}`);
@@ -28,6 +30,12 @@ export function barStyles(name: "progress" | "meter") {
       transition: transform var(--bk-duration) var(--bk-ease), background-color var(--bk-duration);
     }
     :host(:dir(rtl)) .bar { transform-origin: right; }
+    /* A bar in parts: the track is a row of small tracks, each with its own fill. */
+    .track.parts { display: flex; gap: var(${t("segment-gap")}, var(--bk-space-1)); overflow: visible; border-radius: 0; background: none; }
+    .part {
+      position: relative; flex: 1; min-inline-size: 0; block-size: 100%; overflow: hidden;
+      border-radius: var(${t("radius")}, var(--bk-radius-full)); background: var(${t("track")}, var(--bk-track));
+    }
     .neutral { --_bk-bar-fill: var(${t("neutral")}, var(--bk-text-muted)); }
     .accent { --_bk-bar-fill: var(${t("accent")}, var(--bk-accent-fill)); }
     .info { --_bk-bar-fill: var(${t("info")}, var(--bk-info-solid)); }
@@ -36,7 +44,7 @@ export function barStyles(name: "progress" | "meter") {
     .danger { --_bk-bar-fill: var(${t("danger")}, var(--bk-danger-solid)); }
     .attention { --_bk-bar-fill: var(${t("attention")}, var(--bk-attention-solid)); }
     .extra { font-size: var(--bk-text-xs); color: var(--bk-text-muted); }
-    @media (forced-colors: active) { .track { border: var(--bk-border-width) solid CanvasText; } .bar { background: Highlight; } }
+    @media (forced-colors: active) { .track:not(.parts), .part { border: var(--bk-border-width) solid CanvasText; } .bar { background: Highlight; } }
   `;
 }
 
@@ -58,6 +66,8 @@ export interface BarParts {
   valueText?: string;
   /** The default slot (extra text under the bar) has content. */
   hasExtra: boolean;
+  /** A bar in parts: the fill fraction (0-1) of each part, from the start. */
+  parts?: readonly number[];
 }
 
 /** Label row, track with fill, and extra text of a value bar. Use with `barStyles`. */
@@ -66,11 +76,13 @@ export function barTemplate(p: BarParts) {
     ${p.label || p.shown ? html`<div class="head" part="label">
       <span id="label">${p.label}</span>${p.shown ? html`<span class="value" aria-hidden="true">${p.shown}</span>` : nothing}
     </div>` : nothing}
-    <div class="track ${p.tone} ${p.trackClass ?? ""}" part="track" role=${p.role}
+    <div class="track ${p.tone} ${p.trackClass ?? ""} ${p.parts ? "parts" : ""}" part="track" role=${p.role}
       aria-labelledby=${p.label ? "label" : nothing} aria-label=${p.label ? nothing : p.fallbackName}
       aria-valuemin=${p.min ?? nothing} aria-valuemax=${p.max ?? nothing} aria-valuenow=${p.now ?? nothing}
       aria-valuetext=${p.valueText ?? nothing}>
-      <div class="bar" part="indicator"></div>
+      ${p.parts
+        ? p.parts.map((fill) => html`<div class="part" part="segment"><div class="bar" part="indicator" style=${styleMap({ "--_bk-bar-p": String(fill) })}></div></div>`)
+        : html`<div class="bar" part="indicator"></div>`}
     </div>
     <div class="extra" ?hidden=${!p.hasExtra}><slot></slot></div>
   </div>`;
