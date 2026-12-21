@@ -2,6 +2,18 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.35
+
+### Fixes
+
+- `bk-input-tags`, `bk-input-duration`, `bk-select-cascade` and `bk-select-tree`: in a `bk-grid` of fields, the box and the hint are on the lines
+  of the fields beside them. Before, such a field put its box at the top of the row and moved the boxes of the other fields down. An app can
+  remove a `bk-grid` that it made only to keep these fields apart.
+
+### Smaller things
+
+- `BUILDING.md`, `USAGE.md`: a `bk-timeline` is for the events of one subject. Results that do not depend on each other are separate boxes.
+
 ## 0.7.34
 
 ### New
