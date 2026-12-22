@@ -14,9 +14,9 @@ import "@fontsource/barlow-condensed/500.css";
 import "@fontsource/barlow-condensed/600.css";
 import "@fontsource/barlow-condensed/700.css";
 import { html, render } from "lit";
-import "../src/components/bk-button.ts";
-import "../src/components/bk-select.ts";
-import "../src/components/bk-toolbar.ts";
+import "@bk2k/ui/bk-button.js";
+import "@bk2k/ui/bk-select.js";
+import "@bk2k/ui/bk-toolbar.js";
 import { customize } from "./customize.js";
 
 const modules = import.meta.glob(["../src/stories/examples/*/*.stories.ts", "../src/stories/examples/examples.stories.ts"]);

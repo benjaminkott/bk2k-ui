@@ -1,12 +1,12 @@
 // Builds the home page as an app builds its pages: `npx vite build site` (see PLAN.md).
 // The page uses the built library in ../dist, as an app uses the package from npm.
-import { readFileSync } from "node:fs";
-import { basename } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { lookCards, lookStyles } from "./looks.mjs";
 
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
-// The example pages render the example stories from the sources, as Storybook does (.storybook/main.ts).
+// The example pages render the example stories from the sources (`oneLibrary` below).
 const src = fileURLToPath(new URL("../src/", import.meta.url));
 
 /** `#bk/…` in a source module resolves to the sources, as in Storybook. In dist/ the imports of package.json apply. */
@@ -18,6 +18,29 @@ const sourceImports = {
     // The German texts load only with the condition bk-lang-de: without it they are empty, as in an app.
     if (id.startsWith("#bk/i18n/parts/de/")) return `${src}internal/empty.ts`;
     return `${src}${id.slice(4).replace(/\.js$/, ".ts")}`;
+  },
+};
+
+/**
+ * The example stories import the library from the sources. In the build these imports resolve to dist/, as the other
+ * pages of the site do. With two copies on one page, the elements of one copy do not find the icons that a story
+ * registers in the other copy. The build stops when a library module from the sources is in the bundle.
+ */
+const oneLibrary = {
+  name: "bk-one-library",
+  apply: "build",
+  enforce: "pre",
+  resolveId(id, importer) {
+    if (!importer?.startsWith(`${src}stories/`) || !id.endsWith(".js")) return null;
+    const file = id.startsWith("#bk/") ? `${src}${id.slice(4)}` : id.startsWith(".") ? resolve(dirname(importer), id) : "";
+    if (!file.startsWith(src) || file.startsWith(`${src}stories/`)) return null;
+    const built = `${dist}${file.slice(src.length)}`;
+    return existsSync(built) ? built : null;
+  },
+  generateBundle(_, bundle) {
+    const copies = Object.values(bundle).flatMap((chunk) => Object.keys(chunk.modules ?? {}))
+      .filter((id) => id.startsWith(src) && !id.startsWith(`${src}stories/`) && !id.includes("?raw"));
+    if (copies.length) this.error(`The site contains a second copy of the library. These modules come from src/: ${[...new Set(copies)].slice(0, 10).join(", ")}`);
   },
 };
 
@@ -78,7 +101,7 @@ const devServer = {
 
 export default ({ command, isPreview }) => ({
   base: "./",
-  plugins: [partials, sourceImports, ...(command === "serve" && !isPreview ? [devServer] : [])],
+  plugins: [partials, oneLibrary, sourceImports, ...(command === "serve" && !isPreview ? [devServer] : [])],
   // The checks copy the sources to .run/, and the build writes dist/: the dev server does not load the page again for them.
   server: { watch: { ignored: ["**/.run/**", "**/dist/**"] } },
   resolve: {
@@ -100,10 +123,8 @@ export default ({ command, isPreview }) => ({
       output: { advancedChunks: { groups: [
         { name: "icons", test: /[\\/]dist[\\/]icons[\\/]set[\\/]/ },
         { name: "lit", test: /[\\/]node_modules[\\/](lit|lit-html|lit-element|@lit)[\\/]/ },
-        { name: "bk", test: /[\\/]dist[\\/]/ },
-        // The example pages: the library from the sources in one chunk, each example (its stories, pages and data) in its own.
-        { name: "bk-src-icons", test: /[\\/]src[\\/]icons[\\/]set[\\/]/ },
-        { name: "bk-src", test: /[\\/]src[\\/](?!stories[\\/])/ },
+        // The example pages use the whole library. The other pages do not load the parts that only the examples use.
+        { name: "bk", test: /[\\/]dist[\\/]/, entriesAware: true },
         { name: "fonts", test: /[\\/]node_modules[\\/]@fontsource/ },
       ] } },
       input: Object.fromEntries(PAGES.map((p) => [p, fileURLToPath(new URL(`${p}.html`, import.meta.url))])) } },
