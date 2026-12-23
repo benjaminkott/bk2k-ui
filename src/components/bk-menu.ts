@@ -325,7 +325,7 @@ export class BkMenu extends PopoverBase {
     } else if (e.key === "Enter") {
       e.preventDefault();
       e.stopPropagation();
-      this.visibleItems()[0]?.click();
+      this.visibleItems().find((i) => !i.inactive)?.click();
     }
   };
 

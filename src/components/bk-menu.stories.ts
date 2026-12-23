@@ -198,6 +198,20 @@ export const Submenus: Story = {
   </div>`,
 };
 
+/**
+ * `disabled-reason` turns an item off and says why under the label. The arrow keys reach the item, so a screen reader
+ * reads the reason. The keyboard skips an item with `disabled`.
+ */
+export const DisabledReason: Story = {
+  name: "Disabled with a reason",
+  render: () => panel(html`
+    <bk-menu-item icon="edit">Rename</bk-menu-item>
+    <bk-menu-item icon="terminal" disabled-reason="Not available on this device yet.">Open in a terminal</bk-menu-item>
+    <bk-menu-item icon="code" disabled>Open in the editor</bk-menu-item>
+    <bk-menu-divider></bk-menu-divider>
+    <bk-menu-item icon="delete" tone="danger" disabled-reason="Only the owner can delete the project.">Delete</bk-menu-item>`),
+};
+
 /** Every item state inline: hover, keyboard focus (inset ring), pressed, checked, disabled, danger. */
 export const States: Story = {
   render: () => html`<bk-cluster align="start">

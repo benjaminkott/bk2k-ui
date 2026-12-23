@@ -123,6 +123,49 @@ describe("bk-menu-list", () => {
     }
   });
 
+  it("an item with a disabled-reason says why, stays in the keyboard order and can't be chosen", async () => {
+    const l = await mount(`<bk-menu-list label="x">
+      <bk-menu-item value="a">A</bk-menu-item>
+      <bk-menu-item value="b" href="#gone" description="Second line" removable disabled-reason="Not on this device yet.">B</bk-menu-item>
+      <bk-menu-item value="c" disabled>C</bk-menu-item></bk-menu-list>`);
+    const got: string[] = [];
+    for (const type of ["select", "remove"]) l.addEventListener(type, () => got.push(type));
+    const b = item(l, "b");
+    const row = () => b.shadowRoot!.querySelector<HTMLElement>(".item")!;
+    const line = () => b.shadowRoot!.querySelector<HTMLElement>(".description")!;
+    expect(row().getAttribute("aria-disabled")).toBe("true");
+    // Off means no link either.
+    expect(row().localName).toBe("div");
+    expect(line().textContent!.trim()).toBe("Not on this device yet.");
+    expect(line().checkVisibility()).toBe(true);
+    // The reason keeps its contrast, the label is quiet.
+    expect(getComputedStyle(row()).opacity).toBe("1");
+    expect(getComputedStyle(line()).opacity).toBe("1");
+    expect(Number(getComputedStyle(b.shadowRoot!.querySelector(".label")!).opacity)).toBeLessThan(1);
+    item(l, "a").focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(focusedItem()).toBe("b");
+    await userEvent.keyboard("{Enter}{Delete}");
+    b.click();
+    expect(got).toEqual([]);
+    await userEvent.keyboard("{ArrowDown}");
+    expect(focusedItem()).toBe("a");
+    b.disabledReason = undefined;
+    await b.updateComplete;
+    expect(row().localName).toBe("a");
+    expect(b.descriptionText).toBe("Second line");
+    expect(getComputedStyle(b.shadowRoot!.querySelector(".label")!).opacity).toBe("1");
+  });
+
+  it("an empty disabled-reason leaves the item on", async () => {
+    const l = await mount(`<bk-menu-list label="x"><bk-menu-item value="a" disabled-reason="">A</bk-menu-item></bk-menu-list>`);
+    let selects = 0;
+    l.addEventListener("select", () => selects++);
+    item(l, "a").click();
+    expect(selects).toBe(1);
+    expect(getComputedStyle(item(l, "a").shadowRoot!.querySelector(".label")!).opacity).toBe("1");
+  });
+
   it("checkbox and radio items toggle their state", async () => {
     const l = await mount(`<bk-menu-list>
       <bk-menu-item type="checkbox" value="grid">Grid</bk-menu-item>

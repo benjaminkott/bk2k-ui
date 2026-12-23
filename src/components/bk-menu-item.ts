@@ -60,6 +60,10 @@ function inTriangle(p: Point, a: Point, b: Point, c: Point) {
  * same `name` in one menu exclude each other). With `href`, it is a real link, so middle-click and
  * "open in new tab" work. The keyboard skips disabled items, and the user cannot choose them.
  *
+ * `disabled-reason` turns the item off and says why ("Not available on this device yet"), as on `<bk-button>`. The reason
+ * takes the place of the second line. The keyboard reaches the item, so a screen reader reads the reason with it.
+ * Use `disabled` only where the reason is clear without a text.
+ *
  * `current` marks the entry for what is open or entered now (the page you are on, the
  * folder typed in a field above the list). The item gets the selected background and `aria-current`.
  * Unlike `checked`, it is not a choice that the item toggles.
@@ -100,7 +104,7 @@ function inTriangle(p: Point, a: Point, b: Point, c: Point) {
  * @csspart item - The focusable row (a `<div>`, or an `<a>` with `href`).
  * @csspart check - The check mark of checkbox and radio items.
  * @csspart shortcut - The shortcut hint (a `<bk-kbd>` for keys).
- * @csspart description - The second line.
+ * @csspart description - The second line (the `disabled-reason` while the item has one).
  * @csspart preview - The box around the preview of a tile.
  * @csspart remove - The remove button of a `removable` item.
  * @csspart new-tab - The icon after the label of a link with `target="_blank"`.
@@ -137,7 +141,7 @@ function inTriangle(p: Point, a: Point, b: Point, c: Point) {
  * @cssprop --bk-menu-item-remove-size - Size of the remove button (default --bk-space-6).
  * @cssprop --bk-menu-item-remove-fg - Colour of the remove button (default --bk-text-muted).
  * @cssprop --bk-menu-item-remove-hover-bg - Background of the hovered remove button (default --bk-hover).
- * @fires {MouseEvent} click - Native click. Does not fire while the item is disabled.
+ * @fires {MouseEvent} click - Native click. Does not fire while the item is disabled or has a `disabled-reason`.
  * @fires {CustomEvent<MenuItemRemoveDetail>} remove - The user removes a `removable` item (remove button or Delete). Bubbles, composed; `detail` is `{ value, item }`.
  *
  * @fires {CustomEvent<NavigateDetail>} navigate - The user makes a plain click on the link (primary button, no modifier key, no other `target`, no `download`). `detail.href` is the resolved address. The event bubbles, is composed and is cancelable. `preventDefault()` stops the browser, and the router of the app takes over.
@@ -157,6 +161,7 @@ export class BkMenuItem extends LitElement {
     checked: { type: Boolean, reflect: true },
     current: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
+    disabledReason: { attribute: "disabled-reason", reflect: true },
     name: {},
     href: {},
     target: {},
@@ -185,6 +190,8 @@ export class BkMenuItem extends LitElement {
   declare current: boolean;
   /** Disables the item: no focus, no activation. */
   declare disabled: boolean;
+  /** Turns the item off and says why, in the place of the second line. The keyboard still reaches the item. */
+  declare disabledReason: string | undefined;
   /** Radio group: radio items with the same name exclude each other. */
   declare name: string;
   /** Turns the item into a link. */
@@ -245,7 +252,7 @@ export class BkMenuItem extends LitElement {
     this.internals = this.attachInternals();
     this.internals.role = "none";
     this.addEventListener("click", (e) => {
-      if (!this.disabled) return;
+      if (!this.inactive) return;
       e.preventDefault();
       e.stopImmediatePropagation();
     });
@@ -256,6 +263,11 @@ export class BkMenuItem extends LitElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     this.closeSubmenu();
+  }
+
+  /** Whether the user cannot choose the item: `disabled` or `disabled-reason`. */
+  get inactive() {
+    return this.disabled || !!this.disabledReason;
   }
 
   /** Whether the item has a submenu. */
@@ -278,7 +290,7 @@ export class BkMenuItem extends LitElement {
 
   /** Opens the submenu beside the item. `focus` moves the focus into it (`first` or `last` item). `none` leaves the focus where it is. */
   openSubmenu(focus: "first" | "last" | "none" = "first") {
-    if (!this.hasSubmenu || this.disabled) return;
+    if (!this.hasSubmenu || this.inactive) return;
     clearTimeout(this.openTimer);
     clearTimeout(this.closeTimer);
     if (!this.expanded) {
@@ -351,7 +363,7 @@ export class BkMenuItem extends LitElement {
   };
 
   private onRowPointerEnter = (e: PointerEvent) => {
-    if (e.pointerType !== "mouse" || !this.hasSubmenu || this.disabled || this.expanded) return;
+    if (e.pointerType !== "mouse" || !this.hasSubmenu || this.inactive || this.expanded) return;
     clearTimeout(this.openTimer);
     this.openTimer = window.setTimeout(() => this.openSubmenu("none"), HOVER_DELAY);
   };
@@ -359,12 +371,12 @@ export class BkMenuItem extends LitElement {
   private onRowPointerLeave = () => clearTimeout(this.openTimer);
 
   private onKeydown = (e: KeyboardEvent) => {
-    if (e.key === "Delete" && this.removable && !this.disabled && !e.defaultPrevented && this.control && e.composedPath()[0] === this.control) {
+    if (e.key === "Delete" && this.removable && !this.inactive && !e.defaultPrevented && this.control && e.composedPath()[0] === this.control) {
       e.preventDefault();
       this.requestRemove();
       return;
     }
-    if (!this.hasSubmenu || this.disabled || e.defaultPrevented) return;
+    if (!this.hasSubmenu || this.inactive || e.defaultPrevented) return;
     const rtl = this.matches(":dir(rtl)");
     const open = rtl ? "ArrowLeft" : "ArrowRight";
     const close = rtl ? "ArrowRight" : "ArrowLeft";
@@ -400,7 +412,7 @@ export class BkMenuItem extends LitElement {
   /** The second line as text: `description` or the description slot. */
   get descriptionText() {
     const slotted = lightDom(this)?.querySelector(':scope > [slot="description"]');
-    return (this.description || slotted?.textContent || "").replace(/\s+/g, " ").trim();
+    return (this.disabledReason || this.description || slotted?.textContent || "").replace(/\s+/g, " ").trim();
   }
 
   /** `value`, or the label text when no value is set. */
@@ -420,7 +432,7 @@ export class BkMenuItem extends LitElement {
 
   /** Asks to remove the item: fires `remove`. Does nothing unless the item is `removable` and enabled. */
   requestRemove() {
-    if (!this.removable || this.disabled) return;
+    if (!this.removable || this.inactive) return;
     emitDetail<MenuItemRemoveDetail>(this, "remove", { value: this.effectiveValue, item: this });
   }
 
@@ -464,8 +476,8 @@ export class BkMenuItem extends LitElement {
     :host([current]) .item { background: var(--bk-menu-item-current-bg, var(--bk-selected)); }
     /* Focus follows the pointer in a menu, so the focused item and the hovered one look the same. */
     .item:focus { background: var(--_bk-menu-item-highlight); }
-    @media (hover: hover) { :host(:not([disabled])) .item:hover { background: var(--_bk-menu-item-highlight); } }
-    :host(:not([disabled])) .item:active { background: var(--bk-menu-item-pressed-bg, var(--bk-pressed)); } /* as specific as hover: a press is always over the item */
+    @media (hover: hover) { :host(:not(:is([disabled], [disabled-reason]:not([disabled-reason=""])))) .item:hover { background: var(--_bk-menu-item-highlight); } }
+    :host(:not(:is([disabled], [disabled-reason]:not([disabled-reason=""])))) .item:active { background: var(--bk-menu-item-pressed-bg, var(--bk-pressed)); } /* as specific as hover: a press is always over the item */
     /* Keyboard focus also gets the ring, inside the item because the menu panel clips. */
     .item:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     .text { flex: 1; min-width: 0; display: grid; }
@@ -542,9 +554,14 @@ export class BkMenuItem extends LitElement {
     }
     :host([disabled]) .item { opacity: var(--bk-disabled-opacity); cursor: not-allowed; }
     :host([disabled]) .item:focus, :host([disabled]) .item:active { background: none; }
+    /* Off with a reason: the row is quiet, and the reason keeps its contrast. */
+    :host([disabled-reason]:not([disabled-reason=""], [disabled])) .item { cursor: not-allowed; }
+    :host([disabled-reason]:not([disabled-reason=""], [disabled])) .item > :not(.text),
+    :host([disabled-reason]:not([disabled-reason=""], [disabled])) .label { opacity: var(--bk-disabled-opacity); }
     @media (forced-colors: active) {
       .item:focus { outline: 2px solid Highlight; outline-offset: -2px; }
       :host([disabled]) .item { color: GrayText; opacity: 1; }
+      :host([disabled-reason]:not([disabled-reason=""], [disabled])) .label { color: GrayText; opacity: 1; }
       :host([current]) .item { outline: var(--bk-border-width) solid Highlight; outline-offset: calc(-1 * var(--bk-border-width)); }
     }
   `];
@@ -554,14 +571,14 @@ export class BkMenuItem extends LitElement {
   }
 
   private get hasDescription() {
-    return !!this.description || !!lightDom(this)?.querySelector(':scope > [slot="description"]');
+    return !!this.disabledReason || !!this.description || !!lightDom(this)?.querySelector(':scope > [slot="description"]');
   }
 
   render() {
     const checkable = this.type === "checkbox" || this.type === "radio";
     const role = this.type === "checkbox" ? "menuitemcheckbox" : this.type === "radio" ? "menuitemradio" : "menuitem";
     const combo = isKeys(this.shortcut);
-    const removable = this.removable && !this.disabled;
+    const removable = this.removable && !this.inactive;
     const keys = [combo ? ariaKeyShortcuts(this.shortcut!) : "", removable ? "Delete" : ""].filter(Boolean).join(" ");
     const keyshortcuts = keys || nothing;
     // The Delete key is on the row, so is the hint. Every render: the locale can change.
@@ -574,13 +591,16 @@ export class BkMenuItem extends LitElement {
       ${checkable ? html`<bk-icon class="check" part="check" name="check"></bk-icon>` : nothing}
       <span class="preview" part="preview" ?hidden=${!this.tile}><slot name="preview"></slot></span>
       <span class="start" ?hidden=${!this.icon && !this.hasStart}><slot name="start" @slotchange=${() => this.requestUpdate()}>${this.icon ? html`<bk-icon name=${this.icon}></bk-icon>` : nothing}</slot></span>
-      <span class="text"><span class="label"><slot></slot></span><span class="description" part="description" ?hidden=${!this.hasDescription}><slot name="description" @slotchange=${() => this.requestUpdate()}>${this.description}</slot></span></span>
-      ${this.href && this.target === "_blank" && !this.disabled
+      <span class="text"><span class="label"><slot></slot></span><span class="description" part="description" ?hidden=${!this.hasDescription}>${this.disabledReason
+        ? this.disabledReason
+        : html`<slot name="description" @slotchange=${() => this.requestUpdate()}>${this.description}</slot>`}</span></span>
+      ${this.href && this.target === "_blank" && !this.inactive
         ? html`<bk-icon class="new-tab" part="new-tab" name="external"></bk-icon><span class="sr-only">${this.i18n.t("opensInNewTab")}</span>`
         : nothing}
       <slot name="end">${!this.shortcut ? nothing : combo
         ? html`<bk-kbd class="shortcut" part="shortcut" size="sm" keys=${this.shortcut} aria-hidden="true"></bk-kbd>`
         : html`<span class="shortcut" part="shortcut">${this.shortcut}</span>`}</slot>`;
+    // An item with a reason stays in the keyboard order, so the user can find out why it is off.
     const tabindex = this.tabStop && !this.disabled ? "0" : "-1";
     const sub = this.hasSubmenu;
     const chevron = sub ? html`<bk-icon class="chevron" part="chevron" name="chevron-right"></bk-icon>` : nothing;
@@ -588,14 +608,14 @@ export class BkMenuItem extends LitElement {
     const expanded = sub ? String(this.expanded) : nothing;
     const cls = `item${this.expanded ? " open" : ""}`;
     const panel = html`<div class="submenu" part="submenu" popover="manual"><slot name="submenu"></slot></div>`;
-    if (this.href && !this.disabled) {
+    if (this.href && !this.inactive) {
       return html`<a class=${cls} part="item" role=${role} tabindex=${tabindex} href=${this.links.href(this.href)} @click=${this.links.click} target=${ifDefined(this.target)}
         rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))} download=${ifDefined(this.download)}
         aria-checked=${checkable ? String(this.checked) : nothing} aria-current=${this.current ? "true" : nothing} aria-keyshortcuts=${keyshortcuts}
         aria-description=${hint}>${inner}${remove}</a>${panel}`;
     }
     return html`<div class=${cls} part="item" role=${role} tabindex=${tabindex}
-      aria-checked=${checkable ? String(this.checked) : nothing} aria-disabled=${this.disabled ? "true" : nothing}
+      aria-checked=${checkable ? String(this.checked) : nothing} aria-disabled=${this.inactive ? "true" : nothing}
       aria-haspopup=${popup} aria-expanded=${expanded}
       aria-current=${this.current ? "true" : nothing} aria-keyshortcuts=${keyshortcuts} aria-description=${hint}
       @pointerenter=${this.onRowPointerEnter} @pointerleave=${this.onRowPointerLeave}>${inner}${remove}${chevron}</div>${panel}`;

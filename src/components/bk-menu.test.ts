@@ -482,6 +482,18 @@ describe("bk-menu filter, footer, tiles", () => {
     expect(Math.abs(name.left - left("a2"))).toBeLessThan(1);
   });
 
+  it("Enter in the field passes over a match that is off with a reason", async () => {
+    const m = await mount(`<bk-menu filter><bk-button slot="trigger">Open</bk-button>
+      <bk-menu-item value="one" disabled-reason="Not yet.">Plan one</bk-menu-item><bk-menu-item value="two">Plan two</bk-menu-item></bk-menu>`);
+    const got: string[] = [];
+    m.addEventListener("select", (e) => got.push((e as CustomEvent<{ value: string }>).detail.value));
+    m.show();
+    await settle();
+    field(m).focus();
+    await userEvent.keyboard("plan{Enter}");
+    expect(got).toEqual(["two"]);
+  });
+
   it("Enter in the field chooses the first match; closing clears the filter", async () => {
     const m = await mount(long);
     const picked: string[] = [];

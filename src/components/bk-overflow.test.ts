@@ -84,6 +84,18 @@ describe("bk-overflow", () => {
     expect([...menu.querySelectorAll("bk-menu-item")].map((i) => i.textContent!.trim())).toContain("Copy address");
   });
 
+  it("a button that is off with a reason has the reason in the menu too", async () => {
+    const { el } = await mount(900);
+    el.querySelector("#e")!.setAttribute("disabled-reason", "Select a text first.");
+    el.insertAdjacentHTML("beforeend", `<bk-menu-item slot="menu" value="copy" disabled-reason="Nothing to copy.">Copy</bk-menu-item>`);
+    el.parentElement!.style.width = "200px";
+    await settled(el);
+    await frames(6);
+    expect(hidden(el)).toContain("e");
+    const reasons = [...more(el).querySelectorAll("bk-menu-item")].map((i) => i.getAttribute("disabled-reason")).filter(Boolean);
+    expect(reasons).toEqual(["Select a text first.", "Nothing to copy."]);
+  });
+
   it("with menu entries the button shows and the items keep its room", async () => {
     const { el } = await mount(900);
     el.insertAdjacentHTML("beforeend", `<bk-menu-item slot="menu" value="copy">Copy link</bk-menu-item>`);

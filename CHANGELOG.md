@@ -22,6 +22,9 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - Flags: the icon `flag-<code>` draws the flag of a country (`<bk-icon name="flag-de">`, `<option data-icon="flag-gb">`,
   `<bk-chip icon="flag-fr">`), the same on every system. The 278 flags come from flag-icons (MIT). A page loads only the
   flags that it shows; `import "@bk2k/ui/icons/flags/de.js"` draws one in the first paint. `flagCodes` lists the codes.
+- `bk-menu-item`: `disabled-reason` turns an item off and says why under the label, as on `bk-button`. The keyboard reaches the item, so a
+  screen reader reads the reason. `bk-overflow` passes the reason of a button on to its entry in the menu. An app can remove a `title` on a
+  disabled item.
 - Icons: `macos` is the mark of the third desktop system, next to `windows` and `linux` (`<bk-icon name="macos">`). It is always registered and
   as large as the two other marks. An app can remove its fallback icon for a Mac.
 - `bk-select multiple`: the closed field shows the icon of each chosen option before its label.

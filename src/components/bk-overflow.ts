@@ -21,7 +21,7 @@ import "#bk/i18n/parts/load/components/bk-overflow.js";
 // end of texts
 
 /** The attributes of an entry that its copy in the menu shows. */
-const ENTRY_ATTRIBUTES = ["slot", "value", "tone", "href", "disabled", "aria-label", "label",
+const ENTRY_ATTRIBUTES = ["slot", "value", "tone", "href", "disabled", "disabled-reason", "aria-label", "label",
   "icon"];
 
 /**
@@ -211,12 +211,14 @@ export class BkOverflow extends LitElement {
     const entry = (el: HTMLElement, i: number) => el.localName === "bk-menu-divider"
       ? html`<bk-menu-divider></bk-menu-divider>`
       : html`<bk-menu-item value=${`m${i}`} icon=${ifDefined(el.getAttribute("icon") ?? undefined)} tone=${ifDefined(el.getAttribute("tone") ?? undefined)}
-          href=${ifDefined(el.getAttribute("href") ?? undefined)} ?disabled=${el.hasAttribute("disabled")}>${this.nameOf(el)}</bk-menu-item>`;
+          href=${ifDefined(el.getAttribute("href") ?? undefined)} ?disabled=${el.hasAttribute("disabled")}
+          disabled-reason=${ifDefined(el.getAttribute("disabled-reason") || undefined)}>${this.nameOf(el)}</bk-menu-item>`;
     return html`<div class="row" part="base"><slot @slotchange=${() => this.schedule()}></slot>
       <bk-menu class="more ${hidden.length || entries.length ? "" : "off"}" part="more" placement="bottom-end" @select=${this.onSelect}>
         <bk-button slot="trigger" variant=${this.variant} size=${this.size} icon="more-horiz" label=${this.moreLabel || this.i18n.t("more")}></bk-button>
         ${hidden.map((el, i) => html`<bk-menu-item value=${String(i)} icon=${ifDefined(el.getAttribute("icon") ?? undefined)}
-          href=${ifDefined(el.getAttribute("href") ?? undefined)} ?disabled=${el.hasAttribute("disabled")}>${this.nameOf(el)}</bk-menu-item>`)}
+          href=${ifDefined(el.getAttribute("href") ?? undefined)} ?disabled=${el.hasAttribute("disabled")}
+          disabled-reason=${ifDefined(el.getAttribute("disabled-reason") || undefined)}>${this.nameOf(el)}</bk-menu-item>`)}
         ${hidden.length && entries.length ? html`<bk-menu-divider></bk-menu-divider>` : nothing}
         ${entries.map(entry)}
       </bk-menu>
