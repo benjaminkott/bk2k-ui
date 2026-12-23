@@ -689,6 +689,7 @@ export const en = {
   commandClose: "to close",
   // steps
   stepDone: "completed",
+  stepDoneChange: "completed, can be changed",
   stepCurrent: "current",
   stepPending: "pending",
   stepError: "failed",

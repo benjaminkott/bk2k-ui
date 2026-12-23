@@ -26,6 +26,18 @@ import "./bk-steps-item.js";
  * The list is an ordered list for assistive technology. Each step announces its
  * position, its title and its state, and the current step has `aria-current="step"`.
  *
+ * `variant="guide"` is for steps that the user does (a form in steps, a setup), not for steps of a job that the user waits
+ * for. The current step then shows its number in the accent colour, not a spinner. A done step with `href` or `selectable` says
+ * to a screen reader that the user can change it.
+ *
+ * ```html
+ * <bk-steps label="Your order" variant="guide">
+ *   <bk-steps-item state="done" heading="Size" description="Large" selectable></bk-steps-item>
+ *   <bk-steps-item state="current" heading="Colour"></bk-steps-item>
+ *   <bk-steps-item heading="Delivery"></bk-steps-item>
+ * </bk-steps>
+ * ```
+ *
  * @slot - `<bk-steps-item>` elements.
  * @csspart base - The list.
  *
@@ -35,11 +47,14 @@ import "./bk-steps-item.js";
 export class BkSteps extends LitElement {
   static properties = {
     orientation: { reflect: true, useDefault: true },
+    variant: { reflect: true, useDefault: true },
     label: {},
   };
 
   /** `vertical` (default) or `horizontal`. */
   declare orientation: "vertical" | "horizontal";
+  /** `default`: the current step runs (a spinner). `guide`: the current step waits for the user (its number). */
+  declare variant: "default" | "guide";
   /** Accessible name of the list (alternative: `aria-label`). */
   declare label: string;
 
@@ -48,6 +63,7 @@ export class BkSteps extends LitElement {
   constructor() {
     super();
     this.orientation = "vertical";
+    this.variant = "default";
     this.label = "";
     this.internals.role = "list";
   }
@@ -71,10 +87,10 @@ export class BkSteps extends LitElement {
 
   protected updated(changed: PropertyValues) {
     super.updated(changed);
-    if (changed.has("orientation")) this.refreshSteps();
+    if (changed.has("orientation") || changed.has("variant")) this.refreshSteps();
   }
 
-  /** Steps read their number and direction from the list: render them again when either changes. */
+  /** Steps read their number, direction and variant from the list: render them again when one of them changes. */
   private refreshSteps() {
     let count = 0;
     for (const el of this.children) if (el.localName === "bk-steps-item") { count++; (el as LitElement).requestUpdate(); }

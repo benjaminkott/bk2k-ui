@@ -47,7 +47,7 @@ const STATE_TEXT: Record<StepsItemState, MessageKey> = {
  * ```
  *
  * The marker shows the state: a check (`done`), a spinner (`current`), the number of the step
- * (`pending`) or a cross (`error`). The `marker` slot replaces it, for example with an icon for a step
+ * (`pending`) or a cross (`error`). In a `<bk-steps variant="guide">` the current step shows its number. The `marker` slot replaces it, for example with an icon for a step
  * of a form. A line joins the marker to the next step. The current step has `aria-current="step"`,
  * and every step announces its state after the title ("completed", "current", "pending",
  * "failed").
@@ -114,7 +114,7 @@ const STATE_TEXT: Record<StepsItemState, MessageKey> = {
  * @cssprop --bk-steps-item-done-title-fg - Title colour of a done step (default --bk-steps-item-title-fg).
  * @cssprop --bk-steps-item-current-bg - Marker fill of the current step (default --bk-accent-soft).
  * @cssprop --bk-steps-item-current-border - Marker ring of the current step (default --bk-accent-solid).
- * @cssprop --bk-steps-item-current-fg - Spinner colour (default --bk-accent-text).
+ * @cssprop --bk-steps-item-current-fg - Colour of the spinner or the number of the current step (default --bk-accent-text).
  * @cssprop --bk-steps-item-current-row-bg - Background of the row of the current step (default transparent).
  * @cssprop --bk-steps-item-row-padding-block - Block padding of every row (default 0).
  * @cssprop --bk-steps-item-row-padding-inline - Inline padding of every row (default 0; --bk-space-2 on a vertical step with `href` or `selectable`, a negative margin offsets it so the marker stays in its place and the hover tint and focus ring do not touch it).
@@ -185,6 +185,9 @@ export class BkStepsItem extends LitElement {
   private internals = this.attachInternals();
   /** Position in the parent list, from 1. */
   private position = 1;
+
+  /** The list is a guide: the user does the steps, and nothing runs. */
+  private guide = false;
 
   private links = new LinkController(this);
 
@@ -366,6 +369,7 @@ export class BkStepsItem extends LitElement {
     this.position = inSteps ? at + 1 : 1;
     const horizontal = inSteps && parent!.getAttribute("orientation") === "horizontal";
     this.toggleState("horizontal", horizontal);
+    this.guide = inSteps && parent!.getAttribute("variant") === "guide";
     // A row of steps with descriptions is a row of columns: each text starts under its marker.
     const described = (el: Element) => el.localName === "bk-steps-item" && (!!(el as BkStepsItem).description || !!lightDom(el)?.querySelector(':scope > [slot="description"]'));
     const columns = horizontal && [...parent!.children].some(described);
@@ -428,16 +432,21 @@ export class BkStepsItem extends LitElement {
   private symbol() {
     switch (this.state) {
       case "done": return html`<bk-icon name="check"></bk-icon>`;
-      case "current": return html`<bk-spinner></bk-spinner>`;
+      case "current": return this.guide ? this.number() : html`<bk-spinner></bk-spinner>`;
       case "error": return html`<bk-icon name="close"></bk-icon>`;
       case "skipped": return html`<bk-icon name="remove"></bk-icon>`;
       case "cancelled": return html`<bk-icon name="block"></bk-icon>`;
-      default: return new Intl.NumberFormat(this.i18n.locale).format(this.position);
+      default: return this.number();
     }
   }
 
+  private number() {
+    return new Intl.NumberFormat(this.i18n.locale).format(this.position);
+  }
+
   render() {
-    const state = STATE_TEXT[this.state] ?? STATE_TEXT.pending;
+    const change = this.guide && this.state === "done" && !this.disabled && (!!this.href || this.selectable);
+    const state = change ? "stepDoneChange" : STATE_TEXT[this.state] ?? STATE_TEXT.pending;
     const hasDesc = !!this.description || this.slots.has("description");
     const text = html`${this.heading}<slot></slot><span class="sr-only">, ${this.i18n.t(state)}</span>`;
     const open = this.expandable && this.isOpen;

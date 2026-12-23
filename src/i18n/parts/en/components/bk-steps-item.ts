@@ -7,6 +7,7 @@ registerTextPart("en", "components/bk-steps-item", {
   stepCancelled: "cancelled",
   stepCurrent: "current",
   stepDone: "completed",
+  stepDoneChange: "completed, can be changed",
   stepError: "failed",
   stepOutput: "Output",
   stepPending: "pending",

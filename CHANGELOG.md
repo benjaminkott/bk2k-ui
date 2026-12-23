@@ -34,6 +34,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   it made from cards. Cards without a picture do not change.
 - `bk-radio-group`: Space on a radio fires `click`, as on a native radio, also on the checked one. A guide that moves on after the choice listens to
   `click` on the group; the arrow keys do not fire it.
+- `bk-steps`: `variant="guide"` is for steps that the user does. The current step shows its number in the accent colour, not a spinner. A done step
+  with `href` or `selectable` says "completed, can be changed" to a screen reader. An app can remove the number that it put in the `marker` slot.
 
 ### Fixes
 

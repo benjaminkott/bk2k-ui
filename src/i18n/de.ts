@@ -611,6 +611,7 @@ export const de: Messages = {
   commandSelect: "zum Auswählen",
   commandClose: "zum Schließen",
   stepDone: "abgeschlossen",
+  stepDoneChange: "abgeschlossen, kann geändert werden",
   stepCurrent: "aktuell",
   stepPending: "ausstehend",
   stepError: "fehlgeschlagen",

@@ -387,4 +387,20 @@ describe("bk-steps-item output", () => {
     r = rects();
     expect(new Set(r.map((x) => Math.round(x.top))).size).toBe(1);
   });
+
+  it("variant=guide: the current step shows its number, and a done step that opens says that it can be changed", async () => {
+    const el = await mount<BkSteps>(`<bk-steps variant="guide"><bk-steps-item state="done" heading="Size" selectable></bk-steps-item>
+      <bk-steps-item state="done" heading="Paid"></bk-steps-item><bk-steps-item state="done" heading="Locked" selectable disabled></bk-steps-item>
+      <bk-steps-item state="done" heading="Colour" href="#colour"></bk-steps-item><bk-steps-item state="current" heading="Text"></bk-steps-item></bk-steps>`);
+    const items = [...el.querySelectorAll<BkStepsItem>("bk-steps-item")];
+    expect(items.map((s) => text(s, ".title"))).toEqual(["Size, completed, can be changed", "Paid, completed", "Locked, completed", "Colour, completed, can be changed", "Text, current"]);
+    expect(text(items[4], ".marker")).toBe("5");
+    expect(items[4].shadowRoot!.querySelector("bk-spinner")).toBeNull();
+    // Back to the default: the steps render again.
+    el.variant = "default";
+    await el.updateComplete;
+    await Promise.all(items.map((s) => s.updateComplete));
+    expect(items[4].shadowRoot!.querySelector("bk-spinner")).not.toBeNull();
+    expect(text(items[0], ".title")).toBe("Size, completed");
+  });
 });

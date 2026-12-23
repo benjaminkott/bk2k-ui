@@ -10,7 +10,7 @@ import "./bk-time-relative.js";
 import "./bk-surface.js";
 import "./bk-code.js";
 
-type Args = { orientation: string; current: number; failed: boolean; label?: string };
+type Args = { orientation: string; variant: string; current: number; failed: boolean; label?: string };
 
 const phases = ["Download packages", "Unpack the archive", "Run composer install", "Set up the database", "Warm up caches"];
 const state = (i: number, current: number, failed: boolean) =>
@@ -21,15 +21,15 @@ const meta = {
   component: "bk-steps",
   subcomponents: { BkStepsItem: "bk-steps-item" },
   parameters: { width: "md" },
-  args: { orientation: "vertical", current: 2, failed: false },
+  args: { orientation: "vertical", variant: "default", current: 2, failed: false },
   argTypes: {
     orientation: { control: "inline-radio", options: ["vertical", "horizontal"] },
-   
+    variant: { control: "inline-radio", options: ["default", "guide"] },
     current: { control: { type: "range", min: 0, max: phases.length, step: 1 }, description: "Demo: index of the current step (all done at the end)." },
     failed: { description: "Demo: the current step failed." },
     label: { control: false },
   },
-  render: (a) => html`<bk-steps label="Boot" orientation=${a.orientation}>
+  render: (a) => html`<bk-steps label="Boot" orientation=${a.orientation} variant=${a.variant}>
     ${phases.map((p, i) => html`<bk-steps-item state=${state(i, a.current, a.failed)} heading=${p}></bk-steps-item>`)}
   </bk-steps>`,
 } satisfies Meta<Args>;
@@ -38,6 +38,19 @@ type Story = StoryObj<Args>;
 
 /** The steps of a process; set the current step with the control. */
 export const Playground: Story = {};
+
+/**
+ * `variant="guide"`: the user does the steps, and nothing runs. The current step shows its number in the accent colour. A done
+ * step that the user can open says "completed, can be changed" to a screen reader.
+ */
+export const Guide: Story = {
+  render: () => html`<bk-steps label="Your order" variant="guide">
+    <bk-steps-item state="done" heading="Size" description="Large" selectable></bk-steps-item>
+    <bk-steps-item state="done" heading="Colour" description="Dark blue" selectable></bk-steps-item>
+    <bk-steps-item state="current" heading="Engraving"></bk-steps-item>
+    <bk-steps-item heading="Delivery"></bk-steps-item>
+  </bk-steps>`,
+};
 
 /** A checklist, the plan of an agent in a card. */
 export const Compact: Story = {
