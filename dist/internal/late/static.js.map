@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../../src/internal/late/static.ts"],
+  "sourcesContent": ["import type { LateParts } from \"../late.js\";\n\n/**\n * The late parts of every component in a bundle with the condition `bk-static`: none. The bundle then contains no\n * element that a page does not import. A feature whose element no code defines shows a warning (internal/late.ts).\n */\nexport const lateParts: LateParts = {};\n"],
+  "mappings": "AAMO,MAAM,YAAuB,CAAA;",
+  "names": []
+}
