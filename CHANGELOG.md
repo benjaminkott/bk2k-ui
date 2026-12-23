@@ -44,6 +44,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - `bk-input-tags`, `bk-input-duration`, `bk-select-cascade` and `bk-select-tree`: in a `bk-grid` of fields, the box and the hint are on the lines
   of the fields beside them. Before, such a field put its box at the top of the row and moved the boxes of the other fields down. An app can
   remove a `bk-grid` that it made only to keep these fields apart.
+- `bk-columns`: a `bk-pane` as the only child of a column has the height of the column while the columns scroll on their own. Its footer stays
+  in view, and its body scrolls. Before, the pane grew with its content. An app can remove its rule for `::part(content)`.
 
 ### Smaller things
 

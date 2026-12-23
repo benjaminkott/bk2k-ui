@@ -55,6 +55,10 @@ const width = (v: string | undefined) => (isWidthStep(v) ? `var(--bk-width-${v})
  * A `<bk-panel>` as start or end column fills it edge to edge (no column padding) and scrolls its own
  * body; when it collapses, its column shrinks to the strip.
  *
+ * A `<bk-pane>` as the only child of a column fills the height of that column while the columns scroll on their own
+ * (`mode="split"`). Its header and its footer stay in view, and its body scrolls. The column keeps its padding. In the other modes
+ * the pane is as high as its content.
+ *
  * The columns are `<section>` elements (so a `<header>` inside one is not the page banner). While a
  * column (or the shared area in `stack`) overflows, it is focusable and named (a region) so
  * keyboard users can scroll it. i18n keys for their names: `options` (start), `content` (main),
@@ -97,6 +101,7 @@ export class BkColumns extends LitElement {
     scrolling: { state: true },
     collapsedSides: { state: true },
     panelSides: { state: true },
+    paneCols: { state: true },
   };
 
   /** Width of the start column, a step of the width scale: `2xs`, `xs`, `sm`, `md`, `lg`, `xl` (`--bk-width-*`). Unset: --bk-columns-start-width. */
@@ -121,6 +126,8 @@ export class BkColumns extends LitElement {
   declare narrow: boolean;
   private declare collapsedSides: Set<string>;
   private declare panelSides: Set<string>;
+  /** Columns with a `<bk-pane>` as their only child: the pane has the height of the column. */
+  private declare paneCols: Set<string>;
   /** Scroll containers whose content overflows right now (they become focusable regions). */
   private declare scrolling: Set<string>;
 
@@ -142,6 +149,7 @@ export class BkColumns extends LitElement {
     this.narrow = false;
     this.collapsedSides = new Set();
     this.panelSides = new Set();
+    this.paneCols = new Set();
     this.scrolling = new Set();
   }
 
@@ -194,6 +202,8 @@ export class BkColumns extends LitElement {
     ::slotted([slot="start"]), ::slotted([slot="end"]) { min-width: 0; }
     :host([mode="split"]) ::slotted(bk-panel) { flex: 1; }
     :host([mode="split"]) .flush > .inner { block-size: 100%; }
+    /* A pane scrolls its own body: the column gives it its height and does not grow with it. */
+    :host([mode="split"]) .pane > .inner { flex: 1 1 0; }
     @media (forced-colors: active) {
       :host([mode="split"]) .start { border-inline-end: var(--bk-border-width) solid CanvasText; }
       :host([mode="split"]) .end { border-inline-start: var(--bk-border-width) solid CanvasText; }
@@ -273,7 +283,7 @@ export class BkColumns extends LitElement {
 
   /**
    * A `<bk-panel>` as a side column fills it edge to edge (no column padding); a collapsed one
-   * (any child with `collapsed`) makes its column fit it.
+   * (any child with `collapsed`) makes its column fit it. A `<bk-pane>` alone in a column takes its height.
    */
   private readCollapsed() {
     const collapsed = new Set<string>();
@@ -283,6 +293,10 @@ export class BkColumns extends LitElement {
       if (el.hasAttribute("collapsed")) collapsed.add(el.slot);
       if (el.localName === "bk-panel") panels.add(el.slot);
     }
+    const only = new Map<string, Element | null>();
+    for (const el of this.children) only.set(el.slot || "main", only.has(el.slot || "main") ? null : el);
+    const panes = new Set([...only].filter(([, el]) => el?.localName === "bk-pane").map(([col]) => col));
+    if (!sameSet(panes, this.paneCols)) this.paneCols = panes;
     if (!sameSet(collapsed, this.collapsedSides)) this.collapsedSides = collapsed;
     if (!sameSet(panels, this.panelSides)) this.panelSides = panels;
   }
@@ -428,7 +442,8 @@ export class BkColumns extends LitElement {
 
   render() {
     const s = this.slots;
-    const fit = (side: string) => `${this.collapsedSides.has(side) ? "fit" : ""} ${this.panelSides.has(side) ? "flush" : ""}`;
+    const pane = (col: string) => (this.paneCols.has(col) ? "pane" : "");
+    const fit = (side: string) => `${this.collapsedSides.has(side) ? "fit" : ""} ${this.panelSides.has(side) ? "flush" : ""} ${pane(side)}`;
     const widths = {
       "--_bk-columns-sw": width(this.startWidth) ?? "var(--bk-columns-start-width, 360px)",
       "--_bk-columns-ew": width(this.endWidth) ?? "var(--bk-columns-end-width, 320px)",
@@ -445,7 +460,7 @@ export class BkColumns extends LitElement {
       <section class="col start ${fit("start")}" part="start" ?hidden=${!s.has("start")} @scroll=${this.onScroll} tabindex=${st.tabindex} aria-label=${st.label}>
         <div class="inner"><slot name="start"></slot></div>
       </section>
-      <section class="col main" part="main" @scroll=${this.onScroll} tabindex=${mn.tabindex} aria-label=${mn.label}>
+      <section class="col main ${pane("main")}" part="main" @scroll=${this.onScroll} tabindex=${mn.tabindex} aria-label=${mn.label}>
         <div class="content inner" part="content"><slot></slot></div>
       </section>
       <section class="col end ${fit("end")}" part="end" ?hidden=${!s.has("end")} @scroll=${this.onScroll} tabindex=${en.tabindex} aria-label=${en.label}>

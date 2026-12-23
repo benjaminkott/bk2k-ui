@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "./bk-columns.js";
+import "./bk-pane.js";
 import "./bk-panel.js";
 import type { BkColumns } from "./bk-columns.js";
 
@@ -124,5 +125,31 @@ describe("bk-columns", () => {
     el.addEventListener("scroll", () => fired++);
     part(el, "start").dispatchEvent(new Event("scroll"));
     expect(fired).toBe(1);
+  });
+
+  const pane = (slot = "", body = 1500) => `<bk-pane ${slot}><div slot="header">H</div><div style="height:${body}px">b</div><div slot="footer">F</div></bk-pane>`;
+
+  it("a pane alone in a column has the height of the column, so its footer stays in view", async () => {
+    const el = await mount(`<bk-columns>${pane(`slot="start"`)}${pane()}${pane(`slot="end"`)}</bk-columns>`, 1200);
+    const bottom = el.getBoundingClientRect().bottom;
+    for (const [i, name] of ["start", "main", "end"].entries()) {
+      const col = part(el, name);
+      expect(col.scrollHeight, name).toBe(col.clientHeight);
+      const p = el.querySelectorAll("bk-pane")[i];
+      // The column keeps its padding.
+      expect(Math.round(p.getBoundingClientRect().bottom)).toBe(Math.round(bottom - Number.parseFloat(getComputedStyle(col).paddingBottom)));
+      expect(p.querySelector("[slot=footer]")!.getBoundingClientRect().bottom).toBeLessThanOrEqual(bottom);
+    }
+  });
+
+  it("a pane beside other content, and a pane in a stack, keep the height of their content", async () => {
+    const beside = await mount(`<bk-columns>${pane()}<p>More</p></bk-columns>`, 1200);
+    expect(part(beside, "main").scrollHeight).toBeGreaterThan(1400);
+    beside.querySelector("p")!.remove();
+    await settle();
+    await beside.updateComplete;
+    expect(part(beside, "main").scrollHeight).toBe(part(beside, "main").clientHeight);
+    const stack = await mount(`<bk-columns>${pane()}</bk-columns>`, 900);
+    expect(part(stack, "frame").scrollHeight).toBeGreaterThan(1400);
   });
 });

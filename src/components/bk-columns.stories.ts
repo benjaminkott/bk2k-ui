@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import "./bk-button.js";
+import "./bk-bar.js";
 import "./bk-card.js";
 import "./bk-columns.js";
 import "./bk-facts.js";
@@ -15,6 +16,7 @@ import "./bk-text.js";
 import "./bk-input-text.js";
 import "./bk-input-number.js";
 import "./bk-page-header.js";
+import "./bk-pane.js";
 import "./bk-panel.js";
 import "./bk-select.js";
 
@@ -83,6 +85,21 @@ export const WithPanels: Story = {
       <bk-panel slot="end" heading="Details" description="Render #4" collapsible side="end">
         ${facts(false)}
       </bk-panel>
+    </bk-columns>
+  </div>`,
+};
+
+/** A `<bk-pane>` alone in a column has the height of the column: its header and its footer stay in view, and its body scrolls. */
+export const WithAPane: Story = {
+  name: "With a pane",
+  render: () => html`<div class="demo-columns-frame">
+    <bk-columns start-width="lg">
+      ${form}
+      <bk-pane>
+        <bk-page-header slot="header" heading="Choose the best renders" level="2"></bk-page-header>
+        ${results(24)}
+        <bk-bar slot="footer"><bk-button variant="ghost">Back</bk-button><bk-button slot="end" variant="solid" tone="accent">Go on</bk-button></bk-bar>
+      </bk-pane>
     </bk-columns>
   </div>`,
 };
