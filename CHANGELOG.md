@@ -9,6 +9,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - The texts of the dictation have new keys, because `bk-composer` and `bk-input-text` use them: `composerDictate` is now `dictate`,
   `composerDictateStop` is `dictateStop`, and `composerRecording` is `dictationRecording`. An app that registered its own text for one of
   these keys renames the key. The attributes `dictate-label` and `dictate-stop-label` stay.
+- `bk-model-viewer` needs `three` 0.188 or later. An app that uses the viewer raises `three` in the same step: npm stops with `ERESOLVE` when the
+  version does not fit. An app without the viewer changes nothing.
 
 ### New
 

@@ -214,7 +214,7 @@
   },
   "peerDependencies": {
     "lit": "^3.3.3",
-    "three": ">=0.187.0"
+    "three": ">=0.188.0"
   },
   "peerDependenciesMeta": {
     "three": {
@@ -239,23 +239,23 @@
     "@lit-labs/ssr": "^4.1.0",
     "@lit-labs/ssr-client": "^1.1.8",
     "@material-symbols/svg-400": "^0.51.0",
-    "@storybook/addon-a11y": "^11.0.7",
-    "@storybook/addon-docs": "^11.0.7",
-    "@storybook/web-components": "^11.0.7",
-    "@storybook/web-components-vite": "^11.0.7",
+    "@storybook/addon-a11y": "^11.1.0",
+    "@storybook/addon-docs": "^11.1.0",
+    "@storybook/web-components": "^11.1.0",
+    "@storybook/web-components-vite": "^11.1.0",
     "@types/react": "^19.3.4",
-    "@types/three": "^0.187.0",
+    "@types/three": "^0.188.0",
     "@vitest/browser-playwright": "^5.1.2",
     "axe-core": "^4.14.1",
     "esbuild": "^0.28.2",
     "flag-icons": "^7.9.0",
     "lit": "^3.3.3",
     "playwright": "^1.66.1",
-    "storybook": "^11.0.7",
-    "storybook-addon-pseudo-states": "^11.0.7",
-    "three": "^0.187.0",
+    "storybook": "^11.1.0",
+    "storybook-addon-pseudo-states": "^11.1.0",
+    "three": "^0.188.0",
     "typescript": "^7.1.2",
-    "vite": "^8.4.4",
+    "vite": "^8.4.5",
     "vitest": "^5.1.2"
   }
 }

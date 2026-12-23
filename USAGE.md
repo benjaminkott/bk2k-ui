@@ -162,7 +162,7 @@ npm install lit @bk2k/ui
 
 `lit` is a peer dependency. `three` is an optional peer dependency: only `bk-model-viewer` uses it (see "3D models").
 An app without `three` needs nothing. An app that has `three` for its own code needs the version that the library
-requires (`three@>=0.187.0`): npm also checks the version of an optional peer and stops with `ERESOLVE` when it does
+requires (`three@>=0.188.0`): npm also checks the version of an optional peer and stops with `ERESOLVE` when it does
 not match. Each release is on npm, with provenance from the GitHub workflow that published it.
 You make a release in bk2k-ui with `make release` (see AGENTS.md there).
 
@@ -328,8 +328,8 @@ Serve the folder (`node_modules/@bk2k/ui/dist/standalone`) and add the loader to
   ```html
   <script type="importmap">
     { "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+      "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
     } }
   </script>
   ```
@@ -723,7 +723,7 @@ A React 19 app uses the elements directly. The package has their JSX types in `j
 ## 3D models
 
 `bk-model-viewer` draws with three.js. `three` is an optional peer dependency. The library does not install it.
-Only the model viewer loads it, when it shows a model. It needs `three` 0.187 or later. This is the version
+Only the model viewer loads it, when it shows a model. It needs `three` 0.188 or later. This is the version
 that the library uses to build and test.
 
 - With a bundler: install `three`. Then import the element and the module that gives three to the element.

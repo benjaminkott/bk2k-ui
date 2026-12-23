@@ -50,7 +50,7 @@ file tells how to change the library itself.
    directly. Tooling that only describes the elements (the manifest, editor data) is allowed.
 8. **Always the latest packages.** `make outdated` must be empty. Update a package instead of pinning an old
    version. This applies to dependencies, devDependencies and peer dependencies. The minimum of a peer is the newest
-   version that the library builds and tests with (`lit` `^3.3.3`, `three` `>=0.187.0`). Raise it with each new
+   version that the library builds and tests with (`lit` `^3.3.3`, `three` `>=0.188.0`). Raise it with each new
    release of the peer.
 9. **Composable over configurable.** Prefer slots and small primitives to new boolean options.
    Rich form elements are generic: no component knows one setting of an app (theme, palette,
