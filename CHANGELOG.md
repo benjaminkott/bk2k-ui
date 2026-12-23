@@ -4,8 +4,21 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ## 0.7.35
 
+### Changes that need a line in the app
+
+- The texts of the dictation have new keys, because `bk-composer` and `bk-input-text` use them: `composerDictate` is now `dictate`,
+  `composerDictateStop` is `dictateStop`, and `composerRecording` is `dictationRecording`. An app that registered its own text for one of
+  these keys renames the key. The attributes `dictate-label` and `dictate-stop-label` stay.
+
 ### New
 
+- `bk-input-text`: `dictation` (`ready`, `starting`, `recording`, `finishing`) makes a field that the user can speak into, as on `bk-composer`.
+  A microphone button at the end of the box fires `dictate` with `{ active }`. The app records and writes the text to `value` and the loudness to
+  `levels`. The field shows the text in italics, a waveform before the button and a stop button. The button shows a pulse line while the app
+  waits for the microphone or for the last words. The caret stays where the user edits. With `multiline autogrow rows="1"`, the field has one
+  line and grows, and the button stays on the first line. In a narrow field the waveform gives its room to the text. `dictate-label` and
+  `dictate-stop-label` name the button. A field without `dictation` does not change. An app can remove its own button and level in the `end`
+  slot, with the CSS that put them in the box.
 - Flags: the icon `flag-<code>` draws the flag of a country (`<bk-icon name="flag-de">`, `<option data-icon="flag-gb">`,
   `<bk-chip icon="flag-fr">`), the same on every system. The 278 flags come from flag-icons (MIT). A page loads only the
   flags that it shows; `import "@bk2k/ui/icons/flags/de.js"` draws one in the first paint. `flagCodes` lists the codes.
@@ -14,6 +27,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### Fixes
 
+- `bk-input-text multiline clearable`: the clear button is on the first line and adds no height to the box. Before, a field of one line was
+  higher with the button than without it.
 - `bk-input-tags`, `bk-input-duration`, `bk-select-cascade` and `bk-select-tree`: in a `bk-grid` of fields, the box and the hint are on the lines
   of the fields beside them. Before, such a field put its box at the top of the row and moved the boxes of the other fields down. An app can
   remove a `bk-grid` that it made only to keep these fields apart.

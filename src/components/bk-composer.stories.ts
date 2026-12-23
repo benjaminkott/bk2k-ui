@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html, nothing } from "lit";
 import type { BkComposer, ComposerAttachDetail, ComposerDictateDetail, ComposerSendDetail, CompletionQuery } from "./bk-composer.js";
 import { toast } from "./bk-toast-group.js";
+import { SPOKEN, spokenLevels, startDictation, stopDictation } from "../stories/dictation.js";
 import "./bk-composer.js";
 import "./bk-bar.js";
 import "./bk-button.js";
@@ -232,10 +233,6 @@ export const History: Story = {
   render: () => html`<bk-composer history placeholder="Send a message, then press ↑" @send=${sent}></bk-composer>`,
 };
 
-/** The loudness of invented speech: words with pauses between them. */
-const loudness = (i: number) => (i % 47 < 12 ? 0 : 0.25 + 0.6 * Math.abs(Math.sin(i * 1.7) * Math.cos(i / 5)));
-const SPOKEN = "Please add a button for the microphone, and show me that the recording runs. Then run the tests again.".split(" ");
-
 /**
  * `dictation`: the microphone button starts a recording. The text shows in italics while the user speaks, with a waveform
  * in the toolbar. The stop button keeps the text in the field for a check, and the send button sends it at once.
@@ -243,32 +240,12 @@ const SPOKEN = "Please add a button for the microphone, and show me that the rec
  * An app uses the microphone and a speech model, and sets `dictation`, `value` and `levels` in the same way.
  */
 export const Dictation: Story = {
-  render: () => {
-    let timer = 0;
-    const stop = (composer: BkComposer) => {
-      clearInterval(timer);
-      composer.dictation = "ready";
-    };
-    const start = (composer: BkComposer) => {
-      const before = composer.value.trim();
-      let tick = 0;
-      composer.levels = [];
-      composer.dictation = "recording";
-      clearInterval(timer);
-      timer = window.setInterval(() => {
-        if (!composer.isConnected) return clearInterval(timer);
-        tick++;
-        composer.levels = [...composer.levels.slice(-400), loudness(tick + 12)];
-        composer.value = [before, ...SPOKEN.slice(0, Math.floor(tick / 4))].filter(Boolean).join(" ");
-      }, 100);
-    };
-    return html`<bk-composer placeholder="Message Assistant…" dictation="recording" .value=${SPOKEN.slice(0, 13).join(" ")}
-        .levels=${Array.from({ length: 400 }, (_, i) => loudness(i))}
-        @dictate=${(e: CustomEvent<ComposerDictateDetail>) => (e.detail.active ? start : stop)(e.currentTarget as BkComposer)}
-        @send=${(e: CustomEvent<ComposerSendDetail>) => { stop(e.currentTarget as BkComposer); sent(e); }}>
-      ${attach}${model}
-    </bk-composer>`;
-  },
+  render: () => html`<bk-composer placeholder="Message Assistant…" dictation="recording" .value=${SPOKEN.slice(0, 13).join(" ")}
+      .levels=${spokenLevels(400)}
+      @dictate=${(e: CustomEvent<ComposerDictateDetail>) => (e.detail.active ? startDictation : stopDictation)(e.currentTarget as BkComposer)}
+      @send=${(e: CustomEvent<ComposerSendDetail>) => { stopDictation(e.currentTarget as BkComposer); sent(e); }}>
+    ${attach}${model}
+  </bk-composer>`,
 };
 
 /** The states of `dictation`: the app offers it, waits for the microphone, records before the first word, and waits for the last words. */
@@ -277,8 +254,8 @@ export const DictationStates: Story = {
   render: () => html`<bk-stack>
     <bk-composer dictation="ready" placeholder="Ready">${attach}${model}</bk-composer>
     <bk-composer dictation="starting" placeholder="Starting">${attach}${model}</bk-composer>
-    <bk-composer dictation="recording" placeholder="Listening…" .levels=${Array.from({ length: 30 }, (_, i) => loudness(i + 5))}>${attach}${model}</bk-composer>
-    <bk-composer dictation="finishing" .value=${SPOKEN.join(" ")} .levels=${Array.from({ length: 400 }, (_, i) => loudness(i))}>${attach}${model}</bk-composer>
+    <bk-composer dictation="recording" placeholder="Listening…" .levels=${spokenLevels(30, 5)}>${attach}${model}</bk-composer>
+    <bk-composer dictation="finishing" .value=${SPOKEN.join(" ")} .levels=${spokenLevels(400)}>${attach}${model}</bk-composer>
   </bk-stack>`,
 };
 

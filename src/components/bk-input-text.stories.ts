@@ -5,12 +5,14 @@ import "./bk-button-copy.js";
 import "./bk-icon.js";
 import "./bk-button.js";
 import "./bk-input-text.js";
+import type { BkInputText, InputTextDictateDetail } from "./bk-input-text.js";
+import { SPOKEN, spokenLevels, startDictation, stopDictation } from "../stories/dictation.js";
 import "./bk-select.js";
 import "./bk-cluster.js";
 import "./bk-stack.js";
 import "./bk-grid.js";
 
-type Args = { label: string; hint: string; error: string; placeholder: string; value: string; type: string; size: string; icon?: string; required: boolean; disabled: boolean; readonly: boolean; multiline: boolean; mono: boolean; clearable?: boolean; autogrow?: boolean; maxRows?: number; rows?: number; mask?: string; enterKeyHint?: string; shortcut?: string };
+type Args = { label: string; hint: string; error: string; placeholder: string; value: string; type: string; size: string; icon?: string; required: boolean; disabled: boolean; readonly: boolean; multiline: boolean; mono: boolean; clearable?: boolean; autogrow?: boolean; maxRows?: number; rows?: number; mask?: string; enterKeyHint?: string; shortcut?: string; dictation?: string; dictateLabel?: string; dictateStopLabel?: string };
 
 const meta = {
   title: "Forms/Input Text",
@@ -29,10 +31,12 @@ const meta = {
     clearable: { control: false },
     autogrow: { control: false },
     maxRows: { control: false },
+    // Empty: the field offers no dictation.
+    dictation: { control: "select", options: ["", "ready", "starting", "recording", "finishing"] },
   },
   render: (a) => html`<bk-input-text class="demo-w-sm" label=${a.label} hint=${a.hint} error=${a.error} placeholder=${a.placeholder}
     value=${a.value} type=${a.type} size=${a.size} icon=${ifDefined(a.icon || undefined)}
-    mask=${ifDefined(a.mask || undefined)} enterkeyhint=${ifDefined(a.enterKeyHint || undefined)}
+    mask=${ifDefined(a.mask || undefined)} dictation=${ifDefined(a.dictation || undefined)} .levels=${spokenLevels(60)} enterkeyhint=${ifDefined(a.enterKeyHint || undefined)}
     ?required=${a.required} ?disabled=${a.disabled} ?readonly=${a.readonly} ?multiline=${a.multiline} ?mono=${a.mono}></bk-input-text>`,
 } satisfies Meta<Args>;
 export default meta;
@@ -144,6 +148,51 @@ Line six"></bk-input-text>
   </bk-stack>`,
 };
 
+/** Starts or stops the invented recording of a field. */
+const onDictate = (e: CustomEvent<InputTextDictateDetail>) => (e.detail.active ? startDictation : stopDictation)(e.currentTarget as BkInputText);
+
+/**
+ * `dictation="ready"` shows a microphone button at the end of the box. The button fires `dictate`. The app records and sets
+ * `dictation`, `value` and `levels`. The text shows in italics while the user speaks, with a waveform before the button.
+ * The button then stops the dictation, and the text stays in the field for a check. Press a microphone button: the page
+ * plays an invented recording. An app uses the microphone and a speech model.
+ * The first field has one line and grows with the text (`multiline autogrow rows="1"`): the button stays on the first line.
+ */
+export const Dictation: Story = {
+  parameters: { width: "md" },
+  render: () => html`<bk-stack>
+    <bk-input-text label="Your answer" multiline autogrow rows="1" max-rows="6" placeholder="Type or dictate your answer…" dictation="ready" @dictate=${onDictate}></bk-input-text>
+    <bk-input-text label="Subject" placeholder="Type or dictate the subject…" dictation="ready" @dictate=${onDictate}></bk-input-text>
+  </bk-stack>`,
+};
+
+/**
+ * The states of `dictation`: the app offers it, waits for the microphone, records before the first word, records, and waits
+ * for the last words. Then a field with several lines, the three sizes, a field with one line, a disabled field and a narrow
+ * field: there the waveform gives its room to the text, and a field that is still narrower shows none.
+ */
+export const DictationStates: Story = {
+  name: "Dictation states",
+  parameters: { width: "md" },
+  render: () => {
+    const text = SPOKEN.slice(0, 6).join(" ");
+    return html`<bk-stack>
+      <bk-input-text label="Ready" multiline autogrow rows="1" dictation="ready" placeholder="Type or dictate your answer…"></bk-input-text>
+      <bk-input-text label="Starting" multiline autogrow rows="1" dictation="starting" placeholder="Type or dictate your answer…"></bk-input-text>
+      <bk-input-text label="Recording, before the first word" multiline autogrow rows="1" dictation="recording" placeholder="Listening…" .levels=${spokenLevels(30, 5)}></bk-input-text>
+      <bk-input-text label="Recording" multiline autogrow rows="1" dictation="recording" .value=${text} .levels=${spokenLevels(400)}></bk-input-text>
+      <bk-input-text label="Finishing" multiline autogrow rows="1" dictation="finishing" .value=${SPOKEN.join(" ")} .levels=${spokenLevels(400)}></bk-input-text>
+      <bk-input-text label="Several lines" multiline autogrow rows="1" max-rows="6" dictation="ready" clearable .value=${`${SPOKEN.join(" ")}\n${SPOKEN.join(" ")}`}></bk-input-text>
+      <bk-input-text label="Small" size="sm" multiline autogrow rows="1" dictation="recording" .value=${text} .levels=${spokenLevels(400)}></bk-input-text>
+      <bk-input-text label="Large" size="lg" multiline autogrow rows="1" dictation="recording" .value=${text} .levels=${spokenLevels(400)}></bk-input-text>
+      <bk-input-text label="One line" dictation="recording" clearable .value=${text} .levels=${spokenLevels(400)}></bk-input-text>
+      <bk-input-text label="One line, small" size="sm" dictation="ready" .value=${text}></bk-input-text>
+      <bk-input-text label="Disabled" multiline autogrow rows="1" dictation="ready" disabled .value=${text}></bk-input-text>
+      <bk-input-text class="demo-w-sm" label="Narrow" multiline autogrow rows="1" dictation="recording" .value=${text} .levels=${spokenLevels(400)}></bk-input-text>
+    </bk-stack>`;
+  },
+};
+
 /** `mask` adds the fixed text while the user types: `9` is a digit, `a` a letter, `*` any character. The form value stays raw, `formattedValue` is the text in the box. */
 export const Mask: Story = {
   parameters: { width: "sm" },
@@ -210,7 +259,7 @@ export const FieldStates: Story = {
   </bk-stack>`,
 };
 
-/** Hover, keyboard focus (focus-within ring on the box), invalid, disabled and required side by side, and the clear and reveal buttons. The clear button is not in the tab order, so it has no focus cell. */
+/** Hover, keyboard focus (focus-within ring on the box), invalid, disabled and required side by side, and the clear, reveal and dictation buttons. The clear button is not in the tab order, so it has no focus cell. */
 export const States: Story = {
   name: "States",
   render: () => html`<bk-grid min="sm" align="start">
@@ -225,5 +274,9 @@ export const States: Story = {
     <bk-input-text data-state="active" data-state-part=".clear" label="Clear button pressed" clearable value="Text"></bk-input-text>
     <bk-input-text data-state="hover" data-state-part=".reveal" label="Reveal hover" type="password" value="secret"></bk-input-text>
     <bk-input-text data-state="focus" data-state-part=".reveal" label="Reveal focus" type="password" value="secret"></bk-input-text>
+    <bk-input-text data-state="hover" data-state-part=".dictate" label="Dictation button hover" dictation="ready" value="Text"></bk-input-text>
+    <bk-input-text data-state="focus" data-state-part=".dictate" label="Dictation button focus" dictation="ready" value="Text"></bk-input-text>
+    <bk-input-text data-state="active" data-state-part=".dictate" label="Dictation button pressed" dictation="ready" value="Text"></bk-input-text>
+    <bk-input-text data-state="hover" data-state-part=".dictate" label="Stop button hover" dictation="recording" value="Text"></bk-input-text>
   </bk-grid>`,
 };

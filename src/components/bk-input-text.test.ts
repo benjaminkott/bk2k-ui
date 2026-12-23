@@ -662,3 +662,238 @@ describe("bk-input-text spellcheck", () => {
     expect(field(host.querySelector("#c")!).getAttribute("spellcheck")).toBe("true");
   });
 });
+
+describe("bk-input-text dictation", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+    document.documentElement.style.removeProperty("--bk-loading-delay");
+  });
+
+  type Field = HTMLElementTagNameMap["bk-input-text"];
+  const dictate = (el: Element) => root(el).querySelector<HTMLButtonElement>(".dictate");
+  const box = (el: Element) => root(el).querySelector<HTMLElement>(".box")!;
+  const rect = (el: Element) => el.getBoundingClientRect();
+  /** The line box of the first line of the text. */
+  const firstLine = (el: Element) => {
+    const text = rect(field(el));
+    return { top: text.top, bottom: text.top + parseFloat(getComputedStyle(field(el)).lineHeight) };
+  };
+
+  it("is an option: a field without dictation has no button, no waveform and no pulse line", async () => {
+    const el = await input(`<bk-input-text multiline value="Text"></bk-input-text>`);
+    expect(dictate(el)).toBeNull();
+    expect(root(el).querySelector(".waveform, bk-spinner")).toBeNull();
+    expect(getComputedStyle(field(el)).fontStyle).toBe("normal");
+  });
+
+  it("the microphone button fires dictate and moves the caret into the field; the same button stops the recording", async () => {
+    const el = await input(`<bk-input-text dictation="ready" lang="de"></bk-input-text>`);
+    const got: boolean[] = [];
+    el.addEventListener("dictate", (e) => got.push((e as CustomEvent<{ active: boolean }>).detail.active));
+    expect(dictate(el)!.getAttribute("aria-label")).toBe("Diktieren");
+    expect(dictate(el)!.title).toBe("Diktieren");
+    expect(root(el).querySelector(".waveform")).toBeNull();
+    await userEvent.click(dictate(el)!);
+    expect(root(el).activeElement).toBe(field(el));
+    el.dictation = "recording";
+    await el.updateComplete;
+    expect(dictate(el)!.getAttribute("aria-label")).toBe("Diktat beenden");
+    expect(dictate(el)!.querySelector("bk-icon")!.getAttribute("name")).toBe("stop");
+    // A native click: the locator of userEvent looks for the button by the name that it had before.
+    dictate(el)!.click();
+    expect(got).toEqual([true, false]);
+  });
+
+  it("the page can name the two actions of the button", async () => {
+    const el = await input(`<bk-input-text dictation="ready" dictate-label="Speak (Ctrl+D)" dictate-stop-label="Keep the text"></bk-input-text>`);
+    expect(dictate(el)!.getAttribute("aria-label")).toBe("Speak (Ctrl+D)");
+    el.dictation = "finishing";
+    await el.updateComplete;
+    expect(dictate(el)!.getAttribute("aria-label")).toBe("Keep the text");
+  });
+
+  it("the button is in the tab order, and Enter on it starts the dictation", async () => {
+    const el = await input(`<bk-input-text dictation="ready"></bk-input-text>`);
+    let fired = 0;
+    el.addEventListener("dictate", () => fired++);
+    el.focus();
+    await userEvent.keyboard("{Tab}");
+    expect(root(el).activeElement).toBe(dictate(el));
+    expect(getComputedStyle(dictate(el)!).outlineStyle).not.toBe("none");
+    await userEvent.keyboard("{Enter}");
+    expect(fired).toBe(1);
+    expect(root(el).activeElement).toBe(field(el));
+  });
+
+  it("a recording shows italic text and the newest levels before the button", async () => {
+    for (const markup of [`<bk-input-text dictation="recording" value="one"></bk-input-text>`, `<bk-input-text multiline dictation="recording" value="one"></bk-input-text>`]) {
+      const el = await input(markup);
+      el.levels = [0, 0.5, 2, NaN];
+      await el.updateComplete;
+      const wave = root(el).querySelector<HTMLElement>(".waveform")!;
+      expect([...wave.querySelectorAll<HTMLElement>("i")].map((bar) => bar.style.height)).toEqual(["0%", "40%", "80%", "0%"]);
+      expect(wave.getAttribute("aria-hidden")).toBe("true");
+      expect(rect(wave).right).toBeLessThanOrEqual(rect(dictate(el)!).left);
+      expect(getComputedStyle(field(el)).fontStyle).toBe("italic");
+      el.levels = Array.from({ length: 400 }, () => 0.5);
+      await el.updateComplete;
+      expect(wave.querySelectorAll("i").length).toBeLessThan(100);
+      el.levels = undefined as unknown as number[];
+      el.dictation = "ready";
+      await el.updateComplete;
+      expect(root(el).querySelector(".waveform")).toBeNull();
+      expect(getComputedStyle(field(el)).fontStyle).toBe("normal");
+      document.body.innerHTML = "";
+    }
+  });
+
+  it("a button that waits is busy, keeps the focus, fires nothing and shows a pulse line", async () => {
+    document.documentElement.style.setProperty("--bk-loading-delay", "0ms");
+    const el = await input(`<bk-input-text dictation="ready"></bk-input-text>`);
+    let fired = 0;
+    el.addEventListener("dictate", () => fired++);
+    dictate(el)!.focus();
+    for (const state of ["starting", "finishing"] as const) {
+      el.dictation = state;
+      await el.updateComplete;
+      await el.updateComplete;
+      expect(dictate(el)!.getAttribute("aria-busy")).toBe("true");
+      expect(dictate(el)!.getAttribute("aria-disabled")).toBe("true");
+      expect(dictate(el)!.disabled).toBe(false);
+      expect(root(el).activeElement).toBe(dictate(el));
+      dictate(el)!.click();
+      expect(fired).toBe(0);
+      const pulse = dictate(el)!.querySelector("bk-spinner")!;
+      expect(pulse.getAttribute("variant")).toBe("pulse");
+      expect(customElements.get("bk-spinner")).toBeDefined();
+      expect(rect(pulse).width).toBeGreaterThan(0);
+      expect(dictate(el)!.querySelector("bk-icon")).toBeNull();
+    }
+    el.dictation = "recording";
+    await el.updateComplete;
+    expect(dictate(el)!.hasAttribute("aria-busy")).toBe(false);
+    expect(dictate(el)!.hasAttribute("aria-disabled")).toBe(false);
+  });
+
+  it("a disabled or read-only field offers no dictation", async () => {
+    const host = await mount(`<bk-input-text id="a" dictation="ready" disabled></bk-input-text><bk-input-text id="b" dictation="ready" readonly></bk-input-text>`);
+    for (const el of host.querySelectorAll<Field>("bk-input-text")) {
+      let fired = 0;
+      el.addEventListener("dictate", () => fired++);
+      expect(dictate(el)!.disabled).toBe(true);
+      dictate(el)!.click();
+      expect(fired).toBe(0);
+    }
+  });
+
+  it("announces the start of the recording", async () => {
+    const el = await input(`<bk-input-text dictation="starting"></bk-input-text>`);
+    el.dictation = "recording";
+    await el.updateComplete;
+    await new Promise((r) => setTimeout(r, 150));
+    expect(document.querySelector("[data-bk-announcer]")!.textContent).toBe("Recording");
+  });
+
+  it("new dictated text leaves the caret where the user set it, and follows a caret at the end", async () => {
+    for (const markup of [`<bk-input-text dictation="recording" value="one two"></bk-input-text>`, `<bk-input-text multiline dictation="recording" value="one two"></bk-input-text>`]) {
+      const el = await input(markup);
+      const say = async (value: string) => {
+        el.value = value;
+        await el.updateComplete;
+      };
+      el.focus();
+      el.setSelectionRange(3, 3);
+      await say("one two three");
+      expect([el.selectionStart, el.selectionEnd]).toEqual([3, 3]);
+      el.setSelectionRange(13, 13);
+      await say("one two three four");
+      expect(el.selectionStart).toBe(18);
+      // The last words can come together with the end of the dictation.
+      el.setSelectionRange(3, 7);
+      el.dictation = "ready";
+      await say("one two three four five");
+      expect([el.selectionStart, el.selectionEnd]).toEqual([3, 7]);
+      document.body.innerHTML = "";
+    }
+  });
+
+  it("the button of a field with several lines is on the first line, as far from the end as from the top, and adds no height", async () => {
+    for (const size of ["sm", "md", "lg"]) {
+      const host = await mount(`<div style="width: 400px">
+        <bk-input-text id="plain" size=${size} multiline autogrow rows="1"></bk-input-text>
+        <bk-input-text id="one" size=${size} multiline autogrow rows="1" dictation="recording"></bk-input-text>
+        <bk-input-text id="more" size=${size} multiline autogrow rows="1" dictation="ready" value="one\ntwo\nthree"></bk-input-text></div>`);
+      const [plain, one, more] = ["plain", "one", "more"].map((id) => host.querySelector<Field>(`#${id}`)!);
+      (one as Field).levels = [0.2, 0.8, 0.4];
+      await one.updateComplete;
+      expect(rect(box(one)).height, size).toBe(rect(box(plain)).height);
+      for (const el of [one, more]) {
+        const button = rect(dictate(el)!), line = firstLine(el), frame = rect(box(el));
+        const border = parseFloat(getComputedStyle(box(el)).borderTopWidth);
+        // The centre of the button is the centre of the first line, to a pixel.
+        expect(Math.abs((button.top + button.bottom) / 2 - (line.top + line.bottom) / 2), size).toBeLessThanOrEqual(0.5);
+        const top = button.top - frame.top - border, end = frame.right - border - button.right;
+        expect(Math.abs(top - end), `${size}: top ${top}, end ${end}`).toBeLessThanOrEqual(0.5);
+        expect(top, size).toBeGreaterThan(0);
+        expect(button.top % 1, size).toBe(0);
+      }
+      const wave = rect(root(one).querySelector(".waveform")!), button = rect(dictate(one)!);
+      expect([wave.top, wave.bottom], size).toEqual([button.top, button.bottom]);
+      document.body.innerHTML = "";
+    }
+  });
+
+  it("the clear button of a field with several lines is on the first line too and adds no height", async () => {
+    const host = await mount(`<div style="width: 400px; --bk-control-scale: 1.3"><bk-input-text id="plain" multiline autogrow rows="1" value="Text"></bk-input-text>
+      <bk-input-text id="clear" multiline autogrow rows="1" clearable dictation="ready" value="Text"></bk-input-text></div>`);
+    const plain = host.querySelector<Field>("#plain")!, el = host.querySelector<Field>("#clear")!;
+    const clear = rect(root(el).querySelector(".clear")!), button = rect(dictate(el)!);
+    expect(rect(box(el)).height).toBe(rect(box(plain)).height);
+    expect([clear.top, clear.bottom]).toEqual([button.top, button.bottom]);
+    expect(clear.right).toBeLessThanOrEqual(button.left);
+  });
+
+  it("the button of a field with one line sits like the clear button: the same gap on each side", async () => {
+    for (const size of ["sm", "md", "lg"]) {
+      const el = await input(`<bk-input-text size=${size} dictation="ready"></bk-input-text>`);
+      const button = rect(dictate(el)!), frame = rect(box(el));
+      const border = parseFloat(getComputedStyle(box(el)).borderTopWidth);
+      const gaps = [button.top - frame.top - border, frame.bottom - border - button.bottom, frame.right - border - button.right];
+      expect(Math.max(...gaps) - Math.min(...gaps), `${size}: ${gaps}`).toBeLessThanOrEqual(0.5);
+      expect(button.width).toBe(button.height);
+      document.body.innerHTML = "";
+    }
+  });
+
+  it("in a narrow field the waveform gives its room to the text, and the button stays in the box", async () => {
+    const host = await mount(`<div id="frame" style="width: 480px"><bk-input-text multiline autogrow rows="1" dictation="recording" value="one two three"></bk-input-text></div>`);
+    const el = host.querySelector<Field>("bk-input-text")!;
+    el.levels = Array.from({ length: 400 }, () => 0.5);
+    await el.updateComplete;
+    const wave = root(el).querySelector<HTMLElement>(".waveform")!;
+    const full = rect(wave).width;
+    expect(full).toBeGreaterThan(40);
+    const widths: number[] = [];
+    for (const width of [300, 240, 96]) {
+      host.querySelector<HTMLElement>("#frame")!.style.width = `${width}px`;
+      await el.updateComplete;
+      widths.push(rect(wave).width);
+      expect(rect(dictate(el)!).right, String(width)).toBeLessThanOrEqual(rect(box(el)).right);
+      expect(rect(field(el)).width, String(width)).toBeGreaterThan(30);
+      // The newest lines stay: the waveform ends before the button.
+      expect(rect(wave).right, String(width)).toBeLessThanOrEqual(rect(dictate(el)!).left);
+    }
+    expect(widths[0]).toBeLessThan(full);
+    expect(widths[0]).toBeGreaterThan(0);
+    expect(widths[1]).toBe(0);
+    expect(widths[2]).toBe(0);
+  });
+
+  it("right to left: the button is at the end of the box, on the left", async () => {
+    const el = await input(`<bk-input-text dir="rtl" multiline autogrow rows="1" dictation="ready"></bk-input-text>`);
+    const button = rect(dictate(el)!), frame = rect(box(el));
+    const border = parseFloat(getComputedStyle(box(el)).borderTopWidth);
+    expect(Math.abs((button.left - frame.left - border) - (button.top - frame.top - border))).toBeLessThanOrEqual(0.5);
+    expect(button.right).toBeLessThan(rect(field(el)).left + 1);
+  });
+});

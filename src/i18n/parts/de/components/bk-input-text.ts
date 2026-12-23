@@ -3,6 +3,7 @@ import { registerTextPart } from "../../../../i18n.js";
 
 registerTextPart("de", "components/bk-input-text", {
   content: "Inhalt",
+  dictate: "Diktieren",
   maskIncomplete: "Geben Sie den vollständigen Wert ein.",
   showPassword: "Passwort anzeigen",
 });

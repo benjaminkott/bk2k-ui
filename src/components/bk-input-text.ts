@@ -4,14 +4,20 @@ import { live } from "lit/directives/live.js";
 import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
 import { counterStyles, CounterState, counterTemplate } from "../internal/counter.js";
-import { emit } from "../internal/events.js";
+import { announceRecording, dictateLabel, dictationRecording, keepDictationPlace, waveformStyles, waveformTemplate, type DictateDetail, type DictationState } from "../internal/dictation.js";
+import { emit, emitDetail } from "../internal/events.js";
+import { LateLoad } from "../internal/late.js";
+import { LoadingController } from "../internal/loading.js";
 import { maskCaret, maskFormat, maskIsNumeric, maskLength, maskRaw } from "../internal/mask.js";
 import { TextField } from "../internal/text-field.js";
 import { ariaKeyShortcuts, getShortcut, onShortcut, registerShortcuts, subscribeShortcuts } from "../shortcuts.js";
 import "./bk-icon.js";
 import { submitImplicitly } from "../internal/submit.js";
+import { lateParts } from "#bk/internal/late/bk-input-text.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/mic.js";
 import "../icons/set/search.js";
+import "../icons/set/stop.js";
 import "../icons/set/visibility.js";
 import "../icons/set/visibility-off.js";
 // end of icons
@@ -20,6 +26,18 @@ import "#bk/i18n/parts/en/components/bk-input-text.js";
 import "#bk/i18n/parts/de/components/bk-input-text.js";
 import "#bk/i18n/parts/load/components/bk-input-text.js";
 // end of texts
+
+/** The pulse line of the dictation button while it waits. Only a field with `dictation` loads it. */
+const dictationParts = new LateLoad(lateParts, "bk-spinner");
+
+/** The most lines of the waveform that a field draws: more than its width shows. */
+const WAVEFORM_LINES = 48;
+
+/** The state of a dictation: `ready` offers it, `starting` waits for the microphone, `recording` runs, `finishing` waits for the last words. */
+export type InputTextDictation = DictationState;
+
+/** The detail of `dictate`: `active` is true when the user starts the dictation, false when the user stops it. */
+export type InputTextDictateDetail = DictateDetail;
 
 /** A number for the id of the own shortcut of each field. */
 let shortcutCount = 0;
@@ -96,6 +114,15 @@ const warned = new Set<string>();
  *   does not fill the mask is invalid (i18n `maskIncomplete`). A mask of digits sets `inputmode="numeric"`
  *   unless `inputmode` is set. `maxlength` does not apply.
  *   `<bk-input-text name="card" mask="9999 9999 9999 9999" label="Card number">`.
+ * - `dictation="ready"` shows a microphone button at the end of the box, for a field that the user can speak into. The
+ *   button fires `dictate` with `{ active: true }`. The app records and sets the state: `starting`, `recording`,
+ *   `finishing`, then `ready`. The field does not use the microphone. While the app records, it writes the recognised
+ *   text to `value` and the loudness to `levels` (one number from 0 to 1 for each line, the newest last). The text
+ *   shows in italics, a waveform shows before the button, and the button stops the dictation (`dictate` with
+ *   `{ active: false }`). The text stays in the field for a check. The caret stays where the user edits. The button
+ *   shows a pulse line while the app waits for the microphone or for the last words. With `multiline`, the button stays
+ *   on the first line. In a narrow field the waveform gives its room to the text. `bk-composer` has the same option.
+ *   `<bk-input-text multiline autogrow rows="1" dictation="ready" label="Your answer">`.
  *
  * @slot start - Leading content inside the box, for example a `<bk-icon>`.
  * @slot end - Trailing content inside the box, for example a `<bk-button variant="ghost">`.
@@ -111,6 +138,8 @@ const warned = new Set<string>();
  * @csspart suffix - The `suffix` text.
  * @csspart clear-button - The clear button of `clearable`.
  * @csspart reveal-button - The show-password toggle of `type="password"`.
+ * @csspart dictate-button - The button of `dictation` that starts or stops the recording.
+ * @csspart waveform - The waveform of a recording.
  * @csspart counter - The character counter of `counter`.
  * @csspart hint - Hint text.
  * @csspart error - Error text.
@@ -123,6 +152,13 @@ const warned = new Set<string>();
  * @cssprop --bk-input-button-hover-bg - Hover background of the buttons (default --bk-field-button-hover-bg, else --bk-hover).
  * @cssprop --bk-input-button-pressed-bg - Pressed background of the buttons (default --bk-field-button-pressed-bg, else --bk-pressed).
  * @cssprop --bk-input-button-radius - Corner radius of the buttons (default --bk-field-button-radius, else the radius of the box minus the border and the inset).
+ * @cssprop --bk-input-dictation-fg - Text colour while the app records (default --bk-text-muted).
+ * @cssprop --bk-input-dictation-text-width - Width that the text keeps while the app records: in a field with less room, the waveform gets narrower (default --bk-width-sm).
+ * @cssprop --bk-input-dictate-active-bg - Background of the dictation button while the app records (default --bk-neutral-soft).
+ * @cssprop --bk-input-dictate-active-fg - Icon colour of the dictation button while the app records (default --bk-text).
+ * @cssprop --bk-input-waveform-width - Width of the waveform (default --bk-space-16).
+ * @cssprop --bk-input-waveform-fg - Colour of the waveform (default --bk-text-muted).
+ * @cssprop --bk-input-waveform-gap - Space between two lines of the waveform (default --bk-space-1).
  * @cssprop --bk-input-counter-color - Colour of the character counter (default --bk-text-muted).
  * @cssprop --bk-input-counter-warning-color - Colour of the counter from 90 % of `maxlength` (default --bk-warning-text).
  * @cssprop --bk-input-counter-limit-color - Colour of the counter at or over `maxlength` (default --bk-danger-text).
@@ -132,10 +168,11 @@ const warned = new Set<string>();
  * @cssprop --bk-field-label-gap - Gap between the label column and the control with `label-position="start"` (default --bk-space-3).
  * @fires {Event} input - On every edit.
  * @fires {Event} change - When the user commits an edit (blur or Enter), and when the field is cleared.
+ * @fires {CustomEvent<InputTextDictateDetail>} dictate - The user pressed the microphone button (`detail.active` is true) or the button that stops the dictation (false). The event bubbles.
  *
  * @keyboard Enter - Commit the edit (fires `change`). In a form, submit the form.
  * @keyboard Escape - Clear a `type="search"` field.
- * @a11y A native `<input>` or `<textarea>` with its `<label>`. Hint, error, prefix, suffix and the character count are in the description. The field announces the characters left once at 90 % and once at the limit. The clear button is not in the tab order. The reveal toggle of a password is in the tab order (`aria-pressed`).
+ * @a11y A native `<input>` or `<textarea>` with its `<label>`. Hint, error, prefix, suffix and the character count are in the description. The field announces the characters left once at 90 % and once at the limit. The clear button is not in the tab order. The reveal toggle of a password is in the tab order (`aria-pressed`). The dictation button is in the tab order. Its name says what a press does ("Dictate", "Stop dictation"), and it is `aria-busy` while the app waits for the microphone or for the last words. The field announces "Recording" when the recording starts. The waveform is decoration.
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control uses it as its description.
  * @tag bk-input-text
@@ -163,6 +200,10 @@ export class BkInputText extends TextField {
     counter: { type: Boolean, reflect: true },
     autogrow: { type: Boolean, reflect: true },
     maxRows: { type: Number, attribute: "max-rows" },
+    dictation: { reflect: true },
+    levels: { attribute: false },
+    dictateLabel: { attribute: "dictate-label" },
+    dictateStopLabel: { attribute: "dictate-stop-label" },
     revealed: { state: true },
   };
 
@@ -220,6 +261,14 @@ export class BkInputText extends TextField {
   declare autogrow: boolean;
   /** With `autogrow`: the most lines before the textarea scrolls. */
   declare maxRows: number | undefined;
+  /** Offers dictation and shows its state: `ready`, `starting`, `recording` or `finishing`. The app sets it. */
+  declare dictation: InputTextDictation | undefined;
+  /** Loudness of the recording, 0 to 1 for each line of the waveform, the newest last. */
+  declare levels: readonly number[];
+  /** Accessible name and tooltip of the microphone button (default: i18n `dictate`). */
+  declare dictateLabel: string | undefined;
+  /** Accessible name and tooltip of the button that stops the dictation (default: i18n `dictateStop`). */
+  declare dictateStopLabel: string | undefined;
   /** The password shows as plain text. */
   private declare revealed: boolean;
 
@@ -237,6 +286,7 @@ export class BkInputText extends TextField {
     this.enterKeyHint = "";
     this.counter = false;
     this.autogrow = false;
+    this.levels = [];
     this.revealed = false;
   }
 
@@ -278,6 +328,13 @@ export class BkInputText extends TextField {
   protected updated(changed: PropertyValues<this>) {
     super.updated(changed);
     if (changed.has("shortcut")) this.bindShortcut();
+    if (changed.has("dictation") && this.dictation === "recording") announceRecording(this.i18n);
+  }
+
+  protected async getUpdateComplete() {
+    const done = await super.getUpdateComplete();
+    if (this.dictation) await dictationParts.start();
+    return done;
   }
 
   /** The shortcut that the field binds now: the id in the registry, or the keys under an id of its own ("" for none). */
@@ -314,7 +371,7 @@ export class BkInputText extends TextField {
     return undefined;
   };
 
-  static styles = [TextField.styles, counterStyles, css`
+  static styles = [TextField.styles, counterStyles, waveformStyles, css`
     :host { --_bk-text-field-font-size: var(--bk-input-font-size); }
     :host([mono]) :is(input, textarea) { font-family: var(--bk-input-mono-font, var(--bk-font-mono)); font-variant-numeric: tabular-nums; }
     /* Round controls stay round in one line only: a text box with several lines caps its corners. */
@@ -345,7 +402,39 @@ export class BkInputText extends TextField {
     :host([size="lg"]) { --_bk-input-text-end-pad: var(--bk-field-padding-lg, var(--bk-space-4)); }
     :host(:not([multiline])) .box:not(:has(.action)) ::slotted(bk-button[slot="end"]),
     :host(:not([multiline])) .box:not(:has(.action)) ::slotted(bk-button-copy[slot="end"]) { margin-inline-end: calc(var(--_bk-control-box-inset) - var(--_bk-input-text-end-pad)); }
-    @media (forced-colors: active) { .action { color: ButtonText; } .action:disabled { color: GrayText; } }
+    /* A dictation. The buttons of a field with several lines stay on the first line: each one has its centre on the centre of the line. */
+    :host([multiline]) .action, :host([multiline]) .waveform {
+      font-size: max(var(--_bk-text-field-fs), var(--bk-field-font-min, 0px)); line-height: var(--bk-line-height-body);
+      /* Whole pixels: the two margins are the difference to the line, so a button adds no height to the box. */
+      --_bk-input-text-rise: round(down, calc((1lh - var(--_bk-input-text-tool)) / 2), 1px);
+      margin-block: var(--_bk-input-text-rise) calc(1lh - var(--_bk-input-text-tool) - var(--_bk-input-text-rise));
+    }
+    .action { --_bk-input-text-tool: var(--_bk-text-field-size); }
+    /* The last button is as far from the end of the box as from its top. */
+    :host([multiline]) .action:last-of-type { margin-inline-end: calc(var(--bk-space-2) + var(--_bk-input-text-rise) - var(--_bk-input-text-end-pad)); }
+    .dictate.active {
+      --_bk-interactive-bg: var(--bk-input-dictate-active-bg, var(--bk-neutral-soft));
+      color: var(--bk-input-dictate-active-fg, var(--bk-text));
+    }
+    /* The button waits: it keeps the focus and shows the pulse line at full strength. */
+    .dictate[aria-busy="true"] { opacity: 1; cursor: progress; }
+    .dictate bk-spinner { --bk-spinner-size: var(--_bk-control-icon); }
+    .dictate bk-spinner:not(:defined) { display: none; }
+    /* The text is not final. It keeps its width: with less room, the waveform gets narrower first. */
+    .recording :is(input, textarea) {
+      flex-basis: var(--bk-input-dictation-text-width, var(--bk-width-sm));
+      font-style: italic; color: var(--bk-input-dictation-fg, var(--bk-text-muted));
+    }
+    .waveform {
+      --_bk-dictation-waveform-gap: var(--bk-input-waveform-gap, var(--bk-space-1));
+      --_bk-dictation-waveform-fg: var(--bk-input-waveform-fg, var(--bk-text-muted));
+      --_bk-input-text-tool: var(--bk-input-button-size, var(--bk-field-button-size, var(--_bk-control-box-button-size)));
+      flex: 0 999 var(--bk-input-waveform-width, var(--bk-space-16)); height: var(--_bk-input-text-tool);
+    }
+    @media (forced-colors: active) {
+      .action { color: ButtonText; } .action:disabled { color: GrayText; }
+      .dictate.active { color: ButtonText; }
+    }
   `];
 
   protected get control() {
@@ -409,8 +498,30 @@ export class BkInputText extends TextField {
 
   private counterState = new CounterState();
 
+  /** The pulse line of the dictation button shows after `--bk-loading-delay` and stays for `--bk-loading-min`. */
+  private dictationLoader = new LoadingController(this);
+
+  /** The app waits for the microphone or for the last words: the dictation button takes no press. */
+  private get dictationBusy() {
+    return this.dictation === "starting" || this.dictation === "finishing";
+  }
+
+  /** The microphone button, or the button that stops the recording. The caret moves to the field, so the user can type on. */
+  private onDictate() {
+    if (this.dictationBusy || !this.changeable) return;
+    emitDetail<InputTextDictateDetail>(this, "dictate", { active: !dictationRecording(this.dictation) });
+    this.focus();
+  }
+
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
+    if (this.dictation) void dictationParts.start();
+    if (changed.has("dictation")) this.dictationLoader.set(this.dictationBusy);
+    // New dictated text leaves the caret and the view where they are.
+    const was = changed.has("dictation") ? changed.get("dictation") as InputTextDictation | undefined : this.dictation;
+    if (changed.has("value") && (dictationRecording(was) || dictationRecording(this.dictation))) {
+      keepDictationPlace(this.native, this.formattedValue, this.updateComplete);
+    }
     if (this.counter) this.counterState.update(this.i18n, this.value.length, this.maxlength, this.hasUpdated);
     // A value set with the fixed text ("4111 1111") is the raw value without it.
     if (this.mask && (changed.has("value") || changed.has("mask"))) {
@@ -521,6 +632,21 @@ export class BkInputText extends TextField {
     emit(this, "change");
   }
 
+  /** The waveform of a recording and the button that starts or stops the dictation. */
+  private renderDictation() {
+    if (!this.dictation) return nothing;
+    const recording = dictationRecording(this.dictation);
+    const busy = this.dictationBusy;
+    const label = dictateLabel(this.i18n, this.dictation, this.dictateLabel, this.dictateStopLabel);
+    // A button that waits keeps the focus (aria-disabled, not disabled).
+    return html`${recording ? waveformTemplate(this.levels, WAVEFORM_LINES) : nothing}
+      <button class="action interactive dictate ${recording ? "filled active" : ""}" part="dictate-button" type="button" aria-label=${label} title=${label}
+        ?disabled=${!this.changeable} aria-disabled=${ifDefined(busy ? "true" : undefined)} aria-busy=${ifDefined(busy ? "true" : undefined)}
+        @pointerdown=${this.keepFocus} @click=${this.onDictate}>${this.dictationLoader.visible
+          ? html`<bk-spinner variant="pulse"></bk-spinner>`
+          : html`<bk-icon name=${recording ? "stop" : "mic"}></bk-icon>`}</button>`;
+  }
+
   render() {
     const counter = this.counter ? this.counterState : undefined;
     const desc = this.descriptionIds(counter ? "counter" : undefined);
@@ -547,7 +673,7 @@ export class BkInputText extends TextField {
           spellcheck=${ifDefined(this.spellcheckAttr)} aria-describedby=${ifDefined(desc)} aria-label=${ifDefined(ariaLabel)} aria-keyshortcuts=${ifDefined(keys)}
           @input=${this.onInput} @change=${this.onChange} @keydown=${this.onKeydown} />`;
 
-    return this.renderField(html`<div class=${this.boxClass} part="box">
+    return this.renderField(html`<div class="${this.boxClass}${dictationRecording(this.dictation) ? " recording" : ""}" part="box">
         ${this.renderStart()}
         ${this.renderPrefix()}
         ${control}
@@ -556,6 +682,7 @@ export class BkInputText extends TextField {
         ${password ? html`<button class="action interactive reveal" part="reveal-button" type="button"
           aria-label=${this.revealLabel || this.i18n.t("showPassword")} aria-pressed=${this.revealed ? "true" : "false"} ?disabled=${disabled}
           @pointerdown=${this.keepFocus} @click=${this.toggleReveal}><bk-icon name=${this.revealed ? "visibility-off" : "visibility"}></bk-icon></button>` : nothing}
+        ${this.renderDictation()}
         ${this.renderEnd()}
       </div>`, {
       footEnd: counter ? counterTemplate(counter) : undefined,

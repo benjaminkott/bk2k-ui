@@ -7,6 +7,7 @@ import { anchorPopover, popupOffset } from "../internal/anchor.js";
 import { announce } from "../internal/announcer.js";
 import { edgeOption, optionStyles, renderOptions, stepOption, type ListboxOption } from "../internal/options.js";
 import { define } from "../internal/define.js";
+import { announceRecording, dictateLabel, dictationRecording, keepDictationPlace, waveformStyles, waveformTemplate, type DictateDetail, type DictationState } from "../internal/dictation.js";
 import { emit, emitDetail, emitLifecycle } from "../internal/events.js";
 import { FormControl } from "../internal/form-control.js";
 import { SlotController } from "../internal/slots.js";
@@ -26,12 +27,10 @@ import "#bk/i18n/parts/load/components/bk-composer.js";
 // end of texts
 
 /** The state of a dictation: `ready` offers it, `starting` waits for the microphone, `recording` runs, `finishing` waits for the last words. */
-export type ComposerDictation = "ready" | "starting" | "recording" | "finishing";
+export type ComposerDictation = DictationState;
 
-export interface ComposerDictateDetail {
-  /** True: the user starts the dictation. False: the user stops it and keeps the text. */
-  active: boolean;
-}
+/** The detail of `dictate`: `active` is true when the user starts the dictation, false when the user stops it. */
+export type ComposerDictateDetail = DictateDetail;
 
 export interface ComposerSendDetail {
   /** The text to send, trimmed. */
@@ -297,9 +296,9 @@ export class BkComposer extends FormControl {
   declare dictation: ComposerDictation | undefined;
   /** Loudness of the recording, 0 to 1 for each bar of the waveform, the newest last. */
   declare levels: readonly number[];
-  /** Accessible name and tooltip of the microphone button (default: i18n `composerDictate`). */
+  /** Accessible name and tooltip of the microphone button (default: i18n `dictate`). */
   declare dictateLabel: string | undefined;
-  /** Accessible name and tooltip of the button that stops the dictation (default: i18n `composerDictateStop`). */
+  /** Accessible name and tooltip of the button that stops the dictation (default: i18n `dictateStop`). */
   declare dictateStopLabel: string | undefined;
   /** Focuses the field when the composer renders for the first time and when it connects again. */
   declare autofocus: boolean;
@@ -388,7 +387,7 @@ export class BkComposer extends FormControl {
     if (this.hasUpdated && this.autofocus) this.updateComplete.then(() => this.focus());
   }
 
-  static styles = [base, fieldStyles, controlBox, popupSurface, optionStyles, css`
+  static styles = [base, fieldStyles, controlBox, popupSurface, optionStyles, waveformStyles, css`
     :host { display: block; min-width: 0; }
     .box {
       display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: var(--bk-composer-gap, var(--bk-space-1));
@@ -477,13 +476,11 @@ export class BkComposer extends FormControl {
     .recording .end { margin-inline-start: auto; }
     .recording .end slot { display: none; }
     .waveform {
+      --_bk-dictation-waveform-gap: var(--bk-composer-waveform-gap, var(--bk-space-1));
+      --_bk-dictation-waveform-fg: var(--bk-composer-waveform-fg, var(--bk-text-muted));
       /* With less room than this, the buttons wrap to a row of their own. */
-      flex: 1 1 var(--bk-space-16); min-width: 0; height: var(--bk-control-sm); padding-inline: var(--bk-space-1); overflow: hidden;
-      display: flex; align-items: center; justify-content: flex-end; gap: var(--bk-composer-waveform-gap, var(--bk-space-1));
-      color: var(--bk-composer-waveform-fg, var(--bk-text-muted));
+      flex: 1 1 var(--bk-space-16); height: var(--bk-control-sm); padding-inline: var(--bk-space-1);
     }
-    .waveform i { flex: none; width: 2px; min-height: 2px; border-radius: var(--bk-radius-full); background: currentColor; }
-    @media (forced-colors: active) { .waveform i { background: CanvasText; } }
     /* Files dragged over the box: it is the drop target. */
     .box.dropping { border-color: var(--bk-composer-drop-border, var(--bk-accent-solid)); background: var(--bk-composer-drop-bg, var(--bk-accent-soft)); }
     .completions {
@@ -869,7 +866,7 @@ export class BkComposer extends FormControl {
   }
 
   private get recording() {
-    return this.dictation === "recording" || this.dictation === "finishing";
+    return dictationRecording(this.dictation);
   }
 
   /** The microphone button, or the button that stops the recording. The caret moves to the field, so Enter sends. */
@@ -924,7 +921,7 @@ export class BkComposer extends FormControl {
   protected updated(changed: PropertyValues) {
     super.updated(changed);
     if (changed.has("autofocus") && this.autofocus) this.focus();
-    if (changed.has("dictation") && this.dictation === "recording") announce(this.i18n.t("composerRecording"));
+    if (changed.has("dictation") && this.dictation === "recording") announceRecording(this.i18n);
     const panel = this.renderRoot.querySelector<HTMLElement>(".completions");
     const box = this.renderRoot.querySelector<HTMLElement>(".box");
     if (!panel || !box) return;
@@ -980,28 +977,18 @@ export class BkComposer extends FormControl {
       this.tokenText = this.value;
     }
     const was = changed.has("dictation") ? changed.get("dictation") as ComposerDictation | undefined : this.dictation;
-    const wasRecording = was === "recording" || was === "finishing";
+    const wasRecording = dictationRecording(was);
     if (changed.has("value") && (wasRecording || this.recording)) this.keepPlace();
     if (changed.has("dictation") && this.dictating) this.recall = -1;
     if (this.recording && !wasRecording) this.keepFocus();
   }
 
-  /**
-   * Dictated text arrives while the user reads or edits the text. The caret and the selection stay on their text, and a caret
-   * at the end moves with the end. The field shows the newest words, unless the user scrolled up.
-   */
+  /** New dictated text leaves the caret and the view where they are (`keepDictationPlace`). */
   private keepPlace() {
     const el = this.control;
     if (!el || el.value === this.value) return;
-    const { selectionStart: start, selectionEnd: end, selectionDirection: direction, scrollTop: top } = el;
-    const before = el.value;
-    const stays = end < before.length && before.slice(0, end) === this.value.slice(0, end);
-    const follows = top + el.clientHeight >= el.scrollHeight - 2;
     this.growFallback();
-    this.updateComplete.then(() => {
-      if (stays) el.setSelectionRange(start, end, direction);
-      el.scrollTop = follows ? el.scrollHeight : top;
-    });
+    keepDictationPlace(el, this.value, this.updateComplete);
   }
 
   /** A recording hides the `end` slot and the stop button: a focus in them moves to the field. */
@@ -1046,12 +1033,11 @@ export class BkComposer extends FormControl {
         aria-label=${this.i18n.t("composerCompletions")} ?hidden=${!this.suggesting} @pointerdown=${keepFocus}>${options()}</div>` : nothing}
       <div class="toolbar" part="toolbar" @pointerdown=${this.onBoxPointerDown}>
         <div class="start" @pointerdown=${this.onBoxPointerDown}><slot name="start"></slot></div>
-        ${recording ? html`<div class="waveform" part="waveform" aria-hidden="true">${(this.levels ?? []).map((level) =>
-          html`<i style=${styleMap({ height: `${Math.round(Math.min(1, Math.max(0, level || 0)) * 80)}%` })}></i>`)}</div>` : nothing}
+        ${recording ? waveformTemplate(this.levels) : nothing}
         <div class="end" @pointerdown=${this.onBoxPointerDown}>
           <slot name="end"></slot>
           ${this.dictation ? html`<bk-button part="dictate-button" class="dictate" icon=${recording ? "stop" : "mic"} variant=${recording ? "soft" : "ghost"} size="sm"
-            label=${recording ? this.dictateStopLabel || this.i18n.t("composerDictateStop") : this.dictateLabel || this.i18n.t("composerDictate")}
+            label=${dictateLabel(this.i18n, this.dictation, this.dictateLabel, this.dictateStopLabel)}
             ?disabled=${disabled || finishing} ?loading=${this.dictation === "starting"} @click=${this.onDictate}></bk-button>` : nothing}
           ${this.busy && !recording ? html`<bk-button part="stop-button" class="stop" icon="stop" variant="outline" size="sm"
             label=${this.stopLabel || this.i18n.t("composerStop")} ?disabled=${disabled} @click=${this.onStop}></bk-button>` : ""}
