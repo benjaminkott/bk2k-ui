@@ -21,7 +21,7 @@ import "#bk/i18n/parts/load/components/confirm.js";
 
 export interface ConfirmOptions {
   heading: string;
-  /** Body text under the heading. A blank line starts a new paragraph, a line break stays one. */
+  /** Body text under the heading. A blank line starts a new paragraph, a line break stays one. A word that is longer than the line breaks. */
   message?: string;
   /** Icon before the heading, in a tile (default for `danger`: `warning`). */
   icon?: string;
@@ -51,11 +51,11 @@ function icon(o: Pick<ConfirmOptions, "icon" | "danger">) {
   return name ? html`<bk-icon-tile slot="start" icon=${name} tone=${o.danger ? "danger" : "neutral"}></bk-icon-tile>` : nothing;
 }
 
-/** The message as paragraphs: a blank line starts a new one, a single line break stays. */
+/** The message as paragraphs: a blank line starts a new one, a single line break stays. A word longer than the line (a key, a path) breaks. */
 function message(text: string | undefined) {
   if (!text) return nothing;
   const paragraphs = text.trim().split(/\n\s*\n/);
-  return html`<bk-stack>${paragraphs.map((p) => html`<p style=${styleMap({ margin: "0" })}>${p.split("\n").map((line, i) => (i ? html`<br>${line}` : line))}</p>`)}</bk-stack>`;
+  return html`<bk-stack>${paragraphs.map((p) => html`<p style=${styleMap({ margin: "0", overflowWrap: "anywhere" })}>${p.split("\n").map((line, i) => (i ? html`<br>${line}` : line))}</p>`)}</bk-stack>`;
 }
 
 /**

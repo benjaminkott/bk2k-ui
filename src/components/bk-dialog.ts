@@ -403,6 +403,8 @@ export class BkDialog extends LitElement {
       margin: 0; font-size: var(--bk-dialog-heading-size, var(--bk-type-h3)); font-weight: var(--bk-weight-heading, var(--bk-weight-semibold)); ${headingType}
       line-height: var(--bk-line-height-heading); letter-spacing: var(--bk-tracking-heading); text-wrap-style: var(--bk-heading-wrap);
     }
+    /* A long word (a file name, a path) breaks and does not run out of the dialog. */
+    .heading, .desc { overflow-wrap: anywhere; }
     .desc { margin: 0; text-wrap-style: var(--bk-body-wrap); color: var(--bk-text-muted); font-size: var(--bk-type-body); line-height: var(--bk-line-height-body); }
     .close { margin: calc(-1 * var(--bk-space-1-5)) calc(-1 * var(--bk-space-2)) 0 0; }
     /* The body takes the height that the header and the footer leave. In a dialog with a height (size="full",

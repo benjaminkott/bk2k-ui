@@ -79,6 +79,13 @@ export const ConfirmAction: Story = {
   }}>Delete project</bk-button>`,
 };
 
+/** A word that is longer than the line, for example a key or a path, breaks. So the user can read and compare all of it. */
+export const ConfirmLongWord: Story = {
+  name: "confirmDialog() with a long word",
+  render: () => html`<bk-button icon="key" @click=${() => void confirmDialog({ heading: "Trust this server?", icon: "key", confirmLabel: "Trust",
+    message: "Compare this key with the key on the server:\n\nSHA256:q3Zy1f9mXk0S7bVwT2nJ8dRcLpUeHaGi5oYtQvKx4Bs" })}>Trust server</bk-button>`,
+};
+
 /**
  * chooseDialog(): a question with an extra answer between Cancel and the confirm button. Resolves to the answer's value, "confirm" or null.
  * `icon` puts an icon tile before the heading (the dialog's `start` slot); a blank line in `message` starts a new paragraph.

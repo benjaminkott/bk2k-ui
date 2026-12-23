@@ -8,7 +8,7 @@ import "./bk-button.js";
 import "./bk-card.js";
 import "./bk-surface.js";
 import type { BkDialog } from "./bk-dialog.js";
-import { confirmDialog, promptDialog } from "./confirm.js";
+import { chooseDialog, confirmDialog, promptDialog } from "./confirm.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 async function mount(markup: string): Promise<BkDialog> {
@@ -584,6 +584,35 @@ describe("confirmDialog action", () => {
     cancel.click();
     expect(await result).toBe(false);
   });
+});
+
+describe("the dialogs of confirm.js with a long word", () => {
+  const word = `SHA256:${"q3Zy1f9mXk0S7bVwT2nJ8dRcLpUeHaGi5oYtQvKx4Bs".repeat(2)}`;
+  const cases: [string, () => Promise<unknown>][] = [
+    ["confirmDialog", () => confirmDialog({ heading: `Trust ${word}?`, message: `The key:\n${word}`, action: () => Promise.reject(new Error(word)) })],
+    ["chooseDialog", () => chooseDialog({ heading: `Trust ${word}?`, message: `The key:\n${word}`, choices: [{ value: "a", label: "A" }] })],
+    ["promptDialog", () => promptDialog({ heading: `Trust ${word}?`, message: `The key:\n${word}`, label: "Name", value: "x", action: () => Promise.reject(new Error(word)) })],
+  ];
+  for (const [name, open] of cases) {
+    it(`${name}: the word breaks in the heading, the message and the error`, async () => {
+      const result = open();
+      const d = document.querySelector<BkDialog>("bk-dialog")!;
+      await d.updateComplete;
+      if (name !== "chooseDialog") {
+        d.querySelector<HTMLElement>("bk-button[variant=solid]")!.click();
+        await expect.poll(() => d.querySelector("bk-alert")).toBeTruthy();
+        await d.querySelector("bk-alert")!.updateComplete;
+      }
+      for (const part of [".heading", ".body"]) {
+        const box = d.shadowRoot!.querySelector<HTMLElement>(part)!;
+        expect(box.scrollWidth, part).toBeLessThanOrEqual(box.clientWidth);
+      }
+      const titles = d.shadowRoot!.querySelector(".titles")!.getBoundingClientRect();
+      expect(d.shadowRoot!.querySelector(".heading")!.getBoundingClientRect().width).toBeLessThanOrEqual(titles.width);
+      d.close();
+      await result;
+    });
+  }
 });
 
 describe("promptDialog action", () => {

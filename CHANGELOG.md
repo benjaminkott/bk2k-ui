@@ -49,6 +49,9 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   remove a `bk-grid` that it made only to keep these fields apart.
 - `bk-columns`: a `bk-pane` as the only child of a column has the height of the column while the columns scroll on their own. Its footer stays
   in view, and its body scrolls. Before, the pane grew with its content. An app can remove its rule for `::part(content)`.
+- `confirmDialog()`, `chooseDialog()`, `promptDialog()`: a word in the `message` that is longer than the line, for example a key, breaks. The
+  heading and the description of a `bk-dialog` do the same. Before, the text ran out of the dialog, and the body scrolled sideways. An app can
+  remove the line breaks that it put into such a word.
 - `bk-menu-item`: a long word in the description, for example a path, breaks to the next line. Before, a narrow menu cut it off.
 
 ### Smaller things
