@@ -194,4 +194,41 @@ describe("bk-checkbox-group: select all", () => {
     expect(group.value).toEqual([]);
     expect(all.checked).toBe(false);
   });
+
+  it("cards with pictures are a grid; the arrow keys move the focus and keep the state", async () => {
+    const pic = `<svg slot="media" viewBox="0 0 4 3"></svg>`;
+    const g = await mount<HTMLElement & { value: string[] }>(`<bk-checkbox-group label="Pick" variant="card" orientation="horizontal"
+      style="width:330px;--bk-checkbox-group-card-min-width:100px;--bk-checkbox-group-gap-inline:10px">
+      ${["a", "b", "c", "d", "e"].map((v) => `<bk-checkbox value="${v}" ${v === "e" ? `aria-label="Only a picture"` : ""}>${pic}${v === "e" ? "" : v}</bk-checkbox>`).join("")}</bk-checkbox-group>`);
+    await flush(g);
+    await flush(g);
+    const all = boxes(g);
+    const rect = (x: Element) => x.getBoundingClientRect();
+    expect(rect(all[3]).left).toBe(rect(all[0]).left);
+    expect(rect(all[3]).width).toBe(rect(all[0]).width);
+    expect(rect(all[3]).top).toBeGreaterThan(rect(all[0]).top);
+    const press = (from: BkCheckbox, key: string) => input(from).dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, composed: true, cancelable: true }));
+    all[1].focus();
+    press(all[1], "ArrowDown");
+    expect(document.activeElement).toBe(all[4]);
+    press(all[4], "ArrowLeft");
+    expect(document.activeElement).toBe(all[3]);
+    press(all[3], "ArrowUp");
+    expect(document.activeElement).toBe(all[0]);
+    expect(g.value).toEqual([]);
+    // The name of a card with only a picture, and a click on the picture.
+    expect(input(all[4]).getAttribute("aria-label")).toBe("Only a picture");
+    all[4].querySelector<SVGElement>("svg")!.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, cancelable: true }));
+    await flush(g);
+    expect(g.value).toEqual(["e"]);
+  });
+
+  it("the arrow keys do nothing in a group without pictures", async () => {
+    const g = await mount<HTMLElement>(`<bk-checkbox-group label="Pick" variant="card" orientation="horizontal"><bk-checkbox value="a">A</bk-checkbox><bk-checkbox value="b">B</bk-checkbox></bk-checkbox-group>`);
+    await flush(g);
+    const [a] = boxes(g);
+    a.focus();
+    input(a).dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, composed: true, cancelable: true }));
+    expect(document.activeElement).toBe(a);
+  });
 });

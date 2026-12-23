@@ -8,6 +8,7 @@ import "./bk-icon.js";
 import "./bk-stack.js";
 import "./bk-text.js";
 import "./bk-grid.js";
+import { photos } from "../stories/photos.js";
 
 type Args = { label: string; description: string; checked: boolean; indeterminate: boolean; disabled: boolean; required: boolean; size: string };
 
@@ -98,6 +99,25 @@ export const Cards: StoryObj<Args> = {
   </bk-checkbox-group>`,
 };
 
+/**
+ * Pictures: the `media` slot puts any content at the top of a card. With `orientation="horizontal"` the cards are a grid, and the
+ * arrow keys move the focus in it. A card with only a picture has its name in `aria-label`.
+ */
+export const Pictures: StoryObj<Args> = {
+  parameters: { width: "lg" },
+  render: () => html`<bk-stack>
+    <bk-checkbox-group label="Extras" variant="card" orientation="horizontal" .value=${["breakfast", "sauna"]} style="--bk-checkbox-media-ratio: 4 / 3">
+      <bk-checkbox value="breakfast" description="From 7:30"><img slot="media" src=${photos.breakfast.src} alt="">Breakfast</bk-checkbox>
+      <bk-checkbox value="dining" description="Three courses"><img slot="media" src=${photos.dining.src} alt="">Dinner</bk-checkbox>
+      <bk-checkbox value="sauna" description="Two hours"><img slot="media" src=${photos.sauna.src} alt="">Sauna</bk-checkbox>
+      <bk-checkbox value="boats" description="Not in winter" disabled><img slot="media" src=${photos.boats.src} alt="">Boat trip</bk-checkbox>
+    </bk-checkbox-group>
+    <bk-checkbox-group label="Photos in the album" variant="card" orientation="horizontal" .value=${["coast"]} style="--bk-checkbox-media-ratio: 1; --bk-checkbox-group-card-min-width: var(--bk-width-2xs)">
+      ${(["coast", "walk", "ceramics", "texture"] as const).map((id) => html`<bk-checkbox value=${id} aria-label=${photos[id].alt}><img slot="media" src=${photos[id].src} alt=""></bk-checkbox>`)}
+    </bk-checkbox-group>
+  </bk-stack>`,
+};
+
 /** `readonly`: the checked boxes show at full strength and take no change. */
 export const ReadOnly: StoryObj<Args> = {
   name: "Read-only",
@@ -134,6 +154,10 @@ export const States: StoryObj<Args> = {
     <bk-checkbox checked disabled>Checked, disabled</bk-checkbox>
     <bk-checkbox required>Required</bk-checkbox>
     <bk-checkbox checked description="Applies to all projects.">With description</bk-checkbox>
+    <bk-checkbox variant="card"><img slot="media" src=${photos.coast.src} alt="">Picture</bk-checkbox>
+    <bk-checkbox variant="card" data-state="hover"><img slot="media" src=${photos.coast.src} alt="">Picture, hover</bk-checkbox>
+    <bk-checkbox variant="card" data-state="focus"><img slot="media" src=${photos.coast.src} alt="">Picture, focus</bk-checkbox>
+    <bk-checkbox variant="card" checked><img slot="media" src=${photos.coast.src} alt="">Picture, checked</bk-checkbox>
     <bk-checkbox-group label="Default"><bk-checkbox value="a">Option</bk-checkbox><bk-checkbox value="b" checked>Option</bk-checkbox></bk-checkbox-group>
     <bk-checkbox-group label="Hover"><bk-checkbox value="a" data-state="hover">Option</bk-checkbox><bk-checkbox value="b" checked>Option</bk-checkbox></bk-checkbox-group>
     <bk-checkbox-group label="Focus"><bk-checkbox value="a" data-state="focus">Option</bk-checkbox><bk-checkbox value="b" checked>Option</bk-checkbox></bk-checkbox-group>

@@ -3,6 +3,7 @@ import { live } from "lit/directives/live.js";
 import { define } from "../internal/define.js";
 import { LocalizeController, localeOf, translate } from "../i18n.js";
 import { emit } from "../internal/events.js";
+import { gridStep } from "../internal/grid-step.js";
 import { fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
 import { base, fieldStyles } from "../internal/styles.js";
@@ -39,6 +40,9 @@ import "#bk/i18n/parts/load/components/bk-checkbox-group.js";
  * of the box as its description, and `start` and `end` slots). The cards are the same as the cards of a
  * radio group. Use it for a few important options. A single `<bk-checkbox variant="card">` can also use it on its own.
  *
+ * A picture in the `media` slot of the boxes makes a choice of pictures. With `orientation="horizontal"` these cards are a grid: columns
+ * of the same width, also when a row is not full. In this grid ↑ and ↓ move by a row.
+ *
  * `readonly` shows the checked boxes at full strength but accepts no change (an answer that is already given).
  *
  * `select-all` adds a "Select all" box above the boxes (`select-all-label` sets its text). It is checked
@@ -55,8 +59,9 @@ import "#bk/i18n/parts/load/components/bk-checkbox-group.js";
  * @csspart select-all - The "Select all" `<bk-checkbox>` of `select-all`.
  * @csspart hint - The hint text.
  * @csspart error - The validation message.
- * @cssprop --bk-checkbox-group-gap - Space between checkboxes stacked vertically (default --bk-space-2).
- * @cssprop --bk-checkbox-group-gap-inline - Space between checkboxes side by side (default --bk-space-4).
+ * @cssprop --bk-checkbox-group-gap - Space between checkboxes stacked vertically (default --bk-space-2; a grid of pictures: --bk-space-3).
+ * @cssprop --bk-checkbox-group-gap-inline - Space between checkboxes side by side (default --bk-space-4; cards: --bk-space-2; a grid of pictures: --bk-space-3).
+ * @cssprop --bk-checkbox-group-card-min-width - The smallest width of a column in a grid of cards with pictures (default --bk-width-xs).
  * @cssprop --bk-checkbox-group-indent - Indent of the boxes below "Select all" in a vertical group (default --bk-space-6).
  * @cssprop --bk-checkbox-* - Look of each checkbox, see `<bk-checkbox>`.
  * @cssprop --bk-field-* - Shared label/hint tokens, see `<bk-input-text>`.
@@ -67,6 +72,7 @@ import "#bk/i18n/parts/load/components/bk-checkbox-group.js";
  * @slot hint - Rich hint below the control, for example with inline `<code>`. It replaces the `hint` text. The control uses it as its description.
  * @tag bk-checkbox-group
  * @keyboard Tab - Move to the next box. Each box is a stop in the tab order.
+ * @keyboard ←, →, ↑, ↓ - In a grid of cards with pictures: move the focus to the box beside, above or below. The boxes keep their state.
  * @keyboard Space - Check or uncheck the focused box.
  * @a11y WAI-ARIA APG checkbox: the host is a `group`. Name it with `label`, an outer `<label for>` or `aria-label`. The description and the error message describe the group. The box of `select-all` is mixed when some boxes are checked.
  */
@@ -119,6 +125,8 @@ export class BkCheckboxGroup extends FormControl {
   defaultValue: string[] = [];
 
   private boxes: BkCheckbox[] = [];
+  /** A box has a picture (the state `media`). */
+  private pictures = false;
   private initialized = false;
   private observer = mutationObserver(() => this.requestUpdate());
   private i18n = new LocalizeController(this);
@@ -138,6 +146,7 @@ export class BkCheckboxGroup extends FormControl {
     this.addEventListener("input", this.onBoxEvent);
     this.addEventListener("change", this.onBoxEvent);
     this.addEventListener("click", this.onClick);
+    this.addEventListener("keydown", this.onKeydown);
   }
 
   connectedCallback() {
@@ -170,6 +179,11 @@ export class BkCheckboxGroup extends FormControl {
     :host([variant="card"]) .group { align-items: stretch; }
     :host([orientation="horizontal"][variant="card"]) .group { align-items: stretch; column-gap: var(--bk-checkbox-group-gap-inline, var(--bk-space-2)); }
     :host([orientation="horizontal"][variant="card"]) ::slotted(bk-checkbox) { flex: 1 1 0; min-width: min(100%, 7rem); }
+    /* Cards with pictures: a card of a row that is not full keeps the width of its column. */
+    :host(:state(media)[orientation="horizontal"][variant="card"]) .group {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--bk-checkbox-group-card-min-width, var(--bk-width-xs))), 1fr));
+      gap: var(--bk-checkbox-group-gap, var(--bk-space-3)) var(--bk-checkbox-group-gap-inline, var(--bk-space-3));
+    }
     :host([size="sm"]) .label { font-size: var(--bk-field-label-size, var(--bk-type-small)); }
     .all-group { display: flex; flex-direction: column; align-items: flex-start; gap: var(--bk-checkbox-group-gap, var(--bk-space-2)); }
     :host(:not([orientation="horizontal"])) .all-group .group { padding-inline-start: var(--bk-checkbox-group-indent, var(--bk-space-6)); }
@@ -249,6 +263,8 @@ export class BkCheckboxGroup extends FormControl {
     // aria-labelledby: mirror their text instead (like bk-radio-group).
     const i = this.internals;
     i.role = "group";
+    this.pictures = this.boxes.some((b) => !!b.querySelector(':scope > [slot="media"]'));
+    this.pictures ? i.states.add("media") : i.states.delete("media");
     i.ariaLabel = this.label || null;
     i.ariaDescription = this.error || this.validationText || this.fieldHintText(this.hint) || null;
     i.ariaInvalid = this.invalid || this.error ? "true" : null;
@@ -277,6 +293,17 @@ export class BkCheckboxGroup extends FormControl {
     this.value = this.boxes.filter((b) => (b === box ? box.checked : this.value.includes(b.value))).map((b) => b.value);
     emit(this, "input");
     emit(this, "change");
+  };
+
+  /** The arrow keys move the focus in a grid of pictures. Each box stays a stop in the tab order. */
+  private onKeydown = (e: KeyboardEvent) => {
+    const box = e.target;
+    if (!this.pictures || this.variant !== "card" || this.orientation !== "horizontal") return;
+    if (!(box instanceof BkCheckbox) || box.parentElement !== this || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    const target = gridStep(this.boxes.filter((b) => !b.disabled), box, e.key, this.matches(":dir(rtl)"));
+    if (!target) return;
+    e.preventDefault();
+    target.focus();
   };
 
   private onClick = (e: MouseEvent) => {

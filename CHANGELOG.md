@@ -26,6 +26,14 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   as large as the two other marks. An app can remove its fallback icon for a Mac.
 - `bk-select multiple`: the closed field shows the icon of each chosen option before its label.
 - `bk-filter-bar`: an item can have an `icon`.
+- `bk-radio`, `bk-checkbox`: a card (`variant="card"`) has a `media` slot for a picture: an `<img>`, an SVG or an element of the app. The
+  picture goes to the edges of the card, the control is in its corner, and the chosen card has a frame of two lines. A card can be only a
+  picture, with `aria-label` or the `alt` of the image as its name. In a group with `orientation="horizontal"` the cards are a grid with columns of the
+  same width (`--bk-radio-group-card-min-width`, `--bk-checkbox-group-card-min-width`), and the arrow keys move in two directions.
+  `--bk-radio-media-ratio`, `-fit`, `-bg` and `-inset` (also `--bk-checkbox-media-*`) set the look. An app can remove its own choice of pictures that
+  it made from cards. Cards without a picture do not change.
+- `bk-radio-group`: Space on a radio fires `click`, as on a native radio, also on the checked one. A guide that moves on after the choice listens to
+  `click` on the group; the arrow keys do not fire it.
 
 ### Fixes
 

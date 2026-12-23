@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
-import { html } from "lit";
+import { html, nothing } from "lit";
 import "./bk-button.js";
 import "./bk-cluster.js";
 import "./bk-grid.js";
@@ -9,6 +9,7 @@ import "./bk-radio-group.js";
 import "./bk-stack.js";
 import "./bk-swatch.js";
 import "./bk-text.js";
+import { photos } from "../stories/photos.js";
 
 type Args = { label: string; hint: string; error: string; value: string; orientation: string; size: string; variant: string; required: boolean; disabled: boolean };
 
@@ -93,6 +94,35 @@ export const Cards: Story = {
   </bk-stack>`,
 };
 
+const ROOMS = [
+  { value: "sea", photo: photos.roomSea, name: "Sea view", text: "Large window, 28 m²" },
+  { value: "garden", photo: photos.roomGarden, name: "Garden", text: "Own terrace, 24 m²" },
+  { value: "loft", photo: photos.roomLoft, name: "Loft", text: "Freestanding bath, 36 m²" },
+  { value: "pool", photo: photos.pool, name: "Pool house", text: "Closed until April", disabled: true },
+  { value: "coast", photo: photos.coast, name: "Cliff house", text: "For six people, 90 m²" },
+];
+
+/**
+ * A choice of pictures: the `media` slot puts any content at the top of a card. With `orientation="horizontal"` the cards are a
+ * grid. ← and → move to the next picture, ↑ and ↓ move by a row. `--bk-radio-media-ratio` gives all pictures one ratio.
+ * A guide that moves on after the choice listens to `click`: it also fires on the checked card, and not for the arrow keys.
+ */
+export const Pictures: Story = {
+  parameters: { width: "lg" },
+  render: () => html`<bk-radio-group name="room" label="Room" variant="card" orientation="horizontal" value="garden" style="--bk-radio-media-ratio: 4 / 3">
+    ${ROOMS.map((r) => html`<bk-radio value=${r.value} description=${r.text} ?disabled=${r.disabled}><img slot="media" src=${r.photo.src} alt="">${r.name}</bk-radio>`)}
+  </bk-radio-group>`,
+};
+
+/** Cards with only a picture: `aria-label` on the radio (or the `alt` of the image) is the name of the option. */
+export const PicturesOnly: Story = {
+  name: "Pictures only",
+  parameters: { width: "lg" },
+  render: () => html`<bk-radio-group name="cover" label="Cover" variant="card" orientation="horizontal" value="walk" style="--bk-radio-media-ratio: 1; --bk-radio-group-card-min-width: var(--bk-width-2xs)">
+    ${(["walk", "boats", "ceramics", "dining", "sauna", "texture"] as const).map((id) => html`<bk-radio value=${id} aria-label=${photos[id].alt}><img slot="media" src=${photos[id].src} alt=""></bk-radio>`)}
+  </bk-radio-group>`,
+};
+
 const SLOTS = ["09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "13:00", "13:30", "14:00", "14:30", "15:00", "15:30"];
 const TAKEN = new Set(["09:30", "11:00", "13:30", "14:00"]);
 
@@ -118,6 +148,16 @@ export const ReadOnly: Story = {
   </bk-radio-group>`,
 };
 
+const PICTURE_STATES: { name: string; state?: string; checked?: boolean; disabled?: boolean }[] = [
+  { name: "Picture" },
+  { name: "Picture, hover", state: "hover" },
+  { name: "Picture, pressed", state: "active" },
+  { name: "Picture, focus", state: "focus" },
+  { name: "Picture, checked", checked: true },
+  { name: "Picture, checked, focus", checked: true, state: "focus" },
+  { name: "Picture, disabled", disabled: true },
+];
+
 /** Every cell shows the state a real pointer or Tab gives. */
 export const States: Story = {
   render: () => html`<bk-grid min="sm" align="start">
@@ -137,6 +177,9 @@ export const States: Story = {
     <bk-radio-group aria-label="Card, focus" variant="card"><bk-radio value="a" description="Second line" data-state="focus">Card, focus</bk-radio></bk-radio-group>
     <bk-radio-group aria-label="Card, checked" variant="card" value="a"><bk-radio value="a" description="Second line">Card, checked</bk-radio></bk-radio-group>
     <bk-radio-group aria-label="Card, disabled" variant="card"><bk-radio value="a" description="Second line" disabled>Card, disabled</bk-radio></bk-radio-group>
+    ${PICTURE_STATES.map(({ name, state, checked, disabled }) => html`<bk-radio-group aria-label=${name} variant="card" value=${checked ? "a" : ""} style="--bk-radio-media-ratio: 2">
+      <bk-radio value="a" ?disabled=${disabled} data-state=${state ?? nothing}><img slot="media" src=${photos.coast.src} alt="">${name}</bk-radio>
+    </bk-radio-group>`)}
   </bk-grid>`,
 };
 

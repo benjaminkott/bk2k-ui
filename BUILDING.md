@@ -584,6 +584,8 @@ Rules:
 - Time slots are one `bk-radio-group` with `variant="card"` and `orientation="horizontal"`. It is one choice, so it is one
   radio group: Tab enters it once, and the arrow keys move through the free slots. Mark a taken slot `disabled`.
   Do not use buttons or chips for a choice that the form submits.
+- A choice of pictures is the same group with a picture in the `media` slot of each `bk-radio` (or `bk-checkbox`, for more
+  than one). Do not build it from links or cards: a screen reader then does not hear a choice.
 - A length of time is a `bk-input-duration` (`PT1H30M`). A time of day is a `bk-input-time` (`09:30`). Do not use
   two number fields for hours and minutes.
 - In opening hours, each weekday is a `bk-switch` (open or closed) and one or more ranges of two `bk-input-time`s.

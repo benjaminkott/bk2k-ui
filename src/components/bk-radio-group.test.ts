@@ -254,3 +254,101 @@ it("selects, validates, submits and resets an empty-valued radio", async () => {
   expect(g.selected).toBe(empty);
   expect(new FormData(form).get("mode")).toBe("");
 });
+
+describe("bk-radio-group choices", () => {
+  describe("pictures", () => {
+    const pic = `<img slot="media" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='30'/%3E">`;
+    // Three columns and two rows: a b c / d e.
+    const pictures = async (attrs = "", radio = "") => {
+      const el = await mount<BkRadioGroup>(`<bk-radio-group aria-label="Room" variant="card" orientation="horizontal" ${attrs}
+        style="width:330px;--bk-radio-group-card-min-width:100px;--bk-radio-group-gap-inline:10px;--bk-radio-media-ratio:1">
+        ${["a", "b", "c", "d", "e"].map((v) => `<bk-radio value="${v}" ${v === radio ? "disabled" : ""}>${pic}${v}</bk-radio>`).join("")}</bk-radio-group>`);
+      await settle();
+      await Promise.all([el, ...radios(el)].map((x) => x.updateComplete));
+      return el;
+    };
+    const rect = (el: Element) => el.getBoundingClientRect();
+    const inner = (el: Element, sel: string) => el.shadowRoot!.querySelector<HTMLElement>(sel)!;
+
+    it("is a grid of columns of the same width, with the picture from edge to edge above the words", async () => {
+      const el = await pictures(`value="b"`);
+      const r = radios(el);
+      expect(r.map((x) => Math.round(rect(x).width))).toEqual([103, 103, 103, 103, 103].map(() => Math.round(rect(r[0]).width)));
+      expect(rect(r[3]).left).toBe(rect(r[0]).left);
+      expect(rect(r[3]).top).toBeGreaterThan(rect(r[0]).top);
+      const card = rect(inner(r[0], ".base"));
+      const media = rect(inner(r[0], ".media"));
+      expect(media.width).toBe(card.width - 2);
+      expect(media.height).toBeCloseTo(media.width, 0);
+      expect(rect(inner(r[0], "[part=label]")).top).toBeGreaterThan(media.bottom);
+      // The control is on the picture; only the chosen card has the second line of the frame.
+      expect(rect(inner(r[0], ".control")).right).toBeLessThan(media.right);
+      expect(rect(inner(r[0], ".control")).bottom).toBeLessThan(media.bottom);
+      expect(getComputedStyle(inner(r[1], ".base"), "::after").content).toBe('""');
+      expect(getComputedStyle(inner(r[0], ".base"), "::after").content).toBe("none");
+    });
+
+    it("the arrow keys move in two directions and wrap", async () => {
+      const el = await pictures(`value="b"`);
+      const at = (v: string) => radios(el).find((x) => x.value === v)!;
+      for (const [k, to] of [["ArrowDown", "e"], ["ArrowDown", "b"], ["ArrowRight", "c"], ["ArrowDown", "e"], ["ArrowUp", "b"], ["ArrowLeft", "a"], ["ArrowLeft", "e"]]) {
+        await key(el, at(el.value), k);
+        expect(el.value, k).toBe(to);
+        expect(document.activeElement).toBe(at(to));
+      }
+    });
+
+    it("the arrow keys skip a disabled picture and follow the writing direction", async () => {
+      const el = await pictures(`value="b" dir="rtl"`, "e");
+      await key(el, radios(el)[1], "ArrowDown");
+      expect(el.value).toBe("d");
+      await key(el, radios(el)[3], "ArrowRight");
+      expect(el.value).toBe("c");
+    });
+
+    it("in one row, up and down go to the radio before and after", async () => {
+      const el = await pictures(`value="a"`);
+      el.style.width = "800px";
+      await key(el, radios(el)[0], "ArrowDown");
+      expect(el.value).toBe("b");
+      await key(el, radios(el)[1], "ArrowUp");
+      expect(el.value).toBe("a");
+    });
+
+    it("a card with only a picture has no row of words, and a text hides the picture from assistive technology", async () => {
+      const el = await mount<BkRadioGroup>(`<bk-radio-group variant="card"><bk-radio value="a" aria-label="Sea">${pic}</bk-radio><bk-radio value="b">${pic}Loft</bk-radio></bk-radio-group>`);
+      await settle();
+      await Promise.all(radios(el).map((x) => x.updateComplete));
+      const [only, both] = radios(el);
+      expect(getComputedStyle(inner(only, ".words")).display).toBe("none");
+      expect(inner(only, ".media").hasAttribute("aria-hidden")).toBe(false);
+      expect(inner(both, ".media").getAttribute("aria-hidden")).toBe("true");
+    });
+
+    it("a picture shows only in a card, and a card without a picture keeps its row", async () => {
+      const el = await mount<BkRadioGroup>(`<bk-radio-group><bk-radio value="a">${pic}A</bk-radio></bk-radio-group>`);
+      await settle();
+      expect(getComputedStyle(inner(radios(el)[0], ".media")).display).toBe("none");
+      const card = await mount<BkRadioGroup>(`<bk-radio-group variant="card"><bk-radio value="a">A</bk-radio></bk-radio-group>`);
+      const r = radios(card)[0];
+      expect(getComputedStyle(inner(r, ".words")).display).toBe("contents");
+      expect(getComputedStyle(inner(r, ".base")).flexDirection).toBe("row");
+    });
+  });
+
+  it("click fires for the pointer and for Space, also on the checked radio, and not for an arrow key", async () => {
+    const el = await mount<BkRadioGroup>(group(`value="a"`));
+    const seen: string[] = [];
+    el.addEventListener("click", (e) => { if ((e.target as Element).closest("bk-radio:not([disabled])")) seen.push(el.value); });
+    const r = radios(el);
+    r[0].click();
+    await key(el, r[0], " ");
+    expect(seen).toEqual(["a", "a"]);
+    await key(el, r[0], "ArrowDown");
+    expect(el.value).toBe("b");
+    expect(seen).toEqual(["a", "a"]);
+    r[2].click();
+    r[3].click();
+    expect(seen).toEqual(["a", "a", "d"]);
+  });
+});

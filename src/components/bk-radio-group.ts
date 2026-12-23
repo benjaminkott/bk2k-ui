@@ -2,6 +2,7 @@ import { css, html, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { localeOf, translate } from "../i18n.js";
 import { emit } from "../internal/events.js";
+import { gridStep } from "../internal/grid-step.js";
 import { fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
 import { base, fieldStyles } from "../internal/styles.js";
@@ -45,15 +46,35 @@ import "#bk/i18n/parts/load/components/bk-radio-group.js";
  * `orientation="horizontal"` the cards share the row in columns of the same width and wrap in these columns.
  * Many short cards make a grid of choices, for example the free time slots of a day (taken slots are `disabled`).
  *
+ * A picture in the `media` slot of the radios makes a choice of pictures. With `orientation="horizontal"` these cards are a grid: columns
+ * of the same width, also when a row is not full. In this grid ↑ and ↓ move by a row.
+ *
+ * ```html
+ * <bk-radio-group label="Room" variant="card" orientation="horizontal">
+ *   <bk-radio value="sea"><img slot="media" src="sea.webp" alt="">Sea view</bk-radio>
+ *   <bk-radio value="loft" aria-label="Loft"><img slot="media" src="loft.webp" alt=""></bk-radio>
+ * </bk-radio-group>
+ * ```
+ *
+ * **A guide that moves on after the choice.** `change` does not fire for the radio that is already checked, and it fires for each
+ * arrow key. Listen to `click` on the group instead. As on a native radio, a press of the pointer and Space fire it, also on the
+ * checked radio. The arrow keys do not fire it. `value` is then already the new one. The label and a disabled radio also get clicks:
+ *
+ * ```js
+ * group.addEventListener("click", (event) => {
+ *   if (event.target.closest("bk-radio:not([disabled])")) goOn(group.value);
+ * });
+ * ```
+ *
  * @slot - `<bk-radio>` elements.
  * @csspart field - Wrapper of label, group and hint.
  * @csspart label - The visible label.
  * @csspart group - The box that lays out the radios.
  * @csspart hint - The hint text.
  * @csspart error - The validation message.
- * @cssprop --bk-radio-group-gap - Space between radios stacked vertically (default --bk-space-1; cards: --bk-space-2).
- * @cssprop --bk-radio-group-gap-inline - Space between radios side by side (default --bk-space-4; cards: --bk-space-2).
- * @cssprop --bk-radio-group-card-min-width - The smallest width of a column of cards side by side (default 7rem). The cards fill the row in columns of the same width and wrap in these columns.
+ * @cssprop --bk-radio-group-gap - Space between radios stacked vertically (default --bk-space-1; cards: --bk-space-2; a grid of pictures: --bk-space-3).
+ * @cssprop --bk-radio-group-gap-inline - Space between radios side by side (default --bk-space-4; cards: --bk-space-2; a grid of pictures: --bk-space-3).
+ * @cssprop --bk-radio-group-card-min-width - The smallest width of a column of cards side by side (default 7rem; cards with pictures: --bk-width-xs). The cards fill the row in columns of the same width and wrap in these columns.
  * @cssprop --bk-radio-* - Look of each radio, see `<bk-radio>`.
  * @cssprop --bk-field-* - Shared label/hint tokens, see `<bk-input-text>`.
  * @fires {Event} input - When the user chooses another radio.
@@ -64,7 +85,8 @@ import "#bk/i18n/parts/load/components/bk-radio-group.js";
  * @tag bk-radio-group
  * @keyboard Tab - Move the focus into the group, to the checked radio (or the first one), and out of it.
  * @keyboard ←, →, ↑, ↓ - Move to the previous or next radio and check it (wrapping, skipping disabled ones). ← and → follow the writing direction.
- * @keyboard Space - Check the focused radio.
+ * @keyboard ↑, ↓ - In a grid of cards with pictures: move to the radio above or below and check it.
+ * @keyboard Space - Check the focused radio. It fires `click`, also on the checked radio.
  * @a11y WAI-ARIA APG radio group: the host is a `radiogroup`, each `<bk-radio>` a `radio`. Name it with `label`, an outer `<label for>` or `aria-label`. In a `readonly` group the arrow keys move the focus and the choice stays.
  */
 export class BkRadioGroup extends FormControl {
@@ -104,6 +126,8 @@ export class BkRadioGroup extends FormControl {
   defaultValue = "";
 
   private radios: BkRadio[] = [];
+  /** A radio has a picture (the state `media`). */
+  private pictures = false;
   private observer = mutationObserver(() => this.requestUpdate());
 
   constructor() {
@@ -151,6 +175,11 @@ export class BkRadioGroup extends FormControl {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--bk-radio-group-card-min-width, 7rem)), 1fr));
       column-gap: var(--bk-radio-group-gap-inline, var(--bk-space-2));
     }
+    /* Cards with pictures: a card of a row that is not full keeps the width of its column. */
+    :host(:state(media)[orientation="horizontal"][variant="card"]) .group {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--bk-radio-group-card-min-width, var(--bk-width-xs))), 1fr));
+      gap: var(--bk-radio-group-gap, var(--bk-space-3)) var(--bk-radio-group-gap-inline, var(--bk-space-3));
+    }
     :host([orientation="horizontal"][variant="card"]) ::slotted(bk-radio) { min-width: 0; }
     :host([size="sm"]) .label { font-size: var(--bk-field-label-size, var(--bk-type-small)); }
   `];
@@ -196,6 +225,8 @@ export class BkRadioGroup extends FormControl {
     // root, out of reach of aria-labelledby: mirror their text instead.
     const i = this.internals;
     i.role = "radiogroup";
+    this.pictures = this.radios.some((r) => !!r.querySelector(':scope > [slot="media"]'));
+    this.pictures ? i.states.add("media") : i.states.delete("media");
     i.ariaLabel = this.label || null;
     i.ariaDescription = this.error || this.validationText || this.fieldHintText(this.hint) || null;
     i.ariaRequired = this.required ? "true" : null;
@@ -251,7 +282,8 @@ export class BkRadioGroup extends FormControl {
     if (!r || e.target !== r || this.isDisabled) return;
     if (e.key === " ") {
       e.preventDefault();
-      this.pick(r);
+      // As on a native radio: Space is a click, also on the checked radio.
+      r.click();
       return;
     }
     const rtl = this.matches(":dir(rtl)");
@@ -262,7 +294,8 @@ export class BkRadioGroup extends FormControl {
     const enabled = this.radios.filter((x) => !x.disabled);
     if (!enabled.length) return;
     const at = enabled.indexOf(r);
-    const target = enabled[(at + dir + enabled.length) % enabled.length];
+    const grid = this.pictures && this.variant === "card" && this.orientation === "horizontal";
+    const target = (grid && gridStep(enabled, r, e.key, rtl)) || enabled[(at + dir + enabled.length) % enabled.length];
     for (const x of this.radios) x.tabIndex = x === target ? 0 : -1;
     target.focus();
     // Read-only: the arrows move the focus (to read the options), the choice stays.

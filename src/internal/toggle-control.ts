@@ -120,6 +120,8 @@ export abstract class ToggleControl extends FormControl {
     :host([disabled]) label, :host(:state(disabled)) label { cursor: not-allowed; opacity: var(--bk-disabled-opacity); }
     :host(:state(readonly)) label { cursor: default; }
     .text { display: grid; gap: var(--bk-space-0); padding-top: 1px; }
+    /* No box of its own: the parts are in the row of the label. Only a card with a picture gives it one (choice-media.ts). */
+    .words { display: contents; }
     /* Without a label there is no text, and no gap before it. */
     .text[hidden] { display: none; }
     /* The pointer target is at least --bk-target-min, also for a small control without a label. */
@@ -180,6 +182,12 @@ export abstract class ToggleControl extends FormControl {
 
   /** The indicator (a box, a track). It puts `input`, the native input, as its first child. */
   protected abstract renderIndicator(input: TemplateResult): TemplateResult;
+
+  /** The picture of a choice card, for a control that has one. */
+  protected renderMedia(_labelled: boolean): unknown {
+    return nothing;
+  }
+
   protected inputAttrs(): Record<string, string> {
     return {};
   }
@@ -195,13 +203,17 @@ export abstract class ToggleControl extends FormControl {
         aria-invalid=${this.invalid ? "true" : nothing} aria-label=${labelled ? nothing : (this.forwardedName ?? nothing)}
         aria-readonly=${this.group?.readonly ? "true" : nothing}
         @click=${(e: Event) => { if (this.group?.readonly) e.preventDefault(); }} @input=${this.onInput} @change=${this.onChange} />`;
+    const text = labelled || this.required || !!error || !!this.description;
     return html`<label part="base">
       ${this.renderIndicator(input)}
+      ${this.renderMedia(labelled)}
+      <span class="words" ?hidden=${!text && !this.slots.has("start") && !this.slots.has("end")}>
       <slot name="start"></slot>
-      <span class="text" ?hidden=${!labelled && !this.required && !error && !this.description}><span part="label" id="label">${defaultSlot(this.slots, this.label)}${this.required ? requiredMarker(this.requiredText) : nothing}</span>${error
+      <span class="text" ?hidden=${!text}><span part="label" id="label">${defaultSlot(this.slots, this.label)}${this.required ? requiredMarker(this.requiredText) : nothing}</span>${error
         ? html`<span class="error" part="error" id="error">${error}</span>`
         : this.description ? html`<span class="hint" part="description" id="description">${this.description}</span>` : nothing}</span>
       <slot name="end"></slot>
+      </span>
     </label>`;
   }
 }

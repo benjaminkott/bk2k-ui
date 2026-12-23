@@ -1,5 +1,6 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { define } from "../internal/define.js";
+import { choiceMediaStyles } from "../internal/choice-media.js";
 import { base } from "../internal/styles.js";
 import { ToggleControl, checkboxSize } from "../internal/toggle-control.js";
 import "./bk-icon.js";
@@ -18,11 +19,17 @@ import "../icons/set/remove.js";
  * bordered box with an optional leading visual (`start`), the label, the description,
  * trailing content (`end`) and the check at the end.
  *
+ * The `media` slot puts a picture at the top of a card, from edge to edge: an `<img>`, an SVG or an element of the app. The control is
+ * then in the corner of the picture. A card can also be only a picture: name it with `aria-label` on the option, or with the `alt`
+ * of the image. Under a text, an image that only repeats it has `alt=""`.
+ *
  * @slot - Label content (alternative to the `label` attribute).
  * @slot start - Leading content of a card: an icon, an icon tile, a key.
  * @slot end - Trailing content of a card: a price, a chip.
+ * @slot media - The picture of a card, at its top from edge to edge.
  * @csspart base - The `<label>` around all parts.
  * @csspart box - The check box.
+ * @csspart media - The wrapper of the picture of a card.
  * @csspart label - The label text.
  * @csspart description - The second line under the label.
  * @csspart error - The validation message.
@@ -47,12 +54,16 @@ import "../icons/set/remove.js";
  * @cssprop --bk-checkbox-checked-hover-bg - Box background on hover when checked (default --bk-accent-hover).
  * @cssprop --bk-checkbox-checked-pressed-bg - Box background while pressed when checked (default --bk-accent-active).
  * @cssprop --bk-checkbox-checked-fg - Check mark colour (default --bk-on-accent).
+ * @cssprop --bk-checkbox-media-ratio - Aspect ratio of the picture of a card (default auto). The picture covers it.
+ * @cssprop --bk-checkbox-media-fit - `object-fit` of the picture in a fixed ratio (default cover; contain shows all of it).
+ * @cssprop --bk-checkbox-media-bg - Background behind the picture (default transparent).
+ * @cssprop --bk-checkbox-media-inset - Distance of the control from the edges of the picture (default --bk-space-2).
  * @fires {Event} input - When toggled.
  * @fires {Event} change - When toggled.
  *
  * @tag bk-checkbox
  * @keyboard Space - Check or uncheck the box.
- * @a11y A native checkbox in its `<label>`. The label part names it. The description and the error message describe it. `indeterminate` is the mixed state. The whole card of `variant="card"` is the target.
+ * @a11y A native checkbox in its `<label>`. The label part names it. The description and the error message describe it. `indeterminate` is the mixed state. The whole card of `variant="card"` is the target. A card with a text hides its picture from assistive technology. A card without a text needs `aria-label` or an image with `alt`.
  */
 export class BkCheckbox extends ToggleControl {
   static properties = {
@@ -69,7 +80,16 @@ export class BkCheckbox extends ToggleControl {
   }
 
   static styles = [base, ToggleControl.toggleStyles, css`
-    :host { --_bk-checkbox-box: ${checkboxSize.md}; }
+    :host {
+      --_bk-checkbox-box: ${checkboxSize.md};
+      --_bk-choice-media-padding: var(--bk-checkbox-card-padding, var(--bk-space-3)); --_bk-choice-media-gap: var(--bk-checkbox-card-gap, var(--bk-space-3));
+      --_bk-choice-media-radius: var(--bk-checkbox-card-radius, var(--bk-radius-container, var(--bk-radius-lg)));
+      --_bk-choice-media-selected: var(--bk-checkbox-card-selected-border, var(--bk-accent-solid));
+      --_bk-choice-media-hover: var(--bk-checkbox-card-hover, var(--bk-hover)); --_bk-choice-media-pressed: var(--bk-checkbox-card-pressed, var(--bk-pressed));
+      --_bk-choice-media-ratio: var(--bk-checkbox-media-ratio, auto); --_bk-choice-media-fit: var(--bk-checkbox-media-fit, cover);
+      --_bk-choice-media-bg: var(--bk-checkbox-media-bg, transparent); --_bk-choice-media-inset: var(--bk-checkbox-media-inset, var(--bk-space-2));
+      --_bk-choice-media-mark: var(--bk-checkbox-bg, var(--bk-surface));
+    }
     :host([size="sm"]) { --_bk-checkbox-box: ${checkboxSize.sm}; }
     :host([size="lg"]) { --_bk-checkbox-box: ${checkboxSize.lg}; }
     .indicator {
@@ -126,7 +146,18 @@ export class BkCheckbox extends ToggleControl {
       :host(:state(card)) label { border-color: CanvasText; }
       :host(:state(card)[checked]) label { border-color: Highlight; }
     }
-  `];
+  `, choiceMediaStyles];
+
+  protected willUpdate(changed: PropertyValues) {
+    super.willUpdate(changed);
+    const s = this.internals.states;
+    s.has("card") && this.slots.has("media") ? s.add("media") : s.delete("media");
+  }
+
+  /** The picture of a card. A text names the box: the picture beside it is decoration. */
+  protected renderMedia(labelled: boolean) {
+    return html`<span class="media" part="media" aria-hidden=${labelled ? "true" : nothing}><slot name="media"></slot></span>`;
+  }
 
   protected updated(changed: PropertyValues) {
     super.updated(changed);
@@ -146,7 +177,7 @@ export class BkCheckbox extends ToggleControl {
 
   protected renderIndicator(input: TemplateResult) {
     const icon = this.indeterminate ? "remove" : this.checked ? "check" : "";
-    return html`<span class="indicator" part="box">${input}${icon ? html`<bk-icon name=${icon}></bk-icon>` : nothing}</span>`;
+    return html`<span class="indicator mark" part="box">${input}${icon ? html`<bk-icon name=${icon}></bk-icon>` : nothing}</span>`;
   }
 }
 
