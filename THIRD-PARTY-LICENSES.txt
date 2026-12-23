@@ -9,8 +9,8 @@ following third-party parts. Their licenses follow below.
   are SVG paths from this set.
 - flag-icons (Panayiotis Lipiridis): MIT. The flags in dist/icons/flags/ are the SVG drawings of
   this set.
-- Simple Icons: CC0-1.0. The marks of the social networks and the feed in dist/icons/brands.js
-  come from this set. Their brands belong to their owners.
+- Simple Icons: CC0-1.0. The marks of macOS, of the social networks and of the feed in
+  dist/icons/brands.js come from this set. Their brands belong to their owners.
 - Inter and JetBrains Mono: SIL Open Font License 1.1. Their license files lie beside the
   fonts in dist/fonts/.
 

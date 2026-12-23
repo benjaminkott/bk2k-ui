@@ -1,5 +1,5 @@
 // Brand marks that Material Symbols does not have: operating systems, social networks and feeds.
-// The library draws them on a 24 grid (the marks of social networks and the feed come from Simple Icons, CC0), in one colour (`currentColor`), so they follow the text and the
+// The library draws them on a 24 grid (the marks of macOS, of the social networks and of the feed come from Simple Icons, CC0), in one colour (`currentColor`), so they follow the text and the
 // tone like every other icon. The registry always registers them, next to the core set. In a bundle with the condition
 // `bk-static` the registry does not register them: the app imports this module (`@bk2k/ui/icons/brands.js`) and
 // registers the marks that it uses.
@@ -14,6 +14,8 @@ export const brandIcons = {
     + '<path d="M10.4 9.2h3.2L12 11.2z"/>'
     + '<path d="M5.6 20.4c0-.8 1.2-1.4 2.7-1.4s2.7.6 2.7 1.4-1.2 1.4-2.7 1.4-2.7-.6-2.7-1.4Zm7.4 0c0-.8 1.2-1.4 2.7-1.4s2.7.6 2.7 1.4-1.2 1.4-2.7 1.4-2.7-.6-2.7-1.4Z"/>',
   ),
+  /** macOS: the apple with the bite and the leaf, as large as the marks of the two other systems. */
+  "macos": mark('<path transform="translate(3 3) scale(.75)" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/>'),
   /** Bluesky: the butterfly. */
   "bluesky": mark('<path d="M5.202 2.857C7.954 4.922 10.913 9.11 12 11.358c1.087-2.247 4.046-6.436 6.798-8.501C20.783 1.366 24 .213 24 3.883c0 .732-.42 6.156-.667 7.037-.856 3.061-3.978 3.842-6.755 3.37 4.854.826 6.089 3.562 3.422 6.299-5.065 5.196-7.28-1.304-7.847-2.97-.104-.305-.152-.448-.153-.327 0-.121-.05.022-.153.327-.568 1.666-2.782 8.166-7.847 2.97-2.667-2.737-1.432-5.473 3.422-6.3-2.777.473-5.899-.308-6.755-3.369C.42 10.04 0 4.615 0 3.883c0-3.67 3.217-2.517 5.202-1.026"/>'),
   /** GitHub: the cat in a circle. */

@@ -76,6 +76,22 @@ describe("bk-icon", () => {
     expect(xs.getBoundingClientRect().width).toBe(12);
   });
 
+  it("draws the marks of the three desktop systems in the colour of the text, at one size", async () => {
+    const heights: number[] = [];
+    for (const name of ["windows", "linux", "macos"]) {
+      const icon = await mount(`<bk-icon name="${name}" size="xl"></bk-icon>`);
+      const svg = icon.shadowRoot!.querySelector("svg")!;
+      expect(svg.getAttribute("viewBox"), name).toBe("0 0 24 24");
+      expect(getComputedStyle(svg.querySelector("path")!).fill, name).toBe("rgb(1, 2, 3)");
+      // The height of the drawing, in the units of the 24 box.
+      const paths = [...svg.querySelectorAll("path")].map((path) => path.getBoundingClientRect());
+      const scale = 24 / svg.getBoundingClientRect().height;
+      heights.push((Math.max(...paths.map((r) => r.bottom)) - Math.min(...paths.map((r) => r.top))) * scale);
+      document.body.innerHTML = "";
+    }
+    for (const height of heights) expect(Math.abs(height - 18)).toBeLessThan(0.75);
+  });
+
   it("spin rotates the svg", async () => {
     const icon = await mount(`<bk-icon name="sync" spin></bk-icon>`);
     const svg = icon.shadowRoot!.querySelector("svg")!;
