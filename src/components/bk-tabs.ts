@@ -315,7 +315,9 @@ export class BkTabs extends LitElement {
       --_bk-tab-fs: var(--bk-tabs-tab-font-size-lg, var(--bk-type-lead));
       --_bk-tab-icon: var(--bk-control-icon-lg);
     }
-    .tabs { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+    /* The basis auto (here, on the panels and on the selected panel) keeps the height of the content in a popover or a
+       dialog: there WebKit 26.0 resolves the basis 0% to 0. */
+    .tabs { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; min-height: 0; }
     .bar {
       position: relative; display: flex; align-items: center; gap: var(--bk-space-cluster); min-width: 0;
       box-shadow: inset 0 calc(-1 * var(--bk-tabs-border-width, var(--bk-border-width))) 0 var(--bk-tabs-border, var(--bk-line));
@@ -354,11 +356,11 @@ export class BkTabs extends LitElement {
       --_bk-interactive-hover: var(--bk-tabs-add-hover-bg, var(--bk-hover)); --_bk-interactive-pressed: var(--bk-tabs-tab-pressed-bg, var(--bk-pressed));
       --bk-icon-size: var(--_bk-tab-icon);
     }
-    .panels { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+    .panels { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; min-height: 0; }
     /* A tab bar (no panels) does not fill the height of its container: in a flex column it leaves the room to the view. */
     :host(:state(bar)) { block-size: auto; flex: none; }
     /* Only the selected panel takes the rest. A closed panel (hidden="until-found") stays in the flow and has no height. */
-    .panels ::slotted(bk-tabs-panel:not([hidden])) { flex: 1; min-height: 0; }
+    .panels ::slotted(bk-tabs-panel:not([hidden])) { flex: 1 1 auto; min-height: 0; }
 
     :host(:state(vertical)) {
       --_bk-tabs-panel-padding: 0 0 0 var(--bk-space-5);

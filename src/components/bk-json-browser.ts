@@ -196,7 +196,7 @@ export class BkJsonBrowser extends LitElement {
     .search bk-input-text { flex: 1 1 0; min-inline-size: 0; max-inline-size: var(--bk-width-xl); --bk-field-width: 100%; }
     .matches { flex: none; padding-inline: var(--bk-space-1); font-size: var(--bk-text-xs); color: var(--bk-text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
     .tools { display: flex; align-items: center; gap: var(--bk-space-1); }
-    bk-split, .raw { flex: 1; min-block-size: 0; }
+    bk-split, .raw { flex: 1 1 auto; min-block-size: 0; }
     bk-split { --bk-split-stack-gap: 0px; }
     .raw, .content { overflow: auto; }
     .raw, .tree { padding: var(--_bk-json-browser-pad); }
@@ -211,7 +211,7 @@ export class BkJsonBrowser extends LitElement {
       min-block-size: var(--bk-control-sm); padding: 0 var(--_bk-json-browser-pad) var(--bk-space-2); border-block-end: var(--_bk-json-browser-line);
       font-size: var(--bk-text-xs); color: var(--bk-text-muted);
     }
-    .content { flex: 1; min-block-size: 0; padding: var(--_bk-json-browser-pad); }
+    .content { flex: 1 1 auto; min-block-size: 0; padding: var(--_bk-json-browser-pad); }
     .text { font-family: var(--bk-font-mono); font-size: var(--bk-text-sm); line-height: var(--bk-line-height-body); white-space: pre-wrap; overflow-wrap: anywhere; }
     .text a { color: var(--bk-accent-text); }
     .text a:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }

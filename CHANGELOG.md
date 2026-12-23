@@ -2,6 +2,16 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.37
+
+### Fixed
+
+- `bk-dialog`, `confirmDialog()`, `chooseDialog()`, `promptDialog()`: in WebKit 26.0 (Safari, and an app window on macOS), the body has the height
+  of its content. Before, it had only the height of its padding, and the message was cut off. The fault was in each form of the dialog:
+  centred, bottom sheet, `floating` and `bare`. An app can remove its own rule for the body of the dialog.
+- `bk-popover`: in WebKit 26.0, a `bk-pane`, a `bk-panel` or `bk-tabs` as the content has its height. Before, the popover was empty.
+- `bk-panel`: beside content that fills the panel (`bk-pane`, `bk-split`, `bk-message-list`), the other elements keep their height.
+
 ## 0.7.36
 
 ### Fixed

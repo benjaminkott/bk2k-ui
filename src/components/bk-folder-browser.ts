@@ -463,7 +463,7 @@ export class BkFolderBrowser extends LitElement {
     /* The menu of the places loads late; its trigger shows at once. */
     bk-menu:not(:defined) > :not([slot="trigger"]) { display: none; }
     .empty { margin: 0; padding: var(--bk-space-3) var(--_bk-folder-browser-pi); color: var(--bk-folder-browser-muted, var(--bk-text-muted)); font-size: var(--bk-text-sm); }
-    .scroll { flex: 1; min-height: 0; overflow: auto; }
+    .scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
     .create {
       display: flex; align-items: start; gap: var(--bk-row-gap);
       padding: var(--bk-folder-browser-create-padding, var(--bk-space-1) var(--_bk-folder-browser-pi));

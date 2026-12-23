@@ -408,10 +408,12 @@ export class BkDialog extends LitElement {
     .desc { margin: 0; text-wrap-style: var(--bk-body-wrap); color: var(--bk-text-muted); font-size: var(--bk-type-body); line-height: var(--bk-line-height-body); }
     .close { margin: calc(-1 * var(--bk-space-1-5)) calc(-1 * var(--bk-space-2)) 0 0; }
     /* The body takes the height that the header and the footer leave. In a dialog with a height (size="full",
-       --bk-dialog-height) that height is definite: content with block-size: 100% fills it, taller content scrolls. */
+       --bk-dialog-height) that height is definite: content with block-size: 100% fills it, taller content scrolls.
+       The basis is auto, not 0%: in a box out of the flow that takes the height of its content, WebKit 26.0 resolves 0%
+       to 0, and the body has only the height of its padding. */
     .body {
       --_bk-table-container-edge: 0px;
-      position: relative; flex: 1; min-block-size: 0; overflow: auto; overscroll-behavior: contain; padding: var(--_bk-dialog-gap) var(--_bk-dialog-pad);
+      position: relative; flex: 1 1 auto; min-block-size: 0; overflow: auto; overscroll-behavior: contain; padding: var(--_bk-dialog-gap) var(--_bk-dialog-pad);
       color: var(--bk-text-muted); font-size: var(--bk-type-body); line-height: var(--bk-line-height-body);
     }
     .footer {
@@ -427,7 +429,7 @@ export class BkDialog extends LitElement {
     .header-empty { padding: 0; }
     :host([bare]) .header, :host([bare]) .footer { display: none; }
     :host([bare]) .body { --_bk-table-container-edge: initial; padding: 0; display: flex; flex-direction: column; color: inherit; overflow: hidden; }
-    :host([bare]) ::slotted(:not([slot])) { flex: 1; min-height: 0; }
+    :host([bare]) ::slotted(:not([slot])) { flex: 1 1 auto; min-height: 0; }
   `];
 
   private i18n = new LocalizeController(this);

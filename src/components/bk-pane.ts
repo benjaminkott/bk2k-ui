@@ -167,15 +167,16 @@ export class BkPane extends LitElement {
       box-sizing: border-box; inline-size: 100%; max-inline-size: var(--bk-pane-content-width, none); margin-inline: auto;
     }
     /* A flex column, like a workspace main: a child with flex: 1 takes the rest. Also the containing
-       block: absolute content (sr-only text) must not escape it and scroll the page. */
+       block: absolute content (sr-only text) must not escape it and scroll the page. The basis auto keeps the height of
+       the content in a popover or a dialog: there WebKit 26.0 resolves the basis 0% to 0. */
     .body {
-      position: relative; flex: 1; min-height: 0; min-width: 0; overflow: auto; overscroll-behavior: contain;
+      position: relative; flex: 1 1 auto; min-height: 0; min-width: 0; overflow: auto; overscroll-behavior: contain;
       display: flex; flex-direction: column;
     }
     /* Content keeps its height and scrolls; fillers bring their own size (block-size: 100%, or flex: 1 from the page's CSS, which wins). */
     .main::slotted(*) { flex-shrink: 0; }
     /* A split grid and a log scroll inside: they take the rest of the content area. */
-    .main::slotted(:is(bk-split-grid, bk-message-list)) { flex: 1; min-height: 0; min-width: 0; }
+    .main::slotted(:is(bk-split-grid, bk-message-list)) { flex: 1 1 auto; min-height: 0; min-width: 0; }
     .body:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     /* Content that scrolls: the regions are in the scroll area, sticky at its edges; the content has the pane padding. */
     .body.all { padding: 0; gap: var(--bk-pane-gap, var(--bk-space-flow)); }

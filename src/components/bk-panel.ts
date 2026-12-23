@@ -225,8 +225,10 @@ export class BkPanel extends LitElement {
     /* A collapsed side column outside a split becomes as narrow as its strip. */
     :host([collapsed]:not(:state(in-split)):not(:state(header-only))) { inline-size: var(--_bk-panel-strip); flex: none; }
     :host([collapsed]:state(header-only)) { block-size: auto; }
+    /* The basis auto (here, on the body and on the content) keeps the height of the content in a popover or a dialog: there
+       WebKit 26.0 resolves the basis 0% to 0. */
     .panel {
-      position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; overflow: hidden;
+      position: relative; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; min-width: 0; overflow: hidden;
       background: var(--bk-panel-bg, var(--bk-layer-raised-bg)); color: var(--bk-panel-fg, var(--bk-text));
       --bk-ground: var(--bk-panel-bg, var(--bk-layer-raised-bg)); --bk-ground-tint: transparent;
       border: var(--bk-panel-border, none); border-radius: var(--bk-panel-radius, 0); box-shadow: var(--bk-panel-shadow, none);
@@ -269,14 +271,16 @@ export class BkPanel extends LitElement {
        No reserved gutter: a body that does not scroll keeps its padding even on both sides. */
     .body {
       --_bk-table-container-edge: 0px;
-      position: relative; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain;
+      position: relative; flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain;
       padding: var(--_bk-panel-pad); font-size: var(--bk-type-body); line-height: var(--bk-line-height-body);
     }
     .body:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     /* A filler runs edge to edge and scrolls inside: the body is a flex column with the content as its rest. */
     :host(:state(fills)) .body { --_bk-table-container-edge: initial; display: flex; flex-direction: column; overflow: hidden; padding: 0; }
-    :host(:state(fills)) .content { display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; }
-    :host(:state(fills)) .content ::slotted(:is(bk-split, bk-columns, bk-pane, bk-split-grid, bk-message-list)) { flex: 1; min-height: 0; min-width: 0; }
+    :host(:state(fills)) .content { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; min-width: 0; }
+    /* Only the filler shrinks: its basis is its content, and the elements beside it keep their height. */
+    :host(:state(fills)) .content ::slotted(*) { flex-shrink: 0; }
+    :host(:state(fills)) .content ::slotted(:is(bk-split, bk-columns, bk-pane, bk-split-grid, bk-message-list)) { flex: 1 1 auto; min-height: 0; min-width: 0; }
     /* A conversation fills the body but keeps the padding of the body inside its scroller: the messages do not touch the edges. */
     .content ::slotted(bk-message-list) { --bk-message-list-padding: var(--_bk-panel-pad); }
     :host([tone="neutral"]) { --_bk-panel-tone: var(--bk-neutral-soft); }

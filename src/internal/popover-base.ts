@@ -88,7 +88,9 @@ export class PopoverBase extends LitElement {
       --_bk-popup-offset: var(--bk-popover-offset);
       --_bk-popup-max-width: var(--bk-popover-max-width, var(--bk-popup-width-lg));
       --_bk-popup-max-height: var(--bk-popover-max-height, var(--bk-popup-height-lg));
-      width: max-content;
+      /* Not the fit-content of the browser: WebKit 26.0 takes that as a definite height and resolves the block-size: 100% of
+         the content (bk-pane, bk-panel, bk-tabs) to 0. The panel has inset: auto on one side, so auto gives the same height. */
+      width: max-content; height: auto;
       font-size: var(--bk-popover-font-size, var(--bk-text-md)); line-height: var(--bk-line-height-body);
     }
     .panel:focus { outline: none; }
