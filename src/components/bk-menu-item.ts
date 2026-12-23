@@ -470,8 +470,10 @@ export class BkMenuItem extends LitElement {
     .item:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     .text { flex: 1; min-width: 0; display: grid; }
     .label, .description { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-    /* A description is a sentence: it wraps instead of being cut off; the label stays on one line. */
+    /* A description is a sentence or a path: it wraps instead of being cut off, also inside a long word. The label
+       stays on one line. */
     .description {
+      overflow-wrap: anywhere;
       display: flex; align-items: center; gap: var(--bk-space-1); white-space: normal; text-wrap: pretty;
       font-size: var(--bk-menu-item-description-font-size, var(--bk-text-sm)); color: var(--bk-menu-item-description-color, var(--bk-text-muted));
     }

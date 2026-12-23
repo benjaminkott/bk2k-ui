@@ -46,6 +46,7 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   remove a `bk-grid` that it made only to keep these fields apart.
 - `bk-columns`: a `bk-pane` as the only child of a column has the height of the column while the columns scroll on their own. Its footer stays
   in view, and its body scrolls. Before, the pane grew with its content. An app can remove its rule for `::part(content)`.
+- `bk-menu-item`: a long word in the description, for example a path, breaks to the next line. Before, a narrow menu cut it off.
 
 ### Smaller things
 

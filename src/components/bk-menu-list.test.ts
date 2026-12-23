@@ -112,6 +112,17 @@ describe("bk-menu-list", () => {
     expect(selects).toBe(0);
   });
 
+  it("a long path in the description breaks instead of being cut off", async () => {
+    const path = "/home/alex/projects/a_long_folder_name_without_a_place_to_break";
+    const l = await mount(`<div style="width: 200px"><bk-menu-list label="x">
+      <bk-menu-item value="a" description="${path}">A</bk-menu-item>
+      <bk-menu-item value="b">B<span slot="description">${path}</span><span slot="end">1 h 30 min</span></bk-menu-item></bk-menu-list></div>`);
+    for (const value of ["a", "b"]) {
+      const line = l.querySelector(`[value="${value}"]`)!.shadowRoot!.querySelector<HTMLElement>(".description")!;
+      expect(line.scrollWidth, value).toBeLessThanOrEqual(line.clientWidth);
+    }
+  });
+
   it("checkbox and radio items toggle their state", async () => {
     const l = await mount(`<bk-menu-list>
       <bk-menu-item type="checkbox" value="grid">Grid</bk-menu-item>
