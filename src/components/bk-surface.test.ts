@@ -85,3 +85,18 @@ describe("bk-surface container inset", () => {
     expect(getComputedStyle(automatic).paddingTop).toBe("20px");
   });
 });
+
+describe("bk-surface radius", () => {
+  it("does not take the radius of the surface around it", async () => {
+    const host = await mount(`<bk-surface radius="none"><bk-surface radius="lg"></bk-surface><bk-surface></bk-surface><bk-surface radius="sm"></bk-surface></bk-surface>
+      <bk-surface></bk-surface><bk-surface radius="sm"></bk-surface>`);
+    const radius = (el: Element) => getComputedStyle(el).borderTopLeftRadius;
+    const [outer, large, automatic, small] = [...host.querySelectorAll("bk-surface")];
+    const [plain, plainSmall] = [...host.querySelectorAll(":scope > bk-surface")].slice(1);
+    expect(radius(outer)).toBe("0px");
+    expect(radius(plain)).not.toBe("0px");
+    expect(radius(large)).toBe(radius(plain));
+    expect(radius(automatic)).toBe(radius(plain));
+    expect(radius(small)).toBe(radius(plainSmall));
+  });
+});

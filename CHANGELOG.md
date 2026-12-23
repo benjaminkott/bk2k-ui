@@ -2,6 +2,13 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.36
+
+### Fixed
+
+- `bk-surface`: a surface in another surface has its own radius. Before, a surface with the default radius (`lg`) took the radius of the
+  surface around it: in a surface with `radius="none"` it had square corners.
+
 ## 0.7.35
 
 ### Changes that need a line in the app

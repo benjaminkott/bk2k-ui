@@ -91,8 +91,9 @@ export class BkSurface extends LitElement {
       --bk-ground: var(--bk-surface-bg, var(--_bk-surface-bg)); --bk-ground-tint: transparent;
       border: var(--bk-border-width) solid var(--bk-surface-border, var(--_bk-surface-bd));
       box-shadow: var(--bk-surface-shadow, var(--_bk-surface-sh));
-      border-radius: var(--bk-surface-radius, var(--_bk-surface-radius, var(--bk-radius-container, var(--bk-radius-lg))));
-      /* The default padding comes from here, not from the parent: a private variable inherits into a nested surface. */
+      /* The default radius and padding come from here, not from the parent: a private variable inherits into a nested surface. */
+      --_bk-surface-radius: var(--bk-radius-container, var(--bk-radius-lg));
+      border-radius: var(--bk-surface-radius, var(--_bk-surface-radius));
       --_bk-surface-pad: var(--bk-padding-container, var(--bk-space-4));
       padding: var(--bk-surface-padding, var(--_bk-surface-pad));
     }
