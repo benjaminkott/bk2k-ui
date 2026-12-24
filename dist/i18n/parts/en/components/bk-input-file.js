@@ -1,0 +1,30 @@
+import { registerTextPart } from "../../../../i18n.js";
+registerTextPart("en", "components/bk-input-file", {
+  attachmentFailed: "Cannot attach the file.",
+  attachmentUploading: "Uploading\u2026",
+  close: "Close",
+  copy: "Copy",
+  fileAdd: "Add",
+  fileBrowse: "select a file",
+  fileBrowseFolder: "select a folder",
+  fileBrowseMany: "select files",
+  fileCount: { one: "{count} file", other: "{count} files" },
+  fileCountOf: { by: "max", one: "{count} of {max} file", other: "{count} of {max} files" },
+  fileDropPrompt: "Drop a file here or",
+  fileDropPromptFolders: "Drop files or folders here or",
+  fileDropPromptMany: "Drop files here or",
+  fileList: "Selected files",
+  fileMoveItem: "{position}: Move {item}",
+  fileRemoveAll: "Remove all",
+  fileReplace: "Replace",
+  fileRequired: "Select a file.",
+  fileRetryItem: "Retry {item}",
+  fileTooLarge: "{name} is larger than {max}.",
+  filesLeftOut: { one: "Cannot add {count} file. Remove a file to add this one.", other: "Cannot add {count} files. Remove files to add them." },
+  filesSelected: { "=0": "No file selected", one: "{count} file selected", other: "{count} files selected" },
+  progress: "Progress",
+  remove: "Remove",
+  removeItem: "Remove {item}",
+  viewItem: "View {item}"
+});
+//# sourceMappingURL=bk-input-file.js.map

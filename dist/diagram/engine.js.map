@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../src/diagram/engine.ts"],
+  "sourcesContent": ["/* What the element draws with: the parser and the layouts. A chunk of its\n   own in the drop-in, fetched by the first drawing on a page. */\nexport { parse } from './parse.js';\nexport { draw, type DiagramSpec } from './draw.js';\n"],
+  "mappings": "AAEA,SAAS,aAAa;AACtB,SAAS,YAA8B;",
+  "names": []
+}
