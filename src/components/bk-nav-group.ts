@@ -578,6 +578,17 @@ export class BkNavGroup extends LitElement {
     return this.collapsed && (!!this.icon || this.hasStart) && !this.horizontal;
   }
 
+  /** The own row of the group while the nav shows no row for its items: they are folded, or in the flyout of the rail. Else null. @internal */
+  get standIn(): HTMLElement | null {
+    const folded = this.collapsible && !this.open && !this.collapsed;
+    return this.popup || folded ? this.ownRow : null;
+  }
+
+  /** The row of the group itself, without its items. @internal */
+  get ownRow(): HTMLElement | null {
+    return this.renderRoot.querySelector<HTMLElement>(this.popup ? ".popup" : ".head");
+  }
+
   /** Button plus floating panel: the rail flyout or the horizontal dropdown. */
   private get popup() {
     return this.rail || this.horizontal;

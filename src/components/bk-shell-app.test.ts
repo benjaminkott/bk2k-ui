@@ -1954,6 +1954,85 @@ describe("bk-shell-app gap beside the sidebar", () => {
     expect(fades()).toEqual(["32px", "0px"]);
   });
 
+  describe("the current item of a long list", () => {
+    const row = (i: number, attrs = "") => `<bk-nav-item href="#${i}" icon="inbox" ${attrs}>Item ${i}</bk-nav-item>`;
+    const rows = (current = -1, n = 60) => Array.from({ length: n }, (_, i) => row(i, i === current ? "current" : "")).join("");
+    const long = (items: string, attrs = "") => mountMarkup("1200px", `<bk-shell-app ${attrs}><span slot="header">Brand</span><bk-nav slot="sidebar">${items}</bk-nav><p>Content</p></bk-shell-app>`);
+    const listOf = (shell: BkShellApp) => shell.shadowRoot!.querySelector<HTMLElement>(".sidebar-scroll")!;
+    const item = (shell: BkShellApp, i: number) => shell.querySelector<BkNavItem>(`bk-nav-item[href="#${i}"]`)!;
+    const shows = (shell: BkShellApp, el: Element) => {
+      const box = listOf(shell).getBoundingClientRect(), r = el.getBoundingClientRect();
+      return r.height > 0 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1;
+    };
+    const go = async (shell: BkShellApp, i: number) => {
+      for (const el of shell.querySelectorAll<BkNavItem>("[current]")) el.current = false;
+      if (i >= 0) item(shell, i).current = true;
+      await frame();
+    };
+
+    it("shows on load, also in the rail, and the page stays", async () => {
+      for (const attrs of ["", "sidebar-collapsed"]) {
+        const shell = await long(rows(59), attrs);
+        expect(shows(shell, item(shell, 59)), attrs).toBe(true);
+        expect(window.scrollY).toBe(0);
+        shell.parentElement!.remove();
+      }
+    });
+
+    it("shows when another item becomes current, by the shortest way", async () => {
+      const shell = await long(rows(0));
+      expect(listOf(shell).scrollTop).toBe(0);
+      await go(shell, 59);
+      expect(shows(shell, item(shell, 59))).toBe(true);
+      const at = listOf(shell).scrollTop;
+      // Its neighbour shows already: nothing moves.
+      await go(shell, 56);
+      expect(listOf(shell).scrollTop).toBe(at);
+      // Away from the list and back to the same item is a new visit.
+      await go(shell, -1);
+      listOf(shell).scrollTop = 0;
+      await go(shell, 56);
+      expect(shows(shell, item(shell, 56))).toBe(true);
+    });
+
+    it("stays where the user scrolled it while items change, move, come, go or are made again", async () => {
+      const shell = await long(rows(59));
+      const list = listOf(shell), nav = shell.querySelector("bk-nav")!;
+      const still = async (what: string) => { await frame(); expect(list.scrollTop, what).toBe(0); };
+      list.scrollTop = 0;
+      item(shell, 59).count = 3;
+      await still("count");
+      nav.append(item(shell, 1));
+      await still("order");
+      item(shell, 2).remove();
+      await still("removed");
+      item(shell, 59).outerHTML = row(59, "current");
+      await still("made again");
+      shell.requestUpdate();
+      await still("render");
+    });
+
+    it("a folded group shows its own row and stays folded", async () => {
+      const shell = await long(`${rows()}<bk-nav-group label="Folded" collapsible><bk-nav-item href="#in" icon="inbox">Inside</bk-nav-item></bk-nav-group>`);
+      const group = shell.querySelector("bk-nav-group")!;
+      shell.querySelector<BkNavItem>('[href="#in"]')!.current = true;
+      await frame();
+      expect(shows(shell, group)).toBe(true);
+      expect(group.open).toBe(false);
+    });
+
+    it("a current group shows its own row, not the end of its items; in the rail its button stands in for them", async () => {
+      const group = (attrs: string, inner = "") => `${rows(-1, 40)}<bk-nav-group label="Group" href="#group" icon="inbox" collapsible open ${attrs}>${Array.from({ length: 60 }, (_, i) =>
+        `<bk-nav-item href="#in${i}" icon="inbox" ${i === 59 ? inner : ""}>Inside ${i}</bk-nav-item>`).join("")}</bk-nav-group>`;
+      const open = await long(group("current"));
+      expect(shows(open, open.querySelector("bk-nav-group")!.ownRow!)).toBe(true);
+      expect(shows(open, open.querySelector('[href="#in59"]')!)).toBe(false);
+      open.parentElement!.remove();
+      const rail = await long(group("", "current"), "sidebar-collapsed");
+      expect(shows(rail, rail.querySelector("bk-nav-group")!)).toBe(true);
+    });
+  });
+
   it("a list that fits in the sidebar has no fade", async () => {
     const list = (await mount("1200px")).shadowRoot!.querySelector<HTMLElement>(".sidebar-scroll")!;
     const fades = ["bs", "be"].map((name) => getComputedStyle(list).getPropertyValue(`--_bk-scroll-edges-${name}`));

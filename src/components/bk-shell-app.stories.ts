@@ -221,6 +221,31 @@ export const NoHeader: Story = { name: "No header", render: (a) => stage(shell(a
 /** Without a header and with a collapsed sidebar: the collapse toggle stays at the bottom of the rail. */
 export const NoHeaderCollapsed: Story = { name: "No header, collapsed", args: { sidebarCollapsed: true }, render: (a) => stage(shell(a, { header: false }), a.screen) };
 
+/** A list longer than the sidebar: it shows the current item on load and when another one becomes current. A folded group stands in for an item in it. The buttons play the router. */
+export const LongSidebar: Story = {
+  name: "Long sidebar",
+  render: (a) => {
+    const go = (href: string) => (e: Event) => {
+      for (const item of (e.currentTarget as HTMLElement).closest("bk-shell-app")!.querySelectorAll<HTMLElement & { current: boolean; href?: string }>("bk-nav-item, bk-nav-group")) item.current = item.href === href;
+    };
+    const entries = Array.from({ length: 40 }, (_, i) => html`<bk-nav-item href=${`#project-${i + 1}`} icon="folder" ?current=${i === 29}>Project ${i + 1}</bk-nav-item>`);
+    return stage(html`<bk-shell-app ?sidebar-collapsed=${a.sidebarCollapsed}>
+      ${brand("header")}
+      <bk-nav slot="sidebar" label="Projects">${entries}
+        <bk-nav-group label="Archive" icon="archive" collapsible><bk-nav-item href="#archived" icon="folder">Old project</bk-nav-item></bk-nav-group>
+      </bk-nav>
+      <bk-stack>
+        <bk-page-header heading="Projects" description="Open one from here: the sidebar shows its entry."></bk-page-header>
+        <bk-cluster>
+          <bk-button @click=${go("#project-1")}>Project 1</bk-button>
+          <bk-button @click=${go("#project-40")}>Project 40</bk-button>
+          <bk-button @click=${go("#archived")}>Old project</bk-button>
+        </bk-cluster>
+      </bk-stack>
+    </bk-shell-app>`, a.screen);
+  },
+};
+
 /** A placed toggle: any element with `data-sidebar-toggle` collapses the rail on wide screens and opens the drawer on narrow ones; the shell then adds none of its own. Here it sits in the sidebar header, next to the brand. */
 export const PlacedToggle: Story = {
   name: "Placed toggle",

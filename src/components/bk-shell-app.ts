@@ -17,7 +17,9 @@ import { lateParts } from "#bk/internal/late/bk-shell-app.js";
 import "./bk-icon.js";
 import "./bk-button.js";
 import "./bk-nav-item.js";
+import type { BkNavGroup } from "./bk-nav-group.js";
 import { mutationObserver, lightDom } from "../internal/server.js";
+import { revealInside } from "../internal/scroll.js";
 import { setHostVars } from "../internal/host-vars.js";
 import { LayoutController } from "../internal/layout.js";
 import { LoadingController } from "../internal/loading.js";
@@ -287,6 +289,9 @@ const SEARCH_SHORTCUT = "header-search";
  * `<bk-kbd-shortcuts>` lists it. Show the keys in the field with `<bk-kbd slot="end" shortcut="header-search">`: the
  * hint shows nothing while the shortcut is off. `search-shortcut="none"` turns it off, for example when a
  * `<bk-command-palette>` uses `Mod+K`.
+ *
+ * **The current item of the sidebar.** When another item becomes `current`, and on load, a sidebar that scrolls shows its row,
+ * by the shortest way. A folded group stands in for an item in it. The page does not scroll, and no other change moves the list.
  *
  * **Header in the sidebar.** `header-placement="sidebar"` puts the content of `header` and `header-end` at the top of the
  * sidebar on a wide screen, for an app that has only a brand and a search. There is no header row (a `nav` still has one).
@@ -625,6 +630,7 @@ export class BkShellApp extends LitElement {
       if (this.hasUpdated) this.observeStatusbar();
     }
     if (this.hasUpdated) {
+      this.watchSidebar();
       this.observeNav();
       this.syncScrollPadding();
       this.bindSearchShortcut();
@@ -639,6 +645,9 @@ export class BkShellApp extends LitElement {
     this.watched = [];
     this.bottomItems.disconnect();
     this.resizeObserver?.disconnect();
+    this.sidebarItems.disconnect();
+    this.sidebarParts = [];
+    cancelAnimationFrame(this.revealFrame);
     cancelAnimationFrame(this.fitFrame);
     this.bindSearchShortcut();
     if (this.paddingSheet) document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== this.paddingSheet);
@@ -1683,6 +1692,7 @@ export class BkShellApp extends LitElement {
     }
     this.fromState.clear();
     this.syncNavs();
+    this.watchSidebar();
     this.bindSearchShortcut();
     // The nav left or came back: the room in the header changed, so every item gets a new chance.
     // Back from narrow, the shell renders the nav again, and only now can the shell tell whether it fits.
@@ -1737,6 +1747,51 @@ export class BkShellApp extends LitElement {
     if (this.edgeMoves.length) await loadHandleMenu();
     await Promise.all([...this.renderRoot.querySelectorAll("bk-drawer")].map((d) => d.updateComplete));
     return done;
+  }
+
+  /**
+   * The current item of the sidebar shows inside the scroll area of the sidebar when another item becomes current, and on
+   * load. Nothing else moves the list: a new order or a new count leaves it where the user scrolled it.
+   */
+  private sidebarItems = mutationObserver(() => this.followCurrent());
+  private sidebarParts: Element[] = [];
+  /** The current item that the list showed last: its address, or the element of an item without one. */
+  private shownCurrent: unknown = null;
+  private revealFrame = 0;
+
+  private watchSidebar() {
+    const parts = [...this.children].filter((child) => child.getAttribute("slot") === "sidebar");
+    if (parts.length === this.sidebarParts.length && parts.every((part, i) => part === this.sidebarParts[i])) return;
+    this.sidebarItems.disconnect();
+    this.sidebarParts = parts;
+    for (const part of parts) this.sidebarItems.observe(part, { subtree: true, childList: true, attributes: true, attributeFilter: ["current"] });
+    this.followCurrent();
+  }
+
+  /** The innermost current item or group of the sidebar. */
+  private get currentItem() {
+    const all = this.sidebarParts.flatMap((part) => [...part.querySelectorAll<HTMLElement & { href?: string }>("bk-nav-item[current], bk-nav-group[current]")]);
+    return all.find((el) => !el.querySelector("bk-nav-item[current], bk-nav-group[current]"));
+  }
+
+  private followCurrent() {
+    const current = this.currentItem;
+    const key = current ? current.href ?? current : null;
+    if (key === this.shownCurrent) return;
+    this.shownCurrent = key;
+    cancelAnimationFrame(this.revealFrame);
+    // In the next frame the items are rendered.
+    if (current) this.revealFrame = requestAnimationFrame(() => this.revealCurrent());
+  }
+
+  private revealCurrent() {
+    const current = this.currentItem;
+    // The drawer of a narrow screen moves the focus to the current item when it opens.
+    if (!current || this.narrow) return;
+    let row: HTMLElement | null = current.localName === "bk-nav-group" ? (current as BkNavGroup).ownRow : current;
+    // A folded group around the item stands in for it, the outermost one last.
+    for (let group = current.parentElement?.closest("bk-nav-group"); group; group = group.parentElement?.closest("bk-nav-group")) row = group.standIn ?? row;
+    revealInside(row, this);
   }
 
   /** The width of the sidebar's kept scroll bar room, which its end padding gives up. */
