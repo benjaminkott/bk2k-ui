@@ -1,0 +1,7 @@
+import { registerIcons } from "../registry.js";
+const icon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><clipPath id="bk-flag"><rect y="3" width="24" height="18" rx="2"/></clipPath><g clip-path="url(#bk-flag)"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 640 480" y="3" width="24" height="18" fill="#000"><path fill="#0d3b99" d="M0 0h640v480H0z"/><path fill="#fff" d="M0 160h640v160H0z"/><g id="hn-c" fill="#0d3b99" transform="translate(320 240)scale(26.66665)"><g id="hn-b"><path id="hn-a" d="m-.3 0 .5.1L0-1z"/><use xlink:href="#hn-a" width="100%" height="100%" transform="scale(-1 1)"/></g><use xlink:href="#hn-b" width="100%" height="100%" transform="rotate(72)"/><use xlink:href="#hn-b" width="100%" height="100%" transform="rotate(-72)"/><use xlink:href="#hn-b" width="100%" height="100%" transform="rotate(144)"/><use xlink:href="#hn-b" width="100%" height="100%" transform="rotate(-144)"/></g><use xlink:href="#hn-c" width="100%" height="100%" transform="translate(133.3 -42.7)"/><use xlink:href="#hn-c" width="100%" height="100%" transform="translate(133.3 37.3)"/><use xlink:href="#hn-c" width="100%" height="100%" transform="translate(-133.3 -42.7)"/><use xlink:href="#hn-c" width="100%" height="100%" transform="translate(-133.3 37.3)"/></svg></g><rect x=".25" y="3.25" width="23.5" height="17.5" rx="1.75" stroke="currentColor" stroke-opacity=".25" stroke-width=".5"/></svg>';
+registerIcons({ "flag-hn": icon });
+export {
+  icon
+};
+//# sourceMappingURL=hn.js.map
