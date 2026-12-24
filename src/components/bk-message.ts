@@ -253,7 +253,12 @@ export class BkMessage extends LitElement {
     @media (prefers-reduced-motion: reduce) { .typing i { animation: none; opacity: 0.6; } }
 
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-message-actions-gap, var(--bk-space-0)); }
-    .end { flex: none; display: flex; align-items: center; gap: var(--bk-message-actions-gap, var(--bk-space-0)); }
+    /* Small controls at the end of the header are centred on its line and do not make it higher. */
+    .end {
+      flex: none; display: flex; align-items: center; gap: var(--bk-message-actions-gap, var(--bk-space-0));
+      font-size: var(--bk-message-header-font-size, var(--bk-text-xs)); line-height: var(--bk-line-height-tight);
+      block-size: 1lh; overflow: visible;
+    }
     .actions ::slotted(*), .end ::slotted(*) { transition: opacity var(--bk-duration-fast) var(--bk-ease); }
     /* Hidden until the message is hovered or holds focus; touch screens always show them. The row keeps its
        space, so nothing moves on hover. The actions stay focusable: Tab shows the row. */

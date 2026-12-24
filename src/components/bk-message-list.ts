@@ -17,6 +17,8 @@ import "#bk/i18n/parts/load/components/bk-message-list.js";
 
 /** The distance (in px) that the reader may be above the end and still count as "at the end". */
 const END_TOLERANCE = 48;
+/** Space (in px) between the edge and a header that would be cut, if the bottom padding has it. */
+const HEADER_ROOM = 8;
 
 /**
  * The scrolling log of a chat: `bk-message` elements, and anything else that a conversation shows
@@ -39,6 +41,8 @@ const END_TOLERANCE = 48;
  *   amount, so a reply that streams in cannot pull a slow trackpad scroll back down. The reader is
  *   back at the end exactly at the end, or when the reader scrolls from farther up into the last 48px. An IntersectionObserver on a sentinel detects where the reader is. A
  *   ResizeObserver on the content detects when the content grows. There are no layout reads while the reader scrolls.
+ *   At the end, the edge of the visible part never cuts the header of a message in half: the list then rests a few pixels higher,
+ *   within its bottom padding.
  * - The scroller is focusable, so keyboard users can scroll it. It shows the focus ring inset.
  * - `scrollToEnd()` jumps to the newest message (after the user sends a message). `atEnd` says whether the
  *   reader is at the end.
@@ -159,8 +163,29 @@ export class BkMessageList extends LitElement {
     const scroller = this.scroller;
     if (!scroller) return;
     scroller.scrollTop = scroller.scrollHeight;
+    this.clearHeader(scroller);
     this.left = false;
     this.setEnd(true);
+  }
+
+  /**
+   * The end is in view. If the top edge (or the pinned bar) cuts the header of a message, the list rests higher, so the
+   * header is entirely below the edge. The bottom padding gives the room, so nothing at the end gets out of view.
+   */
+  private clearHeader(scroller: HTMLElement) {
+    const box = scroller.getBoundingClientRect();
+    const style = getComputedStyle(scroller);
+    const messages = this.messages();
+    const passed = this.pinPrompt && messages.some((m) => m.getAttribute("from") === "user" && m.getBoundingClientRect().bottom <= box.top);
+    const bar = this.renderRoot.querySelector<HTMLElement>(".pinned")?.offsetHeight;
+    const edge = box.top + scroller.clientTop + (passed ? bar ?? (parseFloat(style.scrollPaddingBlockStart) || 0) : 0);
+    for (const message of messages) {
+      const header = message.shadowRoot?.querySelector('[part="header"]:not([hidden])')?.getBoundingClientRect();
+      if (!header || header.top >= edge || header.bottom <= edge) continue;
+      const room = parseFloat(style.paddingBlockEnd) || 0;
+      if (edge - header.top <= room) scroller.scrollTop -= Math.min(room, edge - header.top + HEADER_ROOM);
+      return;
+    }
   }
 
   /**

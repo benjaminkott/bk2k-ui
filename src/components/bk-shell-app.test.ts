@@ -1902,3 +1902,17 @@ describe("bk-shell-app busy", () => {
     expect($(s, ".busy")).toBeNull();
   });
 });
+
+describe("bk-shell-app gap beside the sidebar", () => {
+  it("without a line, --bk-app-page-padding-inline-start: 0px leaves the padding of the sidebar as the only gap", async () => {
+    const shell = await mount("1200px", 'style="--bk-app-region-padding: 16px; --bk-app-page-padding-inline: 16px; --bk-app-page-padding-inline-start: 0px; --bk-app-sidebar-border-width: 0px"');
+    const item = shell.querySelector("bk-nav")!.getBoundingClientRect();
+    const content = shell.querySelector("p")!.getBoundingClientRect();
+    expect(content.left - item.right).toBeCloseTo(16, 0);
+  });
+
+  it("in a narrow shell the page keeps its padding", async () => {
+    const shell = await mount("500px", 'style="--bk-app-page-padding-narrow: 12px; --bk-app-page-padding-inline-start: 0px"');
+    expect(shell.querySelector("p")!.getBoundingClientRect().left - shell.getBoundingClientRect().left).toBeCloseTo(12, 0);
+  });
+});

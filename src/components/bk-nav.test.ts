@@ -236,6 +236,24 @@ describe("bk-nav", () => {
     expect(link(item).getAttribute("aria-label")).toBe("All entries 1,284");
   });
 
+  it("rail-count: the rail shows the number, not a dot", async () => {
+    const nav = await mount(sample);
+    const inbox = nav.querySelectorAll<BkNavItem>("bk-nav-item")[1];
+    inbox.railCount = true;
+    nav.collapsed = true;
+    await nav.updateComplete;
+    await inbox.updateComplete;
+    expect(inbox.shadowRoot!.querySelector(".dot")).toBeNull();
+    const count = inbox.shadowRoot!.querySelector(".rail-count")!;
+    expect(count.textContent).toBe("12");
+    expect(count.getAttribute("aria-hidden")).toBe("true");
+    expect(link(inbox).getAttribute("aria-label")).toBe("Inbox 12");
+    const colour = getComputedStyle(count).backgroundColor;
+    inbox.current = true;
+    await inbox.updateComplete;
+    expect(getComputedStyle(inbox.shadowRoot!.querySelector(".rail-count")!).backgroundColor).toBe(colour);
+  });
+
   it("collapsed rail: icons only, label as tooltip, count as dot, accessible name kept", async () => {
     const nav = await mount(sample);
     nav.collapsed = true;

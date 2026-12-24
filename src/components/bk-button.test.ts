@@ -733,3 +733,28 @@ describe("bk-button: the accent gradient", () => {
     expect(c.backgroundOrigin).toBe("border-box");
   });
 });
+
+describe("bk-button flush", () => {
+  const icon = (b: Element) => b.shadowRoot!.querySelector("bk-icon")!.getBoundingClientRect();
+  it.each(["sm", "md", "lg"])("the icon starts at the edge of the column at size %s, with and without text", async (size) => {
+    const host = document.createElement("div");
+    host.style.cssText = "display: flex; flex-direction: column; align-items: flex-start; margin: 40px; width: 300px";
+    host.innerHTML = `<bk-button flush="start" variant="ghost" size="${size}" icon="search">Search</bk-button><bk-button flush="start" variant="ghost" size="${size}" icon="search" label="Search"></bk-button>`;
+    document.body.append(host);
+    const buttons = [...host.querySelectorAll("bk-button")];
+    await Promise.all(buttons.map((b) => (b as unknown as { updateComplete: Promise<unknown> }).updateComplete));
+    for (const b of buttons) expect(icon(b).left).toBeCloseTo(host.getBoundingClientRect().left, 0);
+    host.remove();
+  });
+
+  it("flush=end puts the end of the icon on the edge", async () => {
+    const host = document.createElement("div");
+    host.style.cssText = "display: flex; justify-content: flex-end; margin: 40px; width: 300px";
+    host.innerHTML = `<bk-button flush="end" variant="ghost" icon="search" label="Search"></bk-button>`;
+    document.body.append(host);
+    const b = host.querySelector("bk-button")!;
+    await (b as unknown as { updateComplete: Promise<unknown> }).updateComplete;
+    expect(icon(b).right).toBeCloseTo(host.getBoundingClientRect().right, 0);
+    host.remove();
+  });
+});

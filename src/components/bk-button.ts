@@ -96,6 +96,8 @@ const pressedConverter = {
  *   becomes the tooltip. The button needs an icon, and `collapse` has no effect without a container ancestor. The
  *   header of `<bk-shell-app>` is such a container. The
  *   start icon stays. A button with only an end icon (`icon-end`) keeps the end icon.
+ * - `flush="start"` (or `end`) is for a `ghost` or `quiet` button at the edge of a column: the first in the footer of a card,
+ *   the last in a header. Its padding is outside of the column, so its icon or text is in line with the text above it.
  *
  * The element passes `aria-current` on the host (a page in a pager, the current step) to the inner control and
  * sets the `pressed` look on the button. It also passes `aria-expanded` and `aria-controls` on the host (a
@@ -217,6 +219,7 @@ export class BkButton extends LitElement implements AriaForwarding, CustomSubmit
     pressed: { reflect: true, converter: pressedConverter },
     floating: { type: Boolean, reflect: true },
     collapse: { reflect: true },
+    flush: { reflect: true },
     current: { attribute: "aria-current" },
     hostExpanded: { attribute: "aria-expanded" },
     hostControls: { attribute: "aria-controls" },
@@ -280,6 +283,8 @@ export class BkButton extends LitElement implements AriaForwarding, CustomSubmit
   declare pressed: boolean | undefined;
   /** Pill on a floating surface with a level-2 shadow, for controls laid over content. */
   declare floating: boolean;
+  /** `start` or `end`: the icon or the text on that side is in line with the content around the button (see class docs). */
+  declare flush: "start" | "end" | undefined;
   /** Icon only below a container width: `""`/`md` 640px, `sm` 480px, `lg` 960px (see class docs). */
   declare collapse: "" | "sm" | "md" | "lg" | null | undefined;
   /**
@@ -620,6 +625,13 @@ export class BkButton extends LitElement implements AriaForwarding, CustomSubmit
     .icon-only { --_bk-button-avatar: calc(var(--_bk-button-h) - 2 * var(--bk-button-avatar-inset, var(--bk-space-0))); }
     .icon-only ::slotted(bk-avatar) { --bk-avatar-size: var(--_bk-button-avatar); }
     /* A group of faces fills the height too; the inset is its space on every side. */
+    /* flush: the padding of that side and the border are outside of the host, so what shows starts at the edge of the host. */
+    .control { --_bk-button-inset-start: calc(var(--_bk-button-px) + var(--bk-button-border-width, var(--bk-border-width))); --_bk-button-inset-end: var(--_bk-button-inset-start); --_bk-button-inset-icon: calc((var(--_bk-button-h) - var(--bk-button-icon-size, var(--_bk-control-icon))) / 2); }
+    .control.has-start { --_bk-button-inset-start: calc(var(--_bk-button-px) - var(--bk-space-0) + var(--bk-button-border-width, var(--bk-border-width))); }
+    .control.has-end { --_bk-button-inset-end: calc(var(--_bk-button-px) - var(--bk-space-0) + var(--bk-button-border-width, var(--bk-border-width))); }
+    .control.icon-only { --_bk-button-inset-start: var(--_bk-button-inset-icon); --_bk-button-inset-end: var(--_bk-button-inset-icon); }
+    :host([flush="start"]) .control { margin-inline-start: calc(-1 * var(--_bk-button-inset-start)); }
+    :host([flush="end"]) .control { margin-inline-end: calc(-1 * var(--_bk-button-inset-end)); }
     .faces { padding-inline: var(--bk-button-avatar-inset, var(--bk-space-0)); --_bk-button-avatar: calc(var(--_bk-button-h) - 2 * var(--bk-button-avatar-inset, var(--bk-space-0))); }
     .faces ::slotted(bk-avatar-group) { --bk-avatar-size: var(--_bk-button-avatar); }
     /* Count and dot sit at the top end corner of the square, outside it. */
@@ -640,15 +652,15 @@ export class BkButton extends LitElement implements AriaForwarding, CustomSubmit
     /* collapse: icon only when the nearest size container is narrow (thresholds can't be tokens). The start icon stays;
        a button with only an end icon keeps the end icon. */
     @container (max-width: 480px) {
-      :host([collapse="sm"]) .control { padding: 0; width: var(--_bk-button-h); }
+      :host([collapse="sm"]) .control { padding: 0; width: var(--_bk-button-h); --_bk-button-inset-start: var(--_bk-button-inset-icon); --_bk-button-inset-end: var(--_bk-button-inset-icon); }
       :host([collapse="sm"]) :is(.label, .has-start slot[name="end"]) { display: none; }
     }
     @container (max-width: 640px) {
-      :host([collapse=""]) .control, :host([collapse="md"]) .control { padding: 0; width: var(--_bk-button-h); }
+      :host([collapse=""]) .control, :host([collapse="md"]) .control { padding: 0; width: var(--_bk-button-h); --_bk-button-inset-start: var(--_bk-button-inset-icon); --_bk-button-inset-end: var(--_bk-button-inset-icon); }
       :host([collapse=""]) :is(.label, .has-start slot[name="end"]), :host([collapse="md"]) :is(.label, .has-start slot[name="end"]) { display: none; }
     }
     @container (max-width: 960px) {
-      :host([collapse="lg"]) .control { padding: 0; width: var(--_bk-button-h); }
+      :host([collapse="lg"]) .control { padding: 0; width: var(--_bk-button-h); --_bk-button-inset-start: var(--_bk-button-inset-icon); --_bk-button-inset-end: var(--_bk-button-inset-icon); }
       :host([collapse="lg"]) :is(.label, .has-start slot[name="end"]) { display: none; }
     }
   `];

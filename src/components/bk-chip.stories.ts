@@ -11,6 +11,8 @@ import "./bk-fieldset.js";
 import "./bk-grid.js";
 import "./bk-stack.js";
 import "./bk-text.js";
+import "./bk-item.js";
+import "./bk-item-group.js";
 
 type Args = { label: string; tone: string; hue?: string; variant: string; size: string; icon?: string; dot: boolean; removable: boolean; removed: boolean; href?: string; target?: string; rel?: string; download?: string; copyText?: string };
 const hues = ["1", "2", "3", "4", "5", "6", "7", "8"];
@@ -74,6 +76,16 @@ export const EndSlot: Story = {
     <bk-chip copy variant="outline">Spool holder <strong slot="end">#7</strong></bk-chip>
     <bk-chip tone="success" variant="text" dot removable>Online <strong slot="end">#2</strong></bk-chip>
   </bk-cluster>`,
+};
+
+/** `inline`: a chip in a line of text. The line is as high as a line without a chip, here in the titles of two rows. */
+export const Inline: Story = {
+  argTypes: fixed,
+  parameters: { width: "sm" },
+  render: () => html`<bk-item-group surface divided label="Releases">
+    <bk-item description="Published today">Release 2 <bk-chip inline size="sm" tone="accent">New</bk-chip></bk-item>
+    <bk-item description="Published in May">Release 1</bk-item>
+  </bk-item-group>`,
 };
 
 /** `--bk-chip-border` draws a border on any variant: a soft chip with a fine tone ring. */

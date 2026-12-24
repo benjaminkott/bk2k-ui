@@ -94,7 +94,7 @@ export function navLook(el: Element): { collapsed: boolean; horizontal: boolean 
  * count), so screen readers lose no information.
  *
  * `count` and `total` are different things. `count` is something new that waits for the user (unread items): a badge,
- * and a dot in the rail. `total` is the size of what the item contains (entries in a collection): a quiet number at the
+ * and a dot in the rail (with `rail-count`: the number). `total` is the size of what the item contains (entries in a collection): a quiet number at the
  * end, in tabular figures, formatted for the locale. The rail does not show it, and no dot replaces it; a screen reader
  * still reads it. An item without an icon shows the first letter of
  * its label in the rail, in the size and colour of an icon. Give each item an icon, because two labels can
@@ -152,6 +152,7 @@ export class BkNavItem extends LitElement {
     rel: {},
     icon: {},
     count: {},
+    railCount: { type: Boolean, attribute: "rail-count", reflect: true },
     total: {},
     description: {},
     hint: {},
@@ -177,6 +178,8 @@ export class BkNavItem extends LitElement {
   declare icon: string | undefined;
   /** Small count badge after the label, for example unread items. A dot in the collapsed rail. */
   declare count: string | number | undefined;
+  /** The rail shows the number of `count` at the corner of the visual, not a dot: for what waits for the user, beside visuals with a status dot of their own. */
+  declare railCount: boolean;
   /** How many things the item contains, for example the entries of a collection: a quiet number at the end. Not shown in the rail. */
   declare total: string | number | undefined;
   /** Second line under the label. */
@@ -220,6 +223,7 @@ export class BkNavItem extends LitElement {
     this.disabled = false;
     this.collapsed = false;
     this.horizontal = false;
+    this.railCount = false;
     this.forwarded = {};
     this.truncated = false;
   }
@@ -416,6 +420,13 @@ export class BkNavItem extends LitElement {
       box-shadow: 0 0 0 var(--bk-space-0) var(--bk-nav-count-dot-ring, var(--bk-app-sidebar-bg, transparent)), var(--bk-ring-separator);
     }
 
+    /* rail-count: the number on the corner, solid, so it reads on a logo too. */
+    .count.rail-count, :host([current]) .count.rail-count {
+      position: absolute; top: calc(-1 * var(--bk-space-1-5)); inset-inline-end: calc(-1 * var(--bk-space-1-5));
+      background: var(--bk-nav-rail-count-bg, var(--bk-nav-count-dot, var(--bk-accent-solid))); color: var(--bk-nav-rail-count-fg, var(--bk-on-accent));
+      box-shadow: 0 0 0 var(--bk-space-0) var(--bk-nav-count-dot-ring, var(--bk-app-sidebar-bg, transparent)), var(--bk-ring-separator);
+    }
+
     /* Collapsed rail: a square icon button, label visually hidden but still the accessible name */
     :host(:state(collapsed)) bk-tooltip { display: flex; justify-content: center; }
     :host(:state(collapsed)) .link {
@@ -515,7 +526,7 @@ export class BkNavItem extends LitElement {
     const label = name && newTab ? this.i18n.t("opensInNewTabNamed", { label: name }) : name;
     const hint = this.hint?.trim() || "";
     const inner = html`
-      <span class="icon" ?hidden=${!this.hasStart && !(collapsed && (hasCount || this.initial))}><slot name="start" @slotchange=${this.onLabelSlot}>${this.icon ? html`<bk-icon name=${this.icon}></bk-icon>` : nothing}</slot>${this.initial ? html`<span class="initial" part="initial" aria-hidden="true">${this.initial}</span>` : nothing}${collapsed && hasCount ? html`<span class="dot" aria-hidden="true"></span>` : nothing}</span>
+      <span class="icon" ?hidden=${!this.hasStart && !(collapsed && (hasCount || this.initial))}><slot name="start" @slotchange=${this.onLabelSlot}>${this.icon ? html`<bk-icon name=${this.icon}></bk-icon>` : nothing}</slot>${this.initial ? html`<span class="initial" part="initial" aria-hidden="true">${this.initial}</span>` : nothing}${collapsed && hasCount ? this.railCount ? html`<span class="count rail-count" aria-hidden="true">${this.count}</span>` : html`<span class="dot" aria-hidden="true"></span>` : nothing}</span>
       ${this.hasDescription && !collapsed
         ? html`<span class="text"><span class="label"><slot @slotchange=${this.onLabelSlot}></slot></span><span class="description"><slot name="description" @slotchange=${this.onLabelSlot}>${this.description}</slot></span></span>`
         : html`<span class="label ${collapsed ? "sr-only" : ""}"><slot @slotchange=${this.onLabelSlot}></slot></span><slot name="description" hidden @slotchange=${this.onLabelSlot}></slot>`}

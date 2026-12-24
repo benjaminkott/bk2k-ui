@@ -450,3 +450,20 @@ describe("bk-chip: the accent gradient", () => {
     expect(c.backgroundOrigin).toBe("border-box");
   });
 });
+
+describe("bk-chip inline", () => {
+  it("keeps the height of the line and is on its middle", async () => {
+    const host = document.createElement("div");
+    host.style.cssText = "font-size: 16px; line-height: 20px; width: 400px";
+    host.innerHTML = `<p style="margin: 0">Name</p><p style="margin: 0">Name <bk-chip inline size="lg">New</bk-chip></p>`;
+    document.body.append(host);
+    const chip = host.querySelector("bk-chip")!;
+    await (chip as unknown as { updateComplete: Promise<unknown> }).updateComplete;
+    const [plain, line] = [...host.querySelectorAll("p")].map((p) => p.getBoundingClientRect());
+    expect(line.height).toBeCloseTo(plain.height, 1);
+    const box = chip.shadowRoot!.querySelector("[part=base]")!.getBoundingClientRect();
+    expect(box.height).toBeGreaterThan(line.height);
+    expect((box.top + box.bottom) / 2).toBeCloseTo((line.top + line.bottom) / 2, 0);
+    host.remove();
+  });
+});

@@ -124,3 +124,30 @@ describe("bk-message-list", () => {
     expect(hover.backgroundImage).toContain("linear-gradient");
   });
 });
+
+describe("bk-message-list at the end", () => {
+  /** A list whose last message is `height` px high, in a scroller of 300px with 24px of bottom padding. */
+  async function last(height: number) {
+    const host = document.createElement("div");
+    host.style.cssText = "block-size: 300px; display: flex; --bk-message-list-padding: 24px 0";
+    host.innerHTML = `<bk-message-list style="flex: 1">${message(0)}${message(1)}<bk-message author="Assistant"><p style="block-size: ${height}px">Last</p></bk-message></bk-message-list>`;
+    document.body.append(host);
+    const el = host.querySelector("bk-message-list")!;
+    await el.updateComplete;
+    await frames(4);
+    return { el, top: scroller(el).getBoundingClientRect().top, header: el.lastElementChild!.shadowRoot!.querySelector("[part=header]")!.getBoundingClientRect(), end: el.lastElementChild!.getBoundingClientRect().bottom };
+  }
+
+  it("the edge never cuts the header of a message in half, and the end stays in view", async () => {
+    let moved = 0;
+    for (let height = 220; height <= 300; height += 4) {
+      const { el, top, header, end } = await last(height);
+      expect(header.top >= top - 0.5 || header.bottom <= top + 0.5, `${height}px: header at ${header.top - top}`).toBe(true);
+      expect(end).toBeLessThanOrEqual(top + 300.5);
+      expect(el.atEnd).toBe(true);
+      if (fromEnd(scroller(el)) > 2) moved++;
+      document.body.innerHTML = "";
+    }
+    expect(moved).toBeGreaterThan(0);
+  });
+});

@@ -102,6 +102,8 @@ import "#bk/i18n/parts/load/components/bk-nav.js";
  * @cssprop --bk-nav-count-current-bg - Count badge background on the current item (default --bk-surface).
  * @cssprop --bk-nav-count-current-fg - Count badge text colour on the current item (default --bk-text).
  * @cssprop --bk-nav-count-dot - Colour of the count dot in the rail (default --bk-accent-solid).
+ * @cssprop --bk-nav-rail-count-bg - Background of the number in the rail (`rail-count`; default --bk-nav-count-dot, else --bk-accent-solid).
+ * @cssprop --bk-nav-rail-count-fg - Text colour of that number (default --bk-on-accent).
  * @cssprop --bk-nav-count-dot-size - Diameter of the count dot in the rail (default --bk-space-2).
  * @cssprop --bk-nav-count-dot-ring - Ring colour around the count dot (default --bk-app-sidebar-bg, else the --bk-ring-separator ring).
  * @cssprop --bk-nav-total-fg - Colour of the `total` number of an item (default --bk-text-muted).

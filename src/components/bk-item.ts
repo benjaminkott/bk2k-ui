@@ -248,6 +248,13 @@ export class BkItem extends LitElement {
     }
   }
 
+  /** Moves the focus to the row: to its link (`href`), or to the row itself in a selectable group. A plain row takes no focus. */
+  focus(options?: FocusOptions) {
+    const link = this.selectable ? null : this.renderRoot?.querySelector<HTMLElement>(".link");
+    if (link) link.focus(options);
+    else super.focus(options);
+  }
+
   /** Opens the swipe actions of `side` (default `end`), as a swipe does. */
   openSwipe(side: "start" | "end" = "end") {
     const box = this.shadowRoot?.querySelector<HTMLElement>(".swipe");

@@ -692,7 +692,7 @@ export class BkShellApp extends LitElement {
       --_bk-shell-app-main-end: var(--_bk-shell-app-page-padding-block-end);
       --_bk-shell-app-main-inline: var(--_bk-shell-app-page-padding-inline);
       /* Beside a sidebar with a line, the page padding starts at the line, as on the other side at the window edge. */
-      --_bk-shell-app-main-inline-start: var(--_bk-shell-app-main-inline);
+      --_bk-shell-app-main-inline-start: var(--bk-app-page-padding-inline-start, var(--_bk-shell-app-main-inline));
       /* Block padding of the brand rows: a control-high first row sits centred in the header band, however many rows follow. */
       --_bk-shell-app-band-pad: max(0px, calc((var(--_bk-shell-app-hh) - var(--bk-control-md)) / 2));
       /* Rail icons sit exactly where they sit in the expanded nav, under the toggle button */
@@ -894,7 +894,7 @@ export class BkShellApp extends LitElement {
       display: flex; flex-direction: column; padding-inline-start: var(--bk-safe-start);
       /* The ground of the frame under the background of the sidebar: it follows the scheme of the frame. */
       background: linear-gradient(var(--bk-app-sidebar-bg), var(--bk-app-sidebar-bg)), var(--_bk-shell-app-bg);
-      border-inline-end: var(--bk-border-width) solid var(--_bk-shell-app-sidebar-border);
+      border-inline-end: var(--bk-app-sidebar-border-width, var(--bk-border-width)) solid var(--_bk-shell-app-sidebar-border);
     }
     .sidebar-header { flex: none; display: flex; align-items: center; min-height: var(--_bk-shell-app-hh); padding: var(--_bk-shell-app-band-pad) var(--_bk-shell-app-pad); }
     /* header-placement="sidebar": the header content at the top of the sidebar. The brand and header-end form the first row,

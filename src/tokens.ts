@@ -443,6 +443,9 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
      *   --bk-app-aside-min, --bk-app-aside-max  an aside-resizable aside: the narrowest and widest the user can drag it (unset: 240px, 640px)
      *   --bk-app-page-padding-block-start, --bk-app-page-padding-block-end, --bk-app-page-padding-inline  (unset: --bk-space-8;
      *                            the inline one is also the padding of the footer)
+     *   --bk-app-page-padding-inline-start  page padding beside the sidebar (unset: the inline one; without a line between them,
+     *                            0px makes the padding of the sidebar the only gap)
+     *   --bk-app-sidebar-border-width  width of the line after the sidebar (unset: --bk-border-width; 0px without a line)
      *   --bk-app-page-padding-narrow  page padding below the breakpoint (unset: --bk-space-4)
      *   --bk-app-page-gap        between the parts of a page (unset: --bk-space-components)
      *   --bk-app-header-bg       header background (unset: --bk-app-bg); glass: --bk-surface-glass

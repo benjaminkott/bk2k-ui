@@ -226,6 +226,20 @@ export const CountAndTotal: Story = {
   </bk-nav>`, a.collapsed),
 };
 
+/**
+ * `rail-count`: the rail shows the number of `count`, not a dot. Use it for what waits for the user, beside logos
+ * that have a dot for their state.
+ */
+export const RailCount: Story = {
+  name: "Rail count",
+  args: { collapsed: true },
+  render: (a) => frame(html`<bk-nav label="Projects" ?collapsed=${a.collapsed}>
+    <bk-nav-item href="#" icon="inbox" count="2" rail-count current>Inbox</bk-nav-item>
+    <bk-nav-item href="#" count="1" rail-count><bk-logo slot="start" size="md">Alpha</bk-logo>Alpha project</bk-nav-item>
+    <bk-nav-item href="#" count="12" rail-count><bk-logo slot="start" size="md">Beta</bk-logo>Beta project</bk-nav-item>
+  </bk-nav>`, a.collapsed),
+};
+
 /** Own content in the `start` and `end` slots of an item. */
 export const CustomSlots: Story = {
   name: "Start and end slots",

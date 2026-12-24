@@ -64,6 +64,13 @@ export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" |
  * The dot, `count`, the `end` slot, the remove button and `copy` work as in the other variants. A `copy` chip, a chip with
  * `href` and a removable chip keep a hit area of at least `--bk-target-min` and the visible focus ring.
  *
+ * `inline` puts the chip in a line of text: after a title, in the label of a radio. The chip uses the height of the line and is on its
+ * middle, so a line with a chip is as high as a line without one. The chip itself keeps its size.
+ *
+ * ```html
+ * <bk-item>Release 2 <bk-chip inline size="sm">New</bk-chip></bk-item>
+ * ```
+ *
  * `count` and the `end` slot both come after the text, and `count` comes first. Use `count` for a number or a short text.
  * Use the `end` slot for rich content, for example a coloured `<span>` with a rank. A `copy` chip includes the text of
  * the `end` slot in its accessible name, after the text and the count, and does not copy it.
@@ -133,6 +140,7 @@ export class BkChip extends LitElement {
     dot: { type: Boolean, reflect: true },
     removable: { type: Boolean, reflect: true },
     overflow: { reflect: true },
+    inline: { type: Boolean, reflect: true },
     selected: { type: Boolean, reflect: true },
     copy: { type: Boolean, reflect: true },
     copyText: { attribute: "copy-text" },
@@ -156,6 +164,8 @@ export class BkChip extends LitElement {
   declare variant: "soft" | "solid" | "outline" | "dashed" | "text";
   /** `ellipsis`: the chip can become narrower than its text, and the text then ends in an ellipsis. In a `bk-cluster nowrap` the chip shrinks first and the other items keep their width. It has the same name and value as `bk-text`. */
   declare overflow: "ellipsis" | undefined;
+  /** In a line of text: the chip is centred on the line and does not make it higher. */
+  declare inline: boolean;
   /** `sm`, `md` (default) or `lg`. */
   declare size: "sm" | "md" | "lg";
   /** Leading icon name. */
@@ -202,6 +212,7 @@ export class BkChip extends LitElement {
     this.size = "md";
     this.dot = false;
     this.removable = false;
+    this.inline = false;
     this.selected = false;
     this.copy = false;
     this.grouped = false;
@@ -252,6 +263,8 @@ export class BkChip extends LitElement {
 
     ${hueSelector} { --_bk-chip-bg: var(--_bk-hue-soft); --_bk-chip-fg: var(--_bk-hue-text); --_bk-chip-solid: var(--_bk-hue-solid); --_bk-chip-on: var(--_bk-hue-on); --_bk-chip-fill: initial; }
 
+    /* In a line of text: the host is as high as the line, the box is centred on it and does not make the line higher. */
+    :host([inline]) { align-items: center; block-size: 1lh; vertical-align: top; }
     .chip {
       display: inline-flex; align-items: center; gap: var(--bk-chip-gap, var(--bk-space-1)); min-width: 0;
       height: var(--bk-chip-height, var(--_bk-chip-h)); padding: 0 var(--_bk-chip-px);

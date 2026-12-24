@@ -2,6 +2,26 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.39
+
+### New
+
+- `bk-chip`: `inline` puts a chip in a line of text, for example after the title of a `bk-item` or in the label of a `bk-radio`. The line keeps its
+  height, and the chip is on its middle.
+- `bk-button`: `flush="start"` or `flush="end"` for a ghost or quiet button at the edge of a column. Its icon or text is in line with the content
+  above it, and its padding is outside of the column.
+- `bk-nav-item`: `rail-count` shows the number of `count` in the rail, not a dot. `--bk-nav-rail-count-bg` and `--bk-nav-rail-count-fg` set its
+  colours.
+- `bk-item`: `focus()` moves the focus to the row, to its link or to the row itself in a selectable group.
+- `bk-shell-app`: `--bk-app-page-padding-inline-start` sets the padding of the page beside the sidebar, and `--bk-app-sidebar-border-width` the
+  width of the line after the sidebar.
+
+### Fixed
+
+- `bk-message`: small controls in the `end` slot do not make the header higher. Before, a message with a copy button had a larger gap between
+  its header and its text.
+- `bk-message-list`: at the end of the conversation, the header of a message is not cut off at the top edge or below the pinned prompt.
+
 ## 0.7.38
 
 ### Changes that need a line in the app

@@ -737,3 +737,36 @@ describe("bk-item in a cell of a grid", () => {
     expect(wrapped).toBeGreaterThan(3);
   });
 });
+
+describe("bk-item focus()", () => {
+  it("goes to the link of the row", async () => {
+    const host = await mount(`<button>Before</button><bk-item href="#a">Release 1</bk-item>`);
+    const item = host.querySelector("bk-item") as BkItem;
+    item.focus();
+    expect(document.activeElement).toBe(item);
+    expect(item.shadowRoot!.activeElement).toBe(part(item, "title"));
+  });
+
+  it("a plain row takes no focus", async () => {
+    const host = await mount(`<bk-item>Release 1</bk-item>`);
+    (host.querySelector("bk-item") as BkItem).focus();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("goes to the row itself in a selectable group", async () => {
+    const host = await mount(`<bk-item-group selection="single" label="Releases"><bk-item value="1">Release 1</bk-item><bk-item value="2">Release 2</bk-item></bk-item-group>`);
+    const item = host.querySelector("bk-item") as BkItem;
+    item.focus();
+    expect(document.activeElement).toBe(item);
+    expect(item.shadowRoot!.activeElement).toBeNull();
+  });
+});
+
+describe("bk-item with an inline chip in the title", () => {
+  it("is as high as a row without one", async () => {
+    await import("./bk-chip.js");
+    const host = await mount(`<bk-item description="Text">Name</bk-item><bk-item description="Text">Name <bk-chip inline size="sm">New</bk-chip></bk-item>`);
+    const [plain, chip] = [...host.querySelectorAll("bk-item")].map((el) => el.getBoundingClientRect().height);
+    expect(chip).toBeCloseTo(plain, 1);
+  });
+});

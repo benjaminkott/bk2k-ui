@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import "../icons/set/copy.js";
+import "./bk-button.js";
 import "./bk-message.js";
 import "./bk-message-list.js";
 import type { BkMessage } from "./bk-message.js";
@@ -186,5 +188,14 @@ describe("bk-message-list", () => {
     await vi.waitFor(() => expect(pinned()?.querySelector(".text")!.textContent ?? "").not.toBe("Second question"));
     scroller(el).scrollTop = 0;
     await vi.waitFor(() => expect(pinned()).toBeNull());
+  });
+});
+
+describe("bk-message end", () => {
+  it("a small button at the end of the header does not make the header higher", async () => {
+    const list = await mount<HTMLElement>(`<div><bk-message author="A">Hi</bk-message><bk-message author="A">Hi<bk-button slot="end" size="sm" variant="ghost" icon="copy" label="Copy"></bk-button></bk-message></div>`, "div");
+    await frames(2);
+    const [plain, button] = [...list.querySelectorAll("bk-message")].map((m) => m.getBoundingClientRect().height);
+    expect(button).toBeCloseTo(plain, 1);
   });
 });

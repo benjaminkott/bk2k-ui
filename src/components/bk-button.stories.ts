@@ -14,6 +14,8 @@ import "./bk-menu-divider.js";
 import "./bk-input-text.js";
 import "./bk-stack.js";
 import "./bk-text.js";
+import "./bk-bar.js";
+import "./bk-card.js";
 
 type Args = { accept?: string; multiple?: boolean; label: string; variant: string; tone: string; size: string; icon?: string; iconEnd?: string; disabled: boolean; disabledReason?: string; loading: boolean; block: boolean; align?: string; pressed: boolean; href?: string; type?: string; collapse?: string; target?: string; rel?: string; download?: string; count?: number; dot?: boolean; command?: string; commandfor?: string; hostExpanded?: string; hostControls?: string };
 
@@ -135,6 +137,22 @@ export const Quiet: Story = {
     <bk-button variant="quiet" size="sm" icon="edit">Edit</bk-button>
     <bk-button variant="quiet" size="sm" icon="delete" disabled>Delete</bk-button>
   </bk-cluster>`,
+};
+
+/**
+ * `flush="start"` and `flush="end"`: a button without a surface at the edge of a column. Its icon or text is in line with
+ * the text of the card, and its padding is outside of the column.
+ */
+export const Flush: Story = {
+  parameters: { width: "sm" },
+  render: () => html`<bk-card>
+    <bk-text slot="header" strong>Weekly report</bk-text>
+    <bk-text>Seven entries wait for a review.</bk-text>
+    <bk-bar slot="footer">
+      <bk-button flush="start" variant="ghost" size="sm" icon="schedule">Later</bk-button>
+      <bk-button slot="end" flush="end" variant="ghost" size="sm">Open the report</bk-button>
+    </bk-bar>
+  </bk-card>`,
 };
 
 /** `floating`: a pill on a floating surface with elevation 2, for controls laid over content. */
