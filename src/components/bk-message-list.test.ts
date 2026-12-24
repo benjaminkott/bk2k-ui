@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import "./bk-message-list.js";
 import "./bk-message.js";
+import "./bk-text.js";
 import type { BkMessageList } from "./bk-message-list.js";
 
 const frames = (n = 2) => new Promise<void>((r) => { const step = (i: number) => (i ? requestAnimationFrame(() => step(i - 1)) : r()); step(n); });
@@ -100,6 +101,20 @@ describe("bk-message-list", () => {
     await frames(4);
     await el.updateComplete;
     expect(el.shadowRoot!.querySelector(".pinned .text")?.textContent).toBe("Fix the build");
+  });
+
+  it("the pinned prompt starts where the name in the header of a message starts", async () => {
+    const host = document.createElement("div");
+    host.style.cssText = "block-size: 300px; display: flex; --bk-message-list-pinned-padding-inline: 0px; --bk-message-header-font-size: var(--bk-text-sm)";
+    host.innerHTML = `<bk-message-list pin-prompt style="flex: 1">${message(0, "user")}${
+      Array.from({ length: 10 }, () => `<bk-message><bk-text slot="header" variant="inherit"><bk-icon slot="start" name="person"></bk-icon><span>Agent</span></bk-text>Text</bk-message>`).join("")}</bk-message-list>`;
+    document.body.append(host);
+    const el = host.querySelector("bk-message-list")!;
+    await el.updateComplete;
+    await frames(4);
+    await el.updateComplete;
+    const names = host.querySelectorAll("bk-text > span");
+    expect(el.shadowRoot!.querySelector(".pinned .text")!.getBoundingClientRect().left).toBeCloseTo(names[names.length - 1].getBoundingClientRect().left, 0);
   });
 
   it("the pinned bar stays opaque on hover and press: the tint lies over its background", async () => {

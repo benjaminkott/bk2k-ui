@@ -156,6 +156,7 @@ export function parseSizes(value: string | null): number[] {
  * @cssprop --bk-split-gap - Space between two panes; the line is in its middle (default 0, at least the line).
  * @cssprop --bk-split-stack-gap - Space between the panes when stacked below `stack-below` (default --bk-space-4).
  * @cssprop --bk-split-back-padding - Space above the back button of a stacked split with `show` (default --bk-space-2).
+ * @cssprop --bk-split-back-padding-inline - Space before the icon of that button (default --bk-space-3). Give it the padding of the detail pane, so the icon is in line with the content of the pane.
  * @cssprop --bk-split-float-width - Width of a floating pane (default --bk-width-panel; at most the split minus --bk-split-float-gap).
  * @cssprop --bk-split-float-gap - Room a floating pane leaves free beside it (default --bk-space-8).
  * @cssprop --bk-split-float-bg - Background of a floating pane (default --bk-layer-overlay-bg).
@@ -364,7 +365,7 @@ export class BkSplit extends LitElement {
     /* One pane at a time: a stacked split with \`show\` leaves the other panes out. */
     ::slotted([data-unshown]) { display: none !important; }
     .back { display: none; }
-    :host([stacked][show="detail"]) .back { display: flex; justify-content: flex-start; padding-block-start: var(--bk-split-back-padding, var(--bk-space-2)); }
+    :host([stacked][show="detail"]) .back { display: flex; justify-content: flex-start; padding-block-start: var(--bk-split-back-padding, var(--bk-space-2)); padding-inline: var(--bk-split-back-padding-inline, var(--bk-space-3)); }
     ::slotted(:focus-visible) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     :host([resizing]) { cursor: col-resize; user-select: none; -webkit-user-select: none; }
     :host([resizing][axis="vertical"]) { cursor: row-resize; }
@@ -1170,7 +1171,7 @@ export class BkSplit extends LitElement {
     const n = this.panes.length;
     const orientation = this.axis === "vertical" ? "horizontal" : "vertical";
     const floats = this.floats();
-    const back = html`<div class="back" part="back-row"><bk-button variant="ghost" part="back" icon="chevron-left" @click=${this.onBack}>${this.backLabel || this.i18n.t("splitBack")}</bk-button></div>`;
+    const back = html`<div class="back" part="back-row"><bk-button variant="ghost" flush="start" part="back" icon="chevron-left" @click=${this.onBack}>${this.backLabel || this.i18n.t("splitBack")}</bk-button></div>`;
     return html`<div class="grid">${this.panes.map((_, i) => html`${i === n - 1 && n > 1 ? back : nothing}<slot></slot>${i < n - 1
       ? html`<div class="divider" part="divider" role="separator" tabindex="0" data-index=${i} ?hidden=${this.dividerHidden(i, floats)}
           aria-orientation=${orientation} aria-label=${this.label(i + 1)}

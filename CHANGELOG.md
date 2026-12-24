@@ -19,6 +19,9 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   `--bk-command-menu-image-size`, `-ratio`, `-radius` and `-bg` set its look.
 - `bk-shell-app`: `--bk-app-page-padding-inline-start` sets the padding of the page beside the sidebar, and `--bk-app-sidebar-border-width` the
   width of the line after the sidebar.
+- `bk-nav`: `--bk-nav-rail-item-width` sets the width of an item in the rail, for example as wide as the rail (default: a square).
+- `bk-shell-app`: a list longer than the sidebar fades out at the edge that hides more of it. `--bk-app-sidebar-fade-size` sets the length.
+- `bk-split`: `--bk-split-back-padding-inline` sets the space before the icon of the back button.
 
 ### Fixed
 
@@ -27,6 +30,10 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - `bk-page-header`: on a phone, the actions stay beside a heading without a description while both fit. Before, one small button had a row of its own.
 - `bk-message`: small controls in the `end` slot do not make the header higher. Before, a message with a copy button had a larger gap between
   its header and its text.
+- `bk-item`: with `align="start"`, a text at the end is on the line of the title. Before, it was 1px lower with large type.
+- `bk-split`: the icon of the back button is in line with the content of the pane, not its padding.
+- `bk-message-list`: the text of the pinned prompt starts where the names in the headers of the messages start.
+- `bk-picture`: an image from the cache fires `load` once. Before, it could fire twice.
 - `bk-message-list`: at the end of the conversation, the header of a message is not cut off at the top edge or below the pinned prompt.
 
 ## 0.7.38

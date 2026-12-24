@@ -422,7 +422,7 @@ export class BkNavItem extends LitElement {
 
     /* rail-count: the number on the corner, solid, so it reads on a logo too. */
     .count.rail-count, :host([current]) .count.rail-count {
-      position: absolute; top: calc(-1 * var(--bk-space-1-5)); inset-inline-end: calc(-1 * var(--bk-space-1-5));
+      position: absolute; top: calc(-1 * var(--bk-space-2)); inset-inline-end: calc(-1 * var(--bk-space-2));
       background: var(--bk-nav-rail-count-bg, var(--bk-nav-count-dot, var(--bk-accent-solid))); color: var(--bk-nav-rail-count-fg, var(--bk-on-accent));
       box-shadow: 0 0 0 var(--bk-space-0) var(--bk-nav-count-dot-ring, var(--bk-app-sidebar-bg, transparent)), var(--bk-ring-separator);
     }
@@ -430,7 +430,7 @@ export class BkNavItem extends LitElement {
     /* Collapsed rail: a square icon button, label visually hidden but still the accessible name */
     :host(:state(collapsed)) bk-tooltip { display: flex; justify-content: center; }
     :host(:state(collapsed)) .link {
-      justify-content: center; padding: 0; width: var(--_bk-nav-item-h);
+      justify-content: center; padding: 0; width: var(--bk-nav-rail-item-width, var(--_bk-nav-item-h));
       min-height: var(--_bk-nav-item-h);
     }
     .count.tip-count {

@@ -64,6 +64,7 @@ import "#bk/i18n/parts/load/components/bk-nav.js";
  * @cssprop --bk-nav-drop-width - Width of the drop outline and line (default --bk-indicator-width).
  * @cssprop --bk-nav-item-height - Item height (default --bk-icon-md + 1.5 × --bk-row-pad, 32px); also the rail button size.
  * @cssprop --bk-nav-item-padding - Inline padding of an item (default --bk-row-pad-inline).
+ * @cssprop --bk-nav-rail-item-width - Width of an item in the rail (default --bk-nav-item-height: a square).
  * @cssprop --bk-nav-item-gap - Space between icon, label and count (default --bk-row-gap).
  * @cssprop --bk-nav-item-radius - Item corner radius (default --bk-row-radius).
  * @cssprop --bk-nav-item-font-size - Item text size (default --bk-text-sm).

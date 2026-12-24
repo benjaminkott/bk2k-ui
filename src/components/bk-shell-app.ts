@@ -11,6 +11,7 @@ import { handleMenu, handleMenuStyles, loadHandleMenu, openHandleMenu, type Hand
 import { StateController } from "../internal/state.js";
 import { onShortcut, registerShortcuts } from "../shortcuts.js";
 import { base, countBadge, grip, interactive } from "../internal/styles.js";
+import { scrollEdgeStyles, scrollEdges } from "../internal/scroll-edges.js";
 import { LateLoad } from "../internal/late.js";
 import { lateParts } from "#bk/internal/late/bk-shell-app.js";
 import "./bk-icon.js";
@@ -104,6 +105,8 @@ const NOT_CONTENT = new Set(["style", "script", "template", "link", "meta",
   "bk-toast-group", "bk-dialog", "bk-drawer", "bk-command-palette", "bk-lightbox"]);
 /** A search field in the header: it gets narrower while the header has no room. */
 const SEARCH = `bk-input-search, bk-input-text[type="search"], bk-combobox[type="search"], [data-header-search]`;
+/** The fades at the ends of the sidebar, where its content scrolls on. */
+const SIDEBAR_EDGES = scrollEdges("block");
 /** The height of the header: the optional token, else its default. */
 const HEADER = "var(--bk-height-header, calc(var(--bk-control-md) + var(--bk-space-5)))";
 /** The height of the nav row of `nav-placement="below"`: the optional knob, else the height of the header. */
@@ -661,7 +664,7 @@ export class BkShellApp extends LitElement {
     sheet.replaceSync(`:root { ${top} ${bottom ? `scroll-padding-bottom: ${bottom}px;` : ""} }`);
   }
 
-  static styles = [base, countBadge, grip, interactive, handleMenuStyles, css`
+  static styles = [base, countBadge, grip, interactive, handleMenuStyles, scrollEdgeStyles, css`
     :host {
       font-weight: var(--bk-weight-body, var(--bk-weight-regular)); font-feature-settings: var(--bk-features, normal);
       --_bk-shell-app-vh: var(--bk-app-viewport-height); /* the screen the shell fills: the viewport, or a frame that sets the token */
@@ -915,7 +918,9 @@ export class BkShellApp extends LitElement {
     .rail-search { flex: none; inline-size: var(--_bk-shell-app-rail-box); }
     :host([sidebar-collapsed]:not(:state(narrow))) .head ::slotted(:is(${unsafeCSS(SEARCH)})),
     :host([sidebar-collapsed]:not(:state(narrow))) .head :is(slot[name="header-end"], .head-gap) { display: none; }
-    .sidebar-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: var(--_bk-shell-app-pad); display: flex; flex-direction: column; }
+    /* A list longer than the sidebar fades out at the edge that hides more of it. */
+    .sidebar-frame { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; --_bk-scroll-edges-size: var(--bk-app-sidebar-fade-size, var(--bk-space-8)); }
+    .sidebar-scroll { --_bk-scroll-edges-inline: 0; --_bk-scroll-edges-block: 1; position: relative; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: var(--_bk-shell-app-pad); display: flex; flex-direction: column; }
     /* Expanded, the scroll bar's room is always kept and taken from the end padding: the items don't move when the list
        starts to scroll, and stand as far from the sidebar's end as from its start. (--_bk-shell-app-sbw is measured.) */
     :host(:not([sidebar-collapsed])) .sidebar-scroll, :host(:state(narrow)) .sidebar-scroll {
@@ -925,7 +930,7 @@ export class BkShellApp extends LitElement {
     @media (hover: hover) {
       :host(:not([sidebar-collapsed])) .sidebar-scroll:not(:hover):not(:focus-within) { scrollbar-color: transparent transparent; }
     }
-    .sidebar-header:not([hidden]) + .sidebar-scroll, .rail-search-row + .sidebar-scroll { padding-top: 0; }
+    .sidebar-header:not([hidden]) + .sidebar-frame .sidebar-scroll, .rail-search-row + .sidebar-frame .sidebar-scroll { padding-top: 0; }
     .sidebar-footer { flex: none; padding: var(--_bk-shell-app-bar-padding-block) var(--_bk-shell-app-pad); border-block-start: var(--bk-border-width) solid var(--_bk-shell-app-sidebar-border); }
     .sidebar-toggle { flex: none; display: flex; padding: var(--_bk-shell-app-bar-padding-block) var(--_bk-shell-app-pad); }
     /* The own toggle is one more row of the footer: the gap of the nav items above it, no pad between them. */
@@ -2013,7 +2018,7 @@ export class BkShellApp extends LitElement {
       <div class="sidebar-header ${head ? "head" : ""}" role=${ifDefined(head && !this.showHeader ? "banner" : undefined)} ?hidden=${!shown}><slot name="sidebar-header"></slot>${head
         ? html`<slot name="header"></slot>${this.has("header-end") ? html`<span class="head-gap"></span>` : nothing}<slot name="header-end"></slot>` : nothing}</div>
       ${railSearch ? html`<div class="rail-search-row"><bk-nav-item class="rail-search" part="search-toggle" role="none" icon="search" @click=${this.searchFromRail}>${this.t("openSearch")}</bk-nav-item></div>` : nothing}
-      <div class="sidebar-scroll"><slot name="sidebar"></slot></div>
+      <div class="sidebar-frame bk-edges"><div class="sidebar-scroll bk-edges-viewport"><slot name="sidebar"></slot></div>${SIDEBAR_EDGES}</div>
       <div class="sidebar-footer ${own ? "joined" : ""}" ?hidden=${!this.has("sidebar-footer")}><slot name="sidebar-footer"></slot></div>
       ${own ? html`<div class="sidebar-toggle"><bk-nav-item class="sidebar-toggle-button" part="sidebar-toggle" role="none" icon=${icon} @click=${() => this.toggleSidebar()}>${label}</bk-nav-item></div>` : nothing}
     </div>`;

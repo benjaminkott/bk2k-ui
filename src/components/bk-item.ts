@@ -376,6 +376,8 @@ export class BkItem extends LitElement {
     :host([align="start"]) .start, :host([align="start"]) .end {
       margin-block-start: max(0px, round(calc((var(--bk-line-height-heading) - var(--bk-icon-md)) / 2), 1px));
     }
+    /* A text at the end is on the line of the title. */
+    :host([align="start"]) .end { line-height: round(up, calc(var(--bk-leading-heading) * var(--bk-item-font-size, var(--bk-type-body))), 1px); }
     /* overflow="ellipsis": one line each. The row does not wrap: the text gives way with an ellipsis.
        solo: only the check is at the end. It stays beside the text at each width. */
     :host([overflow="ellipsis"]) .row, .row.solo { flex-wrap: nowrap; }

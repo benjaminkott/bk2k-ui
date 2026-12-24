@@ -1941,6 +1941,25 @@ describe("bk-shell-app gap beside the sidebar", () => {
     expect(content.left - item.right).toBeCloseTo(16, 0);
   });
 
+  it("a list longer than the sidebar fades out at the edge that hides more of it", async () => {
+    const items = Array.from({ length: 60 }, (_, i) => `<bk-nav-item href="#${i}" icon="inbox">Item ${i}</bk-nav-item>`).join("");
+    const shell = await mountMarkup("1200px", `<bk-shell-app><span slot="header">Brand</span><bk-nav slot="sidebar">${items}</bk-nav><p>Content</p></bk-shell-app>`);
+    const list = shell.shadowRoot!.querySelector<HTMLElement>(".sidebar-scroll")!;
+    expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
+    if (!CSS.supports("animation-timeline", "scroll()")) return;
+    const fades = () => ["bs", "be"].map((name) => getComputedStyle(list).getPropertyValue(`--_bk-scroll-edges-${name}`));
+    expect(fades()).toEqual(["0px", "32px"]);
+    list.scrollTop = list.scrollHeight;
+    await frame();
+    expect(fades()).toEqual(["32px", "0px"]);
+  });
+
+  it("a list that fits in the sidebar has no fade", async () => {
+    const list = (await mount("1200px")).shadowRoot!.querySelector<HTMLElement>(".sidebar-scroll")!;
+    const fades = ["bs", "be"].map((name) => getComputedStyle(list).getPropertyValue(`--_bk-scroll-edges-${name}`));
+    expect(fades).toEqual(["0px", "0px"]);
+  });
+
   it("in a narrow shell the page keeps its padding", async () => {
     const shell = await mount("500px", 'style="--bk-app-page-padding-narrow: 12px; --bk-app-page-padding-inline-start: 0px"');
     expect(shell.querySelector("p")!.getBoundingClientRect().left - shell.getBoundingClientRect().left).toBeCloseTo(12, 0);

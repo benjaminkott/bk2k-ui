@@ -170,6 +170,19 @@ describe("bk-picture", () => {
     expect(part(el, "error").querySelector("bk-button")!.textContent!.trim()).toBe("Try again");
   });
 
+  it("fires load once for an image that is complete before its own load event", async () => {
+    const el = await mount(`<bk-picture src="${svg}" alt="" loading="eager"></bk-picture>`);
+    let fired = 0;
+    el.addEventListener("load", () => fired++);
+    const other = svg.replace("888", "777");
+    await new Promise((r) => { const img = new Image(); img.onload = r; img.src = other; });
+    el.setAttribute("src", other);
+    await el.updateComplete;
+    part(el, "image").dispatchEvent(new Event("load"));
+    part(el, "image").dispatchEvent(new Event("load"));
+    expect(fired).toBe(1);
+  });
+
   it("the retry button of a small picture loads the image again and its click stays in the picture", async () => {
     const el = await mount(`<bk-picture src="/does-not-exist.png" alt="Missing" ratio="4/3" loading="eager" style="--bk-picture-width: 64px"></bk-picture>`);
     for (let i = 0; i < 100 && !el.shadowRoot!.querySelector("[part=error].compact"); i++) await new Promise((r) => setTimeout(r, 10));

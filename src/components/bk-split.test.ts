@@ -644,6 +644,13 @@ describe("bk-split show (one pane at a time)", () => {
     expect(back.getBoundingClientRect().height).toBeGreaterThan(0);
   });
 
+  it("the icon of the back button is in line with the content of the pane", async () => {
+    const el = await mount(markup, 400);
+    el.style.setProperty("--bk-split-back-padding-inline", "24px");
+    const icon = el.shadowRoot!.querySelector("bk-button[part=back]")!.shadowRoot!.querySelector("bk-icon")!;
+    expect(icon.getBoundingClientRect().left - el.getBoundingClientRect().left).toBeCloseTo(24, 0);
+  });
+
   it("the back button shows the list, fires change with show and moves focus to the list", async () => {
     const el = await mount(markup, 400);
     let shown: string | undefined;

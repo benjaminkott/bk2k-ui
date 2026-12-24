@@ -254,6 +254,17 @@ describe("bk-nav", () => {
     expect(getComputedStyle(inbox.shadowRoot!.querySelector(".rail-count")!).backgroundColor).toBe(colour);
   });
 
+  it("--bk-nav-rail-item-width sets the width of an item in the rail", async () => {
+    const nav = await mount(sample);
+    nav.collapsed = true;
+    await nav.updateComplete;
+    const inbox = nav.querySelectorAll<BkNavItem>("bk-nav-item")[1];
+    await inbox.updateComplete;
+    expect(link(inbox).getBoundingClientRect().width).toBeCloseTo(link(inbox).getBoundingClientRect().height, 0);
+    nav.style.setProperty("--bk-nav-rail-item-width", "44px");
+    expect(link(inbox).getBoundingClientRect().width).toBeCloseTo(44, 0);
+  });
+
   it("collapsed rail: icons only, label as tooltip, count as dot, accessible name kept", async () => {
     const nav = await mount(sample);
     nav.collapsed = true;

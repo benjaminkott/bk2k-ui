@@ -711,6 +711,14 @@ describe("bk-item in a cell of a grid", () => {
     expect(part(second, "base").getBoundingClientRect().top).toBeCloseTo(second.getBoundingClientRect().top, 0);
   });
 
+  it("align=start: a text at the end is on the line of the title", async () => {
+    const host = await mount(`<bk-item align="start" description="Two lines of text">Title<span slot="end">2 h</span></bk-item>`);
+    const title = part(host.querySelector("bk-item")!, "title").getBoundingClientRect();
+    const end = host.querySelector("span")!.getBoundingClientRect();
+    expect(Math.abs(middle(host.querySelector("span")!) - (title.top + title.height / 2))).toBeLessThanOrEqual(0.5);
+    expect(end.height).toBeLessThanOrEqual(title.height);
+  });
+
   it("a spinner in start is as large as an icon, so the titles start at the same position", async () => {
     const host = await mount(`<bk-item><bk-icon slot="start" name="check-circle"></bk-icon>Done</bk-item><bk-item><bk-spinner slot="start"></bk-spinner>Running</bk-item>`);
     const [icon, spinner] = [host.querySelector("bk-icon")!, host.querySelector("bk-spinner")!].map((e) => e.getBoundingClientRect());

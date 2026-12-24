@@ -146,8 +146,9 @@ export class BkMessageList extends LitElement {
       font: inherit; font-size: var(--bk-text-sm); text-align: start; cursor: pointer;
       --_bk-interactive-focus-offset: var(--bk-focus-offset-inset);
     }
-    .pinned .row { display: flex; align-items: center; gap: var(--bk-space-2); inline-size: 100%; max-inline-size: var(--bk-message-list-max-width, none); margin-inline: auto; min-width: 0; }
-    .pinned bk-icon { flex: none; --bk-icon-size: var(--bk-icon-sm); color: var(--bk-text-faint); }
+    .pinned .row { display: flex; align-items: center; gap: var(--bk-space-1-5); inline-size: 100%; max-inline-size: var(--bk-message-list-max-width, none); margin-inline: auto; min-width: 0; }
+    /* As the icon in the header of a message (bk-text): the prompt starts where the names start. */
+    .pinned bk-icon { flex: none; --bk-icon-size: 1em; color: var(--bk-text-faint); }
     .pinned .text { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
     .pinned .time { flex: none; font-size: var(--bk-text-xs); color: var(--bk-text-faint); }
     @media (hover: hover) { .pinned:hover { color: var(--bk-text); } }

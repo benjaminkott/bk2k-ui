@@ -270,6 +270,8 @@ export class BkPicture extends LitElement {
   }
 
   private onLoad() {
+    // An image from the cache was reported when it was complete: its own load event comes after that.
+    if (this.loaded) return;
     this.loaded = true;
     this.previous = "";
     const img = this.renderRoot.querySelector<HTMLImageElement>("img.image");
