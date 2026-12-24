@@ -46,7 +46,7 @@
 }
 /* A band on the sand texture: the veil in the page colour keeps the band light, the texture shows through. */
 .harbour .on-sand {
-  --bk-page-section-backdrop: var(--bk-backdrop-veil), url("../../photos/texture.webp") center / cover;
+  background: var(--bk-backdrop-veil), url("../../photos/texture.webp") center / cover;
 }
 /* Fields with a fixed width in the booking bar. */
 .harbour .guests { --bk-field-width: 10rem; }

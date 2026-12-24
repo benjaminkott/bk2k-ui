@@ -1181,8 +1181,11 @@ Recipes (Page/Section, Backdrops shows each one):
 .on-fade   { --bk-page-section-backdrop: linear-gradient(var(--bk-backdrop-tint), transparent); }
 .on-angle  { --bk-page-section-backdrop: linear-gradient(135deg, var(--bk-backdrop-tint), transparent 60%); }
 .on-glow   { --bk-page-section-backdrop: radial-gradient(70% 60% at 50% 100%, var(--bk-backdrop-tint), transparent); }
-.on-paper  { --bk-page-section-backdrop: var(--bk-backdrop-veil), url("paper.webp") center / cover; }
+.on-paper  { background: var(--bk-backdrop-veil), url("paper.webp") center / cover; }
 ```
+
+Set an image with `background` on the band, not in the token. The browser resolves a relative `url()` in a custom property
+where the component uses it, not where the app writes it: the image is then missing.
 
 ## Charts
 

@@ -12,6 +12,7 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 - `bk-meter`, `bk-progress`: the end of the fill is round at each value.
 - `bk-composer`, `bk-input-text`: a recording that starts shows the end of the text. Before, a long text that was scrolled up stayed there, and the first dictated words came in out of view.
+- USAGE.md: the recipe for an image behind a band sets `background` on the band. With `--bk-page-section-backdrop`, a relative `url()` in a stylesheet of the app can point to a wrong place, and the image is missing.
 
 ## 0.7.41
 

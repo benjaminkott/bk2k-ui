@@ -351,3 +351,13 @@ describe("element imports", () => {
     expect(bad).toEqual([]);
   });
 });
+
+describe("images in the stylesheets of the stories", () => {
+  // The browser resolves a relative url() of a custom property where the component uses it: a build then loses the image.
+  it("no custom property contains a relative url()", () => {
+    const sheets = import.meta.glob(["./stories/**/*.css", "../.storybook/*.css"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+    expect(Object.keys(sheets).length).toBeGreaterThan(5);
+    const found = Object.entries(sheets).flatMap(([file, css]) => [...css.matchAll(/--[\w-]+:[^;{}]*url\((?!["']?(?:data:|https?:|\/|#))[^;]*/g)].map((m) => `${file}: ${m[0]}`));
+    expect(found).toEqual([]);
+  });
+});

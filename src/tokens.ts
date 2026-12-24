@@ -717,7 +717,7 @@ ${elevation()}
      *   --bk-backdrop-line   the lines and dots of a pattern (a grid, dots, crosses); follows --bk-line-strength and --bk-contrast
      *   --bk-backdrop-tint   the colour of a gradient (a fade, a glow, an angled tint): the soft accent
      *   --bk-backdrop-veil   the page colour over an image of the app: put it in front of the image
-     *                        (--bk-page-section-backdrop: var(--bk-backdrop-veil), url(paper.webp) center / cover)
+     *                        (background: var(--bk-backdrop-veil), url(paper.webp) center / cover)
      * Knob (optional): --bk-backdrop-veil-opacity (default 0.82). USAGE.md ("Backdrops") has the recipes.
      */
     --bk-backdrop-line: oklch(from var(--bk-line) l c h / calc(alpha * 0.5));
