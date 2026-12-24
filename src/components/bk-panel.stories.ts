@@ -9,6 +9,8 @@ import "./bk-split.js";
 import "./bk-grid.js";
 import "./bk-surface.js";
 import "./bk-pane.js";
+import "./bk-menu.js";
+import "./bk-menu-item.js";
 import "./bk-stack.js";
 import "./bk-item.js";
 import "./bk-item-group.js";
@@ -81,6 +83,18 @@ export const LongHeader: Story = {
     <bk-lines><bk-text>Die aktuelle Fassung ist zur Prüfung bereit.</bk-text><bk-text muted>Alle Rückmeldungen bleiben beim Dokument.</bk-text></bk-lines>
     <bk-bar slot="footer"><bk-text>Die Änderungen sind noch nicht veröffentlicht.</bk-text><bk-button slot="end">Änderungen speichern</bk-button></bk-bar>
   </bk-panel>`,
+};
+
+/** The header ends in line with the content. A filled button ends on the edge of the content. The icon of a ghost button does too: its padding is outside of the content. */
+export const HeaderEnd: Story = {
+  name: "Header end",
+  parameters: { width: "lg" },
+  render: () => html`<bk-stack>${[
+    html`<bk-button slot="actions" size="sm" variant="solid" tone="accent">Release</bk-button>`,
+    html`<bk-button slot="actions" size="sm" variant="solid" tone="accent">Release</bk-button>
+      <bk-menu slot="actions" placement="bottom-end"><bk-button slot="trigger" size="sm" variant="ghost" icon="more-vert" label="More actions"></bk-button>
+        <bk-menu-item value="copy">Copy</bk-menu-item></bk-menu>`,
+  ].map((actions) => html`<bk-panel heading="Record" description="Release 14, 2 days ago">${actions}<div class="demo-placeholder small"></div></bk-panel>`)}</bk-stack>`,
 };
 
 /** The `toolbar` slot is a row under the header. The `footer` slot stays in view under the body. */

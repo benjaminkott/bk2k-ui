@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
+import "../icons/core.js";
 import "./bk-panel.js";
 import "./bk-split.js";
 import "./bk-input-text.js";
 import "./bk-button.js";
+import "./bk-button-group.js";
+import "./bk-menu.js";
 import type { BkPanel } from "./bk-panel.js";
 import type { BkSplit } from "./bk-split.js";
 
@@ -164,6 +167,28 @@ describe("bk-panel", () => {
     const again = await mount<BkPanel>(`<bk-panel heading="Side" collapsible persist-key="p1">x</bk-panel>`, "bk-panel");
     expect(again.collapsed).toBe(true);
     localStorage.removeItem("bk:panel:p1");
+  });
+
+  it("the header ends in line with the content: a filled button on the edge, a ghost button closer to the border", async () => {
+    const solid = `<bk-button slot="actions" variant="solid">Release</bk-button>`;
+    const menu = `<bk-menu slot="actions"><bk-button slot="trigger" variant="ghost" icon="more-vert" label="More"></bk-button></bk-menu>`;
+    const end = (panel: Element) => parseFloat(getComputedStyle(part(panel, "header")).paddingRight);
+    const panelWith = (attrs: string, actions: string) => mount<BkPanel>(`<bk-panel heading="Record" ${attrs}>${actions}<div id="content">Text</div></bk-panel>`, "bk-panel");
+    const filled = await panelWith("", solid);
+    const right = (sel: string) => filled.querySelector(sel)!.getBoundingClientRect().right;
+    expect(right("bk-button")).toBeCloseTo(right("#content"), 0);
+    expect(end(await panelWith("", `<strong slot="header">Record</strong>`))).toBe(16);
+    expect(end(await panelWith("", `<bk-button-group slot="actions">${solid}</bk-button-group>`))).toBe(16);
+    expect(end(await panelWith("collapsible", solid))).toBe(8);
+    // The last visible control decides, also after a change.
+    const panel = await panelWith("", solid + menu);
+    expect(end(panel)).toBe(8);
+    panel.querySelector("bk-menu")!.setAttribute("hidden", "");
+    await frame();
+    expect(end(panel)).toBe(16);
+    panel.querySelector("bk-button")!.setAttribute("variant", "ghost");
+    await frame();
+    expect(end(panel)).toBe(8);
   });
 
   it("takes the vertical padding of its header from --bk-row-pad", async () => {

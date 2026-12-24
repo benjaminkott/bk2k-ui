@@ -25,6 +25,13 @@ import "#bk/i18n/parts/load/components/bk-panel.js";
 
 const SKIP = new Set(["TEMPLATE", "SCRIPT", "STYLE"]);
 
+/** True if a control ends in a ghost button: the button, the trigger of a menu, the last control of a group. */
+function endsInGhost(el: Element): boolean {
+  if (el.localName === "bk-button") return el.getAttribute("variant") === "ghost";
+  const inner = el.localName === "bk-menu" ? el.querySelector(':scope > [slot="trigger"]') : el.localName === "bk-button-group" ? el.lastElementChild : null;
+  return !!inner && endsInGhost(inner);
+}
+
 /** Content that fills the body instead of scrolling in it. */
 const FILLING = new Set(["bk-split", "bk-columns", "bk-pane", "bk-split-grid", "bk-message-list"]);
 /** The minimums that `<bk-split>` reads. A collapsed panel replaces them with its strip size. */
@@ -51,6 +58,8 @@ const FILLING = new Set(["bk-split", "bk-columns", "bk-pane", "bk-split-grid", "
  * - **Header composition**: headings and descriptions wrap in an expanded panel. Header actions move
  *   below the titles when they no longer fit, and wrap within their group. The collapsed side strip
  *   keeps its compact vertical heading.
+ *   The header ends in line with the content: a filled button ends on the edge of the content, and the icon of a
+ *   ghost button (a menu, the collapse button) has its padding outside of it.
  * - **Collapsing**: with `collapsible`, the header has a toggle button. `collapsed` hides
  *   everything but a narrow strip with the heading written vertically (or only the header when the
  *   panel is in a vertical or stacked `<bk-split>`). Inside a horizontal `<bk-split>`, the panel
@@ -135,6 +144,7 @@ export class BkPanel extends LitElement {
     busy: { type: Boolean, reflect: true },
     busyLabel: { attribute: "busy-label" },
     scrollable: { state: true },
+    ghostEnd: { state: true },
     strip: { state: true },
   };
 
@@ -162,6 +172,8 @@ export class BkPanel extends LitElement {
   /** Stores the collapsed state in the app state (entry `panel:<persist-key>`, see `<bk-app-state>`). */
   declare persistKey: string | undefined;
   private declare scrollable: boolean;
+  /** The last of the `actions` is a ghost button. */
+  private declare ghostEnd: boolean;
   /** Collapsed horizontally (vertical strip) rather than to the header only. */
   private declare strip: boolean;
 
@@ -194,6 +206,7 @@ export class BkPanel extends LitElement {
   private roomWatch = resizeObserver(() => this.giveWay());
   private overflow = resizeObserver(() => this.measureOverflow());
   private sizer = resizeObserver(() => this.fitSplit());
+  private endWatch = mutationObserver(() => this.checkEnd());
   private splitWatch = mutationObserver(() => this.syncContext());
 
   constructor() {
@@ -208,6 +221,7 @@ export class BkPanel extends LitElement {
     this.collapseLabel = "";
     this.expandLabel = "";
     this.scrollable = false;
+    this.ghostEnd = false;
     this.strip = true;
   }
 
@@ -237,9 +251,11 @@ export class BkPanel extends LitElement {
     .header {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end;
       gap: var(--bk-panel-header-gap, var(--bk-space-cluster)); flex: none;
-      min-height: var(--_bk-panel-hh); padding-block: var(--_bk-panel-py); padding-inline: var(--_bk-panel-px) var(--bk-space-2);
+      min-height: var(--_bk-panel-hh); padding-block: var(--_bk-panel-py); padding-inline: var(--_bk-panel-px);
       background: var(--bk-panel-header-bg, var(--bk-panel-bg, var(--bk-layer-raised-bg))); border-bottom: var(--_bk-panel-divider);
     }
+    /* A ghost button has padding around its icon or label: it goes closer to the edge, so what shows is in line with the content. */
+    .header.ghost-end { padding-inline-end: min(var(--bk-space-2), var(--_bk-panel-px)); }
     .titles { flex: 1 1 var(--bk-panel-heading-min, var(--bk-measure-min)); min-width: 0; display: grid; gap: var(--bk-space-0); }
     .heading {
       margin: 0; ${headingType} font-size: var(--_bk-panel-hs); font-weight: var(--bk-panel-heading-weight, var(--bk-weight-heading, var(--bk-weight-semibold)));
@@ -331,7 +347,10 @@ export class BkPanel extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     this.syncContext();
-    if (this.hasUpdated) this.observeBody();
+    if (this.hasUpdated) {
+      this.observeBody();
+      this.checkEnd();
+    }
   }
 
   disconnectedCallback() {
@@ -339,6 +358,7 @@ export class BkPanel extends LitElement {
     this.overflow.disconnect();
     this.sizer.disconnect();
     this.splitWatch.disconnect();
+    this.endWatch.disconnect();
     this.roomWatch.disconnect();
     this.split?.removeEventListener("change", this.onSplitChange);
     this.split = null;
@@ -414,6 +434,16 @@ export class BkPanel extends LitElement {
   }
 
   /** A filler (split, columns, pane, or a child with flex: 1) fills the body edge to edge: no padding, no gutter. */
+  /** Reads the last visible control of the `actions`, and watches the attributes that change it. */
+  private checkEnd = () => {
+    const slot = this.renderRoot.querySelector<HTMLSlotElement>('slot[name="actions"]');
+    const controls = slot?.assignedElements({ flatten: true }) ?? [];
+    this.endWatch.disconnect();
+    for (const el of controls) this.endWatch.observe(el, { attributes: true, attributeFilter: ["hidden", "variant"], childList: true, subtree: true });
+    const last = controls.filter((el) => !el.hasAttribute("hidden")).at(-1);
+    this.ghostEnd = !!last && endsInGhost(last);
+  };
+
   private checkFill = () => {
     const slot = this.renderRoot.querySelector<HTMLSlotElement>(".content slot");
     const children = slot?.assignedElements() ?? [];
@@ -610,7 +640,7 @@ export class BkPanel extends LitElement {
     const scrolls = this.scrollable && !this.collapsed;
     const region = scrolls && !!this.heading;
     return html`<div class="panel ${strip ? "strip" : ""}" part="base">
-      <div class="header" part="header"
+      <div class="header ${this.collapsible || this.ghostEnd ? "ghost-end" : ""}" part="header"
           ?hidden=${!this.heading && !this.description && !f.has("header") && !f.has("actions") && !this.collapsible && !this.collapsed}
           ?inert=${this.busyState.inert} @click=${this.onHeaderClick}>
         <div class="titles">
@@ -620,7 +650,7 @@ export class BkPanel extends LitElement {
           </slot>
         </div>
         <div class="controls" ?hidden=${!this.collapsible && (!f.has("actions") || this.collapsed)}>
-          <div class="actions" part="actions" ?hidden=${!f.has("actions") || this.collapsed}><slot name="actions"></slot></div>
+          <div class="actions" part="actions" ?hidden=${!f.has("actions") || this.collapsed}><slot name="actions" @slotchange=${this.checkEnd}></slot></div>
           ${this.collapsible
             ? html`<bk-button variant="ghost" class="toggle" part="toggle" size="sm" icon=${icon} label=${toggleLabel} @click=${() => this.toggle()}></bk-button>`
             : nothing}
