@@ -1,0 +1,5 @@
+import { i as e } from "./registry-BWY8tU_Q.js";
+// dist/icons/flags/bh.js
+var t = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\"><clipPath id=\"bk-flag\"><rect y=\"3\" width=\"24\" height=\"18\" rx=\"2\"/></clipPath><g clip-path=\"url(#bk-flag)\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 640 480\" y=\"3\" width=\"24\" height=\"18\" fill=\"#000\"><path fill=\"#fff\" d=\"M0 0h640v480H0\"/><path fill=\"#ce1126\" d=\"M640 0H96l110.7 48L96 96l110.7 48L96 192l110.7 48L96 288l110.7 48L96 384l110.7 48L96 480h544\"/></svg></g><rect x=\".25\" y=\"3.25\" width=\"23.5\" height=\"17.5\" rx=\"1.75\" stroke=\"currentColor\" stroke-opacity=\".25\" stroke-width=\".5\"/></svg>";
+e({ "flag-bh": t });
+export { t as icon };
