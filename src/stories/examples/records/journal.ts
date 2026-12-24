@@ -1,7 +1,20 @@
 import { html } from "lit";
 import { cover } from "./covers.js";
 import { articleBody, articles, type Article } from "./data.js";
-import "../../../index.js";
+import "../../../components/bk-breadcrumbs.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-card.js";
+import "../../../components/bk-cluster.js";
+import "../../../components/bk-grid.js";
+import "../../../components/bk-page-section.js";
+import "../../../components/bk-picture.js";
+import "../../../components/bk-prose.js";
+import "../../../components/bk-stack.js";
+import "../../../components/bk-text.js";
+import "../../../components/bk-time.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/arrow-forward.js";
+// end of icons
 
 /*
  * The journal of the label: the list of articles and one article. The cards are cream (class "sleeve"); the text of

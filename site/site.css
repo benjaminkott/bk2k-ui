@@ -2,3 +2,5 @@
 @import "../dist/tokens.css";
 @import "../dist/fonts.css";
 @import "./bk.css";
+/* Until the elements of the page are defined, only its background shows (partials/head.html). */
+:root[data-loading] body { opacity: 0; }

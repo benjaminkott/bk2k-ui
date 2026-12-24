@@ -1,3 +1,29 @@
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/assignment-turned-in.js";
+import "../../../icons/set/bolt.js";
+import "../../../icons/set/calendar.js";
+import "../../../icons/set/chat-bubble.js";
+import "../../../icons/set/check-circle.js";
+import "../../../icons/set/code.js";
+import "../../../icons/set/download.js";
+import "../../../icons/set/error.js";
+import "../../../icons/set/folder.js";
+import "../../../icons/set/group.js";
+import "../../../icons/set/help.js";
+import "../../../icons/set/home.js";
+import "../../../icons/set/info.js";
+import "../../../icons/set/mail.js";
+import "../../../icons/set/photo-library.js";
+import "../../../icons/set/remove.js";
+import "../../../icons/set/search.js";
+import "../../../icons/set/star.js";
+import "../../../icons/set/subject.js";
+import "../../../icons/set/task-alt.js";
+import "../../../icons/set/update.js";
+import "../../../icons/set/view-agenda.js";
+import "../../../icons/set/view-sidebar.js";
+import "../../../icons/set/warning.js";
+// end of icons
 // Sample data of the example "Pages": the editing backend of the website of a fictional community garden.
 // All names are invented. Images are generated SVGs (picture() in ../data.ts), so the stories need no network.
 

@@ -1,3 +1,8 @@
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/bolt.js";
+import "../../../icons/set/devices.js";
+import "../../../icons/set/home.js";
+// end of icons
 /*
  * The content of the Household example: the landing page of a household app that does not exist.
  * The app sorts the paperwork of a home: bills, contracts and the yearly tax return.

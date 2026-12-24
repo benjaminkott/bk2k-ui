@@ -8,7 +8,48 @@ import { blockType, blocks, currentPage, selectedBlock, site, type Block } from 
 import { accessFields, appearanceFields, imageFields, textFields } from "./form.js";
 import { elementPicker } from "./pages.js";
 import { navToggle } from "./navigation.js";
-import "../../../index.js";
+import "../../../components/bk-bar.js";
+import "../../../components/bk-breadcrumbs.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-card.js";
+import "../../../components/bk-chip.js";
+import "../../../components/bk-cluster.js";
+import "../../../components/bk-dialog.js";
+import "../../../components/bk-input-inline.js";
+import "../../../components/bk-menu.js";
+import "../../../components/bk-menu-divider.js";
+import "../../../components/bk-menu-item.js";
+import "../../../components/bk-page-header.js";
+import "../../../components/bk-pane.js";
+import "../../../components/bk-panel.js";
+import "../../../components/bk-picture.js";
+import "../../../components/bk-segmented.js";
+import "../../../components/bk-segmented-item.js";
+import "../../../components/bk-sortable.js";
+import "../../../components/bk-split.js";
+import "../../../components/bk-stack.js";
+import "../../../components/bk-status-dot.js";
+import "../../../components/bk-tabs.js";
+import "../../../components/bk-tabs-item.js";
+import "../../../components/bk-tabs-panel.js";
+import "../../../components/bk-text.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/add.js";
+import "../../../icons/set/check.js";
+import "../../../icons/set/copy.js";
+import "../../../icons/set/delete.js";
+import "../../../icons/set/drag-indicator.js";
+import "../../../icons/set/edit.js";
+import "../../../icons/set/history.js";
+import "../../../icons/set/more-vert.js";
+import "../../../icons/set/open-in-full.js";
+import "../../../icons/set/send.js";
+import "../../../icons/set/swap-horiz.js";
+import "../../../icons/set/tune.js";
+import "../../../icons/set/visibility.js";
+import "../../../icons/set/visibility-off.js";
+import "../../../icons/set/warning.js";
+// end of icons
 
 /*
  * The main screen: the blocks of the page and the form of one block, as two panels in a split. The page

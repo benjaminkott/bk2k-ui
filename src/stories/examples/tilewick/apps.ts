@@ -4,6 +4,40 @@ import type { SortableReorderDetail } from "../../../components/bk-sortable.js";
 import type { BkSwitch } from "../../../components/bk-switch.js";
 import type { App } from "./data.js";
 import { logo, stage } from "./stage.js";
+import "../../../components/bk-alert.js";
+import "../../../components/bk-breadcrumbs.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-card.js";
+import "../../../components/bk-chip.js";
+import "../../../components/bk-chip-group.js";
+import "../../../components/bk-facts.js";
+import "../../../components/bk-facts-item.js";
+import "../../../components/bk-fieldset.js";
+import "../../../components/bk-form-guard.js";
+import "../../../components/bk-grid.js";
+import "../../../components/bk-input-number.js";
+import "../../../components/bk-input-text.js";
+import "../../../components/bk-input-time.js";
+import "../../../components/bk-item.js";
+import "../../../components/bk-item-group.js";
+import "../../../components/bk-menu.js";
+import "../../../components/bk-menu-item.js";
+import "../../../components/bk-meter.js";
+import "../../../components/bk-page-header.js";
+import "../../../components/bk-segmented.js";
+import "../../../components/bk-segmented-item.js";
+import "../../../components/bk-stack.js";
+import "../../../components/bk-switch.js";
+import "../../../components/bk-text.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/add.js";
+import "../../../icons/set/delete.js";
+import "../../../icons/set/drag-indicator.js";
+import "../../../icons/set/edit.js";
+import "../../../icons/set/more-vert.js";
+import "../../../icons/set/refresh.js";
+import "../../../icons/set/remove.js";
+// end of icons
 
 interface AppsOptions { apps: App[]; move: (from: number, to: number) => void; show: (app: App, shown: boolean) => void }
 

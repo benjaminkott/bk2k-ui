@@ -1,6 +1,38 @@
 import { html } from "lit";
 import { deliveries, features, flows, matchSteps, payouts, problems, resources } from "./data.js";
-import "../../../index.js";
+import "../../../components/bk-avatar.js";
+import "../../../components/bk-bar.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-card.js";
+import "../../../components/bk-chart-bar-list.js";
+import "../../../components/bk-chip.js";
+import "../../../components/bk-divider.js";
+import "../../../components/bk-feature.js";
+import "../../../components/bk-grid.js";
+import "../../../components/bk-icon.js";
+import "../../../components/bk-icon-tile.js";
+import "../../../components/bk-item.js";
+import "../../../components/bk-item-group.js";
+import "../../../components/bk-lines.js";
+import "../../../components/bk-link.js";
+import "../../../components/bk-number.js";
+import "../../../components/bk-page-hero.js";
+import "../../../components/bk-page-section.js";
+import "../../../components/bk-stack.js";
+import "../../../components/bk-stat.js";
+import "../../../components/bk-steps.js";
+import "../../../components/bk-steps-item.js";
+import "../../../components/bk-surface.js";
+import "../../../components/bk-tabs.js";
+import "../../../components/bk-tabs-item.js";
+import "../../../components/bk-tabs-panel.js";
+import "../../../components/bk-testimonial.js";
+import "../../../components/bk-text.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/arrow-forward.js";
+import "../../../icons/set/check.js";
+import "../../../icons/set/local-shipping.js";
+// end of icons
 
 /*
  * The use-case page is a sequence of bands: a `bk-page-hero` and `bk-page-section` elements, direct children of the

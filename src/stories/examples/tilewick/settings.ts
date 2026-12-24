@@ -1,6 +1,42 @@
 import { html, nothing } from "lit";
 import { fact, openDialog, settingsPage, toggle, type SettingsOptions, type Values } from "./form.js";
 import { APPS } from "./data.js";
+import "../../../components/bk-alert.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-button-copy.js";
+import "../../../components/bk-card.js";
+import "../../../components/bk-chip.js";
+import "../../../components/bk-code.js";
+import "../../../components/bk-dialog.js";
+import "../../../components/bk-facts.js";
+import "../../../components/bk-fieldset.js";
+import "../../../components/bk-grid.js";
+import "../../../components/bk-input-number.js";
+import "../../../components/bk-input-slider.js";
+import "../../../components/bk-input-text.js";
+import "../../../components/bk-input-time.js";
+import "../../../components/bk-input-time-zone.js";
+import "../../../components/bk-item.js";
+import "../../../components/bk-item-group.js";
+import "../../../components/bk-meter.js";
+import "../../../components/bk-radio.js";
+import "../../../components/bk-radio-group.js";
+import "../../../components/bk-segmented.js";
+import "../../../components/bk-segmented-item.js";
+import "../../../components/bk-select.js";
+import "../../../components/bk-stack.js";
+import "../../../components/bk-surface.js";
+import "../../../components/bk-switch.js";
+import "../../../components/bk-table.js";
+import "../../../components/bk-text.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/dns.js";
+import "../../../icons/set/refresh.js";
+import "../../../icons/set/webhook.js";
+import "../../../icons/set/wifi-1-bar.js";
+import "../../../icons/set/wifi-2-bar.js";
+import "../../../icons/set/wifi-3-bar.js";
+// end of icons
 
 /*
  * The settings of the screen: the display, the controls, the network, the connections and the general ones. Each page is

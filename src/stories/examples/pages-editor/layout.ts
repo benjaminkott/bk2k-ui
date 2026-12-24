@@ -6,7 +6,50 @@ import type { MenuSelectDetail } from "../../../components/bk-menu.js";
 import { blockType, currentPage, layoutAreas, pageFacts, type LayoutElement } from "./data.js";
 import { navToggle } from "./navigation.js";
 import { elementPicker } from "./pages.js";
-import "../../../index.js";
+import "../../../components/bk-alert.js";
+import "../../../components/bk-breadcrumbs.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-card.js";
+import "../../../components/bk-chip.js";
+import "../../../components/bk-cluster.js";
+import "../../../components/bk-dialog.js";
+import "../../../components/bk-grid.js";
+import "../../../components/bk-icon.js";
+import "../../../components/bk-input-inline.js";
+import "../../../components/bk-lines.js";
+import "../../../components/bk-menu.js";
+import "../../../components/bk-menu-divider.js";
+import "../../../components/bk-menu-item.js";
+import "../../../components/bk-overflow.js";
+import "../../../components/bk-page-header.js";
+import "../../../components/bk-pane.js";
+import "../../../components/bk-segmented.js";
+import "../../../components/bk-segmented-item.js";
+import "../../../components/bk-select.js";
+import "../../../components/bk-stack.js";
+import "../../../components/bk-text.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/add.js";
+import "../../../icons/set/bolt.js";
+import "../../../icons/set/copy.js";
+import "../../../icons/set/delete.js";
+import "../../../icons/set/edit.js";
+import "../../../icons/set/edit-note.js";
+import "../../../icons/set/external.js";
+import "../../../icons/set/history.js";
+import "../../../icons/set/info.js";
+import "../../../icons/set/language.js";
+import "../../../icons/set/link.js";
+import "../../../icons/set/menu.js";
+import "../../../icons/set/more-vert.js";
+import "../../../icons/set/refresh.js";
+import "../../../icons/set/swap-horiz.js";
+import "../../../icons/set/tune.js";
+import "../../../icons/set/view-column.js";
+import "../../../icons/set/visibility.js";
+import "../../../icons/set/visibility-off.js";
+import "../../../icons/set/warning.js";
+// end of icons
 
 /*
  * The page layout: the areas of the page template, with the content elements of

@@ -1,6 +1,34 @@
 import { html, nothing } from "lit";
 import { collections, kinds, views, type Collection, type Entry } from "./data.js";
-import "../../../index.js";
+import "../../../components/bk-avatar.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-chip.js";
+import "../../../components/bk-cluster.js";
+import "../../../components/bk-icon.js";
+import "../../../components/bk-icon-tile.js";
+import "../../../components/bk-link.js";
+import "../../../components/bk-menu.js";
+import "../../../components/bk-menu-divider.js";
+import "../../../components/bk-menu-item.js";
+import "../../../components/bk-page-header.js";
+import "../../../components/bk-table.js";
+import "../../../components/bk-text.js";
+import "../../../components/bk-time.js";
+import "../../../components/bk-visually-hidden.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/add.js";
+import "../../../icons/set/delete.js";
+import "../../../icons/set/download.js";
+import "../../../icons/set/edit.js";
+import "../../../icons/set/folder-open.js";
+import "../../../icons/set/group.js";
+import "../../../icons/set/history.js";
+import "../../../icons/set/inventory.js";
+import "../../../icons/set/more-horiz.js";
+import "../../../icons/set/star.js";
+import "../../../icons/set/star-shine.js";
+import "../../../icons/set/visibility.js";
+// end of icons
 
 /** A collection, or a view across all collections. */
 export type Selection = (typeof views)[number]["id"] | Collection["id"];

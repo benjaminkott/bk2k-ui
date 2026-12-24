@@ -1,3 +1,18 @@
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/compare.js";
+import "../../../icons/set/error.js";
+import "../../../icons/set/external.js";
+import "../../../icons/set/forum.js";
+import "../../../icons/set/group.js";
+import "../../../icons/set/link.js";
+import "../../../icons/set/mail.js";
+import "../../../icons/set/payments.js";
+import "../../../icons/set/schedule.js";
+import "../../../icons/set/search.js";
+import "../../../icons/set/trending-down.js";
+import "../../../icons/set/trending-up.js";
+import "../../../icons/set/tune.js";
+// end of icons
 // Sample data for the Metrics example. All names and numbers are invented.
 
 /** Deterministic pseudo-random numbers, so the screenshots stay stable. */

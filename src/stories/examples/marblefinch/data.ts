@@ -1,4 +1,49 @@
 import { photos } from "../../photos.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/add.js";
+import "../../../icons/set/apps.js";
+import "../../../icons/set/bolt.js";
+import "../../../icons/set/calendar.js";
+import "../../../icons/set/call.js";
+import "../../../icons/set/cloud.js";
+import "../../../icons/set/code.js";
+import "../../../icons/set/desktop-windows.js";
+import "../../../icons/set/edit-note.js";
+import "../../../icons/set/favorite.js";
+import "../../../icons/set/folder.js";
+import "../../../icons/set/home.js";
+import "../../../icons/set/image.js";
+import "../../../icons/set/keyboard.js";
+import "../../../icons/set/language.js";
+import "../../../icons/set/lightbulb.js";
+import "../../../icons/set/link.js";
+import "../../../icons/set/lock.js";
+import "../../../icons/set/mail.js";
+import "../../../icons/set/memory.js";
+import "../../../icons/set/mic.js";
+import "../../../icons/set/mic-off.js";
+import "../../../icons/set/monitoring.js";
+import "../../../icons/set/music-note.js";
+import "../../../icons/set/newspaper.js";
+import "../../../icons/set/notifications.js";
+import "../../../icons/set/pause.js";
+import "../../../icons/set/photo-camera.js";
+import "../../../icons/set/play-arrow.js";
+import "../../../icons/set/power-settings-new.js";
+import "../../../icons/set/remove.js";
+import "../../../icons/set/schedule.js";
+import "../../../icons/set/settings.js";
+import "../../../icons/set/skip-next.js";
+import "../../../icons/set/skip-previous.js";
+import "../../../icons/set/star.js";
+import "../../../icons/set/stop.js";
+import "../../../icons/set/terminal.js";
+import "../../../icons/set/timer.js";
+import "../../../icons/set/videocam.js";
+import "../../../icons/set/volume-off.js";
+import "../../../icons/set/volume-up.js";
+import "../../../icons/set/wifi.js";
+// end of icons
 
 /** A keypad that the app found. `way`: how it is connected now. */
 export interface Keypad { id: string; name: string; address: string; way?: "cable" | "wifi" }

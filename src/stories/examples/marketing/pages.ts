@@ -1,6 +1,29 @@
 import { html } from "lit";
 import { comparison, faq, features, plans, prices, proof, reasons, recommended, resources, rows, scene } from "./data.js";
-import "../../../index.js";
+import "../../../components/bk-accordion.js";
+import "../../../components/bk-accordion-item.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-card.js";
+import "../../../components/bk-carousel.js";
+import "../../../components/bk-carousel-controls.js";
+import "../../../components/bk-carousel-item.js";
+import "../../../components/bk-feature.js";
+import "../../../components/bk-grid.js";
+import "../../../components/bk-icon.js";
+import "../../../components/bk-icon-tile.js";
+import "../../../components/bk-lines.js";
+import "../../../components/bk-link.js";
+import "../../../components/bk-page-hero.js";
+import "../../../components/bk-page-section.js";
+import "../../../components/bk-picture.js";
+import "../../../components/bk-stack.js";
+import "../../../components/bk-stat.js";
+import "../../../components/bk-table.js";
+import "../../../components/bk-text.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/arrow-forward.js";
+import "../../../icons/set/dashboard.js";
+// end of icons
 
 /*
  * The product page is a sequence of bands: a `bk-page-hero` and `bk-page-section` elements, direct

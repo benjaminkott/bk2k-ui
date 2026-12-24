@@ -1,5 +1,15 @@
 // Sample data of the Workbench example. All names are invented.
 import { lineDiff, type CodeDiffFile } from "../../../components/bk-code-diff.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/account-tree.js";
+import "../../../icons/set/build.js";
+import "../../../icons/set/check-circle.js";
+import "../../../icons/set/edit-note.js";
+import "../../../icons/set/folder.js";
+import "../../../icons/set/front-hand.js";
+import "../../../icons/set/storefront.js";
+import "../../../icons/set/sync.js";
+// end of icons
 
 export type TaskStatus = "attention" | "running" | "done";
 

@@ -1,3 +1,9 @@
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../icons/set/check-circle.js";
+import "../../icons/set/notifications.js";
+import "../../icons/set/person.js";
+import "../../icons/set/upload.js";
+// end of icons
 // Sample data for the example apps. Images are generated SVGs so stories need no network.
 export const people = ["Ada Lindholm", "Grace Holt", "Alan Tran", "Margaret Hale", "Barbara Lang", "Ken Takeda", "Radia Patel"];
 

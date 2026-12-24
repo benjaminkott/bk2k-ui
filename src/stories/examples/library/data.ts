@@ -1,3 +1,18 @@
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/book-2.js";
+import "../../../icons/set/coffee.js";
+import "../../../icons/set/description.js";
+import "../../../icons/set/edit-note.js";
+import "../../../icons/set/group.js";
+import "../../../icons/set/history.js";
+import "../../../icons/set/image.js";
+import "../../../icons/set/inventory.js";
+import "../../../icons/set/link.js";
+import "../../../icons/set/location-on.js";
+import "../../../icons/set/palette.js";
+import "../../../icons/set/photo-library.js";
+import "../../../icons/set/star.js";
+// end of icons
 // Sample data of the Library example: collections of entries. The names are generic; no real product or person.
 
 export type Kind = "note" | "article" | "book" | "image" | "link";

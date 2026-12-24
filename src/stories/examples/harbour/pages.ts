@@ -2,7 +2,45 @@ import { html } from "lit";
 import { photos, type Photo } from "../../photos.js";
 import { experiences, review, rooms, stories, type Room } from "./data.js";
 import { submit } from "./frame.js";
-import "../../../index.js";
+import "../../../components/bk-avatar.js";
+import "../../../components/bk-breadcrumbs.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-card.js";
+import "../../../components/bk-carousel.js";
+import "../../../components/bk-carousel-controls.js";
+import "../../../components/bk-carousel-item.js";
+import "../../../components/bk-cluster.js";
+import "../../../components/bk-facts.js";
+import "../../../components/bk-facts-item.js";
+import "../../../components/bk-feature.js";
+import "../../../components/bk-grid.js";
+import "../../../components/bk-icon.js";
+import "../../../components/bk-input-date-range.js";
+import "../../../components/bk-lightbox.js";
+import "../../../components/bk-link.js";
+import "../../../components/bk-number.js";
+import "../../../components/bk-page-cta.js";
+import "../../../components/bk-page-header.js";
+import "../../../components/bk-page-hero.js";
+import "../../../components/bk-page-section.js";
+import "../../../components/bk-picture.js";
+import "../../../components/bk-prose.js";
+import "../../../components/bk-select.js";
+import "../../../components/bk-stack.js";
+import "../../../components/bk-testimonial.js";
+import "../../../components/bk-text.js";
+import "../../../components/bk-time.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/arrow-forward.js";
+import "../../../icons/set/chair.js";
+import "../../../icons/set/coffee.js";
+import "../../../icons/set/do-not-disturb-on.js";
+import "../../../icons/set/eco.js";
+import "../../../icons/set/favorite.js";
+import "../../../icons/set/home.js";
+import "../../../icons/set/location-on.js";
+import "../../../icons/set/search.js";
+// end of icons
 
 /*
  * The pages of the Harbour House site. Every page is a sequence of bands: `bk-page-hero` and

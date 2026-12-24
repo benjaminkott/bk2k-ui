@@ -1,7 +1,25 @@
 import { html, nothing } from "lit";
 import { ref } from "lit/directives/ref.js";
 import { pageTree, type PageNode } from "./data.js";
-import "../../../index.js";
+import "../../../components/bk-checkbox.js";
+import "../../../components/bk-checkbox-group.js";
+import "../../../components/bk-combobox.js";
+import "../../../components/bk-fieldset.js";
+import "../../../components/bk-grid.js";
+import "../../../components/bk-input-color.js";
+import "../../../components/bk-input-date.js";
+import "../../../components/bk-input-file.js";
+import "../../../components/bk-input-text.js";
+import "../../../components/bk-input-time.js";
+import "../../../components/bk-radio.js";
+import "../../../components/bk-radio-group.js";
+import "../../../components/bk-select.js";
+import "../../../components/bk-switch.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/description.js";
+import "../../../icons/set/image.js";
+import "../../../icons/set/link.js";
+// end of icons
 
 /*
  * The form of one content block ("Text and image"), in groups of fields. The inspector of the editor

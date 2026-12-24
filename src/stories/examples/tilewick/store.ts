@@ -3,6 +3,48 @@ import { logo, stage } from "./stage.js";
 import { photos } from "../../photos.js";
 import type { BkInputText } from "../../../components/bk-input-text.js";
 import type { BkSegmented } from "../../../components/bk-segmented.js";
+import "../../../components/bk-bar.js";
+import "../../../components/bk-breadcrumbs.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-card.js";
+import "../../../components/bk-chart-sparkline.js";
+import "../../../components/bk-chip.js";
+import "../../../components/bk-cluster.js";
+import "../../../components/bk-empty-state.js";
+import "../../../components/bk-facts.js";
+import "../../../components/bk-facts-item.js";
+import "../../../components/bk-grid.js";
+import "../../../components/bk-input-text.js";
+import "../../../components/bk-item.js";
+import "../../../components/bk-item-group.js";
+import "../../../components/bk-lines.js";
+import "../../../components/bk-meter.js";
+import "../../../components/bk-page-header.js";
+import "../../../components/bk-picture.js";
+import "../../../components/bk-rating.js";
+import "../../../components/bk-segmented.js";
+import "../../../components/bk-segmented-item.js";
+import "../../../components/bk-stack.js";
+import "../../../components/bk-stat.js";
+import "../../../components/bk-stat-group.js";
+import "../../../components/bk-switch.js";
+import "../../../components/bk-text.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/calendar.js";
+import "../../../icons/set/check.js";
+import "../../../icons/set/check-circle.js";
+import "../../../icons/set/devices.js";
+import "../../../icons/set/download.js";
+import "../../../icons/set/folder.js";
+import "../../../icons/set/home.js";
+import "../../../icons/set/light-mode.js";
+import "../../../icons/set/notifications.js";
+import "../../../icons/set/radio-button-unchecked.js";
+import "../../../icons/set/search.js";
+import "../../../icons/set/search-off.js";
+import "../../../icons/set/update.js";
+import "../../../icons/set/wifi.js";
+// end of icons
 
 /*
  * The store of an app: a search, one app in the foreground, the updates, and a card with a preview for each app. Each app

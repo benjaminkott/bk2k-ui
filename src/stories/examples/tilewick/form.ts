@@ -1,5 +1,11 @@
 import { html } from "lit";
 import type { BkDialog } from "../../../components/bk-dialog.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-facts-item.js";
+import "../../../components/bk-form-guard.js";
+import "../../../components/bk-page-header.js";
+import "../../../components/bk-stack.js";
+import "../../../components/bk-switch.js";
 
 /** The settings of the screen, by the name of the field. */
 export type Values = Record<string, string | boolean>;

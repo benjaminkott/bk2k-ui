@@ -1,3 +1,12 @@
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/build.js";
+import "../../../icons/set/chair.js";
+import "../../../icons/set/favorite.js";
+import "../../../icons/set/history.js";
+import "../../../icons/set/home.js";
+import "../../../icons/set/savings.js";
+import "../../../icons/set/schedule.js";
+// end of icons
 // Sample data for the Thimbleoak site. Every name, place, product and number is invented.
 // The pictures are generated SVGs, so the stories need no network.
 

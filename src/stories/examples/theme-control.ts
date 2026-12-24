@@ -16,6 +16,11 @@ import "../../components/bk-nav.js";
 import "../../components/bk-nav-item.js";
 import "../../components/bk-segmented-item.js";
 import "../../components/bk-segmented.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../icons/set/contrast.js";
+import "../../icons/set/dark-mode.js";
+import "../../icons/set/light-mode.js";
+// end of icons
 
 const THEMES: readonly (readonly [Theme, string, string])[] = [["system", "contrast", "System"], ["light", "light-mode", "Light"], ["dark", "dark-mode", "Dark"]];
 

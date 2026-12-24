@@ -15,9 +15,12 @@ import "@fontsource/barlow-condensed/600.css";
 import "@fontsource/barlow-condensed/700.css";
 import { html, render } from "lit";
 import "@bk2k/ui/bk-button.js";
+import "@bk2k/ui/icons/arrow-back.js";
+import "@bk2k/ui/icons/code.js";
+import "@bk2k/ui/icons/tune.js";
 import "@bk2k/ui/bk-select.js";
+import "@bk2k/ui/bk-spinner.js";
 import "@bk2k/ui/bk-toolbar.js";
-import { customize } from "./customize.js";
 
 const modules = import.meta.glob(["../src/stories/examples/*/*.stories.ts", "../src/stories/examples/examples.stories.ts"]);
 // A module namespace lists its exports by the alphabet. The source gives the order of the stories, as in Storybook.
@@ -55,6 +58,7 @@ const bar = (screen) => render(html`<bk-toolbar variant="floating" label="Exampl
       ${screens.map((s) => html`<option value=${s.id}>${s.name}</option>`)}
     </bk-select>` : html`<span>${title}</span>`}
     <bk-button variant="ghost" size="sm" icon="code" label="Open in Storybook" href=${`storybook/?path=/story/${storyId(screen)}`}></bk-button>
+    <bk-button id="open-knobs" variant="ghost" size="sm" icon="tune" @click=${openKnobs}>Customize</bk-button>
   </bk-toolbar>`, document.getElementById("bar"));
 /** The root of the example: the element with its look (a class and data-bk-scope). */
 const lookRoot = () => document.querySelector("#app [data-bk-scope]") ?? document.documentElement;
@@ -62,17 +66,45 @@ const onChange = (e) => go(e.target.value);
 const go = (id) => {
   const screen = show(id);
   // The new screen has a new root element: the changed knobs apply to it again.
-  knobs.apply();
+  void knobs?.then((k) => k.apply());
   const url = new URL(location.href);
   url.searchParams.set("screen", screen.id);
   history.replaceState(null, "", url);
   scrollTo(0, 0);
   bar(screen);
 };
+/** The customizer, from the moment the visitor opens it: its knobs, their elements and their fonts load only then. */
+let knobs;
+async function openKnobs(e) {
+  const button = e.currentTarget;
+  if (knobs) return;
+  button.loading = true;
+  const popover = document.getElementById("knobs").content.querySelector("#customize");
+  knobs = import("./knobs.js").then(({ customize }) => {
+    // The popover takes the place of the button. It is the last control of the toolbar: a small ghost button, and its
+    // panel opens above the toolbar. Lit leaves it alone when the toolbar renders again: the button stays, hidden.
+    document.adoptNode(popover);
+    popover.placement = "top";
+    Object.assign(popover.querySelector(":scope > bk-button"), { floating: false, size: "sm", variant: "ghost" });
+    button.hidden = true;
+    button.after(popover);
+    // The knobs start with the look of the example and change it on its root.
+    const el = lookRoot();
+    return customize({ target: lookRoot, selector: el === document.documentElement ? ":root" : `.${el.classList[0]}[data-bk-scope]`, own: "The look of the example" });
+  });
+  try {
+    await knobs;
+    await popover.updateComplete;
+    popover.show();
+  } catch {
+    // The files did not load: the next press tries again.
+    knobs = undefined;
+  } finally {
+    button.loading = false;
+  }
+}
+
 bar(show(params.get("screen")));
-// The knobs start with the look of the example and change it on its root.
-const el = lookRoot();
-const knobs = customize({ target: lookRoot, selector: el === document.documentElement ? ":root" : `.${el.classList[0]}[data-bk-scope]`, own: "The look of the example" });
 
 // The links of the stories point to "#". On this page a link opens the screen that its text names.
 // Each entry is a pattern for the text of the link and the screen that it opens; the name of a screen matches by itself.
@@ -117,11 +149,18 @@ document.getElementById("app").addEventListener("click", (e) => {
   const id = target(el);
   if (id) go(id);
 });
-// Customize is the last control of the toolbar: a small ghost button, and its panel opens above the toolbar.
-// Lit leaves the popover alone when the toolbar renders again: it is after the last part of the template.
-const popover = document.getElementById("customize");
-const floatingPlacement = popover.closest("bk-float");
-popover.placement = "top";
-Object.assign(popover.querySelector(":scope > bk-button"), { floating: false, size: "sm", variant: "ghost" });
-document.querySelector("#bar bk-toolbar").append(popover);
-floatingPlacement?.remove();
+
+// The page shows in one step: the elements have rendered, and the fonts of the example are there. A slow font does not
+// keep the page back for longer than FONT_WAIT: then the text shows in the fallback font first.
+const FONT_WAIT = 1500;
+const frame = () => new Promise((done) => requestAnimationFrame(done));
+// A page in the background draws no frames. It does not wait: nobody sees the change.
+if (!document.hidden) {
+  await Promise.all([...document.querySelectorAll("#app *, #bar *")].map((node) => node.updateComplete));
+  // The layout of the first frame starts the downloads of the fonts.
+  await frame();
+  await frame();
+  await Promise.race([document.fonts.ready, new Promise((done) => setTimeout(done, FONT_WAIT))]);
+}
+document.getElementById("loading").remove();
+for (const node of document.querySelectorAll("[data-loading]")) node.removeAttribute("data-loading");

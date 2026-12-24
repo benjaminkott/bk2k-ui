@@ -2,7 +2,46 @@ import { html } from "lit";
 import { benefits, companyStats, daysAgo, departments, faq, jobs, locations, milestones, picture, team, values } from "./data.js";
 import { submit } from "./frame.js";
 import { DEMO_CAPTIONS_DE, DEMO_CAPTIONS_EN, DEMO_VIDEO } from "../../media.js";
-import "../../../index.js";
+import "../../../components/bk-accordion.js";
+import "../../../components/bk-accordion-item.js";
+import "../../../components/bk-avatar.js";
+import "../../../components/bk-breadcrumbs.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-card.js";
+import "../../../components/bk-chip.js";
+import "../../../components/bk-chip-group.js";
+import "../../../components/bk-facts.js";
+import "../../../components/bk-facts-item.js";
+import "../../../components/bk-grid.js";
+import "../../../components/bk-icon-tile.js";
+import "../../../components/bk-input-text.js";
+import "../../../components/bk-item.js";
+import "../../../components/bk-item-group.js";
+import "../../../components/bk-lines.js";
+import "../../../components/bk-link.js";
+import "../../../components/bk-page-cta.js";
+import "../../../components/bk-page-header.js";
+import "../../../components/bk-page-hero.js";
+import "../../../components/bk-page-section.js";
+import "../../../components/bk-picture.js";
+import "../../../components/bk-prose.js";
+import "../../../components/bk-select.js";
+import "../../../components/bk-stack.js";
+import "../../../components/bk-stat.js";
+import "../../../components/bk-stat-group.js";
+import "../../../components/bk-text.js";
+import "../../../components/bk-time-relative.js";
+import "../../../components/bk-timeline.js";
+import "../../../components/bk-timeline-item.js";
+import "../../../components/bk-video.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/arrow-forward.js";
+import "../../../icons/set/build.js";
+import "../../../icons/set/mail.js";
+import "../../../icons/set/replay.js";
+import "../../../icons/set/schedule.js";
+import "../../../icons/set/send.js";
+// end of icons
 
 /* The pages about the company: its story, its people, its open positions and how to reach it. */
 

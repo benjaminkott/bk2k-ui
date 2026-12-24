@@ -2,6 +2,24 @@ import { html, nothing, type TemplateResult } from "lit";
 import { FOUND, KEYS, MODEL, type Key } from "./data.js";
 import type { App } from "./frame.js";
 import { padPicture } from "./pad.js";
+import "../../../components/bk-brand.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-cluster.js";
+import "../../../components/bk-icon.js";
+import "../../../components/bk-icon-tile.js";
+import "../../../components/bk-item.js";
+import "../../../components/bk-item-group.js";
+import "../../../components/bk-page-header.js";
+import "../../../components/bk-progress.js";
+import "../../../components/bk-shell-centered.js";
+import "../../../components/bk-spinner.js";
+import "../../../components/bk-stack.js";
+import "../../../components/bk-switch.js";
+import "../../../components/bk-text.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/keyboard.js";
+import "../../../icons/set/mic.js";
+// end of icons
 
 /** One step: one question, one thing to do, and a way past it. A wide window shows beside it what the step changes on the keypad. */
 const step = (app: App, n: number, heading: string, description: string, picture: TemplateResult, content: TemplateResult) => html`<bk-shell-centered class="marblefinch" data-bk-scope>

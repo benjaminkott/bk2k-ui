@@ -1,4 +1,14 @@
 import { html, type TemplateResult } from "lit";
+import "../../../components/bk-chart-sparkline.js";
+import "../../../components/bk-item.js";
+import "../../../components/bk-item-group.js";
+import "../../../components/bk-meter.js";
+import "../../../components/bk-stat.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/calendar.js";
+import "../../../icons/set/description.js";
+import "../../../icons/set/warning.js";
+// end of icons
 
 /** An installed app: what it does now, whether the screen shows it, its memory in kB, and its tile. */
 export interface App {

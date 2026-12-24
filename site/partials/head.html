@@ -4,6 +4,10 @@
   <link rel="stylesheet" href="./site.css" data-bk-tokens>
   <script type="module" src="./main.js"></script>
   <script>
+    // The page shows in one step, when its elements are defined (main.js). A script that does not load does not keep it
+    // back: after the time of the cloak the page shows without it.
+    document.documentElement.dataset.loading = "";
+    setTimeout(() => delete document.documentElement.dataset.loading, 3000);
     // The look that the visitor made with the knobs applies on every page, before the first paint (customize.js).
     try {
       const look = JSON.parse(localStorage.getItem("bk2k-site-look") || "{}");

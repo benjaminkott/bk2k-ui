@@ -1,6 +1,11 @@
+@import "../dist/tokens.css";
 /* The page of an example app: the example fills the viewport, as the app does. */
 body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: var(--bk-font); }
 #app { container-type: inline-size; }
+/* While the example loads, only a spinner shows on the background of the page. Transparent, not hidden: the text has a
+   layout, so the browser loads its fonts. */
+[data-loading] { opacity: 0; }
+.example-loading { position: fixed; inset: 0; display: grid; place-items: center; }
 /* The controls float at the bottom centre, clear of the safe areas: the switch between the screens and Customize. */
 .example-bar {
   position: fixed; z-index: var(--bk-z-dropdown);

@@ -1,7 +1,35 @@
 import { html } from "lit";
 import { toast } from "../../../components/bk-toast-group.js";
 import { articleConfig, articleConnect, articleIntro, articleNext, chapters, daysAgo, snippets } from "./data.js";
-import "../../../index.js";
+import "../../../components/bk-alert.js";
+import "../../../components/bk-bar.js";
+import "../../../components/bk-breadcrumbs.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-button-copy.js";
+import "../../../components/bk-chip.js";
+import "../../../components/bk-code.js";
+import "../../../components/bk-divider.js";
+import "../../../components/bk-input-text.js";
+import "../../../components/bk-nav.js";
+import "../../../components/bk-nav-group.js";
+import "../../../components/bk-nav-item.js";
+import "../../../components/bk-nav-toc.js";
+import "../../../components/bk-page-header.js";
+import "../../../components/bk-page-pager.js";
+import "../../../components/bk-page-section.js";
+import "../../../components/bk-prose.js";
+import "../../../components/bk-stack.js";
+import "../../../components/bk-tabs.js";
+import "../../../components/bk-tabs-item.js";
+import "../../../components/bk-tabs-panel.js";
+import "../../../components/bk-text.js";
+import "../../../components/bk-time-relative.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/check.js";
+import "../../../icons/set/close.js";
+import "../../../icons/set/edit.js";
+import "../../../icons/set/schedule.js";
+// end of icons
 
 /** The chapters of the documentation: the sidebar of the app shell. On narrow screens it is in the menu. */
 export const docsSidebar = () => html`<bk-nav slot="sidebar" label="Documentation">

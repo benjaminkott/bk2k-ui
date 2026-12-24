@@ -6,7 +6,53 @@ import {
   onboarding, period, planNames, planRetention, planSeries, planVisitors, recipients, regionPlans, regions, retention, retentionStats, segmentStats,
   signups, site, sources, thresholds, topPages, trafficBy, trafficSeries, visitorGoal, winback, type Interval, type Threshold,
 } from "./data.js";
-import "../../../index.js";
+import "../../../components/bk-alert.js";
+import "../../../components/bk-avatar.js";
+import "../../../components/bk-bar.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-card.js";
+import "../../../components/bk-chart-bar.js";
+import "../../../components/bk-chart-bar-list.js";
+import "../../../components/bk-chart-histogram.js";
+import "../../../components/bk-chart-legend.js";
+import "../../../components/bk-chart-line.js";
+import "../../../components/bk-chart-mark.js";
+import "../../../components/bk-chart-sparkline.js";
+import "../../../components/bk-chart-stacked-bar.js";
+import "../../../components/bk-chip.js";
+import "../../../components/bk-divider.js";
+import "../../../components/bk-grid.js";
+import "../../../components/bk-input-date-range.js";
+import "../../../components/bk-input-number.js";
+import "../../../components/bk-input-slider.js";
+import "../../../components/bk-input-slider-range.js";
+import "../../../components/bk-item.js";
+import "../../../components/bk-item-group.js";
+import "../../../components/bk-lines.js";
+import "../../../components/bk-meter.js";
+import "../../../components/bk-number.js";
+import "../../../components/bk-page-header.js";
+import "../../../components/bk-progress.js";
+import "../../../components/bk-segmented.js";
+import "../../../components/bk-segmented-item.js";
+import "../../../components/bk-select.js";
+import "../../../components/bk-skeleton.js";
+import "../../../components/bk-stack.js";
+import "../../../components/bk-stat.js";
+import "../../../components/bk-stat-group.js";
+import "../../../components/bk-switch.js";
+import "../../../components/bk-tabs.js";
+import "../../../components/bk-tabs-item.js";
+import "../../../components/bk-tabs-panel.js";
+import "../../../components/bk-text.js";
+import "../../../components/bk-timeline.js";
+import "../../../components/bk-timeline-item.js";
+import "../../../components/bk-visually-hidden.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/add.js";
+import "../../../icons/set/arrow-forward.js";
+import "../../../icons/set/download.js";
+// end of icons
 
 const number = new Intl.NumberFormat("en");
 const sum = (list: readonly number[]) => list.reduce((a, b) => a + b, 0);

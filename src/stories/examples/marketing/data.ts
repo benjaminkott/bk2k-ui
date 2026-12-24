@@ -1,4 +1,16 @@
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/bar-chart.js";
+import "../../../icons/set/bolt.js";
+import "../../../icons/set/calendar.js";
+import "../../../icons/set/credit-card.js";
+import "../../../icons/set/group.js";
+import "../../../icons/set/lock.js";
+import "../../../icons/set/receipt.js";
+import "../../../icons/set/savings.js";
+import "../../../icons/set/shield.js";
+import "../../../icons/set/task-alt.js";
+// end of icons
 
 /*
  * The content of the Marketing example: the product page of a payroll service that does not exist.

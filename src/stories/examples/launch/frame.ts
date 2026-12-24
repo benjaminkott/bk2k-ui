@@ -1,12 +1,29 @@
 import { html } from "lit";
 import { themeMenu } from "../theme-control.js";
 import { footerLinks, navigation } from "./data.js";
-import "../../../index.js";
 // The look: base colours and knobs in one stylesheet, as an app keeps them in its bridge file.
 // The font of the example. It is not in the package.
 import "@fontsource-variable/space-grotesk";
 import "./bk.css";
-import "../../demo-logos.js";
+import "../../../components/bk-brand.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-icon.js";
+import "../../../components/bk-link.js";
+import "../../../components/bk-nav.js";
+import "../../../components/bk-nav-item.js";
+import "../../../components/bk-page-footer.js";
+import "../../../components/bk-page-footer-column.js";
+import "../../../components/bk-shell-app.js";
+import "../../../components/bk-text.js";
+import "../../demo-logos/acme.js";
+import "../../demo-logos/commons.js";
+import "../../demo-logos/driftdeck.js";
+import "../../demo-logos/metrics.js";
+import "../../demo-logos/paylark.js";
+import "../../demo-logos/thimbleoak.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/login.js";
+// end of icons
 
 /** The name of the product with its logo. */
 export const brand = (slot: string) => html`<bk-brand slot=${slot} href="#"><bk-icon slot="start" name="demo-driftdeck-accent"></bk-icon>Driftdeck</bk-brand>`;

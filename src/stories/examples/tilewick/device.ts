@@ -1,6 +1,35 @@
 import { html, nothing } from "lit";
 import { fact, openDialog } from "./form.js";
 import { logo } from "./stage.js";
+import "../../../components/bk-alert.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-card.js";
+import "../../../components/bk-chart-line.js";
+import "../../../components/bk-chart-sparkline.js";
+import "../../../components/bk-chart-stacked-bar.js";
+import "../../../components/bk-checkbox.js";
+import "../../../components/bk-checkbox-group.js";
+import "../../../components/bk-chip.js";
+import "../../../components/bk-cluster.js";
+import "../../../components/bk-dialog.js";
+import "../../../components/bk-facts.js";
+import "../../../components/bk-grid.js";
+import "../../../components/bk-icon-tile.js";
+import "../../../components/bk-link.js";
+import "../../../components/bk-meter.js";
+import "../../../components/bk-page-header.js";
+import "../../../components/bk-stack.js";
+import "../../../components/bk-stat.js";
+import "../../../components/bk-table.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/bolt.js";
+import "../../../icons/set/dns.js";
+import "../../../icons/set/local-fire-department.js";
+import "../../../icons/set/memory.js";
+import "../../../icons/set/restart-alt.js";
+import "../../../icons/set/sd-card.js";
+import "../../../icons/set/wifi.js";
+// end of icons
 
 /*
  * The state of the device: a small board with a microcontroller, 320 kB of fast memory, 8 MB of external memory and 16 MB

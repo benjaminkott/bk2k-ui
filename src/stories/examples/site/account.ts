@@ -1,7 +1,32 @@
 import { html } from "lit";
 import { toast } from "../../../components/bk-toast-group.js";
 import { plans, testimonials } from "./data.js";
-import "../../../index.js";
+import "../../../components/bk-avatar.js";
+import "../../../components/bk-bar.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-card.js";
+import "../../../components/bk-checkbox.js";
+import "../../../components/bk-divider.js";
+import "../../../components/bk-empty-state.js";
+import "../../../components/bk-input-text.js";
+import "../../../components/bk-item.js";
+import "../../../components/bk-item-group.js";
+import "../../../components/bk-link.js";
+import "../../../components/bk-radio.js";
+import "../../../components/bk-radio-group.js";
+import "../../../components/bk-stack.js";
+import "../../../components/bk-testimonial.js";
+import "../../../components/bk-text.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/bolt.js";
+import "../../../icons/set/book-2.js";
+import "../../../icons/set/history.js";
+import "../../../icons/set/home.js";
+import "../../../icons/set/key.js";
+import "../../../icons/set/mail.js";
+import "../../../icons/set/search-off.js";
+import "../../../icons/set/visibility.js";
+// end of icons
 
 /* Pages with one thing to do. They stand in the centred shell, not in the frame of the site. */
 

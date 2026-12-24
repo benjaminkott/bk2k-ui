@@ -4,7 +4,44 @@ import { toast } from "../../../components/bk-toast-group.js";
 import type { BkDrawer } from "../../../components/bk-drawer.js";
 import type { TableSortDetail } from "../../../components/bk-table.js";
 import { owners, pageHistory, pages, sections, site, statuses, type PageRow, type Section, type Status } from "./data.js";
-import "../../../index.js";
+import "../../../components/bk-avatar.js";
+import "../../../components/bk-bar.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-card.js";
+import "../../../components/bk-chart-bar.js";
+import "../../../components/bk-chart-sparkline.js";
+import "../../../components/bk-checkbox.js";
+import "../../../components/bk-chip.js";
+import "../../../components/bk-cluster.js";
+import "../../../components/bk-combobox.js";
+import "../../../components/bk-divider.js";
+import "../../../components/bk-drawer.js";
+import "../../../components/bk-empty-state.js";
+import "../../../components/bk-facts.js";
+import "../../../components/bk-facts-item.js";
+import "../../../components/bk-filter-bar.js";
+import "../../../components/bk-input-text.js";
+import "../../../components/bk-link.js";
+import "../../../components/bk-number.js";
+import "../../../components/bk-page-header.js";
+import "../../../components/bk-pagination.js";
+import "../../../components/bk-select.js";
+import "../../../components/bk-stack.js";
+import "../../../components/bk-table.js";
+import "../../../components/bk-text.js";
+import "../../../components/bk-timeline.js";
+import "../../../components/bk-timeline-item.js";
+import "../../../components/bk-toolbar.js";
+import "../../../components/bk-visually-hidden.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/add.js";
+import "../../../icons/set/close.js";
+import "../../../icons/set/download.js";
+import "../../../icons/set/external.js";
+import "../../../icons/set/notifications.js";
+import "../../../icons/set/search.js";
+import "../../../icons/set/search-off.js";
+// end of icons
 
 const sectionName = Object.fromEntries(sections) as Record<Section, string>;
 

@@ -1,14 +1,38 @@
 import { html, type TemplateResult } from "lit";
 import { themeMenu } from "./theme-control.js";
 import { toast } from "../../components/bk-toast-group.js";
-import "../../index.js";
 // The look: the components the Studio sizes differently, in one stylesheet.
 import "./bk.css";
 import "../../components/bk-shell-app.js";
 import "../../components/bk-nav.js";
 import "../../components/bk-nav-item.js";
 import "../../components/bk-nav-group.js";
-import "../demo-logos.js";
+import "../../components/bk-avatar.js";
+import "../../components/bk-brand.js";
+import "../../components/bk-button.js";
+import "../../components/bk-icon.js";
+import "../../components/bk-input-text.js";
+import "../../components/bk-kbd.js";
+import "../../components/bk-menu.js";
+import "../../components/bk-menu-divider.js";
+import "../../components/bk-menu-item.js";
+import "../../components/bk-menu-label.js";
+import "../../components/bk-tooltip.js";
+import "../demo-logos/studio.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../icons/set/bar-chart.js";
+import "../../icons/set/dashboard.js";
+import "../../icons/set/folder.js";
+import "../../icons/set/group.js";
+import "../../icons/set/help.js";
+import "../../icons/set/label.js";
+import "../../icons/set/logout.js";
+import "../../icons/set/notifications.js";
+import "../../icons/set/person.js";
+import "../../icons/set/photo-library.js";
+import "../../icons/set/search.js";
+import "../../icons/set/settings.js";
+// end of icons
 
 export type Page = "dashboard" | "projects" | "project" | "gallery" | "settings";
 

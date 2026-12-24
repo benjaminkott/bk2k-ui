@@ -2,7 +2,30 @@ import { html } from "lit";
 import { toast } from "../../../components/bk-toast-group.js";
 import { cover, sleeve } from "./covers.js";
 import { artists, catalogue, concerts, formats, record, type Artist, type Release } from "./data.js";
-import "../../../index.js";
+import "../../../components/bk-bar.js";
+import "../../../components/bk-breadcrumbs.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-card.js";
+import "../../../components/bk-chip.js";
+import "../../../components/bk-chip-group.js";
+import "../../../components/bk-cluster.js";
+import "../../../components/bk-facts.js";
+import "../../../components/bk-facts-item.js";
+import "../../../components/bk-grid.js";
+import "../../../components/bk-item.js";
+import "../../../components/bk-item-group.js";
+import "../../../components/bk-lines.js";
+import "../../../components/bk-page-section.js";
+import "../../../components/bk-pagination.js";
+import "../../../components/bk-picture.js";
+import "../../../components/bk-radio.js";
+import "../../../components/bk-radio-group.js";
+import "../../../components/bk-select.js";
+import "../../../components/bk-stack.js";
+import "../../../components/bk-text.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/play-arrow.js";
+// end of icons
 
 /*
  * The pages of the shop and of the artists: the catalogue, one release, the artists and one artist. Each page opens

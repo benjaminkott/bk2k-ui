@@ -2,10 +2,22 @@ import { html, nothing } from "lit";
 import { toast } from "../../../components/bk-toast-group.js";
 import { themeMenu } from "../theme-control.js";
 import { footerLinks } from "./data.js";
-import "../../../index.js";
 // The look: base colours and knobs in one stylesheet, as an app keeps them in its bridge file.
 import "./bk.css";
-import "../../demo-logos.js";
+import "../../../components/bk-brand.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-cluster.js";
+import "../../../components/bk-icon.js";
+import "../../../components/bk-input-text.js";
+import "../../../components/bk-link.js";
+import "../../../components/bk-nav.js";
+import "../../../components/bk-nav-item.js";
+import "../../../components/bk-page-footer.js";
+import "../../../components/bk-page-footer-column.js";
+import "../../../components/bk-shell-app.js";
+import "../../../components/bk-stack.js";
+import "../../../components/bk-text.js";
+import "../../demo-logos/harbour-house.js";
 
 export type Page = "home" | "rooms" | "journal" | "gallery";
 

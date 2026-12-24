@@ -2,13 +2,37 @@ import { html, nothing } from "lit";
 import { toast } from "../../../components/bk-toast-group.js";
 import { themeMenu } from "../theme-control.js";
 import { categories, footerLinks, picture, products } from "./data.js";
-import "../../../index.js";
 // The look: base colours and knobs in one stylesheet, as an app keeps them in its bridge file.
 // The font of the example. It is not in the package.
 import "@fontsource-variable/fraunces";
 import "@fontsource-variable/fraunces/wght-italic.css";
 import "./bk.css";
-import "../../demo-logos.js";
+import "../../../components/bk-brand.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-card.js";
+import "../../../components/bk-chip.js";
+import "../../../components/bk-cluster.js";
+import "../../../components/bk-grid.js";
+import "../../../components/bk-icon.js";
+import "../../../components/bk-input-text.js";
+import "../../../components/bk-item.js";
+import "../../../components/bk-item-group.js";
+import "../../../components/bk-link.js";
+import "../../../components/bk-nav.js";
+import "../../../components/bk-nav-group.js";
+import "../../../components/bk-nav-item.js";
+import "../../../components/bk-page-footer.js";
+import "../../../components/bk-page-footer-column.js";
+import "../../../components/bk-picture.js";
+import "../../../components/bk-shell-app.js";
+import "../../../components/bk-stack.js";
+import "../../../components/bk-text.js";
+import "../../demo-logos/thimbleoak.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/arrow-forward.js";
+import "../../../icons/set/search.js";
+import "../../../icons/set/shopping-bag.js";
+// end of icons
 
 export type Page = "home" | "products" | "about" | "team" | "careers" | "journal" | "contact";
 

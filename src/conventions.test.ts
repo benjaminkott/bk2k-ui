@@ -337,4 +337,17 @@ describe("element imports", () => {
     }
     expect(bad).toEqual([]);
   });
+
+  it("an example imports each element that it renders, and never the whole library", () => {
+    // An example page loads only what it draws. An element that only another module imports can go missing later.
+    const examples = import.meta.glob(["./stories/examples/**/*.ts", "!./stories/examples/demo-logos.stories.ts"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+    const bad: string[] = [];
+    for (const [file, src] of Object.entries(examples)) {
+      const code = src.replace(/^\s*(?:\/\*[\s\S]*?\*\/|\/\/.*$)/gm, "");
+      if (/^import\s+(?!type\b)[^;]*["'][./]+\/(?:index|demo-logos)\.js["']/m.test(code)) bad.push(`${file}: imports the whole library or all demo logos`);
+      const loaded = new Set([...code.matchAll(/^import\s+(?!type\b)(?:[^"';]*?from\s+)?["'][./]+\/components\/(bk-[a-z0-9-]+)\.js["']/gm)].map((m) => m[1]));
+      for (const tag of new Set([...code.matchAll(/<(bk-[a-z0-9-]+)|createElement\("(bk-[a-z0-9-]+)"/g)].map((m) => m[1] ?? m[2]))) if (!loaded.has(tag)) bad.push(`${file}: <${tag}>`);
+    }
+    expect(bad).toEqual([]);
+  });
 });

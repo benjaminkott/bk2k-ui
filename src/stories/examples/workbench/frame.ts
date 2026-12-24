@@ -2,10 +2,43 @@ import { html, nothing, type TemplateResult } from "lit";
 import { toast } from "../../../components/bk-toast-group.js";
 import { themeMenu } from "../theme-control.js";
 import { statusText, statusTone, tasks, user, type Task, type TaskStatus } from "./data.js";
-import "../../../index.js";
 // The look: base colours and knobs in one stylesheet, as an app keeps them in its bridge file.
 import "./bk.css";
-import "../../demo-logos.js";
+import "../../../components/bk-avatar.js";
+import "../../../components/bk-brand.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-icon.js";
+import "../../../components/bk-input-text.js";
+import "../../../components/bk-kbd.js";
+import "../../../components/bk-menu.js";
+import "../../../components/bk-menu-divider.js";
+import "../../../components/bk-menu-item.js";
+import "../../../components/bk-menu-label.js";
+import "../../../components/bk-meter.js";
+import "../../../components/bk-nav.js";
+import "../../../components/bk-nav-group.js";
+import "../../../components/bk-nav-item.js";
+import "../../../components/bk-shell-app.js";
+import "../../../components/bk-spinner.js";
+import "../../../components/bk-status-dot.js";
+import "../../demo-logos/backoffice.js";
+import "../../demo-logos/docs-site.js";
+import "../../demo-logos/storefront.js";
+import "../../demo-logos/workbench.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/add.js";
+import "../../../icons/set/chevron-down.js";
+import "../../../icons/set/extension.js";
+import "../../../icons/set/key.js";
+import "../../../icons/set/keyboard.js";
+import "../../../icons/set/logout.js";
+import "../../../icons/set/monitoring.js";
+import "../../../icons/set/person.js";
+import "../../../icons/set/search.js";
+import "../../../icons/set/settings.js";
+import "../../../icons/set/space-dashboard.js";
+import "../../../icons/set/view-column.js";
+// end of icons
 
 export type Page = "conversation" | "side-by-side" | "overview" | "usage";
 

@@ -3,7 +3,23 @@ import { release } from "./catalogue.js";
 import { sleeve } from "./covers.js";
 import { arrivals, featured, playlists } from "./data.js";
 import { cover } from "./covers.js";
-import "../../../index.js";
+import "../../../components/bk-bar.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-card.js";
+import "../../../components/bk-chip.js";
+import "../../../components/bk-cluster.js";
+import "../../../components/bk-grid.js";
+import "../../../components/bk-item.js";
+import "../../../components/bk-item-group.js";
+import "../../../components/bk-lines.js";
+import "../../../components/bk-page-hero.js";
+import "../../../components/bk-page-section.js";
+import "../../../components/bk-picture.js";
+import "../../../components/bk-stack.js";
+import "../../../components/bk-text.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/play-arrow.js";
+// end of icons
 
 /*
  * The home page is a sequence of bands on the one orange page: the hero with the record of the month half out of its

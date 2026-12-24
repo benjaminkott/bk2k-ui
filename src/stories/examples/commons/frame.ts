@@ -3,12 +3,41 @@ import { themeMenu } from "../theme-control.js";
 import { footerLinks, navigation, sites } from "./data.js";
 import type { BkButton } from "../../../components/bk-button.js";
 import type { MenuSelectDetail } from "../../../components/bk-menu.js";
-import "../../../index.js";
 // The look: base colours and knobs in one stylesheet, as an app keeps them in its bridge file.
 // The font of the example. It is not in the package.
 import "@fontsource-variable/archivo";
 import "./bk.css";
-import "../../demo-logos.js";
+import "../../../components/bk-bar.js";
+import "../../../components/bk-brand.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-cluster.js";
+import "../../../components/bk-grid.js";
+import "../../../components/bk-icon.js";
+import "../../../components/bk-item.js";
+import "../../../components/bk-lines.js";
+import "../../../components/bk-link.js";
+import "../../../components/bk-menu.js";
+import "../../../components/bk-menu-item.js";
+import "../../../components/bk-nav.js";
+import "../../../components/bk-nav-group.js";
+import "../../../components/bk-nav-item.js";
+import "../../../components/bk-page-section.js";
+import "../../../components/bk-shell-app.js";
+import "../../../components/bk-shell-sites.js";
+import "../../../components/bk-stack.js";
+import "../../../components/bk-text.js";
+import "../../demo-logos/aster.js";
+import "../../demo-logos/bevel.js";
+import "../../demo-logos/cinder.js";
+import "../../demo-logos/commons.js";
+import "../../demo-logos/fathom.js";
+import "../../demo-logos/loom.js";
+import "../../demo-logos/north.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/chevron-down.js";
+import "../../../icons/set/download.js";
+import "../../../icons/set/language.js";
+// end of icons
 
 /** The name of the foundation with its logo. */
 export const brand = (slot?: string) => html`<bk-brand slot=${slot ?? ""} href="#"><bk-icon slot="start" name="demo-commons-duo"></bk-icon>Commons</bk-brand>`;

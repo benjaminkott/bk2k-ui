@@ -8,10 +8,22 @@ import { empty, keysPage, stepDialog } from "./keys.js";
 import { lookOf, nameOf } from "./pad.js";
 import { accessPage, generalPage, keypadsPage, overviewPage, voicePage } from "./pages.js";
 import { setupPage } from "./setup.js";
-import "../../../index.js";
-import "../../demo-logos.js";
 // The look: base colours and knobs in one stylesheet, as an app keeps them in its bridge file.
 import "./bk.css";
+import "../../../components/bk-brand.js";
+import "../../../components/bk-icon.js";
+import "../../../components/bk-nav.js";
+import "../../../components/bk-nav-item.js";
+import "../../../components/bk-shell-app.js";
+import "../../demo-logos/marblefinch.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/apps.js";
+import "../../../icons/set/home.js";
+import "../../../icons/set/keyboard.js";
+import "../../../icons/set/mic.js";
+import "../../../icons/set/settings.js";
+import "../../../icons/set/visibility.js";
+// end of icons
 
 /** What is open on the page of the keys. It is not a setting of the user. */
 export interface Ui {

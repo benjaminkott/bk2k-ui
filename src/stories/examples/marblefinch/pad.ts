@@ -3,6 +3,8 @@ import type { BkKeypad, KeypadAddDetail, KeypadKey, KeypadKeyDetail, KeypadMoveD
 import { matchesKeys } from "../../../shortcuts.js";
 import { ICONS, type Key, type Look } from "./data.js";
 import type { App } from "./frame.js";
+import "../../../components/bk-keypad.js";
+import "../../../components/bk-keypad-key.js";
 
 /** With more keys in a row a name is too small to read, so the display shows only icons. */
 export const NAMES_UP_TO = 3;

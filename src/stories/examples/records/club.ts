@@ -1,7 +1,28 @@
 import { html, nothing } from "lit";
 import { toast } from "../../../components/bk-toast-group.js";
 import { clubQuestions, memberships } from "./data.js";
-import "../../../index.js";
+import "../../../components/bk-accordion.js";
+import "../../../components/bk-accordion-item.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-card.js";
+import "../../../components/bk-checkbox.js";
+import "../../../components/bk-chip.js";
+import "../../../components/bk-cluster.js";
+import "../../../components/bk-grid.js";
+import "../../../components/bk-icon.js";
+import "../../../components/bk-input-text.js";
+import "../../../components/bk-item.js";
+import "../../../components/bk-item-group.js";
+import "../../../components/bk-lines.js";
+import "../../../components/bk-page-hero.js";
+import "../../../components/bk-page-section.js";
+import "../../../components/bk-radio.js";
+import "../../../components/bk-radio-group.js";
+import "../../../components/bk-stack.js";
+import "../../../components/bk-text.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/check.js";
+// end of icons
 
 /*
  * The club of the label: the three memberships as cards on the orange, the questions, and the form to join. The

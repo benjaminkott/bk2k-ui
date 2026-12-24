@@ -1,4 +1,9 @@
 import type { ChartBarListRow } from "../../../components/bk-chart-bar-list.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/account-tree.js";
+import "../../../icons/set/history.js";
+import "../../../icons/set/verified.js";
+// end of icons
 
 /*
  * The content of the Solution example: the use-case page of a payment platform for logistics that does not exist.

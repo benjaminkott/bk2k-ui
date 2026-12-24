@@ -6,14 +6,28 @@
   <title>Example · bk2k UI</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <meta name="description" content="An example app made only of bk2k UI elements and a few knobs.">
-  <link rel="stylesheet" href="./example.css">
+  <!-- The tokens come with this file, before the first paint. The marker prevents a second copy of the tokens. -->
+  <link rel="stylesheet" href="./example.css" data-bk-tokens>
+  <script>
+    // The theme that the visitor chose on the site applies before the first paint (customize.js).
+    try {
+      const theme = localStorage.getItem("bk2k-site-theme");
+      if (theme) document.documentElement.dataset.theme = theme;
+    } catch {}
+  </script>
+  <!-- example files -->
   <script type="module" src="./example.js"></script>
 </head>
 <body>
-<div id="app"></div>
+<!-- The example and its toolbar show in one step, when their elements and fonts are there (example.js). -->
+<div id="loading" class="example-loading"><bk-spinner size="lg" label="Loading the example"></bk-spinner></div>
+<div id="app" data-loading></div>
 <!-- The controls of the page float at the bottom centre: the switch between the screens and Customize. -->
-<div id="bar" class="example-bar"></div>
+<div id="bar" class="example-bar" data-loading></div>
 
+<!-- The knobs load and move into the toolbar when the visitor opens them (example.js). -->
+<template id="knobs">
 <!-- include:customizer -->
+</template>
 </body>
 </html>

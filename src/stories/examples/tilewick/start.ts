@@ -1,6 +1,25 @@
 import { html } from "lit";
 import { logo } from "./stage.js";
 import { APPS } from "./data.js";
+import "../../../components/bk-brand.js";
+import "../../../components/bk-card.js";
+import "../../../components/bk-checkbox.js";
+import "../../../components/bk-checkbox-group.js";
+import "../../../components/bk-fieldset.js";
+import "../../../components/bk-form-steps.js";
+import "../../../components/bk-icon.js";
+import "../../../components/bk-input-text.js";
+import "../../../components/bk-input-time-zone.js";
+import "../../../components/bk-radio.js";
+import "../../../components/bk-radio-group.js";
+import "../../../components/bk-shell-centered.js";
+import "../../../components/bk-stack.js";
+import "../../../components/bk-steps.js";
+import "../../../components/bk-steps-item.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/apps.js";
+import "../../../icons/set/wifi.js";
+// end of icons
 
 /** The first start. The screen has a network of its own, and this page opens there: it needs a Wi-Fi, a name and a password. */
 export const startPage = (go: (to: string) => void) => html`<bk-shell-centered class="tilewick" data-bk-scope>

@@ -4,10 +4,31 @@ import { collectionPage, type Selection } from "./pages.js";
 import { groups, views } from "./data.js";
 import type { BkInputText } from "../../../components/bk-input-text.js";
 import type { BkNavItem } from "../../../components/bk-nav-item.js";
-import "../../../index.js";
 // The look: base colours and knobs in one stylesheet, as an app keeps them in its bridge file.
 import "./bk.css";
-import "../../demo-logos.js";
+import "../../../components/bk-avatar.js";
+import "../../../components/bk-brand.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-empty-state.js";
+import "../../../components/bk-icon.js";
+import "../../../components/bk-input-text.js";
+import "../../../components/bk-item.js";
+import "../../../components/bk-item-group.js";
+import "../../../components/bk-kbd.js";
+import "../../../components/bk-nav.js";
+import "../../../components/bk-nav-group.js";
+import "../../../components/bk-nav-item.js";
+import "../../../components/bk-popover.js";
+import "../../../components/bk-shell-app.js";
+import "../../../components/bk-stack.js";
+import "../../demo-logos/library.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/delete.js";
+import "../../../icons/set/notifications.js";
+import "../../../icons/set/search.js";
+import "../../../icons/set/search-off.js";
+import "../../../icons/set/settings.js";
+// end of icons
 
 interface FrameOptions {
   /** The sidebar starts as a rail. */

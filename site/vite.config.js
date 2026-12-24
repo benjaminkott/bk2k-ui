@@ -83,14 +83,67 @@ const SITE = "https://benjaminkott.github.io/bk2k-ui/";
 const PAGES = ["index", "examples", "theming", "platform", "start", "example"];
 
 /**
- * The dev server (`make start`) renders the library from the sources, so a change shows without a build. The tokens come
- * from src/tokens.ts then: the file in dist/ has an older state and would win. `storybook/` is the Storybook of this checkout.
+ * Each example is a chunk of its own, and example.js asks for it only after it has run itself. The build knows the files
+ * of each example: a small script in the head asks for them at once, with a low priority, so they load beside example.js.
  */
+const exampleFiles = {
+  name: "bk-example-files",
+  apply: "build",
+  transformIndexHtml: {
+    order: "post",
+    handler(html, { bundle }) {
+      if (!html.includes("<!-- example files -->")) return html;
+      const chunks = Object.values(bundle).filter((chunk) => chunk.type === "chunk");
+      const files = {};
+      for (const chunk of chunks) {
+        const path = /\/stories\/examples\/(?:([^/]+)\/[^/]+|examples)\.stories\.ts$/.exec(chunk.facadeModuleId ?? "");
+        if (!path) continue;
+        const found = new Set();
+        const add = (name) => {
+          if (found.has(name) || !bundle[name]) return;
+          found.add(name);
+          bundle[name].viteMetadata?.importedCss.forEach((css) => found.add(css));
+          bundle[name].imports?.forEach(add);
+        };
+        add(chunk.fileName);
+        // The page itself links the files that every example needs.
+        files[path[1] ?? "studio"] = [...found].filter((name) => !html.includes(`"./${name}"`));
+      }
+      return html.replace("<!-- example files -->", () => `<script>
+    {
+      const files = ${JSON.stringify(files)};
+      for (const file of files[new URLSearchParams(location.search).get("app")] ?? files.studio) {
+        const css = file.endsWith(".css");
+        document.head.append(Object.assign(document.createElement("link"), { rel: css ? "preload" : "modulepreload", crossOrigin: "", fetchPriority: "low", href: "./" + file, ...(css && { as: "style" }) }));
+      }
+    }
+  </script>`);
+    },
+  },
+};
+
+/**
+ * The dev server (`make start`) renders the library from the sources, so a change shows without a build. The tokens and the
+ * cloak come from the sources too, in the place of dist/tokens.css, which has an older state and would win. `storybook/`
+ * is the Storybook of this checkout.
+ */
+let sources;
 const devServer = {
   name: "bk-dev-server",
   enforce: "pre",
-  transform: (code, id) => (id.endsWith("/site/site.css") ? code.replace('@import "../dist/tokens.css";', "") : null),
+  async transform(code, id) {
+    const tokens = '@import "../dist/tokens.css";';
+    if (!/\/site\/[a-z]+\.css(\?|$)/.test(id) || !code.includes(tokens)) return null;
+    const files = ["tokens.ts", "charts/chart-tokens.ts", "internal/cloak.ts"].map((file) => `${src}${file}`);
+    for (const file of files) this.addWatchFile(file);
+    const [{ tokensCss }, { chartTokensCss }, { cloakCss }] = await Promise.all(files.map((file) => sources.ssrLoadModule(file)));
+    // The other imports of the file stay first: CSS ignores an @import after a rule.
+    const rest = code.replace(tokens, "");
+    const end = Math.max(0, ...[...rest.matchAll(/^@import .*;$/gm)].map((m) => m.index + m[0].length));
+    return `${rest.slice(0, end)}\n${tokensCss}\n${chartTokensCss}\n${cloakCss}\n${rest.slice(end)}`;
+  },
   configureServer(server) {
+    sources = server;
     server.middlewares.use((request, response, next) => {
       if (!request.url.startsWith("/storybook/")) return next();
       response.writeHead(302, { location: `http://localhost:${process.env.STORYBOOK_PORT ?? 6020}/${request.url.slice("/storybook/".length)}` });
@@ -101,30 +154,33 @@ const devServer = {
 
 export default ({ command, isPreview }) => ({
   base: "./",
-  plugins: [partials, oneLibrary, sourceImports, ...(command === "serve" && !isPreview ? [devServer] : [])],
+  plugins: [partials, exampleFiles, oneLibrary, sourceImports, ...(command === "serve" && !isPreview ? [devServer] : [])],
   // The checks copy the sources to .run/, and the build writes dist/: the dev server does not load the page again for them.
   server: { watch: { ignored: ["**/.run/**", "**/dist/**"] } },
   resolve: {
     alias: command === "serve" ? [
       { find: /^@bk2k\/ui\/(bk-[a-z-]+)\.js$/, replacement: `${src}components/$1.ts` },
       { find: /^@bk2k\/ui\/(.+\.css)$/, replacement: `${dist}$1` },
+      { find: /^@bk2k\/ui\/icons\/(?!core)([a-z0-9-]+)\.js$/, replacement: `${src}icons/set/$1.ts` },
       { find: /^@bk2k\/ui\/([a-z0-9/-]+)\.js$/, replacement: `${src}$1.ts` },
     ] : [
       { find: /^@bk2k\/ui\/(bk-[a-z-]+\.js)$/, replacement: `${dist}components/$1` },
       { find: /^@bk2k\/ui\/(.+\.css)$/, replacement: `${dist}$1` },
+      { find: /^@bk2k\/ui\/icons\/(?!core)([a-z0-9-]+\.js)$/, replacement: `${dist}icons/set/$1` },
       { find: /^@bk2k\/ui\/([a-z-]+\.js)$/, replacement: `${dist}$1` },
     ],
   },
+  // A font stays a file: a browser downloads it only when a text uses it. In the CSS it would load for every visitor.
   // Keep light-dark() and relative colours (USAGE.md, "Light/dark"). The assets are next to the pages: a url() in a
   // custom property (a photo backdrop of an example) resolves against the page, not against the stylesheet.
-  build: { outDir: "dist", emptyOutDir: true, assetsDir: "", cssTarget: ["chrome123", "edge123", "firefox128", "safari18"], modulePreload: { polyfill: false },
+  build: { outDir: "dist", emptyOutDir: true, assetsDir: "", assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined), cssTarget: ["chrome123", "edge123", "firefox128", "safari18"], modulePreload: { polyfill: false },
     rollupOptions: {
-      // Few files instead of one for each module: the library, the icons and Lit each in one chunk.
-      output: { advancedChunks: { groups: [
-        { name: "icons", test: /[\\/]dist[\\/]icons[\\/]set[\\/]/ },
+      // A page loads only the elements and the icons that it uses, in some 40 files instead of one for each module. The
+      // merged chunks import each other, so the build keeps the order of the modules (strictExecutionOrder).
+      output: { strictExecutionOrder: true, advancedChunks: { groups: [
+        { name: "icons", test: /[\\/]dist[\\/]icons[\\/]set[\\/]/, entriesAware: true, entriesAwareMergeThreshold: 20000 },
         { name: "lit", test: /[\\/]node_modules[\\/](lit|lit-html|lit-element|@lit)[\\/]/ },
-        // The example pages use the whole library. The other pages do not load the parts that only the examples use.
-        { name: "bk", test: /[\\/]dist[\\/]/, entriesAware: true },
+        { name: "bk", test: /[\\/]dist[\\/]/, entriesAware: true, entriesAwareMergeThreshold: 30000 },
         { name: "fonts", test: /[\\/]node_modules[\\/]@fontsource/ },
       ] } },
       input: Object.fromEntries(PAGES.map((p) => [p, fileURLToPath(new URL(`${p}.html`, import.meta.url))])) } },

@@ -10,10 +10,45 @@ import { connectionsPage, controlsPage, DEFAULTS, generalPage, networkPage, scre
 import { startPage } from "./start.js";
 import { OFFERS, offerPage, storePage, type Offer, type StoreView } from "./store.js";
 import { logPage, updatesPage, type Level, type UpdateState } from "./system.js";
-import "../../../index.js";
-import "../../demo-logos.js";
 // The look: base colours and knobs in one stylesheet, as an app keeps them in its bridge file.
 import "./bk.css";
+import "../../../components/bk-brand.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-icon.js";
+import "../../../components/bk-nav.js";
+import "../../../components/bk-nav-divider.js";
+import "../../../components/bk-nav-group.js";
+import "../../../components/bk-nav-item.js";
+import "../../../components/bk-panel.js";
+import "../../../components/bk-shell-app.js";
+import "../../../components/bk-status-dot.js";
+import "../../demo-logos/bramblecart.js";
+import "../../demo-logos/cinderplum.js";
+import "../../demo-logos/copperlune.js";
+import "../../demo-logos/fernbracket.js";
+import "../../demo-logos/inkwhistle.js";
+import "../../demo-logos/lanternquay.js";
+import "../../demo-logos/marblefinch.js";
+import "../../demo-logos/noonpetal.js";
+import "../../demo-logos/paylark.js";
+import "../../demo-logos/quillmarrow.js";
+import "../../demo-logos/tallyway.js";
+import "../../demo-logos/tidewhistle.js";
+import "../../demo-logos/tilewick.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/add.js";
+import "../../../icons/set/apps.js";
+import "../../../icons/set/desktop-windows.js";
+import "../../../icons/set/format-list-bulleted.js";
+import "../../../icons/set/link.js";
+import "../../../icons/set/memory.js";
+import "../../../icons/set/settings.js";
+import "../../../icons/set/storefront.js";
+import "../../../icons/set/terminal.js";
+import "../../../icons/set/tune.js";
+import "../../../icons/set/update.js";
+import "../../../icons/set/wifi.js";
+// end of icons
 
 type Section = readonly [value: string, icon: string, label: string];
 const CONTENT: Section[] = [["apps", "apps", "Apps"], ["store", "storefront", "Store"]];

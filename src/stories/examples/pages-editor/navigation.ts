@@ -3,7 +3,31 @@ import { toast } from "../../../components/bk-toast-group.js";
 import type { BkTreeItem } from "../../../components/bk-tree-item.js";
 import type { MenuSelectDetail } from "../../../components/bk-menu.js";
 import { currentPage, folders, pageTree, site, type Folder, type PageNode } from "./data.js";
-import "../../../index.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-icon.js";
+import "../../../components/bk-input-text.js";
+import "../../../components/bk-menu.js";
+import "../../../components/bk-menu-divider.js";
+import "../../../components/bk-menu-item.js";
+import "../../../components/bk-menu-label.js";
+import "../../../components/bk-panel.js";
+import "../../../components/bk-text.js";
+import "../../../components/bk-tree.js";
+import "../../../components/bk-tree-item.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/add.js";
+import "../../../icons/set/arrow-forward.js";
+import "../../../icons/set/compress.js";
+import "../../../icons/set/description.js";
+import "../../../icons/set/external.js";
+import "../../../icons/set/folder.js";
+import "../../../icons/set/folder-open.js";
+import "../../../icons/set/more-vert.js";
+import "../../../icons/set/remove.js";
+import "../../../icons/set/search.js";
+import "../../../icons/set/unfold-more.js";
+import "../../../icons/set/visibility-off.js";
+// end of icons
 
 /*
  * The navigation panels of the modules: the page tree and the folder tree. The sidebar of the shell contains the modules;

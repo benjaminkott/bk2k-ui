@@ -1,10 +1,35 @@
 import { html, nothing } from "lit";
 import { themeMenu } from "../theme-control.js";
 import { footerLinks } from "./data.js";
-import "../../../index.js";
 // The look: base colours and knobs in one stylesheet, as an app keeps them in its bridge file.
 import "./bk.css";
-import "../../demo-logos.js";
+import "../../../components/bk-bar.js";
+import "../../../components/bk-brand.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-chip.js";
+import "../../../components/bk-cluster.js";
+import "../../../components/bk-grid.js";
+import "../../../components/bk-icon.js";
+import "../../../components/bk-lines.js";
+import "../../../components/bk-link.js";
+import "../../../components/bk-nav.js";
+import "../../../components/bk-nav-group.js";
+import "../../../components/bk-nav-item.js";
+import "../../../components/bk-page-section.js";
+import "../../../components/bk-shell-app.js";
+import "../../../components/bk-shell-centered.js";
+import "../../../components/bk-stack.js";
+import "../../../components/bk-text.js";
+import "../../demo-logos/acme.js";
+import "../../demo-logos/kite-and-anchor.js";
+import "../../demo-logos/mossgate.js";
+import "../../demo-logos/northfield.js";
+import "../../demo-logos/orbit-nine.js";
+import "../../demo-logos/riverbend.js";
+import "../../demo-logos/tallpine.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/login.js";
+// end of icons
 
 export type Page = "home" | "pricing" | "docs" | "changelog" | "contact";
 

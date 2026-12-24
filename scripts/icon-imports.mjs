@@ -2,7 +2,8 @@
 // (`import "../icons/set/close.js";`) in a block between two marker comments, after the other imports.
 // A name counts when it stands as a string ("close", 'close' or `close`) in the code; a name that is also a common word
 // ("label", "error") only in a line that speaks of an icon. A name built from parts at run time is not found: write it out. `--check` changes nothing and fails when a block is not up to date
-// (the conventions test runs it).
+// (the conventions test runs it). The example apps (src/stories/examples) get the same block: an app imports the icons that
+// it draws, so they are there in the first paint.
 import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, dirname } from "node:path";
 
@@ -27,6 +28,7 @@ const walk = (dir) => {
   }
 };
 walk("src");
+walk("src/stories/examples");
 
 let stale = 0;
 for (const file of files) {

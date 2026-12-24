@@ -1,7 +1,32 @@
 import { html, nothing } from "lit";
 import type { BkText } from "../../../components/bk-text.js";
 import { faq, features, partners, people, plans, portrait, posts, scene, steps, stories } from "./data.js";
-import "../../../index.js";
+import "../../../components/bk-accordion.js";
+import "../../../components/bk-accordion-item.js";
+import "../../../components/bk-avatar.js";
+import "../../../components/bk-brand.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-card.js";
+import "../../../components/bk-chip.js";
+import "../../../components/bk-cluster.js";
+import "../../../components/bk-grid.js";
+import "../../../components/bk-icon.js";
+import "../../../components/bk-lines.js";
+import "../../../components/bk-link.js";
+import "../../../components/bk-logo-wall.js";
+import "../../../components/bk-page-cta.js";
+import "../../../components/bk-page-hero.js";
+import "../../../components/bk-page-section.js";
+import "../../../components/bk-picture.js";
+import "../../../components/bk-prose.js";
+import "../../../components/bk-segmented.js";
+import "../../../components/bk-segmented-item.js";
+import "../../../components/bk-stack.js";
+import "../../../components/bk-text.js";
+import "../../../components/bk-time.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/check-circle.js";
+// end of icons
 
 /*
  * The home page is a sequence of bands: `bk-page-hero` and `bk-page-section` elements, direct

@@ -1,5 +1,17 @@
 // Sample data for the Acme site. Every name, company and number is invented.
 import type { DemoLogo } from "../../demo-logos.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/account-tree.js";
+import "../../../icons/set/bolt.js";
+import "../../../icons/set/cloud-done.js";
+import "../../../icons/set/dns.js";
+import "../../../icons/set/history.js";
+import "../../../icons/set/key.js";
+import "../../../icons/set/monitoring.js";
+import "../../../icons/set/tune.js";
+import "../../../icons/set/visibility.js";
+import "../../../icons/set/webhook.js";
+// end of icons
 
 /** An ISO date-time that lies `days` before now, so relative times read the same on every run. */
 export const daysAgo = (days: number) => new Date(Date.now() - days * 864e5).toISOString();

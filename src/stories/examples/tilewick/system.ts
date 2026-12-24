@@ -1,6 +1,41 @@
 import { html, nothing } from "lit";
 import { fact, openDialog } from "./form.js";
 import type { BkSegmented } from "../../../components/bk-segmented.js";
+import "../../../components/bk-alert.js";
+import "../../../components/bk-bar.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-card.js";
+import "../../../components/bk-chip.js";
+import "../../../components/bk-code.js";
+import "../../../components/bk-dialog.js";
+import "../../../components/bk-facts.js";
+import "../../../components/bk-grid.js";
+import "../../../components/bk-icon-tile.js";
+import "../../../components/bk-input-file.js";
+import "../../../components/bk-item.js";
+import "../../../components/bk-item-group.js";
+import "../../../components/bk-page-header.js";
+import "../../../components/bk-progress.js";
+import "../../../components/bk-segmented.js";
+import "../../../components/bk-segmented-item.js";
+import "../../../components/bk-select.js";
+import "../../../components/bk-stack.js";
+import "../../../components/bk-switch.js";
+import "../../../components/bk-text.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/archive.js";
+import "../../../icons/set/check.js";
+import "../../../icons/set/check-circle.js";
+import "../../../icons/set/delete.js";
+import "../../../icons/set/download.js";
+import "../../../icons/set/error.js";
+import "../../../icons/set/history.js";
+import "../../../icons/set/restart-alt.js";
+import "../../../icons/set/update.js";
+import "../../../icons/set/warning.js";
+import "../../../icons/set/wifi.js";
+import "../../../icons/set/wifi-off.js";
+// end of icons
 
 /* The pages for the care of the device: the firmware, the backup, the reset and the log. */
 

@@ -1,7 +1,35 @@
 import { html, nothing } from "lit";
 import { config, configPoints, customers, features, proof, services, stats, terminal, testimonial, traffic } from "./data.js";
-import "../../../index.js";
-import "../../demo-logos.js";
+import "../../../components/bk-avatar.js";
+import "../../../components/bk-brand.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-card.js";
+import "../../../components/bk-chart-line.js";
+import "../../../components/bk-chip.js";
+import "../../../components/bk-code.js";
+import "../../../components/bk-feature.js";
+import "../../../components/bk-grid.js";
+import "../../../components/bk-icon.js";
+import "../../../components/bk-icon-tile.js";
+import "../../../components/bk-item.js";
+import "../../../components/bk-item-group.js";
+import "../../../components/bk-lines.js";
+import "../../../components/bk-link.js";
+import "../../../components/bk-logo-wall.js";
+import "../../../components/bk-page-hero.js";
+import "../../../components/bk-page-section.js";
+import "../../../components/bk-stack.js";
+import "../../../components/bk-stat.js";
+import "../../../components/bk-stat-group.js";
+import "../../../components/bk-table.js";
+import "../../../components/bk-testimonial.js";
+import "../../../components/bk-text.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/arrow-forward.js";
+import "../../../icons/set/book-2.js";
+import "../../../icons/set/cloud-done.js";
+import "../../../icons/set/terminal.js";
+// end of icons
 
 /*
  * The landing page is a sequence of bands: a `bk-page-hero` and `bk-page-section` elements, direct

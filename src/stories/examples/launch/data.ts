@@ -1,3 +1,12 @@
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/bolt.js";
+import "../../../icons/set/credit-card.js";
+import "../../../icons/set/history.js";
+import "../../../icons/set/key.js";
+import "../../../icons/set/language.js";
+import "../../../icons/set/monitoring.js";
+import "../../../icons/set/visibility.js";
+// end of icons
 /*
  * The content of the Launch example: the landing page of a developer platform that does not exist.
  * The people and the companies are invented. The product preview is made of library parts, not a picture.

@@ -2,7 +2,46 @@ import { html, nothing } from "lit";
 import { toast } from "../../../components/bk-toast-group.js";
 import { categories, details, featured, gallery, picture, price, products, reviews, testimonial, values, type Product } from "./data.js";
 import { photo } from "./frame.js";
-import "../../../index.js";
+import "../../../components/bk-accordion.js";
+import "../../../components/bk-accordion-item.js";
+import "../../../components/bk-avatar.js";
+import "../../../components/bk-bar.js";
+import "../../../components/bk-breadcrumbs.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-card.js";
+import "../../../components/bk-carousel.js";
+import "../../../components/bk-carousel-item.js";
+import "../../../components/bk-chip.js";
+import "../../../components/bk-chip-group.js";
+import "../../../components/bk-cluster.js";
+import "../../../components/bk-filter-bar.js";
+import "../../../components/bk-grid.js";
+import "../../../components/bk-icon-tile.js";
+import "../../../components/bk-input-number.js";
+import "../../../components/bk-input-rating.js";
+import "../../../components/bk-item.js";
+import "../../../components/bk-item-group.js";
+import "../../../components/bk-lines.js";
+import "../../../components/bk-link.js";
+import "../../../components/bk-number.js";
+import "../../../components/bk-page-header.js";
+import "../../../components/bk-page-hero.js";
+import "../../../components/bk-page-section.js";
+import "../../../components/bk-pagination.js";
+import "../../../components/bk-radio.js";
+import "../../../components/bk-radio-group.js";
+import "../../../components/bk-select.js";
+import "../../../components/bk-stack.js";
+import "../../../components/bk-swatch.js";
+import "../../../components/bk-swatch-group.js";
+import "../../../components/bk-testimonial.js";
+import "../../../components/bk-text.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/arrow-forward.js";
+import "../../../icons/set/build.js";
+import "../../../icons/set/replay.js";
+import "../../../icons/set/schedule.js";
+// end of icons
 
 /*
  * The pages of the shop. Every page is a sequence of bands: `bk-page-hero` and `bk-page-section`

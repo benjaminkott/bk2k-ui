@@ -1,7 +1,28 @@
 import { html } from "lit";
 import { articleBody, articles, daysAgo, picture } from "./data.js";
 import { photo } from "./frame.js";
-import "../../../index.js";
+import "../../../components/bk-avatar.js";
+import "../../../components/bk-bar.js";
+import "../../../components/bk-breadcrumbs.js";
+import "../../../components/bk-button.js";
+import "../../../components/bk-card.js";
+import "../../../components/bk-chip.js";
+import "../../../components/bk-chip-group.js";
+import "../../../components/bk-cluster.js";
+import "../../../components/bk-grid.js";
+import "../../../components/bk-item.js";
+import "../../../components/bk-nav-toc.js";
+import "../../../components/bk-page-header.js";
+import "../../../components/bk-page-section.js";
+import "../../../components/bk-pagination.js";
+import "../../../components/bk-prose.js";
+import "../../../components/bk-stack.js";
+import "../../../components/bk-text.js";
+import "../../../components/bk-time.js";
+import "../../../components/bk-time-relative.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/arrow-forward.js";
+// end of icons
 
 /* The journal: stories from the workshop, as a list of cards and as one article. */
 
