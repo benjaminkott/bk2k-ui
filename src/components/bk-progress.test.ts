@@ -145,7 +145,11 @@ describe("bk-progress eta", () => {
 describe("bk-progress segments", () => {
   afterEach(() => (document.body.innerHTML = ""));
 
-  const fills = (el: Element) => [...el.shadowRoot!.querySelectorAll<HTMLElement>(".part .bar")].map((bar) => Math.round((bar.getBoundingClientRect().width / bar.parentElement!.getBoundingClientRect().width) * 100) / 100);
+  // The fill keeps its size and moves: the part of it inside the track shows.
+  const fills = (el: Element) => [...el.shadowRoot!.querySelectorAll<HTMLElement>(".part .bar")].map((bar) => {
+    const fill = bar.getBoundingClientRect(), part = bar.parentElement!.getBoundingClientRect();
+    return Math.round((Math.max(0, Math.min(fill.right, part.right) - Math.max(fill.left, part.left)) / part.width) * 100) / 100;
+  });
 
   it("shows one part for each segment, and the value fills them from the start", async () => {
     const host = await mount(`<div style="width: 320px"><bk-progress label="Generating" value="1.5" max="3" segments="3"></bk-progress></div>`);

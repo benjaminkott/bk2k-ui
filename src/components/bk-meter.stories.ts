@@ -5,20 +5,22 @@ import "./bk-meter.js";
 import "./bk-cluster.js";
 import "./bk-stack.js";
 
-type Args = { value: number; min: number; max: number; low?: number; high?: number; optimum?: number; label: string; showValue: boolean; size: string; extra: string; variant: string };
+type Args = { value: number; min: number; max: number; low?: number; high?: number; optimum?: number; label: string; showValue: boolean; size: string; extra: string; variant: string; mark?: number; markText?: string };
 
 const meta = {
   title: "Feedback/Meter",
   component: "bk-meter",
-  args: { value: 72, min: 0, max: 100, low: 50, high: 80, optimum: 0, label: "Storage", showValue: true, size: "md", extra: "7.2 of 10 GB used", variant: "bar" },
+  args: { value: 72, min: 0, max: 100, low: 50, high: 80, optimum: 0, label: "Storage", showValue: true, size: "md", extra: "7.2 of 10 GB used", variant: "bar", mark: 60, markText: "Average of all teams" },
   argTypes: {
     value: { control: { type: "range", min: 0, max: 100 } },
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
     variant: { control: "inline-radio", options: ["bar", "ring"] },
+    mark: { control: { type: "range", min: 0, max: 100 } },
   },
   parameters: { width: "md" },
   render: (a) => html`<bk-meter value=${a.value} min=${a.min} max=${a.max} low=${ifDefined(a.low)}
-    high=${ifDefined(a.high)} optimum=${ifDefined(a.optimum)} label=${a.label} ?show-value=${a.showValue} size=${a.size} variant=${a.variant}>${a.extra}</bk-meter>`,
+    high=${ifDefined(a.high)} optimum=${ifDefined(a.optimum)} label=${a.label} ?show-value=${a.showValue} size=${a.size} variant=${a.variant}
+    mark=${ifDefined(a.mark)} mark-text=${ifDefined(a.markText || undefined)}>${a.extra}</bk-meter>`,
 } satisfies Meta<Args>;
 export default meta;
 type Story = StoryObj<Args>;
@@ -52,6 +54,17 @@ export const HighIsGood: Story = {
     <bk-meter label="Password strength" value="1" max="4" low="2" high="3" optimum="4" value-text="Weak" show-value></bk-meter>
     <bk-meter label="Password strength" value="2.5" max="4" low="2" high="3" optimum="4" value-text="Fair" show-value></bk-meter>
     <bk-meter label="Password strength" value="4" max="4" low="2" high="3" optimum="4" value-text="Strong" show-value></bk-meter>
+  </bk-stack>`,
+};
+
+/** A mark at a second value: the even pace of a weekly limit today. The text says what the line means. */
+export const Mark: Story = {
+  render: () => html`<bk-stack>
+    <bk-meter label="Weekly limit" value="58" max="100" low="70" high="90" optimum="0" show-value mark="71" mark-text="Day 5 of 7">Resets on Monday</bk-meter>
+    <bk-meter label="Weekly limit" value="84" max="100" low="70" high="90" optimum="0" show-value mark="43" mark-text="Day 3 of 7" size="sm"></bk-meter>
+    <bk-meter label="Weekly limit" value="6" max="100" tone="accent" show-value mark="0" mark-text="Day 1 of 7" size="sm"></bk-meter>
+    <bk-meter label="Weekly limit" value="100" max="100" tone="danger" show-value mark="100" mark-text="Day 7 of 7" size="lg"></bk-meter>
+    <div class="demo-fw-4xs"><bk-meter label="Limit" value="58" max="100" tone="neutral" show-value size="sm" mark="71" mark-text="Day 5 of 7">Resets on Monday</bk-meter></div>
   </bk-stack>`,
 };
 

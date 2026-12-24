@@ -50,22 +50,39 @@ export function meterTone(o: { value: number; min?: number; max?: number; low?: 
  * toolbar). The label names it for screen readers only. `show-value` shows the value after the ring
  * in the text colour of the tone. The default slot follows the value.
  *
+ * `mark` draws a thin line on the bar at a second value of the range, for example the even pace of a quota today.
+ * A soft tint shows the part up to the line.
+ * `mark-text` says what the line means. It shows below the line, and assistive technology reads it as the description
+ * of the meter. The ring has no mark.
+ *
+ * ```html
+ * <bk-meter label="Weekly limit" value="58" max="100" mark="71" mark-text="Day 5 of 7" show-value></bk-meter>
+ * ```
+ *
  * @tag bk-meter
  * @slot - Extra text under the bar ("8.2 of 10 GB").
  * @csspart label - The label row.
  * @csspart track - The track (role="meter").
  * @csspart indicator - The filled part.
+ * @csspart mark - The line at `mark`.
+ * @csspart reach - The tint of the bar up to the mark.
+ * @csspart mark-text - The text of the mark under the bar.
  * @cssprop --bk-meter-height - Bar height (default --bk-space-1-5; sm --bk-space-1, lg --bk-space-2-5).
  * @cssprop --bk-meter-track - Track colour (default --bk-track).
  * @cssprop --bk-meter-radius - Corner radius (default --bk-radius-full).
  * @cssprop --bk-meter-fill - Fill colour, overriding the tone.
  * @cssprop --bk-meter-{tone} - Fill per tone (default --bk-{tone}-solid; neutral --bk-text-muted).
+ * @cssprop --bk-meter-mark - Colour of the mark (default --bk-text).
+ * @cssprop --bk-meter-mark-width - Width of the mark (default --bk-indicator-width).
+ * @cssprop --bk-meter-mark-gap - Gap in the bar on each side of the mark (default --bk-space-0).
+ * @cssprop --bk-meter-mark-text - Colour of the text of the mark (default --bk-text-muted).
+ * @cssprop --bk-meter-reach-opacity - Strength of the tint of the bar up to the mark (default 0.22).
  * @cssprop --bk-meter-label-color - Label colour (default --bk-text).
  * @cssprop --bk-meter-value-color - Value colour (default --bk-text-muted; ring: the tone's text colour).
  * @cssprop --bk-meter-{tone}-text - Value colour per tone in the ring (default --bk-{tone}-text; neutral --bk-text-muted).
  * @cssprop --bk-meter-ring-size - Diameter of the ring (default --bk-icon-sm; sm --bk-icon-xs, lg --bk-icon-md).
  * @cssprop --bk-meter-ring-width - Thickness of the ring (default a fifth of its size).
- * @a11y The track is a `meter` with `aria-valuenow`, the bounds and `aria-valuetext`. `label` names it, else `aria-label` on the element. The tone never conveys the meaning alone: the value is in the text.
+ * @a11y The track is a `meter` with `aria-valuenow`, the bounds and `aria-valuetext`. `label` names it, else `aria-label` on the element. `mark-text` describes it; always set it with `mark`, because the line alone says nothing. The tone never conveys the meaning alone: the value is in the text.
  */
 export class BkMeter extends LitElement {
   static properties = {
@@ -75,6 +92,8 @@ export class BkMeter extends LitElement {
     low: { type: Number },
     high: { type: Number },
     optimum: { type: Number },
+    mark: { type: Number },
+    markText: { attribute: "mark-text" },
     tone: { reflect: true },
     label: {},
     showValue: { type: Boolean, attribute: "show-value" },
@@ -95,6 +114,10 @@ export class BkMeter extends LitElement {
   declare high: number | undefined;
   /** The ideal value; it decides which region is good (default: the middle). */
   declare optimum: number | undefined;
+  /** A second value in the range, shown as a thin line on the bar (a target, the even pace). Unset: no line. */
+  declare mark: number | undefined;
+  /** What the mark means ("Day 5 of 7"), shown under the bar and announced as the description. */
+  declare markText: string | undefined;
   /** Fixed colour instead of the automatic one: `success`, `warning`, `danger`, `attention`, or `accent`/`neutral`. */
   declare tone: MeterTone | "accent" | "neutral" | undefined;
   /** Visible label and accessible name. */
@@ -108,6 +131,7 @@ export class BkMeter extends LitElement {
   /** `bar` (default) or `ring`: a small ring in the line of text. */
   declare variant: "bar" | "ring";
 
+  private internals = this.attachInternals();
   private i18n = new LocalizeController(this);
   private slots = new SlotController(this);
 
@@ -123,6 +147,37 @@ export class BkMeter extends LitElement {
   }
 
   static styles = [base, barStyles("meter"), css`
+    .rail { position: relative; }
+    /* The mark: a slim pill, higher than the bar, in a gap that the mask cuts out of the bar. The gap shows the surface
+       below, whatever its colour. The pill stays inside the bar at both ends, on whole pixels. */
+    :host(:state(mark)) {
+      --_bk-meter-mark-w: var(--bk-meter-mark-width, var(--bk-indicator-width));
+      --_bk-meter-mark-x: round(calc((100% - var(--_bk-meter-mark-w)) * var(--_bk-bar-mark-p)), 1px);
+      --_bk-meter-mark-gap: var(--bk-meter-mark-gap, var(--bk-space-0));
+      --_bk-meter-mark-to: right;
+    }
+    :host(:state(mark):dir(rtl)) { --_bk-meter-mark-to: left; }
+    :host(:state(mark)) .track {
+      mask: linear-gradient(to var(--_bk-meter-mark-to),
+        currentColor calc(var(--_bk-meter-mark-x) - var(--_bk-meter-mark-gap)), transparent 0,
+        transparent calc(var(--_bk-meter-mark-x) + var(--_bk-meter-mark-w) + var(--_bk-meter-mark-gap)), currentColor 0);
+    }
+    .mark {
+      position: absolute; inset-block: calc(-1 * var(--bk-space-0) - var(--bk-border-width)); inset-inline-start: var(--_bk-meter-mark-x);
+      inline-size: var(--_bk-meter-mark-w); border-radius: var(--bk-radius-full);
+      background: var(--bk-meter-mark, var(--bk-text)); pointer-events: none;
+    }
+    /* A soft tint of the fill from the start to the mark: what is left up to the mark. */
+    .reach {
+      position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: calc(var(--_bk-bar-mark-p) * 100%);
+      background: var(--bk-meter-fill, var(--_bk-bar-fill)); opacity: var(--bk-meter-reach-opacity, 0.22);
+    }
+    /* The text is centred below its mark: its box starts at the nearer end of the bar and has the mark in its middle.
+       A text that is wider than this box stays at that end, so it never leaves the bar. */
+    .mark-row { display: flex; font-size: var(--bk-text-xs); color: var(--bk-meter-mark-text, var(--bk-text-muted)); font-variant-numeric: tabular-nums; }
+    :host(:state(mark-late)) .mark-row { justify-content: end; }
+    #mark-text { min-inline-size: calc(min(var(--_bk-bar-mark-p), 1 - var(--_bk-bar-mark-p)) * 200%); max-inline-size: 100%; text-align: center; overflow-wrap: anywhere; }
+    @media (forced-colors: active) { .mark { background: CanvasText; } .reach { display: none; } }
     :host([variant="ring"]) { display: inline-flex; vertical-align: middle; }
     .ring-wrap { display: inline-flex; align-items: center; gap: var(--bk-space-1); }
     .ring {
@@ -151,7 +206,8 @@ export class BkMeter extends LitElement {
     const min = Number.isFinite(this.min) ? this.min : 0;
     const max = Number.isFinite(this.max) ? Math.max(min, this.max) : Math.max(min, 1);
     const value = Math.min(max, Math.max(min, Number.isFinite(this.value) ? this.value : min));
-    return { min, max, value, fraction: max > min ? (value - min) / (max - min) : 0 };
+    const share = (v: number) => (max > min ? (Math.min(max, Math.max(min, v)) - min) / (max - min) : 0);
+    return { min, max, value, fraction: share(value), mark: typeof this.mark === "number" && Number.isFinite(this.mark) ? share(this.mark) : undefined };
   }
 
   /** The tone in effect: `tone` if set, else derived from the regions. */
@@ -162,7 +218,14 @@ export class BkMeter extends LitElement {
   }
 
   protected willUpdate(changed: PropertyValues) {
-    if (changed.has("value") || changed.has("min") || changed.has("max")) setHostVars(this, { "--_bk-bar-p": String(this.range.fraction) });
+    if (!["value", "min", "max", "mark", "variant"].some((name) => changed.has(name))) return;
+    const { fraction, mark } = this.range;
+    setHostVars(this, { "--_bk-bar-p": String(fraction), "--_bk-bar-mark-p": mark === undefined ? "" : String(mark) });
+    const drawn = mark !== undefined && this.variant !== "ring";
+    for (const [state, on] of [["mark", drawn], ["mark-late", drawn && mark > 0.5]] as const) {
+      if (on) this.internals.states.add(state);
+      else this.internals.states.delete(state);
+    }
   }
 
   private text() {
@@ -185,6 +248,7 @@ export class BkMeter extends LitElement {
       role: "meter", label: this.label, fallbackName: this.getAttribute("aria-label") || this.i18n.t("meter"),
       shown: this.showValue ? text : undefined, tone: this.currentTone,
       min, max, now: value, valueText: text, hasExtra: this.slots.has(),
+      mark: this.range.mark !== undefined, markText: this.markText,
     });
   }
 }

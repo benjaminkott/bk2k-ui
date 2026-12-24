@@ -26,10 +26,11 @@ export function barStyles(name: "progress" | "meter") {
     }
     .bar {
       position: absolute; inset: 0; border-radius: inherit; background: var(${t("fill")}, var(--_bk-bar-fill));
-      transform-origin: left; transform: scaleX(var(--_bk-bar-p, 0));
+      /* The fill moves in from the start and keeps its size: a scale would press its round end flat. */
+      transform: translateX(calc((var(--_bk-bar-p, 0) - 1) * 100%));
       transition: transform var(--bk-duration) var(--bk-ease), background-color var(--bk-duration);
     }
-    :host(:dir(rtl)) .bar { transform-origin: right; }
+    :host(:dir(rtl)) .bar { transform: translateX(calc((1 - var(--_bk-bar-p, 0)) * 100%)); }
     /* A bar in parts: the track is a row of small tracks, each with its own fill. */
     .track.parts { display: flex; gap: var(${t("segment-gap")}, var(--bk-space-1)); overflow: visible; border-radius: 0; background: none; }
     .part {
@@ -66,24 +67,30 @@ export interface BarParts {
   valueText?: string;
   /** The default slot (extra text under the bar) has content. */
   hasExtra: boolean;
+  /** A mark on the bar: its place (0-1) comes as `--_bk-bar-mark-p` on the host, its look from the component. */
+  mark?: boolean;
+  /** What the mark means: shown under the bar and the description of the track. */
+  markText?: string;
   /** A bar in parts: the fill fraction (0-1) of each part, from the start. */
   parts?: readonly number[];
 }
 
 /** Label row, track with fill, and extra text of a value bar. Use with `barStyles`. */
 export function barTemplate(p: BarParts) {
+  const markText = p.mark ? p.markText : undefined;
   return html`<div class="wrap">
     ${p.label || p.shown ? html`<div class="head" part="label">
       <span id="label">${p.label}</span>${p.shown ? html`<span class="value" aria-hidden="true">${p.shown}</span>` : nothing}
     </div>` : nothing}
-    <div class="track ${p.tone} ${p.trackClass ?? ""} ${p.parts ? "parts" : ""}" part="track" role=${p.role}
+    <div class="rail"><div class="track ${p.tone} ${p.trackClass ?? ""} ${p.parts ? "parts" : ""}" part="track" role=${p.role}
       aria-labelledby=${p.label ? "label" : nothing} aria-label=${p.label ? nothing : p.fallbackName}
       aria-valuemin=${p.min ?? nothing} aria-valuemax=${p.max ?? nothing} aria-valuenow=${p.now ?? nothing}
-      aria-valuetext=${p.valueText ?? nothing}>
-      ${p.parts
+      aria-valuetext=${p.valueText ?? nothing} aria-describedby=${markText ? "mark-text" : nothing}>
+      ${p.mark ? html`<div class="reach" part="reach"></div>` : nothing}${p.parts
         ? p.parts.map((fill) => html`<div class="part" part="segment"><div class="bar" part="indicator" style=${styleMap({ "--_bk-bar-p": String(fill) })}></div></div>`)
         : html`<div class="bar" part="indicator"></div>`}
-    </div>
+    </div>${p.mark ? html`<div class="mark" part="mark"></div>` : nothing}</div>
+    ${markText ? html`<div class="mark-row"><div id="mark-text" part="mark-text">${markText}</div></div>` : nothing}
     <div class="extra" ?hidden=${!p.hasExtra}><slot></slot></div>
   </div>`;
 }

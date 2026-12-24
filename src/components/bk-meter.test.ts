@@ -69,3 +69,79 @@ describe("bk-meter ring", () => {
   });
 });
 
+
+describe("bk-meter mark", () => {
+  const mark = (el: BkMeter) => el.shadowRoot!.querySelector<HTMLElement>("[part=mark]");
+  const markup = (attrs: string, dir = "ltr") => `<div dir="${dir}" style="inline-size: 200px"><bk-meter size="sm" label="Limit" value="58" max="100" ${attrs}></bk-meter></div>`;
+
+  it("draws a line at the value, higher than the bar, and describes the meter with its text", async () => {
+    const el = await mount(markup(`mark="71" mark-text="Day 5 of 7"`));
+    const bar = track(el).getBoundingClientRect();
+    const line = mark(el)!.getBoundingClientRect();
+    expect(line.width).toBe(2);
+    expect(line.left - bar.left).toBe(141); // round((200 - 2) * 0.71)
+    expect(line.top).toBeLessThan(bar.top);
+    expect(line.bottom).toBeGreaterThan(bar.bottom);
+    const text = el.shadowRoot!.getElementById(track(el).getAttribute("aria-describedby")!)!;
+    expect(text.textContent).toBe("Day 5 of 7");
+    expect(text.getBoundingClientRect().height).toBeGreaterThan(0);
+  });
+
+  it("stays inside the bar at both ends, clamps to the range and mirrors in right to left", async () => {
+    for (const [value, dir, side] of [["0", "ltr", "left"], ["-5", "ltr", "left"], ["100", "ltr", "right"], ["140", "ltr", "right"], ["0", "rtl", "right"], ["100", "rtl", "left"]] as const) {
+      const el = await mount(markup(`mark="${value}"`, dir));
+      expect(mark(el)!.getBoundingClientRect()[side], `${value} ${dir}`).toBe(track(el).getBoundingClientRect()[side]);
+    }
+  });
+
+  it("shows its text below the line and never past the ends of the bar", async () => {
+    for (const dir of ["ltr", "rtl"]) for (const width of [90, 200]) for (const value of [0, 20, 50, 71, 100]) {
+      const el = await mount(`<div dir="${dir}" style="inline-size: ${width}px"><bk-meter label="Limit" value="58" max="100" mark="${value}" mark-text="Day 5 of 7">Resets on Monday</bk-meter></div>`);
+      const text = el.shadowRoot!.querySelector<HTMLElement>("#mark-text")!;
+      const box = text.getBoundingClientRect(), bar = track(el).getBoundingClientRect(), line = mark(el)!.getBoundingClientRect();
+      const place = `${value} ${dir} ${width}`;
+      expect(box.left, place).toBeGreaterThanOrEqual(bar.left - 0.1);
+      expect(box.right, place).toBeLessThanOrEqual(bar.right + 0.1);
+      expect(line.left, place).toBeGreaterThanOrEqual(box.left - 1);
+      expect(line.right, place).toBeLessThanOrEqual(box.right + 1);
+      // Centred where the room allows it.
+      if (width === 200 && value > 20 && value < 80) expect((box.left + box.right) / 2, place).toBeCloseTo((line.left + line.right) / 2, -0.5);
+      expect(text.scrollWidth, place).toBeLessThanOrEqual(text.clientWidth);
+    }
+  });
+
+  it("tints the bar up to the line and cuts a gap for it, only with a mark", async () => {
+    const el = await mount(markup(`mark="71"`));
+    const reach = el.shadowRoot!.querySelector("[part=reach]")!;
+    expect(reach.getBoundingClientRect().width).toBeCloseTo(142, 0);
+    expect(getComputedStyle(track(el)).maskImage).toContain("linear-gradient");
+    el.removeAttribute("mark");
+    await el.updateComplete;
+    expect(getComputedStyle(track(el)).maskImage).toBe("none");
+    expect(el.shadowRoot!.querySelector("[part=reach]")).toBeNull();
+  });
+
+  it("shows no line and no text without a mark, also after its removal", async () => {
+    const el = await mount(markup(`mark="0" mark-text="Day 1 of 7"`));
+    expect(mark(el)).not.toBeNull();
+    el.removeAttribute("mark");
+    await el.updateComplete;
+    expect(mark(el)).toBeNull();
+    expect(el.shadowRoot!.querySelector("#mark-text")).toBeNull();
+    expect(track(el).hasAttribute("aria-describedby")).toBe(false);
+    expect(el.shadowRoot!.querySelector(".extra")!.getBoundingClientRect().height).toBe(0);
+  });
+});
+
+describe("bk-meter fill", () => {
+  it("keeps its round end: the fill moves, it does not scale", async () => {
+    for (const dir of ["ltr", "rtl"]) {
+      const el = await mount(`<div dir="${dir}" style="inline-size: 200px"><bk-meter label="Limit" value="25" max="100"></bk-meter></div>`);
+      const fill = el.shadowRoot!.querySelector("[part=indicator]")!;
+      await Promise.all(fill.getAnimations().map((a) => a.finished));
+      const box = fill.getBoundingClientRect(), bar = track(el).getBoundingClientRect();
+      expect(box.width).toBe(200);
+      expect(dir === "ltr" ? box.right - bar.left : bar.right - box.left).toBeCloseTo(50, 1);
+    }
+  });
+});
