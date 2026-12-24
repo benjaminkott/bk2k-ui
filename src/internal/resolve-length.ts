@@ -3,6 +3,23 @@ import { isServer } from "lit";
 /** One hidden probe for the page. It is in the tree of an element only while a length is read. */
 let probe: HTMLElement | undefined;
 
+/** The lengths that an element read, with the box that is as wide as each of them. */
+interface Kept { box: HTMLElement; lengths: Map<string, { px: number; ruler: HTMLElement }> }
+const kept = new WeakMap<Element, Kept>();
+const owners = new WeakMap<Element, { lengths: Kept["lengths"]; value: string }>();
+
+/**
+ * Tells when a kept length is not correct any more: a token, the root font size or a media query changed the width of
+ * its ruler. The module makes this observer before an element makes its own, so it runs first in a frame.
+ */
+const rulers = isServer || typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver((entries) => {
+  for (const { target, contentRect } of entries) {
+    const owner = owners.get(target);
+    const entry = owner?.lengths.get(owner.value);
+    if (entry && Math.abs(entry.px - contentRect.width) > 0.1) entry.px = NaN;
+  }
+});
+
 /** The names of the width scale (`--bk-width-*`) and of the breakpoint scale (`--bk-breakpoint-*`). */
 export type WidthStep = "2xs" | "xs" | "sm" | "md" | "lg" | "xl";
 export type BreakpointStep = "sm" | "md" | "lg" | "xl";
@@ -33,12 +50,44 @@ export function resolveLength(el: Element, value: string, fallback = 0): number 
   return Number.isFinite(px) ? px : fallback;
 }
 
+/**
+ * `resolveLength()` for code that runs on each step of a resize. The first read forces the styles of the page; the next
+ * ones do not. A hidden ruler in the shadow root has the length as its width, and an observer drops the kept value when
+ * the ruler changes. An element without a shadow root reads each time: the library adds nothing to the DOM of the app.
+ */
+export function keptLength(el: Element, value: string, fallback = 0): number {
+  if (!rulers || !el.shadowRoot || !el.isConnected) return resolveLength(el, value, fallback);
+  let all = kept.get(el);
+  const known = all?.lengths.get(value);
+  if (known && !Number.isNaN(known.px)) return known.px;
+  const px = resolveLength(el, value, NaN);
+  if (Number.isNaN(px)) return fallback;
+  if (known) {
+    known.px = px;
+    return px;
+  }
+  if (!all) {
+    const box = el.ownerDocument.createElement("span");
+    box.style.cssText = "position: absolute; inset-block-start: 0; inset-inline-start: 0; inline-size: 0; block-size: 0; contain: strict; visibility: hidden; pointer-events: none";
+    box.ariaHidden = "true";
+    kept.set(el, (all = { box, lengths: new Map() }));
+    el.shadowRoot.append(box);
+  }
+  const ruler = el.ownerDocument.createElement("span");
+  ruler.style.cssText = `position: absolute; box-sizing: content-box; block-size: 0; width: ${value.startsWith("--") ? `var(${value})` : value}`;
+  all.box.append(ruler);
+  all.lengths.set(value, { px, ruler });
+  owners.set(ruler, { lengths: all.lengths, value });
+  rulers.observe(ruler);
+  return px;
+}
+
 /** A step of the width scale in px (`md` → `--bk-width-md`), resolved in the context of the element. */
 export function widthStep(el: Element, step: WidthStep, fallback = 0): number {
-  return resolveLength(el, `--bk-width-${step}`, fallback);
+  return keptLength(el, `--bk-width-${step}`, fallback);
 }
 
 /** A step of the breakpoint scale in px (`md` → `--bk-breakpoint-md`), resolved in the context of the element. */
 export function breakpointStep(el: Element, step: BreakpointStep, fallback = 0): number {
-  return resolveLength(el, `--bk-breakpoint-${step}`, fallback);
+  return keptLength(el, `--bk-breakpoint-${step}`, fallback);
 }

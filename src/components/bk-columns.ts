@@ -1,4 +1,4 @@
-import { isBreakpointStep, isWidthStep, resolveLength } from "../internal/resolve-length.js";
+import { isBreakpointStep, isWidthStep, keptLength } from "../internal/resolve-length.js";
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
@@ -265,7 +265,7 @@ export class BkColumns extends LitElement {
 
   private readScale() {
     const bp = (step: string | undefined, token: string, fallback: number) =>
-      resolveLength(this, isBreakpointStep(step) ? `--bk-breakpoint-${step}` : `var(${token}, ${fallback}px)`, fallback);
+      keptLength(this, isBreakpointStep(step) ? `--bk-breakpoint-${step}` : `var(${token}, ${fallback}px)`, fallback);
     this.splitPx = bp(this.splitAbove, "--bk-columns-split-above", 1024);
     this.stackPx = bp(this.stackAbove, "--bk-columns-stack-above", 768);
   }

@@ -3,7 +3,7 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import { styleMap } from "../internal/style-map.js";
 import { setTriggerAria, type TriggerAria } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
-import { isBreakpointStep, resolveLength } from "../internal/resolve-length.js";
+import { isBreakpointStep, keptLength } from "../internal/resolve-length.js";
 import { LinkController } from "../internal/link.js";
 import { LocalizeController, type MessageKey } from "../i18n.js";
 import { emitDetail, emitLifecycle } from "../internal/events.js";
@@ -1586,7 +1586,7 @@ export class BkShellApp extends LitElement {
 
   private readBreakpoints() {
     const bp = (step: string | undefined, token: string, fallback: number) => step === "none" ? 0
-      : resolveLength(this, isBreakpointStep(step) ? `--bk-breakpoint-${step}` : `var(${token}, ${fallback}px)`, fallback);
+      : keptLength(this, isBreakpointStep(step) ? `--bk-breakpoint-${step}` : `var(${token}, ${fallback}px)`, fallback);
     this.breakpointPx = bp(this.breakpoint, "--bk-app-breakpoint", 900);
     this.asidePx = bp(this.asideBreakpoint, "--bk-app-aside-breakpoint", 1200);
   }

@@ -107,6 +107,8 @@ export class BkMessageList extends LitElement {
   private left = false;
   /** The scroller moved after the reader asked to scroll up. */
   private moved = false;
+  /** The scroll position while the list is at the end. */
+  private endTop = 0;
   private leaveTimer?: ReturnType<typeof setTimeout>;
   private touchY = 0;
 
@@ -123,6 +125,8 @@ export class BkMessageList extends LitElement {
     .scroller { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--bk-message-list-padding, 0); }
     /* A message scrolled to stays clear of the pinned bar. */
     :host([pin-prompt]) .scroller { scroll-padding-block-start: calc(round(up, calc(var(--bk-text-sm) * var(--bk-leading-body)), 1px) + 2 * var(--bk-space-1-5) + var(--bk-border-width)); }
+    /* At the end the list itself keeps the end in view (see movedUp). */
+    .scroller.end { overflow-anchor: none; }
     .scroller:focus { outline: none; }
     .scroller:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     .messages {
@@ -130,6 +134,14 @@ export class BkMessageList extends LitElement {
       max-inline-size: var(--bk-message-list-max-width, none); margin-inline: auto;
       /* A message with a header starts a turn: bk-message reads this gap (no :state() inside ::slotted()). */
       --_bk-message-turn-gap: var(--bk-message-list-turn-gap, var(--bk-space-3));
+    }
+    /* The browser does not lay out or paint a message that is far out of view, so the cost of a long conversation does not
+       grow with its length. A message keeps its last height; one that was never in view counts with an estimate, and the
+       scroll anchor of the browser corrects the difference. The clip margin leaves room for focus rings and shadows. */
+    @supports (overflow-anchor: auto) and (overflow-clip-margin: 1px) {
+      .messages ::slotted(*) {
+        content-visibility: auto; contain-intrinsic-block-size: auto calc(10 * var(--bk-space-4)); overflow-clip-margin: var(--bk-space-3);
+      }
     }
     /* A message with a header starts a turn: it gets more room above than the next message of the same author. */
     .sentinel { block-size: 1px; margin-block-start: -1px; }
@@ -165,6 +177,7 @@ export class BkMessageList extends LitElement {
     if (!scroller) return;
     scroller.scrollTop = scroller.scrollHeight;
     this.clearHeader(scroller);
+    this.endTop = scroller.scrollTop;
     this.left = false;
     this.setEnd(true);
   }
@@ -181,6 +194,9 @@ export class BkMessageList extends LitElement {
     const bar = this.renderRoot.querySelector<HTMLElement>(".pinned")?.offsetHeight;
     const edge = box.top + scroller.clientTop + (passed ? bar ?? (parseFloat(style.scrollPaddingBlockStart) || 0) : 0);
     for (const message of messages) {
+      // Only the message on the edge: a read inside a message out of view makes the browser lay it out.
+      const own = message.getBoundingClientRect();
+      if (own.top >= edge || own.bottom <= edge) continue;
       const header = message.shadowRoot?.querySelector('[part="header"]:not([hidden])')?.getBoundingClientRect();
       if (!header || header.top >= edge || header.bottom <= edge) continue;
       const room = parseFloat(style.paddingBlockEnd) || 0;
@@ -213,7 +229,25 @@ export class BkMessageList extends LitElement {
   private onTouchStart = { handleEvent: (e: TouchEvent) => { this.touchY = e.touches[0]?.clientY ?? 0; }, passive: true };
   /** A finger that moves down scrolls the content up. */
   private onTouchMove = { handleEvent: (e: TouchEvent) => { if ((e.touches[0]?.clientY ?? 0) > this.touchY + 2) this.leave(); }, passive: true };
-  private onScroll = { handleEvent: () => { this.moved = true; }, passive: true };
+  private onScroll = { handleEvent: () => {
+    this.moved = true;
+    if (this.end) this.follow();
+  }, passive: true };
+
+  /**
+   * Whether the reader moved up from the end without a wheel, a key or a touch (the scrollbar, a script). At the end the
+   * scroller has no scroll anchor, so nothing else makes the position smaller and leaves a distance to the end.
+   */
+  private get movedUp() {
+    const scroller = this.scroller;
+    return !!scroller && scroller.scrollTop < this.endTop - 1 && scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight > END_TOLERANCE;
+  }
+
+  /** Keeps the position at the end, or releases the end when the reader moved up. */
+  private follow() {
+    if (this.movedUp) this.setEnd(false);
+    else this.endTop = this.scroller?.scrollTop ?? 0;
+  }
 
   private onKeydown(e: KeyboardEvent) {
     if (e.key === "ArrowUp" || e.key === "PageUp" || e.key === "Home" || (e.key === " " && e.shiftKey)) this.leave();
@@ -312,7 +346,12 @@ export class BkMessageList extends LitElement {
     // Resize observations run after layout and before intersections are updated: while the reader is
     // at the end, the end stays in view when the content grows or the scroller shrinks. The first
     // observation opens the log at the newest message.
-    this.ro = new ResizeObserver(() => { if (this.end) this.scrollToEnd(); });
+    this.ro = new ResizeObserver(() => {
+      if (!this.end) return;
+      // Messages that come into view get their height before the scroll event of the reader: do not go back to the end then.
+      if (this.movedUp) this.setEnd(false);
+      else this.scrollToEnd();
+    });
     this.ro.observe(messages);
     this.ro.observe(scroller);
     this.watchPrompts();
@@ -328,7 +367,7 @@ export class BkMessageList extends LitElement {
         <span class="row"><bk-icon name="person"></bk-icon><span class="sr-only">${t("pinnedPrompt")}: </span><span class="text">${pinText}</span>
         ${pinTime ? html`<span class="time">${formatDateTime(pinTime, { timeStyle: "short", locale: this.i18n.locale })}</span>` : nothing}</span>
       </button>` : nothing}
-      <div class="scroller" part="scroller" role="log" aria-live="polite" aria-label=${this.label || this.i18n.t("conversation")} tabindex="0"
+      <div class="scroller ${this.end ? "end" : ""}" part="scroller" role="log" aria-live="polite" aria-label=${this.label || this.i18n.t("conversation")} tabindex="0"
         @wheel=${this.onWheel} @touchstart=${this.onTouchStart} @touchmove=${this.onTouchMove} @scroll=${this.onScroll} @keydown=${this.onKeydown}>
         <div class="messages" part="messages"><slot @slotchange=${this.onSlotChange}></slot></div>
         <div class="sentinel" aria-hidden="true"></div>

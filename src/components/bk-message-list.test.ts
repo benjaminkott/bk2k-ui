@@ -165,4 +165,27 @@ describe("bk-message-list at the end", () => {
     }
     expect(moved).toBeGreaterThan(0);
   });
+
+  it("does not render the messages far out of view, and keeps the end and the place of the reader", async () => {
+    const el = await mount(60);
+    const s = scroller(el);
+    const shown = (m: Element) => m.querySelector("p")!.checkVisibility({ contentVisibilityAuto: true });
+    const all = [...el.querySelectorAll("bk-message")];
+    expect(shown(all[0])).toBe(false);
+    expect(shown(all[59])).toBe(true);
+    expect(fromEnd(s)).toBeLessThan(2);
+    // The reader scrolls up into messages that were never in view: what is on the screen stays under the pointer.
+    s.dispatchEvent(new WheelEvent("wheel", { deltaY: -10 }));
+    for (let i = 0; i < 12; i++) {
+      const seen = all.find((m) => m.getBoundingClientRect().bottom > s.getBoundingClientRect().top + 60)!;
+      const before = seen.getBoundingClientRect().top;
+      s.scrollTop -= 50;
+      await frames(3);
+      expect(seen.getBoundingClientRect().top - before).toBeCloseTo(50, 0);
+    }
+    el.scrollToEnd();
+    await frames(4);
+    expect(shown(all[59])).toBe(true);
+    expect(fromEnd(s)).toBeLessThan(2);
+  });
 });

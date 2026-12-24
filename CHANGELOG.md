@@ -2,6 +2,16 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.40
+
+### Fixed
+
+- `bk-split`, `bk-split-grid`, `bk-columns`, `bk-shell-app`: the page stays smooth while its size changes. Before, each of them forced the browser to
+  calculate all styles again on each step of a resize.
+- `bk-message-list`: the browser does not lay out messages that are far out of view, so a long conversation costs less. A scroll with the scrollbar
+  or a script releases the end at once.
+- `bk-spinner`: `variant="pulse"` animates without work on the main thread. The beat now has straight ends.
+
 ## 0.7.39
 
 ### New

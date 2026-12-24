@@ -1,0 +1,74 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import "../components/bk-split.js";
+import { keptLength } from "./resolve-length.js";
+
+const frames = (n = 2) => new Promise<void>((r) => { const step = (i: number) => (i ? requestAnimationFrame(() => step(i - 1)) : r()); step(n); });
+
+function host() {
+  const el = document.createElement("div");
+  el.attachShadow({ mode: "open" });
+  document.body.append(el);
+  return el;
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  document.body.innerHTML = "";
+});
+
+describe("keptLength", () => {
+  it("reads a length once, and again after its token changes", async () => {
+    const el = host();
+    el.style.setProperty("--x", "calc(10px * 4)");
+    expect(keptLength(el, "--x")).toBe(40);
+    await frames();
+    const read = vi.spyOn(window, "getComputedStyle");
+    expect(keptLength(el, "--x")).toBe(40);
+    expect(read).not.toHaveBeenCalled();
+    el.style.setProperty("--x", "60px");
+    await frames();
+    expect(keptLength(el, "--x")).toBe(60);
+  });
+
+  it("has the new value when an observer of the element runs in the same frame", async () => {
+    const el = host();
+    el.style.cssText = "width: 100px; --x: 40px";
+    const seen: number[] = [];
+    const ro = new ResizeObserver(() => seen.push(keptLength(el, "--x")));
+    ro.observe(el);
+    await frames();
+    el.style.cssText = "width: 200px; --x: 70px";
+    await frames();
+    ro.disconnect();
+    expect(seen).toEqual([40, 70]);
+  });
+
+  it("keeps the values of two elements apart, and adds no room to the element", async () => {
+    const [a, b] = [host(), host()];
+    a.style.setProperty("--x", "4000px");
+    b.style.setProperty("--x", "20px");
+    a.style.overflow = "auto";
+    expect([keptLength(a, "--x"), keptLength(b, "--x")]).toEqual([4000, 20]);
+    expect(a.scrollWidth).toBe(a.clientWidth);
+  });
+
+  it("returns the fallback for an element that is not connected", () => {
+    const el = host();
+    el.style.setProperty("--x", "5px");
+    expect(keptLength(el, "--x", 7)).toBe(5);
+    el.remove();
+    expect(keptLength(el, "--x", 7)).toBe(7);
+  });
+
+  it("bk-split does not force the styles on each step of a resize", async () => {
+    document.body.innerHTML = `<div style="width: 900px; height: 300px; display: flex"><bk-split stack-below="sm" style="flex: 1"><div data-min="2xs">A</div><div data-min="xs">B</div></bk-split></div>`;
+    await frames(4);
+    const box = document.body.firstElementChild as HTMLElement;
+    const read = vi.spyOn(window, "getComputedStyle");
+    for (let i = 1; i <= 5; i++) {
+      box.style.width = `${900 - i * 10}px`;
+      await frames();
+    }
+    expect(read).not.toHaveBeenCalled();
+  });
+});
