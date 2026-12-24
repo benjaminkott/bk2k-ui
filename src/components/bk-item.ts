@@ -52,7 +52,7 @@ let spacedWarned = false;
  *
  * In a `<bk-item-group selection="single|multiple">` the item is a row of a grid that the user
  * selects (`aria-selected`). It has the hover, pressed and selected looks, and a check at the
- * end when selected. `value` is the value that the group reports.
+ * end when selected (`hide-check` on the group removes it). `value` is the value that the group reports.
  *
  * An `<img>` or a `<bk-picture>` in `start` has a fixed box: as high as --bk-item-media-size, as wide as
  * --bk-item-media-ratio sets (default square). The image fills the box and keeps its own aspect ratio. The
@@ -150,6 +150,7 @@ export class BkItem extends LitElement {
     editing: { state: true },
     selectable: { state: true },
     selected: { state: true },
+    hideCheck: { state: true },
   };
 
   /** Leading icon name (shorthand for a `<bk-icon>` in `start`). */
@@ -180,6 +181,8 @@ export class BkItem extends LitElement {
   private declare selectable: boolean;
   /** In a selectable group: the row is selected. Set by `<bk-item-group>`. */
   private declare selected: boolean;
+  /** In a selectable group with `hide-check`: the row has no check. Set by `<bk-item-group>`. */
+  private declare hideCheck: boolean;
 
   private slots = new SlotController(this);
   private i18n = new LocalizeController(this);
@@ -195,6 +198,7 @@ export class BkItem extends LitElement {
     this.description = "";
     this.selectable = false;
     this.selected = false;
+    this.hideCheck = false;
   }
 
   connectedCallback() {
@@ -225,8 +229,9 @@ export class BkItem extends LitElement {
    * Makes the item a row of a selectable grid (`state`) or a list item again (null). `<bk-item-group>`
    * calls this method.
    */
-  setSelectState(state: { selected: boolean } | null) {
+  setSelectState(state: { selected: boolean; hideCheck?: boolean } | null) {
     const i = this.internals;
+    this.hideCheck = !!state?.hideCheck;
     this.selectable = !!state;
     this.selected = !!state?.selected;
     i.role = state ? "row" : this.parentElement?.localName === "bk-item-group" ? "listitem" : null;
@@ -426,6 +431,7 @@ export class BkItem extends LitElement {
       : html`<span class="title" part="title">${unread}<slot></slot></span>`;
     // A row of a grid holds cells: the content, and the end with its controls.
     const cell = this.selectable ? "gridcell" : nothing;
+    const check = this.selectable && !this.hideCheck;
     const row = html`<div class=${this.selectable && !this.editing && !this.slots.has("end") ? "row solo" : "row"} part="base">
       ${this.editing && this.selectable ? html`<span class="box" part="box" aria-hidden="true"><bk-icon name="check"></bk-icon></span>` : nothing}
       ${this.unread ? html`<span class="dot" aria-hidden="true"></span>` : nothing}
@@ -434,9 +440,9 @@ export class BkItem extends LitElement {
         ${title}
         <span class="desc" part="description" ?hidden=${!hasDesc}><slot name="description">${this.description}</slot></span>
       </span></span>
-      <span class="tail" ?hidden=${!this.slots.has("end") && !this.editing && !this.selectable}><span class="end" part="end" role=${cell} ?hidden=${!this.slots.has("end")}><slot name="end"></slot></span>
+      <span class="tail" ?hidden=${!this.slots.has("end") && !this.editing && !check}><span class="end" part="end" role=${cell} ?hidden=${!this.slots.has("end")}><slot name="end"></slot></span>
       ${this.editing ? html`<span class="handle" part="handle"><slot name="handle"></slot></span>` : nothing}
-      ${this.selectable ? html`<span class="check" part="check" aria-hidden="true"><bk-icon name="check"></bk-icon></span>` : nothing}</span>
+      ${check ? html`<span class="check" part="check" aria-hidden="true"><bk-icon name="check"></bk-icon></span>` : nothing}</span>
     </div>`;
     // The slots always render: a slot that is not in the shadow tree never reports its content.
     return html`<div class=${swipeStart || swipeEnd ? "swipe on" : "swipe"} @scroll=${this.onSwipeScroll} @keydown=${this.onSwipeKey}>

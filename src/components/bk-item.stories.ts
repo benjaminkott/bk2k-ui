@@ -159,6 +159,16 @@ export const Selection: Story = {
   </bk-stack>`,
 };
 
+/** `hide-check` on the group removes the check and its room at the end of each row. The tint shows the selected row. Use it in a narrow list beside a detail. */
+export const HiddenCheck: Story = {
+  name: "Hidden check",
+  parameters: { width: "sm" },
+  argTypes: { unread: { control: false }, title: { control: false }, description: { control: false }, icon: { control: false }, href: { control: false } },
+  render: () => html`<bk-item-group label="Records" selection="single" hide-check .values=${["report"]}>
+    ${[["report", "Quarterly report for the finance team", "9 files"], ["slides", "Slides for the first meeting", "2 files"], ["notes", "Notes", "1 file"]].map(([value, name, size]) => html`<bk-item value=${value} overflow="ellipsis" description=${size}>${name}</bk-item>`)}
+  </bk-item-group>`,
+};
+
 /** `unread` adds a dot and a tint; the hidden text "Unread" is part of the name of the row. */
 export const Unread: Story = {
   argTypes: { unread: { control: false }, title: { control: false }, description: { control: false }, icon: { control: false }, href: { control: false } },

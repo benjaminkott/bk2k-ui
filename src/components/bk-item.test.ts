@@ -293,6 +293,34 @@ describe("bk-item-group: selection", () => {
     expect(group.values).toEqual(["b"]);
   });
 
+  it("hide-check gives the room of the check to the text; the selected state stays", async () => {
+    const host = await mount(`<div style="width: 320px"><bk-item-group label="Records" selection="single">
+      <bk-item value="a">Alpha</bk-item><bk-item value="b">Beta</bk-item></bk-item-group></div>`);
+    const g = host.querySelector("bk-item-group")! as HTMLElement & { values: string[]; hideCheck: boolean; updateComplete: Promise<unknown> };
+    g.values = ["a"];
+    await g.updateComplete;
+    const item = host.querySelector("bk-item")!;
+    await item.updateComplete;
+    const width = () => item.shadowRoot!.querySelector(".text")!.getBoundingClientRect().width;
+    const free = () => {
+      const row = part(item, "base"), cs = getComputedStyle(row);
+      return row.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    };
+    expect(part(item, "check")).not.toBeNull();
+    expect(width()).toBeLessThan(free());
+    g.toggleAttribute("hide-check", true);
+    await g.updateComplete;
+    await item.updateComplete;
+    expect(part(item, "check")).toBeNull();
+    expect(width()).toBeCloseTo(free(), 0);
+    expect(item.matches(":state(selected)")).toBe(true);
+    expect((item as unknown as { internals: ElementInternals }).internals.ariaSelected).toBe("true");
+    g.hideCheck = false;
+    await g.updateComplete;
+    await item.updateComplete;
+    expect(part(item, "check")).not.toBeNull();
+  });
+
   it("without selection the rows stay a list", async () => {
     const host = await mount(`<bk-item-group label="L"><bk-item>One</bk-item></bk-item-group>`);
     const it1 = host.querySelector<BkItem>("bk-item")!;

@@ -4,6 +4,11 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ## 0.7.38
 
+### New
+
+- `bk-item-group`: `hide-check` removes the check of a selected row and its room at the end of each row. The tint and the colour of the title show
+  the selection, and `aria-selected` stays. Use it with `selection="single"` in a narrow list beside a detail.
+
 ### Fixed
 
 - `bk-item`: in a narrow row, a group of controls in `end` moves to a line of its own below the text. Before, a wide visual in `start` took its

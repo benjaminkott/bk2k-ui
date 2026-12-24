@@ -92,6 +92,14 @@ const isControl = (el: Element): el is HTMLElement =>
  * </bk-item-group>
  * ```
  *
+ * Each row keeps room for the check of the selected row at its end. `hide-check` removes the check and its room. Use it in a
+ * narrow list that shows a detail beside it: the tint and the colour of the title show the selected row. Assistive
+ * technology gets the same state (`aria-selected`).
+ *
+ * ```html
+ * <bk-item-group label="Records" selection="single" hide-check>…</bk-item-group>
+ * ```
+ *
  * `editing` is an edit mode for lists that the user manages (favourites, saved items). With `selection="multiple"` each
  * row shows a checkbox at the start, so the user selects rows for a bulk action. The `handle` slot of the row
  * shows at the end. Links in rows do not open while the mode is on.
@@ -151,6 +159,7 @@ export class BkItemGroup extends BkSortable {
     heading: {},
     level: { type: Number },
     selection: { reflect: true },
+    hideCheck: { type: Boolean, attribute: "hide-check", reflect: true },
     editing: { type: Boolean, reflect: true },
     values: { attribute: false },
   };
@@ -165,6 +174,8 @@ export class BkItemGroup extends BkSortable {
   declare level: 1 | 2 | 3 | 4 | 5 | 6;
   /** Rows the user selects: `single` (one) or `multiple` (any). Unset: a plain list. */
   declare selection: "single" | "multiple" | undefined;
+  /** With `selection`: the rows have no check and no room for it at their end. The tint shows the selected row. For a narrow navigation list. */
+  declare hideCheck: boolean;
   /** Edit mode: with `selection`, rows show a checkbox at the start; rows show their `handle` slot; links do not open. */
   declare editing: boolean;
   /** The `value`s of the selected rows (with `selection`). */
@@ -182,6 +193,7 @@ export class BkItemGroup extends BkSortable {
     super();
     this.divided = false;
     this.surface = false;
+    this.hideCheck = false;
     this.editing = false;
     this.level = 4;
     this.values = [];
@@ -270,7 +282,7 @@ export class BkItemGroup extends BkSortable {
 
   protected updated(changed: PropertyValues) {
     super.updated(changed);
-    if (changed.has("selection") || changed.has("values") || changed.has("editing")) this.syncRows();
+    if (changed.has("selection") || changed.has("values") || changed.has("editing") || changed.has("hideCheck")) this.syncRows();
     if (changed.has("editing") && changed.get("editing") !== undefined) this.onEditingChange();
   }
 
@@ -307,7 +319,7 @@ export class BkItemGroup extends BkSortable {
     const entry = this.active ?? items.find((it) => chosen.has(it.itemValue)) ?? items[0] ?? null;
     this.active = entry;
     for (const it of items) {
-      it.setSelectState({ selected: chosen.has(it.itemValue) });
+      it.setSelectState({ selected: chosen.has(it.itemValue), hideCheck: this.hideCheck });
       const t = it === entry ? 0 : -1;
       // The attribute, not the property: a custom element without the attribute reports -1 but takes no focus.
       if (it.getAttribute("tabindex") !== String(t)) it.tabIndex = t;
