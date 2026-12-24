@@ -19,6 +19,28 @@ function part(fmt: Intl.DateTimeFormat, date: Date, type: Intl.DateTimeFormatPar
   return fmt.formatToParts(date).find((p) => p.type === type)?.value ?? "";
 }
 
+/** The options of all zones for a locale and a minute. The fields of a page share them: `Intl` needs about 50 ms for all zones. */
+let common: { locale: string; minute: number; options: ComboboxOption[] } | undefined;
+
+function zoneOptions(zones: Iterable<string>, locale: string): ComboboxOption[] {
+  const now = new Date();
+  return [...zones].sort().flatMap((zone) => {
+    try {
+      const offset = new Intl.DateTimeFormat(locale, { timeZone: zone, timeZoneName: "shortOffset" });
+      const long = new Intl.DateTimeFormat(locale, { timeZone: zone, timeZoneName: "longGeneric" });
+      const clock = new Intl.DateTimeFormat(locale, { timeZone: zone, timeStyle: "short" });
+      const utc = part(offset, now, "timeZoneName").replace(/^GMT/, "UTC") || "UTC";
+      const longName = part(long, now, "timeZoneName");
+      const option: ComboboxOption = { value: zone, label: zone, meta: `${utc} · ${clock.format(now)}` };
+      const city = zone.slice(zone.lastIndexOf("/") + 1);
+      haystacks.set(option, `${zone} ${city} ${longName} ${utc} ${utc.replace("UTC", "")}`.replace(/_/g, " ").toLowerCase());
+      return [option];
+    } catch {
+      return []; // a name this browser cannot format
+    }
+  });
+}
+
 /**
  * A time zone picker: a combobox with the zones of the browser (`Intl.supportedValuesOf("timeZone")`).
  *
@@ -75,34 +97,18 @@ export class BkInputTimeZone extends BkCombobox {
   `];
 
   /** The options for the locale and the current minute. */
-  private buildOptions(): ComboboxOption[] {
-    const locale = this.locale || this.i18n.locale;
-    const now = new Date();
-    const zones = new Set(supportedZones());
+  private buildOptions(locale: string, minute: number): ComboboxOption[] {
+    if (common?.locale !== locale || common.minute !== minute) common = { locale, minute, options: zoneOptions(supportedZones(), locale) };
     const own = this.value;
-    if (own) zones.add(own);
-    return [...zones].sort().flatMap((zone) => {
-      try {
-        const offset = new Intl.DateTimeFormat(locale, { timeZone: zone, timeZoneName: "shortOffset" });
-        const long = new Intl.DateTimeFormat(locale, { timeZone: zone, timeZoneName: "longGeneric" });
-        const clock = new Intl.DateTimeFormat(locale, { timeZone: zone, timeStyle: "short" });
-        const utc = part(offset, now, "timeZoneName").replace(/^GMT/, "UTC") || "UTC";
-        const longName = part(long, now, "timeZoneName");
-        const option: ComboboxOption = { value: zone, label: zone, meta: `${utc} · ${clock.format(now)}` };
-        const city = zone.slice(zone.lastIndexOf("/") + 1);
-        haystacks.set(option, `${zone} ${city} ${longName} ${utc} ${utc.replace("UTC", "")}`.replace(/_/g, " ").toLowerCase());
-        return [option];
-      } catch {
-        return []; // a name this browser cannot format
-      }
-    });
+    if (!own || common.options.some((o) => o.value === own)) return common.options;
+    return [...common.options, ...zoneOptions([own], locale)].sort((a, b) => (a.value < b.value ? -1 : 1));
   }
 
   protected willUpdate(changed: PropertyValues) {
     const minute = Math.floor(Date.now() / 60000);
     const key = `${this.locale || this.i18n.locale}|${minute}`;
     if (this.options.length === 0 || (this.built !== key && (changed.has("locale") || changed.has("expanded")))) {
-      this.options = this.buildOptions();
+      this.options = this.buildOptions(this.locale || this.i18n.locale, minute);
       this.built = key;
     }
     super.willUpdate(changed);

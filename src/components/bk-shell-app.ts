@@ -19,6 +19,7 @@ import "./bk-button.js";
 import "./bk-nav-item.js";
 import { mutationObserver, lightDom } from "../internal/server.js";
 import { setHostVars } from "../internal/host-vars.js";
+import { LayoutController } from "../internal/layout.js";
 import { LoadingController } from "../internal/loading.js";
 import { announce } from "../internal/announcer.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
@@ -1662,18 +1663,18 @@ export class BkShellApp extends LitElement {
   }
 
   /** Whether the line at the sidebar's end is invisible (a transparent or zero-width border): then the gap counts its padding. */
-  private checkFlatSidebar() {
+  private flatSidebar = new LayoutController(this, () => {
     const sidebar = this.renderRoot.querySelector<HTMLElement>(".sidebar");
-    if (!sidebar) return;
+    if (!sidebar) return () => {};
     const st = getComputedStyle(sidebar);
     const width = parseFloat(st.borderInlineEndWidth) || 0;
     const color = st.borderInlineEndColor;
     const invisible = width === 0 || color === "transparent" || /\/\s*0\)$|,\s*0\)$/.test(color);
-    this.setState("flat-sidebar", invisible);
-  }
+    return () => this.setState("flat-sidebar", invisible);
+  });
 
   protected updated(changed: PropertyValues) {
-    this.checkFlatSidebar();
+    this.flatSidebar.request();
     super.updated(changed);
     this.measureScrollbar();
     // Any change after the first render is the user's (or the app's): keep it.

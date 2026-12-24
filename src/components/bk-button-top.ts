@@ -1,6 +1,7 @@
 import { LitElement, css, html, type PropertyValues } from "lit";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
+import { LayoutController } from "../internal/layout.js";
 import { resolveLength } from "../internal/resolve-length.js";
 import { setHostVars } from "../internal/host-vars.js";
 import { base } from "../internal/styles.js";
@@ -66,7 +67,6 @@ export class BkButtonTop extends LitElement {
   private readonly i18n = new LocalizeController(this);
   private target: HTMLElement | null = null;
   private source: EventTarget | null = null;
-  private frame = 0;
 
   constructor() {
     super();
@@ -94,10 +94,11 @@ export class BkButtonTop extends LitElement {
 
   /** `--bk-button-top-threshold` in px, read when the button connects (a scroll reads no style). */
   private threshold = 600;
+  private thresholdRead = false;
 
   connectedCallback() {
     super.connectedCallback();
-    this.threshold = resolveLength(this, "var(--bk-button-top-threshold, 600px)", 600);
+    this.thresholdRead = false;
     this.listen();
   }
 
@@ -108,10 +109,6 @@ export class BkButtonTop extends LitElement {
 
   protected willUpdate(changed: PropertyValues) {
     if (changed.has("htmlFor") && this.hasUpdated) this.listen();
-  }
-
-  protected firstUpdated() {
-    this.measure();
   }
 
   /** The scroll container: the element of `for`, else the document. */
@@ -125,32 +122,32 @@ export class BkButtonTop extends LitElement {
     this.target = this.resolve();
     this.source = this.target ?? window;
     this.source.addEventListener("scroll", this.onScroll, { passive: true });
-    this.measure();
+    this.layout.request();
   }
 
   private unlisten() {
     this.source?.removeEventListener("scroll", this.onScroll);
     this.source = null;
-    cancelAnimationFrame(this.frame);
-    this.frame = 0;
   }
 
-  private onScroll = () => {
-    if (!this.frame) this.frame = requestAnimationFrame(() => {
-      this.frame = 0;
-      this.measure();
-    });
-  };
+  private onScroll = () => this.layout.request();
 
-  /** One read of the scroll offset. */
-  private measure() {
+  /** One read of the scroll offset in a frame, together with the other elements that read the layout. */
+  private layout = new LayoutController(this, () => {
+    if (!this.thresholdRead) {
+      this.threshold = resolveLength(this, "var(--bk-button-top-threshold, 600px)", 600);
+      this.thresholdRead = true;
+    }
     const top = this.target ? this.target.scrollTop : window.scrollY;
     const shown = top > this.threshold;
-    if (shown === this.shown) return;
-    this.shown = shown;
+    if (shown === this.shown) return () => {};
     // The bars of an app shell that the button stays above: the shell sets them as scroll padding.
-    if (shown) setHostVars(this, { "--_bk-button-top-bar": `${parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0}px` });
-  }
+    const bar = shown ? parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0 : 0;
+    return () => {
+      this.shown = shown;
+      if (shown) setHostVars(this, { "--_bk-button-top-bar": `${bar}px` });
+    };
+  });
 
   /** Scrolls to the top and moves focus to the start of the page or list. */
   toTop() {

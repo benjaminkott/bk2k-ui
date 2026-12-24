@@ -51,4 +51,14 @@ describe("bk-input-time-zone", () => {
     await el.updateComplete;
     expect(el.value).toBe("Europe/Berlin");
   });
+
+  it("the fields of a page share the options, and a field adds a zone that the browser does not list", async () => {
+    const a = await mount(`<bk-input-time-zone label="A" value="Europe/Berlin" locale="en-GB"></bk-input-time-zone>`);
+    const b = await mount(`<bk-input-time-zone label="B" value="Europe/Paris" locale="en-GB"></bk-input-time-zone>`);
+    const own = await mount(`<bk-input-time-zone label="C" value="Etc/GMT+5" locale="en-GB"></bk-input-time-zone>`);
+    const zone = (el: BkInputTimeZone, value: string) => el.options.find((o) => o.value === value);
+    expect(zone(b, "Asia/Tokyo")).toBe(zone(a, "Asia/Tokyo"));
+    expect(zone(own, "Etc/GMT+5")?.meta).toMatch(/^UTC-5 · /);
+    expect(zone(a, "Etc/GMT+5")).toBeUndefined();
+  });
 });

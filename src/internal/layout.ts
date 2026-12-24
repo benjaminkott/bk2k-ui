@@ -62,3 +62,35 @@ export class LayoutController implements ReactiveController {
     if (pending.delete(this)) this.finish();
   }
 }
+
+/** Reads the layout and returns what to write. */
+export type LayoutRead = () => () => void;
+
+const readers = new WeakMap<Element, Set<LayoutRead>>();
+let sizes: ResizeObserver | undefined;
+
+/**
+ * Runs `read` after each change of the size of an element, before paint. All elements share one observer: it reads for
+ * all elements that changed in a frame and then writes. With an observer for each element, each write makes the next
+ * read calculate the layout again. Call `unwatchSize()` when the component disconnects.
+ */
+export function watchSize(el: Element, read: LayoutRead) {
+  if (isServer) return;
+  sizes ??= new ResizeObserver((entries) => {
+    const jobs = new Set<LayoutRead>();
+    for (const { target } of entries) for (const job of readers.get(target) ?? []) jobs.add(job);
+    const writes = [...jobs].map((job) => job());
+    for (const write of writes) write();
+  });
+  const known = readers.get(el);
+  if (known) known.add(read);
+  else readers.set(el, new Set([read]));
+  sizes.observe(el);
+}
+
+export function unwatchSize(el: Element, read: LayoutRead) {
+  const known = readers.get(el);
+  if (!known?.delete(read) || known.size) return;
+  readers.delete(el);
+  sizes?.unobserve(el);
+}

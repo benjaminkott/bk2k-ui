@@ -7,7 +7,8 @@ import { base, countBadge, interactive, srOnly } from "../internal/styles.js";
 import "./bk-icon.js";
 import "./bk-tooltip.js";
 import { setHostVars } from "../internal/host-vars.js";
-import { lightDom, resizeObserver } from "../internal/server.js";
+import { LayoutController, unwatchSize, watchSize } from "../internal/layout.js";
+import { lightDom } from "../internal/server.js";
 import { ownText } from "../internal/own-text.js";
 import { LocalizeController, localeOf } from "../i18n.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
@@ -207,9 +208,7 @@ export class BkNavItem extends LitElement {
   /** The label is cut with an ellipsis: a tooltip shows the whole name. */
   private declare truncated: boolean;
   private labelEl?: Element;
-  private labelSize = resizeObserver(() => this.measure());
-  /** Watches the box of the lead visual: a visual wider than an icon (an avatar) is centred on the icon column. */
-  private startSize = resizeObserver(() => this.alignStart());
+  /** The box of the lead visual, watched: a visual wider than an icon (an avatar) is centred on the icon column. */
   private startEl?: HTMLElement;
 
   private links = new LinkController(this);
@@ -230,8 +229,9 @@ export class BkNavItem extends LitElement {
 
   disconnectedCallback() {
     super.disconnectedCallback();
-    this.labelSize.disconnect();
-    this.labelEl = undefined;
+    if (this.labelEl) unwatchSize(this.labelEl, this.readLabel);
+    if (this.startEl) unwatchSize(this.startEl, this.readStart);
+    this.labelEl = this.startEl = undefined;
   }
 
   /** Watches the size of the label of one line: a label that does not fit has a tooltip with the whole name. */
@@ -239,16 +239,17 @@ export class BkNavItem extends LitElement {
     super.updated?.(changed);
     const start = this.renderRoot.querySelector<HTMLElement>(".link > .icon") ?? undefined;
     if (start !== this.startEl) {
-      if (this.startEl) this.startSize.unobserve(this.startEl);
+      if (this.startEl) unwatchSize(this.startEl, this.readStart);
       this.startEl = start;
-      if (start) this.startSize.observe(start);
+      if (start) watchSize(start, this.readStart);
     }
-    if (changed.has("collapsed") || changed.has("horizontal")) this.alignStart();
+    // The first size comes with the observation above.
+    if (["collapsed", "horizontal"].some((name) => changed.get(name) !== undefined)) this.startLayout.request();
     const label = this.collapsed || this.horizontal ? undefined : this.renderRoot.querySelector(".link > .label") ?? undefined;
     if (label === this.labelEl) return;
-    if (this.labelEl) this.labelSize.unobserve(this.labelEl);
+    if (this.labelEl) unwatchSize(this.labelEl, this.readLabel);
     this.labelEl = label;
-    if (label) this.labelSize.observe(label);
+    if (label) watchSize(label, this.readLabel);
     else this.truncated = false;
   }
 
@@ -256,19 +257,32 @@ export class BkNavItem extends LitElement {
    * In the expanded nav, a lead visual wider than the icon column (an avatar, a logo) moves half its extra width into the
    * padding. Its centre is then the centre of the icons, as in the rail, so nothing moves when the rail opens or closes.
    */
-  private alignStart() {
+  private readStart = () => {
     const el = this.startEl;
     let shift = 0;
     if (el && !el.hidden && !this.collapsed && !this.horizontal) {
       const column = parseFloat(getComputedStyle(el).minInlineSize) || 0;
       shift = Math.min(0, Math.round((column - el.getBoundingClientRect().width) / 2));
     }
-    setHostVars(this, { "--_bk-nav-item-start-shift": shift ? `${shift}px` : "" });
-  }
+    return () => setHostVars(this, { "--_bk-nav-item-start-shift": shift ? `${shift}px` : "" });
+  };
 
-  private measure() {
+  private readLabel = () => {
     const l = this.labelEl;
-    this.truncated = !!l && l.scrollWidth > l.clientWidth + 1;
+    const cut = !!l && l.scrollWidth > l.clientWidth + 1;
+    return () => { this.truncated = cut; };
+  };
+
+  private startLayout = new LayoutController(this, () => this.readStart());
+  private labelLayout = new LayoutController(this, () => this.readLabel());
+
+  protected async getUpdateComplete() {
+    let result: boolean;
+    do {
+      result = await super.getUpdateComplete();
+      await this.startLayout.done;
+    } while (this.isUpdatePending);
+    return result;
   }
 
   /** Called by `setTriggerAria()`: the component replaces the inner control when the rail look changes. */
@@ -281,6 +295,7 @@ export class BkNavItem extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
+    if (this.hasUpdated) this.requestUpdate(); // watches the sizes again
     Object.assign(this, navLook(this));
     // An item that a component renders by itself (the sidebar toggle of bk-shell-app) is in no list.
     const listed = !!this.parentElement?.closest("bk-nav, bk-nav-group");
@@ -506,7 +521,7 @@ export class BkNavItem extends LitElement {
   private onLabelSlot = () => {
     this.requestUpdate();
     // A new text can be cut where the old one was not; the size of the box does not change.
-    requestAnimationFrame(() => this.measure());
+    this.labelLayout.request();
   };
 
   render() {

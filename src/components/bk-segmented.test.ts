@@ -5,6 +5,8 @@ import "./bk-segmented.js";
 import type { BkSegmentedItem } from "./bk-segmented-item.js";
 import type { BkSegmented } from "./bk-segmented.js";
 
+/** After the first frame: the thumb gets its place at the end of the frame, before paint. */
+const painted = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
 const settle = () => new Promise((r) => setTimeout(r, 0));
 async function mount<T extends HTMLElement>(markup: string): Promise<T> {
   const host = document.createElement("div");
@@ -161,7 +163,7 @@ describe("bk-segmented", () => {
     const s = segs(el);
     expect(s[0].hasAttribute("aria-label")).toBe(false);
     expect((await boxes(el))[0].getAttribute("aria-label")).toBe("Edit");
-    await new Promise((r) => requestAnimationFrame(r));
+    await painted();
     const thumb = el.shadowRoot!.querySelector<HTMLElement>("[part=thumb]")!;
     expect(Math.round(thumb.getBoundingClientRect().left)).toBe(Math.round(s[1].getBoundingClientRect().left));
     expect(Math.round(thumb.getBoundingClientRect().width)).toBe(Math.round(s[1].getBoundingClientRect().width));
@@ -207,7 +209,7 @@ describe("bk-segmented additions", () => {
     </bk-segmented></div>`);
     const group = el.querySelector("bk-segmented")!;
     const s = segs(group);
-    await new Promise((r) => requestAnimationFrame(r));
+    await painted();
     const tops = new Set(s.map((x) => Math.round(x.getBoundingClientRect().top)));
     expect(tops.size).toBeGreaterThan(1);
     const thumb = group.shadowRoot!.querySelector<HTMLElement>("[part=thumb]")!;
@@ -220,7 +222,7 @@ describe("bk-segmented additions", () => {
       <bk-segmented-item value="a">Alpha</bk-segmented-item><bk-segmented-item value="b">Bravo with a longer label</bk-segmented-item>
     </bk-segmented></div>`);
     const group = el.querySelector("bk-segmented")!;
-    await new Promise((r) => requestAnimationFrame(r));
+    await painted();
     const thumb = group.shadowRoot!.querySelector<HTMLElement>("[part=thumb]")!;
     const b = segs(group)[1].getBoundingClientRect(), t = thumb.getBoundingClientRect();
     expect(Math.round(t.width)).toBe(Math.round(b.width));
@@ -231,7 +233,7 @@ describe("bk-segmented additions", () => {
       <bk-segmented-item value="a">Alpha</bk-segmented-item><bk-segmented-item value="b">Bravo</bk-segmented-item>
     </bk-segmented></div>`);
     const group = el.querySelector("bk-segmented")!;
-    await new Promise((r) => requestAnimationFrame(r));
+    await painted();
     const thumb = group.shadowRoot!.querySelector<HTMLElement>("[part=thumb]")!;
     const b = segs(group)[1].getBoundingClientRect(), t = thumb.getBoundingClientRect();
     for (const k of ["left", "top", "width", "height"] as const) expect(Math.abs(t[k] - b[k])).toBeLessThan(1.5);

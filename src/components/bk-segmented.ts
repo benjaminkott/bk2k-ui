@@ -7,7 +7,8 @@ import { fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
 import { base, fieldStyles } from "../internal/styles.js";
 import { BkSegmentedItem } from "./bk-segmented-item.js";
-import { mutationObserver, resizeObserver, lightDom } from "../internal/server.js";
+import { mutationObserver, lightDom } from "../internal/server.js";
+import { unwatchSize, watchSize } from "../internal/layout.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-segmented.js";
 import "#bk/i18n/parts/de/components/bk-segmented.js";
@@ -110,7 +111,13 @@ export class BkSegmented extends FormControl {
   private observer = mutationObserver((records) => {
     if (records.some((r) => r.type === "childList" || (r.target as Element).parentElement === this)) this.requestUpdate();
   });
-  private resizer = resizeObserver(() => this.placeThumb());
+  /** The host and the segments, watched for their size. */
+  private watched = new Set<Element>();
+
+  private watch(el: Element) {
+    this.watched.add(el);
+    watchSize(el, this.readThumb);
+  }
 
   constructor() {
     super();
@@ -129,14 +136,15 @@ export class BkSegmented extends FormControl {
     super.connectedCallback();
     if (!this.defaultValue) this.defaultValue = this.getAttribute("value") ?? this.value;
     this.observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ["value", "disabled", "href"] });
-    this.resizer.observe(this);
+    this.watch(this);
     this.requestUpdate();
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     this.observer.disconnect();
-    this.resizer.disconnect();
+    for (const el of this.watched) unwatchSize(el, this.readThumb);
+    this.watched.clear();
   }
 
   static styles = [base, fieldStyles, css`
@@ -242,7 +250,14 @@ export class BkSegmented extends FormControl {
     super.willUpdate(changed);
     this.segments = [...(lightDom(this)?.children ?? [])].filter((el): el is BkSegmentedItem => el instanceof BkSegmentedItem);
     // Segments change size without the host (labels load, the row wraps): the thumb follows them.
-    for (const seg of this.segments) this.resizer.observe(seg);
+    if (this.isConnected) {
+      for (const el of this.watched) {
+        if (el === this || this.segments.includes(el as BkSegmentedItem)) continue;
+        unwatchSize(el, this.readThumb);
+        this.watched.delete(el);
+      }
+      for (const seg of this.segments) if (!this.watched.has(seg)) this.watch(seg);
+    }
     // The host is the radiogroup, so the <bk-segmented-item> children are its radios and an outer
     // <label for> or aria-label names it natively. The visible label and hint live in the shadow
     // root, out of reach of aria-labelledby: mirror their text instead.
@@ -269,38 +284,37 @@ export class BkSegmented extends FormControl {
       seg.checked = seg === selected;
       seg.setGroupState({ radio: !link, tabStop: !disabled && seg === entry, disabled });
     }
-    // Segments render in the same frame; measure once they have.
-    Promise.all(this.segments.map((s) => s.updateComplete)).then(() => this.placeThumb());
+    // Segments render in the same frame; measure once they have. The first place comes with their first size.
+    Promise.all(this.segments.map((s) => s.updateComplete)).then(() => { if (this.placed) this.readThumb()(); });
   }
 
   /** Moves the thumb under the selected segment (layout read only on change or resize). */
-  private placeThumb() {
+  private readThumb = () => {
     const thumb = this.renderRoot?.querySelector<HTMLElement>(".thumb");
     const group = this.control;
     const seg = this.selected;
-    if (!thumb || !group) return;
-    if (!seg || !seg.isConnected) {
-      thumb.classList.remove("on");
-      return;
-    }
+    if (!thumb || !group) return () => {};
+    if (!seg || !seg.isConnected) return () => thumb.classList.remove("on");
     const g = group.getBoundingClientRect();
     const r = seg.getBoundingClientRect();
-    if (!r.width) return;
+    if (!r.width) return () => {};
     // Transforms around us (a scaling animation, a zoomed preview) scale client rects, and not always
     // evenly (a tile's FLIP move scales width and height apart). The component places the thumb in
     // the group's own pixels, each axis by its own factor.
     const sx = g.width / group.offsetWidth || 1;
     const sy = g.height / group.offsetHeight || 1;
-    thumb.style.translate = `${(r.left - g.left) / sx - group.clientLeft}px ${(r.top - g.top) / sy - group.clientTop}px`;
-    thumb.style.width = `${r.width / sx}px`;
-    thumb.style.height = `${r.height / sy}px`;
-    thumb.classList.add("on");
-    if (!this.placed) {
+    const translate = `${(r.left - g.left) / sx - group.clientLeft}px ${(r.top - g.top) / sy - group.clientTop}px`;
+    return () => {
+      thumb.style.translate = translate;
+      thumb.style.width = `${r.width / sx}px`;
+      thumb.style.height = `${r.height / sy}px`;
+      thumb.classList.add("on");
+      if (this.placed) return;
       this.placed = true;
       // Animate moves from now on, not the first placement.
       requestAnimationFrame(() => thumb.classList.add("animate"));
-    }
-  }
+    };
+  };
 
   private segmentFrom(e: Event) {
     const seg = (e.target as Element | null)?.closest?.("bk-segmented-item");

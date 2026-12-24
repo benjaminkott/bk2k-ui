@@ -12,9 +12,16 @@ const owners = new WeakMap<Element, { lengths: Kept["lengths"]; value: string }>
  * Tells when a kept length is not correct any more: a token, the root font size or a media query changed the width of
  * its ruler. The module makes this observer before an element makes its own, so it runs first in a frame.
  */
-const rulers = isServer || typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver((entries) => {
+const rulers: ResizeObserver | undefined = isServer || typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver((entries) => {
   for (const { target, contentRect } of entries) {
     const owner = owners.get(target);
+    if (!target.isConnected) {
+      // The element left the page: this observer must not keep it. The next read makes a new ruler.
+      rulers!.unobserve(target);
+      owner?.lengths.delete(owner.value);
+      target.remove();
+      continue;
+    }
     const entry = owner?.lengths.get(owner.value);
     if (entry && Math.abs(entry.px - contentRect.width) > 0.1) entry.px = NaN;
   }

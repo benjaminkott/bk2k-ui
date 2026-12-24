@@ -8,6 +8,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 - `bk-bar`, `bk-split`, `bk-split-grid`, `bk-columns`, `bk-shell-app`, `bk-message-list`: a page that shows many of them at once appears faster. The
   bars of a frame read the layout together, and elements with the same width scale share one measurement.
+- `bk-nav-item`, `bk-segmented`, `bk-button-top`, `bk-shell-app`: the elements of a page measure themselves together, not one after the other.
+- `bk-input-time-zone`: the fields of a page share the list of zones. Before, each field needed about 50 ms to make its own.
 
 ## 0.7.40
 
