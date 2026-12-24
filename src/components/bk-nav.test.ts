@@ -807,6 +807,97 @@ describe("bk-nav: rename in place and drop targets", () => {
     expect(g.shadowRoot!.querySelector("a.heading")!.getAttribute("href")).toBe("#work");
   });
 
+  describe("a group with a visual and a second line", () => {
+    const teams = (rail = false) => `<bk-nav${rail ? " collapsed" : ""}><bk-nav-group label="Teams">
+      <bk-nav-group label="Website" description="2 working" href="#web" collapsible open count="3" rail-count>
+        <bk-logo slot="start" size="md">W</bk-logo>
+        <bk-nav-item href="#s1"><bk-status-dot slot="start"></bk-status-dot>One</bk-nav-item></bk-nav-group>
+      <bk-nav-group label="Docs" description="Done" href="#docs"><bk-logo slot="start" size="md">D</bk-logo></bk-nav-group>
+      <bk-nav-item href="#x" description="Done"><bk-logo slot="start" size="md">X</bk-logo>Extra</bk-nav-item>
+    </bk-nav-group></bk-nav>`;
+    const parts = (nav: BkNav) => ({ web: nav.querySelector<BkNavGroup>('bk-nav-group[label="Website"]')!, docs: nav.querySelector<BkNavGroup>('bk-nav-group[label="Docs"]')!,
+      one: nav.querySelector<BkNavItem>('bk-nav-item[href="#s1"]')!, extra: nav.querySelector<BkNavItem>('bk-nav-item[href="#x"]')! });
+    const box = (host: Element, selector: string) => host.shadowRoot!.querySelector(selector)!.getBoundingClientRect();
+    const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+    it("looks like a two-line item: same height, visual and name in line, the chevron at the end", async () => {
+      const nav = await mount(teams());
+      await frames();
+      const { web, docs, one, extra } = parts(nav);
+      expect(box(web, ".head").height).toBeCloseTo(box(extra, ".link").height, 0);
+      const logo = (el: Element) => el.querySelector("bk-logo")!.getBoundingClientRect().left;
+      expect(logo(web)).toBeCloseTo(logo(extra), 0);
+      expect(box(web, ".lines .text").left).toBeCloseTo(box(extra, ".label").left, 0);
+      expect(box(web, ".toggle").left).toBeGreaterThan(box(web, ".lines").right);
+      // The mark of an item stands under the first letter of the name of its group.
+      const column = box(one, ".link > .icon");
+      expect(column.left).toBeCloseTo(box(web, ".lines .text").left, 0);
+      expect(docs.shadowRoot!.querySelector(".toggle")).toBeNull();
+      expect(web.shadowRoot!.querySelector("a.heading")!.getAttribute("href")).toBe("#web");
+      const toggle = web.shadowRoot!.querySelector<HTMLButtonElement>(".toggle")!;
+      toggle.click();
+      await web.updateComplete;
+      expect(web.open).toBe(false);
+      expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    });
+
+    it("focus() moves the focus to the heading, also in the rail", async () => {
+      for (const rail of [false, true]) {
+        const { web } = parts(await mount(teams(rail)));
+        web.focus();
+        expect(deepActiveElement()).toBe(web.shadowRoot!.querySelector(rail ? "a.rail-button" : "a.heading"));
+      }
+    });
+
+    it("is one link in the rail, with its visual and count; the flyout has the name, the second line and the items", async () => {
+      const nav = await mount(teams(true));
+      const { web, one } = parts(nav);
+      const button = web.shadowRoot!.querySelector<HTMLAnchorElement>("a.rail-button")!;
+      expect(button.getAttribute("href")).toBe("#web");
+      expect(button.getAttribute("aria-label")).toBe("Website 3");
+      const count = button.querySelector(".rail-count")!;
+      expect(count.textContent).toBe("3");
+      // The section that comes first has no divider above it, and the count is in the same place as on an item.
+      expect(getComputedStyle(nav.querySelector("bk-nav-group")!.shadowRoot!.querySelector(".divider")!).display).toBe("none");
+      const extra = parts(nav).extra;
+      extra.count = 3;
+      extra.railCount = true;
+      await extra.updateComplete;
+      await frames();
+      const place = (mark: Element, link: Element) => { const m = mark.getBoundingClientRect(), l = link.getBoundingClientRect(); return [m.right - l.right, m.top - l.top].map(Math.round); };
+      expect(place(count, button)).toEqual(place(extra.shadowRoot!.querySelector(".rail-count")!, extra.shadowRoot!.querySelector(".link")!));
+      // The current group keeps the solid count of the rail.
+      const solid = getComputedStyle(count).backgroundColor;
+      web.current = true;
+      await web.updateComplete;
+      expect(getComputedStyle(count).backgroundColor).toBe(solid);
+      expect(web.querySelector("bk-logo")!.getBoundingClientRect().width).toBeGreaterThan(0);
+      expect(one.collapsed).toBe(false);
+      await userEvent.tab();
+      for (let i = 0; i < 3 && deepActiveElement() !== button; i++) await userEvent.tab();
+      await web.updateComplete;
+      const flyout = web.shadowRoot!.querySelector(".flyout")!;
+      expect(flyout.matches(":popover-open")).toBe(true);
+      expect(flyout.querySelector(".description")!.textContent).toContain("2 working");
+      await userEvent.keyboard("{Escape}");
+      await web.updateComplete;
+      expect(flyout.matches(":popover-open")).toBe(false);
+    });
+
+    it("a visual that comes later makes it a rail button too, and its items rows of the flyout", async () => {
+      const nav = await mount(`<bk-nav collapsed><bk-nav-group label="Web" href="#w" collapsible><bk-nav-item href="#a">A</bk-nav-item></bk-nav-group></bk-nav>`);
+      const group = nav.querySelector<BkNavGroup>("bk-nav-group")!, item = nav.querySelector<BkNavItem>("bk-nav-item")!;
+      expect(item.collapsed).toBe(true);
+      const logo = document.createElement("bk-logo");
+      logo.slot = "start";
+      group.append(logo);
+      await settle();
+      await group.updateComplete;
+      expect(group.shadowRoot!.querySelector("a.rail-button")).not.toBeNull();
+      expect(item.collapsed).toBe(false);
+    });
+  });
+
   it("drop shows an outline into a row and a line before or after it", async () => {
     const nav = await mount(`<bk-nav><bk-nav-group label="Work" href="#work" collapsible open>
       <bk-nav-item href="#a">A</bk-nav-item></bk-nav-group></bk-nav>`);

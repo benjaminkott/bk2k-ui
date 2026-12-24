@@ -5,14 +5,15 @@ import { anchorPopover, popupOffset } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
 import { LinkController } from "../internal/link.js";
 import { emitToggle } from "../internal/events.js";
+import { setHostVars } from "../internal/host-vars.js";
 import { StateController } from "../internal/state.js";
 import { base, countBadge, interactive, popupMotion, popupSurface } from "../internal/styles.js";
-import { navDrop, navLook } from "./bk-nav-item.js";
+import { MEDIA, isRailButton, navDrop, navLook } from "./bk-nav-item.js";
 import "./bk-icon.js";
+import { unwatchSize, watchSize } from "../internal/layout.js";
 import { mutationObserver, lightDom } from "../internal/server.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/chevron-down.js";
-import "../icons/set/group.js";
 import "../icons/set/label.js";
 // end of icons
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
@@ -73,6 +74,20 @@ const CLOSE_DELAY = 150;
  * a dot on the rail button. The `actions` slot contains small buttons (rename, delete). They show while
  * the pointer is on the heading or focus is in it, and always on touch screens.
  *
+ * **A group with a picture and a second line:** a visual in the `start` slot (a `<bk-logo>`, a `<bk-avatar>`) stands in
+ * the icon column, and `description` is a second, quieter line under the name, for example the state of the whole
+ * group. The heading then looks like a two-line `<bk-nav-item>`, the chevron is at the end, and the items are in line
+ * under the name, without a guide line. Without `collapsible` the row has no chevron: a group with nothing to unfold.
+ * In the rail, such a group is one button with its visual. With `href` a click on it opens the page of the group, and
+ * the flyout (on hover and on keyboard focus) shows the name, the second line and the items.
+ *
+ * ```html
+ * <bk-nav-group label="Website" description="2 working" href="/g/website" collapsible>
+ *   <bk-logo slot="start" name="Website"></bk-logo>
+ *   <bk-nav-item href="/s/1">Header</bk-nav-item>
+ * </bk-nav-group>
+ * ```
+ *
  * Groups nest: a `<bk-nav-group>` inside another one is a sub-tree, indented one more level under
  * a parent with an icon. A nested collapsible group is always a row of that tree. Its heading
  * looks like a nav item. Without an icon, its chevron is in the icon column, with or
@@ -110,12 +125,15 @@ const CLOSE_DELAY = 150;
  * @slot - `<bk-nav-item>` and nested `<bk-nav-group>` elements.
  * @slot panel - Rich content of the dropdown panel in a horizontal nav (a mega menu); a sub-tree in a drawer. Used together with or instead of the items.
  * @slot label - Rich label instead of the `label` attribute.
+ * @slot start - Leading visual of the heading (a logo, an avatar) instead of `icon`; centred over two lines.
+ * @slot description - Second line of the heading instead of `description`.
  * @slot end - Trailing content of the heading (a status dot, a count); `count` is a shorthand for a count badge here.
  * @slot actions - Small buttons for the group (rename, delete), shown on hover and focus of the heading.
  * @csspart heading - The heading (a `<button>` when collapsible or in the rail).
  * @csspart items - The list of items.
  * @csspart toggle - The chevron button of a group with `href` (collapsible, or in a horizontal nav).
  * @csspart count - The count badge.
+ * @csspart description - The second line of the heading.
  * @csspart flyout - The flyout panel in the collapsed rail, or the dropdown panel in a horizontal nav.
  * @csspart panel - The wrapper of the `panel` slot.
  * @fires {ToggleEvent} toggle - A `ToggleEvent` (`oldState` / `newState`: "open" | "closed") when the user opens or closes a collapsible group. Does not bubble, like the native `toggle` of `<details>`.
@@ -141,6 +159,8 @@ export class BkNavGroup extends LitElement {
     rel: {},
     current: { type: Boolean, reflect: true },
     count: {},
+    railCount: { type: Boolean, attribute: "rail-count", reflect: true },
+    description: {},
     toggleLabel: { attribute: "toggle-label" },
     editing: { type: Boolean, reflect: true },
     drop: { reflect: true },
@@ -180,6 +200,10 @@ export class BkNavGroup extends LitElement {
   declare current: boolean;
   /** Small count badge after the heading; a dot on the rail button. */
   declare count: string | number | undefined;
+  /** The rail shows the number of `count` at the corner of the button, not a dot, as on `<bk-nav-item>`. */
+  declare railCount: boolean;
+  /** Second line of the heading, for example the state of the whole group. Not shown in a horizontal nav. */
+  declare description: string | undefined;
   /** Accessible name of the chevron button of a linked group (default: i18n `navGroupToggle`, "{label} items"). */
   declare toggleLabel: string | undefined;
   /** The rail flyout or dropdown panel shows. */
@@ -193,6 +217,13 @@ export class BkNavGroup extends LitElement {
   private keyboard = false;
   private hasCurrent = false;
   private hasEnd = false;
+  /** A visual in `start`: the group is a row with a picture. */
+  private hasStart = false;
+  private hasDescription = false;
+  /** The visual, watched: the names of the items start under the name of the group, also beside a wide visual. */
+  private startEl?: HTMLElement;
+  /** The group was one button of the rail at the last update. */
+  private wasButton = false;
   private hasActions = false;
   private hasPanel = false;
   private hasItems = true;
@@ -225,12 +256,14 @@ export class BkNavGroup extends LitElement {
     this.collapsed = false;
     this.horizontal = false;
     this.current = false;
+    this.railCount = false;
     this.nested = false;
     this.flyout = false;
   }
 
   connectedCallback() {
     super.connectedCallback();
+    if (this.hasUpdated) this.requestUpdate(); // watches the visual again
     this.nested = !!this.parentElement?.closest("bk-nav-group");
     if (this.closest("bk-nav")) Object.assign(this, navLook(this));
     this.observer.observe(this, { subtree: true, childList: true, attributes: true, attributeFilter: ["current", "slot"] });
@@ -240,6 +273,8 @@ export class BkNavGroup extends LitElement {
     super.disconnectedCallback();
     this.observer.disconnect();
     clearTimeout(this.timer);
+    if (this.startEl) unwatchSize(this.startEl, this.readStart);
+    this.startEl = undefined;
     this.stopAnchor?.();
     this.stopAnchor = undefined;
     document.removeEventListener("pointerdown", this.onDocPointerDown, true);
@@ -250,10 +285,12 @@ export class BkNavGroup extends LitElement {
       display: block; --_bk-nav-item-h: var(--bk-nav-item-height, calc(var(--bk-icon-md) + 1.5 * var(--bk-row-pad)));
       /* The indent this group gets from the groups around it; its own items go one level deeper. */
       --_bk-nav-group-base-indent: var(--_bk-nav-indent, 0px);
+      /* The width that the lead mark of the heading takes: an icon, or a wider visual. */
+      --_bk-nav-group-lead: var(--bk-nav-item-icon-size, var(--bk-icon-sm));
     }
     :host(:not(:first-child)) { margin-block-start: var(--bk-nav-group-gap, var(--bk-space-4)); }
     /* A nested group is a row of its parent's tree: no section gap. */
-    :host(:state(nested)[icon]), :host(:state(nested)[href]), :host(:state(nested)[collapsible]) { margin-block-start: 0; }
+    :host(:state(nested)[icon]), :host(:state(nested):state(visual)), :host(:state(nested)[href]), :host(:state(nested)[collapsible]) { margin-block-start: 0; }
     .heading {
       display: flex; align-items: center; gap: var(--bk-space-1); width: 100%;
       min-height: var(--bk-nav-group-label-height, var(--bk-control-sm)); margin: 0;
@@ -288,6 +325,36 @@ export class BkNavGroup extends LitElement {
     :host([icon]) .heading .text, :host([href]) .heading .text, :host(:state(nested)[collapsible]) .heading .text { flex: 1; }
     .icon { --bk-icon-size: var(--bk-nav-item-icon-size, var(--bk-icon-sm)); color: var(--bk-nav-item-icon-color, var(--bk-text-muted)); }
 
+    /* A visual in start: the heading is a row like a nav item, with the chevron at the end. A visual wider than the
+       icon column (a logo) moves half its extra width into the padding, as in a nav item, so its centre is the centre of the icons. */
+    :host(:state(visual)) { --_bk-nav-group-lead: calc(var(--bk-nav-item-icon-size, var(--bk-icon-sm)) - var(--_bk-nav-group-start-shift, 0px)); }
+    :host(:state(visual)) .heading {
+      gap: var(--bk-nav-item-gap, var(--bk-row-gap)); min-height: var(--_bk-nav-item-h); line-height: var(--bk-line-height-tight);
+      font-size: var(--bk-nav-item-font-size, var(--bk-text-sm)); font-weight: var(--bk-weight-semibold); color: var(--bk-text);
+    }
+    :host(:state(visual)) .heading .text { flex: 1; }
+    .start { display: inline-flex; flex: none; justify-content: center; min-inline-size: var(--bk-nav-item-icon-size, var(--bk-icon-sm)); }
+    .heading .start { margin-inline-start: var(--_bk-nav-group-start-shift, 0px); }
+    ::slotted(bk-icon[slot="start"]) { --bk-icon-size: var(--bk-nav-item-icon-size, var(--bk-icon-sm)); }
+    /* As in a nav item: a press lands on the link, so the row drags from every part of it. */
+    a.heading :is(.start, .text) { pointer-events: none; }
+    /* Two lines: the name on the first, the description cut on the second. */
+    .lines { flex: 1; min-width: 0; display: grid; padding-block: var(--bk-space-1); pointer-events: inherit; }
+    .description {
+      display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+      font-size: var(--bk-nav-item-description-font-size, var(--bk-text-sm)); font-weight: var(--bk-weight-regular);
+      color: var(--bk-nav-item-description-color, var(--bk-text-muted));
+    }
+    a.heading .lines { pointer-events: none; }
+    .head.two .heading { align-items: flex-start; line-height: var(--bk-line-height-tight); }
+    .head.two .heading :is(.start, .icon, .end, .chevron) { margin-block-start: var(--bk-space-1); block-size: 1lh; align-items: center; }
+    :host(:state(media)) .head.two .start { align-self: center; margin-block-start: 0; block-size: auto; }
+    /* The chevron button and the actions stand at the first line, like the end marks. */
+    .head.two :is(.toggle, .actions) { font-size: var(--bk-nav-item-font-size, var(--bk-text-sm)); line-height: var(--bk-line-height-tight); }
+    .head.two .toggle { align-content: start; }
+    .head.two .toggle .chevron { margin-block-start: calc(var(--bk-space-1) + (1lh - var(--bk-nav-item-icon-size, var(--bk-icon-sm))) / 2); }
+    .head.two .actions { align-self: flex-start; block-size: calc(1lh + 2 * var(--bk-space-1)); }
+
     /* The heading row: the heading, its actions and (with href) the chevron button. */
     .head { position: relative; display: flex; align-items: center; border-radius: var(--bk-nav-item-radius, var(--bk-row-radius)); }
     .head > .heading { flex: 1; min-width: 0; }
@@ -296,14 +363,14 @@ export class BkNavGroup extends LitElement {
     /* A row with more than the heading (a link with a chevron, actions) takes hover and current as a whole. */
     .head.row > .heading { --_bk-interactive-hover: transparent; --_bk-interactive-pressed: transparent; }
     @media (hover: hover) {
-      .head.row:hover { background: var(--bk-nav-item-hover-bg, var(--bk-hover)); }
+      .head.row:hover { background: var(--bk-nav-item-hover-bg, var(--bk-hover)); --bk-ground-tint: var(--bk-nav-item-hover-bg, var(--bk-hover)); }
       .head.row:hover > .heading { color: var(--bk-nav-item-hover-fg, var(--bk-text)); }
     }
     a.heading { text-decoration: none; cursor: pointer; }
-    :host([current]) .head { background: var(--bk-nav-item-current-bg, var(--bk-current-bg)); }
+    :host([current]) .head { background: var(--bk-nav-item-current-bg, var(--bk-current-bg)); --bk-ground-tint: var(--bk-nav-item-current-bg, var(--bk-current-bg)); }
     :host([current]) .head > .heading { color: var(--bk-nav-item-current-fg, var(--bk-current-fg)); }
     :host([current]) .head .icon { color: var(--bk-nav-item-current-icon-color, var(--bk-accent-text)); }
-    :host([current]) .count { background: var(--bk-nav-count-current-bg, var(--bk-surface)); color: var(--bk-nav-count-current-fg, var(--bk-text)); }
+    :host([current]) .count:not(.rail-count) { background: var(--bk-nav-count-current-bg, var(--bk-surface)); color: var(--bk-nav-count-current-fg, var(--bk-text)); }
     .toggle {
       flex: none; display: grid; place-items: center; align-self: stretch; inline-size: var(--bk-control-sm); padding: 0; margin: 0;
       border: 0; background: none; font: inherit; color: var(--bk-nav-item-icon-color, var(--bk-text-muted));
@@ -343,9 +410,9 @@ export class BkNavGroup extends LitElement {
     .flyout-title a { color: inherit; text-decoration: none; }
     @media (hover: hover) { .flyout-title a:hover { text-decoration: underline; } }
     .items { display: flex; flex-direction: column; gap: var(--bk-nav-gap, var(--bk-row-spacing)); margin: 0; padding: 0; }
-    :host([icon]) .tree, :host([href]) .tree, :host(:state(nested)[collapsible]) .tree {
+    :host([icon]) .tree, :host(:state(visual)) .tree, :host([href]) .tree, :host(:state(nested)[collapsible]) .tree {
       position: relative; padding-block-start: var(--bk-nav-gap, var(--bk-row-spacing));
-      --_bk-nav-indent: calc(var(--_bk-nav-group-base-indent) + var(--bk-nav-group-indent, calc(var(--bk-nav-item-icon-size, var(--bk-icon-sm)) + var(--bk-nav-item-gap, var(--bk-row-gap)))));
+      --_bk-nav-indent: calc(var(--_bk-nav-group-base-indent) + var(--bk-nav-group-indent, calc(var(--_bk-nav-group-lead) + var(--bk-nav-item-gap, var(--bk-row-gap)))));
     }
     :host([icon]) .tree::before, :host([href]) .tree::before, :host(:state(nested)[collapsible]) .tree::before {
       content: ""; position: absolute; top: var(--bk-space-1); bottom: var(--bk-space-1); width: var(--bk-border-width);
@@ -355,12 +422,16 @@ export class BkNavGroup extends LitElement {
 
     /* A group whose chevron leads (nested, collapsible, no icon): the chevron is the icon column of its
        items, so they line up under the heading, without a guide line. Sub-groups still go one level deeper. */
-    :host(:state(nested)[collapsible]:not([icon])) .tree {
+    :host(:state(nested)[collapsible]:not([icon]):not(:state(visual))) .tree {
       --_bk-nav-indent: calc(var(--_bk-nav-group-base-indent) + var(--bk-nav-item-icon-size, var(--bk-icon-sm)) + var(--bk-nav-item-gap, var(--bk-row-gap)));
       --_bk-nav-sub-indent: calc(var(--_bk-nav-group-base-indent) + var(--bk-nav-group-indent, calc(var(--bk-nav-item-icon-size, var(--bk-icon-sm)) + var(--bk-nav-item-gap, var(--bk-row-gap)))));
     }
-    :host(:state(nested)[collapsible]:not([icon])) .tree::before { content: none; }
-    :host(:state(nested)[collapsible]:not([icon])) .tree ::slotted(bk-nav-group) { --_bk-nav-indent: var(--_bk-nav-sub-indent); }
+    :host(:state(nested)[collapsible]:not([icon]):not(:state(visual))) .tree::before { content: none; }
+    :host(:state(nested)[collapsible]:not([icon]):not(:state(visual))) .tree ::slotted(bk-nav-group) { --_bk-nav-indent: var(--_bk-nav-sub-indent); }
+
+    /* A group with a visual is a row of its own, also outside a tree: its items in regular weight, without a guide line. */
+    :host(:state(visual)) .tree { --_bk-nav-tree-item-weight: var(--bk-weight-regular); }
+    :host(:state(visual)) .tree::before, :host(:state(visual):state(nested)[collapsible]) .tree::before { content: none; }
 
     /* A group of a tree (nested, collapsible) is a menu group: its name in full text and semibold over its items in
        regular weight, the items' marks under its name. By default it has no surface. An app can give it one with the
@@ -382,16 +453,25 @@ export class BkNavGroup extends LitElement {
     /* Rail, section group: a divider instead of the heading, items always visible */
     .divider { display: none; height: var(--bk-border-width); margin: var(--bk-space-2) var(--bk-space-1); background: var(--bk-nav-group-guide, var(--bk-line)); }
     :host(:state(collapsed)) { margin-block-start: 0; }
-    :host(:state(collapsed):not([icon])) .divider { display: block; }
-    :host(:state(collapsed):first-child) .divider { display: none; }
-    :host(:state(collapsed):not([icon])) .heading { display: none; }
+    :host(:state(collapsed):not([icon]):not(:state(visual))) .divider { display: block; }
+    :host(:state(collapsed):not([icon]):not(:state(visual)):first-child) .divider { display: none; }
+    :host(:state(collapsed):not([icon]):not(:state(visual))) .heading { display: none; }
 
     /* Rail, icon group: one square button and a flyout */
     .rail-button {
-      position: relative; display: grid; place-items: center; width: var(--_bk-nav-item-h); height: var(--_bk-nav-item-h); padding: 0; margin: 0;
+      position: relative; display: grid; place-items: center; width: var(--bk-nav-rail-item-width, var(--_bk-nav-item-h)); height: var(--_bk-nav-item-h); padding: 0; margin: 0;
       border: 0; border-radius: var(--bk-nav-item-radius, var(--bk-row-radius)); background: none; font: inherit;
       color: var(--bk-nav-item-fg, var(--bk-text-muted));
     }
+    a.rail-button { text-decoration: none; cursor: pointer; }
+    /* rail-count: the number on the corner of the visual, in the same place as on a nav item. */
+    .marked { position: relative; display: inline-flex; }
+    .count.rail-count {
+      position: absolute; top: calc(-1 * var(--bk-space-2)); inset-inline-end: calc(-1 * var(--bk-space-2));
+      background: var(--bk-nav-rail-count-bg, var(--bk-nav-count-dot, var(--bk-accent-solid))); color: var(--bk-nav-rail-count-fg, var(--bk-on-accent));
+      box-shadow: 0 0 0 var(--bk-space-0) var(--bk-nav-count-dot-ring, var(--bk-app-sidebar-bg, transparent)), var(--bk-ring-separator);
+    }
+    .flyout-lines { display: grid; min-width: 0; padding-block: var(--bk-space-1); }
     .rail-button[aria-expanded="true"] { background: var(--bk-nav-item-hover-bg, var(--bk-hover)); }
     .rail-button.current { background: var(--bk-nav-item-current-bg, var(--bk-surface-3)); }
     .rail-button.current .icon { color: var(--bk-nav-item-current-icon-color, var(--bk-accent-text)); }
@@ -495,7 +575,7 @@ export class BkNavGroup extends LitElement {
 
   /** Rail button with a flyout instead of the heading and items. */
   private get rail() {
-    return this.collapsed && !!this.icon && !this.horizontal;
+    return this.collapsed && (!!this.icon || this.hasStart) && !this.horizontal;
   }
 
   /** Button plus floating panel: the rail flyout or the horizontal dropdown. */
@@ -513,6 +593,13 @@ export class BkNavGroup extends LitElement {
 
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
+    this.hasStart = !!lightDom(this)?.querySelector(':scope > [slot="start"]');
+    this.hasDescription = !!this.description || !!lightDom(this)?.querySelector(':scope > [slot="description"]');
+    const media = !!lightDom(this)?.querySelector(`:scope > [slot="start"]:is(${MEDIA})`);
+    for (const [state, on] of [["visual", this.hasStart], ["media", media]] as const) {
+      if (on) this.internals.states.add(state);
+      else this.internals.states.delete(state);
+    }
     for (const state of ["collapsed", "horizontal", "nested"] as const) {
       if (this[state]) this.internals.states.add(state);
       else this.internals.states.delete(state);
@@ -527,19 +614,29 @@ export class BkNavGroup extends LitElement {
 
   protected updated(changed: PropertyValues) {
     super.updated(changed);
-    if (changed.has("collapsed") || changed.has("icon") || changed.has("horizontal")) {
+    const start = this.renderRoot.querySelector<HTMLElement>(".heading .start") ?? undefined;
+    if (start !== this.startEl) {
+      if (this.startEl) unwatchSize(this.startEl, this.readStart);
+      this.startEl = start;
+      if (start) watchSize(start, this.readStart);
+      else this.readStart()();
+    }
+    // The visual can come after the items: whether they stand in a flyout changes with it.
+    const button = isRailButton(this), look = button !== this.wasButton;
+    this.wasButton = button;
+    if (look || changed.has("collapsed") || changed.has("icon") || changed.has("horizontal")) {
       for (const item of this.querySelectorAll<HTMLElement & { collapsed: boolean; horizontal: boolean }>("bk-nav-item, bk-nav-group")) Object.assign(item, navLook(item));
     }
     const panel = this.renderRoot.querySelector<HTMLElement>(".flyout");
-    const button = this.renderRoot.querySelector<HTMLElement>(".popup-button");
-    if (panel && button && this.flyout && !panel.matches(":popover-open")) {
+    const trigger = this.renderRoot.querySelector<HTMLElement>(".popup-button");
+    if (panel && trigger && this.flyout && !panel.matches(":popover-open")) {
       panel.showPopover();
       if (this.horizontal) {
         if (openDropdown && openDropdown !== this) openDropdown.closeDropdown();
         openDropdown = this;
       }
       this.stopAnchor?.();
-      this.stopAnchor = anchorPopover(panel, this.renderRoot.querySelector(".popup-anchor") ?? button, { placement: this.horizontal ? "bottom-start" : "end-start", offset: popupOffset(panel) });
+      this.stopAnchor = anchorPopover(panel, this.renderRoot.querySelector(".popup-anchor") ?? trigger, { placement: this.horizontal ? "bottom-start" : "end-start", offset: popupOffset(panel) });
       document.addEventListener("pointerdown", this.onDocPointerDown, true);
     } else if (!this.flyout) {
       if (openDropdown === this) openDropdown = undefined;
@@ -549,6 +646,19 @@ export class BkNavGroup extends LitElement {
       this.stopAnchor = undefined;
       document.removeEventListener("pointerdown", this.onDocPointerDown, true);
     }
+  }
+
+  /** Half the extra width of a visual wider than the icon column goes into the padding, as in a nav item. */
+  private readStart = () => {
+    const el = this.startEl;
+    const column = el ? parseFloat(getComputedStyle(el).minInlineSize) || 0 : 0;
+    const shift = el ? Math.min(0, Math.round((column - el.getBoundingClientRect().width) / 2)) : 0;
+    return () => setHostVars(this, { "--_bk-nav-group-start-shift": shift ? `${shift}px` : "" });
+  };
+
+  /** Moves the focus to the heading: its link or its button, also as the button of the rail. A plain section heading takes no focus. */
+  focus(options?: FocusOptions) {
+    this.renderRoot.querySelector<HTMLElement>(":is(a, button):is(.heading, .rail-button, .drop-link, .drop-button)")?.focus(options);
   }
 
   /** Closes the dropdown (another group opened). */
@@ -679,7 +789,11 @@ export class BkNavGroup extends LitElement {
     const buttonId = `${this.key}-button`;
     const flyoutId = `${this.key}-flyout`;
     const linked = this.horizontal && this.href !== undefined;
-    const name = html`${this.icon ? html`<bk-icon class="icon" name=${this.icon}></bk-icon>` : nothing}<span class="text">${this.labelText}</span>`;
+    const visual = this.hasStart ? html`<span class="start"><slot name="start" @slotchange=${this.onSlot}></slot></span>` : this.icon ? html`<bk-icon class="icon" name=${this.icon}></bk-icon>` : nothing;
+    const mark = !this.hasCount ? nothing : this.railCount ? html`<span class="count rail-count" part="count" aria-hidden="true">${this.count}</span>` : html`<span class="dot" aria-hidden="true"></span>`;
+    const railVisual = this.hasCount && this.railCount ? html`<span class="marked">${visual}${mark}</span>` : html`${visual}${mark}`;
+    const railName = this.hasCount ? `${this.labelText} ${this.count}` : this.labelText;
+    const name = html`${visual}<span class="text">${this.labelText}</span>`;
     const chevron = html`<bk-icon class="chevron" name="chevron-down"></bk-icon>`;
     // With href the name is a link to the group's page and a separate chevron button opens the dropdown.
     const button = linked
@@ -692,20 +806,29 @@ export class BkNavGroup extends LitElement {
       : this.horizontal
       ? html`<button class="popup-anchor popup-button drop-button interactive ${this.hasCurrent ? "current" : ""}" id=${buttonId} part="heading" type="button"
           aria-expanded=${String(this.flyout)} aria-controls=${flyoutId} @click=${this.onButtonClick}>${name}${chevron}</button>`
+      : this.hasStart && this.href !== undefined
+      // A group with a picture is a place of its own: a click opens its page, the flyout shows on hover and focus.
+      ? html`<a class="popup-button rail-button interactive ${this.hasCurrent ? "current" : ""}" part="heading" href=${this.links.href(this.href)} @click=${this.links.click}
+          target=${ifDefined(this.target)} rel=${ifDefined(this.relValue)} aria-label=${railName} aria-current=${ifDefined(this.current ? "page" : undefined)}
+          aria-expanded=${String(this.flyout)}>${railVisual}</a>`
       : html`<button class="popup-button rail-button interactive ${this.hasCurrent ? "current" : ""}" part="heading" type="button"
-          aria-label=${this.hasCount ? `${this.labelText} ${this.count}` : this.labelText}
-          aria-expanded=${String(this.flyout)} @click=${this.onButtonClick}><bk-icon class="icon" name=${this.icon!}></bk-icon>${this.hasCount ? html`<span class="dot" aria-hidden="true"></span>` : nothing}</button>`;
+          aria-label=${railName}
+          aria-expanded=${String(this.flyout)} @click=${this.onButtonClick}>${railVisual}</button>`;
     return html`<div class="popup" @pointerenter=${this.onEnter} @pointerleave=${this.onLeave} @focusin=${this.onFocusIn}
         @focusout=${this.onFocusOut} @click=${this.onRailClick} @keydown=${this.onKeydown}>
       ${button}
       <div class="flyout ${this.hasPanel ? "has-panel" : ""}" id=${flyoutId} part="flyout" popover="manual" role="group" aria-labelledby=${this.horizontal ? buttonId : titleId}>
-        ${this.horizontal ? nothing : html`<div class="flyout-title" id=${titleId}>${this.href !== undefined
+        ${this.horizontal ? nothing : html`<div class="flyout-title"><span class="flyout-lines"><span class="text" id=${titleId}>${this.href !== undefined
           ? html`<a href=${this.links.href(this.href)} @click=${this.links.click} target=${ifDefined(this.target)} rel=${ifDefined(this.relValue)} aria-current=${ifDefined(this.current ? "page" : undefined)}><slot name="label">${this.label}</slot></a>`
-          : html`<slot name="label">${this.label}</slot>`}</div>`}
+          : html`<slot name="label">${this.label}</slot>`}</span>${this.hasDescription ? this.renderDescription() : nothing}</span></div>`}
         <div class="items" part="items" role="list" ?hidden=${!this.hasItems}><slot></slot></div>
         <div class="panel" part="panel" ?hidden=${!this.hasPanel}><slot name="panel"></slot></div>
       </div>
     </div>`;
+  }
+
+  private renderDescription() {
+    return html`<span class="description" part="description"><slot name="description" @slotchange=${this.onSlot}>${this.description}</slot></span>`;
   }
 
   private get relValue() {
@@ -719,10 +842,11 @@ export class BkNavGroup extends LitElement {
     const end = html`<span class="end" ?hidden=${!this.hasEnd}><slot name="end" @slotchange=${this.onSlot}>${this.hasCount ? html`<span class="count" part="count">${this.count}</span>` : nothing}</slot></span>`;
     // A nested disclosure is a row of its parent's tree: the chevron leads in the icon column, like the
     // chevron of a linked group, so sibling groups line up.
-    const leadChevron = this.collapsible && !linked && this.nested && !this.icon;
+    const leadChevron = this.collapsible && !linked && this.nested && !this.icon && !this.hasStart;
     const chevron = html`<bk-icon class="chevron ${leadChevron ? "icon" : ""}" name="chevron-down"></bk-icon>`;
-    const inner = html`${this.icon ? html`<bk-icon class="icon" name=${this.icon}></bk-icon>` : leadChevron ? chevron : nothing}
-      <span class="text" id=${labelId}><slot name="label">${this.label}</slot></span>${end}
+    const label = html`<span class="text" id=${labelId}><slot name="label">${this.label}</slot></span>`;
+    const inner = html`${this.hasStart ? html`<span class="start"><slot name="start" @slotchange=${this.onSlot}></slot></span>` : this.icon ? html`<bk-icon class="icon" name=${this.icon}></bk-icon>` : leadChevron ? chevron : nothing}
+      ${this.hasDescription ? html`<span class="lines">${label}${this.renderDescription()}</span>` : label}${end}
       ${this.collapsible && !linked && !leadChevron ? chevron : nothing}`;
     const heading = this.editing
       ? html`<div class="heading editing" part="heading">${inner}</div>`
@@ -733,13 +857,13 @@ export class BkNavGroup extends LitElement {
         ? html`<button class="heading interactive" part="heading" type="button" aria-expanded=${String(this.open)} @click=${this.onToggle}>${inner}</button>`
         : html`<div class="heading" part="heading">${inner}</div>`;
     const toggle = linked && this.collapsible
-      ? html`<button class="toggle interactive ${this.icon ? "" : "lead"}" part="toggle" type="button" aria-expanded=${String(this.open)}
+      ? html`<button class="toggle interactive ${this.icon || this.hasStart ? "" : "lead"}" part="toggle" type="button" aria-expanded=${String(this.open)}
           aria-label=${this.toggleLabel || this.i18n.t("navGroupToggle", { label: this.labelText })} @click=${this.onToggle}><bk-icon class="chevron" name="chevron-down"></bk-icon></button>`
       : nothing;
     const row = linked || this.hasActions;
-    const lead = toggle !== nothing && !this.icon;
+    const lead = toggle !== nothing && !this.icon && !this.hasStart;
     return html`<div class="divider" role="presentation"></div>
-      <div class="head ${row ? "row" : ""} ${this.hasActions ? "swap" : ""} ${lead ? "lead" : ""}">${lead ? toggle : nothing}${heading}<span class="actions" ?hidden=${!this.hasActions || this.collapsed}><slot name="actions" @slotchange=${this.onSlot}></slot></span>${lead ? nothing : toggle}</div>
+      <div class="head ${row ? "row" : ""} ${this.hasActions ? "swap" : ""} ${lead ? "lead" : ""} ${this.hasDescription ? "two" : ""}">${lead ? toggle : nothing}${heading}<span class="actions" ?hidden=${!this.hasActions || this.collapsed}><slot name="actions" @slotchange=${this.onSlot}></slot></span>${lead ? nothing : toggle}</div>
       <div class="items tree" part="items" role="list" aria-labelledby=${labelId} ?hidden=${this.collapsible && !this.open && !this.collapsed}><slot></slot><slot name="panel"></slot></div>`;
   }
 

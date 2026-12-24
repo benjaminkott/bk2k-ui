@@ -177,6 +177,32 @@ export const NestedWithASurface: Story = {
 };
 
 /**
+ * A group that is a place of its own, for example a team with its projects: a logo in `start` and a second line for the
+ * state of the whole group. The chevron is at the end, and the items are in line under the name. A group without
+ * `collapsible` has nothing to unfold. Collapse the nav (control `collapsed`): each group is its logo, a click opens its
+ * page, and its flyout has the name, the state and the items.
+ */
+export const GroupsWithALogo: Story = {
+  name: "Groups with a logo and a second line",
+  render: (a) => frame(html`<bk-nav label="Teams" ?collapsed=${a.collapsed}>
+    <bk-nav-item href="#" icon="home">Home</bk-nav-item>
+    <bk-nav-group label="Teams">
+      <bk-nav-group label="Website" description="1 to review · 2 in progress" href="#" collapsible open current count="1" rail-count>
+        <bk-logo slot="start" size="md" name="Website"></bk-logo>
+        <bk-nav-item href="#" description="In progress"><bk-status-dot slot="start" tone="info"></bk-status-dot>Landing page</bk-nav-item>
+        <bk-nav-item href="#" description="Done"><bk-status-dot slot="start" tone="success"></bk-status-dot>Pricing</bk-nav-item>
+      </bk-nav-group>
+      <bk-nav-group label="Mobile app" description="In progress" href="#" collapsible>
+        <bk-logo slot="start" size="md" name="Mobile app"></bk-logo>
+        <bk-nav-item href="#" description="In progress"><bk-status-dot slot="start" tone="info"></bk-status-dot>Sign-in</bk-nav-item>
+      </bk-nav-group>
+      <bk-nav-group label="Docs" description="Done" href="#"><bk-logo slot="start" size="md" name="Docs"></bk-logo></bk-nav-group>
+      <bk-nav-item icon="add">New team</bk-nav-item>
+    </bk-nav-group>
+  </bk-nav>`, a.collapsed),
+};
+
+/**
  * Rename in place: `editing` makes the heading plain content, so a `<bk-input-inline editing>` in the
  * `label` slot is a field there; the chevron and the items stay. Enter saves, Esc cancels.
  */

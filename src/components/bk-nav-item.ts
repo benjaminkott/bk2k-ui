@@ -25,7 +25,7 @@ import "#bk/i18n/parts/load/components/bk-nav-item.js";
 export type { NavigateDetail } from "../internal/link.js";
 
 /** The visuals that are centred beside two lines of text. */
-const MEDIA = "bk-avatar, bk-logo, bk-badge, bk-icon-tile, bk-picture, img";
+export const MEDIA = "bk-avatar, bk-logo, bk-badge, bk-icon-tile, bk-picture, img";
 
 type NavHost = HTMLElement & { rail?: boolean; horizontal?: boolean; icon?: string };
 
@@ -43,7 +43,7 @@ function initialOf(text: string, locale: string): string {
 
 /**
  * How an item or group inside a `<bk-nav>` looks. `collapsed` (rail look) applies inside a collapsed nav,
- * except anywhere inside a group with an icon (that group is one rail button, and its flyout lists its items and
+ * except anywhere inside a group with an icon or a visual (that group is one rail button, and its flyout lists its items and
  * groups). `horizontal` (tab-row look) applies directly in a horizontal nav, not inside a group.
  */
 /**
@@ -74,8 +74,14 @@ export const navDrop = css`
 export function navLook(el: Element): { collapsed: boolean; horizontal: boolean } {
   const nav = el.closest("bk-nav") as NavHost | null;
   const outer = el.parentElement?.closest("bk-nav-group");
-  const inIconGroup = !!el.parentElement?.closest("bk-nav-group[icon]");
-  return { collapsed: !!nav?.rail && !inIconGroup, horizontal: !!nav?.horizontal && !outer };
+  let inButton = false;
+  for (let group = outer; group && !inButton; group = group.parentElement?.closest("bk-nav-group")) inButton = isRailButton(group);
+  return { collapsed: !!nav?.rail && !inButton, horizontal: !!nav?.horizontal && !outer };
+}
+
+/** A group with an icon or a visual in `start`: one button in the rail, with its items in a flyout. */
+export function isRailButton(group: Element): boolean {
+  return group.hasAttribute("icon") || !!group.querySelector(':scope > [slot="start"]');
 }
 
 /**
