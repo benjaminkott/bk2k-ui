@@ -7,6 +7,7 @@ import "./bk-card.js";
 import "./bk-chip.js";
 import "./bk-grid.js";
 import "./bk-icon.js";
+import "./bk-icon-tile.js";
 import "./bk-bar.js";
 import "./bk-item.js";
 import "./bk-menu.js";
@@ -82,6 +83,21 @@ export const LongText: Story = {
       Long breaks write the whole conversation again<bk-chip slot="end" size="sm">$74.89</bk-chip></bk-item>
     <bk-item align="start" icon="lock" description="Every sign-in from a new device asks for a code from your authenticator app. Recovery codes let you in when the phone is lost.">
       Two-factor authentication<bk-switch slot="end" checked aria-label="Two-factor authentication"></bk-switch></bk-item>
+  </bk-item-group>`,
+};
+
+/** With too little room, the controls in `end` move to a line of their own below the text. A chip stays beside it. The width of the row decides, so the app writes no media query. */
+export const NarrowRows: Story = {
+  name: "Narrow rows",
+  parameters: { width: "sm" },
+  argTypes: { unread: { control: false }, title: { control: false }, description: { control: false }, icon: { control: false }, href: { control: false } },
+  render: () => html`<bk-item-group label="Parts" surface divided>
+    <bk-item description="For the front view and the side view"><bk-icon-tile slot="start" icon="inventory"></bk-icon-tile>Base plate
+      <bk-chip slot="end" size="sm" tone="success">Done</bk-chip></bk-item>
+    <bk-item description="For the front view and the side view"><bk-icon-tile slot="start" icon="inventory"></bk-icon-tile>Side panel
+      <bk-chip slot="end" size="sm" tone="warning">2 open</bk-chip>
+      <bk-button slot="end" size="sm">Add one</bk-button>
+      <bk-button slot="end" size="sm" variant="ghost" icon="more-vert" label="More for Side panel"></bk-button></bk-item>
   </bk-item-group>`,
 };
 

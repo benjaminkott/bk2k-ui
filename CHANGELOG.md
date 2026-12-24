@@ -2,6 +2,15 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.38
+
+### Fixed
+
+- `bk-item`: in a narrow row, a group of controls in `end` moves to a line of its own below the text. Before, a wide visual in `start` took its
+  width from the text, and the text beside the controls was about 80 px wide. Now `--bk-item-text-min` is the width of the text without
+  the visual. Controls that are wider than the row wrap: before, they were cut off. A chip or an icon button stays beside the text on a phone. An
+  app can remove its own media query for the end of a row.
+
 ## 0.7.37
 
 ### Fixed

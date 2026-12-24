@@ -133,6 +133,69 @@ describe("bk-item-group", () => {
   });
 });
 
+describe("bk-item: the end in a narrow row", () => {
+  const box = (item: Element, sel: string) => item.shadowRoot!.querySelector(sel)!.getBoundingClientRect();
+  const row = (width: number, end: string, attrs = "") => mount(`<div style="width: ${width}px"><bk-item ${attrs} description="A description that takes some room">
+    <span slot="start" style="display: block; width: 56px; height: 42px"></span>Title${end}</bk-item></div>`);
+  const block = (width: number) => `<span slot="end" style="display: block; width: ${width}px; height: 24px"></span>`;
+  const min = (item: Element) => {
+    const probe = document.createElement("div");
+    probe.style.width = "calc(var(--bk-measure-min) * 0.75)";
+    item.shadowRoot!.querySelector(".text")!.append(probe);
+    const px = probe.getBoundingClientRect().width;
+    probe.remove();
+    return px;
+  };
+
+  it("the start visual does not count as text: the text beside the end is never narrower than its minimum", async () => {
+    const host = await row(340, block(160));
+    const item = host.querySelector("bk-item")!;
+    const least = min(item);
+    const lines = new Set<boolean>();
+    for (let width = 260; width <= 640; width += 10) {
+      (host.firstElementChild as HTMLElement).style.width = `${width}px`;
+      expect(box(item, ".text").width, `${width}px`).toBeGreaterThanOrEqual(Math.min(least, width - 68) - 1);
+      lines.add(box(item, ".end").top >= box(item, ".lead").bottom);
+    }
+    expect(lines.size).toBe(2);
+  });
+
+  it("--bk-item-text-min sets the smallest text beside the end", async () => {
+    const host = await row(440, block(160));
+    const item = host.querySelector<HTMLElement>("bk-item")!;
+    expect(box(item, ".end").top).toBeLessThan(box(item, ".text").bottom);
+    item.style.setProperty("--bk-item-text-min", "240px");
+    expect(box(item, ".end").top).toBeGreaterThanOrEqual(box(item, ".lead").bottom);
+  });
+
+  it("a short end stays beside the text on a phone, also with a visual", async () => {
+    const item = (await row(340, block(80))).querySelector("bk-item")!;
+    expect(box(item, ".end").top).toBeLessThan(box(item, ".text").bottom);
+  });
+
+  it("controls that are wider than the row wrap and stay inside it", async () => {
+    const item = (await row(300, block(120) + block(120) + block(120))).querySelector("bk-item")!;
+    const outer = item.getBoundingClientRect();
+    for (const el of item.querySelectorAll("[slot=end]")) {
+      expect(el.getBoundingClientRect().left).toBeGreaterThanOrEqual(outer.left - 1);
+      expect(el.getBoundingClientRect().right).toBeLessThanOrEqual(outer.right + 1);
+    }
+  });
+
+  it("overflow=ellipsis keeps the end beside the text", async () => {
+    const item = (await row(300, block(80) + block(80), `overflow="ellipsis"`)).querySelector("bk-item")!;
+    expect(box(item, ".end").top).toBeLessThan(box(item, ".text").bottom);
+    const [a, b] = [...item.querySelectorAll("[slot=end]")].map((el) => el.getBoundingClientRect());
+    expect(a.top).toBe(b.top);
+  });
+
+  it("the check of a selected row stays beside the text in a very narrow list", async () => {
+    const host = await mount(`<div style="width: 200px"><bk-item-group selection="single" label="Plates"><bk-item value="a"><span slot="start" style="display: block; width: 56px; height: 42px"></span>Plate A</bk-item></bk-item-group></div>`);
+    const item = host.querySelector("bk-item")!;
+    expect(box(item, ".check").top).toBeLessThan(box(item, ".lead").bottom);
+  });
+});
+
 describe("bk-item-group: selection", () => {
   const internalsOf = (el: Element) => (el as unknown as { internals: ElementInternals }).internals;
   const markup = (sel: string) => `<bk-item-group label="Files" selection="${sel}">

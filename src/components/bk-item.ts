@@ -45,6 +45,11 @@ let spacedWarned = false;
  * the row). Controls in `end` stay clickable on their own. Only a linked row has inline padding. A row
  * without `href` has no hover background, so its text aligns with the text around it.
  *
+ * With too little room, `end` moves to a line of its own below the text, at the end of the row. This depends on the width of the
+ * row, not of the window: the app writes no media query. The text beside `end` is at least --bk-item-text-min wide, the `start`
+ * visual not included. So a chip or an icon button stays beside the text on a phone, and a group of controls moves. Controls
+ * that are wider than the row wrap. With `overflow="ellipsis"`, `end` stays beside the text.
+ *
  * In a `<bk-item-group selection="single|multiple">` the item is a row of a grid that the user
  * selects (`aria-selected`). It has the hover, pressed and selected looks, and a check at the
  * end when selected. `value` is the value that the group reports.
@@ -96,7 +101,7 @@ let spacedWarned = false;
  *   --bk-space-3 with `href`, space for the hover background; 0 in a `divided` group, where the hover fills the row between the lines).
  * @cssprop --bk-item-gap - Space between start, text and end (default --bk-space-3). Under the start visual of a `<bk-card>`,
  *   the space between the visual and the text is the gap of the card header (--bk-space-cluster).
- * @cssprop --bk-item-text-min - Minimum width of the text before `end` wraps below it (default --bk-measure-min).
+ * @cssprop --bk-item-text-min - Minimum width of the text (without the `start` visual) before `end` moves below it (default --bk-measure-min; three quarters of it beside a `start` visual).
  * @cssprop --bk-item-text-gap - Space between title and description (default --bk-space-0).
  * @cssprop --bk-item-radius - Corner radius of hover and focus (default --bk-radius-md).
  * @cssprop --bk-item-fg - Title colour (default --bk-text).
@@ -330,12 +335,14 @@ export class BkItem extends LitElement {
     }
     /* Start and text stay on one line. With too little room, only the end moves to a line of its own. */
     .lead {
-      flex: 1 1 var(--bk-item-text-min, var(--bk-measure-min)); min-inline-size: 0;
+      /* The basis is the visual plus the smallest text (the width of .text), so a wide visual does not take room from the text. */
+      flex: 1 1 auto; inline-size: min-content; min-inline-size: 0;
       display: flex; align-items: center; gap: var(--bk-item-gap, var(--_bk-card-start-gap, var(--bk-space-3)));
     }
     /* One column that never grows past the row: a description with a truncated text in it (a long prompt) cuts the text
        instead of running under the end. */
-    .text { flex: 1; min-inline-size: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--bk-item-text-gap, var(--bk-space-0)); }
+    .text { flex: 1 1 auto; inline-size: var(--bk-item-text-min, var(--bk-measure-min)); min-inline-size: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--bk-item-text-gap, var(--bk-space-0)); }
+    .start:not([hidden]) + .text { inline-size: var(--bk-item-text-min, calc(var(--bk-measure-min) * 0.75)); }
     .title {
       color: var(--bk-item-fg, var(--bk-text)); font-size: var(--bk-item-font-size, var(--bk-type-body));
       font-weight: var(--bk-item-font-weight, var(--bk-weight-medium)); line-height: var(--bk-line-height-heading);
@@ -350,16 +357,17 @@ export class BkItem extends LitElement {
     :host([align="start"]) .start, :host([align="start"]) .end {
       margin-block-start: max(0px, round(calc((var(--bk-line-height-heading) - var(--bk-icon-md)) / 2), 1px));
     }
-    /* overflow="ellipsis": one line each. The row does not wrap: the text gives way with an ellipsis. */
-    :host([overflow="ellipsis"]) .row { flex-wrap: nowrap; }
+    /* overflow="ellipsis": one line each. The row does not wrap: the text gives way with an ellipsis.
+       solo: only the check is at the end. It stays beside the text at each width. */
+    :host([overflow="ellipsis"]) .row, .row.solo { flex-wrap: nowrap; }
     :host([overflow="ellipsis"]) .lead { flex-basis: 0; }
     :host([overflow="ellipsis"]) .title, :host([overflow="ellipsis"]) .desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
     /* The end content, the handle and the check are one unit at the end of the row: with too little room they move below the
        text together. Content as wide as the row puts the handle below it, also at the end. */
     .tail { flex: none; max-inline-size: 100%; margin-inline-start: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: inherit; }
     :host([align="start"]) .tail { align-items: flex-start; }
-    :host([overflow="ellipsis"]) .tail { flex-wrap: nowrap; }
-    .end { flex: none; display: inline-flex; align-items: center; gap: var(--bk-space-cluster); color: var(--bk-text-muted); font-size: var(--bk-type-small); }
+    .end { flex: none; max-inline-size: 100%; display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--bk-space-cluster); color: var(--bk-text-muted); font-size: var(--bk-type-small); }
+    :host([overflow="ellipsis"]) :is(.tail, .end) { flex-wrap: nowrap; }
 
     /* href: the title link covers the row; end controls sit above it */
     .link { outline: none; }
@@ -418,7 +426,7 @@ export class BkItem extends LitElement {
       : html`<span class="title" part="title">${unread}<slot></slot></span>`;
     // A row of a grid holds cells: the content, and the end with its controls.
     const cell = this.selectable ? "gridcell" : nothing;
-    const row = html`<div class="row" part="base">
+    const row = html`<div class=${this.selectable && !this.editing && !this.slots.has("end") ? "row solo" : "row"} part="base">
       ${this.editing && this.selectable ? html`<span class="box" part="box" aria-hidden="true"><bk-icon name="check"></bk-icon></span>` : nothing}
       ${this.unread ? html`<span class="dot" aria-hidden="true"></span>` : nothing}
       <span class="lead" role=${cell}><span class="start" part="start" ?hidden=${!hasStart}><slot name="start">${this.icon ? html`<bk-icon name=${this.icon}></bk-icon>` : nothing}</slot></span>
