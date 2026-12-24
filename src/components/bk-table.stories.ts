@@ -162,7 +162,7 @@ export const PinnedColumn: Story = {
   </bk-table>`,
 };
 
-/** `tr[data-expandable]` followed by `tr[data-detail]` gets a disclosure button; the state is `data-expanded`. The detail row spans all columns, also the checkbox column. */
+/** `tr[data-expandable]` followed by `tr[data-detail]` gets a disclosure button; the state is `data-expanded`. A click on the free area of the row opens it too. The detail row spans all columns, also the checkbox column. */
 export const ExpandableRows: Story = {
   name: "Expandable rows",
   parameters: { width: "xl" },

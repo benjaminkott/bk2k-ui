@@ -4,8 +4,16 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ## 0.7.38
 
+### Changes that need a line in the app
+
+- `bk-table`: a click on the free area of a `tr[data-expandable]` opens and closes the row, as its disclosure button does. An app with its own
+  click handler that toggles such a row removes it. If a click on the row does something else in the app, set `data-row-action` on the `tr`.
+- The texts `tableExpandRow` and `tableCollapseRow` have the parameter `{row}`. An app that registered its own text adds it.
+
 ### New
 
+- `bk-table`: the disclosure button of an expandable row has the name of the row ("Expand INV-7", before "Expand row"). The checkbox and the
+  handle of a row use the same name: the text of the `th scope="row"`, else of the first cell with text.
 - `bk-item-group`: `hide-check` removes the check of a selected row and its room at the end of each row. The tint and the colour of the title show
   the selection, and `aria-selected` stays. Use it with `selection="single"` in a narrow list beside a detail.
 

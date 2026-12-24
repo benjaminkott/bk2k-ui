@@ -292,7 +292,9 @@ const tableStyles = css`
     bk-table > table > tbody > tr[data-bk-lifted] > [data-bk-handle] > .bk-table-handle { cursor: grabbing; color: var(--bk-text); }
     bk-table > table > tbody > tr[data-bk-drop="before"] > :is(th, td) { box-shadow: inset 0 calc(var(--bk-border-width) * 2) 0 0 var(--bk-table-drop-line, var(--bk-accent-solid)); }
     bk-table > table > tbody > tr[data-bk-drop="after"] > :is(th, td) { box-shadow: inset 0 calc(var(--bk-border-width) * -2) 0 0 var(--bk-table-drop-line, var(--bk-accent-solid)); }
-    /* Expandable rows: a disclosure button in the first cell. */
+    /* Expandable rows: a disclosure button in the first cell. A click on the free area of the row toggles it too (onRowToggle). */
+    bk-table > table > tbody > tr[data-expandable]:not([data-row-action]):has(> * > .bk-table-disclosure) { cursor: pointer; }
+    bk-table > table > tbody > tr[data-expandable] > :is([data-editable], [data-bk-select]) { cursor: auto; }
     bk-table > table > tbody > tr > * > .bk-table-disclosure {
       display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;
       position: relative; inline-size: var(--bk-space-6); block-size: var(--bk-space-6); margin: calc(-1 * var(--bk-space-1)) var(--bk-space-1) calc(-1 * var(--bk-space-1)) calc(-1 * var(--bk-space-1));
@@ -669,7 +671,11 @@ const tableStyles = css`
  * does not move past a pinned one.
  *
  * **Expandable rows.** A `tr[data-expandable]` followed by a `tr[data-detail]` gets a disclosure button in
- * its first cell (a native button with `aria-expanded` and `aria-controls`). The detail row contains the content of the
+ * its first cell (a native button with `aria-expanded` and `aria-controls`). The row names the button: "Expand INV-7", from
+ * the text of its `th scope="row"`, else of its first cell with text. A click on the free area of the row opens and closes it
+ * too. Links, buttons, fields, editable cells and `data-row-action` elements in the row keep their own click, and a click
+ * that ends a text selection does nothing. A row with a row link (`a[data-row-link]`) follows the link: only its button opens
+ * it. `data-row-action` on the `tr`, or `preventDefault()` on the click, leaves the click on the row to the app. The detail row contains the content of the
  * app, for example the lines of an invoice. The state is the `data-expanded` attribute of the row. The element hides
  * the detail row while the row is closed. A detail row with one cell spans all columns: the element sets its `colspan`,
  * also over the checkbox and handle columns. A detail row does not count as a row: it has no checkbox, no handle and
@@ -1084,6 +1090,7 @@ export class BkTable extends LitElement {
     this.addEventListener("click", this.onRowLink);
     this.addEventListener("auxclick", this.onRowLink);
     this.addEventListener("click", this.onRowLinkNavigate);
+    this.addEventListener("click", this.onRowToggle);
     this.addEventListener("dblclick", this.onDoubleClick);
     // Shift+click, and Shift+Space on a checkbox (a key press gives its click no shiftKey), choose a range.
     this.addEventListener("click", (e) => { this.shift = e.shiftKey || this.shiftDown; setTimeout(() => (this.shift = false)); }, true);
@@ -1386,8 +1393,10 @@ export class BkTable extends LitElement {
     return raw instanceof Date ? toDate(raw)?.toISOString() ?? text : String(raw ?? "") || text;
   }
 
+  /** The name of a row for its controls: the text of the row header, else of the first cell with text, else the key. */
   private rowName(row: HTMLTableRowElement) {
-    const cell = this.appCells(row).find((c) => c.textContent?.trim());
+    const cells = this.appCells(row).filter((c) => c.textContent?.trim());
+    const cell = cells.find((c) => c.matches('th[scope="row"]')) ?? cells[0];
     return cell ? this.text(cell) : row.dataset.key ?? "";
   }
 
@@ -1523,6 +1532,24 @@ export class BkTable extends LitElement {
   private onRowLinkNavigate = (e: MouseEvent) => {
     const a = anchorOf(e);
     if (a?.hasAttribute("data-row-link") && a.closest("bk-table") === this) navigateAnchor(a, e);
+  };
+
+  /**
+   * A plain click on the free area of an expandable row opens or closes it, as its disclosure button does. Controls and
+   * editable cells keep their own click. A row with a row link follows the link.
+   */
+  private onRowToggle = (e: MouseEvent) => {
+    if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    const path = e.composedPath();
+    const row = path.find((n): n is HTMLTableRowElement => n instanceof HTMLTableRowElement);
+    if (!row?.matches("tr[data-expandable]:not([data-row-action])") || row.closest("table") !== this.table) return;
+    if (!row.querySelector(":scope > * > .bk-table-disclosure") || row.querySelector(":scope > * a[data-row-link][href]")) return;
+    for (const n of path) {
+      if (n === row) break;
+      if (n instanceof Element && (n.matches(ROW_ACTIONS) || n.matches("[data-editable], [data-bk-select], [data-bk-handle]"))) return;
+    }
+    if (getSelection()?.toString()) return;
+    this.toggleOpen(row);
   };
 
   private onClick = (e: MouseEvent) => {
@@ -1824,7 +1851,7 @@ export class BkTable extends LitElement {
         if (detail.hidden !== hide) detail.hidden = hide;
       } else button.removeAttribute("aria-controls");
       if (button.getAttribute("aria-expanded") !== String(open)) button.setAttribute("aria-expanded", String(open));
-      const label = this.i18n.t(open ? "tableCollapseRow" : "tableExpandRow");
+      const label = this.i18n.t(open ? "tableCollapseRow" : "tableExpandRow", { row: this.rowName(row) });
       if (button.getAttribute("aria-label") !== label) button.setAttribute("aria-label", label);
     }
   }

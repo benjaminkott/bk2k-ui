@@ -583,9 +583,69 @@ describe("bk-table expandable rows", () => {
     button.click();
     expect(button.getAttribute("aria-expanded")).toBe("true");
     expect(detail.hidden).toBe(false);
-    expect(button.getAttribute("aria-label")).toBe("Collapse row");
+    expect(button.getAttribute("aria-label")).toBe("Collapse Alpha");
     button.click();
     expect(detail.hidden).toBe(true);
+  });
+});
+
+describe("bk-table: a click on an expandable row", () => {
+  const rows = (attrs = "", first = "Alpha") => `<bk-table selection="multiple" navigation="cell"><table><thead><tr><th scope="col">No.</th><th scope="col">Name</th><th scope="col">State</th><th scope="col">Note</th></tr></thead><tbody>
+    <tr data-key="a" data-expandable ${attrs}><td id="no">1</td><th scope="row">${first}</th><td id="free">Open <button id="btn">Do</button><input id="field"><span id="own" data-row-action>x</span></td><td id="edit" data-editable>Note</td></tr>
+    <tr data-detail><td id="detail">More</td></tr></tbody></table></bk-table>`;
+  const open = (t: Element) => t.querySelector("tr[data-expandable]")!.hasAttribute("data-expanded");
+  const click = (t: Element, sel: string, init: MouseEventInit = {}) =>
+    t.querySelector(sel)!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, composed: true, ...init }));
+
+  it("toggles the row and fires toggle once; the button has the name of the row header", async () => {
+    const t = await mount(rows());
+    const states: string[] = [];
+    t.addEventListener("toggle", (e) => states.push((e as ToggleEvent).newState), { capture: true });
+    const button = t.querySelector("button.bk-table-disclosure")!;
+    expect(button.getAttribute("aria-label")).toBe("Expand Alpha");
+    click(t, "#free");
+    expect(open(t)).toBe(true);
+    expect(button.getAttribute("aria-label")).toBe("Collapse Alpha");
+    click(t, "#no");
+    expect(open(t)).toBe(false);
+    click(t, "button.bk-table-disclosure");
+    expect(states).toEqual(["open", "closed", "open"]);
+  });
+
+  it("leaves the click to controls, editable cells, the checkbox cell and the detail", async () => {
+    const t = await mount(rows());
+    for (const sel of ["#btn", "#field", "#own", "#edit", "[data-bk-select]", "#detail"]) {
+      click(t, sel);
+      expect(open(t), sel).toBe(false);
+    }
+    click(t, "#free", { ctrlKey: true });
+    expect(open(t)).toBe(false);
+    t.querySelector("tr[data-expandable]")!.addEventListener("click", (e) => e.preventDefault(), { once: true });
+    click(t, "#free");
+    expect(open(t)).toBe(false);
+  });
+
+  it("does nothing while text is selected", async () => {
+    const t = await mount(rows());
+    getSelection()!.selectAllChildren(t.querySelector("tbody th")!);
+    click(t, "#free");
+    expect(open(t)).toBe(false);
+    getSelection()!.removeAllRanges();
+    click(t, "#free");
+    expect(open(t)).toBe(true);
+  });
+
+  it("a row with a row link follows the link, and data-row-action on the row leaves the click to the app", async () => {
+    const linked = await mount(rows("", `<a data-row-link href="#alpha">Alpha</a>`));
+    let links = 0;
+    linked.querySelector("a")!.addEventListener("click", (e) => { links++; e.preventDefault(); });
+    click(linked, "#no");
+    expect([links, open(linked)]).toEqual([1, false]);
+    click(linked, "button.bk-table-disclosure");
+    expect(open(linked)).toBe(true);
+    const own = await mount(rows("data-row-action"));
+    click(own, "#no");
+    expect(open(own)).toBe(false);
   });
 });
 
