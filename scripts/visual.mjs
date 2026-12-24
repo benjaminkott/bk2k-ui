@@ -3,11 +3,12 @@
 // stories that changed, biggest change first. So you look at every visible change of the uncommitted work on
 // purpose, and there is no baseline to remember: the ref is the baseline.
 //
-//   node scripts/visual.mjs [--filter=<story-id prefix>] [--changed[=<ref>]] [--all] [--build] [--base=<ref>]
+//   node scripts/visual.mjs [--filter=<story-id prefix>] [--changed[=<ref>]] [--build] [--base=<ref>]
 //                           [--workers=<n>] [--no-cache]
 //
 // The stories: a run is restricted. Without --filter, the check shoots the stories that the uncommitted change
-// touches (--changed, scripts/affected.mjs). --all shoots every story.
+// touches (--changed, scripts/affected.mjs). There is no run over all stories: a run of more than MOST stories stops before
+// the first picture. The checks that measure (a11y, states, spacing, the tests) read every story.
 //
 // The working tree: when the Storybook dev server of this checkout runs (`make start`), the check shoots the
 // stories from it and does not build. Without a dev server, or with --build, it builds Storybook.
@@ -38,8 +39,10 @@ const args = parseArgs();
 const flag = (name) => args.flags.includes(name);
 const ref = args.flags.find((a) => a.startsWith("--base="))?.slice(7) ?? "HEAD";
 const sha = execFileSync("git", ["rev-parse", "--short=12", ref], { encoding: "utf8" }).trim();
-// Restricted by default: without --filter and without --all, only the stories that the change touches.
-if (!args.filter && !args.changed && !flag("--all")) args.changed = ref;
+// Without --filter, only the stories that the change touches.
+if (!args.filter && !args.changed) args.changed = ref;
+/** The most stories of a run. Pictures are for a look at a change, and nobody looks at more. */
+const MOST = 60;
 const root = ".run/visual";
 const CACHE = ".run/visual-cache";
 const DAY = 864e5;
@@ -236,8 +239,13 @@ if (dev) {
   log("working tree: built");
 }
 let stories = current.stories;
-const selection = [args.filter && `--filter=${args.filter}`, args.changed && `--changed=${args.changed}`].filter(Boolean).join(" ") || "--all";
+const selection = [args.filter && `--filter=${args.filter}`, args.changed && `--changed=${args.changed}`].filter(Boolean).join(" ");
 log(`${stories.length} stories selected (${selection})`);
+if (stories.length > MOST) {
+  current.close();
+  console.log(`✗ ${stories.length} stories are too many for pictures (at most ${MOST}). Name the stories that show the change: ARGS="--filter=<story-id prefix>"`);
+  process.exit(1);
+}
 
 // The base: from the cache. A build only for the stories that the cache lacks.
 const lacking = stories.filter((s) => !cached(baseDir, s) && !absent(baseDir, s));

@@ -351,8 +351,11 @@ Run checks only through these commands. Do not write your own chains of check co
   of each story at 1280 px in light and dark, and of the examples also at 1920 px (`wide`), where page widths and
   centring show. You do not make a baseline. Changed screenshots do not make the check fail. Look at each changed
   screenshot in `.run/visual/index.html`. Only stories that fail to render make the check fail.
-- By default, `make visual` does not check all stories. Without `--filter`, it makes screenshots of the stories that
-  the uncommitted change touches (`--changed`). A full run is an exception: `ARGS=--all`.
+- `make visual` never checks all stories, also not before a release. Without `--filter`, it makes screenshots of the
+  stories that the uncommitted change touches (`--changed`). It stops if these are more than 60: name the stories that
+  show the change with `--filter`.
+- The checks that measure find the faults, not the pictures. When you or the owner find a visual fault, add a test
+  that measures it in the same commit as the fix.
 - When the dev server of the checkout runs (`make start`), `make visual` makes the screenshots of the working tree
   from it and does not build. `ARGS=--build` builds Storybook instead.
 - `make visual` keeps the screenshots of each source state in `.run/visual-cache/`, under a hash of the content

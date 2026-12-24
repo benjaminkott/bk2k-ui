@@ -2,6 +2,17 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.42
+
+### New
+
+- `bk-meter`: `mark` draws a slim line at a second value of the range, for example the even pace of a limit today. `mark-text` says what the line means ("Day 5 of 7"). It shows below the line and describes the meter for assistive technology.
+
+### Fixed
+
+- `bk-meter`, `bk-progress`: the end of the fill is round at each value.
+- `bk-composer`, `bk-input-text`: a recording that starts shows the end of the text. Before, a long text that was scrolled up stayed there, and the first dictated words came in out of view.
+
 ## 0.7.41
 
 ### New
