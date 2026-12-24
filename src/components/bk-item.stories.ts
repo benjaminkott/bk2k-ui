@@ -17,6 +17,7 @@ import "./bk-picture.js";
 import { toast } from "./bk-toast-group.js";
 import type { BkItemGroup } from "./bk-item-group.js";
 import "./bk-item-group.js";
+import "./bk-spinner.js";
 import "./bk-stack.js";
 import "./bk-switch.js";
 
@@ -290,4 +291,21 @@ export const InACard: Story = {
       <bk-item icon="link" description="Read only">Figma<bk-button slot="end" size="sm" variant="ghost" tone="danger">Disconnect</bk-button></bk-item>
     </bk-item-group>
   </bk-card>`,
+};
+
+/** One item in each cell of a divided grid: the parts of a record, each with its state and its action. The rows of two neighbours share one middle line, also when one has more lines. The spinner of a running part is as large as the icons. */
+export const InAGrid: Story = {
+  name: "In a grid",
+  parameters: { width: "2xl" },
+  argTypes: { unread: { control: false }, title: { control: false }, description: { control: false }, icon: { control: false }, href: { control: false } },
+  render: () => html`<bk-grid variant="divided" cols="2" min="lg" role="group" aria-label="State of the record">
+    <bk-item description="37 files changed since release 14"><bk-icon slot="start" name="warning" tone="warning" label="Needs something"></bk-icon>Source
+      <bk-button slot="end" size="sm">Show changes</bk-button></bk-item>
+    <bk-item description="Writes file 7 of 10"><bk-spinner slot="start" label="Running"></bk-spinner>Files
+      <bk-button slot="end" size="sm">Show the job</bk-button></bk-item>
+    <bk-item description="8 of 8 pass, 2 days ago"><bk-icon slot="start" name="check-circle" tone="success" label="Good"></bk-icon>Checks
+      <bk-button slot="end" size="sm">Run again</bk-button></bk-item>
+    <bk-item description="0 of 15 pictures are photos, and the text for the page has no introduction yet"><bk-icon slot="start" name="error" tone="danger" label="Failed"></bk-icon>Page
+      <bk-button slot="end" size="sm">Open the texts</bk-button></bk-item>
+  </bk-grid>`,
 };

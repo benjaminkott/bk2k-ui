@@ -23,6 +23,9 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   width from the text, and the text beside the controls was about 80 px wide. Now `--bk-item-text-min` is the width of the text without
   the visual. Controls that are wider than the row wrap: before, they were cut off. A chip or an icon button stays beside the text on a phone. An
   app can remove its own media query for the end of a row.
+- `bk-item`: a title or a description on several lines leaves no single word on its last line.
+- `bk-item`: in a cell of a grid beside a taller neighbour, the row is in the middle of the cell. Before, it was at the top. `align="start"` keeps it there.
+- `bk-item`: a `bk-spinner` in `start` is as large as an icon there. Before, the title of a running row started further left than the others.
 
 ## 0.7.37
 

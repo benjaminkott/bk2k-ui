@@ -8,6 +8,8 @@ import "./bk-button.js";
 import "./bk-cluster.js";
 import "./bk-text.js";
 import "./bk-stack.js";
+import "./bk-spinner.js";
+import "./bk-icon.js";
 import "./bk-select.js";
 import "./bk-dialog.js";
 import type { BkDialog } from "./bk-dialog.js";
@@ -690,4 +692,48 @@ describe("bk-item long descriptions beside controls", () => {
       }
     });
   }
+});
+
+describe("bk-item in a cell of a grid", () => {
+  const middle = (el: Element) => { const r = el.getBoundingClientRect(); return (r.top + r.bottom) / 2; };
+  const pair = (attrs = "") => mount(`<div style="display: grid; grid-template-columns: 1fr 1fr; width: 640px">
+    <bk-item description="A long description that needs several lines in a cell of this width, so the cell beside it is higher than its own row">First</bk-item>
+    <bk-item ${attrs} description="Short">Second<span slot="end">End</span></bk-item></div>`);
+
+  it("the row is in the middle of the cell beside a taller neighbour", async () => {
+    const [first, second] = (await pair()).querySelectorAll("bk-item");
+    expect(second.getBoundingClientRect().height).toBeGreaterThan(part(second, "base").getBoundingClientRect().height + 10);
+    expect(middle(part(second, "base"))).toBeCloseTo(middle(part(first, "base")), 0);
+  });
+
+  it("align=start keeps the row at the top of the cell", async () => {
+    const second = (await pair('align="start"')).querySelectorAll("bk-item")[1];
+    expect(part(second, "base").getBoundingClientRect().top).toBeCloseTo(second.getBoundingClientRect().top, 0);
+  });
+
+  it("a spinner in start is as large as an icon, so the titles start at the same position", async () => {
+    const host = await mount(`<bk-item><bk-icon slot="start" name="check-circle"></bk-icon>Done</bk-item><bk-item><bk-spinner slot="start"></bk-spinner>Running</bk-item>`);
+    const [icon, spinner] = [host.querySelector("bk-icon")!, host.querySelector("bk-spinner")!].map((e) => e.getBoundingClientRect());
+    expect(spinner.width).toBeCloseTo(icon.width, 1);
+    const [a, b] = [...host.querySelectorAll("bk-item")].map((i) => part(i, "title").getBoundingClientRect().left);
+    expect(b).toBeCloseTo(a, 1);
+  });
+
+  it("a description on two lines has no single word on its last line", async () => {
+    const host = await mount(`<div style="width: 340px"><bk-item description="0 of 15 pictures are photos"></bk-item></div>`);
+    const desc = part(host.querySelector("bk-item")!, "description");
+    const text = document.createTreeWalker(desc, NodeFilter.SHOW_TEXT);
+    let node = text.nextNode() as Text;
+    while (!node.data.includes("photos")) node = text.nextNode() as Text;
+    const top = (word: string) => { const r = document.createRange(); const at = node.data.indexOf(word); r.setStart(node, at); r.setEnd(node, at + word.length); return r.getBoundingClientRect().top; };
+    // Each width at which "photos" is on the second line: "are" is there too.
+    let wrapped = 0;
+    for (let width = 150; width <= 200; width += 2) {
+      (host.firstElementChild as HTMLElement).style.width = `${width}px`;
+      if (top("photos") <= top("0 of") + 4) continue;
+      wrapped++;
+      expect(top("are"), `${width}px`).toBeCloseTo(top("photos"), 0);
+    }
+    expect(wrapped).toBeGreaterThan(3);
+  });
 });

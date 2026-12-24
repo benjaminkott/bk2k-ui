@@ -50,6 +50,9 @@ let spacedWarned = false;
  * visual not included. So a chip or an icon button stays beside the text on a phone, and a group of controls moves. Controls
  * that are wider than the row wrap. With `overflow="ellipsis"`, `end` stays beside the text.
  *
+ * A title or a description on several lines leaves no single word on its last line. In a cell of a `<bk-grid>` beside a taller
+ * neighbour, the row is in the middle of the cell. With `align="start"` it stays at the top.
+ *
  * In a `<bk-item-group selection="single|multiple">` the item is a row of a grid that the user
  * selects (`aria-selected`). It has the hover, pressed and selected looks, and a check at the
  * end when selected (`hide-check` on the group removes it). `value` is the value that the group reports.
@@ -80,7 +83,7 @@ let spacedWarned = false;
  * ```
  *
  * @slot - The title.
- * @slot start - Leading visual: `<bk-avatar>`, `<bk-logo>`, `<bk-icon>`, `<bk-icon-tile>`, an `<img>` or a `<bk-picture>` (a thumbnail of a fixed size; instead of `icon`).
+ * @slot start - Leading visual: `<bk-avatar>`, `<bk-logo>`, `<bk-icon>`, `<bk-spinner>` (as large as an icon), `<bk-icon-tile>`, an `<img>` or a `<bk-picture>` (a thumbnail of a fixed size; instead of `icon`).
  * @slot description - Rich secondary line instead of the `description` attribute.
  * @slot end - Trailing content: meta text, a `<bk-chip>`, buttons, a switch.
  * @slot swipe-end - Actions that a swipe towards the start reveals at the inline end of the row (touch only). Buttons with a `label`.
@@ -301,7 +304,9 @@ export class BkItem extends LitElement {
 
   static styles = [base, srOnly, css`
     /* The align attribute is also a legacy HTML presentational hint that aligns text; only !important beats it. */
-    :host { display: block; text-align: inherit !important; }
+    /* The row is in the middle of a host that is taller than it: a cell of a grid beside a neighbour with more lines. */
+    :host { display: block; align-content: safe center; text-align: inherit !important; }
+    :host([align="start"]) { align-content: normal; }
     .swipe { display: contents; }
     .swipe.on { display: flex; overflow-x: hidden; overscroll-behavior-x: contain; scrollbar-width: none; scroll-snap-type: x mandatory; }
     .swipe.on::-webkit-scrollbar { display: none; }
@@ -326,6 +331,8 @@ export class BkItem extends LitElement {
     /* Under the start visual of a card (--_bk-card-start-size), the visual takes the width of that column and centres in
        it, and the text starts where the heading of the card starts. */
     .start { flex: none; display: inline-flex; justify-content: center; min-inline-size: var(--_bk-card-start-size, 0px); color: var(--bk-item-icon-color, var(--bk-text-muted)); --bk-icon-size: var(--bk-icon-md); }
+    /* A spinner takes the place of an icon (a running state among other states), so it has the size of one. */
+    ::slotted(bk-spinner[slot="start"]) { --bk-spinner-size: var(--bk-icon-md); }
     /* An image in start is a thumbnail of a fixed box: the token sets its height, the ratio its width; the image covers the box. */
     ::slotted(img[slot="start"]) {
       display: block; block-size: var(--bk-item-media-size, var(--bk-control-md)); inline-size: auto;
@@ -351,11 +358,11 @@ export class BkItem extends LitElement {
     .title {
       color: var(--bk-item-fg, var(--bk-text)); font-size: var(--bk-item-font-size, var(--bk-type-body));
       font-weight: var(--bk-item-font-weight, var(--bk-weight-medium)); line-height: var(--bk-line-height-heading);
-      text-decoration: none; overflow-wrap: anywhere;
+      text-decoration: none; overflow-wrap: anywhere; text-wrap-style: var(--bk-body-wrap);
     }
     .desc {
       color: var(--bk-item-description-fg, var(--bk-text-muted)); font-size: var(--bk-item-description-font-size, var(--bk-type-small));
-      line-height: var(--bk-line-height-body); overflow-wrap: anywhere;
+      line-height: var(--bk-line-height-body); overflow-wrap: anywhere; text-wrap-style: var(--bk-body-wrap);
     }
     /* align="start": the visual and the end line up with the title, not with the middle of a long text. */
     :host([align="start"]) .row, :host([align="start"]) .lead { align-items: flex-start; }
