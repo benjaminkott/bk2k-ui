@@ -14,7 +14,7 @@ import { StateController } from "../internal/state.js";
 import { base, footerRegion, headingType } from "../internal/styles.js";
 import { levelScope } from "../internal/scope.js";
 import "./bk-button.js";
-import { resizeObserver } from "../internal/server.js";
+import { unwatchSize, watchSize } from "../internal/layout.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/close.js";
 import "../icons/set/description.js";
@@ -441,18 +441,31 @@ export class BkDialog extends LitElement {
   private slots = new SlotController(this);
 
   /** The start visual's height, for the header's first row (see the styles); it changes with the text size. */
-  private startSize = resizeObserver(() => this.measureStart());
+  private readStart = () => {
+    const height = this.startEl?.getBoundingClientRect().height ?? 0;
+    return () => this.renderRoot.querySelector<HTMLElement>(".header")?.style.setProperty("--_bk-dialog-start", `${height}px`);
+  };
+  private startEl?: Element;
 
-  private measureStart() {
-    const start = this.renderRoot.querySelector<HTMLSlotElement>('slot[name="start"]')?.assignedElements()[0];
-    this.startSize.disconnect();
-    if (start) this.startSize.observe(start);
-    this.renderRoot.querySelector<HTMLElement>(".header")?.style.setProperty("--_bk-dialog-start", `${start?.getBoundingClientRect().height ?? 0}px`);
+  /** Watches another start visual. Only this watches: a new observation reports once, so a read that watches again runs in each frame. */
+  private watchStart = () => {
+    const start = this.isConnected ? this.renderRoot.querySelector<HTMLSlotElement>('slot[name="start"]')?.assignedElements()[0] : undefined;
+    if (start === this.startEl) return;
+    if (this.startEl) unwatchSize(this.startEl, this.readStart);
+    this.startEl = start;
+    if (start) watchSize(start, this.readStart);
+    else this.readStart()();
+  };
+
+  connectedCallback() {
+    super.connectedCallback();
+    // The dialog moved in the document: disconnect stopped the observation.
+    if (this.hasUpdated) this.watchStart();
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
-    this.startSize.disconnect();
+    this.watchStart();
     unlockScroll(this);
     if (this.dialog) trackModal(this.dialog, false);
     this.stopPlacing();
@@ -860,7 +873,7 @@ export class BkDialog extends LitElement {
       <div class="header ${hasHeader ? "" : "header-empty"} ${this.description || this.slots.has("header") ? "" : "single"}" part="header" @pointerdown=${this.onHeaderDown}>
         ${this.nonModal && !this.bare ? html`<bk-button variant="ghost" class="move" part="move" icon="drag-indicator" size="sm" label=${this.moveLabel || this.i18n.t("moveWindow")}
           aria-pressed=${this.placing === "move" ? "true" : "false"} @click=${this.onMoveClick} @keydown=${this.onMoveKey}></bk-button>` : nothing}
-        <span class="lead" ?hidden=${!this.slots.has("start")}><slot name="start" @slotchange=${this.measureStart}></slot></span>
+        <span class="lead" ?hidden=${!this.slots.has("start")}><slot name="start" @slotchange=${this.watchStart}></slot></span>
         <div class="titles">
           <slot name="header">
             ${this.heading ? html`<div class="heading" id="heading" part="heading" role="heading" aria-level=${this.level}>${this.heading}</div>` : nothing}

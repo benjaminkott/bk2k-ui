@@ -4,8 +4,17 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ## 0.7.41
 
+### New
+
+- `bk-nav-group`: a picture in the slot `start` (a `bk-logo`, a `bk-avatar`) and a second line with `description`. The heading then looks like a
+  `bk-nav-item` with two lines. In the rail, the group is one button with its picture, and `rail-count` shows the number of `count` there.
+- `bk-nav-group`: `focus()` moves the focus to the heading.
+- `bk-shell-app`: a sidebar that scrolls shows the current item on load and when another item becomes current.
+
 ### Fixed
 
+- `bk-dialog`, `bk-drawer`: a dialog with a `start` slot no longer measures its header in each frame. Before, each such dialog on a page, also a closed
+  one, kept the browser at work as long as something on the page moved.
 - `bk-bar`, `bk-split`, `bk-split-grid`, `bk-columns`, `bk-shell-app`, `bk-message-list`: a page that shows many of them at once appears faster. The
   bars of a frame read the layout together, and elements with the same width scale share one measurement.
 - `bk-nav-item`, `bk-segmented`, `bk-button-top`, `bk-shell-app`: the elements of a page measure themselves together, not one after the other.

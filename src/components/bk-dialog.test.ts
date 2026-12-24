@@ -1202,3 +1202,38 @@ describe("stacked dialogs", () => {
     expect(outer.open).toBe(true);
   });
 });
+
+describe("bk-dialog start visual", () => {
+  const frames = (n: number) => new Promise<void>((r) => { const step = (i: number) => (i ? requestAnimationFrame(() => step(i - 1)) : r()); step(n); });
+  const height = (el: BkDialog) => el.shadowRoot!.querySelector<HTMLElement>(".header")!.style.getPropertyValue("--_bk-dialog-start");
+
+  it("is measured once and not in each frame, and again when its size, the element or the place of the dialog changes", async () => {
+    const el = await mount(`<bk-dialog heading="Shortcuts"><div slot="start" style="block-size: 20px; inline-size: 20px"></div>Body</bk-dialog>`);
+    el.show();
+    await el.updateComplete;
+    const start = el.querySelector<HTMLElement>("[slot=start]")!;
+    let reads = 0;
+    const read = start.getBoundingClientRect.bind(start);
+    start.getBoundingClientRect = () => { reads++; return read(); };
+    await frames(3);
+    expect(height(el)).toBe("20px");
+    reads = 0;
+    await frames(10);
+    expect(reads).toBe(0);
+    start.style.blockSize = "40px";
+    await frames(3);
+    expect(height(el)).toBe("40px");
+    // The dialog moves in the document and still follows its visual.
+    el.close();
+    const other = document.createElement("div");
+    document.body.append(other);
+    other.append(el);
+    el.show();
+    start.style.blockSize = "30px";
+    await frames(4);
+    expect(height(el)).toBe("30px");
+    start.remove();
+    await frames(3);
+    expect(height(el)).toBe("0px");
+  });
+});
