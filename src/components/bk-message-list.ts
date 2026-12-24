@@ -108,6 +108,8 @@ export class BkMessageList extends LitElement {
   private left = false;
   /** The scroller moved after the reader asked to scroll up. */
   private moved = false;
+  /** The next scroll event comes from `scrollToEnd()`. */
+  private placed = false;
   /** The scroll position while the list is at the end. */
   private endTop = 0;
   private leaveTimer?: ReturnType<typeof setTimeout>;
@@ -176,9 +178,11 @@ export class BkMessageList extends LitElement {
   scrollToEnd() {
     const scroller = this.scroller;
     if (!scroller) return;
+    const before = scroller.scrollTop;
     scroller.scrollTop = scroller.scrollHeight;
     this.clearHeader(scroller);
     this.endTop = scroller.scrollTop;
+    if (this.endTop !== before) this.placed = true;
     this.left = false;
     this.setEnd(true);
   }
@@ -232,7 +236,9 @@ export class BkMessageList extends LitElement {
   private onTouchMove = { handleEvent: (e: TouchEvent) => { if ((e.touches[0]?.clientY ?? 0) > this.touchY + 2) this.leave(); }, passive: true };
   private onScroll = { handleEvent: () => {
     this.moved = true;
-    if (this.end) this.follow();
+    // The list moved the scroller itself: a read of the position here would only force the layout.
+    if (this.placed) this.placed = false;
+    else if (this.end) this.follow();
   }, passive: true };
 
   /**

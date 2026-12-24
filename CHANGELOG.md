@@ -2,6 +2,13 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.41
+
+### Fixed
+
+- `bk-bar`, `bk-split`, `bk-split-grid`, `bk-columns`, `bk-shell-app`, `bk-message-list`: a page that shows many of them at once appears faster. The
+  bars of a frame read the layout together, and elements with the same width scale share one measurement.
+
 ## 0.7.40
 
 ### Fixed

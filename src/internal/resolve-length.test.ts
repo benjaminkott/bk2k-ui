@@ -52,6 +52,24 @@ describe("keptLength", () => {
     expect(a.scrollWidth).toBe(a.clientWidth);
   });
 
+  it("elements with the same token text share one probe; a length in em does not", async () => {
+    const make = (size: string, x: string) => {
+      const el = host();
+      el.style.cssText = `font-size: ${size}; --x: ${x}`;
+      return el;
+    };
+    expect(keptLength(make("10px", "calc(3rem + 1px)"), "--x")).toBe(49);
+    const second = make("20px", "calc(3rem + 1px)");
+    const added = vi.spyOn(second.shadowRoot!, "appendChild");
+    expect(keptLength(second, "--x")).toBe(49);
+    expect(keptLength(second, "var(--y, calc(3rem + 1px))")).toBe(49);
+    expect(added).not.toHaveBeenCalled();
+    expect([keptLength(make("10px", "2em"), "--x"), keptLength(make("20px", "2em"), "--x")]).toEqual([20, 40]);
+    document.documentElement.style.fontSize = "20px";
+    try { expect(keptLength(make("10px", "calc(3rem + 1px)"), "--x")).toBe(61); }
+    finally { document.documentElement.style.fontSize = ""; }
+  });
+
   it("returns the fallback for an element that is not connected", () => {
     const el = host();
     el.style.setProperty("--x", "5px");

@@ -64,7 +64,6 @@ export class BkBar extends LitElement {
   private gaveWay = new Set<HTMLElement>();
   private sizes = resizeObserver(() => this.scheduleFit());
   private observed = new Set<Element>();
-  private frame = 0;
   private fitComplete?: Promise<void>;
   private finishFit?: () => void;
   private content = mutationObserver((records) => {
@@ -84,20 +83,41 @@ export class BkBar extends LitElement {
 
   /** Coalesce content, slot, font and resize notifications into one fit before paint. */
   private scheduleFit = () => {
-    if (this.frame || !this.isConnected) return;
+    if (this.finishFit || !this.isConnected) return;
     this.fitComplete = new Promise((resolve) => { this.finishFit = resolve; });
-    this.frame = requestAnimationFrame(() => {
-      this.frame = 0;
-      try { this.fit(); }
-      finally {
-        // Showing and hiding priority items must not start another mutation-driven fit.
-        this.content.takeRecords();
-        this.finishFit?.();
-        this.finishFit = undefined;
-        this.fitComplete = undefined;
-      }
-    });
+    if (!BkBar.queue.size) requestAnimationFrame(BkBar.fitAll);
+    BkBar.queue.add(this);
   };
+
+  /** The bars that fit in the next frame. */
+  private static queue = new Set<BkBar>();
+
+  /**
+   * All bars of a frame fit together, in rounds: first each bar reads the layout, then each bar that is too narrow hides
+   * an item. So the browser calculates the layout once for each round and not once for each bar.
+   */
+  private static fitAll = () => {
+    const bars = [...BkBar.queue];
+    BkBar.queue.clear();
+    try {
+      let open = bars.map((bar) => ({ bar, items: bar.showAll() })).filter(({ items }) => items.length);
+      while (open.length) {
+        open = open.filter(({ bar }) => bar.wrapped());
+        for (const { bar, items } of open) bar.giveWay(items.shift()!);
+        open = open.filter(({ items }) => items.length);
+      }
+    } finally {
+      for (const bar of bars) bar.endFit();
+    }
+  };
+
+  private endFit() {
+    // Showing and hiding priority items must not start another mutation-driven fit.
+    this.content.takeRecords();
+    this.finishFit?.();
+    this.finishFit = undefined;
+    this.fitComplete = undefined;
+  }
 
   connectedCallback() {
     super.connectedCallback();
@@ -118,8 +138,7 @@ export class BkBar extends LitElement {
     this.sizes.disconnect();
     this.observed.clear();
     this.content.disconnect();
-    cancelAnimationFrame(this.frame);
-    this.frame = 0;
+    BkBar.queue.delete(this);
     this.finishFit?.();
     this.finishFit = undefined;
     this.fitComplete = undefined;
@@ -160,13 +179,13 @@ export class BkBar extends LitElement {
       .some((el) => el.parentElement?.closest("bk-bar") === this && el.offsetParent !== null && el.scrollWidth > el.clientWidth + 1);
   }
 
-  /** Each fit starts with all items shown, so an item comes back as soon as there is room. */
-  private fit() {
+  /** Each fit starts with all items shown, so an item comes back as soon as there is room. Returns the items that can give way. */
+  private showAll(): HTMLElement[] {
     const priorities = this.priorityItems;
     if (!this.gaveWay.size && !priorities.length) {
       for (const el of this.observed) this.sizes.unobserve(el);
       this.observed.clear();
-      return;
+      return [];
     }
     // Text that must stay whole can get cut without the bar changing size (its neighbours load, an icon arrives):
     // the bar watches its size too.
@@ -179,11 +198,12 @@ export class BkBar extends LitElement {
     this.observed = watched;
     for (const el of this.gaveWay) el.hidden = false;
     this.gaveWay.clear();
-    for (const el of priorities.filter((el) => !el.hidden)) {
-      if (!this.wrapped()) break;
-      el.hidden = true;
-      this.gaveWay.add(el);
-    }
+    return priorities.filter((el) => !el.hidden);
+  }
+
+  private giveWay(el: HTMLElement) {
+    el.hidden = true;
+    this.gaveWay.add(el);
   }
 
   protected async getUpdateComplete() {

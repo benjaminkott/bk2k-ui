@@ -20,6 +20,33 @@ const rulers = isServer || typeof ResizeObserver === "undefined" ? undefined : n
   }
 });
 
+/**
+ * The px of a token text that depends only on the root font size, for all elements. The width scale is the same almost
+ * everywhere, so many elements that start together need one probe and not one each.
+ */
+const shared = new Map<string, number>();
+const SHARED_WORDS = new Set(["calc", "min", "max", "round", "clamp", "up", "down", "nearest", "px", "rem"]);
+
+/** The key of a length in `shared`, or `undefined` for one that depends on more than the root font size (`em`, `%`, `cqi`). */
+function sharedKey(el: Element, value: string): string | undefined {
+  const [, name, other] = /^var\((--[\w-]+)(?:,([^]*))?\)$/.exec(value.startsWith("--") ? `var(${value})` : value) ?? [];
+  if (!name) return undefined;
+  const text = (getComputedStyle(el).getPropertyValue(name) || other || "").trim();
+  if (!text || /[^\w\s.,()*/+-]/.test(text) || (text.match(/[a-z]+/gi) ?? []).some((word) => !SHARED_WORDS.has(word))) return undefined;
+  return `${text}|${getComputedStyle(el.ownerDocument.documentElement).fontSize}`;
+}
+
+/** The rulers of this frame. They go into the page together: each new node makes the next read force the styles again. */
+let waiting: (() => void)[] = [];
+function attach(ruler: () => void) {
+  if (!waiting.length) requestAnimationFrame(() => {
+    const all = waiting;
+    waiting = [];
+    for (const run of all) run();
+  });
+  waiting.push(ruler);
+}
+
 /** The names of the width scale (`--bk-width-*`) and of the breakpoint scale (`--bk-breakpoint-*`). */
 export type WidthStep = "2xs" | "xs" | "sm" | "md" | "lg" | "xl";
 export type BreakpointStep = "sm" | "md" | "lg" | "xl";
@@ -60,8 +87,10 @@ export function keptLength(el: Element, value: string, fallback = 0): number {
   let all = kept.get(el);
   const known = all?.lengths.get(value);
   if (known && !Number.isNaN(known.px)) return known.px;
-  const px = resolveLength(el, value, NaN);
+  const key = sharedKey(el, value);
+  const px = (key === undefined ? undefined : shared.get(key)) ?? resolveLength(el, value, NaN);
   if (Number.isNaN(px)) return fallback;
+  if (key !== undefined) shared.set(key, px);
   if (known) {
     known.px = px;
     return px;
@@ -70,15 +99,19 @@ export function keptLength(el: Element, value: string, fallback = 0): number {
     const box = el.ownerDocument.createElement("span");
     box.style.cssText = "position: absolute; inset-block-start: 0; inset-inline-start: 0; inline-size: 0; block-size: 0; contain: strict; visibility: hidden; pointer-events: none";
     box.ariaHidden = "true";
+    const root = el.shadowRoot;
     kept.set(el, (all = { box, lengths: new Map() }));
-    el.shadowRoot.append(box);
+    attach(() => root.append(box));
   }
   const ruler = el.ownerDocument.createElement("span");
   ruler.style.cssText = `position: absolute; box-sizing: content-box; block-size: 0; width: ${value.startsWith("--") ? `var(${value})` : value}`;
-  all.box.append(ruler);
+  const { box } = all;
   all.lengths.set(value, { px, ruler });
   owners.set(ruler, { lengths: all.lengths, value });
-  rulers.observe(ruler);
+  attach(() => {
+    box.append(ruler);
+    rulers.observe(ruler);
+  });
   return px;
 }
 

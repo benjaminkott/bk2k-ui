@@ -197,4 +197,25 @@ describe("bk-bar dynamic composition", () => {
     await settled();
     await expect.poll(() => hidden(host)).toEqual(["a"]);
   });
+
+  it("bars of one frame read the layout together before one of them hides an item", async () => {
+    const { host } = await mount(`<div style="inline-size: 100%">${ROW}${ROW}</div>`, 400);
+    const log: string[] = [];
+    const bars = [...host.querySelectorAll<BkBar>("bk-bar")];
+    bars.forEach((bar, n) => {
+      const first = bar.querySelector<HTMLElement>("span")!;
+      const read = first.getBoundingClientRect.bind(first);
+      first.getBoundingClientRect = () => (log.push(`read ${n}`), read());
+      const item = bar.querySelector<HTMLElement>("#b")!;
+      Object.defineProperty(item, "hidden", {
+        configurable: true,
+        get: () => item.hasAttribute("hidden"),
+        set: (on: boolean) => { if (on) log.push(`hide ${n}`); item.toggleAttribute("hidden", on); },
+      });
+    });
+    await resize(host, 210);
+    await settled();
+    expect(log.slice(0, 4)).toEqual(["read 0", "read 1", "hide 0", "hide 1"]);
+    for (const bar of bars) expect([...bar.querySelectorAll<HTMLElement>("[data-bar-priority]")].filter((el) => el.hidden).map((el) => el.id)).toEqual(["b"]);
+  });
 });
