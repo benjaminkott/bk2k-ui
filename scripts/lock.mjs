@@ -11,18 +11,24 @@
 // process is gone is stale and is removed. A child process of the holder (verify → a11y) inherits
 // the lock through BK_CHECKS_LOCK and does not wait.
 //
+// A check runs with a low priority, and its child processes (the browser, the build) inherit it. So the other
+// programs of the machine come first, and the machine stays usable during a run.
+//
 //   node scripts/lock.mjs <command> [<args>…]   runs the command with the lock
 //   await lockChecks("a11y")                    takes the lock until the process ends
 //   await lockChecks("tests", { quick: true })  a quick run: it comes before the long runs
 //   await yieldChecks()                         the holder lets the waiting quick runs go first
 import { spawn } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { constants, getPriority, setPriority, tmpdir } from "node:os";
 import { join } from "node:path";
 
 const LOCK = join(tmpdir(), "bk2k-ui-checks.lock");
 const OWNER = join(LOCK, "owner.json");
 const QUEUE = join(tmpdir(), "bk2k-ui-checks.queue");
+
+// Only ever lower: a user cannot raise the priority of a process again.
+if (getPriority() < constants.priority.PRIORITY_BELOW_NORMAL) setPriority(constants.priority.PRIORITY_BELOW_NORMAL);
 
 const alive = (pid) => {
   try {

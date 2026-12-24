@@ -52,12 +52,11 @@ function availableMemory() {
 }
 
 /**
- * Parallel pages that the machine carries: the checks mostly wait (for a render, a transition),
- * so more pages than half the cores pay off. One page per core, per 2 GB of memory and per 700 MB of
- * memory that is available now (a page of Storybook takes about 500 MB): a machine that swaps is slower
- * with more pages. 2 to 8.
+ * Parallel pages. The owner works on the same machine during a check, so a run takes at most 4 pages (a page of
+ * Storybook takes about 500 MB) and leaves the rest of the memory free. One page per core, per 2 GB of memory and per
+ * 700 MB of memory that is available now: 2 to 4. `--workers=<n>` sets another number.
  */
-export const DEFAULT_WORKERS = Math.max(2, Math.min(8, cpus().length, Math.floor(totalmem() / 2 ** 31), Math.floor(availableMemory() / (700 * 2 ** 20))));
+export const DEFAULT_WORKERS = Math.max(2, Math.min(4, cpus().length, Math.floor(totalmem() / 2 ** 31), Math.floor(availableMemory() / (700 * 2 ** 20))));
 
 /** The options above, from the command line. */
 export function parseArgs(argv = process.argv.slice(2)) {

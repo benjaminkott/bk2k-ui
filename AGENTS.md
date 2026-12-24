@@ -397,6 +397,8 @@ How to run them:
 - A page that hangs gets a fresh page after 90 s. `make verify` stops a check after 15 min and
   reports it as failed. Each check writes its progress (`… n of m`) every 30 s to its log. If a
   check fails this way, report it. Do not start it again unchanged.
+- A check takes at most 4 parallel pages and runs with a low priority: the owner works on the same machine. Do not
+  raise `--workers`. Use `--filter` for one component. The touched stories of a shared element can be hundreds.
 - A crashed browser starts again by itself. If the machine is short of memory, add
   `ARGS=--workers=2`.
 - The tests run in a network of their own (`scripts/own-network.mjs`). In the normal network, Chromium stops its requests when
