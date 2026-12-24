@@ -99,8 +99,9 @@ export class BkMessageList extends LitElement {
   /** Watches the user messages and detects which are entirely above the visible part. */
   private pinIo?: IntersectionObserver;
   private above = new Set<Element>();
-  /** The number of messages when the reader left the end. */
+  /** The number of messages and the last of them when the reader left the end. */
   private countAtLeave = 0;
+  private lastAtLeave?: Element;
   /** Detects only the exact end (no tolerance). After the reader scrolled up on purpose, reaching the end starts the following again. */
   private strictIo?: IntersectionObserver;
   /** The reader scrolled up on purpose (wheel, keys, touch). The list does not follow the end until the reader is back exactly at the end. */
@@ -257,7 +258,11 @@ export class BkMessageList extends LitElement {
     if (end === this.end) return;
     this.end = end;
     if (end) this.fresh = 0;
-    else this.countAtLeave = this.messages().length;
+    else {
+      const messages = this.messages();
+      this.countAtLeave = messages.length;
+      this.lastAtLeave = messages.at(-1);
+    }
   }
 
   private messages() {
@@ -266,7 +271,12 @@ export class BkMessageList extends LitElement {
   }
 
   private onSlotChange = () => {
-    if (!this.end) this.fresh = Math.max(0, this.messages().length - this.countAtLeave);
+    if (!this.end) {
+      // Only what came after the last message counts: an app can put older messages above.
+      const messages = this.messages();
+      const last = this.lastAtLeave ? messages.indexOf(this.lastAtLeave) : -1;
+      this.fresh = last >= 0 ? messages.length - 1 - last : Math.max(0, messages.length - this.countAtLeave);
+    }
     this.watchPrompts();
   };
 

@@ -188,4 +188,26 @@ describe("bk-message-list at the end", () => {
     expect(shown(all[59])).toBe(true);
     expect(fromEnd(s)).toBeLessThan(2);
   });
+
+  it("counts only the messages after the last one as new, and older ones put above do not move the view", async () => {
+    const el = await mount();
+    const s = scroller(el);
+    const jump = () => el.shadowRoot!.querySelector(".jump")?.textContent?.trim();
+    s.dispatchEvent(new WheelEvent("wheel", { deltaY: -10 }));
+    s.scrollTop -= 400;
+    await frames(3);
+    const seen = [...el.children].find((m) => m.getBoundingClientRect().top >= s.getBoundingClientRect().top)!;
+    const before = seen.getBoundingClientRect().top;
+    el.insertAdjacentHTML("afterbegin", `<div style="block-size: 500px"></div>${message(-2)}${message(-1)}`);
+    await frames(3);
+    expect(jump()).toBe("Go to latest");
+    expect(seen.getBoundingClientRect().top).toBeCloseTo(before, 0);
+    const last = el.lastElementChild!;
+    await add(el, 12);
+    expect(jump()).toBe("1 new message");
+    // The app removed the message that was the last one: the number of messages decides.
+    last.remove();
+    await add(el, 13);
+    expect(jump()).toBe("3 new messages");
+  });
 });
