@@ -203,6 +203,18 @@ export const Playground: Story = {};
 /** `sidebar-collapsed`: the sidebar is a rail of icons; each item shows its label in a tooltip. */
 export const Collapsed: Story = { args: { sidebarCollapsed: true } };
 
+/** `sidebar-fixed`: a sidebar that never collapses. The shell shows no collapse button, and the items need no icon. Below the breakpoint the sidebar is a drawer. */
+export const FixedSidebar: Story = {
+  name: "Fixed sidebar",
+  render: (a) => stage(html`<bk-shell-app sidebar-fixed>
+    ${brand("header")}
+    <bk-nav slot="sidebar" label="Project">
+      ${["Overview", "Files", "Photos", "Releases"].map((t, i) => html`<bk-nav-item href="#" ?current=${!i}>${t}</bk-nav-item>`)}
+    </bk-nav>
+    <bk-page-header heading="Overview"><bk-button slot="actions" variant="ghost" icon="more-horiz" label="More"></bk-button></bk-page-header>
+  </bk-shell-app>`, a.screen),
+};
+
 /** No header content, no header: brand in `sidebar-header`, Settings in `sidebar-footer`, and the shell puts its collapse toggle at the bottom of the sidebar. Below the breakpoint a header with the menu button appears anyway. */
 export const NoHeader: Story = { name: "No header", render: (a) => stage(shell(a, { header: false }), a.screen) };
 

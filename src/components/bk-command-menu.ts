@@ -30,6 +30,8 @@ export interface CommandItem {
   group?: string;
   /** Icon name shown before the label. */
   icon?: string;
+  /** Address of a small picture before the label, in the place of `icon`: a decoration, the label names the item. */
+  image?: string;
   /** Secondary text after the label (a path, a description). */
   description?: string;
   /** More words the filter matches (synonyms, ids). */
@@ -94,6 +96,7 @@ interface Group { label: string; rows: Row[] }
  * @csspart group - Each group heading.
  * @csspart option - Each result.
  * @csspart description - The second text of a result (its `description`).
+ * @csspart image - The picture of a result (its `image`).
  * @csspart empty - The empty or loading message.
  * @csspart footer - The hint row.
  * @cssprop --bk-command-menu-bg - Background (default transparent: the container provides the surface).
@@ -107,6 +110,10 @@ interface Group { label: string; rows: Row[] }
  * @cssprop --bk-command-menu-padding - Padding of the list (default --bk-space-2).
  * @cssprop --bk-command-menu-option-hover-bg - Background of the highlighted / hovered option (default --bk-listbox-option-hover-bg, else --bk-hover).
  * @cssprop --bk-command-menu-option-pressed-bg - Background of a pressed option (default --bk-listbox-option-pressed-bg, else --bk-pressed).
+ * @cssprop --bk-command-menu-image-size - Height of the `image` of an item (default --bk-control-sm).
+ * @cssprop --bk-command-menu-image-ratio - Aspect ratio of the image, width / height (default 1). The image fills the box.
+ * @cssprop --bk-command-menu-image-radius - Corner radius of the image (default --bk-radius-sm).
+ * @cssprop --bk-command-menu-image-bg - Background behind a transparent image and while it loads (default --bk-layer-sunken-bg).
  * @cssprop --bk-listbox-option-* - The rows are listbox rows: height (default --bk-control-md), padding, gap, radius, font size, icon and hint colour, see `<bk-listbox>`.
  * @cssprop --bk-group-label-* - Global group heading knobs (transform, tracking, weight, size, colour), see `tokens.ts`.
  * @cssprop --bk-command-menu-match-color - Colour of the matched part of a label (default --bk-accent-text).
@@ -218,6 +225,13 @@ export class BkCommandMenu extends LitElement {
       --_bk-opt-selected-bg: var(--_bk-opt-hover);
       --_bk-opt-selected-weight: var(--bk-weight-regular);
     }
+    /* The picture reaches into the padding of the row: a row with a picture is as high as the others. */
+    .img {
+      margin-block: calc(-1 * var(--bk-space-1));
+      flex: none; block-size: var(--bk-command-menu-image-size, var(--bk-control-sm)); inline-size: auto;
+      aspect-ratio: var(--bk-command-menu-image-ratio, 1); object-fit: cover;
+      border-radius: var(--bk-command-menu-image-radius, var(--bk-radius-sm)); background: var(--bk-command-menu-image-bg, var(--bk-layer-sunken-bg));
+    }
     [role="option"].active .icon { color: currentColor; }
     [role="option"] .text { display: flex; align-items: baseline; gap: var(--bk-space-2); overflow: hidden; }
     [role="option"] .label { flex: none; max-inline-size: 100%; white-space: nowrap; }
@@ -296,8 +310,8 @@ export class BkCommandMenu extends LitElement {
 
   private remember(item: CommandItem) {
     if (!this.recentKey) return;
-    const { id, label, group, icon, description, href, shortcut, keywords } = item;
-    const next = [{ id, label, group, icon, description, href, shortcut, keywords }, ...this.recent.filter((r) => r.id !== id)].slice(0, RECENT_MAX);
+    const { id, label, group, icon, image, description, href, shortcut, keywords } = item;
+    const next = [{ id, label, group, icon, image, description, href, shortcut, keywords }, ...this.recent.filter((r) => r.id !== id)].slice(0, RECENT_MAX);
     this.recent = next;
     this.stored.set(next);
   }
@@ -450,7 +464,8 @@ export class BkCommandMenu extends LitElement {
     return html`<div role="option" part="option" id="${this.key}-opt-${index}" class=${active ? "active" : ""}
         aria-selected=${active ? "true" : "false"}
         @click=${() => this.run(index)} @mousemove=${() => this.activeIndex !== index && (this.activeIndex = index)}>
-      ${item.icon ? html`<bk-icon class="icon" name=${item.icon}></bk-icon>` : nothing}
+      ${item.image ? html`<img class="img" part="image" src=${item.image} alt="" loading="lazy" decoding="async">`
+        : item.icon ? html`<bk-icon class="icon" name=${item.icon}></bk-icon>` : nothing}
       <span class="text"><span class="label">${this.highlight(item.label)}</span>${item.description ? html`<span class="description" part="description">${item.description}</span>` : nothing}</span>
       <span class="end">
         ${item.shortcut ? html`<bk-kbd size="sm" keys=${item.shortcut}></bk-kbd>` : nothing}

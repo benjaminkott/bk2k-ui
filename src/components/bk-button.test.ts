@@ -347,6 +347,17 @@ describe("bk-button: count and dot", () => {
     expect(r.left).toBeGreaterThan(box.left + box.width / 2);
   });
 
+  it("the dot of a ghost button sits on the corner of the icon, that of an outline button on the corner of the box", async () => {
+    const host = await mount(["ghost", "quiet", "outline"].flatMap((v) => ["sm", "md", "lg"].map((s) => `<bk-button variant="${v}" size="${s}" icon="notifications" label="Alerts" dot></bk-button>`)).join(""));
+    for (const el of host.querySelectorAll<BkButton>("bk-button")) {
+      const at = (sel: string) => el.shadowRoot!.querySelector(sel)!.getBoundingClientRect();
+      const dot = at(".dot");
+      const corner = el.variant === "outline" ? el.getBoundingClientRect() : at("bk-icon");
+      expect(Math.abs((dot.left + dot.right) / 2 - corner.right), `${el.variant} ${el.size}`).toBeLessThanOrEqual(2);
+      expect(Math.abs((dot.top + dot.bottom) / 2 - corner.top), `${el.variant} ${el.size}`).toBeLessThanOrEqual(2);
+    }
+  });
+
   it("shows a dot and says so", async () => {
     const host = await mount(`<bk-button icon="notifications" label="Alerts" dot></bk-button><bk-button label="Save" dot>Save</bk-button>`);
     const [a, b] = [...host.querySelectorAll<BkButton>("bk-button")];

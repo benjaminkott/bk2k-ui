@@ -66,6 +66,19 @@ describe("bk-page-header", () => {
     expect(acts.top).toBeLessThan(heading.bottom);
   });
 
+  it("on a phone the actions stay beside a heading alone while both fit, else they move below it", async () => {
+    const el = await mount(`<bk-page-header heading="Overview"><bk-button slot="actions" icon="more-horiz" label="More"></bk-button></bk-page-header>`);
+    el.style.width = "358px";
+    const at = async () => { await new Promise((r) => requestAnimationFrame(r)); return { heading: box(el.shadowRoot!.querySelector("[part=heading]")!), acts: box(el.shadowRoot!.querySelector(".actions")!) }; };
+    const beside = await at();
+    expect(Math.abs(mid(beside.acts) - mid(beside.heading))).toBeLessThanOrEqual(1);
+    expect(Math.abs(beside.acts.right - box(el).right)).toBeLessThanOrEqual(1);
+    el.heading = "The overview of a model with a long name";
+    await el.updateComplete;
+    const below = await at();
+    expect(below.acts.top).toBeGreaterThanOrEqual(below.heading.bottom);
+  });
+
   it("a short description keeps the actions beside it", async () => {
     const el = await mount(`<bk-page-header style="--bk-page-header-min-measure: 400px" heading="Artifacts" description="Newest first.">
       <bk-button slot="actions" style="width: 440px">Actions</bk-button></bk-page-header>`);

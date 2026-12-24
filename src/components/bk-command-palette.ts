@@ -54,6 +54,8 @@ let uid = 0;
  * @csspart listbox - The result list.
  * @csspart group - Each group heading.
  * @csspart option - Each result.
+ * @csspart description - The second text of a result.
+ * @csspart image - The picture of a result.
  * @csspart empty - The empty or loading message.
  * @csspart footer - The hint row.
  * @cssprop --bk-command-palette-width - Width (default 640px).
@@ -258,7 +260,7 @@ export class BkCommandPalette extends LitElement {
   render() {
     return html`<bk-dialog bare sheet="never" exportparts="dialog" heading=${this.label || this.i18n.t("commandPalette")} .open=${this.open}
         @open=${this.onDialogOpen} @close=${this.onDialogClose}>
-      <bk-command-menu part="menu" autofocus exportparts="search, input, listbox, group, option, empty, footer"
+      <bk-command-menu part="menu" autofocus exportparts="search, input, listbox, group, option, description, image, empty, footer"
           .items=${this.items} .search=${this.search} .query=${this.query} recent-key=${this.recentKey ?? nothing}
           .debounce=${this.debounce} .placeholder=${this.placeholder} .emptyText=${this.emptyText} @select=${this.onSelect}>
         ${this.has("empty") ? html`<slot name="empty" slot="empty"></slot>` : nothing}

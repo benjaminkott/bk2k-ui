@@ -24,6 +24,9 @@ const items: CommandItem[] = [
 const people = ["Anna Becker", "Ben Krause", "Clara Hoffmann", "David Wolf", "Eva Schulz", "Felix Braun", "Greta Neumann"];
 const models = ["Harbour at dawn", "Forest cabin", "City at night", "Desert road", "Mountain lake", "Old library"];
 
+/** A small landscape in two tones. */
+const scene = (hue: number) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="hsl(${hue} 45% 80%)"/><circle cx="28" cy="13" r="5" fill="#fff6d8"/><path d="M0 28 Q 12 16 24 27 T 40 24 V 40 H 0 Z" fill="hsl(${hue} 35% 40%)"/></svg>`);
+
 /** A fake server: matches people and renders after a short delay. */
 const search = (query: string, signal: AbortSignal) => new Promise<CommandItem[]>((resolve, reject) => {
   const id = setTimeout(() => {
@@ -81,6 +84,11 @@ export const Recent: Story = {
     } catch { /* storage blocked */ }
     return frame(html`<bk-command-menu recent-key="story" .items=${items} @select=${log}></bk-command-menu>`);
   },
+};
+
+/** A picture in the place of the icon (`image` of an item): a list of things that people know by their look. */
+export const Images: Story = {
+  render: () => frame(html`<bk-command-menu placeholder="Find a place…" @select=${log} .items=${models.map((label, i) => ({ id: label, label, image: scene(i * 55), description: i ? undefined : "Open now" }))}></bk-command-menu>`),
 };
 
 /** Each word of the query must match. */

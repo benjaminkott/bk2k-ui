@@ -283,6 +283,7 @@ export class BkNav extends LitElement {
     this.iconTimer = setTimeout(() => {
       if (!this.isConnected || this.iconsWarned || this.horizontal) return;
       const slot = this.closest("bk-shell-app > [slot]")?.getAttribute("slot") ?? "";
+      if (this.closest("bk-shell-app[sidebar-fixed]")) return;
       if (!this.collapsed && !["sidebar-header", "sidebar", "sidebar-footer"].includes(slot)) return;
       // An item in a group with an icon stands in the flyout of the group, with its label: it needs no icon.
       const bare = [...this.querySelectorAll<HTMLElement & { icon?: string }>("bk-nav-item")].filter((el) =>

@@ -174,7 +174,7 @@ const pressedConverter = {
  * @cssprop --bk-button-count-bg - Background of the count badge (default --bk-count-bg).
  * @cssprop --bk-button-count-fg - Text colour of the count badge (default --bk-count-fg).
  * @cssprop --bk-button-count-ring - Ring that separates the badge and the dot from the button (default --bk-surface).
- * @cssprop --bk-button-count-offset - Distance of the badge and the dot outside the corner of the button (default --bk-space-1).
+ * @cssprop --bk-button-count-offset - Distance of the badge and the dot outside the corner of the button (default --bk-space-1). The dot of a `ghost` or `quiet` button sits on the corner of the icon by default.
  * @cssprop --bk-button-dot-bg - Colour of the dot (default --bk-attention-solid).
  * @cssprop --bk-button-dot-size - Size of the dot (default --bk-space-2).
  * @csspart count - The count badge or the dot.
@@ -645,6 +645,11 @@ export class BkButton extends LitElement implements AriaForwarding, CustomSubmit
     .dot {
       inline-size: var(--bk-button-dot-size, var(--bk-space-2)); block-size: var(--bk-button-dot-size, var(--bk-space-2));
       border-radius: var(--bk-radius-full); background: var(--bk-button-dot-bg, var(--bk-attention-solid));
+    }
+    /* A button without a visible box: the dot sits on the corner of the icon. At the corner of the box it would float in the free space. */
+    :host(:is([variant="ghost"], [variant="quiet"])) .dot {
+      --_bk-button-dot-inset: round(calc(-1 * var(--bk-button-count-offset, calc(var(--bk-button-dot-size, var(--bk-space-2)) / 2 - var(--_bk-button-inset-icon)))), 1px);
+      inset-block-start: var(--_bk-button-dot-inset); inset-inline-end: var(--_bk-button-dot-inset);
     }
     @media (forced-colors: active) { .count, .dot { border: var(--bk-border-width) solid CanvasText; } .dot { background: Highlight; } }
     :host(:state(round)) .control { border-radius: var(--bk-radius-full); }

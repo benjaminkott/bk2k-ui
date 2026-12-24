@@ -190,7 +190,12 @@ export class BkPageHeader extends LitElement {
     .meta { display: flex; flex-wrap: wrap; gap: var(--bk-space-2) var(--bk-space-4); font-size: var(--bk-text-sm); color: var(--bk-text-muted); }
     /* The actions are never wider than the header: a row that adapts (bk-overflow) gets the width to measure. */
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-cluster); min-width: 0; max-width: 100%; }
-    @container (max-width: 520px) { .actions { width: 100%; } }
+    /* A narrow header: the actions of a header with a description have a row of their own. Beside a heading alone they
+       stay in its line while both fit. */
+    @container (max-width: 520px) {
+      .lead.stacked + .actions { width: 100%; }
+      .lead:not(.stacked) { flex-basis: auto; }
+    }
   `];
 
   render() {

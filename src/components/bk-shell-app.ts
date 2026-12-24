@@ -170,6 +170,7 @@ const SEARCH_SHORTCUT = "header-search";
  *   header, or an entry like the nav items at the bottom of the sidebar when there is no header. To
  *   show it there with a header, place a `<bk-nav-item data-sidebar-toggle>` in the `sidebar-footer` nav
  *   (not shown in the drawer, which has its own close button).
+ * - **A sidebar that never collapses** has `sidebar-fixed`: the shell shows no collapse button, and the nav items need no icon.
  * - **The footer row.** A `<bk-nav>` in `sidebar-footer` contains the items at the bottom (Settings, an account). The own
  *   toggle of the shell is one more row of it, with the gap of the items. A `<bk-nav-item slot="trigger">` opens a
  *   `<bk-menu>` in the same row (an appearance menu); in the rail it shows its icon, and its label as a tooltip.
@@ -414,6 +415,7 @@ const SEARCH_SHORTCUT = "header-search";
 export class BkShellApp extends LitElement {
   static properties = {
     sidebarCollapsed: { type: Boolean, reflect: true, attribute: "sidebar-collapsed" },
+    sidebarFixed: { type: Boolean, reflect: true, attribute: "sidebar-fixed" },
     navPanelCollapsed: { type: Boolean, reflect: true, attribute: "nav-panel-collapsed" },
     navPanelLabel: { attribute: "nav-panel-label" },
     navPanelDrawerOpen: { state: true },
@@ -448,6 +450,8 @@ export class BkShellApp extends LitElement {
 
   /** Sidebar shows as a narrow icon rail. */
   declare sidebarCollapsed: boolean;
+  /** The sidebar never collapses to the rail: the shell shows no collapse button. Below the breakpoint the sidebar is still a drawer. */
+  declare sidebarFixed: boolean;
   /** The column of the `nav-panel` slot is hidden on a wide screen. Below the breakpoint the panel is a drawer that is closed at first. */
   declare navPanelCollapsed: boolean;
   /** Accessible name of the drawer of the navigation panel on a narrow screen (default: i18n `navPanel`). */
@@ -575,6 +579,7 @@ export class BkShellApp extends LitElement {
   constructor() {
     super();
     this.sidebarCollapsed = false;
+    this.sidebarFixed = false;
     this.navPanelCollapsed = false;
     this.navPanelDrawerOpen = false;
     this.asideOpen = false;
@@ -1513,7 +1518,7 @@ export class BkShellApp extends LitElement {
   /** Collapses or expands the sidebar rail (like the toggle button, including the `toggle` event); `force` sets the state. */
   toggleSidebar(force?: boolean) {
     const next = force ?? !this.sidebarCollapsed;
-    if (next === this.sidebarCollapsed) return;
+    if (this.sidebarFixed || next === this.sidebarCollapsed) return;
     this.sidebarCollapsed = next;
     this.fireToggle("sidebar");
   }
@@ -1583,6 +1588,8 @@ export class BkShellApp extends LitElement {
 
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
+    // A stored or an authored rail does not apply to a fixed sidebar.
+    if (this.sidebarFixed && this.sidebarCollapsed) this.sidebarCollapsed = false;
     // Choose the responsive frame before its first paint. ResizeObserver runs
     // after layout; starting wide would move the entire page on a phone.
     if (!this.hasUpdated && !isServer && this.isConnected) {
@@ -1959,7 +1966,7 @@ export class BkShellApp extends LitElement {
 
   private renderHeader() {
     const placed = this.placedToggles;
-    const toggle = this.narrow ? this.hasDrawer && !placed.inHeader : this.hasSidebar && !placed.all.length;
+    const toggle = this.narrow ? this.hasDrawer && !placed.inHeader : this.hasSidebar && !this.sidebarFixed && !placed.all.length;
     const { icon, label } = this.toggleLook;
     const nav = !this.narrow && this.has("nav");
     const row = this.navRow;
@@ -1996,7 +2003,7 @@ export class BkShellApp extends LitElement {
 
   private renderSidebar() {
     // The shell's own toggle at the bottom of the sidebar: an entry like the nav items around it.
-    const own = !this.hasHeaderContent && !this.placedToggles.all.length;
+    const own = !this.sidebarFixed && !this.hasHeaderContent && !this.placedToggles.all.length;
     const { icon, label } = this.toggleLook;
     // header-placement="sidebar": the header content is the top of the sidebar. The rail shows the search as an icon.
     const head = this.headerInSidebar;

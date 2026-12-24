@@ -13,11 +13,18 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - `bk-nav-item`: `rail-count` shows the number of `count` in the rail, not a dot. `--bk-nav-rail-count-bg` and `--bk-nav-rail-count-fg` set its
   colours.
 - `bk-item`: `focus()` moves the focus to the row, to its link or to the row itself in a selectable group.
+- `bk-shell-app`: `sidebar-fixed` for a sidebar that never collapses. The shell shows no collapse button, and `bk-nav` does not warn about items
+  without an icon.
+- `bk-command-menu`, `bk-command-palette`: an item can have an `image`, a small picture in the place of its icon.
+  `--bk-command-menu-image-size`, `-ratio`, `-radius` and `-bg` set its look.
 - `bk-shell-app`: `--bk-app-page-padding-inline-start` sets the padding of the page beside the sidebar, and `--bk-app-sidebar-border-width` the
   width of the line after the sidebar.
 
 ### Fixed
 
+- `bk-button`: the `dot` of a `ghost` or `quiet` icon button sits on the corner of the icon. Before, it was in the free space beside it.
+- `bk-command-palette`: the parts `description` and `image` of a result are available for styles.
+- `bk-page-header`: on a phone, the actions stay beside a heading without a description while both fit. Before, one small button had a row of its own.
 - `bk-message`: small controls in the `end` slot do not make the header higher. Before, a message with a copy button had a larger gap between
   its header and its text.
 - `bk-message-list`: at the end of the conversation, the header of a message is not cut off at the top edge or below the pinned prompt.

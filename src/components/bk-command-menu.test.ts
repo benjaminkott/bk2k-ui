@@ -39,6 +39,20 @@ afterEach(() => {
 });
 
 describe("bk-command-menu", () => {
+  it("an item with an image shows it in the place of the icon, and a recent item keeps it", async () => {
+    const image = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
+    const el = await mount("recent-key=pictures", { items: [{ id: "a", label: "Harbour", image, icon: "add" }, { id: "b", label: "Library" }] });
+    const [a, b] = options(el);
+    expect(a.querySelector("img")!.getAttribute("src")).toBe(image);
+    expect(a.querySelector("img")!.alt).toBe("");
+    expect(a.querySelector(".icon")).toBeNull();
+    expect(a.querySelector("img")!.getBoundingClientRect().height).toBeLessThan(a.getBoundingClientRect().height);
+    expect(a.getBoundingClientRect().height).toBe(b.getBoundingClientRect().height);
+    a.click();
+    await el.updateComplete;
+    expect(JSON.parse(localStorage.getItem("bk:command-menu:pictures")!)[0].image).toBe(image);
+  });
+
   it("matches every word against label and keywords", () => {
     expect(matchesQuery(items[0], "new proj")).toBe(true);
     expect(matchesQuery(items[0], "proj new")).toBe(true);

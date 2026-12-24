@@ -281,6 +281,36 @@ async function mountMarkup(width: string, markup: string): Promise<BkShellApp> {
   return shell;
 }
 
+describe("bk-shell-app sidebar-fixed", () => {
+  it("shows no collapse button and never becomes a rail; a phone still has the menu button", async () => {
+    const wide = await mount("1200px", "sidebar-fixed sidebar-collapsed");
+    expect(wide.sidebarCollapsed).toBe(false);
+    expect($(wide, ".toggle")).toBeNull();
+    wide.toggleSidebar(true);
+    await wide.updateComplete;
+    expect(wide.sidebarCollapsed).toBe(false);
+    wide.querySelector("[slot=header]")!.remove();
+    await frame();
+    await wide.updateComplete;
+    expect($(wide, ".sidebar-toggle")).toBeNull();
+    document.body.innerHTML = "";
+    const phone = await mount("390px", "sidebar-fixed");
+    expect(toggleControl(phone).getAttribute("aria-label")).toBe("Open navigation");
+  });
+
+  it("its nav does not warn about items without an icon", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
+    for (const [attrs, times] of [["sidebar-fixed", 0], ["", 1]] as const) {
+      const s = await mount("1200px", attrs);
+      s.querySelector("bk-nav")!.append(document.createElement("bk-nav-item"));
+      await new Promise((r) => setTimeout(r, 200));
+      expect(warn.mock.calls.filter(([m]) => String(m).includes("no icon"))).toHaveLength(times);
+      document.body.innerHTML = "";
+    }
+  });
+});
+
 describe("bk-shell-app modes", () => {
   it("ordinary content is a page: the document scrolls, workspace is not set", async () => {
     const s = await mountMarkup("1200px", `<bk-shell-app><span slot="header">Brand</span><div style="height:3000px">tall</div></bk-shell-app>`);
