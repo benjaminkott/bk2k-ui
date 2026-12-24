@@ -3,7 +3,9 @@ import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 
 /** The pulse line on the 24 grid: flat, up, deep down, up, flat. */
-const PULSE = svg`<path class="track" d="M2 12h4l3-7 5 14 3-7h5"></path><path class="beat" d="M2 12h4l3-7 5 14 3-7h5"></path>`;
+const line = (name: string) => html`<svg class=${name} viewBox="0 0 24 24" part="svg">${svg`<path class=${name} d="M2 12h4l3-7 5 14 3-7h5"></path>`}</svg>`;
+/** The beat is a second line behind a window that moves over the trace. */
+const PULSE = html`<span class="pulse">${line("track")}<span class="window">${line("beat")}</span></span>`;
 
 /**
  * An indeterminate loading indicator. Its size is 1em by default, so it matches the surrounding text.
@@ -54,15 +56,21 @@ export class BkSpinner extends LitElement {
     .arc { stroke: var(--bk-spinner-color, currentColor); stroke-linecap: round; stroke-dasharray: 40 100; }
     @keyframes spin { to { transform: rotate(1turn); } }
     @media (prefers-reduced-motion: reduce) { svg { animation-duration: 2.4s; } }
-    /* pulse: the svg stands still, the beat (a 14 long dash on a 40 long line) runs along the trace.
-       The dash pattern repeats every 54, so one beat leaves on the right while the next one enters on the left. */
-    svg.pulse { overflow: visible; animation: none; }
+    /* pulse: the trace stands still. A window runs over it, and the bright line in the window moves back by the same
+       distance, so it stands still too. Only transforms move: the browser animates them without work on the main thread,
+       also when many spinners run. */
+    .pulse { position: relative; display: block; width: 100%; height: 100%; }
+    .pulse svg { position: absolute; inset: 0; animation: none; }
+    .window { position: absolute; inset: 0; clip-path: inset(0 65% 0 0); }
+    .window, .window svg { animation: window var(--bk-spinner-duration, 1.3s) cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+    .window svg { animation-name: line; }
     path { fill: none; stroke-width: var(--bk-spinner-width, 2.5); stroke-linecap: round; stroke-linejoin: round; }
-    svg.pulse { --_bk-spinner-c: var(--bk-spinner-pulse-color, var(--bk-spinner-color, currentColor)); }
+    .pulse { --_bk-spinner-c: var(--bk-spinner-pulse-color, var(--bk-spinner-color, currentColor)); }
     path.track { stroke: var(--bk-spinner-track, color-mix(in oklab, var(--_bk-spinner-c) 30%, transparent)); }
-    path.beat { stroke: var(--_bk-spinner-c); stroke-dasharray: 14 40; animation: beat var(--bk-spinner-duration, 1.3s) cubic-bezier(0.4, 0, 0.6, 1) infinite; }
-    @keyframes beat { from { stroke-dashoffset: 14; } to { stroke-dashoffset: -40; } }
-    @media (prefers-reduced-motion: reduce) { path.beat { display: none; } path.track { stroke: var(--_bk-spinner-c); } }
+    path.beat { stroke: var(--_bk-spinner-c); }
+    @keyframes window { from { transform: translateX(-35%); } to { transform: translateX(100%); } }
+    @keyframes line { from { transform: translateX(35%); } to { transform: translateX(-100%); } }
+    @media (prefers-reduced-motion: reduce) { .window { display: none; } path.track { stroke: var(--_bk-spinner-c); } }
     @media (forced-colors: active) { path.track { stroke: GrayText; } path.beat { stroke: CanvasText; } }
   `];
 
@@ -75,7 +83,7 @@ export class BkSpinner extends LitElement {
   }
 
   render() {
-    if (this.variant === "pulse") return html`<svg class="pulse" viewBox="0 0 24 24" part="svg">${PULSE}</svg>`;
+    if (this.variant === "pulse") return PULSE;
     return html`<svg viewBox="0 0 24 24" part="svg"><circle class="track" cx="12" cy="12" r="9.5"></circle><circle class="arc" cx="12" cy="12" r="9.5"></circle></svg>`;
   }
 }

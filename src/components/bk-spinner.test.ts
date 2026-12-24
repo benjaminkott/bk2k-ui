@@ -46,4 +46,22 @@ describe("bk-spinner", () => {
     const el = await mount(`<bk-spinner variant="pulse" style="font-size: 20px"></bk-spinner>`);
     expect(el.getBoundingClientRect().width).toBe(20);
   });
+
+  it("animates only transforms, and the beat stands still on the trace", async () => {
+    for (const variant of ["ring", "pulse"]) {
+      const el = await mount(`<bk-spinner variant="${variant}" style="--bk-spinner-size: 100px"></bk-spinner>`);
+      const running = [...el.shadowRoot!.querySelectorAll("*")].flatMap((x) => x.getAnimations());
+      expect(running.length).toBeGreaterThan(0);
+      for (const a of running) {
+        const props = (a.effect as KeyframeEffect).getKeyframes().flatMap((k) => Object.keys(k));
+        expect(props.filter((k) => !["offset", "computedOffset", "easing", "composite", "transform"].includes(k))).toEqual([]);
+      }
+      if (variant === "ring") continue;
+      for (const time of [0, 300, 650, 1100]) {
+        for (const a of running) { a.pause(); a.currentTime = time; }
+        const left = (path: string) => el.shadowRoot!.querySelector(path)!.getBoundingClientRect().left;
+        expect(left("path.beat")).toBeCloseTo(left("path.track"), 1);
+      }
+    }
+  });
 });
