@@ -28,6 +28,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - `bk-item`: a `bk-spinner` in `start` is as large as an icon there. Before, the title of a running row started further left than the others.
 - `bk-panel`: the header ends in line with the content. Before, a filled button at its end was 8 px closer to the border than the content, and so
   was the content of the `header` slot. A ghost button at the end keeps its place: its icon is in line with the content.
+- `bk-table`: a detail row does not count a column that the CSS of the app hides (a container query). Before, an open row added an empty column
+  at the end of a narrow table.
 
 ## 0.7.37
 

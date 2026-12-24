@@ -1890,11 +1890,16 @@ export class BkTable extends LitElement {
     }
   }
 
-  /** A detail row with one cell spans all columns, also the columns of the checkboxes and the handles. */
+  /**
+   * A detail row with one cell spans all columns, also the columns of the checkboxes and the handles. A column that the
+   * CSS of the app hides (a container query) does not count: a larger `colspan` adds an empty column to the table.
+   */
   private syncDetailSpans() {
-    const cols = this.columnCount;
-    for (const row of this.bodyRows) {
-      if (!row.hasAttribute("data-detail") || row.cells.length !== 1) continue;
+    const details = this.bodyRows.filter((row) => row.hasAttribute("data-detail") && row.cells.length === 1);
+    if (!details.length) return;
+    const head = this.headRow;
+    const cols = head ? this.visibleCells(head).filter((c) => getComputedStyle(c).display !== "none").length || 1 : 1;
+    for (const row of details) {
       if (row.cells[0].colSpan !== cols) row.cells[0].colSpan = cols;
     }
   }
@@ -3340,6 +3345,7 @@ export class BkTable extends LitElement {
     }
     const head = this.headRow;
     if (head && head.querySelector("[data-pin]")) this.syncPins(head);
+    this.syncDetailSpans();
   }
 
   private get regionName() {

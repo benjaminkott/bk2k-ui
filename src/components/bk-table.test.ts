@@ -658,6 +658,29 @@ const active = () => {
 };
 
 describe("bk-table detail rows", () => {
+  it("a detail row does not count a column that the CSS of the app hides in a narrow place", async () => {
+    const box = document.createElement("div");
+    box.innerHTML = `<style>.box { container-type: inline-size; inline-size: 800px; } .box table { table-layout: fixed; inline-size: 100%; }
+        @container (max-width: 500px) { .box .extra { display: none; } }</style>
+      <div class="box"><bk-table><table><thead><tr><th scope="col">Name</th><th scope="col">Size</th><th scope="col" class="extra">Note</th></tr></thead>
+      <tbody><tr data-key="a" data-expandable data-expanded><th scope="row">Alpha</th><td>10</td><td class="extra">New</td></tr>
+      <tr data-detail><td>Lines of Alpha</td></tr></tbody></table></bk-table></div>`;
+    document.body.append(box);
+    const t = box.querySelector<BkTable>("bk-table")!;
+    await t.updateComplete;
+    const cell = t.querySelector<HTMLTableCellElement>("tr[data-detail] > td")!;
+    await expect.poll(() => cell.colSpan).toBe(3);
+    box.querySelector<HTMLElement>(".box")!.style.inlineSize = "400px";
+    await expect.poll(() => cell.colSpan).toBe(2);
+    t.expandAll();
+    await t.updateComplete;
+    // the columns fill the table: no empty column at the end
+    const row = t.querySelector("tr[data-key]")!;
+    expect(Math.round(row.lastElementChild!.previousElementSibling!.getBoundingClientRect().right)).toBe(Math.round(t.querySelector("table")!.getBoundingClientRect().right));
+    box.querySelector<HTMLElement>(".box")!.style.inlineSize = "800px";
+    await expect.poll(() => cell.colSpan).toBe(3);
+  });
+
   const detailRows = `<tr data-key="a" data-expandable><th scope="row">Alpha</th><td data-type="number">10</td></tr><tr data-detail><td>Lines of Alpha</td></tr>
     <tr data-key="b" data-expandable><th scope="row">Beta</th><td data-type="number">20</td></tr><tr data-detail><td>Lines of Beta</td></tr>`;
 
