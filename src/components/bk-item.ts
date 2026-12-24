@@ -50,6 +50,17 @@ let spacedWarned = false;
  * visual not included. So a chip or an icon button stays beside the text on a phone, and a group of controls moves. Controls
  * that are wider than the row wrap. With `overflow="ellipsis"`, `end` stays beside the text.
  *
+ * `end-description` is a second line of text under `end`, for example a time and the model of a task. The two lines are on the
+ * baselines of the title and of the first line of the description, at the end of the row. They do not wrap. With
+ * `align="start"` they stay at the top beside a long title or description.
+ *
+ * ```html
+ * <bk-item align="start" description="Checks the links of all pages">
+ *   Link check
+ *   <span slot="end">4 min</span><span slot="end-description">Nightly</span>
+ * </bk-item>
+ * ```
+ *
  * A title or a description on several lines leaves no single word on its last line. In a cell of a `<bk-grid>` beside a taller
  * neighbour, the row is in the middle of the cell. With `align="start"` it stays at the top.
  *
@@ -86,6 +97,7 @@ let spacedWarned = false;
  * @slot start - Leading visual: `<bk-avatar>`, `<bk-logo>`, `<bk-icon>`, `<bk-spinner>` (as large as an icon), `<bk-icon-tile>`, an `<img>` or a `<bk-picture>` (a thumbnail of a fixed size; instead of `icon`).
  * @slot description - Rich secondary line instead of the `description` attribute.
  * @slot end - Trailing content: meta text, a `<bk-chip>`, buttons, a switch.
+ * @slot end-description - A second line of text under `end`, level with the description. `end` then contains text too.
  * @slot swipe-end - Actions that a swipe towards the start reveals at the inline end of the row (touch only). Buttons with a `label`.
  * @slot swipe-start - Actions that a swipe towards the end reveals at the inline start of the row (touch only).
  * @slot handle - A drag handle (`data-sortable-handle`) that is visible while the group is `editing`.
@@ -94,6 +106,7 @@ let spacedWarned = false;
  * @csspart title - The title (the `<a>` with `href`).
  * @csspart description - The secondary line.
  * @csspart end - The trailing wrapper.
+ * @csspart end-description - The second line of the end.
  * @csspart swipe-end - The wrapper of the `swipe-end` actions.
  * @csspart swipe-start - The wrapper of the `swipe-start` actions.
  * @csspart box - The checkbox of a row in an `editing` group.
@@ -389,6 +402,19 @@ export class BkItem extends LitElement {
     :host([align="start"]) .tail { align-items: flex-start; }
     .end { flex: none; max-inline-size: 100%; display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--bk-space-cluster); color: var(--bk-text-muted); font-size: var(--bk-type-small); }
     :host([overflow="ellipsis"]) :is(.tail, .end) { flex-wrap: nowrap; }
+    .end-first { display: contents; }
+    /* Two lines at the end: each has the font and the line height of the title or of the description, and an empty text in
+       this font. The content aligns with its baseline. So the baselines agree, whatever the size of the content. */
+    .end.lines { display: grid; justify-items: end; gap: var(--bk-item-text-gap, var(--bk-space-0)); white-space: nowrap; }
+    :host([align="start"]) .end.lines { margin-block-start: 0; }
+    .lines > * { display: flex; align-items: baseline; justify-content: flex-end; block-size: 1lh; }
+    .lines > *::before { content: "\\200b"; inline-size: 0; }
+    .lines > .end-first { column-gap: var(--bk-space-cluster); font-size: var(--bk-item-font-size, var(--bk-type-body)); line-height: var(--bk-line-height-heading); }
+    .lines > .end-first::before { margin-inline-end: calc(-1 * var(--bk-space-cluster)); }
+    .lines > .end-second { font-size: var(--bk-item-description-font-size, var(--bk-type-small)); line-height: var(--bk-line-height-body); }
+    .lines slot { font-size: var(--bk-type-small); }
+    /* A larger line height of the content would push its baseline below the baseline of the empty text. */
+    .lines ::slotted(*) { line-height: 1; }
 
     /* href: the title link covers the row; end controls sit above it */
     .link { outline: none; }
@@ -437,6 +463,8 @@ export class BkItem extends LitElement {
   render() {
     const hasStart = !!this.icon || this.slots.has("start");
     const hasDesc = !!this.description || this.slots.has("description");
+    const hasLines = this.slots.has("end-description");
+    const hasEnd = hasLines || this.slots.has("end");
     const unread = this.unread ? html`<span class="sr-only">${this.i18n.t("unread")}, </span>` : nothing;
     const swipeStart = this.slots.has("swipe-start");
     const swipeEnd = this.slots.has("swipe-end");
@@ -448,7 +476,7 @@ export class BkItem extends LitElement {
     // A row of a grid holds cells: the content, and the end with its controls.
     const cell = this.selectable ? "gridcell" : nothing;
     const check = this.selectable && !this.hideCheck;
-    const row = html`<div class=${this.selectable && !this.editing && !this.slots.has("end") ? "row solo" : "row"} part="base">
+    const row = html`<div class=${this.selectable && !this.editing && !hasEnd ? "row solo" : "row"} part="base">
       ${this.editing && this.selectable ? html`<span class="box" part="box" aria-hidden="true"><bk-icon name="check"></bk-icon></span>` : nothing}
       ${this.unread ? html`<span class="dot" aria-hidden="true"></span>` : nothing}
       <span class="lead" role=${cell}><span class="start" part="start" ?hidden=${!hasStart}><slot name="start">${this.icon ? html`<bk-icon name=${this.icon}></bk-icon>` : nothing}</slot></span>
@@ -456,7 +484,7 @@ export class BkItem extends LitElement {
         ${title}
         <span class="desc" part="description" ?hidden=${!hasDesc}><slot name="description">${this.description}</slot></span>
       </span></span>
-      <span class="tail" ?hidden=${!this.slots.has("end") && !this.editing && !check}><span class="end" part="end" role=${cell} ?hidden=${!this.slots.has("end")}><slot name="end"></slot></span>
+      <span class="tail" ?hidden=${!hasEnd && !this.editing && !check}><span class=${hasLines ? "end lines" : "end"} part="end" role=${cell} ?hidden=${!hasEnd}><span class="end-first"><slot name="end"></slot></span><span class="end-second" part="end-description" ?hidden=${!hasLines}><slot name="end-description"></slot></span></span>
       ${this.editing ? html`<span class="handle" part="handle"><slot name="handle"></slot></span>` : nothing}
       ${check ? html`<span class="check" part="check" aria-hidden="true"><bk-icon name="check"></bk-icon></span>` : nothing}</span>
     </div>`;

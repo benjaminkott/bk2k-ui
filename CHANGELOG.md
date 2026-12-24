@@ -7,6 +7,7 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 ### New
 
 - `bk-meter`: `mark` draws a slim line at a second value of the range, for example the even pace of a limit today. `mark-text` says what the line means ("Day 5 of 7"). It shows below the line and describes the meter for assistive technology.
+- `bk-item`: the slot `end-description` is a second line under `end`. The two lines are on the baselines of the title and of the description, and stay at the top with `align="start"`.
 
 ### Fixed
 

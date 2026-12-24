@@ -719,6 +719,51 @@ describe("bk-item in a cell of a grid", () => {
     expect(end.height).toBeLessThanOrEqual(title.height);
   });
 
+  describe("end-description", () => {
+    /** The baseline of the first line of `el`: the bottom of an empty inline block at its start. */
+    const baseline = (el: Element) => {
+      const probe = document.createElement("span");
+      probe.style.cssText = "display:inline-block;inline-size:0;block-size:0";
+      el.prepend(probe);
+      const y = probe.getBoundingClientRect().bottom;
+      probe.remove();
+      return y;
+    };
+    const long = "A description that needs many lines in a row of this width, because it says a lot about the thing that the row shows and does not stop early";
+    const row = (attrs: string, title: string, desc: string) => `<div style="width: 420px"><bk-item ${attrs}><span id="t">${title}</span><span slot="description" id="d">${desc}</span>
+      <bk-text slot="end" variant="small" id="a" style="--bk-line-height-body: 2">Waits for you</bk-text><bk-text slot="end-description" variant="small" muted id="b">Model 5</bk-text></bk-item></div>`;
+
+    for (const [name, attrs, title, desc] of [
+      ["short", `align="start"`, "Title", "Short"], ["centred", "", "Title", "Short"], ["a link", `align="start" href="#"`, "Title", "Short"],
+      ["a long description", `align="start"`, "Title", long],
+    ]) it(`the two lines are on the baselines of the title and the description: ${name}`, async () => {
+      const host = await mount(row(attrs, title, desc));
+      const at = (id: string) => host.querySelector(`#${id}`)!;
+      expect(Math.abs(baseline(at("a")) - baseline(at("t")))).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(baseline(at("b")) - baseline(at("d")))).toBeLessThanOrEqual(0.5);
+      const [a, b, text] = [at("a"), at("b"), at("d")].map((el) => el.getBoundingClientRect());
+      expect(a.right).toBeCloseTo(b.right, 0);
+      expect(text.right).toBeLessThanOrEqual(Math.min(a.left, b.left));
+      expect(a.height).toBeLessThan(30);
+    });
+
+    it("stays at the top beside a title on two lines", async () => {
+      const host = await mount(row(`align="start"`, long.slice(0, 70), long));
+      const at = (id: string) => host.querySelector(`#${id}`)!;
+      expect(part(host.querySelector("bk-item")!, "title").getClientRects().length + at("t").getClientRects().length).toBeGreaterThan(2);
+      expect(Math.abs(baseline(at("a")) - baseline(at("t")))).toBeLessThanOrEqual(0.5);
+      expect(at("b").getBoundingClientRect().top - at("a").getBoundingClientRect().top).toBeLessThan(30);
+    });
+
+    it("takes no space without content, and shows also without end", async () => {
+      const host = await mount(`<bk-item>One<span slot="end">End</span></bk-item><bk-item description="Text">Two<span slot="end-description">Second</span></bk-item>`);
+      const [one, two] = [...host.querySelectorAll("bk-item")];
+      expect(part(one, "end-description").hidden).toBe(true);
+      expect(part(two, "end").hidden).toBe(false);
+      expect(host.querySelector("[slot=end-description]")!.getBoundingClientRect().height).toBeGreaterThan(0);
+    });
+  });
+
   it("a spinner in start is as large as an icon, so the titles start at the same position", async () => {
     const host = await mount(`<bk-item><bk-icon slot="start" name="check-circle"></bk-icon>Done</bk-item><bk-item><bk-spinner slot="start"></bk-spinner>Running</bk-item>`);
     const [icon, spinner] = [host.querySelector("bk-icon")!, host.querySelector("bk-spinner")!].map((e) => e.getBoundingClientRect());

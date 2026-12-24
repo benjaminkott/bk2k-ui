@@ -20,6 +20,7 @@ import "./bk-item-group.js";
 import "./bk-spinner.js";
 import "./bk-stack.js";
 import "./bk-switch.js";
+import "./bk-text.js";
 
 type Args = { unread: boolean; title: string; description: string; icon: string; href: string; target?: string; rel?: string; download?: string; value?: string };
 
@@ -84,6 +85,20 @@ export const LongText: Story = {
       Long breaks write the whole conversation again<bk-chip slot="end" size="sm">$74.89</bk-chip></bk-item>
     <bk-item align="start" icon="lock" description="Every sign-in from a new device asks for a code from your authenticator app. Recovery codes let you in when the phone is lost.">
       Two-factor authentication<bk-switch slot="end" checked aria-label="Two-factor authentication"></bk-switch></bk-item>
+  </bk-item-group>`,
+};
+
+/** `end-description` puts a second line under `end`. The two lines are level with the title and the first line of the description, also beside a long text. */
+export const TwoLinesAtTheEnd: Story = {
+  name: "Two lines at the end",
+  argTypes: { unread: { control: false }, title: { control: false }, description: { control: false }, icon: { control: false }, href: { control: false } },
+  render: () => html`<bk-item-group label="Tasks" divided>
+    <bk-item align="start" icon="search" href="#" description="Reads the index of the shop">Search index
+      <bk-text slot="end" variant="small">4 min</bk-text><bk-text slot="end-description" variant="small" muted>Fast</bk-text></bk-item>
+    <bk-item align="start" icon="edit" href="#" description="The draft follows in a few minutes. It has a section for each change that needs a line in the app, then the new parts, the fixes and the smaller changes of this version.">Release notes for the next version of the library, with all changes
+      <bk-text slot="end" variant="small" tone="attention">Waits for you</bk-text><bk-text slot="end-description" variant="small" muted>Thorough</bk-text></bk-item>
+    <bk-item icon="lock" href="#" description="All tests passed">Sign-in
+      <bk-text slot="end" variant="small">2 h</bk-text><bk-text slot="end-description" variant="small" muted>Balanced</bk-text></bk-item>
   </bk-item-group>`,
 };
 
