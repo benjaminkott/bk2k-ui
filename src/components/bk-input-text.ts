@@ -4,7 +4,7 @@ import { live } from "lit/directives/live.js";
 import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
 import { counterStyles, CounterState, counterTemplate } from "../internal/counter.js";
-import { announceRecording, dictateLabel, dictationRecording, keepDictationPlace, waveformStyles, waveformTemplate, type DictateDetail, type DictationState } from "../internal/dictation.js";
+import { announceRecording, dictateLabel, dictationRecording, keepDictationPlace, showDictationEnd, waveformStyles, waveformTemplate, type DictateDetail, type DictationState } from "../internal/dictation.js";
 import { emit, emitDetail } from "../internal/events.js";
 import { LateLoad } from "../internal/late.js";
 import { LoadingController } from "../internal/loading.js";
@@ -328,7 +328,10 @@ export class BkInputText extends TextField {
   protected updated(changed: PropertyValues<this>) {
     super.updated(changed);
     if (changed.has("shortcut")) this.bindShortcut();
-    if (changed.has("dictation") && this.dictation === "recording") announceRecording(this.i18n);
+    if (changed.has("dictation") && this.dictation === "recording") {
+      announceRecording(this.i18n);
+      showDictationEnd(this.native);
+    }
   }
 
   protected async getUpdateComplete() {
@@ -520,7 +523,7 @@ export class BkInputText extends TextField {
     // New dictated text leaves the caret and the view where they are.
     const was = changed.has("dictation") ? changed.get("dictation") as InputTextDictation | undefined : this.dictation;
     if (changed.has("value") && (dictationRecording(was) || dictationRecording(this.dictation))) {
-      keepDictationPlace(this.native, this.formattedValue, this.updateComplete);
+      keepDictationPlace(this.native, this.formattedValue, this.updateComplete, !dictationRecording(was));
     }
     if (this.counter) this.counterState.update(this.i18n, this.value.length, this.maxlength, this.hasUpdated);
     // A value set with the fixed text ("4111 1111") is the raw value without it.

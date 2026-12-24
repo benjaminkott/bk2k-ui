@@ -7,7 +7,7 @@ import { anchorPopover, popupOffset } from "../internal/anchor.js";
 import { announce } from "../internal/announcer.js";
 import { edgeOption, optionStyles, renderOptions, stepOption, type ListboxOption } from "../internal/options.js";
 import { define } from "../internal/define.js";
-import { announceRecording, dictateLabel, dictationRecording, keepDictationPlace, waveformStyles, waveformTemplate, type DictateDetail, type DictationState } from "../internal/dictation.js";
+import { announceRecording, dictateLabel, dictationRecording, keepDictationPlace, showDictationEnd, waveformStyles, waveformTemplate, type DictateDetail, type DictationState } from "../internal/dictation.js";
 import { emit, emitDetail, emitLifecycle } from "../internal/events.js";
 import { FormControl } from "../internal/form-control.js";
 import { SlotController } from "../internal/slots.js";
@@ -921,7 +921,10 @@ export class BkComposer extends FormControl {
   protected updated(changed: PropertyValues) {
     super.updated(changed);
     if (changed.has("autofocus") && this.autofocus) this.focus();
-    if (changed.has("dictation") && this.dictation === "recording") announceRecording(this.i18n);
+    if (changed.has("dictation") && this.dictation === "recording") {
+      announceRecording(this.i18n);
+      showDictationEnd(this.control);
+    }
     const panel = this.renderRoot.querySelector<HTMLElement>(".completions");
     const box = this.renderRoot.querySelector<HTMLElement>(".box");
     if (!panel || !box) return;
@@ -978,17 +981,17 @@ export class BkComposer extends FormControl {
     }
     const was = changed.has("dictation") ? changed.get("dictation") as ComposerDictation | undefined : this.dictation;
     const wasRecording = dictationRecording(was);
-    if (changed.has("value") && (wasRecording || this.recording)) this.keepPlace();
+    if (changed.has("value") && (wasRecording || this.recording)) this.keepPlace(this.recording && !wasRecording);
     if (changed.has("dictation") && this.dictating) this.recall = -1;
     if (this.recording && !wasRecording) this.keepFocus();
   }
 
   /** New dictated text leaves the caret and the view where they are (`keepDictationPlace`). */
-  private keepPlace() {
+  private keepPlace(starts: boolean) {
     const el = this.control;
     if (!el || el.value === this.value) return;
     this.growFallback();
-    keepDictationPlace(el, this.value, this.updateComplete);
+    keepDictationPlace(el, this.value, this.updateComplete, starts);
   }
 
   /** A recording hides the `end` slot and the stop button: a focus in them moves to the field. */

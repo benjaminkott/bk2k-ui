@@ -192,6 +192,13 @@ describe("bk-composer", () => {
     field(el).scrollTop = 0;
     await say(10);
     expect(field(el).scrollTop).toBe(0);
+    // The next recording goes on at the end.
+    el.dictation = "ready";
+    await el.updateComplete;
+    expect(field(el).scrollTop).toBe(0);
+    el.dictation = "recording";
+    await say(11);
+    expect(field(el).scrollTop).toBeGreaterThan(field(el).scrollHeight - field(el).clientHeight - 2);
   });
 
   it("the history does not replace dictated text", async () => {

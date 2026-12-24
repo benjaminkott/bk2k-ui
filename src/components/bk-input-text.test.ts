@@ -747,6 +747,26 @@ describe("bk-input-text dictation", () => {
     }
   });
 
+  it("a recording that starts shows the end of a long text, and follows it until the user scrolls up", async () => {
+    const lines = (n: number) => Array(n).fill("A line").join("\n");
+    const el = await input(`<bk-input-text multiline autogrow rows="1" max-rows="3" dictation="ready"></bk-input-text>`);
+    const area = () => field(el) as unknown as HTMLTextAreaElement;
+    const atEnd = () => area().scrollTop > area().scrollHeight - area().clientHeight - 2;
+    el.value = lines(9);
+    await el.updateComplete;
+    area().scrollTop = 0;
+    el.dictation = "recording";
+    await el.updateComplete;
+    expect(atEnd()).toBe(true);
+    el.value = lines(12);
+    await expect.poll(atEnd).toBe(true);
+    area().scrollTop = 0;
+    el.value = lines(13);
+    await el.updateComplete;
+    await new Promise(requestAnimationFrame);
+    expect(area().scrollTop).toBe(0);
+  });
+
   it("a button that waits is busy, keeps the focus, fires nothing and shows a pulse line", async () => {
     document.documentElement.style.setProperty("--bk-loading-delay", "0ms");
     const el = await input(`<bk-input-text dictation="ready"></bk-input-text>`);

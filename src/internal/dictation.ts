@@ -57,17 +57,25 @@ export function waveformTemplate(levels: readonly number[] | undefined, most?: n
 }
 
 /**
+ * Dictated text goes after the text that is there. A recording that starts shows the end of the text, also in a field that
+ * the user scrolled up before. Call it when the state changes to `recording`. The caret stays.
+ */
+export function showDictationEnd(el: HTMLInputElement | HTMLTextAreaElement | null | undefined) {
+  if (el instanceof HTMLTextAreaElement) el.scrollTop = el.scrollHeight;
+}
+
+/**
  * Dictated text arrives while the user reads or edits the text. The caret and the selection stay on their text, and a caret
  * at the end moves with the end. The field shows the newest words, unless the user scrolled up.
- * Call it in `willUpdate`, before the control gets `value`. `rendered` resolves when the control has it.
+ * Call it in `willUpdate`, before the control gets `value`. `rendered` resolves when the control has it. `starts`: the recording starts with this update (`showDictationEnd`).
  */
-export function keepDictationPlace(el: HTMLInputElement | HTMLTextAreaElement | null | undefined, value: string, rendered: Promise<unknown>) {
+export function keepDictationPlace(el: HTMLInputElement | HTMLTextAreaElement | null | undefined, value: string, rendered: Promise<unknown>, starts = false) {
   if (!el || el.value === value) return;
   const { selectionStart: start, selectionEnd: end, selectionDirection: direction, scrollTop: top } = el;
   if (start === null || end === null) return;
   const before = el.value;
   const stays = end < before.length && before.slice(0, end) === value.slice(0, end);
-  const follows = top + el.clientHeight >= el.scrollHeight - 2;
+  const follows = starts || top + el.clientHeight >= el.scrollHeight - 2;
   rendered.then(() => {
     if (stays) el.setSelectionRange(start, end, direction ?? undefined);
     el.scrollTop = follows ? el.scrollHeight : top;
