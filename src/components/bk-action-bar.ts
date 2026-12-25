@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { emitLifecycle } from "../internal/events.js";
 import { LocalizeController } from "../i18n.js";
+import { revealAbove } from "../internal/scroll.js";
 import { base } from "../internal/styles.js";
 import "./bk-button.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
@@ -25,10 +26,26 @@ import "#bk/i18n/parts/load/components/bk-action-bar.js";
  * ```
  *
  * Role: content with a floating surface, like `<bk-toolbar variant="floating">`. It floats over a
- * collection (a table, a list) and has no container. It draws its own small surface on the
- * overlay layer (--bk-layer-overlay-*). Place it with the layout of the app (a positioned stage, a
- * sticky footer). The bar does not position itself. The app manages the selection: it sets `count`
- * and listens for `close`.
+ * collection (a table, a list, a gallery) and has no container. It draws its own small surface on the
+ * overlay layer (--bk-layer-overlay-*). The app manages the selection: it sets `count` and listens for `close`.
+ *
+ * **Placement.** Set `sticky` for a collection that scrolls, and put the bar directly after the collection, in the same
+ * parent. The bar then floats in the middle of the bottom edge of the visible area while the collection is there, above
+ * the bottom bars of `bk-shell-app`. At the end of the collection it stands under the last row, so it covers nothing for
+ * good. Its place is there also at 0: nothing moves when the bar appears or goes. An element that gets the keyboard
+ * focus under the bar scrolls out from under it. Without `sticky` the bar does not position itself: place it with the
+ * layout of the app, for example in a toolbar.
+ *
+ * ```html
+ * <bk-stack>
+ *   <bk-grid min="2xs" role="list">… <bk-image-tile selectable> …</bk-grid>
+ *   <bk-action-bar sticky>…</bk-action-bar>
+ * </bk-stack>
+ * ```
+ *
+ * **Focus.** The bar takes no focus when it appears. When it goes while the focus is in it, the focus returns to the
+ * element that had it before the bar. If your action removes this element (Delete), move the focus yourself, for example
+ * to the next item.
  *
  * - The clear button fires `close` (a lifecycle event: no bubbling). The app clears its selection and
  *   sets `count` to 0. The bar does not change `count` itself.
@@ -51,17 +68,19 @@ import "#bk/i18n/parts/load/components/bk-action-bar.js";
  * @cssprop --bk-action-bar-fg - Text colour of the count (default --bk-text).
  * @cssprop --bk-action-bar-font-size - Font size of the count (default --bk-type-small).
  * @cssprop --bk-action-bar-backdrop - Backdrop filter, for example var(--bk-glass) with a translucent --bk-action-bar-bg (default none).
- * @cssprop --bk-action-bar-offset - Distance the bar travels while it enters and exits (default --bk-space-2).
+ * @cssprop --bk-action-bar-offset - Distance the bar travels while it enters and exits (default --bk-space-2). A `sticky` bar only fades.
+ * @cssprop --bk-action-bar-sticky-offset - With `sticky`: distance from the bottom edge of the visible area (default --bk-space-4).
  * @fires {Event} close - The user presses the clear button. Does not bubble. The app clears its selection and sets `count` to 0.
  *
  * @tag bk-action-bar
- * @a11y A `group` with a name (`label`, else the text of the library). It shows the number of selected items as text. The clear button is an icon button with a name.
+ * @a11y A `group` with a name (`label`, else the text of the library). It shows the number of selected items as text. The clear button is an icon button with a name. The focus stays on the item when the bar appears, and returns to it when the bar goes.
  */
 export class BkActionBar extends LitElement {
   static properties = {
     count: { type: Number, reflect: true, useDefault: true },
     clearLabel: { attribute: "clear-label" },
     label: {},
+    sticky: { type: Boolean, reflect: true },
   };
 
   /** Number of selected items. The bar shows while it is above 0. */
@@ -70,15 +89,34 @@ export class BkActionBar extends LitElement {
   declare clearLabel: string | undefined;
   /** Name of the group of actions (default i18n `selectionActions`). */
   declare label: string | undefined;
+  /** Floats at the bottom edge of the visible area, over the collection before it. It keeps its place at 0, so nothing moves. */
+  declare sticky: boolean;
 
   private i18n = new LocalizeController(this);
   private internals = this.attachInternals();
   /** The last count above 0. The bar shows this text while it fades out. */
   private last = 0;
+  /** The element that had the focus before the bar. */
+  private opener: HTMLElement | null = null;
+  /** The parent of a `sticky` bar, observed for the focus of its items. */
+  private area: HTMLElement | null = null;
 
   constructor() {
     super();
     this.count = 0;
+    this.sticky = false;
+    this.addEventListener("focusin", this.onFocusIn);
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    this.observeArea();
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.area?.removeEventListener("focusin", this.onAreaFocus);
+    this.area = null;
   }
 
   static styles = [base, css`
@@ -89,6 +127,17 @@ export class BkActionBar extends LitElement {
     }
     :host(:state(shown)) { display: inline-block; opacity: 1; translate: 0 0; }
     @starting-style { :host(:state(shown)) { opacity: 0; translate: 0 var(--bk-action-bar-offset, var(--bk-space-2)); } }
+    /* The bar keeps its box at 0: the collection does not move, and the end of the page stays where it is. */
+    :host([sticky]) {
+      display: block; visibility: hidden; position: sticky; z-index: var(--bk-z-sticky);
+      inset-block-end: calc(var(--bk-action-bar-sticky-offset, var(--bk-space-4)) + var(--bk-safe-bottom) + var(--bk-keyboard-inset) + var(--_bk-shell-app-bottom, 0px));
+      inline-size: fit-content; margin-inline: auto; align-self: center; justify-self: center;
+      transition: opacity var(--bk-duration-fast), visibility var(--bk-duration-fast);
+    }
+    :host([sticky]:state(shown)) { visibility: visible; }
+    /* It fades without a move: a move would make the page longer while the bar is hidden at its end. */
+    :host([sticky]) { translate: none; }
+    @starting-style { :host([sticky]:state(shown)) { translate: none; } }
     .bar {
       display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-action-bar-gap, var(--bk-space-2));
       padding: var(--bk-action-bar-padding, var(--bk-space-1-5));
@@ -110,12 +159,55 @@ export class BkActionBar extends LitElement {
     this.internals.states[this.count > 0 ? "add" : "delete"]("shown");
   }
 
+  protected updated(changed: PropertyValues) {
+    if (changed.has("sticky")) this.observeArea();
+    if (changed.has("count") && this.count <= 0) void this.returnFocus();
+  }
+
+  private observeArea() {
+    this.area?.removeEventListener("focusin", this.onAreaFocus);
+    this.area = this.sticky && this.isConnected ? this.parentElement : null;
+    this.area?.addEventListener("focusin", this.onAreaFocus);
+  }
+
+  private onFocusIn = (e: FocusEvent) => {
+    const from = e.relatedTarget;
+    if (from instanceof HTMLElement && from !== this && !this.contains(from)) this.opener = from;
+  };
+
+  /** The bar goes with the focus in it: the element from before gets it back, before the browser drops it. */
+  private async returnFocus() {
+    const opener = this.opener;
+    this.opener = null;
+    if (!opener || !this.matches(":focus-within")) return;
+    // The app changes its items in the same turn (a tile ends its selection): their new control gets the focus.
+    await (opener as HTMLElement & { updateComplete?: Promise<unknown> }).updateComplete;
+    if (this.count <= 0 && opener.isConnected && this.matches(":focus-within")) opener.focus({ preventScroll: true });
+  }
+
+  /** An item that gets the keyboard focus under the bar scrolls out from under it. */
+  private onAreaFocus = (e: FocusEvent) => {
+    const item = e.target;
+    if (this.count <= 0 || !(item instanceof Element) || this.contains(item) || !item.matches(":focus-visible, :focus-within")) return;
+    const focused = e.composedPath()[0];
+    if (!(focused instanceof Element) || !focused.matches(":focus-visible")) return;
+    requestAnimationFrame(() => {
+      if (this.count <= 0 || !this.isConnected || !item.isConnected) return;
+      const bar = this.getBoundingClientRect();
+      const box = item.getBoundingClientRect();
+      // The focus ring of the item keeps the padding of the bar as its distance.
+      const gap = parseFloat(getComputedStyle(this.renderRoot.querySelector(".bar")!).paddingTop) || 0;
+      if (box.bottom > bar.top - gap && box.top < bar.bottom) revealAbove(item, bar.top - gap);
+    });
+  };
+
   private clear() {
     emitLifecycle(this, "close");
   }
 
   render() {
-    if (!this.last) return nothing;
+    // A sticky bar has its height from the start: its place under the collection does not change.
+    if (!this.last && !this.sticky) return nothing;
     const count = new Intl.NumberFormat(this.i18n.locale).format(this.last);
     return html`<div class="bar" part="base" role="group" aria-label=${this.label || this.i18n.t("selectionActions")}>
       <span class="count" part="count">${this.i18n.t("selectedCount", { count })}</span>

@@ -27,6 +27,21 @@ export function revealInside(el: Element | null | undefined, stop: Element) {
   }
 }
 
+/**
+ * Scrolls the nearest scrolling ancestor (else the page) so that the bottom of `el` is above `bottom` in the viewport,
+ * for an element under a sticky bar. The top of the element stays in view.
+ */
+export function revealAbove(el: Element, bottom: number) {
+  let node = flatParent(el);
+  while (node && !(node instanceof HTMLElement && node !== document.body && node !== document.documentElement && scrolls(node))) node = flatParent(node);
+  const scroller = node ?? document.scrollingElement;
+  if (!scroller) return;
+  const r = el.getBoundingClientRect();
+  const top = node ? node.getBoundingClientRect().top : 0;
+  const by = Math.min(r.bottom - bottom, r.top - top);
+  if (by > 0) scroller.scrollTop += by;
+}
+
 function flatParent(node: Element): Element | null {
   if (node.assignedSlot) return node.assignedSlot;
   if (node.parentElement) return node.parentElement;

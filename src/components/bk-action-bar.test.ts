@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { page, userEvent } from "vitest/browser";
 import "./bk-action-bar.js";
 import type { BkActionBar } from "./bk-action-bar.js";
+import "./bk-button.js";
+import "./bk-grid.js";
+import "./bk-image-tile.js";
+import type { BkImageTile } from "./bk-image-tile.js";
+import "./bk-pane.js";
+import "./bk-stack.js";
 
 async function mount(markup: string): Promise<BkActionBar> {
   const host = document.createElement("div");
@@ -56,5 +63,124 @@ describe("bk-action-bar", () => {
     const base = getComputedStyle(bar.shadowRoot!.querySelector("[part=base]")!);
     expect(base.borderTopLeftRadius).toBe("7px");
     expect(base.paddingTop).toBe("9px");
+  });
+});
+
+describe("bk-action-bar sticky", () => {
+  const done = async (bar: BkActionBar) => { await bar.updateComplete; await frame(); await Promise.all(bar.getAnimations().map((a) => a.finished)); };
+  const gallery = (n = 40) => `<bk-stack><bk-grid min="2xs">${Array.from({ length: n }, (_, i) => `<bk-image-tile clickable selectable alt="Picture ${i}"></bk-image-tile>`).join("")}</bk-grid>
+    <bk-action-bar sticky><bk-button size="sm">Move</bk-button></bk-action-bar></bk-stack>`;
+  /** A gallery as an app makes it: `change` sets the count, `close` clears the selection. */
+  async function selection(markup = gallery()) {
+    await page.viewport(800, 600);
+    const bar = await mount(markup);
+    const tiles = [...document.querySelectorAll<BkImageTile>("bk-image-tile")];
+    const sync = () => {
+      bar.count = tiles.filter((t) => t.selected).length;
+      for (const t of tiles) t.selecting = bar.count > 0;
+    };
+    bar.parentElement!.addEventListener("change", sync);
+    bar.addEventListener("close", () => { for (const t of tiles) t.selected = false; sync(); });
+    await Promise.all(tiles.map((t) => t.updateComplete));
+    await done(bar);
+    return { bar, tiles, box: () => bar.getBoundingClientRect() };
+  }
+  const checkbox = (t: BkImageTile) => t.shadowRoot!.querySelector<HTMLElement>(".select")!;
+  const focused = () => { let a = document.activeElement; while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement; return a; };
+
+  afterEach(async () => { scrollTo(0, 0); await page.viewport(1280, 720); });
+
+  it("floats in the middle of the bottom edge in each scroll position, and under the last row at the end", async () => {
+    const { bar, tiles, box } = await selection();
+    bar.count = 1;
+    await done(bar);
+    const grid = document.querySelector("bk-grid")!.getBoundingClientRect();
+    for (const y of [0, 300, 700]) {
+      scrollTo(0, y);
+      expect(box().bottom).toBe(innerHeight - 16);
+      expect(Math.abs(box().left + box().width / 2 - (grid.left + grid.width / 2))).toBeLessThanOrEqual(0.5);
+    }
+    scrollTo(0, 1e6);
+    expect(box().top).toBeGreaterThanOrEqual(tiles.at(-1)!.getBoundingClientRect().bottom);
+    expect(box().bottom).toBeLessThanOrEqual(innerHeight);
+  });
+
+  it("moves nothing when it appears or goes, also at the end of the page", async () => {
+    const { bar, tiles } = await selection();
+    for (const y of [0, 1e6]) {
+      scrollTo(0, y);
+      const at = () => [tiles[0].getBoundingClientRect().top, tiles.at(-1)!.getBoundingClientRect().top, document.documentElement.scrollHeight];
+      const before = at();
+      expect(getComputedStyle(bar).visibility).toBe("hidden");
+      bar.count = 2;
+      await done(bar);
+      expect(getComputedStyle(bar).visibility).toBe("visible");
+      expect(at()).toEqual(before);
+      bar.count = 0;
+      await done(bar);
+      expect(getComputedStyle(bar).visibility).toBe("hidden");
+      expect(at()).toEqual(before);
+    }
+  });
+
+  it("floats at the bottom of a pane, without the room for the bars of the shell", async () => {
+    const { bar } = await selection(`<div style="height: 400px; --_bk-shell-app-bottom: 50px"><bk-pane>${gallery()}</bk-pane></div>`);
+    bar.count = 1;
+    await done(bar);
+    expect(bar.getBoundingClientRect().bottom).toBe(document.querySelector("bk-pane")!.getBoundingClientRect().bottom - 16);
+  });
+
+  it("stands over the bottom bars of the shell when the page scrolls", async () => {
+    const { bar } = await selection(`<div style="--_bk-shell-app-bottom: 50px">${gallery()}</div>`);
+    bar.count = 1;
+    await done(bar);
+    expect(bar.getBoundingClientRect().bottom).toBe(innerHeight - 66);
+    bar.style.setProperty("--bk-action-bar-sticky-offset", "4px");
+    expect(bar.getBoundingClientRect().bottom).toBe(innerHeight - 54);
+  });
+
+  it("leaves the focus on the tile when it appears, and gives it back when it goes", async () => {
+    const { bar, tiles } = await selection();
+    checkbox(tiles[3]).focus();
+    await userEvent.keyboard(" ");
+    await done(bar);
+    expect(bar.count).toBe(1);
+    expect(document.activeElement).toBe(tiles[3]);
+    bar.shadowRoot!.querySelector<HTMLElement>("[part=clear]")!.focus();
+    await userEvent.keyboard("{Enter}");
+    await done(bar);
+    expect(bar.count).toBe(0);
+    expect(document.activeElement).toBe(tiles[3]);
+    expect(focused()!.getRootNode()).not.toBe(document);
+  });
+
+  it("does not take the focus back when the app moved it", async () => {
+    const { bar, tiles } = await selection();
+    checkbox(tiles[0]).focus();
+    bar.count = 1;
+    await done(bar);
+    bar.querySelector("bk-button")!.focus();
+    bar.count = 0;
+    tiles[5].focus();
+    await done(bar);
+    expect(document.activeElement).toBe(tiles[5]);
+  });
+
+  it("does not cover a tile that gets the keyboard focus", async () => {
+    const { bar, tiles, box } = await selection();
+    bar.count = 1;
+    await done(bar);
+    checkbox(tiles[0]).focus();
+    const seen = new Set<BkImageTile>();
+    for (let i = 0; i < 30; i++) {
+      await userEvent.tab();
+      await frame();
+      const tile = document.activeElement as BkImageTile;
+      seen.add(tile);
+      expect(tile.getBoundingClientRect().bottom, tile.alt).toBeLessThanOrEqual(box().top);
+      expect(tile.getBoundingClientRect().top, tile.alt).toBeGreaterThanOrEqual(0);
+    }
+    expect(seen.size).toBeGreaterThan(10);
+    expect(scrollY).toBeGreaterThan(0);
   });
 });

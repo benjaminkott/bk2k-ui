@@ -6,6 +6,7 @@ import type { BkActionBar } from "./bk-action-bar.js";
 import type { BkImageTile } from "./bk-image-tile.js";
 import { openLightbox } from "./bk-lightbox.js";
 import "./bk-action-bar.js";
+import "./bk-bar.js";
 import "./bk-button.js";
 import "./bk-chip.js";
 import "./bk-drop-target.js";
@@ -77,19 +78,31 @@ function clearSelection(e: Event) {
   syncSelection(e);
 }
 
+/** A gallery that is longer than the screen. */
+const album = [
+  ...library, { name: "Bedroom", ...photos.roomSea }, { name: "Loft", ...photos.roomLoft }, { name: "Terrace", ...photos.dining }, { name: "Dunes", ...photos.walk }, { name: "Sand", ...photos.texture },
+];
+const gallery = [...album, ...album, ...album].map((p, i) => ({ ...p, name: i < album.length ? p.name : `${p.name} ${Math.floor(i / album.length) + 1}` }));
+
 /**
  * A gallery. A click opens the picture in a `bk-lightbox`. The checkbox of the first tile starts the selection: from then on, a click anywhere on
  * a tile selects it. The app sets `selecting` on all tiles in `change` and shows the number in a `bk-action-bar`. The selection ends with the last tile.
+ * The bar is `sticky` and stands after the grid: it floats at the bottom of the visible area, in each scroll position, and moves nothing. Select a
+ * tile and scroll.
  */
 export const SelectionInAGrid: Story = {
   name: "Selection in a grid",
   render: () => html`<bk-stack class="demo-gallery">
+    <bk-bar><h2>Pictures</h2><bk-button slot="end" size="sm" icon="upload">Upload</bk-button></bk-bar>
     <bk-grid min="2xs" role="list" aria-label="Pictures">
-      ${library.map((p, i) => html`<bk-image-tile role="listitem" clickable selectable src=${p.src} alt=${p.alt} @open=${() => openLightbox(library.map((x) => ({ src: x.src, alt: x.alt })), i)} @change=${syncSelection}>
+      ${gallery.map((p, i) => html`<bk-image-tile role="listitem" clickable selectable src=${p.src} alt=${p.alt} @open=${() => openLightbox(gallery.map((x) => ({ src: x.src, alt: x.alt })), i)} @change=${syncSelection}>
         ${more}<span slot="caption">${p.name}</span></bk-image-tile>`)}
       <bk-image-tile-add role="listitem"></bk-image-tile-add>
     </bk-grid>
-    <bk-action-bar @close=${clearSelection}><bk-button size="sm" variant="ghost" icon="download">Download</bk-button></bk-action-bar>
+    <bk-action-bar sticky @close=${clearSelection}>
+      <bk-button size="sm" variant="ghost" icon="download">Download</bk-button>
+      <bk-button size="sm" variant="ghost" icon="folder">Move</bk-button>
+    </bk-action-bar>
   </bk-stack>`,
 };
 

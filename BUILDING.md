@@ -356,7 +356,9 @@ Rules:
 - The page header says what the list contains and what needs attention. It contains the one primary
   action of the page.
 - Records that the user knows by their picture (photos, renders, clips) are a `bk-grid` of `bk-image-tile`, with a `bk-image-tile-add` as the
-  first or the last tile. Set `selecting` on all tiles after the first `change` and show a `bk-action-bar` with the number.
+  first or the last tile. Set `selecting` on all tiles after the first `change`, and show the number and the
+  actions in a `<bk-action-bar sticky>` directly after the grid, in the same `bk-stack`. It floats at the bottom of the visible area over the
+  gallery and moves nothing when it appears or goes. Set its `count`, and in `close` clear `selected` and `selecting`. Do the same for a long table.
   The last tile that the user clears ends the selection. A run that makes a picture shows its state in the `state` slot of the tile.
 - A state is a `bk-chip` with a tone and a short word: "Released", "Changed", "Failed". The chip
   does not wrap. Put the details (versions, counts, dates) in a column of their own or on the
