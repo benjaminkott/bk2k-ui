@@ -45,6 +45,8 @@ describe("bk-segmented", () => {
       const host = await mount<HTMLElement>(`<div><bk-segmented block value="Square">${items}</bk-segmented></div>`);
       host.style.width = `${width}px`;
       const el = host.firstElementChild as BkSegmented;
+      // The number of columns follows a change of the width in the next frame.
+      await painted();
       await painted();
       const track = el.shadowRoot!.querySelector(".group")!.getBoundingClientRect();
       const rects = (await boxes(el)).map((b) => b.getBoundingClientRect());
@@ -238,6 +240,120 @@ describe("bk-segmented additions", () => {
     expect(Math.round(thumb.getBoundingClientRect().top)).toBe(Math.round(last.top));
     expect(Math.round(thumb.getBoundingClientRect().left)).toBe(Math.round(last.left));
   });
+  describe("rows of equal columns", () => {
+    const names = ["JavaScript", "TypeScript", "Python", "Go", "Rust", "Kotlin", "Swift"];
+    const row = (width: number, attrs: string, labels: (string | number)[] = names, item = "") => `<div style="width: ${width}px"><bk-segmented aria-label="x" ${attrs}>
+      ${labels.map((n, i) => `<bk-segmented-item value="${i}" ${item}>${n}</bk-segmented-item>`).join("")}</bk-segmented></div>`;
+    const rects = (el: Element) => segs(el.querySelector("bk-segmented")!).map((s) => s.getBoundingClientRect());
+    const lefts = (el: Element) => new Set(rects(el).map((r) => Math.round(r.left)));
+    const tops = (el: Element) => new Set(rects(el).map((r) => Math.round(r.top)));
+    /** The box of the text of a segment. */
+    const text = (s: Element) => s.shadowRoot!.querySelector(".label")!.getBoundingClientRect();
+
+    for (const size of ["sm", "md", "lg"]) {
+      for (const width of [240, 320, 390]) {
+        for (const item of ["", `icon="image"`, `count="148"`]) {
+          it(`line up and show each label in full (${size}, ${width}px${item && `, ${item}`})`, async () => {
+            const el = await mount<HTMLElement>(row(width, `wrap size="${size}" value="6"`, names, item));
+            await painted();
+            const all = rects(el);
+            const s = segs(el.querySelector("bk-segmented")!);
+            const track = el.querySelector("bk-segmented")!.shadowRoot!.querySelector(".group")!.getBoundingClientRect();
+            expect(tops(el).size).toBeGreaterThan(1);
+            // As many starts as columns, all of one width.
+            expect(lefts(el).size).toBe(Math.ceil(names.length / tops(el).size));
+            for (const r of all) expect(Math.abs(r.width - all[0].width)).toBeLessThan(0.1);
+            // The last row starts at the start edge.
+            const last = Math.max(...all.map((r) => r.top));
+            expect(all.find((r) => r.top === last)!.left).toBe(all[0].left);
+            // The content is in its segment, with the labels of a column on one line.
+            for (const [i, seg] of s.entries()) {
+              expect(seg.naturalWidth()).toBeLessThanOrEqual(all[i].width + 0.05);
+              expect(text(seg).right).toBeLessThanOrEqual(all[i].right);
+              expect(all[i].right).toBeLessThanOrEqual(track.right);
+              expect(Math.abs((text(seg).left - all[i].left) - (text(s[0]).left - all[0].left))).toBeLessThan(0.1);
+            }
+          });
+        }
+      }
+    }
+
+    it("shares the segments between the rows: no lone segment when another number of columns has as many rows", async () => {
+      const el = await mount<HTMLElement>(row(320, `block wrap value="10"`, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
+      await painted();
+      expect([tops(el).size, lefts(el).size]).toEqual([2, 6]);
+      // Labels of about the same length are in the middle.
+      const ten = segs(el.querySelector("bk-segmented")!)[10];
+      const [box, label] = [ten.getBoundingClientRect(), text(ten)];
+      expect(Math.abs((label.left - box.left) - (box.right - label.right))).toBeLessThan(0.1);
+    });
+
+    it("lines up labels with counts at the start of their column", async () => {
+      const el = await mount<HTMLElement>(row(240, `block`, ["Open", "In review", "Blocked", "Closed", "Draft"], `count="12"`));
+      await painted();
+      const inset = segs(el.querySelector("bk-segmented")!).map((s) => text(s).left - s.getBoundingClientRect().left);
+      for (const i of inset) expect(Math.abs(i - 12)).toBeLessThan(0.1);
+    });
+
+    it("keeps one row as it is without columns: the width of the labels plus an equal share", async () => {
+      const el = await mount<HTMLElement>(row(600, `wrap value="1"`));
+      await painted();
+      const s = segs(el.querySelector("bk-segmented")!);
+      expect(tops(el).size).toBe(1);
+      const extra = rects(el).map((r, i) => r.width - s[i].naturalWidth());
+      for (const e of extra) expect(Math.abs(e - extra[0])).toBeLessThan(0.1);
+      expect(extra[0]).toBeGreaterThan(0);
+      expect(getComputedStyle(el.querySelector("bk-segmented")!.shadowRoot!.querySelector(".group")!).display).toBe("flex");
+    });
+
+    it("changes between one row and columns with the width, the labels and the attributes", async () => {
+      const el = await mount<HTMLElement>(row(600, `wrap value="1"`));
+      const control = el.querySelector("bk-segmented")!;
+      const now = async () => { await painted(); await painted(); return tops(el).size; };
+      expect(await now()).toBe(1);
+      el.style.width = "320px";
+      expect(await now()).toBeGreaterThan(1);
+      el.style.width = "600px";
+      expect(await now()).toBe(1);
+      segs(control)[3].textContent = "A label that is much longer than the others in this row";
+      expect(await now()).toBeGreaterThan(1);
+      control.wrap = false;
+      expect(await now()).toBe(1);
+    });
+
+    it("puts the thumb on whole pixels under the selected segment", async () => {
+      const el = await mount<HTMLElement>(row(321, `wrap value="4"`));
+      await painted();
+      const seg = rects(el)[4];
+      const thumb = el.querySelector("bk-segmented")!.shadowRoot!.querySelector(".thumb")!.getBoundingClientRect();
+      const track = el.querySelector("bk-segmented")!.shadowRoot!.querySelector(".group")!.getBoundingClientRect();
+      for (const side of ["left", "right"] as const) {
+        expect(Math.abs(thumb[side] - seg[side])).toBeLessThanOrEqual(0.5);
+        expect((thumb[side] - track.left) % 1).toBe(0);
+      }
+    });
+
+    for (const dir of ["ltr", "rtl"]) {
+      it(`the arrow keys follow the reading order over the rows (${dir})`, async () => {
+        const el = await mount<HTMLElement>(row(320, `wrap value="0" dir="${dir}"`));
+        await painted();
+        const control = el.querySelector("bk-segmented")!;
+        const s = segs(control);
+        const next = dir === "rtl" ? "ArrowLeft" : "ArrowRight";
+        s[0].focus();
+        for (let i = 1; i <= names.length; i++) {
+          const before = s[(i - 1) % names.length];
+          await key(control, before, next);
+          expect(control.value).toBe(String(i % names.length));
+          if (i === names.length) break;
+          // The next segment is further in the row, or at the start of the next one.
+          const [a, b] = [before.getBoundingClientRect(), s[i].getBoundingClientRect()];
+          expect(b.top > a.top || (dir === "rtl" ? b.right <= a.left : b.left >= a.right)).toBe(true);
+        }
+      });
+    }
+  });
+
   it("places the thumb under the selected segment inside a scaled container", async () => {
     const el = await mount<HTMLElement>(`<div style="transform: scale(0.5); transform-origin: 0 0"><bk-segmented value="b">
       <bk-segmented-item value="a">Alpha</bk-segmented-item><bk-segmented-item value="b">Bravo with a longer label</bk-segmented-item>

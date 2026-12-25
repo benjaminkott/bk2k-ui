@@ -8,12 +8,15 @@ import { FormControl } from "../internal/form-control.js";
 import { base, fieldStyles } from "../internal/styles.js";
 import { BkSegmentedItem } from "./bk-segmented-item.js";
 import { mutationObserver, lightDom } from "../internal/server.js";
-import { unwatchSize, watchSize } from "../internal/layout.js";
+import { LayoutController, unwatchSize, watchSize } from "../internal/layout.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-segmented.js";
 import "#bk/i18n/parts/de/components/bk-segmented.js";
 import "#bk/i18n/parts/load/components/bk-segmented.js";
 // end of texts
+
+/** Labels whose widths differ by at most this share of the height of a segment (numbers, icons) stay in the middle of a column. */
+const EVEN = 0.5;
 
 /**
  * A segmented control: a compact, always-visible choice of one option, for example a view switcher.
@@ -34,8 +37,14 @@ import "#bk/i18n/parts/load/components/bk-segmented.js";
  * Name it with `label` (visible), an outer `<label for>`, or `aria-label`.
  *
  * Link mode: when the segments have `href`, the group is a navigation of links instead (Tab moves
- * between them, the selected one has `aria-current="page"`). Set `value` from your route. `wrap`
- * makes many segments break into rows that fill the width, for example in a narrow panel.
+ * between them, the selected one has `aria-current="page"`). Set `value` from your route.
+ *
+ * **Rows.** With `block` or `wrap`, segments that do not fit in one row stand in several rows of equal columns, for
+ * example in a narrow panel. The widest label gives the width of a column, so no label is cut off. Labels of
+ * different lengths line up at the start of their column. Labels of about the same length (numbers, icons) are in the
+ * middle of it. The rows have as
+ * equal a number of segments as possible, and the last row starts at the start edge. Segments that fit in one row keep
+ * the width of their labels and share the space that is left.
  *
  * @slot - `<bk-segmented-item>` elements.
  * @csspart field - Wrapper of label, group and hint.
@@ -98,9 +107,9 @@ export class BkSegmented extends FormControl {
   declare optional: boolean;
   /** `sm`, `md` (default) or `lg`. */
   declare size: "sm" | "md" | "lg";
-  /** Stretches to the width of the container. The segments share the space. Segments that do not fit go to a new row. */
+  /** Stretches to the width of the container. The segments share the space. Segments that do not fit in one row stand in equal columns. */
   declare block: boolean;
-  /** Lets segments wrap into several rows that share the width. */
+  /** Lets segments that do not fit in one row stand in several rows of equal columns. */
   declare wrap: boolean;
 
   /** Initial value, restored on form reset. Defaults to the `value` attribute. */
@@ -111,12 +120,14 @@ export class BkSegmented extends FormControl {
   private observer = mutationObserver((records) => {
     if (records.some((r) => r.type === "childList" || (r.target as Element).parentElement === this)) this.requestUpdate();
   });
+  /** Finds the number of columns again in the next frame, after a change of a size. */
+  private rows = new LayoutController(this, () => this.readColumns());
   /** The host and the segments, watched for their size. */
   private watched = new Set<Element>();
 
   private watch(el: Element) {
     this.watched.add(el);
-    watchSize(el, this.readThumb);
+    watchSize(el, this.readSize);
   }
 
   constructor() {
@@ -143,7 +154,7 @@ export class BkSegmented extends FormControl {
   disconnectedCallback() {
     super.disconnectedCallback();
     this.observer.disconnect();
-    for (const el of this.watched) unwatchSize(el, this.readThumb);
+    for (const el of this.watched) unwatchSize(el, this.readSize);
     this.watched.clear();
   }
 
@@ -186,6 +197,10 @@ export class BkSegmented extends FormControl {
     :host([block]) .group { width: auto; flex-wrap: wrap; }
     :host([wrap]) { display: block; }
     :host([wrap]) .group { width: auto; flex-wrap: wrap; }
+    /* More than one row: equal columns, so the segments of all rows line up (readColumns). */
+    :host(:state(rows)) .group { display: grid; grid-template-columns: repeat(var(--_bk-segmented-columns), minmax(0, 1fr)); }
+    /* Labels of different lengths in the middle of a column would not line up under each other. */
+    :host(:state(rows):state(uneven)) .group { --_bk-ci-justify: start; }
     .thumb {
       position: absolute; top: 0; left: 0; width: 0; height: var(--_bk-seg-h); opacity: 0; pointer-events: none;
       /* The tint lies over the opaque surface: --bk-accent-soft can be translucent, and the track must not show through. */
@@ -253,7 +268,7 @@ export class BkSegmented extends FormControl {
     if (this.isConnected) {
       for (const el of this.watched) {
         if (el === this || this.segments.includes(el as BkSegmentedItem)) continue;
-        unwatchSize(el, this.readThumb);
+        unwatchSize(el, this.readSize);
         this.watched.delete(el);
       }
       for (const seg of this.segments) if (!this.watched.has(seg)) this.watch(seg);
@@ -285,7 +300,45 @@ export class BkSegmented extends FormControl {
       seg.setGroupState({ radio: !link, tabStop: !disabled && seg === entry, disabled });
     }
     // Segments render in the same frame; measure once they have. The first place comes with their first size.
-    Promise.all(this.segments.map((s) => s.updateComplete)).then(() => { if (this.placed) this.readThumb()(); });
+    Promise.all(this.segments.map((s) => s.updateComplete)).then(() => {
+      if (!this.isConnected) return;
+      // Before the first paint, so the rows do not change after it.
+      this.readColumns()();
+      if (this.placed) this.readThumb()();
+    });
+  }
+
+  private readSize = () => {
+    if (this.block || this.wrap) this.rows.request();
+    return this.readThumb();
+  };
+
+  /**
+   * The columns of segments that do not fit in one row. The widest segment gives the width of a column. Then the number
+   * of columns is the smallest one with the same number of rows: 4 and 3 segments, not 6 and 1.
+   */
+  private readColumns() {
+    const states = this.internals.states;
+    const group = this.control;
+    const one = () => { states.delete("rows"); };
+    if (!group || !(this.block || this.wrap) || this.segments.length < 2) return one;
+    // A hidden control has no size: it keeps its columns until it shows.
+    if (!group.offsetWidth) return () => {};
+    const style = getComputedStyle(group);
+    const px = (v: string) => parseFloat(v) || 0;
+    const gap = px(style.columnGap);
+    const room = px(style.width) - px(style.paddingLeft) - px(style.paddingRight) - px(style.borderLeftWidth) - px(style.borderRightWidth);
+    const widths = this.segments.map((s) => (s.offsetWidth ? s.naturalWidth() : 0)).filter((w) => w > 0);
+    const n = widths.length;
+    if (!n || widths.reduce((sum, w) => sum + w, gap * (n - 1)) <= room + 0.05) return one;
+    const most = Math.max(1, Math.min(n, Math.floor((room + gap + 0.05) / (Math.max(...widths) + gap))));
+    const columns = Math.ceil(n / Math.ceil(n / most));
+    const uneven = Math.max(...widths) - Math.min(...widths) > EVEN * this.segments[0].offsetHeight;
+    return () => {
+      group.style.setProperty("--_bk-segmented-columns", String(columns));
+      states.add("rows");
+      uneven ? states.add("uneven") : states.delete("uneven");
+    };
   }
 
   /** Moves the thumb under the selected segment (layout read only on change or resize). */
@@ -303,10 +356,13 @@ export class BkSegmented extends FormControl {
     // the group's own pixels, each axis by its own factor.
     const sx = g.width / group.offsetWidth || 1;
     const sy = g.height / group.offsetHeight || 1;
-    const translate = `${(r.left - g.left) / sx - group.clientLeft}px ${(r.top - g.top) / sy - group.clientTop}px`;
+    // The browser paints a segment on whole pixels, but a transform between them. Equal columns are often a fraction wide.
+    const snap = this.internals.states.has("rows") ? Math.round : (v: number) => v;
+    const left = snap((r.left - g.left) / sx), right = snap((r.right - g.left) / sx);
+    const translate = `${left - group.clientLeft}px ${(r.top - g.top) / sy - group.clientTop}px`;
     return () => {
       thumb.style.translate = translate;
-      thumb.style.width = `${r.width / sx}px`;
+      thumb.style.width = `${right - left}px`;
       thumb.style.height = `${r.height / sy}px`;
       thumb.classList.add("on");
       if (this.placed) return;

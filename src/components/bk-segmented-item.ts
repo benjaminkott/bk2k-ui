@@ -70,6 +70,27 @@ export class BkSegmentedItem extends ChoiceItem {
     this.requestUpdate();
   }
 
+  /**
+   * `<bk-segmented>` reads this width to find the number of columns: the content with its padding, without the space that
+   * the segment gets in a row that it fills. The label never wraps, so the width does not depend on the layout.
+   */
+  naturalWidth() {
+    const box = this.renderRoot?.querySelector<HTMLElement>(".item");
+    if (!box?.offsetWidth) return 0;
+    const style = getComputedStyle(box);
+    // The parts in the flat tree: what the slots show, and the label.
+    const parts = [...box.children].flatMap((el) => {
+      if (!(el instanceof HTMLSlotElement)) return [el];
+      const assigned = el.assignedElements({ flatten: true });
+      return assigned.length ? assigned : [...el.children];
+    });
+    const rects = parts.filter((el) => getComputedStyle(el).position !== "absolute").map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0);
+    const content = rects.length ? Math.max(...rects.map((r) => r.right)) - Math.min(...rects.map((r) => r.left)) : 0;
+    // A transform around the group scales the rects, not the padding.
+    const scale = box.getBoundingClientRect().width / parseFloat(style.width) || 1;
+    return Math.max(content / scale + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight), parseFloat(style.minInlineSize) || 0);
+  }
+
   protected get current() {
     return this.checked;
   }

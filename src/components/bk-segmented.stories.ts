@@ -74,9 +74,9 @@ export const IconOnly: Story = {
 /** `block` makes the track fill the row. */
 export const Block: Story = { args: { block: true } };
 
-/** With `block`, segments that do not fit in one row go to a new row. */
+/** With `block`, segments that do not fit in one row stand in equal columns. The widest label gives the number of columns. */
 export const BlockInANarrowContainer: Story = {
-  parameters: { width: "xs" },
+  parameters: { width: "sm" },
   render: () => html`<bk-segmented block value="square" label="Format">
     ${["Portrait", "Square", "Landscape", "Wide", "Story", "Banner"].map((name) => html`<bk-segmented-item value=${name.toLowerCase()} icon="image">${name}</bk-segmented-item>`)}
   </bk-segmented>`,
@@ -120,7 +120,7 @@ export const Links: Story = {
   </bk-segmented>`,
 };
 
-/** `wrap`: many segments break into rows that share the width, for example in a narrow panel. */
+/** `wrap`: many segments stand in rows of equal columns, for example in a narrow panel. A wider panel shows them in one row. */
 export const Wrap: Story = {
   parameters: { width: "sm" },
   render: () => html`<div><bk-segmented wrap value="ts" size="sm" aria-label="Language">
