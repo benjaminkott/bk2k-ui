@@ -2,6 +2,49 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.45
+
+### New
+
+- `bk-message-rail` in the slot `rail` of `bk-message-list`: a strip with one dash for each message of the user. The pointer shows the message, a
+  click goes to it, and a drag moves the conversation like a scrollbar. `items` contains all messages. For a message that is not in the
+  list, `select` has `loaded: false`: the app loads the page, and the strip then goes to the message.
+- `bk-message-list`: `scrollToMessage()` puts a message below the pinned bar.
+- `bk-image-tile`: a picture in a grid that the user opens or selects, with places for marks, actions, a state and a caption.
+  `bk-image-tile-add` is the tile with the same size that adds a picture.
+- `bk-action-bar`: `sticky` floats at the bottom of the visible area, above a long gallery. Nothing moves when the bar appears or goes. BUILDING.md has
+  the recipe for a gallery with a selection.
+- `bk-lightbox`, `bk-image-viewer`: the slot `details` shows text, fields and buttons beside the picture, and below it in a narrow viewer. The area
+  is dark in both themes, and its content needs no styles of the app. `openLightbox()` takes the details as an element.
+- `bk-tasks-item`: a row for a running job, with a thumbnail, a progress bar and buttons.
+- `bk-composer`: `hide-send` leaves out the button, for a prompt in a form with its own button. Enter starts a new line, and Ctrl or Command
+  with Enter submits the form.
+- `bk-chip`: `variant="media"` for a chip on a picture, and `overflow="wrap"` for a long label on more than one line.
+
+### Changed
+
+- `bk-segmented`: with `block` or `wrap`, segments that do not fit in one row are in columns of equal width. Before, `block` let them
+  overlap, and the rows of `wrap` did not line up. A control in one row does not change.
+- `bk-model-viewer`: a black or a white part shows its faces and edges. The viewer limits the lightness of the colours that it draws, and the light
+  makes a clearer difference between the top and the sides. So all models look a little different. `color` keeps its value.
+- `bk-message-list`: a click on the pinned prompt puts the message 8 px below the bar and scrolls only the list, not the page. The messages have
+  a `scroll-margin` of 8 px.
+- `bk-lightbox`, `bk-image-viewer`: the content of the slot `actions` is in the top end corner of the whole viewer.
+- `bk-prose`: the page goes to the element that the hash of the address names, also when the text comes late, and moves the focus there. An app that
+  scrolls there with its own script can remove the script.
+- `bk-dialog`, `bk-drawer`: a dialog that is built with `open` fires `open` after its content has rendered.
+
+### Fixed
+
+- `bk-dialog`, `bk-drawer`: a focus that the app sets in `open` stays. Before, a dialog that was built with `open` moved it to its default place.
+- `bk-composer`: a composer that is not valid shows its message below the box. Before, a required composer in a form showed nothing.
+- `bk-action-bar`: when the bar goes, the focus goes back to the element that had it before.
+- `bk-card`, `bk-panel`, `bk-pane`, `bk-dialog`, `bk-drawer`: a `bk-progress` or a `bk-meter` fills the row of the footer.
+- `bk-brand`: the mark stays complete in a narrow row. Only the name gets shorter.
+- `bk-prose`: code without a space stays on one line in a table cell. A table that is too wide scrolls in its own area.
+- `bk-lightbox`: a `change` or a `dismiss` event of the content no longer changes or closes the lightbox.
+- `bk-chip`: the dot stays visible in forced colours.
+
 ## 0.7.44
 
 ### New
