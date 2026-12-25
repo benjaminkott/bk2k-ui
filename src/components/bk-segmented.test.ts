@@ -38,6 +38,27 @@ afterEach(() => {
 });
 
 describe("bk-segmented", () => {
+  it("block: segments that do not fit go to a new row and do not overlap", async () => {
+    const items = ["Portrait", "Square", "Landscape", "Wide", "Story", "Banner"]
+      .map((t) => `<bk-segmented-item value="${t}" icon="image">${t}</bk-segmented-item>`).join("");
+    for (const [width, rows] of [[358, 2], [1200, 1]]) {
+      const host = await mount<HTMLElement>(`<div><bk-segmented block value="Square">${items}</bk-segmented></div>`);
+      host.style.width = `${width}px`;
+      const el = host.firstElementChild as BkSegmented;
+      await painted();
+      const track = el.shadowRoot!.querySelector(".group")!.getBoundingClientRect();
+      const rects = (await boxes(el)).map((b) => b.getBoundingClientRect());
+      expect(track.width).toBeCloseTo(width, 0);
+      const tops = new Set(rects.map((r) => r.top));
+      rows === 1 ? expect(tops.size).toBe(1) : expect(tops.size).toBeGreaterThanOrEqual(rows);
+      rects.forEach((r, i) => {
+        expect(r.right).toBeLessThanOrEqual(track.right);
+        const next = rects[i + 1];
+        if (next && next.top === r.top) expect(next.left).toBeGreaterThanOrEqual(r.right);
+      });
+    }
+  });
+
   it("is a radiogroup of radios with a roving tabindex", async () => {
     const el = await mount<BkSegmented>(group(`value="b" label="Mode"`));
     const b = await boxes(el);

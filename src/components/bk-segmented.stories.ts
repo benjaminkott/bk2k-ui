@@ -74,6 +74,14 @@ export const IconOnly: Story = {
 /** `block` makes the track fill the row. */
 export const Block: Story = { args: { block: true } };
 
+/** With `block`, segments that do not fit in one row go to a new row. */
+export const BlockInANarrowContainer: Story = {
+  parameters: { width: "xs" },
+  render: () => html`<bk-segmented block value="square" label="Format">
+    ${["Portrait", "Square", "Landscape", "Wide", "Story", "Banner"].map((name) => html`<bk-segmented-item value=${name.toLowerCase()} icon="image">${name}</bk-segmented-item>`)}
+  </bk-segmented>`,
+};
+
 /** `count` adds a badge after the label. */
 export const Counts: Story = {
   render: () => html`<bk-segmented value="open" aria-label="Issues">

@@ -98,7 +98,7 @@ export class BkSegmented extends FormControl {
   declare optional: boolean;
   /** `sm`, `md` (default) or `lg`. */
   declare size: "sm" | "md" | "lg";
-  /** Stretches to the width of the container. The segments share the space. */
+  /** Stretches to the width of the container. The segments share the space. Segments that do not fit go to a new row. */
   declare block: boolean;
   /** Lets segments wrap into several rows that share the width. */
   declare wrap: boolean;
@@ -183,7 +183,7 @@ export class BkSegmented extends FormControl {
       border-radius: var(--bk-segmented-radius, var(--bk-radius-control, var(--bk-radius-md)));
       transition: border-color var(--bk-duration-fast);
     }
-    :host([block]) .group { width: auto; }
+    :host([block]) .group { width: auto; flex-wrap: wrap; }
     :host([wrap]) { display: block; }
     :host([wrap]) .group { width: auto; flex-wrap: wrap; }
     .thumb {
