@@ -569,6 +569,53 @@ describe("bk-toast-group actions and silent updates", () => {
     dialog.close();
   });
 
+  it("`dismissible: false` has no close button and no swipe; it stays with an update, and a repeat starts from its own options", async () => {
+    const close = () => toaster().shadowRoot!.querySelector("bk-toast")!.shadowRoot!.querySelector(".close");
+    const swipe = () => {
+      const el = toaster().shadowRoot!.querySelector<HTMLElement>(".toast")!;
+      const at = (type: string, clientX: number) => el.dispatchEvent(new PointerEvent(type, { pointerType: "touch", pointerId: 1, isPrimary: true, bubbles: true, composed: true, clientX, clientY: 10 }));
+      at("pointerdown", 10); at("pointermove", 60); at("pointermove", 300); at("pointerup", 300);
+      return !el.classList.contains("leaving");
+    };
+    const options = { ...restart(), duration: 0 };
+    const t = toast("Restart", { ...options, dismissible: false });
+    await rendered();
+    expect(close()).toBeNull();
+    expect(swipe()).toBe(true);
+    await rendered();
+    expect(swipe()).toBe(true);
+    t.update("Restart soon", { ...options, silent: true });
+    await rendered();
+    expect(close()).toBeNull();
+    toast("Restart soon", options);
+    await rendered();
+    await vi.waitFor(() => expect(close()).not.toBeNull());
+    swipe();
+    await rendered();
+    expect(toaster().shadowRoot!.querySelector(".toast:not(.leaving)")).toBeNull();
+  });
+
+  it("a press on an action or on the close button does not take the focus from a field", async () => {
+    const field = document.createElement("input");
+    document.body.append(field);
+    field.value = "draft";
+    field.focus();
+    field.setSelectionRange(2, 2);
+    const blur = vi.fn();
+    field.addEventListener("blur", blur);
+    const ran: string[] = [];
+    toast("Restart", restart(ran));
+    await rendered();
+    await userEvent.click(buttons()[1]);
+    expect(ran).toEqual(["later"]);
+    toast("Saved");
+    await rendered();
+    await userEvent.click(toaster().shadowRoot!.querySelector(".toast:not(.leaving) bk-toast")!.shadowRoot!.querySelector(".close")!);
+    expect(blur).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(field);
+    expect(field.selectionStart).toBe(2);
+  });
+
   it("three actions wrap in a narrow toast, inside it, each line at the same end", async () => {
     const el = await mount(`<bk-toast dismissible>The server restarts in 42 s.
       <bk-button slot="actions" size="sm" variant="solid">Restart now</bk-button>

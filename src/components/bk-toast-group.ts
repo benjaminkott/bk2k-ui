@@ -46,6 +46,11 @@ export interface ToastOptions {
    * With `action`, the button of `action` is first.
    */
   actions?: ToastAction[];
+  /**
+   * `false`: no close button, and a swipe does not dismiss the toast. Use it only for a toast with actions, or for one
+   * that the app closes itself: the user has no other way to hide it. Default true.
+   */
+  dismissible?: boolean;
   /** Custom icon name; `false` for none. */
   icon?: string | false;
   /** Shows a spinner in place of the icon and keeps the toast until the app updates or closes it (`duration` defaults to 0). */
@@ -130,6 +135,9 @@ const REPEAT_GAP = 1000;
  * It stays until the user decides. For a countdown in the text, call `update()` with `silent: true` and the same
  * `actions`: the group does not announce each second, and the buttons stay. Announce an important step with an update
  * without `silent`.
+ *
+ * An announcement that the user must answer has no close button with `dismissible: false`. A press on a button of a
+ * toast does not take the focus from the field where the user types.
  *
  * When a toast hides or loses its buttons while one of them has the focus, the group gives the focus back to the element
  * that had it before the toasts.
@@ -394,7 +402,7 @@ export class BkToastGroup extends LitElement {
 
   /** A repeat of a toast that shows: the new options, a new timer and one more announcement (see `duplicate`). */
   private repeatToast(old: ToastItem, message: string, options: ToastOptions) {
-    const next: ToastItem = { ...old, action: undefined, actions: undefined, ...options, id: old.id, message };
+    const next: ToastItem = { ...old, action: undefined, actions: undefined, dismissible: undefined, ...options, id: old.id, message };
     this.items = this.items.map((t) => (t.id === old.id ? next : t));
     clearTimeout(this.timers.get(old.id)?.handle);
     this.timers.delete(old.id);
@@ -456,6 +464,11 @@ export class BkToastGroup extends LitElement {
   private giveBackFocus() {
     if (this.returnTo?.isConnected) this.returnTo.focus({ preventScroll: true });
   }
+
+  /** A press on a button of a toast does not take the focus or the caret from the field where the user types. */
+  private keepFocus = (e: MouseEvent) => {
+    if (e.composedPath().some((n) => n instanceof Element && n.localName === "bk-button")) e.preventDefault();
+  };
 
   /** A click on an action. A toast that is hiding does not run it a second time. */
   private act(id: number, action: ToastAction) {
@@ -536,8 +549,9 @@ export class BkToastGroup extends LitElement {
       // Depth in the deck: the newest toast is 0; the ones from the third on fade out.
       const depth = t.leaving ? 0 : live.length - 1 - live.indexOf(t);
       return html`<div class="toast ${t.leaving ? "leaving" : ""}" part="toast" data-id=${t.id} style=${styleMap({ "--_bk-toast-group-depth": String(depth) })} ?data-deep=${depth > 2}
-        @pointerdown=${this.swipeStart} @pointermove=${this.swipeMove} @pointerup=${this.swipeEnd} @pointercancel=${this.swipeEnd}>
-      <bk-toast tone=${t.tone ?? "neutral"} heading=${t.heading ?? ""} icon=${t.icon === false || t.loading ? "none" : (t.icon || nothing)} dismissible
+        @mousedown=${this.keepFocus}
+        @pointerdown=${t.dismissible === false ? nothing : this.swipeStart} @pointermove=${this.swipeMove} @pointerup=${this.swipeEnd} @pointercancel=${this.swipeEnd}>
+      <bk-toast tone=${t.tone ?? "neutral"} heading=${t.heading ?? ""} icon=${t.icon === false || t.loading ? "none" : (t.icon || nothing)} ?dismissible=${t.dismissible !== false}
           @cancel=${(e: Event) => {
             // The toaster animates the toast out and removes it instead of the toast hiding itself.
             e.preventDefault();

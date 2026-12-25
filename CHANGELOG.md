@@ -7,11 +7,13 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 ### New
 
 - `toast()` takes `actions`: several buttons, each with an optional `variant`. `update()` takes `silent: true` to change the text without an
-  announcement, for example for a countdown. The timer, the buttons and the focus stay.
+  announcement, for example for a countdown. The timer, the buttons and the focus stay. `dismissible: false` leaves out the close button and
+  the swipe, for an announcement that the user must answer.
 
 ### Fixed
 
 - `bk-toast-group`: the focus goes back to its element when a toast with the focus hides or loses its buttons. Before, the focus got lost.
+- `bk-toast-group`: a press on a button of a toast does not take the focus or the caret from the field where the user types.
 - `bk-toast`: actions below a text have more room above them, and actions that wrap end at the end of the toast.
 
 ## 0.7.43

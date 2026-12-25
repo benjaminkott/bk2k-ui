@@ -85,7 +85,7 @@ function announceRestart() {
   clearInterval(countdown);
   let left = 42;
   const stop = () => clearInterval(countdown);
-  const options = { tone: "attention", actions: [
+  const options = { tone: "attention", dismissible: false, actions: [
     { label: "Restart now", variant: "solid", onClick: () => { stop(); toast("The server restarts now."); } },
     { label: "In 5 minutes", onClick: () => { stop(); toast("The server restarts in 5 minutes."); } },
     { label: "Do not restart", onClick: () => { stop(); toast("The server does not restart."); } },
@@ -96,19 +96,20 @@ function announceRestart() {
     left--;
     // The last ten seconds are news: the group announces that step once.
     if (left > 0) t.update(text(), { ...options, silent: left !== 10 });
-    else { stop(); t.update("The server restarts now.", { tone: "info" }); }
+    else { stop(); t.update("The server restarts now.", { tone: "info", dismissible: true }); }
   }, 1000);
 }
 
 /**
  * `actions` gives a toast several buttons. It stays until the user decides, also over an open modal dialog. Actions
- * that do not fit on one line wrap. A countdown calls `update()` with `silent: true` and the same `actions`.
+ * that do not fit on one line wrap. `dismissible: false` leaves out the close button, so the user cannot hide an
+ * announcement that still applies. A countdown calls `update()` with `silent: true` and the same `actions`.
  */
 export const SeveralActions: Story = {
   name: "Several actions",
   parameters: { width: "sm" },
   render: () => html`<bk-stack>
-    <bk-toast tone="attention" dismissible>The server restarts in 42 s.
+    <bk-toast tone="attention">The server restarts in 42 s.
       <bk-button slot="actions" size="sm" variant="solid">Restart now</bk-button>
       <bk-button slot="actions" size="sm" variant="ghost">In 5 minutes</bk-button>
       <bk-button slot="actions" size="sm" variant="ghost">Do not restart</bk-button></bk-toast>
