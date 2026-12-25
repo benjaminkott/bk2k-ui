@@ -72,7 +72,8 @@ describe("bk-toast", () => {
     expect(short.close.left).toBeGreaterThanOrEqual(short.action.right);
     const long = await show("A new version is available. New projects still start on the old one, and you can change that in the settings.");
     expect(long.text.width).toBeGreaterThan(220);
-    expect(long.action.top).toBeGreaterThanOrEqual(long.text.bottom);
+    // A solid button needs a visible distance from the text.
+    expect(long.action.top - long.text.bottom).toBeGreaterThanOrEqual(8);
     expect(long.action.right).toBeLessThanOrEqual(long.host.right);
     expect(long.close.top).toBeLessThan(long.text.top + 8);
   });
@@ -391,5 +392,198 @@ describe("bk-toast-group repeats", () => {
     await new Promise((r) => setTimeout(r, 1200));
     expect(said).toHaveLength(3);
     expect(live(g)).toHaveLength(1);
+  });
+});
+
+describe("bk-toast-group actions and silent updates", () => {
+  const toaster = () => document.querySelector("bk-toast-group")!;
+  const buttons = () => [...toaster().shadowRoot!.querySelectorAll<HTMLElement & { variant: string }>(".toast:not(.leaving) bk-button[slot=actions]")];
+  const rendered = async () => {
+    await toaster().updateComplete;
+    for (const b of buttons()) await (b as unknown as { updateComplete: Promise<unknown> }).updateComplete;
+  };
+  const listen = (id: string) => {
+    const region = toaster().shadowRoot!.querySelector(`#${id}`)!;
+    const said: string[] = [];
+    new MutationObserver(() => region.textContent && said.push(region.textContent)).observe(region, { childList: true, characterData: true, subtree: true });
+    return said;
+  };
+  const restart = (ran: string[] = []) => ({ actions: [
+    { label: "Restart now", variant: "solid" as const, onClick: () => ran.push("now") },
+    { label: "In 5 minutes", onClick: () => ran.push("later") },
+    { label: "Do not restart", onClick: () => ran.push("no") },
+  ] });
+  const opener = () => {
+    const b = document.createElement("button");
+    b.textContent = "Open";
+    document.body.append(b);
+    b.focus();
+    return b;
+  };
+
+  it("shows each action with its variant, after `action`; a click runs it once and hides the toast", async () => {
+    const ran: string[] = [];
+    toast("Restart", { action: { label: "Details", onClick: () => ran.push("details") }, ...restart(ran) });
+    await rendered();
+    expect(buttons().map((b) => b.textContent)).toEqual(["Details", "Restart now", "In 5 minutes", "Do not restart"]);
+    expect(buttons().map((b) => b.variant)).toEqual(["ghost", "solid", "ghost", "ghost"]);
+    const later = buttons()[2];
+    later.click();
+    later.click();
+    expect(ran).toEqual(["later"]);
+    await rendered();
+    expect(toaster().shadowRoot!.querySelectorAll(".toast.leaving")).toHaveLength(1);
+  });
+
+  it("a toast with actions has no timer and waits over `max`", async () => {
+    vi.useFakeTimers();
+    try {
+      const g = document.createElement("bk-toast-group");
+      g.max = 1;
+      document.body.append(g);
+      g.show("Restart", restart());
+      g.show("Saved", { duration: 100 });
+      await vi.advanceTimersByTimeAsync(10000);
+      await g.updateComplete;
+      expect([...g.shadowRoot!.querySelectorAll("bk-toast")].map((t) => t.textContent!.includes("Restart"))).toEqual([true]);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("the action labels count for equality; a repeat does not double the buttons", async () => {
+    const a = toast("Restart", restart());
+    expect(toast("Restart", restart()).id).toBe(a.id);
+    expect(toast("Restart", { actions: restart().actions.slice(1) }).id).not.toBe(a.id);
+    const one = { label: "Undo", onClick: () => {} };
+    const b = toast("Deleted", { action: one });
+    expect(toast("Deleted", { actions: [one] }).id).toBe(b.id);
+    await rendered();
+    expect(buttons().filter((x) => x.textContent === "Undo")).toHaveLength(1);
+  });
+
+  it("update() removes the actions unless it sets them again", async () => {
+    const t = toast("Restart", restart());
+    t.update("Still", restart());
+    await rendered();
+    expect(buttons()).toHaveLength(3);
+    t.update("Done", { silent: true });
+    await rendered();
+    expect(buttons()).toHaveLength(0);
+  });
+
+  it("a silent update announces nothing and keeps the focus and the button; a normal update announces", async () => {
+    const ran: string[] = [];
+    const t = toast("Restart in 42 s", restart());
+    await rendered();
+    const said = listen("polite");
+    await vi.waitFor(() => expect(said).toEqual(["Restart in 42 s"]));
+    const button = buttons()[1];
+    button.focus();
+    t.update("Restart in 41 s", { ...restart(ran), silent: true });
+    await rendered();
+    await new Promise((r) => setTimeout(r, 100));
+    expect(said).toEqual(["Restart in 42 s"]);
+    expect(toaster().shadowRoot!.querySelector("bk-toast")!.textContent).toContain("41 s");
+    expect(buttons()[1]).toBe(button);
+    expect(toaster().shadowRoot!.activeElement).toBe(button);
+    t.update("Restart in 10 s", restart(ran));
+    await vi.waitFor(() => expect(said).toEqual(["Restart in 42 s", "Restart in 10 s"]));
+    await userEvent.keyboard("{Enter}");
+    expect(ran).toEqual(["later"]);
+  });
+
+  it("a silent update keeps the running timer; `duration` sets a new one", async () => {
+    vi.useFakeTimers();
+    try {
+      const t = toast("3", { duration: 1000 });
+      const count = () => toaster().shadowRoot!.querySelectorAll(".toast").length;
+      await vi.advanceTimersByTimeAsync(800);
+      t.update("2", { silent: true });
+      await vi.advanceTimersByTimeAsync(500);
+      await toaster().updateComplete;
+      expect(count()).toBe(0);
+      const u = toast("3", { duration: 1000 });
+      await vi.advanceTimersByTimeAsync(800);
+      u.update("2", { silent: true, duration: 1000 });
+      await vi.advanceTimersByTimeAsync(800);
+      await toaster().updateComplete;
+      expect(count()).toBe(1);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("gives the focus back when a toast hides or loses its buttons while one has the focus", async () => {
+    const before = opener();
+    toast("Restart", restart());
+    await rendered();
+    buttons()[0].focus();
+    await userEvent.keyboard("{Enter}");
+    expect(document.activeElement).toBe(before);
+    const t = toast("Again", restart());
+    await rendered();
+    buttons()[0].focus();
+    t.update("Restarting");
+    await rendered();
+    await vi.waitFor(() => expect(document.activeElement).toBe(before));
+    const u = toast("Close me", restart());
+    await rendered();
+    buttons()[2].focus();
+    u.close();
+    expect(document.activeElement).toBe(before);
+  });
+
+  it("gives the focus back into a shadow root, and leaves a focus that the action moved", async () => {
+    const host = document.createElement("div");
+    const inner = document.createElement("input");
+    host.attachShadow({ mode: "open" }).append(document.createElement("input"), inner);
+    const other = document.createElement("button");
+    document.body.append(host, other);
+    inner.focus();
+    const t = toast("Restart", restart());
+    await rendered();
+    buttons()[0].focus();
+    t.close();
+    expect(host.shadowRoot!.activeElement).toBe(inner);
+    toast("Go", { actions: [{ label: "Go", onClick: () => other.focus() }] });
+    await rendered();
+    buttons()[0].focus();
+    await userEvent.keyboard("{Enter}");
+    expect(document.activeElement).toBe(other);
+  });
+
+  it("several actions over an open bk-dialog are not inert and can be clicked; the focus goes back into the dialog", async () => {
+    document.body.innerHTML = `<bk-dialog heading="Edit"><input></bk-dialog>`;
+    const dialog = document.querySelector("bk-dialog") as BkDialog;
+    await dialog.updateComplete;
+    dialog.show();
+    await dialog.updateComplete;
+    const input = dialog.querySelector("input")!;
+    input.focus();
+    const ran: string[] = [];
+    toast("Restart", restart(ran));
+    await rendered();
+    expect(toaster().parentElement).toBe(dialog);
+    expect(buttons()).toHaveLength(3);
+    for (const b of buttons()) expect(b.matches(":is([inert], [inert] *)")).toBe(false);
+    await userEvent.click(buttons()[2]);
+    expect(ran).toEqual(["no"]);
+    expect(document.activeElement).toBe(input);
+    dialog.close();
+  });
+
+  it("three actions wrap in a narrow toast, inside it, each line at the same end", async () => {
+    const el = await mount(`<bk-toast dismissible>The server restarts in 42 s.
+      <bk-button slot="actions" size="sm" variant="solid">Restart now</bk-button>
+      <bk-button slot="actions" size="sm" variant="ghost">In 5 minutes</bk-button>
+      <bk-button slot="actions" size="sm" variant="ghost">Do not restart</bk-button></bk-toast>`);
+    el.style.width = "300px";
+    const boxes = [...el.querySelectorAll("bk-button")].map((b) => b.getBoundingClientRect());
+    const host = el.getBoundingClientRect();
+    expect(new Set(boxes.map((b) => Math.round(b.top))).size).toBeGreaterThan(1);
+    for (const b of boxes) {
+      expect(b.left).toBeGreaterThanOrEqual(host.left);
+      expect(b.right).toBeLessThanOrEqual(host.right);
+    }
+    const ends = new Map<number, number>();
+    for (const b of boxes) ends.set(Math.round(b.top), Math.max(ends.get(Math.round(b.top)) ?? 0, Math.round(b.right)));
+    expect(new Set(ends.values()).size).toBe(1);
   });
 });

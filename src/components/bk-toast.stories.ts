@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html, nothing } from "lit";
-import { toast } from "./bk-toast-group.js";
+import { toast, type ToastOptions } from "./bk-toast-group.js";
 import "./bk-button.js";
 import "./bk-cluster.js";
 import "./bk-stack.js";
@@ -78,6 +78,44 @@ export const LongText: Story = {
   </bk-stack>`,
 };
 
+let countdown: ReturnType<typeof setInterval> | undefined;
+
+/** A floating announcement with a countdown. The updates are silent, so a screen reader does not read each second. */
+function announceRestart() {
+  clearInterval(countdown);
+  let left = 42;
+  const stop = () => clearInterval(countdown);
+  const options = { tone: "attention", actions: [
+    { label: "Restart now", variant: "solid", onClick: () => { stop(); toast("The server restarts now."); } },
+    { label: "In 5 minutes", onClick: () => { stop(); toast("The server restarts in 5 minutes."); } },
+    { label: "Do not restart", onClick: () => { stop(); toast("The server does not restart."); } },
+  ] } satisfies ToastOptions;
+  const text = () => `The server restarts in ${left} s.`;
+  const t = toast(text(), options);
+  countdown = setInterval(() => {
+    left--;
+    // The last ten seconds are news: the group announces that step once.
+    if (left > 0) t.update(text(), { ...options, silent: left !== 10 });
+    else { stop(); t.update("The server restarts now.", { tone: "info" }); }
+  }, 1000);
+}
+
+/**
+ * `actions` gives a toast several buttons. It stays until the user decides, also over an open modal dialog. Actions
+ * that do not fit on one line wrap. A countdown calls `update()` with `silent: true` and the same `actions`.
+ */
+export const SeveralActions: Story = {
+  name: "Several actions",
+  parameters: { width: "sm" },
+  render: () => html`<bk-stack>
+    <bk-toast tone="attention" dismissible>The server restarts in 42 s.
+      <bk-button slot="actions" size="sm" variant="solid">Restart now</bk-button>
+      <bk-button slot="actions" size="sm" variant="ghost">In 5 minutes</bk-button>
+      <bk-button slot="actions" size="sm" variant="ghost">Do not restart</bk-button></bk-toast>
+    <bk-cluster><bk-button @click=${announceRestart}>Announce a restart</bk-button></bk-cluster>
+  </bk-stack>`,
+};
+
 /** `duration: 0`: the toast stays until the user dismisses it. */
 export const Sticky: Story = {
   render: () => html`<bk-button @click=${() => toast("Stays until dismissed", { duration: 0 })}>Show sticky toast</bk-button>`,
@@ -100,7 +138,7 @@ export const Stacked: Story = {
 };
 
 /**
- * A toast that is equal to a toast that shows (the same message, tone, heading and action label) replaces it, and its
+ * A toast that is equal to a toast that shows (the same message, tone, heading and action labels) replaces it, and its
  * timer starts again. Click a button a few times: one toast stays longer, and the group announces it again. With
  * `duplicate: true` each click shows a new toast.
  */

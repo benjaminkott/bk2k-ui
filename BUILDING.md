@@ -130,6 +130,8 @@ role:
 - Anything an overlay shows exists as inline content first: select → `bk-listbox`, date picker →
   `bk-calendar`, menu → `bk-menu-list`, palette → `bk-command-menu`, lightbox → `bk-image-viewer`,
   toast → `bk-toast`.
+- **An announcement that needs a decision is a toast.** It floats and stays usable over a modal dialog. Call
+  `toast(message, { actions })`. For a countdown in the text, call `update()` with `silent: true` and the same `actions`.
 - **Modal stacks use the native top layer.** Dialogs and drawers may be nested or siblings. Open
   each with `show()`. Escape, the backdrop, the close button, `data-close` and a `method="dialog"`
   form close only the current modal. A prevented `cancel` keeps it open without dismissing the

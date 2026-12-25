@@ -7,6 +7,7 @@ import { topModal, watchModals } from "../internal/announcer.js";
 import { emitLifecycle } from "../internal/events.js";
 import { trackKeyboardInset } from "../internal/viewport.js";
 import { base, srOnly } from "../internal/styles.js";
+import type { ButtonVariant } from "./bk-button.js";
 import type { ToastTone } from "./bk-toast.js";
 import "./bk-button.js";
 import "./bk-spinner.js";
@@ -22,25 +23,48 @@ import "#bk/i18n/parts/load/components/bk-toast-group.js";
 
 export type { ToastTone } from "./bk-toast.js";
 
+export interface ToastAction {
+  /** Text of the button. */
+  label: string;
+  /** Runs on click; the toast then hides. */
+  onClick: () => void;
+  /** Visual weight of the button, as `variant` of `<bk-button>`; default `ghost`. */
+  variant?: ButtonVariant;
+}
+
 export interface ToastOptions {
   /** Colour and icon; default `neutral`. */
   tone?: ToastTone;
   /** Optional bold first line. */
   heading?: string;
-  /** Milliseconds until it hides; 0 keeps it until dismissed. Default 5000 (8000 for danger); 0 for a toast with an action or `loading`, so keyboard users have time to reach it (WCAG 2.2.1). */
+  /** Milliseconds until it hides; 0 keeps it until dismissed. Default 5000 (8000 for danger); 0 for a toast with actions or `loading`, so keyboard users have time to reach it (WCAG 2.2.1). */
   duration?: number;
   /** One action button, for example Undo. Clicking it runs `onClick` and hides the toast. */
-  action?: { label: string; onClick: () => void };
+  action?: ToastAction;
+  /**
+   * Several action buttons, for example "Restart now" and "Do not restart". Each runs its `onClick` and hides the toast.
+   * With `action`, the button of `action` is first.
+   */
+  actions?: ToastAction[];
   /** Custom icon name; `false` for none. */
   icon?: string | false;
   /** Shows a spinner in place of the icon and keeps the toast until the app updates or closes it (`duration` defaults to 0). */
   loading?: boolean;
   /**
    * Shows a new toast also when an equal toast shows. By default (false), a toast with the message, the tone, the
-   * heading and the action label of a toast that shows replaces that toast: its timer starts again, and the group
+   * heading and the action labels of a toast that shows replaces that toast: its timer starts again, and the group
    * announces it again. A `loading` toast is never equal to another toast.
    */
   duplicate?: boolean;
+}
+
+/** The options of `update()`. */
+export interface ToastUpdateOptions extends ToastOptions {
+  /**
+   * Changes the toast without an announcement, for example a countdown in the text. The timer of the toast does not
+   * start again; only `duration` sets a new one. The focus and the buttons stay.
+   */
+  silent?: boolean;
 }
 
 /**
@@ -50,8 +74,12 @@ export interface ToastOptions {
 export interface ToastHandle {
   (): void;
   readonly id: number;
-  /** Changes the message and merges `options` into the toast. The component announces the new text once. An omitted `duration` restarts the default for the new tone. */
-  update(message: string, options?: ToastOptions): void;
+  /**
+   * Changes the message and merges `options` into the toast. The component announces the new text once, unless
+   * `silent` is set. An omitted `duration` restarts the default for the new tone (not with `silent`). `action`, `actions`
+   * and `loading` end with an update that does not set them again.
+   */
+  update(message: string, options?: ToastUpdateOptions): void;
   /** Hides the toast. */
   close(): void;
 }
@@ -98,7 +126,15 @@ const REPEAT_GAP = 1000;
  *
  * The group avoids the screen edge, the notch and the on-screen keyboard (`--bk-safe-*`, `--bk-keyboard-inset`).
  *
- * A toast that is equal to a toast that shows (the same message, tone, heading and action label) does not show a second
+ * A toast can have several actions (`actions`), for example an announcement with "Restart now" and "Do not restart".
+ * It stays until the user decides. For a countdown in the text, call `update()` with `silent: true` and the same
+ * `actions`: the group does not announce each second, and the buttons stay. Announce an important step with an update
+ * without `silent`.
+ *
+ * When a toast hides or loses its buttons while one of them has the focus, the group gives the focus back to the element
+ * that had it before the toasts.
+ *
+ * A toast that is equal to a toast that shows (the same message, tone, heading and action labels) does not show a second
  * time. It replaces the toast that shows, whose timer starts again. So a repeated "Saved" or a repeated error stays
  * longer instead of a stack of copies. `toast()` returns the handle of that toast. The group announces the repeat
  * again, at most once in each second: a quick series of the same toast makes one more announcement, not one
@@ -106,7 +142,7 @@ const REPEAT_GAP = 1000;
  * to another toast.
  *
  * `max` (default 5) limits the toasts that show at the same time. When a new toast exceeds the limit, the group
- * dismisses the oldest toasts that hide on a timer. A toast that waits for the user (an action, `loading`,
+ * dismisses the oldest toasts that hide on a timer. A toast that waits for the user (actions, `loading`,
  * `duration` 0) is not dismissed: the oldest of them wait behind a line "N more notifications", and each appears
  * when a toast before it closes.
  *
@@ -130,7 +166,7 @@ const REPEAT_GAP = 1000;
  * @cssprop --bk-toast-* - Content tokens of each `<bk-toast>` (fg, icon colour, inner gap).
  *
  * @tag bk-toast-group
- * @a11y A polite live region (`status`) and an assertive one (`alert`) announce each toast once; a danger toast is assertive. The timers wait while the pointer or the focus is on the toasts, so each toast is reachable by keyboard.
+ * @a11y A polite live region (`status`) and an assertive one (`alert`) announce each toast once; a danger toast is assertive. The timers wait while the pointer or the focus is on the toasts, so each toast is reachable by keyboard. When a toast hides or loses its buttons while one of them has the focus, the focus goes back to the element that had it before. A `silent` update is not announced.
  */
 export class BkToastGroup extends LitElement {
   static properties = { position: { reflect: true, useDefault: true }, stacked: { type: Boolean, reflect: true }, max: { type: Number }, items: { state: true } };
@@ -152,6 +188,10 @@ export class BkToastGroup extends LitElement {
   /** Where the toaster sits while it is in a modal dialog: the way back. */
   private home?: { parent: Node; next: Node | null };
   private i18n = new LocalizeController(this);
+  /** The last element outside the toasts that lost the focus. */
+  private lastOutside?: HTMLElement;
+  /** The element that had the focus before it came to the toasts. */
+  private returnTo?: HTMLElement;
   /** The region name that the group set (not the app): it follows the language. */
   /** The role and the name of the region: an `aria-label` of the app has priority over it. */
   private internals = this.attachInternals();
@@ -178,6 +218,7 @@ export class BkToastGroup extends LitElement {
     this.addEventListener("pointerleave", this.onPointerLeave);
     this.addEventListener("focusin", this.onFocusIn);
     this.addEventListener("focusout", this.onFocusOut);
+    document.addEventListener("focusout", this.onDocumentFocusOut, true);
     document.addEventListener("visibilitychange", this.onVisibility);
     if (document.hidden) this.hold("hidden");
     this.stopKeyboard = trackKeyboardInset();
@@ -192,6 +233,7 @@ export class BkToastGroup extends LitElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     document.removeEventListener("visibilitychange", this.onVisibility);
+    document.removeEventListener("focusout", this.onDocumentFocusOut, true);
     this.stopKeyboard?.();
     this.stopKeyboard = undefined;
     this.stopModals?.();
@@ -241,7 +283,17 @@ export class BkToastGroup extends LitElement {
 
   private onPointerEnter = () => this.hold("pointer");
   private onPointerLeave = () => this.release("pointer");
-  private onFocusIn = () => this.hold("focus");
+  private onFocusIn = (e: FocusEvent) => {
+    const from = e.relatedTarget as Node | null;
+    // The focus comes from outside the toasts (from nowhere: there is nothing to give back).
+    if (!from || !(this.contains(from) || this.shadowRoot!.contains(from))) this.returnTo = from ? this.lastOutside : undefined;
+    this.hold("focus");
+  };
+  /** The path has the element in a shadow root, which `relatedTarget` does not show. */
+  private onDocumentFocusOut = (e: FocusEvent) => {
+    const path = e.composedPath();
+    if (!path.includes(this)) this.lastOutside = path[0] as HTMLElement;
+  };
   private onFocusOut = (e: FocusEvent) => {
     // Focus moving between toasts (light DOM or the toaster's shadow root) keeps them paused.
     const to = e.relatedTarget as Node | null;
@@ -307,7 +359,7 @@ export class BkToastGroup extends LitElement {
   `];
 
   private defaultDuration(o: ToastOptions) {
-    return o.duration ?? (o.loading || o.action ? 0 : o.tone === "danger" ? 8000 : 5000);
+    return o.duration ?? (o.loading || o.action || o.actions?.length ? 0 : o.tone === "danger" ? 8000 : 5000);
   }
 
   /**
@@ -328,15 +380,21 @@ export class BkToastGroup extends LitElement {
     return this.handle(item.id);
   }
 
-  /** Whether a toast that shows has the message, the tone, the heading and the action label of a new toast. */
+  /** Whether a toast that shows has the message, the tone, the heading and the action labels of a new toast. */
   private equal(t: ToastItem, message: string, o: ToastOptions) {
     return !t.leaving && !t.loading && t.message === message && (t.tone ?? "neutral") === (o.tone ?? "neutral")
-      && (t.heading ?? "") === (o.heading ?? "") && t.action?.label === o.action?.label;
+      && (t.heading ?? "") === (o.heading ?? "")
+      && JSON.stringify(this.actionsOf(t).map((a) => a.label)) === JSON.stringify(this.actionsOf(o).map((a) => a.label));
+  }
+
+  /** All buttons of a toast: `action`, then `actions`. */
+  private actionsOf(o: ToastOptions): ToastAction[] {
+    return [...(o.action ? [o.action] : []), ...(o.actions ?? [])];
   }
 
   /** A repeat of a toast that shows: the new options, a new timer and one more announcement (see `duplicate`). */
   private repeatToast(old: ToastItem, message: string, options: ToastOptions) {
-    const next: ToastItem = { ...old, ...options, id: old.id, message };
+    const next: ToastItem = { ...old, action: undefined, actions: undefined, ...options, id: old.id, message };
     this.items = this.items.map((t) => (t.id === old.id ? next : t));
     clearTimeout(this.timers.get(old.id)?.handle);
     this.timers.delete(old.id);
@@ -371,17 +429,39 @@ export class BkToastGroup extends LitElement {
   }
 
   /** Changes a toast that shows: new message, merged options. Does nothing once it is hiding. */
-  updateToast(id: number, message: string, options: ToastOptions = {}) {
+  updateToast(id: number, message: string, options: ToastUpdateOptions = {}) {
     const old = this.items.find((t) => t.id === id);
     if (!old || old.leaving) return;
-    // `loading` ends with an update unless it is set again.
-    const next: ToastItem = { ...old, loading: false, action: undefined, ...options, id, message };
+    const { silent, ...rest } = options;
+    // `loading` and the actions end with an update unless it sets them again.
+    const next: ToastItem = { ...old, loading: false, action: undefined, actions: undefined, ...rest, id, message };
+    const focused = this.hasFocus(id);
     this.items = this.items.map((t) => (t.id === id ? next : t));
-    clearTimeout(this.timers.get(id)?.handle);
-    this.timers.delete(id);
-    const duration = this.defaultDuration({ ...options, tone: next.tone, loading: next.loading });
-    if (duration > 0) this.arm(id, duration);
-    this.announce(next);
+    // A silent update leaves the timer as it is, unless it sets a duration.
+    if (!silent || rest.duration !== undefined) {
+      clearTimeout(this.timers.get(id)?.handle);
+      this.timers.delete(id);
+      const duration = this.defaultDuration({ ...rest, tone: next.tone, loading: next.loading });
+      if (duration > 0) this.arm(id, duration);
+    }
+    if (!silent) void this.announce(next);
+    // The update can remove the button that has the focus.
+    if (focused) void this.updateComplete.then(() => { if (!this.hasFocus(id) && document.activeElement === document.body) this.giveBackFocus(); });
+  }
+
+  private hasFocus(id: number) {
+    return !!this.renderRoot.querySelector(`.toast[data-id="${id}"]:focus-within`);
+  }
+
+  private giveBackFocus() {
+    if (this.returnTo?.isConnected) this.returnTo.focus({ preventScroll: true });
+  }
+
+  /** A click on an action. A toast that is hiding does not run it a second time. */
+  private act(id: number, action: ToastAction) {
+    if (!this.items.some((t) => t.id === id && !t.leaving)) return;
+    action.onClick();
+    this.hide(id);
   }
 
   /**
@@ -428,6 +508,7 @@ export class BkToastGroup extends LitElement {
     if (!this.items.some((t) => t.id === id && !t.leaving)) return;
     clearTimeout(this.timers.get(id)?.handle);
     this.timers.delete(id);
+    if (this.hasFocus(id)) this.giveBackFocus();
     this.items = this.items.map((t) => (t.id === id ? { ...t, leaving: true } : t));
     // Each toast that closes says so on its own element (like the native dialog: no bubbling).
     const el = this.renderRoot.querySelector(`.toast[data-id="${id}"] bk-toast`);
@@ -463,7 +544,7 @@ export class BkToastGroup extends LitElement {
             this.hide(t.id);
           }}>
         ${t.loading ? html`<bk-spinner slot="icon" aria-hidden="true"></bk-spinner>` : nothing}${t.message}
-        ${t.action ? html`<bk-button slot="actions" size="sm" variant="ghost" @click=${() => { t.action!.onClick(); this.hide(t.id); }}>${t.action.label}</bk-button>` : nothing}
+        ${this.actionsOf(t).map((a) => html`<bk-button slot="actions" size="sm" variant=${a.variant ?? "ghost"} @click=${() => this.act(t.id, a)}>${a.label}</bk-button>`)}
       </bk-toast>
     </div>`;
     })}`;
