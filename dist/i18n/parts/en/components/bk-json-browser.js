@@ -1,0 +1,33 @@
+import { registerTextPart } from "../../../../i18n.js";
+registerTextPart("en", "components/bk-json-browser", {
+  content: "Content",
+  copied: "Copied",
+  copy: "Copy",
+  jsonCharacters: { by: "n", one: "{count} character", other: "{count} characters" },
+  jsonCollapseAll: "Collapse all",
+  jsonCopyAll: "Copy all",
+  jsonCopyPath: "Copy path",
+  jsonCopyValue: "Copy value",
+  jsonEntries: { by: "n", one: "{count} entry", other: "{count} entries" },
+  jsonExpandAll: "Expand all",
+  jsonInvalid: "Not valid JSON",
+  jsonItems: { by: "n", one: "{count} item", other: "{count} items" },
+  jsonMatchOf: "{index} of {count}",
+  jsonMatches: { by: "n", "=0": "No matches", one: "{count} match", other: "{count} matches" },
+  jsonNextMatch: "Next match",
+  jsonOnlyMatches: "Show only matches",
+  jsonPreviousMatch: "Previous match",
+  jsonSearch: "Search keys and values",
+  jsonSelected: "Selected value",
+  jsonShowMore: "Show {count} more",
+  jsonValueView: "View of the value",
+  jsonView: "View",
+  jsonViewFormatted: "Formatted",
+  jsonViewRaw: "Raw",
+  jsonViewTable: "Table",
+  jsonViewText: "Text",
+  jsonViewTree: "Tree",
+  more: "More",
+  table: "Table"
+});
+//# sourceMappingURL=bk-json-browser.js.map
