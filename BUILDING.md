@@ -1029,8 +1029,9 @@ Rules:
 - A stopped or failed run keeps its partial reply. One action continues it or tries again.
 - "Try again" keeps the earlier answer as a version (`bk-message-branches`).
 - A long conversation has a `<bk-message-rail slot="rail">` in its `bk-message-list`: a dash for each message of the
-  user. Give it the items of all messages, also those that are not loaded. On `select` with `loaded: false`, load the
-  page: the rail then goes to the message. Give the list an inline padding of at least 28px, so the dashes have a margin.
+  user. The user clicks a dash or drags along the strip, as on a scrollbar. Give it the items of all messages, also those
+  that are not loaded. On `select` with `loaded: false`, load the page: the rail then goes to the message. Give the list
+  an inline padding of at least 28px, so the dashes have a margin.
 - A session that waits for the user has the tone `attention` and is first in the list. The description of
   the row states the next step, not the first prompt.
 - The agent proposes changes to files. The user keeps or undoes each file. A decided file closes

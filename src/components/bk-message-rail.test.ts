@@ -214,7 +214,7 @@ describe("bk-message-rail with many messages", () => {
     }
   });
 
-  it("300 items: the strip moves along with the current place, fades at a cut end, and the wheel moves it", async () => {
+  it("300 items: the strip moves along with the current place and fades at a cut end", async () => {
     const { list, rail } = await mount(300);
     const strip = q(rail, ".strip");
     const inView = (i: number) => {
@@ -231,13 +231,30 @@ describe("bk-message-rail with many messages", () => {
     expect(Math.abs(dash(rail, 150).top + 1 - (box.top + box.height / 2))).toBeLessThanOrEqual(4);
     const fade = (name: string) => parseFloat(getComputedStyle(strip).getPropertyValue(`--_bk-scroll-edges-${name}`));
     expect([fade("bs"), fade("be")]).toEqual([32, 32]);
-    // The pointer selects the nearest dash of the part that shows. A wheel under a still pointer (in the middle) selects another.
+    // The pointer selects the nearest dash of the part that shows.
     await point(rail, 14, dash(rail, 160).top + 1);
     expect(active(rail)).toBe(160);
-    const view = scroller(list).scrollTop;
+  });
+
+  it("the wheel over a long strip scrolls the conversation, and the strip follows under the pointer", async () => {
+    const { list, rail } = await mount(300);
+    list.scrollToMessage("m150");
+    await settle();
+    const strip = q(rail, ".strip");
+    await point(rail, 14, dash(rail, 160).top + 1);
+    const [view, place] = [scroller(list).scrollTop, strip.scrollTop];
     await userEvent.wheel(strip, { delta: { y: 120 } });
-    await expect.poll(() => active(rail)).toBeGreaterThan(165);
-    expect(scroller(list).scrollTop).toBe(view);
+    await expect.poll(() => scroller(list).scrollTop).toBe(view + 120);
+    expect(strip.scrollTop).toBe(place);
+    for (let i = 0; i < 6; i++) await userEvent.wheel(strip, { delta: { y: 1000 } });
+    await settle();
+    expect(current(rail)).toBeGreaterThan(155);
+    const box = strip.getBoundingClientRect();
+    expect(Math.abs(dash(rail, current(rail)).top + 1 - (box.top + box.height / 2))).toBeLessThanOrEqual(4);
+    // The tooltip comes back with the next move of the pointer.
+    expect(active(rail)).toBe(-1);
+    await point(rail, 15, box.top + 100);
+    expect(active(rail)).toBeGreaterThan(-1);
   });
 
   it("a wheel over a strip that does not scroll moves the conversation", async () => {
@@ -386,5 +403,198 @@ describe("bk-message-rail where it does not fit", () => {
     expect(active(rail)).toBe(3);
     await expect.poll(() => tip(rail).open).toBe(true);
     await expect.poll(() => tip(rail).shadowRoot!.querySelector(".tip")!.getBoundingClientRect().right).toBeLessThan(dash(rail, 3).left);
+  });
+
+  /** One event of a pointer that is pressed on the strip. */
+  const press = (rail: BkMessageRail, type: string, clientY: number, clientX = 14) =>
+    q(rail, ".strip").dispatchEvent(new PointerEvent(type, { pointerId: 1, isPrimary: true, pointerType: "mouse", button: type === "pointermove" ? -1 : 0, buttons: type === "pointerup" ? 0 : 1, clientX, clientY, bubbles: true, composed: true, cancelable: true }));
+  const centre = (rail: BkMessageRail, i: number) => dash(rail, i).top + 1;
+  const selects = (rail: BkMessageRail) => {
+    const all: MessageRailSelectDetail[] = [];
+    rail.addEventListener("select", (e) => all.push((e as CustomEvent<MessageRailSelectDetail>).detail));
+    return all;
+  };
+
+  it("a drag moves the conversation with the pointer, also between two dashes, and stays there on release", async () => {
+    const { list, rail } = await mount(20);
+    const fired = selects(rail);
+    const at = Array.from({ length: 20 }, (_, i) => centre(rail, i));
+    press(rail, "pointerdown", at[15]);
+    press(rail, "pointermove", at[15] - 2);
+    await settle();
+    expect(list.atEnd, "a press alone moves nothing").toBe(true);
+    press(rail, "pointermove", at[8]);
+    await settle();
+    expect(top(list, 8)).toBeCloseTo(goal(list), 0);
+    expect([current(rail), active(rail), tip(rail).open]).toEqual([8, 8, true]);
+    expect(q(rail, ".text").textContent).toBe("Question 8");
+    press(rail, "pointermove", (at[5] + at[6]) / 2);
+    await settle();
+    expect((top(list, 5) + top(list, 6)) / 2).toBeCloseTo(goal(list), 0);
+    const view = scroller(list).scrollTop;
+    press(rail, "pointerup", (at[5] + at[6]) / 2);
+    q(rail, ".strip").click();
+    await settle();
+    expect(scroller(list).scrollTop).toBe(view);
+    expect(fired).toEqual([]);
+    // The next press without a movement is a click again.
+    await point(rail, 14, at[3], true);
+    await settle();
+    expect(top(list, 3)).toBeCloseTo(goal(list), 0);
+    expect(fired).toEqual([{ id: "m3", loaded: true }]);
+  });
+
+  it("a real pointer can leave the strip during the drag, and selects no text", async () => {
+    const { list, rail } = await mount(20);
+    const strip = q(rail, ".strip");
+    const from = strip.getBoundingClientRect();
+    const to = scroller(list).getBoundingClientRect();
+    await userEvent.dragAndDrop(strip, scroller(list), {
+      sourcePosition: { x: 14, y: centre(rail, 15) - from.top }, targetPosition: { x: 400, y: centre(rail, 6) - to.top },
+    });
+    await settle();
+    expect(top(list, 6)).toBeCloseTo(goal(list), 0);
+    expect(String(getSelection())).toBe("");
+    // The drag is over: the pointer moves nothing.
+    const view = scroller(list).scrollTop;
+    await point(rail, 14, centre(rail, 12));
+    await settle();
+    expect(scroller(list).scrollTop).toBe(view);
+  });
+
+  it("past the ends of the strip, a drag goes to the start and to the end of the conversation", async () => {
+    const { list, rail } = await mount(20);
+    const box = q(rail, ".strip").getBoundingClientRect();
+    press(rail, "pointerdown", centre(rail, 10));
+    press(rail, "pointermove", box.top - 20);
+    await settle();
+    expect([scroller(list).scrollTop, current(rail)]).toEqual([0, 0]);
+    press(rail, "pointermove", box.bottom + 20);
+    await settle();
+    expect([list.atEnd, current(rail)]).toEqual([true, 19]);
+    press(rail, "pointerup", box.bottom + 20);
+  });
+
+  it("Escape during a drag goes back to the place before it, from the middle and from the end", async () => {
+    const { list, rail } = await mount(20);
+    const outside: string[] = [];
+    const onKey = (e: KeyboardEvent) => outside.push(e.key);
+    document.addEventListener("keydown", onKey);
+    for (const start of ["end", "middle"]) {
+      if (start === "middle") {
+        list.scrollToMessage("m10");
+        await settle();
+        scroller(list).scrollTop += 130;
+        await settle();
+      }
+      // The position of a message: the scroll position changes when messages get their real height.
+      const near = start === "end" ? 19 : 10;
+      const [view, place] = [top(list, near), current(rail)];
+      press(rail, "pointerdown", centre(rail, 15));
+      press(rail, "pointermove", centre(rail, 3));
+      await settle();
+      expect(current(rail), start).toBe(3);
+      await userEvent.keyboard("{Escape}");
+      await settle();
+      expect(Math.abs(top(list, near) - view), start).toBeLessThanOrEqual(1);
+      expect([current(rail), list.atEnd, tip(rail).open], start).toEqual([place, start === "end", false]);
+      press(rail, "pointermove", centre(rail, 5));
+      press(rail, "pointerup", centre(rail, 5));
+      q(rail, ".strip").click();
+      await settle();
+      expect(Math.abs(top(list, near) - view), start).toBeLessThanOrEqual(1);
+    }
+    document.removeEventListener("keydown", onKey);
+    expect(outside).toEqual([]);
+  });
+
+  it("a drag at an end of a long strip moves the strip on, to the first message, and then stops", async () => {
+    const { list, rail } = await mount(120);
+    const strip = q(rail, ".strip");
+    expect(strip.scrollTop).toBeGreaterThan(100);
+    const box = strip.getBoundingClientRect();
+    press(rail, "pointerdown", box.top + box.height / 2);
+    press(rail, "pointermove", box.top + 3);
+    await expect.poll(() => strip.scrollTop, { timeout: 10_000 }).toBe(0);
+    await settle();
+    expect([active(rail), current(rail)]).toEqual([0, 0]);
+    expect(scroller(list).scrollTop).toBe(0);
+    const native = window.requestAnimationFrame;
+    let asked = 0;
+    window.requestAnimationFrame = (run) => { asked++; return native(run); };
+    await new Promise((r) => setTimeout(r, 100));
+    window.requestAnimationFrame = native;
+    expect(asked, "no loop of frames under a pointer that stands still").toBe(0);
+    press(rail, "pointerup", box.top + 3);
+  });
+
+  it("a drag over messages that are not in the list fires select one time, on release", async () => {
+    const { list, rail } = await mount(20, { from: 12 });
+    const fired = selects(rail);
+    press(rail, "pointerdown", centre(rail, 16));
+    for (let i = 15; i >= 4; i--) {
+      press(rail, "pointermove", centre(rail, i));
+      await frames(2);
+    }
+    await settle();
+    expect(fired).toEqual([]);
+    expect(q(rail, ".text").textContent).toBe("Question 4");
+    expect([current(rail), scroller(list).scrollTop], "the conversation waits at the first loaded message").toEqual([12, 0]);
+    press(rail, "pointerup", centre(rail, 4));
+    q(rail, ".strip").click();
+    await settle();
+    expect(fired).toEqual([{ id: "m4", loaded: false }]);
+    expect(q(rail, ".strip").ariaBusy).toBe("true");
+  });
+
+  it("600 messages: hover and drag format no text again, a frame scrolls one time, and an idle page does nothing", async () => {
+    const { list, rail } = await mount(300);
+    const box = q(rail, ".strip").getBoundingClientRect();
+    const native = window.requestAnimationFrame;
+    const plain = Object.getOwnPropertyDescriptor(Intl.DateTimeFormat.prototype, "format")!;
+    let formatted = 0;
+    Object.defineProperty(Intl.DateTimeFormat.prototype, "format", { configurable: true, get() { formatted++; return plain.get!.call(this); } });
+    const scroll = scroller(list);
+    const position = Object.getOwnPropertyDescriptor(Element.prototype, "scrollTop")!;
+    let writes = 0;
+    Object.defineProperty(scroll, "scrollTop", { configurable: true, get: () => position.get!.call(scroll), set: (v) => { writes++; position.set!.call(scroll, v); } });
+    try {
+      press(rail, "pointermove", box.top + 100);
+      await rail.updateComplete;
+      formatted = 0;
+      for (let i = 0; i < 20; i++) {
+        press(rail, "pointermove", box.top + 100 + 6 * i);
+        await rail.updateComplete;
+      }
+      // Each move changes the text of the tooltip and at most 5 dashes, of 300.
+      expect(formatted).toBeLessThanOrEqual(20 * 6);
+      press(rail, "pointerdown", box.top + 200);
+      await settle();
+      writes = 0;
+      const most: number[] = [];
+      for (let i = 0; i < 20; i++) {
+        const before = writes;
+        // Several moves in one frame.
+        for (let k = 0; k < 4; k++) press(rail, "pointermove", box.top + 200 - 5 * i - k);
+        await frames(1);
+        most.push(writes - before);
+      }
+      expect(writes).toBeGreaterThan(10);
+      expect(Math.max(...most)).toBeLessThanOrEqual(1);
+      press(rail, "pointerup", box.top + 100);
+      await settle();
+      let work = 0;
+      window.requestAnimationFrame = (run) => { work++; return native(run); };
+      for (const el of [list, rail]) {
+        const run = el.requestUpdate.bind(el);
+        el.requestUpdate = (...args) => { work++; run(...args); };
+      }
+      writes = 0;
+      await new Promise((r) => setTimeout(r, 200));
+      expect([work, writes]).toEqual([0, 0]);
+    } finally {
+      window.requestAnimationFrame = native;
+      Object.defineProperty(Intl.DateTimeFormat.prototype, "format", plain);
+    }
   });
 });

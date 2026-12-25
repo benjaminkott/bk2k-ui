@@ -24,6 +24,16 @@ const STILL_FRAMES = 3;
 /** The largest number of frames in which `scrollToMessage()` corrects the position. */
 const MAX_FRAMES = 20;
 
+/** A distance (in px) that is longer than each conversation. */
+const FAR = 10_000_000;
+
+/**
+ * A place in the conversation for `bk-message-rail`. `el` is `top` px below the top edge of the visible part. Without
+ * `top`, it is where `scrollToMessage()` puts a message. With `next` and `part` (0 to 1), the place is between the two.
+ * @internal
+ */
+export interface MessagePlace { el: Element; next?: Element; part?: number; top?: number; mark?: Element }
+
 /**
  * The scrolling log of a chat: `bk-message` elements, and anything else that a conversation shows
  * between them (tool calls, notes, a "thinking" line).
@@ -134,9 +144,14 @@ export class BkMessageList extends LitElement {
   /** The tracked elements whose top edge is above the reading line. */
   private passed = new Set<Element>();
   /** The message that `scrollToMessage()` went to, and its position in the scroller. It is the current one until the view moves. */
-  private chosen?: { el: Element; top: number; scrollTop: number };
-  /** The frame in which `scrollToMessage()` corrects the position. */
+  private chosen?: { el: Element; top: number };
+  /** The frame in which the list corrects the position after `scrollToMessage()` or `scrub()`. */
   private aligning = 0;
+  /** The place that these frames go to, the position that they set last, and how many of them are left. */
+  private goal?: MessagePlace;
+  private alignedAt = 0;
+  private stillFrames = 0;
+  private framesLeft = 0;
 
   constructor() {
     super();
@@ -229,64 +244,105 @@ export class BkMessageList extends LitElement {
     const el = typeof message === "string" ? [...this.children].find((child) => child.id === message) : message;
     if (!el || el.parentElement !== this || el.slot) return false;
     this.stopAligning();
-    if (this.scroller) this.align(el);
-    this.keepAligned(el);
+    const place = { el, mark: el };
+    if (this.scroller) this.align(place);
+    this.keepAligned(place);
     this.reportPlace();
     return true;
   }
 
-  /** Messages that come into view get their real height, and new ones render late: both move the message again. */
-  private keepAligned(el: Element) {
-    let still = 0;
-    let left = MAX_FRAMES;
-    const step = () => {
-      const away = this.scrolledAway();
-      if (away) this.chosen = undefined;
-      if (away || el.parentElement !== this) {
-        this.stopAligning();
-        this.reportPlace();
-        return;
-      }
-      still = this.scroller && !this.align(el) ? still + 1 : 0;
-      if (still < STILL_FRAMES && --left) this.aligning = requestAnimationFrame(step);
-      else {
-        this.stopAligning();
-        this.reportPlace();
-      }
-    };
-    this.aligning = requestAnimationFrame(step);
+  /**
+   * For `bk-message-rail`: goes to a place in the next frame. More calls in one frame scroll one time, to the last place.
+   * `"start"` and `"end"` are the two ends of the content.
+   * @internal
+   */
+  scrub(place: MessagePlace | "start" | "end") {
+    if (place === "end") {
+      this.scrollToEnd();
+      return;
+    }
+    const first = [...this.children].find((el) => !el.slot);
+    const goal = place === "start" ? first && { el: first, top: FAR, mark: this.tracked?.targets[0] } : place;
+    if (goal) this.keepAligned(goal);
   }
+
+  /** For `bk-message-rail`: the place of the reader, for `scrub()`. @internal */
+  readPlace(): MessagePlace | "end" | undefined {
+    if (this.end) return "end";
+    const edge = this.scroller?.getBoundingClientRect().top ?? 0;
+    const el = [...this.children].find((child) => !child.slot && child.getBoundingClientRect().bottom > edge);
+    return el && { el, top: this.topOf(el), mark: this.chosen?.el };
+  }
+
+  /** Messages that come into view get their real height, and new ones render late: both move the message again. */
+  private keepAligned(goal: MessagePlace) {
+    this.goal = goal;
+    this.stillFrames = 0;
+    this.framesLeft = MAX_FRAMES;
+    if (this.aligning) return;
+    if (this.scroller) this.alignedAt = this.scroller.scrollTop;
+    this.aligning = requestAnimationFrame(this.alignStep);
+  }
+
+  private alignStep = () => {
+    const goal = this.goal!;
+    const away = this.scrolledAway();
+    if (away) this.chosen = undefined;
+    if (away || goal.el.parentElement !== this) {
+      this.stopAligning();
+      this.reportPlace();
+      return;
+    }
+    const mark = this.chosen?.el;
+    this.stillFrames = this.scroller && !this.align(goal) ? this.stillFrames + 1 : 0;
+    if (mark !== this.chosen?.el) this.reportPlace();
+    if (this.stillFrames < STILL_FRAMES && --this.framesLeft) this.aligning = requestAnimationFrame(this.alignStep);
+    else {
+      this.stopAligning();
+      this.reportPlace();
+    }
+  };
 
   /**
    * Whether the scrollbar or a script scrolled since the last `align()`. The scroller has no scroll anchor during that time,
    * so the browser itself only moves the position up to the end of content that got shorter.
    */
   private scrolledAway() {
-    const { chosen, scroller } = this;
-    if (!chosen || !scroller) return false;
-    const by = scroller.scrollTop - chosen.scrollTop;
+    const { scroller } = this;
+    if (!scroller) return false;
+    const by = scroller.scrollTop - this.alignedAt;
     return by > 1 || (by < -1 && this.distance > 1);
   }
 
   private stopAligning() {
     cancelAnimationFrame(this.aligning);
     this.aligning = 0;
+    this.goal = undefined;
     this.scroller?.style.removeProperty("overflow-anchor");
   }
 
-  /** Puts a message at the top of the visible part. Returns whether it moved. */
-  private align(el: Element) {
+  /** Scrolls to a place. Returns whether its message moved. */
+  private align(goal: MessagePlace) {
     const scroller = this.scroller!;
+    const { el, mark } = goal;
     const before = this.topOf(el);
     scroller.style.setProperty("overflow-anchor", "none");
     // Without a height of its own the list does not scroll: the page does.
     if (scroller.scrollHeight <= scroller.clientHeight) el.scrollIntoView({ block: "start" });
-    else scroller.scrollTop += before - (parseFloat(getComputedStyle(scroller).scrollPaddingBlockStart) || 0) - (parseFloat(getComputedStyle(el).scrollMarginBlockStart) || 0);
+    else scroller.scrollTop += before - this.wantedTop(goal, before);
     const top = this.topOf(el);
-    this.chosen = { el, top, scrollTop: scroller.scrollTop };
+    this.alignedAt = scroller.scrollTop;
+    this.chosen = mark && { el: mark, top: mark === el ? top : this.topOf(mark) };
     // A list that opens or follows the end must not go back there.
     if (this.distance > END_TOLERANCE) this.setEnd(false);
     return Math.abs(top - before) >= 1;
+  }
+
+  /** How far below the top edge the message of a place belongs. `before` is where it is now. */
+  private wantedTop({ el, next, part, top }: MessagePlace, before: number) {
+    if (top !== undefined) return top;
+    const rest = (parseFloat(getComputedStyle(this.scroller!).scrollPaddingBlockStart) || 0) + (parseFloat(getComputedStyle(el).scrollMarginBlockStart) || 0);
+    return next && part ? rest - part * (this.topOf(next) - before) : rest;
   }
 
   /** The position of an element below the top edge of the scroller. */
@@ -309,7 +365,7 @@ export class BkMessageList extends LitElement {
     this.reportPlace();
   }
 
-  /** For `bk-message-rail`: a wheel over the rail scrolls the conversation when the rail itself does not scroll. @internal */
+  /** For `bk-message-rail`: a wheel over the rail scrolls the conversation, as over a scrollbar. @internal */
   scrollByWheel(e: WheelEvent) {
     const scroller = this.scroller;
     if (!scroller) return;
@@ -322,7 +378,8 @@ export class BkMessageList extends LitElement {
     this.trackIo?.disconnect();
     this.trackIo = undefined;
     const targets = this.tracked?.targets ?? [];
-    for (const el of this.passed) if (!targets.includes(el)) this.passed.delete(el);
+    const known = new Set(targets);
+    for (const el of this.passed) if (!known.has(el)) this.passed.delete(el);
     const scroller = this.scroller;
     if (!scroller || !targets.length) return;
     // The reading line is a little below the place where scrollToMessage() puts a message.

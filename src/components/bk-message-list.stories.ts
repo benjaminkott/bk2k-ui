@@ -270,8 +270,8 @@ const withRail = (turns: Turn[]) => html`<bk-message-list class="demo-frame" sty
 
 /**
  * `<bk-message-rail slot="rail">`: a dash for each message of the user in the margin before the text. The long dash is the
- * place of the reader. Move the pointer over the strip to read a message, and click to go to it. With the keyboard, Tab
- * goes to the strip, the arrow keys move between the dashes and Enter goes to the message. The rail is hidden in a
+ * place of the reader. Move the pointer over the strip to read a message, and click to go to it. Drag along the strip to
+ * move through the conversation: it follows the pointer, and Escape goes back. With the keyboard, Tab goes to the strip, the arrow keys move between the dashes and Enter goes to the message. The rail is hidden in a
  * narrow list and on a touch screen.
  */
 export const Rail: Story = {
@@ -289,11 +289,13 @@ export const RailWithAGap: Story = {
 
 /**
  * Many messages: the dashes move closer together, but not closer than `--bk-message-rail-distance-min`. The strip shows the
- * part around the current place and fades at an end that hides more. The wheel over the strip moves it.
+ * part around the current place and fades at an end that hides more. A drag near such an end moves the strip on. The wheel
+ * over the strip scrolls the conversation. The accessibility panel checks this story only when you start it there: a
+ * check of 600 messages blocks the page for some seconds. `make a11y` checks the story.
  */
 export const RailWithManyMessages: Story = {
   name: "Rail with many messages",
-  parameters: { width: "2xl" },
+  parameters: { width: "2xl", a11y: { test: "off" } },
   render: () => withRail(talk(300, 268)),
 };
 

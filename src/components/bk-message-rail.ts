@@ -1,4 +1,5 @@
 import { LitElement, css, html, isServer, nothing, type PropertyValues } from "lit";
+import { guard } from "lit/directives/guard.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { formatDateTime } from "../format.js";
 import { LocalizeController } from "../i18n.js";
@@ -10,7 +11,7 @@ import { scrollEdgeStyles, scrollEdges } from "../internal/scroll-edges.js";
 import { mutationObserver } from "../internal/server.js";
 import { styleMap } from "../internal/style-map.js";
 import { base } from "../internal/styles.js";
-import type { BkMessageList } from "./bk-message-list.js";
+import type { BkMessageList, MessagePlace } from "./bk-message-list.js";
 import "./bk-message-list.js";
 import "./bk-tooltip.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
@@ -25,6 +26,28 @@ const SHOW_DELAY = 150;
 const HIDE_GRACE = 100;
 /** The number of characters of a message that the tooltip and the name of an option use. Two lines show fewer. */
 const TEXT_LIMIT = 240;
+/** A press is a drag when the pointer moves farther than this distance (in px). */
+const DRAG_START = 3;
+/** The strip moves this fast (in px per ms) while a drag is at an end of it, and faster farther out. */
+const EDGE_SPEED = 0.35;
+
+/** A press on the strip that is not over yet. */
+interface Drag {
+  pointerId: number;
+  startY: number;
+  moved: boolean;
+  /** The pointer was away from the ends of the strip. Before that, only a move towards an end moves the strip. */
+  free: boolean;
+  /** The place of the reader before the drag. Escape goes back to it. */
+  from: MessagePlace | "end" | undefined;
+  /** The place that the list got last. */
+  to?: string;
+}
+
+const shorten = (text: string) => {
+  const line = text.slice(0, 2 * TEXT_LIMIT).replace(/\s+/g, " ").trim();
+  return line.length > TEXT_LIMIT ? `${line.slice(0, TEXT_LIMIT)}…` : line;
+};
 
 /** One dash of a `bk-message-rail`: a message of the user. */
 export interface MessageRailItem {
@@ -50,7 +73,8 @@ export interface MessageRailSelectDetail {
 
 /**
  * A strip of short dashes beside a `bk-message-list`, one for each message of the user. It shows where the reader is in a
- * long conversation, and a click jumps to a message.
+ * long conversation, and it works as a scrollbar that shows the messages: click to go to a message, drag to move through
+ * the conversation.
  *
  * ```html
  * <bk-message-list pin-prompt label="Conversation">
@@ -71,9 +95,15 @@ export interface MessageRailSelectDetail {
  *   wait. For full control, the app calls `preventDefault()`, loads the page and calls `list.scrollToMessage(id)`.
  * - It lies over the margin before the text and takes no space. Give the list an inline padding of at least the width of
  *   the rail (`--bk-message-list-padding`), or a centred column (`--bk-message-list-max-width`).
- * - The pointer selects the nearest dash. A tooltip shows the time and at most two lines of the message.
+ * - The pointer selects the nearest dash. A tooltip shows the time and at most two lines of the message. The conversation
+ *   does not move.
+ * - **Drag along the strip:** the conversation follows the pointer, and the tooltip shows the message at the pointer. The
+ *   pointer can leave the strip sideways. Past the ends of the strip, the conversation goes to its start or its end. The
+ *   conversation stays where the user releases the pointer. Escape goes back to the place before the drag. A drag does not
+ *   fire `select`, with one exception: a release on a message that is not in the list fires it one time, with `loaded: false`.
+ * - The wheel over the strip scrolls the conversation.
  * - Many messages move the dashes closer together, down to `--bk-message-rail-distance-min`. Then the strip shows the part
- *   around the current place, fades at an end that hides more, and the wheel moves it.
+ *   around the current place and fades at an end that hides more. A drag near such an end moves the strip on.
  * - It is hidden while the list is narrower than `--bk-message-rail-show-from`, on a device without hover, and with fewer
  *   than two items.
  *
@@ -94,13 +124,13 @@ export interface MessageRailSelectDetail {
  * @cssprop --bk-message-rail-fade - Length of the fade at an end that hides more (default --bk-space-8).
  * @cssprop --bk-message-rail-show-from - The rail shows from this width of the list (default --bk-breakpoint-md).
  *
- * @fires select - `CustomEvent<MessageRailSelectDetail>`: the user chose a message. `preventDefault()` stops the jump.
+ * @fires select - `CustomEvent<MessageRailSelectDetail>`: the user chose a message with a click or a key, or released a drag on a message that is not in the list. `preventDefault()` stops the jump.
  *
  * @tag bk-message-rail
  * @keyboard ↑, ↓ - Go to the previous or the next dash. The tooltip shows its message.
  * @keyboard Home, End - Go to the first or the last dash.
  * @keyboard Enter, Space - Jump to the message.
- * @keyboard Escape - Hide the tooltip.
+ * @keyboard Escape - Hide the tooltip. During a drag: go back to the place before the drag.
  * @a11y WAI-ARIA APG listbox with one Tab stop. `aria-activedescendant` marks the active dash. The name of an option contains the time and the text of the message, its description is the `note`. The selected option is the current place. The focus stays on the rail after a jump. While the rail waits for a message, it has `aria-busy`. A dash is smaller than the minimum target size, so the whole strip is one target.
  */
 export class BkMessageRail extends LitElement {
@@ -133,6 +163,8 @@ export class BkMessageRail extends LitElement {
   private list: BkMessageList | null = null;
   /** The items whose message is in the list: the element to the index of the item. */
   private loaded = new Map<Element, number>();
+  /** The message of each item, or `undefined` for one that is not in the list. */
+  private messages: (Element | undefined)[] = [];
   /** The items or the children of the list changed. */
   private stale = true;
   private mo = mutationObserver(() => this.refresh());
@@ -145,6 +177,14 @@ export class BkMessageRail extends LitElement {
   private hovered = false;
   private pointerY = 0;
   private timer?: ReturnType<typeof setTimeout>;
+  private drag?: Drag;
+  /** The end of a drag also fires a click. */
+  private dragged = false;
+  /** The wheel scrolls the conversation: the strip follows, also under the pointer, until the pointer moves. */
+  private wheeled = false;
+  /** The frame in which a drag at an end of the strip moves the strip, and the time of the last one. */
+  private edgeFrame = 0;
+  private edgeTime = 0;
 
   constructor() {
     super();
@@ -181,6 +221,7 @@ export class BkMessageRail extends LitElement {
     .strip {
       --_bk-scroll-edges-block: 1; --_bk-scroll-edges-inline: 0; --_bk-scroll-edges-size: var(--bk-message-rail-fade, var(--bk-space-8));
       position: relative; block-size: 100%; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; cursor: pointer; pointer-events: auto;
+      user-select: none; -webkit-user-select: none; touch-action: none;
     }
     .strip:focus { outline: none; }
     .frame > .bk-edge { --_bk-scroll-edges-size: var(--bk-message-rail-fade, var(--bk-space-8)); }
@@ -222,6 +263,7 @@ export class BkMessageRail extends LitElement {
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    this.endDrag();
     unwatchSize(this, this.readSize);
     this.mo.disconnect();
     this.idMo.disconnect();
@@ -279,6 +321,7 @@ export class BkMessageRail extends LitElement {
     this.stale = false;
     const list = this.list;
     this.loaded.clear();
+    this.messages = [];
     if (!list) return;
     if (!this.visible) {
       list.track();
@@ -288,6 +331,7 @@ export class BkMessageRail extends LitElement {
     for (const child of list.children) if (child.id) byId.set(child.id, child);
     this.items.forEach((item, i) => {
       const el = byId.get(item.id);
+      this.messages[i] = el;
       if (el) this.loaded.set(el, i);
     });
     const waiting = this.waiting;
@@ -310,7 +354,7 @@ export class BkMessageRail extends LitElement {
 
   /** Moves the strip along with the current place, but not under the pointer or the keyboard. */
   private followPlace() {
-    if (this.hovered || this.active >= 0 || this.current < 0) return;
+    if (this.drag || this.current < 0 || (!this.wheeled && (this.hovered || this.active >= 0))) return;
     this.reveal(this.current);
   }
 
@@ -359,11 +403,17 @@ export class BkMessageRail extends LitElement {
   private onPointerMove = (e: PointerEvent) => {
     if (e.pointerType === "touch") return;
     this.hovered = true;
+    this.wheeled = false;
     this.pointerY = e.clientY;
+    if (this.drag) {
+      this.moveDrag(this.drag);
+      return;
+    }
     this.activate(this.nearest(e.clientY), SHOW_DELAY);
   };
 
   private onPointerEnter = (e: PointerEvent) => {
+    if (this.drag) return;
     // The spacing tokens can change without a change of the size.
     this.centres = undefined;
     clearTimeout(this.timer);
@@ -373,8 +423,9 @@ export class BkMessageRail extends LitElement {
   };
 
   private onPointerLeave = () => {
-    if (!this.hovered) return;
+    if (!this.hovered || this.drag) return;
     this.hovered = false;
+    this.wheeled = false;
     clearTimeout(this.timer);
     this.timer = setTimeout(() => {
       this.active = -1;
@@ -389,16 +440,145 @@ export class BkMessageRail extends LitElement {
     this.onPointerLeave();
   };
 
-  /** The wheel moved the strip under a pointer that stands still. */
+  private onPointerDown = (e: PointerEvent) => {
+    this.dragged = false;
+    if (e.pointerType === "touch" || e.button !== 0 || !e.isPrimary) return;
+    const strip = this.strip!;
+    try { strip.setPointerCapture(e.pointerId); } catch { /* the pointer is not active any more */ }
+    this.centres = undefined;
+    this.drag = { pointerId: e.pointerId, startY: e.clientY, moved: false, free: false, from: undefined };
+    this.pointerY = e.clientY;
+    window.addEventListener("keydown", this.onDragKeydown, true);
+  };
+
+  /** Follows the pointer: the tooltip shows the nearest message, and the conversation goes to the place at the pointer. */
+  private moveDrag(drag: Drag) {
+    if (!drag.moved) {
+      if (Math.abs(this.pointerY - drag.startY) <= DRAG_START) return;
+      drag.moved = this.dragged = true;
+      drag.from = this.list?.readPlace();
+      this.waiting = undefined;
+    }
+    this.scrub(drag);
+    if (!this.edgeFrame && this.edgeSpeed(drag)) {
+      this.edgeTime = performance.now();
+      this.edgeFrame = requestAnimationFrame(this.moveStrip);
+    }
+  }
+
+  private scrub(drag: Drag) {
+    const strip = this.strip;
+    if (!strip) return;
+    const centres = this.measure();
+    const y = this.pointerY - strip.getBoundingClientRect().top + strip.scrollTop;
+    const index = this.nearest(this.pointerY);
+    this.activate(index);
+    const last = this.items.length - 1;
+    const past = y < 0 ? "start" : y > strip.scrollHeight ? "end" : undefined;
+    if (past && this.messages[index]) {
+      if (drag.to !== past) this.list?.scrub(past);
+      drag.to = past;
+      return;
+    }
+    // The pointer is between the dash `before` and the next one.
+    const before = y < centres[index] ? Math.max(0, index - 1) : index;
+    const next = Math.min(last, before + 1);
+    const part = next > before ? Math.max(0, Math.min(1, (y - centres[before]) / (centres[next] - centres[before]))) : 0;
+    const mark = this.messages[index];
+    // The message is not in the list: the conversation waits for a loaded one, or for the release.
+    if (!mark) return;
+    const to = `${before} ${part}`;
+    if (drag.to === to) return;
+    drag.to = to;
+    const [a, b] = [this.messages[before], this.messages[next]];
+    this.list?.scrub(a && b ? { el: a, next: b, part, mark } : { el: mark, mark });
+  }
+
+  /** How fast a drag moves the strip (in px per ms). It is 0 away from the ends, and at an end that hides nothing. */
+  private edgeSpeed(drag: Drag) {
+    const strip = this.strip;
+    if (!strip) return 0;
+    const room = strip.scrollHeight - strip.clientHeight;
+    if (room <= 0) return 0;
+    const box = strip.getBoundingClientRect();
+    const zone = Math.max(1, Math.min(keptLength(this, "var(--bk-message-rail-fade, var(--bk-space-8))", 32), box.height / 4));
+    const up = box.top + zone - this.pointerY;
+    const down = this.pointerY - box.bottom + zone;
+    if (up <= 0 && down <= 0) {
+      drag.free = true;
+      return 0;
+    }
+    if (up > 0) return strip.scrollTop > 0 && (drag.free || this.pointerY < drag.startY) ? -EDGE_SPEED * Math.min(3, up / zone) : 0;
+    return strip.scrollTop < room - 1 && (drag.free || this.pointerY > drag.startY) ? EDGE_SPEED * Math.min(3, down / zone) : 0;
+  }
+
+  private moveStrip = (time: number) => {
+    this.edgeFrame = 0;
+    const { drag, strip } = this;
+    const speed = drag && this.edgeSpeed(drag);
+    if (!drag || !strip || !speed) return;
+    const by = speed * Math.max(1, Math.min(50, time - this.edgeTime));
+    this.edgeTime = time;
+    // At least one whole pixel: a smaller step can round to no step.
+    strip.scrollTop += Math.sign(by) * Math.max(1, Math.round(Math.abs(by)));
+    this.scrub(drag);
+    this.edgeFrame = requestAnimationFrame(this.moveStrip);
+  };
+
+  private onPointerUp = (e: PointerEvent) => {
+    const drag = this.drag;
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    this.endDrag();
+    const item = this.items[this.active];
+    if (drag.moved && item && !this.messages[this.active]) this.choose(this.active);
+  };
+
+  /** The browser ended the press, for example because a dialog opened. The conversation stays where it is. */
+  private onCaptureLost = (e: PointerEvent) => {
+    if (e.pointerId === this.drag?.pointerId) this.endDrag();
+  };
+
+  private onDragKeydown = (e: KeyboardEvent) => {
+    const drag = this.drag;
+    if (e.key !== "Escape" || !drag) return;
+    // Escape ends the drag only, not also a dialog around the conversation.
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    this.dragged = true;
+    this.endDrag();
+    if (drag.moved && drag.from) this.list?.scrub(drag.from);
+    this.active = -1;
+    this.hideTooltip();
+  };
+
+  private endDrag() {
+    const drag = this.drag;
+    if (!drag) return;
+    this.drag = undefined;
+    cancelAnimationFrame(this.edgeFrame);
+    this.edgeFrame = 0;
+    window.removeEventListener("keydown", this.onDragKeydown, true);
+    const strip = this.strip;
+    if (strip?.hasPointerCapture(drag.pointerId)) strip.releasePointerCapture(drag.pointerId);
+  }
+
+  /** The strip moved under a pointer that stands still. */
   private onStripScroll = () => {
+    if (this.drag || this.wheeled) return;
     if (this.hovered) this.activate(this.nearest(this.pointerY), SHOW_DELAY);
     else if (this.active >= 0) this.activate(this.active);
   };
 
+  /** As over a scrollbar: the conversation scrolls, and not the strip or the page. */
   private onWheel = { handleEvent: (e: WheelEvent) => {
-    const strip = this.strip;
-    if (strip && strip.scrollHeight <= strip.clientHeight && !e.ctrlKey) this.list?.scrollByWheel(e);
-  }, passive: true };
+    if (e.ctrlKey) return;
+    e.preventDefault();
+    if (this.drag) return;
+    this.wheeled = this.hovered;
+    this.active = -1;
+    this.hideTooltip();
+    this.list?.scrollByWheel(e);
+  }, passive: false };
 
   private onFocus = () => {
     if (!this.strip?.matches(":focus-visible")) return;
@@ -431,6 +611,10 @@ export class BkMessageRail extends LitElement {
   };
 
   private onClick = (e: MouseEvent) => {
+    if (this.dragged) {
+      this.dragged = false;
+      return;
+    }
     const index = this.nearest(e.clientY);
     this.hideTooltip();
     this.choose(index);
@@ -457,22 +641,23 @@ export class BkMessageRail extends LitElement {
   render() {
     if (!this.visible) return nothing;
     const { items, active, current, hint } = this;
-    const shorten = (text: string) => {
-      const line = text.slice(0, 2 * TEXT_LIMIT).replace(/\s+/g, " ").trim();
-      return line.length > TEXT_LIMIT ? `${line.slice(0, TEXT_LIMIT)}…` : line;
-    };
     // The first item has nothing before it: no gap.
     const gap = (i: number) => i > 0 && !!items[i].gap;
     const vars = { "--_bk-message-rail-count": String(items.length), "--_bk-message-rail-gaps": String(items.filter((_, i) => gap(i)).length) };
     return html`<div class="frame bk-edges" style=${styleMap(vars)}>
         <div class="strip bk-edges-viewport" part="strip" role="listbox" tabindex="0" aria-label=${this.label || this.i18n.t("messageRail")}
           aria-activedescendant=${ifDefined(active >= 0 ? `item-${active}` : undefined)} aria-busy=${ifDefined(this.waiting === undefined ? undefined : "true")}
-          @pointerenter=${this.onPointerEnter} @pointermove=${this.onPointerMove} @pointerleave=${this.onPointerLeave} @click=${this.onClick}
+          @pointerenter=${this.onPointerEnter} @pointermove=${this.onPointerMove} @pointerleave=${this.onPointerLeave}
+          @pointerdown=${this.onPointerDown} @pointerup=${this.onPointerUp} @lostpointercapture=${this.onCaptureLost} @click=${this.onClick}
           @wheel=${this.onWheel} @scroll=${this.onStripScroll} @focus=${this.onFocus} @blur=${this.onBlur} @keydown=${this.onKeydown}>${items.map((item, i) => {
-            const time = this.when(item);
-            const text = shorten(item.text);
-            return html`<div id="item-${i}" role="option" class="item ${gap(i) ? "gap" : ""} ${i === current ? "current" : ""} ${i === active ? "active" : active >= 0 && Math.abs(i - active) === 1 ? "near" : ""} ${item.id === this.waiting ? "waiting" : ""}"
+            const state = `${gap(i) ? "gap" : ""} ${i === current ? "current" : ""} ${i === active ? "active" : active >= 0 && Math.abs(i - active) === 1 ? "near" : ""} ${item.id === this.waiting ? "waiting" : ""}`;
+            // A move of the pointer changes a few dashes. The others, with their dates and texts, stay as they are.
+            return guard([item, state, this.i18n.locale, this.i18n.t("messageRailItem")], () => {
+              const time = this.when(item);
+              const text = shorten(item.text);
+              return html`<div id="item-${i}" role="option" class="item ${state}"
               aria-selected=${i === current ? "true" : "false"} aria-label=${time ? this.i18n.t("messageRailItem", { time, text }) : text} aria-description=${item.note || nothing}><span class="dash" part="dash"></span></div>`;
+            });
           })}</div>${scrollEdges("block")}
         <!-- The centre of this box is the active dash. Its size changes with each move, so the tooltip follows. -->
         <span class="anchor" id="anchor" aria-hidden="true" style=${styleMap({ "block-size": `${2 * this.anchorTop}px` })}></span>
