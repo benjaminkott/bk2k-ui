@@ -1,0 +1,33 @@
+import "./chunks/tokens-ddP0ebZQ.js";
+import { a, t, u as n } from "./chunks/lit-CE6ENMV5.js";
+import { t as r } from "./chunks/define-WfZfIn-y.js";
+import { t as i } from "./chunks/styles-BFPFCrrC.js";
+// dist/components/bk-tabs-panel.js
+var e = class extends t {
+	static properties = { value: {
+		reflect: !0,
+		useDefault: !0
+	} };
+	internals = this.attachInternals();
+	constructor() {
+		super(), this.value = "", this.internals.role = "tabpanel";
+	}
+	setTab(a) {
+		this.internals.ariaLabelledByElements = a ? [a] : null;
+	}
+	static styles = [i, n`
+    :host {
+      display: block; min-width: 0;
+      padding: var(--bk-tabs-panel-padding, var(--_bk-tabs-panel-padding, var(--bk-space-4) 0 0));
+      border-radius: var(--bk-radius-xs);
+    }
+    /* Closed: hidden="until-found" skips the content but find-in-page and #fragment links reach it (bk-tabs selects the tab). */
+    :host([hidden="until-found"]) { display: block !important; padding: 0; margin: 0; border: 0; }
+    :host(:focus-visible) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+  `];
+	render() {
+		return a`<slot></slot>`;
+	}
+};
+r("bk-tabs-panel", e);
+export { e as BkTabsPanel };
