@@ -12,6 +12,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   messages again on a screen with one pixel for each CSS pixel.
 - `bk-input-text`: with `multiline`, a `bk-button` or `bk-button-copy` in the slot `end` is on the first line, with the size and the gaps of the
   buttons of the field. The `size` of the button has no effect there. Before, the button was too low and made the box higher.
+- `bk-shell-app`: a page whose header has `data-header-priority` items stays smoother while the window changes its size, and so does a page while
+  the user drags the edge of the aside or of the navigation panel. Before, each step calculated the styles of the full page again.
 - `bk-testimonial`: in a centred band, the name and the byline start at the same edge beside the avatar or the logo. Before, the shorter line was
   centred over the longer one.
 
