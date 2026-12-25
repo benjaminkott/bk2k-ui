@@ -59,6 +59,24 @@ describe("bk-toast", () => {
     expect($(el, ".actions").hidden).toBe(true);
   });
 
+  it("an action is beside a short text and below a long one, which keeps its width", async () => {
+    const show = async (text: string) => {
+      const el = await mount(`<bk-toast dismissible>${text}<bk-button slot="actions" size="sm" variant="ghost">Open settings</bk-button></bk-toast>`);
+      el.style.width = "328px";
+      const box = (e: Element) => e.getBoundingClientRect();
+      return { text: box($(el, ".text")), action: box(el.querySelector("bk-button")!), close: box($(el, ".close")), host: box(el) };
+    };
+    const short = await show("Saved");
+    expect(short.action.top).toBeLessThan(short.text.bottom);
+    expect(short.action.left).toBeGreaterThanOrEqual(short.text.right);
+    expect(short.close.left).toBeGreaterThanOrEqual(short.action.right);
+    const long = await show("A new version is available. New projects still start on the old one, and you can change that in the settings.");
+    expect(long.text.width).toBeGreaterThan(220);
+    expect(long.action.top).toBeGreaterThanOrEqual(long.text.bottom);
+    expect(long.action.right).toBeLessThanOrEqual(long.host.right);
+    expect(long.close.top).toBeLessThan(long.text.top + 8);
+  });
+
   it("dismiss button: keyboard reachable, cancel (cancelable) then hidden and close", async () => {
     const el = await mount(`<bk-toast dismissible>Saved</bk-toast>`);
     const events: string[] = [];

@@ -14,6 +14,7 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   buttons of the field. The `size` of the button has no effect there. Before, the button was too low and made the box higher.
 - `bk-shell-app`: a page whose header has `data-header-priority` items stays smoother while the window changes its size, and so does a page while
   the user drags the edge of the aside or of the navigation panel. Before, each step calculated the styles of the full page again.
+- `bk-toast`: an action goes below a text that does not fit on one line beside it. Before, a long text got a narrow column next to the button.
 - `bk-table`: a small change in a page with an app frame and a table (`hidden`, a selected row, a new element) no longer makes Chromium calculate
   the styles of the full page again. An element in the slot `error` that is `hidden` no longer hides the rows.
 - `bk-testimonial`: in a centred band, the name and the byline start at the same edge beside the avatar or the logo. Before, the shorter line was

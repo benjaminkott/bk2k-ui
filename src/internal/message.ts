@@ -46,7 +46,7 @@ export interface MessageParts {
   heading: TemplateResult | typeof nothing;
   /** Text read before the content by screen readers only (for example "Warning"). */
   prefix?: string;
-  /** Where the `actions` slot goes: `below` the message, or at the `end` of the row next to `close`. */
+  /** Where the `actions` slot goes: `below` the message, or at its `end`, and below it when the text needs the room. */
   actions: "below" | "end";
   /** The `actions` slot has content. */
   hasActions: boolean;
@@ -61,20 +61,17 @@ export interface MessageParts {
  * Use with `messageStyles` (and `srOnly` for `prefix`).
  */
 export function messageTemplate(p: MessageParts) {
-  const actions = html`<slot name="actions"></slot>`;
   return html`<div class="box ${p.boxClass ?? ""}" part="base">
     <slot name="icon">${p.icon ? html`<bk-icon class="icon" part="icon" name=${p.icon}></bk-icon>` : nothing}</slot>
-    <div class="content">
+    <div class="content ${p.actions}">
       <div class="text">
         ${p.prefix ? html`<span class="sr-only">${p.prefix}:</span>` : nothing}
         <slot name="heading">${p.heading}</slot>
         <div class="message" part="message"><slot></slot></div>
       </div>
-      ${p.actions === "below" ? html`<div class="actions" ?hidden=${!p.hasActions}>${actions}</div>` : nothing}
+      <div class="actions" ?hidden=${!p.hasActions}><slot name="actions"></slot></div>
     </div>
-    ${p.actions === "end"
-      ? html`<div class="actions end" ?hidden=${!p.hasActions && p.close === nothing}>${actions}${p.close}</div>`
-      : p.close}
+    ${p.close}
   </div>`;
 }
 

@@ -65,6 +65,19 @@ export const WithAction: Story = {
   render: () => html`<bk-button @click=${() => toast("Comment deleted", { action: { label: "Undo", onClick: () => toast("Restored", { tone: "success" }) } })}>Delete comment</bk-button>`,
 };
 
+/** The action is beside a text that fits on one line. A longer text keeps the full width, and the action goes below it. */
+export const LongText: Story = {
+  name: "Long text with an action",
+  parameters: { width: "sm" },
+  render: () => html`<bk-stack>
+    <bk-toast dismissible>Comment deleted<bk-button slot="actions" size="sm" variant="ghost">Undo</bk-button></bk-toast>
+    <bk-toast tone="info" dismissible>Version 6.2 is available. New projects still start on version 6.1, and you can change that in the settings.
+      <bk-button slot="actions" size="sm" variant="ghost">Open settings</bk-button></bk-toast>
+    <bk-toast tone="success" heading="Published" dismissible>The project is live for everyone with the link.
+      <bk-button slot="actions" size="sm" variant="ghost">View</bk-button></bk-toast>
+  </bk-stack>`,
+};
+
 /** `duration: 0`: the toast stays until the user dismisses it. */
 export const Sticky: Story = {
   render: () => html`<bk-button @click=${() => toast("Stays until dismissed", { duration: 0 })}>Show sticky toast</bk-button>`,

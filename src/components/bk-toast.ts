@@ -46,7 +46,8 @@ export type ToastTone = MessageTone;
  * @slot - The message.
  * @slot heading - Rich heading instead of `heading`.
  * @slot icon - Custom icon instead of the tone's.
- * @slot actions - Actions at the end of the row, for example a small ghost `<bk-button>` (Undo, Retry, View).
+ * @slot actions - Actions, for example a small ghost `<bk-button>` (Undo, Retry, View). They are at the end of the row,
+ *   and below the text when the text does not fit on one line beside them.
  * @csspart base - The row of icon, text and actions.
  * @csspart icon - The icon.
  * @csspart heading - The heading.
@@ -110,10 +111,12 @@ export class BkToast extends LitElement {
     .icon, ::slotted([slot="icon"]) { margin-block-start: calc(var(--bk-space-0) + (1lh - var(--bk-icon-md)) / 2); }
     .box:has(.heading) .icon { margin-block-start: round(calc(var(--bk-space-0) + (var(--bk-line-height-heading) - var(--bk-icon-md)) / 2), 1px); }
     .has-heading .message { font-size: var(--bk-type-small); color: var(--bk-toast-message-color, var(--bk-text-muted)); }
-    .actions {
-      flex: none; flex-wrap: nowrap; gap: var(--bk-space-1);
-      margin: calc(-1 * var(--bk-space-1)) calc(-1 * var(--bk-space-1)) calc(-1 * var(--bk-space-1)) 0;
-    }
+    /* The actions are beside a text that fits on one line. A longer text gets the full width, and the actions go below it. */
+    .content { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--bk-space-2) var(--_bk-msg-gap); }
+    .text { flex: 1 1 auto; }
+    .actions { flex: none; max-inline-size: 100%; gap: var(--bk-space-1); margin-block: calc(-1 * var(--bk-space-1)); }
+    .actions:not([hidden]) { margin-inline-end: calc(var(--bk-space-1) - var(--_bk-msg-gap)); }
+    .close { flex: none; margin: calc(-1 * var(--bk-space-1)) calc(-1 * var(--bk-space-1)) calc(-1 * var(--bk-space-1)) 0; }
   `];
 
   /** Dismisses like the dismiss button: `cancel` (cancelable), then hides and fires `close`. */
