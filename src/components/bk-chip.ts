@@ -64,6 +64,21 @@ export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" |
  * The dot, `count`, the `end` slot, the remove button and `copy` work as in the other variants. A `copy` chip, a chip with
  * `href` and a removable chip keep a hit area of at least `--bk-target-min` and the visible focus ring.
  *
+ * `variant="media"` is for a chip that lies on a picture or a video. It has the dark fill and the light text of the media
+ * viewer in both themes, so the text stays readable on a light and on a dark picture. `tone` and `hue` colour the `dot`
+ * only: put the meaning in the text too. A `selected` chip keeps the fill and takes the accent border and the check mark.
+ *
+ * ```html
+ * <bk-chip variant="media" tone="danger" dot>Live</bk-chip>
+ * ```
+ *
+ * `overflow="wrap"` is for a label that can be a sentence. The text breaks into lines and the chip grows in height, not past
+ * the width of its container. One line has the height of a chip without it, and the corners never get rounder than on one line.
+ *
+ * ```html
+ * <bk-chip overflow="wrap">Draft of 1200 words, ready for review on Friday</bk-chip>
+ * ```
+ *
  * `inline` puts the chip in a line of text: after a title, in the label of a radio. The chip uses the height of the line and is on its
  * middle, so a line with a chip is as high as a line without one. The chip itself keeps its size.
  *
@@ -121,6 +136,8 @@ export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" |
  * @cssprop --bk-chip-removed-fg - Text colour of a `removed` chip (default --bk-text-muted).
  * @cssprop --bk-chip-removed-bg - Background of a `removed` chip (default transparent).
  * @cssprop --bk-chip-removed-decoration - Text decoration of a `removed` chip (default line-through).
+ * @cssprop --bk-chip-media-bg - Background of variant `media` (default --bk-media-backdrop, dark in both themes).
+ * @cssprop --bk-chip-media-fg - Text and icon colour of variant `media` (default --bk-on-media).
  * @cssprop --bk-chip-count-fg - Colour of the `count` (default: the chip text colour).
  * @fires {CustomEvent<CopyFailedDetail>} copyfailed - The copy of a `copy` chip failed. The event bubbles, is composed and is cancelable. Unless a listener cancels it, a dialog shows the text for a copy by hand. A cancelled copy shows an error mark and announces "Cannot copy." `detail.error` is the reason, `detail.text` the text.
  * @fires {Event} remove - The element fires this event when the user clicks the remove button.
@@ -160,10 +177,10 @@ export class BkChip extends LitElement {
   declare tone: ChipTone;
   /** Category colour `1` to `8` (identity: a label, a project, a person), from `--bk-hue-N-*`. It has priority over `tone` for the colour. */
   declare hue: "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | undefined;
-  /** Weight: `soft` (default, tinted), `solid` (filled), `outline`, `dashed` (outline with a dashed border: a suggestion), `text` (no fill, no border, no inline padding: the tone colour as text). */
-  declare variant: "soft" | "solid" | "outline" | "dashed" | "text";
-  /** `ellipsis`: the chip can become narrower than its text, and the text then ends in an ellipsis. In a `bk-cluster nowrap` the chip shrinks first and the other items keep their width. It has the same name and value as `bk-text`. */
-  declare overflow: "ellipsis" | undefined;
+  /** Weight: `soft` (default, tinted), `solid` (filled), `outline`, `dashed` (outline with a dashed border: a suggestion), `text` (no fill, no border, no inline padding: the tone colour as text), `media` (dark fill and light text in both themes, for a chip on a picture). */
+  declare variant: "soft" | "solid" | "outline" | "dashed" | "text" | "media";
+  /** `ellipsis`: the chip can become narrower than its text, and the text then ends in an ellipsis. In a `bk-cluster nowrap` the chip shrinks first and the other items keep their width. It has the same name and value as `bk-text`. `wrap`: the text breaks into lines and the chip grows in height. */
+  declare overflow: "ellipsis" | "wrap" | undefined;
   /** In a line of text: the chip is centred on the line and does not make it higher. */
   declare inline: boolean;
   /** `sm`, `md` (default) or `lg`. */
@@ -299,7 +316,7 @@ export class BkChip extends LitElement {
     :host([removed][variant="dashed"]) .chip, :host([removed][variant="outline"]) .chip { border-color: var(--bk-chip-border, color-mix(in oklab, var(--bk-chip-removed-fg, var(--bk-text-muted)) 40%, transparent)); }
     :host([removed][selected]) .chip { border-color: var(--bk-chip-border, transparent); }
     :host([removed]) .label, :host([removed]) .count { text-decoration: var(--bk-chip-removed-decoration, line-through); }
-    :host([overflow="ellipsis"]) { min-width: 0; }
+    :host([overflow="ellipsis"]), :host([overflow="wrap"]) { min-width: 0; }
     /* href: the link covers the chip; the remove button sits above it. */
     .chip { position: relative; }
     .link { display: inline-flex; align-items: center; gap: inherit; min-width: 0; color: inherit; text-decoration: none; outline: none; }
@@ -320,7 +337,42 @@ export class BkChip extends LitElement {
     }
     /* The visible button stays small. The hit area is at least --bk-target-min (WCAG 2.5.8). */
     .remove::before { content: ""; position: absolute; inset: min(calc(-1 * var(--bk-space-1)), calc((100% - var(--bk-target-min)) / 2)); }
-    @media (forced-colors: active) { .chip { border-color: CanvasText; } :host([selected]) .chip { border-color: Highlight; } }
+    /* wrap: one line is as high as a chip without it. The line is an even number of pixels, so the text stays on whole pixels
+       in the even height. The radius stops at half that height: a pill keeps its ends and does not become an oval. The host has
+       the same radius for the focus ring of a bk-chip-group. */
+    :host([overflow="wrap"]) { border-radius: min(var(--bk-chip-radius, var(--bk-radius-chip, var(--bk-radius-sm))), var(--bk-chip-height, var(--_bk-chip-h)) / 2) !important; }
+    :host([overflow="wrap"]) .chip {
+      height: auto; min-height: var(--bk-chip-height, var(--_bk-chip-h)); padding-block: calc(var(--bk-space-1) / 2);
+      border-radius: min(var(--bk-chip-radius, var(--bk-radius-chip, var(--bk-radius-sm))), var(--bk-chip-height, var(--_bk-chip-h)) / 2);
+      white-space: normal; line-height: round(up, var(--bk-line-height-tight), 2px); text-align: start;
+    }
+    :host([overflow="wrap"]) .label { overflow: visible; overflow-wrap: anywhere; min-width: 0; padding-block: 0; margin-block: 0; }
+    :host([overflow="wrap"]) button.link { text-align: inherit; }
+    :host([overflow="wrap"][inline]) { block-size: auto; }
+
+    /* media: on a picture. The fill and the text of the media viewer, the same in both themes. It comes after selected and
+       removed, so it keeps its fill for them. The tone shows in the dot, mixed towards the light text. */
+    :host([variant="media"]) .chip, :host([variant="media"][removed]) .chip {
+      background: var(--bk-chip-media-bg, var(--bk-media-backdrop)); color: var(--bk-chip-media-fg, var(--bk-on-media));
+      border-color: var(--bk-chip-border, var(--bk-media-line));
+    }
+    :host([variant="media"][selected]) .chip { border-color: var(--bk-chip-selected-border, var(--bk-accent-solid)); }
+    :host([variant="media"][removed]) .chip { color: var(--bk-chip-removed-fg, var(--bk-on-media-muted)); }
+    :host([variant="media"]:is([hue], [tone]:not([tone="neutral"]))) .dot { background: color-mix(in oklab, var(--_bk-chip-solid) 70%, var(--bk-on-media)); }
+    @media (hover: hover) { :host([variant="media"]) .link:hover::after { background: var(--bk-chip-hover-bg, color-mix(in oklab, var(--bk-on-media) 12%, transparent)); } }
+    :host([variant="media"]) .link:active::after { background: var(--bk-chip-pressed-bg, color-mix(in oklab, var(--bk-on-media) 18%, transparent)); }
+    /* The focus ring can lie on any picture: a light ring with a dark halo around it. */
+    :host([variant="media"]) .chip:has(.link:focus-visible), :host([variant="media"]) .remove:focus-visible { outline-color: var(--bk-on-media); }
+    :host([variant="media"]) .chip:has(.link:focus-visible) { box-shadow: 0 0 0 calc(var(--bk-focus-offset) + 2 * var(--bk-focus-width)) var(--bk-media-backdrop); }
+    :host([variant="media"]) .remove:focus-visible { outline-offset: 0; }
+    :host([variant="media"]:focus-visible) { outline-color: var(--bk-on-media) !important; box-shadow: 0 0 0 calc(var(--bk-focus-offset) + 2 * var(--bk-focus-width)) var(--bk-media-backdrop); }
+    @media (forced-colors: active) {
+      .chip { border-color: CanvasText; } :host([selected]) .chip { border-color: Highlight; }
+      /* The forced colours paint a background as Canvas: without this the dot is gone. */
+      .dot, :host([variant="media"]:is([hue], [tone])) .dot { forced-color-adjust: none; background: CanvasText; }
+      :host([variant="media"]) .chip:has(.link:focus-visible), :host([variant="media"]) .remove:focus-visible { outline-color: Highlight; }
+      :host([variant="media"]:focus-visible) { outline-color: Highlight !important; }
+    }
     @media (hover: hover) { .remove:hover { background: color-mix(in oklab, currentColor 15%, transparent); } }
     .remove:active { background: color-mix(in oklab, currentColor 25%, transparent); }
     .remove:focus { outline: none; }

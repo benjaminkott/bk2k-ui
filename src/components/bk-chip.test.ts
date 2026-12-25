@@ -467,3 +467,80 @@ describe("bk-chip inline", () => {
     host.remove();
   });
 });
+
+describe("bk-chip variant media", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+    document.documentElement.removeAttribute("data-theme");
+  });
+  const black: Rgba = [0, 0, 0, 1];
+  const white: Rgba = [1, 1, 1, 1];
+  const markup = ["", "tone=\"accent\" count=\"3\"", "removed removable", "selected", "removable", "href=\"#x\"", "copy"]
+    .map((attrs) => `<bk-chip variant="media" ${attrs}>Draft</bk-chip>`).join("");
+
+  it.each(["light", "dark"])("the text keeps 4.5:1 on a black and on a white picture in %s", async (theme) => {
+    document.documentElement.setAttribute("data-theme", theme);
+    const host = await mount(markup);
+    for (const el of host.querySelectorAll("bk-chip")) {
+      const fg = parseColor(base(el).color)!;
+      const fill = parseColor(base(el).backgroundColor)!;
+      for (const picture of [black, white]) {
+        const bg = over(fill, picture);
+        expect(contrast(over(fg, bg), bg), el.outerHTML).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it("has the same fill in both themes and colours the dot of a tone", async () => {
+    const host = await mount(`<bk-chip variant="media" dot>a</bk-chip><bk-chip variant="media" tone="danger" dot>b</bk-chip>`);
+    const [plain, danger] = [...host.querySelectorAll("bk-chip")];
+    document.documentElement.setAttribute("data-theme", "light");
+    const light = base(plain).backgroundColor;
+    document.documentElement.setAttribute("data-theme", "dark");
+    expect(base(plain).backgroundColor).toBe(light);
+    const dot = (el: Element) => getComputedStyle(el.shadowRoot!.querySelector(".dot")!).backgroundColor;
+    expect(dot(danger)).not.toBe(dot(plain));
+  });
+
+  it("a focused link chip has a light ring with a dark halo", async () => {
+    const host = await mount(`<bk-chip variant="media" href="#x">Link</bk-chip>`);
+    await userEvent.tab();
+    const cs = base(host.firstElementChild!);
+    expect(cs.outlineStyle).toBe("solid");
+    expect(cs.outlineColor).toBe(cs.color);
+    expect(cs.boxShadow).not.toBe("none");
+  });
+});
+
+describe("bk-chip overflow wrap", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+  const sentence = "A draft of many words with three pictures, ready for review on Friday";
+  const rect = (el: Element, selector: string) => el.shadowRoot!.querySelector(selector)!.getBoundingClientRect();
+
+  it.each(["sm", "md", "lg"])("breaks a sentence into lines within its container at size %s; one line keeps the height", async (size) => {
+    const host = await mount(`<div style="width: 180px"><bk-chip size="${size}" overflow="wrap" removable>${sentence}</bk-chip>
+      <bk-chip size="${size}" overflow="wrap">Short</bk-chip> <bk-chip size="${size}">Short</bk-chip></div>`);
+    const [long, short, plain] = [...host.querySelectorAll("bk-chip")];
+    expect(rect(long, ".chip").width).toBeLessThanOrEqual(180);
+    expect(rect(long, ".chip").height).toBeGreaterThan(rect(plain, ".chip").height * 1.5);
+    const label = long.shadowRoot!.querySelector<HTMLElement>(".label")!;
+    expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+    expect(rect(short, ".chip").height).toBe(rect(plain, ".chip").height);
+    for (const chip of [long, short]) expect(Number.isInteger(rect(chip, ".chip").height)).toBe(true);
+    const range = document.createRange();
+    range.selectNodeContents(short);
+    expect(Number.isInteger(range.getBoundingClientRect().top - rect(short, ".chip").top)).toBe(true);
+  });
+
+  it("a pill radius stops at half the height of one line", async () => {
+    const host = await mount(`<div style="width: 180px"><bk-chip overflow="wrap" style="--bk-chip-radius: 999px; --bk-chip-height: 24px">${sentence}</bk-chip></div>`);
+    expect(base(host.querySelector("bk-chip")!).borderTopLeftRadius).toBe("12px");
+  });
+
+  it("breaks a word that is longer than the chip", async () => {
+    const host = await mount(`<div style="width: 120px"><bk-chip overflow="wrap">${"x".repeat(60)}</bk-chip></div>`);
+    const chip = host.querySelector("bk-chip")!;
+    expect(rect(chip, ".chip").width).toBeLessThanOrEqual(120);
+    expect(rect(chip, ".label").right).toBeLessThanOrEqual(rect(chip, ".chip").right);
+  });
+});

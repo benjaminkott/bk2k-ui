@@ -13,8 +13,9 @@ import "./bk-stack.js";
 import "./bk-text.js";
 import "./bk-item.js";
 import "./bk-item-group.js";
+import { photos } from "../stories/photos.js";
 
-type Args = { label: string; tone: string; hue?: string; variant: string; size: string; icon?: string; dot: boolean; removable: boolean; removed: boolean; href?: string; target?: string; rel?: string; download?: string; copyText?: string };
+type Args = { label: string; tone: string; hue?: string; variant: string; size: string; icon?: string; dot: boolean; removable: boolean; removed: boolean; href?: string; target?: string; rel?: string; download?: string; copyText?: string; overflow?: string };
 const hues = ["1", "2", "3", "4", "5", "6", "7", "8"];
 const tones = ["neutral", "accent", "success", "warning", "danger", "attention", "info"];
 const filters = ["Open", "In review", "Done", "Archived"];
@@ -31,11 +32,12 @@ const meta = {
     copyText: { control: false },
     tone: { control: "inline-radio", options: tones },
     hue: { control: "inline-radio", options: [undefined, ...hues] },
-    variant: { control: "inline-radio", options: ["soft", "solid", "outline", "text"] },
+    variant: { control: "inline-radio", options: ["soft", "solid", "outline", "dashed", "text", "media"] },
+    overflow: { control: "inline-radio", options: [undefined, "ellipsis", "wrap"] },
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
     target: { control: false }, rel: { control: false }, download: { control: false },
   },
-  render: (a) => html`<bk-chip tone=${a.tone} hue=${ifDefined(a.hue)} variant=${a.variant} size=${a.size} icon=${ifDefined(a.icon || undefined)} ?dot=${a.dot} ?removable=${a.removable} ?removed=${a.removed} href=${ifDefined(a.href || undefined)}>${a.label}</bk-chip>`,
+  render: (a) => html`<bk-chip tone=${a.tone} hue=${ifDefined(a.hue)} variant=${a.variant} size=${a.size} icon=${ifDefined(a.icon || undefined)} ?dot=${a.dot} ?removable=${a.removable} ?removed=${a.removed} href=${ifDefined(a.href || undefined)} overflow=${ifDefined(a.overflow || undefined)}>${a.label}</bk-chip>`,
 } satisfies Meta<Args>;
 export default meta;
 type Story = StoryObj<Args>;
@@ -76,6 +78,49 @@ export const EndSlot: Story = {
     <bk-chip copy variant="outline">Spool holder <strong slot="end">#7</strong></bk-chip>
     <bk-chip tone="success" variant="text" dot removable>Online <strong slot="end">#2</strong></bk-chip>
   </bk-cluster>`,
+};
+
+const onPicture = (src: string, content: unknown) => html`<div class="demo-chip-photo"><img src=${src} alt="">${content}</div>`;
+
+/** `variant="media"` lies on a picture: the dark fill and the light text are the same in both themes. `tone` and `hue` colour the dot. Here on a black, a white and a busy picture. */
+export const OnMedia: Story = {
+  name: "On media",
+  argTypes: fixed,
+  parameters: { width: "lg" },
+  render: () => html`<bk-stack>
+    ${["black", "white", ""].map((shade) => html`<div class="demo-chip-photo ${shade ? `demo-chip-photo-${shade}` : ""}">
+      ${shade ? "" : html`<img src=${photos.texture.src} alt="">`}
+      <bk-cluster align="center">
+        <bk-chip variant="media">Draft</bk-chip>
+        <bk-chip variant="media" tone="danger" dot>Live</bk-chip>
+        <bk-chip variant="media" tone="success" dot size="sm">Online</bk-chip>
+        <bk-chip variant="media" icon="visibility-off" size="lg">Private</bk-chip>
+        <bk-chip variant="media" count="12">Photos</bk-chip>
+        <bk-chip variant="media" removable>Harbour</bk-chip>
+        <bk-chip variant="media" href="#">Spec.pdf</bk-chip>
+        <bk-chip variant="media" copy>A-204</bk-chip>
+        <bk-chip variant="media" selected>Chosen</bk-chip>
+        <bk-chip variant="media" removed removable>Old</bk-chip>
+      </bk-cluster>
+    </div>`)}
+    ${onPicture(photos.coast.src, html`<bk-chip variant="media">On a photo</bk-chip>`)}
+  </bk-stack>`,
+};
+
+const sentence = "Draft of 1200 words with three pictures, ready for review on Friday afternoon";
+
+/** `overflow="wrap"`: a label that is a sentence breaks into lines. The chip grows in height and does not get wider than its container. */
+export const Wrap: Story = {
+  argTypes: fixed,
+  parameters: { width: "xs" },
+  render: () => html`<bk-stack align="start">
+    ${(["sm", "md", "lg"] as const).map((size) => html`<bk-chip overflow="wrap" size=${size} tone="accent" removable>${sentence}</bk-chip>`)}
+    <bk-chip overflow="wrap" icon="description" href="#">${sentence}</bk-chip>
+    <bk-chip overflow="wrap" tone="warning" dot variant="outline" count="3">${sentence}</bk-chip>
+    <bk-chip overflow="wrap" copy style="--bk-chip-radius: var(--bk-radius-full)">${sentence}</bk-chip>
+    <bk-chip overflow="wrap">Short label</bk-chip>
+    <bk-chip overflow="wrap" dir="rtl" removable icon="description">טיוטה עם שלוש תמונות, מוכנה לבדיקה ביום שישי אחרי הצהריים</bk-chip>
+  </bk-stack>`,
 };
 
 /** `inline`: a chip in a line of text. The line is as high as a line without a chip, here in the titles of two rows. */
@@ -211,6 +256,16 @@ export const States: Story = {
       <bk-chip href="#" data-state="active" data-state-part="a">Link pressed</bk-chip>
       <bk-chip href="#" data-state="focus" data-state-part="a">Link focus</bk-chip>
     </bk-cluster>
+    <div class="demo-chip-photo demo-chip-photo-white">
+      <bk-cluster align="center">
+        <bk-chip variant="media" href="#">Link</bk-chip>
+        <bk-chip variant="media" href="#" data-state="hover" data-state-part="a">Link hover</bk-chip>
+        <bk-chip variant="media" href="#" data-state="active" data-state-part="a">Link pressed</bk-chip>
+        <bk-chip variant="media" href="#" data-state="focus" data-state-part="a">Link focus</bk-chip>
+        <bk-chip variant="media" removable>Remove</bk-chip>
+        <bk-chip variant="media" removable data-state="focus">Remove focus</bk-chip>
+      </bk-cluster>
+    </div>
     <bk-grid min="sm" align="start">
       <bk-chip-group label="Rest" selection="multiple"><bk-chip>Rest</bk-chip></bk-chip-group>
       <bk-chip-group label="Hover" selection="multiple"><bk-chip data-state="hover">Hover</bk-chip></bk-chip-group>

@@ -168,6 +168,12 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 .demo-rounded { border-radius: var(--bk-radius-lg); overflow: hidden; }
 /* Media in cards and galleries. */
 .demo-media { aspect-ratio: 2 / 1; object-fit: cover; }
+/* Chips on a picture: the content lies on a photo, or on a plain black or white area (the worst cases for contrast). */
+.demo-chip-photo { display: grid; padding: var(--bk-space-4); border-radius: var(--bk-radius-md); border: var(--bk-border-width) solid var(--bk-line); }
+.demo-chip-photo > * { grid-area: 1 / 1; z-index: 1; justify-self: start; align-self: start; }
+.demo-chip-photo > img { z-index: 0; place-self: stretch; inline-size: calc(100% + 2 * var(--bk-space-4)); block-size: calc(100% + 2 * var(--bk-space-4)); margin: calc(-1 * var(--bk-space-4)); max-inline-size: none; object-fit: cover; contain: size; border-radius: inherit; }
+.demo-chip-photo-black { background: black; }
+.demo-chip-photo-white { background: white; }
 /* A positioned area with controls laid over content (floating buttons). */
 .demo-float-stage { position: relative; block-size: 12.5rem; overflow: hidden; }
 .demo-float-bottom { position: absolute; inset-inline-start: 50%; inset-block-end: var(--bk-space-4); translate: -50% 0; }
