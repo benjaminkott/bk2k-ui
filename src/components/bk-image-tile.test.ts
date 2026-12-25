@@ -1,0 +1,378 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
+// The icons that the tests name as an app would: the whole set.
+import "../icons/core.js";
+import "./bk-button.js";
+import "./bk-grid.js";
+import "./bk-image-tile.js";
+import "./bk-image-tile-add.js";
+import type { BkCheckbox } from "./bk-checkbox.js";
+import type { BkImageTile } from "./bk-image-tile.js";
+import type { BkImageTileAdd } from "./bk-image-tile-add.js";
+import type { BkPicture } from "./bk-picture.js";
+import { mount, until } from "../charts/test-utils.js";
+import { settled } from "../testing.js";
+
+afterEach(() => (document.body.innerHTML = ""));
+const src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='100'/%3E";
+const tile = async (attrs = "", content = "") => {
+  const el = await mount<BkImageTile>(`<div style="width: 200px"><bk-image-tile src="${src}" ${attrs}>${content}</bk-image-tile></div>`, "bk-image-tile");
+  await settled(el);
+  return el;
+};
+const part = <T extends HTMLElement = HTMLElement>(el: Element, name: string) => el.shadowRoot!.querySelector<T>(`[part="${name}"]`)!;
+const box = (el: BkImageTile) => part<BkCheckbox>(el, "select");
+const picture = (el: BkImageTile) => part<BkPicture>(el, "picture");
+/** The point of the viewport in the middle of `el`. */
+const middle = (el: Element) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] as const; };
+/** A click at a point: it lands on what is on top there. */
+async function clickAt([x, y]: readonly [number, number]) {
+  let target: Element = deepest(x, y)!;
+  // The drawing of an icon has no `click()`: the element around it takes the click.
+  while (!(target instanceof HTMLElement)) target = target.parentElement ?? (target.getRootNode() as ShadowRoot).host;
+  target.click();
+  await new Promise((r) => setTimeout(r, 0));
+}
+/** The element on top at a point, also inside shadow roots. */
+function deepest(x: number, y: number): Element | null {
+  let el = document.elementFromPoint(x, y);
+  while (el?.shadowRoot) {
+    const inner = el.shadowRoot.elementFromPoint(x, y);
+    if (!inner || inner === el) break;
+    el = inner;
+  }
+  return el;
+}
+
+describe("bk-image-tile: open", () => {
+  it("without href and clickable it has no control", async () => {
+    const el = await tile(`alt="Boats"`);
+    expect(part(el, "open")).toBeNull();
+    expect(box(el)).toBeNull();
+    expect(picture(el).alt).toBe("Boats");
+  });
+
+  it("clickable: a click on the picture, a mark, the state and the caption opens it", async () => {
+    const el = await tile("clickable", `<span slot="bottom-start">Mark</span><span slot="state">Queued</span><span slot="caption">Harbour</span>`);
+    const open = vi.fn();
+    el.addEventListener("open", open);
+    for (const s of ["bottom-start", "state", "caption"]) await clickAt(middle(el.querySelector(`[slot="${s}"]`)!));
+    await clickAt(middle(part(el, "media")));
+    expect(open).toHaveBeenCalledTimes(4);
+    expect(open.mock.calls[0][0].bubbles).toBe(false);
+  });
+
+  it("clickable: Enter and Space open it", async () => {
+    const el = await tile("clickable", `<span slot="caption">Harbour</span>`);
+    const open = vi.fn();
+    el.addEventListener("open", open);
+    el.focus();
+    await userEvent.keyboard("{Enter}");
+    await userEvent.keyboard(" ");
+    expect(open).toHaveBeenCalledTimes(2);
+  });
+
+  it("href: a real link with target, rel and download, and a cancelable navigate", async () => {
+    const el = await tile(`href="#one" clickable alt="Boats"`);
+    const link = part<HTMLAnchorElement>(el, "open");
+    expect(link.localName).toBe("a");
+    const navigate = vi.fn((e: Event) => e.preventDefault());
+    el.addEventListener("navigate", navigate);
+    link.click();
+    expect((navigate.mock.calls[0][0] as CustomEvent).detail.href).toBe("#one");
+    el.target = "_blank";
+    el.download = "boats.png";
+    await el.updateComplete;
+    expect([link.target, link.rel, link.download]).toEqual(["_blank", "noopener noreferrer", "boats.png"]);
+  });
+
+  it("the actions, a button in the state and a marked element work on their own", async () => {
+    const el = await tile("clickable", `<bk-button slot="actions" size="sm" variant="ghost" icon="delete" label="Delete"></bk-button>
+      <bk-button slot="state" size="sm">Try again</bk-button><i slot="bottom-start" data-tile-control>Rate</i>`);
+    await settled(el);
+    const open = vi.fn();
+    el.addEventListener("open", open);
+    for (const control of el.children) {
+      const click = vi.fn();
+      control.addEventListener("click", click);
+      await clickAt(middle(control));
+      expect(click).toHaveBeenCalledTimes(1);
+    }
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it("no control is inside another control", async () => {
+    const el = await tile("clickable selectable", `<bk-button slot="actions" label="Delete" icon="delete"></bk-button><span slot="caption">Harbour</span>`);
+    const cover = part(el, "open");
+    expect(cover.childElementCount).toBe(0);
+    expect(cover.contains(box(el))).toBe(false);
+    expect(cover.querySelector("slot")).toBeNull();
+  });
+});
+
+describe("bk-image-tile: name", () => {
+  const names = (el: BkImageTile) => [part(el, "open").getAttribute("aria-label"), box(el).shadowRoot!.querySelector("input")!.getAttribute("aria-label")];
+
+  it("is label, else the caption, else alt, else a text of the library", async () => {
+    expect(names(await tile(`clickable selectable label="Own" alt="Boats"`, `<span slot="caption">Harbour</span>`))).toEqual(["Own", "Select Own"]);
+    expect(names(await tile(`clickable selectable alt="Boats"`, `<span slot="caption">Harbour</span>`))).toEqual(["Harbour", "Select Harbour"]);
+    expect(names(await tile(`clickable selectable alt="Boats"`))).toEqual(["Boats", "Select Boats"]);
+    expect(names(await tile("clickable selectable"))).toEqual(["Open picture", "Select picture"]);
+    expect(names(await tile(`clickable selectable alt="Boats" select-label="Pick"`))[1]).toBe("Pick");
+  });
+
+  it("the picture keeps alt only when the control has another name", async () => {
+    expect(picture(await tile(`clickable alt="Boats"`)).alt).toBe("");
+    expect(picture(await tile(`clickable alt="Boats"`, `<span slot="caption">Harbour</span>`)).alt).toBe("Boats");
+  });
+
+  it("the state describes the control", async () => {
+    const el = await tile("clickable", `<span slot="state">Failed</span>`);
+    const id = part(el, "open").getAttribute("aria-describedby")!;
+    expect(el.shadowRoot!.getElementById(id)).toBe(part(el, "state"));
+    el.querySelector("span")!.remove();
+    await until(() => !part(el, "open").hasAttribute("aria-describedby"));
+  });
+
+  it("speaks German", async () => {
+    const el = await tile(`clickable selectable lang="de"`);
+    await until(() => names(el)[0] === "Bild öffnen" && names(el)[1] === "Bild auswählen");
+  });
+});
+
+describe("bk-image-tile: select", () => {
+  it("selectable: the checkbox selects, the tile still opens", async () => {
+    const el = await tile(`clickable selectable alt="Boats"`);
+    const change = vi.fn(), open = vi.fn(), input = vi.fn();
+    el.parentElement!.addEventListener("change", change);
+    el.parentElement!.addEventListener("input", input);
+    el.addEventListener("open", open);
+    await clickAt(middle(box(el)));
+    expect(el.selected).toBe(true);
+    expect(el.hasAttribute("selected")).toBe(true);
+    expect(change).toHaveBeenCalledTimes(1);
+    expect(change.mock.calls[0][0].target).toBe(el);
+    expect(input).not.toHaveBeenCalled();
+    await clickAt(middle(part(el, "media")));
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(change).toHaveBeenCalledTimes(1);
+  });
+
+  it("selecting: a click anywhere toggles once and does not open", async () => {
+    const el = await tile(`href="#never" selecting alt="Boats"`, `<bk-button slot="actions" icon="delete" label="Delete"></bk-button><span slot="bottom-start">Mark</span><span slot="caption">Harbour</span>`);
+    const change = vi.fn(), remove = vi.fn();
+    el.addEventListener("change", change);
+    el.querySelector("bk-button")!.addEventListener("click", remove);
+    const places = [part(el, "media"), el.querySelector("bk-button")!, el.querySelector("[slot=bottom-start]")!, el.querySelector("[slot=caption]")!, box(el)];
+    let on = false;
+    for (const place of places) {
+      await clickAt(middle(place));
+      on = !on;
+      expect(el.selected, place.localName).toBe(on);
+    }
+    expect(change).toHaveBeenCalledTimes(places.length);
+    expect(remove).not.toHaveBeenCalled();
+    expect(location.hash).not.toBe("#never");
+  });
+
+  it("selecting: the checkbox is the only control in the Tab order", async () => {
+    const el = await tile("clickable selecting", `<bk-button slot="actions" icon="delete" label="Delete"></bk-button><bk-button slot="state">Try again</bk-button>`);
+    expect(part(el, "open")).toBeNull();
+    const after = document.createElement("button");
+    document.body.append(after);
+    await userEvent.keyboard("{Tab}");
+    expect(el.shadowRoot!.activeElement).toBe(box(el));
+    await userEvent.keyboard(" ");
+    expect(el.selected).toBe(true);
+    await userEvent.keyboard("{Tab}");
+    expect(document.activeElement).toBe(after);
+  });
+
+  it("the checkbox reports the state natively and follows `selected`", async () => {
+    const el = await tile("selecting");
+    const input = box(el).shadowRoot!.querySelector("input")!;
+    expect(input.type).toBe("checkbox");
+    expect(input.checked).toBe(false);
+    el.selected = true;
+    await settled(el);
+    expect(input.checked).toBe(true);
+  });
+
+  it("the focus stays in the tile when the mode starts and ends", async () => {
+    const el = await tile("clickable");
+    el.focus();
+    expect(el.shadowRoot!.activeElement).toBe(part(el, "open"));
+    el.selecting = true;
+    await until(() => box(el) && el.shadowRoot!.activeElement === box(el));
+    el.selecting = false;
+    await until(() => part(el, "open") && el.shadowRoot!.activeElement === part(el, "open"));
+  });
+
+  it("the focus moves from an action to the checkbox, and a tile without the focus does not take it", async () => {
+    const el = await tile("clickable", `<button slot="actions">Select</button>`);
+    el.querySelector("button")!.focus();
+    el.selecting = true;
+    await until(() => box(el) && el.shadowRoot!.activeElement === box(el));
+    const other = await tile("clickable");
+    other.selecting = true;
+    await settled(other);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(document.activeElement).toBe(el);
+  });
+
+  it("disabled: it does not open and not select, an action still works", async () => {
+    const el = await tile("clickable disabled", `<button slot="actions">Delete</button>`);
+    const open = vi.fn(), change = vi.fn(), remove = vi.fn();
+    el.addEventListener("open", open);
+    el.addEventListener("change", change);
+    el.querySelector("button")!.addEventListener("click", remove);
+    await clickAt(middle(part(el, "media")));
+    await clickAt(middle(el.querySelector("button")!));
+    el.selecting = true;
+    await settled(el);
+    await clickAt(middle(part(el, "media")));
+    await clickAt(middle(box(el)));
+    expect([open, change].map((f) => f.mock.calls.length)).toEqual([0, 0]);
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(el.selected).toBe(false);
+    const link = await tile(`href="#x" disabled`);
+    expect(part(link, "open").hasAttribute("href")).toBe(false);
+    expect(part(link, "open").getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("the checkbox shows on focus, while selected or selecting, and beside a mark", async () => {
+    const opacity = (el: BkImageTile) => getComputedStyle(box(el)).opacity;
+    const el = await tile("clickable selectable");
+    // The runner has a mouse. On a touch screen the media query does not match, and the checkbox always shows.
+    if (matchMedia("(hover: hover)").matches && !el.matches(":hover")) expect(opacity(el)).toBe("0");
+    el.focus();
+    await until(() => opacity(el) === "1");
+    expect(opacity(await tile("selectable selected"))).toBe("1");
+    expect(opacity(await tile("selecting"))).toBe("1");
+    expect(opacity(await tile("selectable", `<span slot="start">New</span>`))).toBe("1");
+  });
+
+  it("only a device with hover hides something, so a touch screen shows the checkbox and all actions", async () => {
+    const el = await tile("selectable");
+    // Chromium cannot simulate `hover: none`, so the test reads the rules.
+    const hiding: string[] = [];
+    const walk = (rules: CSSRuleList, media: string) => {
+      for (const rule of rules) {
+        if (rule instanceof CSSMediaRule) walk(rule.cssRules, rule.conditionText);
+        else if (rule instanceof CSSStyleRule && rule.style.opacity === "0") hiding.push(media);
+      }
+    };
+    const root = el.shadowRoot!;
+    for (const sheet of [...root.adoptedStyleSheets, ...root.styleSheets]) walk(sheet.cssRules, "");
+    expect(hiding.length).toBe(2);
+    expect(new Set(hiding)).toEqual(new Set(["(hover: hover)"]));
+  });
+});
+
+describe("bk-image-tile: picture and layout", () => {
+  it("all pictures have the ratio: a loaded, an empty and a broken one, and the add tile", async () => {
+    const grid = await mount(`<bk-grid min="2xs" cols="4" style="--bk-image-tile-ratio: 4/3">
+      <bk-image-tile src="${src}"></bk-image-tile><bk-image-tile></bk-image-tile><bk-image-tile src="data:image/png;base64,AAAA"><span slot="caption">A caption that is long and wraps to more lines</span></bk-image-tile>
+      <bk-image-tile-add></bk-image-tile-add></bk-grid>`, "bk-grid");
+    await settled(grid);
+    await until(() => picture(grid.children[2] as BkImageTile).shadowRoot!.querySelector("[part=error]"));
+    const sizes = [...grid.children].map((el) => (part(el, "media") ?? part(el, "base")).getBoundingClientRect());
+    for (const r of sizes) {
+      expect(r.width / r.height).toBeCloseTo(4 / 3, 1);
+      expect(Math.abs(r.width - sizes[0].width)).toBeLessThan(1);
+      expect(Math.abs(r.height - sizes[0].height)).toBeLessThan(1);
+      expect(Math.abs(r.top - sizes[0].top)).toBeLessThan(1);
+    }
+    const frame = part(picture(grid.children[0] as BkImageTile), "frame").getBoundingClientRect();
+    expect(Math.abs(frame.height - sizes[0].height)).toBeLessThan(1);
+  });
+
+  it("`ratio` of a tile has priority, also written 16:9", async () => {
+    const r = part(await tile(`ratio="16:9"`), "media").getBoundingClientRect();
+    expect(r.width / r.height).toBeCloseTo(16 / 9, 1);
+  });
+
+  it("takes an own image in the default slot, and own content for a tile without a picture", async () => {
+    const own = await mount<BkImageTile>(`<div style="width: 200px"><bk-image-tile><img src="${src}" alt="Own"></bk-image-tile></div>`, "bk-image-tile");
+    await settled(own);
+    const r = own.querySelector("img")!.getBoundingClientRect();
+    expect([Math.round(r.width), Math.round(r.height)]).toEqual([200, 200]);
+    const empty = await mount<BkImageTile>(`<div style="width: 200px"><bk-image-tile><span slot="empty">No preview</span></bk-image-tile></div>`, "bk-image-tile");
+    await settled(empty);
+    expect(empty.querySelector("span")!.getBoundingClientRect().width).toBeGreaterThan(0);
+  });
+
+  it("the state replaces the icon of a tile without a picture", async () => {
+    const el = await mount<BkImageTile>(`<bk-image-tile><span slot="state">Queued</span></bk-image-tile>`, "bk-image-tile");
+    await settled(el);
+    expect(el.shadowRoot!.querySelector("slot[name=empty] bk-icon")).toBeNull();
+    el.querySelector("span")!.remove();
+    await until(() => el.shadowRoot!.querySelector("slot[name=empty] bk-icon"));
+  });
+
+  it("the retry button of a broken picture is above the tile, and its error reaches the app", async () => {
+    const host = document.createElement("div");
+    host.style.width = "300px";
+    document.body.append(host);
+    const error = vi.fn(), open = vi.fn();
+    host.addEventListener("error", error);
+    host.innerHTML = `<bk-image-tile clickable src="data:image/png;base64,AAAA"></bk-image-tile>`;
+    const el = host.querySelector("bk-image-tile")!;
+    el.addEventListener("open", open);
+    await until(() => error.mock.calls.length === 1);
+    await settled(el);
+    await clickAt(middle(picture(el).shadowRoot!.querySelector("[part=error] bk-button")!));
+    await until(() => error.mock.calls.length === 2);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it("the overlays are in the corners, also right to left", async () => {
+    const marks = `<i slot="start">a</i><i slot="actions">b</i><i slot="bottom-start">c</i><i slot="bottom-end">d</i>`;
+    for (const dir of ["ltr", "rtl"]) {
+      const el = await tile(`dir="${dir}"`, marks);
+      const [mx, my] = middle(part(el, "media"));
+      const at = (s: string) => { const [x, y] = middle(el.querySelector(`[slot="${s}"]`)!); return `${y < my ? "top" : "bottom"} ${x < mx === (dir === "ltr") ? "start" : "end"}`; };
+      expect(["start", "actions", "bottom-start", "bottom-end"].map(at)).toEqual(["top start", "top end", "bottom start", "bottom end"]);
+    }
+  });
+
+  it("tone and selected draw a ring, and the selection wins", async () => {
+    const ring = async (attrs: string) => getComputedStyle(part(await tile(attrs), "media")).boxShadow;
+    expect(await ring("")).toBe("none");
+    const danger = await ring(`tone="danger"`), selected = await ring("selected");
+    expect(danger).not.toBe("none");
+    expect(selected).not.toBe(danger);
+    expect(await ring(`selected tone="danger"`)).toBe(selected);
+  });
+});
+
+describe("bk-image-tile-add", () => {
+  it("is a named button that fires add", async () => {
+    const el = await mount<BkImageTileAdd>("<bk-image-tile-add></bk-image-tile-add>", "bk-image-tile-add");
+    const add = vi.fn();
+    document.body.addEventListener("add", add, { once: true });
+    expect(part(el, "label").textContent).toBe("Add picture");
+    el.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(add).toHaveBeenCalledTimes(1);
+    el.label = "Add photo";
+    await el.updateComplete;
+    expect(part(el, "label").textContent).toBe("Add photo");
+  });
+
+  it("disabled: fires nothing", async () => {
+    const el = await mount<BkImageTileAdd>("<bk-image-tile-add disabled></bk-image-tile-add>", "bk-image-tile-add");
+    const add = vi.fn();
+    el.addEventListener("add", add);
+    part(el, "base").click();
+    expect(add).not.toHaveBeenCalled();
+  });
+
+  it("the default slot replaces the text, and a long text does not leave the tile", async () => {
+    const el = await mount<BkImageTileAdd>(`<div style="width: 96px"><bk-image-tile-add>Upload or drop files that are not larger than twenty megabytes each</bk-image-tile-add></div>`, "bk-image-tile-add");
+    await settled(el);
+    const label = part(el, "label").getBoundingClientRect(), button = part(el, "base").getBoundingClientRect();
+    expect(label.top).toBeGreaterThanOrEqual(button.top);
+    expect(label.bottom).toBeLessThanOrEqual(button.bottom);
+  });
+});

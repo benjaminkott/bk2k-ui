@@ -120,7 +120,7 @@ role:
 | Role | Provides | Examples |
 |---|---|---|
 | **Container** | a surface: layer background, border, shadow, radius, padding | `bk-surface`, `bk-card`, `bk-panel`, shell regions, the modal surface of `bk-dialog`, the popover surface |
-| **Content / control** | function, no surface of its own | `bk-nav`, `bk-tabs`, `bk-listbox`, `bk-menu-list`, `bk-calendar`, form fields, charts, `bk-stat`, `bk-image-viewer`, `bk-command-menu`, `bk-kbd-shortcuts` |
+| **Content / control** | function, no surface of its own | `bk-nav`, `bk-tabs`, `bk-listbox`, `bk-menu-list`, `bk-calendar`, form fields, charts, `bk-stat`, `bk-image-viewer`, `bk-image-tile`, `bk-command-menu`, `bk-kbd-shortcuts` |
 | **Behaviour** | invisible behaviour around content | `bk-dialog` (modal), `bk-popover` (anchor, light dismiss), `bk-tooltip`, `bk-toast-group` (region) |
 | **Layout** | arrangement, no surface | `bk-stack`, `bk-lines`, `bk-cluster`, `bk-bar`, `bk-grid`, `bk-form-row`, `bk-columns`, `bk-split` |
 
@@ -354,6 +354,9 @@ Rules:
   the header stays at the top. The pane makes all pages of an app scroll in the same way.
 - The page header says what the list contains and what needs attention. It contains the one primary
   action of the page.
+- Records that the user knows by their picture (photos, renders, clips) are a `bk-grid` of `bk-image-tile`, with a `bk-image-tile-add` as the
+  first or the last tile. Set `selecting` on all tiles after the first `change` and show a `bk-action-bar` with the number.
+  The last tile that the user clears ends the selection. A run that makes a picture shows its state in the `state` slot of the tile.
 - A state is a `bk-chip` with a tone and a short word: "Released", "Changed", "Failed". The chip
   does not wrap. Put the details (versions, counts, dates) in a column of their own or on the
   detail page.

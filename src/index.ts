@@ -93,6 +93,8 @@ export * from "./components/bk-icon.js";
 export * from "./components/bk-input-inline.js";
 export * from "./components/bk-image-viewer.js";
 export * from "./components/bk-image-compare.js";
+export * from "./components/bk-image-tile.js";
+export * from "./components/bk-image-tile-add.js";
 export * from "./components/bk-picture.js";
 export * from "./components/bk-model-viewer.js";
 export * from "./components/bk-video.js";

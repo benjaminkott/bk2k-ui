@@ -212,6 +212,9 @@ export const en = {
   zoomInvalid: "Enter a valid zoom level in percent.",
   imageError: "Cannot load the image.",
   pictureRetry: "Try again",
+  openPicture: "Open picture",
+  selectPicture: "Select picture",
+  addPicture: "Add picture",
   imageCounter: "{index} of {total}",
   openImage: "Open image {index}",
   // video
