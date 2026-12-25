@@ -3,6 +3,7 @@ import { userEvent } from "vitest/browser";
 // The icons that the tests name as an app would: the whole set.
 import "../icons/core.js";
 import "./bk-button.js";
+import "./bk-chip.js";
 import "./bk-grid.js";
 import "./bk-image-tile.js";
 import "./bk-image-tile-add.js";
@@ -374,5 +375,72 @@ describe("bk-image-tile-add", () => {
     const label = part(el, "label").getBoundingClientRect(), button = part(el, "base").getBoundingClientRect();
     expect(label.top).toBeGreaterThanOrEqual(button.top);
     expect(label.bottom).toBeLessThanOrEqual(button.bottom);
+  });
+});
+
+describe("bk-image-tile: one choice of several", () => {
+  const control = (el: BkImageTile) => part(el, "open");
+
+  it("selected outside the selection mode marks the button or the link as current", async () => {
+    for (const attrs of ["clickable", `href="#never"`]) {
+      const el = await tile(attrs);
+      expect(control(el).hasAttribute("aria-current")).toBe(false);
+      el.selected = true;
+      await el.updateComplete;
+      expect(control(el).getAttribute("aria-current")).toBe("true");
+      el.selected = false;
+      await el.updateComplete;
+      expect(control(el).hasAttribute("aria-current")).toBe(false);
+    }
+  });
+
+  it("the selection mode has its checkbox and no current control", async () => {
+    const el = await tile("clickable selectable selected selecting");
+    expect(control(el)).toBeNull();
+    expect(el.shadowRoot!.querySelector("[aria-current]")).toBeNull();
+  });
+});
+
+describe("bk-image-tile: marks in the top end corner", () => {
+  const marks = `<bk-chip slot="end" size="sm">4K</bk-chip>`;
+  const button = `<bk-button slot="actions" size="sm" variant="ghost" icon="delete" label="Delete"></bk-button>`;
+  const rect = (el: Element) => el.getBoundingClientRect();
+  const corner = async (attrs: string, content: string) => {
+    const el = await tile(attrs, content);
+    await until(() => !!el.querySelector('[slot="end"]')?.shadowRoot);
+    return el;
+  };
+
+  it("a mark is in the corner and lets the click through to the tile", async () => {
+    const el = await corner("clickable", marks);
+    const open = vi.fn();
+    el.addEventListener("open", open);
+    const mark = el.querySelector('[slot="end"]')!;
+    const media = rect(part(el, "media")), at = rect(mark);
+    expect(Math.round(media.right - at.right)).toBe(8);
+    expect(Math.round(at.top - media.top)).toBe(8);
+    await clickAt(middle(mark));
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it("marks and buttons stand side by side, the marks first, also right to left", async () => {
+    for (const dir of ["ltr", "rtl"]) {
+      const el = await corner(`clickable dir="${dir}"`, marks + button);
+      const mark = rect(el.querySelector('[slot="end"]')!), act = rect(el.querySelector('[slot="actions"]')!), media = rect(part(el, "media"));
+      expect(Math.abs(mark.top + mark.height / 2 - act.top - act.height / 2)).toBeLessThan(1);
+      if (dir === "ltr") {
+        expect(mark.right).toBeLessThanOrEqual(act.left);
+        expect(Math.round(media.right - act.right)).toBe(8);
+      } else {
+        expect(mark.left).toBeGreaterThanOrEqual(act.right);
+        expect(Math.round(act.left - media.left)).toBe(8);
+      }
+    }
+  });
+
+  it("while the user selects, the marks stay and the buttons are hidden", async () => {
+    const el = await corner("selecting", marks + button);
+    expect(getComputedStyle(el.querySelector('[slot="end"]')!).visibility).toBe("visible");
+    expect(getComputedStyle(el.querySelector('[slot="actions"]')!).visibility).toBe("hidden");
   });
 });

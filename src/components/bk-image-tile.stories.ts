@@ -106,11 +106,28 @@ export const SelectionInAGrid: Story = {
   </bk-stack>`,
 };
 
+/** Selects the tile that the user opened, and no other one. */
+function choose(e: Event) {
+  const chosen = e.currentTarget as BkImageTile;
+  for (const t of chosen.parentElement!.querySelectorAll("bk-image-tile")) t.selected = t === chosen;
+}
+
+/**
+ * One choice of several pictures without a form, for example a background. The tiles are `clickable`, and the app moves `selected` in `open`.
+ * The button of the selected tile has `aria-current`. In a form, use `bk-radio-group variant="card"`.
+ */
+export const SingleChoice: Story = {
+  name: "Single choice",
+  render: () => html`<bk-grid min="2xs" role="list" aria-label="Backgrounds">
+    ${library.slice(0, 4).map((p, i) => html`<bk-image-tile role="listitem" clickable ?selected=${i === 1} src=${p.src} alt=${p.alt} @open=${choose}><span slot="caption">${p.name}</span></bk-image-tile>`)}
+  </bk-grid>`,
+};
+
 /** While the user selects: each tile has one control, the checkbox. The marks stay, the actions are hidden. */
 export const Selecting: Story = {
   render: () => html`<bk-grid min="2xs">
     ${library.slice(0, 4).map((p, i) => html`<bk-image-tile clickable selecting ?selected=${i % 3 === 0} ?disabled=${i === 2} src=${p.src} alt=${p.alt}>
-      <span slot="bottom-start">1600 × 1200</span>${more}<span slot="caption">${p.name}</span></bk-image-tile>`)}
+      <bk-icon slot="end" name="star" label="Favourite"></bk-icon><span slot="bottom-start">1600 × 1200</span>${more}<span slot="caption">${p.name}</span></bk-image-tile>`)}
   </bk-grid>`,
 };
 
@@ -132,13 +149,15 @@ export const StateOverThePicture: Story = {
 
 /**
  * Marks and actions read on a light and on a dark picture. A text, an icon and a `ghost` button get a dark plate. A `bk-chip` is `variant="media"`. An action with
- * `data-reveal` shows on hover or focus, and always on a touch screen.
+ * `data-reveal` shows on hover or focus, and always on a touch screen. Marks in `end` stand in the top end corner, before the buttons. A click on a mark
+ * opens the tile.
  */
 export const MarksAndActions: Story = {
   name: "Marks and actions",
   render: () => html`<bk-grid min="xs">
     ${[{ src: white, name: "On white" }, { src: black, name: "On black" }, { src: photos.coast.src, name: "On a photo" }].map((p) => html`<bk-image-tile clickable src=${p.src} alt="">
-      <bk-chip slot="start" size="sm" variant="media" tone="success" dot>New</bk-chip><bk-icon slot="start" name="star" label="Favourite"></bk-icon>
+      <bk-chip slot="start" size="sm" variant="media" tone="success" dot>New</bk-chip>
+      <bk-icon slot="end" name="star" label="Favourite"></bk-icon>
       <bk-button slot="actions" size="sm" variant="ghost" icon="delete" label="Delete" data-reveal></bk-button>
       <bk-button slot="actions" size="sm" variant="ghost" icon="download" label="Download"></bk-button>
       <span slot="bottom-start">1600 × 1200</span><span slot="bottom-end">0:42</span>

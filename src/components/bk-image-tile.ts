@@ -49,9 +49,12 @@ export type { NavigateDetail } from "../internal/link.js";
  * Set `selecting` on all tiles of the grid while the user selects. Then the checkbox is the only control of the tile: a click
  * anywhere on the tile toggles it, the link and the button are not there, and the controls on the picture are hidden. The focus
  * moves to the checkbox. Each change fires `change`. Read `selected`. The app starts and ends the mode, for example after the first `change`.
- * `selected` without a checkbox is visual only.
+ * `selected` without a checkbox changes the look only. For one choice of several tiles, `selected` also marks the link or the
+ * button as the current one (`aria-current`).
  *
- * **On the picture.** Marks are in `start`, `bottom-start` and `bottom-end`. Buttons are in `actions`. A mark lets the click through to the tile.
+ * **On the picture.** Marks are in `start`, `end`, `bottom-start` and `bottom-end`. A mark lets the click through to the tile. Put only
+ * buttons in `actions`: each element there takes the pointer, so a click on it does not open the tile. With content in `end` and in
+ * `actions`, both are side by side in the top end corner: the marks first, the buttons at the end.
  * A `<span>` or a `<bk-icon>` gets a dark plate, and so does a neutral `ghost` button, so they read on any picture. A `<bk-chip>` keeps its own look:
  * use `variant="media"` (a dark chip whose `tone` colours the dot) or `variant="solid"`.
  * An item in `actions` with `data-reveal` shows only while the tile has hover or focus (always on a touch screen). It keeps its room.
@@ -69,7 +72,8 @@ export type { NavigateDetail } from "../internal/link.js";
  * @slot - Your own `<img>` (with `srcset`), `<video>` or inline `<svg>`, instead of `src`.
  * @slot empty - The content of a tile without a picture, instead of the image icon.
  * @slot start - Marks in the top start corner, after the checkbox.
- * @slot actions - Buttons in the top end corner. They are hidden while the user selects.
+ * @slot end - Marks in the top end corner. They stay while the user selects.
+ * @slot actions - Buttons in the top end corner, only buttons. They are hidden while the user selects.
  * @slot bottom-start - Marks in the bottom start corner.
  * @slot bottom-end - Marks in the bottom end corner.
  * @slot bottom - A strip across the bottom edge of the picture, from edge to edge.
@@ -81,6 +85,7 @@ export type { NavigateDetail } from "../internal/link.js";
  * @csspart open - The link or the button that covers the tile.
  * @csspart select - The checkbox.
  * @csspart start - The wrapper of the checkbox and the `start` marks.
+ * @csspart end - The wrapper of the `end` marks.
  * @csspart actions - The wrapper of the `actions`.
  * @csspart bottom-start - The wrapper of the `bottom-start` marks.
  * @csspart bottom-end - The wrapper of the `bottom-end` marks.
@@ -111,7 +116,7 @@ export type { NavigateDetail } from "../internal/link.js";
  * @fires {CustomEvent<NavigateDetail>} navigate - The user makes a plain click on the link (primary button, no modifier key, no other `target`, no `download`). `detail.href` is the resolved address. The event bubbles, is composed and is cancelable. `preventDefault()` stops the browser, and the router of the app handles the click.
  * @keyboard Enter - Opens the tile.
  * @keyboard Space - Opens a `clickable` tile. On the checkbox: selects or unselects the tile.
- * @a11y A native link or button and a native checkbox, side by side. The name is `label`, else the caption, else `alt`. The checkbox is "Select" and the name (`select-label` changes it). A screen reader announces its state. The `state` slot describes the link or the button. The tile has no role: for a list, put it in a `<li>` or set `role="listitem"` in a `role="list"`. With `data-reveal`, a hidden action stays in the Tab order and shows on focus.
+ * @a11y A native link or button and a native checkbox, side by side. The name is `label`, else the caption, else `alt`. The checkbox is "Select" and the name (`select-label` changes it). A screen reader announces its state. With `selected` and without `selecting`, the link or the button has `aria-current="true"`. The `state` slot describes the link or the button. The tile has no role: for a list, put it in a `<li>` or set `role="listitem"` in a `role="list"`. With `data-reveal`, a hidden action stays in the Tab order and shows on focus.
  * @tag bk-image-tile
  */
 export class BkImageTile extends LitElement {
@@ -242,6 +247,8 @@ export class BkImageTile extends LitElement {
     .low { inset-block-end: var(--bk-image-tile-inset, var(--bk-space-2)); }
     .start { inset-inline-start: var(--bk-image-tile-inset, var(--bk-space-2)); }
     .end { inset-inline-end: var(--bk-image-tile-inset, var(--bk-space-2)); justify-content: flex-end; }
+    /* The marks and the buttons of the top end corner: two groups side by side, the buttons at the very end. */
+    .group { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--bk-image-tile-overlay-gap, var(--bk-space-1)); min-inline-size: 0; max-inline-size: 100%; }
     .strip { inset-inline: 0; inset-block-end: 0; --bk-progress-radius: 0px; }
     .actions ::slotted(*),
     :is(.overlay, .strip, .state) ::slotted(:is(a, button, bk-button, bk-link, bk-menu, [data-tile-control])) { pointer-events: auto; }
@@ -347,18 +354,28 @@ export class BkImageTile extends LitElement {
   private cover(name: string) {
     if (this.selecting) return nothing;
     const describedBy = this.slots.has("state") ? "state" : undefined;
+    const current = this.selected ? "true" : nothing;
     if (this.href) {
       return html`<a class="cover" part="open" href=${this.disabled ? nothing : this.links.href(this.href)} role=${this.disabled ? "link" : nothing} aria-disabled=${this.disabled ? "true" : nothing}
         target=${ifDefined(this.target)} rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))} download=${ifDefined(this.download)}
-        aria-label=${name || this.i18n.t("openPicture")} aria-describedby=${ifDefined(describedBy)} @click=${this.links.click}></a>`;
+        aria-label=${name || this.i18n.t("openPicture")} aria-describedby=${ifDefined(describedBy)} aria-current=${current} @click=${this.links.click}></a>`;
     }
     if (!this.clickable) return nothing;
     return html`<button class="cover" part="open" type="button" ?disabled=${this.disabled} aria-label=${name || this.i18n.t("openPicture")}
-      aria-describedby=${ifDefined(describedBy)} @click=${() => emitLifecycle(this, "open")}></button>`;
+      aria-describedby=${ifDefined(describedBy)} aria-current=${current} @click=${() => emitLifecycle(this, "open")}></button>`;
   }
 
   private corner(slot: string, place: string, before: unknown = nothing) {
     return html`<div class="overlay ${place}" part=${slot} ?hidden=${!this.slots.has(slot) && before === nothing}>${before}<slot name=${slot}></slot></div>`;
+  }
+
+  private topEnd() {
+    const marks = this.slots.has("end");
+    const actions = this.slots.has("actions");
+    return html`<div class="overlay top end" ?hidden=${!marks && !actions}>
+      <div class="group" part="end" ?hidden=${!marks}><slot name="end"></slot></div>
+      <div class="group actions" part="actions" ?hidden=${!actions}><slot name="actions"></slot></div>
+    </div>`;
   }
 
   render() {
@@ -380,7 +397,7 @@ export class BkImageTile extends LitElement {
         <div class="state" part="state" id="state" ?hidden=${!s.has("state")}><slot name="state"></slot></div>
         <div class="strip" part="bottom" ?hidden=${!s.has("bottom")}><slot name="bottom"></slot></div>
         ${this.corner("start", "top start", select)}
-        ${this.corner("actions", "top end actions")}
+        ${this.topEnd()}
         ${this.corner("bottom-start", "low start")}
         ${this.corner("bottom-end", "low end")}
       </div>
