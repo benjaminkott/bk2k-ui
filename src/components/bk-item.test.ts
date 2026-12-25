@@ -8,6 +8,7 @@ import "./bk-button.js";
 import "./bk-cluster.js";
 import "./bk-text.js";
 import "./bk-stack.js";
+import "./bk-switch.js";
 import "./bk-spinner.js";
 import "./bk-icon.js";
 import "./bk-select.js";
@@ -717,6 +718,22 @@ describe("bk-item in a cell of a grid", () => {
     const end = host.querySelector("span")!.getBoundingClientRect();
     expect(Math.abs(middle(host.querySelector("span")!) - (title.top + title.height / 2))).toBeLessThanOrEqual(0.5);
     expect(end.height).toBeLessThanOrEqual(title.height);
+  });
+
+  for (const [name, end] of [
+    ["a text and a small button", `<span slot="end"><span id="x">5 min</span> <bk-button size="sm" variant="ghost" icon="chevron-down" label="Show"></bk-button></span>`],
+    ["a small button", `<bk-button slot="end" id="x" size="sm">Open</bk-button>`],
+    ["a switch", `<bk-switch slot="end" id="x" label="On"></bk-switch>`],
+    ["an icon", `<bk-icon slot="end" id="x" name="check"></bk-icon>`],
+    ["a medium button", `<bk-button slot="end" id="x">Open</bk-button>`],
+  ]) it(`align=start: the middle of the end is on the first line of the title: ${name}`, async () => {
+    const host = await mount(`<div style="width: 420px"><bk-item align="start" icon="search" description="Text">Title${end}</bk-item><bk-item align="start" icon="search" description="Text">Title</bk-item></div>`);
+    const [item, plain] = [...host.querySelectorAll("bk-item")];
+    expect(Math.abs(middle(host.querySelector("#x")!) - middle(part(item, "title")))).toBeLessThanOrEqual(1);
+    // A small control does not move the title or the visual: the rows with and without it look the same.
+    const top = (el: Element, name: string) => part(el, name).getBoundingClientRect().top - el.getBoundingClientRect().top;
+    if (name !== "a medium button") expect(top(item, "title")).toBeCloseTo(top(plain, "title"), 0);
+    expect(top(item, "start") - top(item, "title")).toBeCloseTo(top(plain, "start") - top(plain, "title"), 0);
   });
 
   describe("end-description", () => {

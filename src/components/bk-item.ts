@@ -386,11 +386,9 @@ export class BkItem extends LitElement {
     }
     /* align="start": the visual and the end line up with the title, not with the middle of a long text. */
     :host([align="start"]) .row, :host([align="start"]) .lead { align-items: flex-start; }
-    :host([align="start"]) .start, :host([align="start"]) .end {
+    :host([align="start"]) .start {
       margin-block-start: max(0px, round(calc((var(--bk-line-height-heading) - var(--bk-icon-md)) / 2), 1px));
     }
-    /* A text at the end is on the line of the title. */
-    :host([align="start"]) .end { line-height: round(up, calc(var(--bk-leading-heading) * var(--bk-item-font-size, var(--bk-type-body))), 1px); }
     /* overflow="ellipsis": one line each. The row does not wrap: the text gives way with an ellipsis.
        solo: only the check is at the end. It stays beside the text at each width. */
     :host([overflow="ellipsis"]) .row, .row.solo { flex-wrap: nowrap; }
@@ -406,7 +404,16 @@ export class BkItem extends LitElement {
     /* Two lines at the end: each has the font and the line height of the title or of the description, and an empty text in
        this font. The content aligns with its baseline. So the baselines agree, whatever the size of the content. */
     .end.lines { display: grid; justify-items: end; gap: var(--bk-item-text-gap, var(--bk-space-0)); white-space: nowrap; }
-    :host([align="start"]) .end.lines { margin-block-start: 0; }
+    /* align="start": the middle of the end is on the first line of the title, whatever its height. An empty text in the font of
+       the title gives the end its baseline, and the row aligns the baselines. The negative margin lets a small control extend above
+       the title, so it does not push the title down. */
+    :host([align="start"]) .text, :host([align="start"]) .lead, :host([align="start"]) .tail:not(:has(> .end[hidden])) { align-self: first baseline; }
+    :host([align="start"]) .end:not(.lines) {
+      --_bk-item-line: round(up, calc(var(--bk-leading-heading) * var(--bk-item-font-size, var(--bk-type-body))), 1px);
+      line-height: var(--_bk-item-line);
+      margin-block-start: min(0px, round(calc((var(--_bk-item-line) - var(--bk-control-sm)) / 2), 1px));
+    }
+    :host([align="start"]) .end:not(.lines)::before { content: "\\200b"; inline-size: 0; margin-inline-end: calc(-1 * var(--bk-space-cluster)); font-size: var(--bk-item-font-size, var(--bk-type-body)); }
     .lines > * { display: flex; align-items: baseline; justify-content: flex-end; block-size: 1lh; }
     .lines > *::before { content: "\\200b"; inline-size: 0; }
     .lines > .end-first { column-gap: var(--bk-space-cluster); font-size: var(--bk-item-font-size, var(--bk-type-body)); line-height: var(--bk-line-height-heading); }

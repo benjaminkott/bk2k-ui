@@ -15,6 +15,11 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - `bk-message-rail` marks the message that the user jumps to in the same way.
 - The flags use the drawings of `flag-icons` 7.10.0.
 
+### Fixed
+
+- `bk-item` with `align="start"`: a text beside a button, a button, a switch and an icon in `end` are on the first line of the title. Before,
+  they were some pixels too low.
+
 ## 0.7.46
 
 ### Changed

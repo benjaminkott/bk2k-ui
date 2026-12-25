@@ -85,6 +85,8 @@ export const LongText: Story = {
       Long breaks write the whole conversation again<bk-chip slot="end" size="sm">$74.89</bk-chip></bk-item>
     <bk-item align="start" icon="lock" description="Every sign-in from a new device asks for a code from your authenticator app. Recovery codes let you in when the phone is lost.">
       Two-factor authentication<bk-switch slot="end" checked aria-label="Two-factor authentication"></bk-switch></bk-item>
+    <bk-item align="start" icon="edit" description="The draft has a section for each change that needs a line in the app, then the new parts and the fixes.">
+      Release notes<span slot="end">15 min <bk-button size="sm" variant="ghost" flush="end" icon="chevron-down" label="Show the details of Release notes"></bk-button></span></bk-item>
   </bk-item-group>`,
 };
 
