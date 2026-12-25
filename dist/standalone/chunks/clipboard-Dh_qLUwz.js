@@ -1,0 +1,12 @@
+import "./lit-CE6ENMV5.js";
+import { l as e } from "./i18n-D3y5_9G0.js";
+// dist/i18n/parts/de/clipboard.js
+e("de", "clipboard", {
+	close: "Schließen",
+	copy: "Kopieren",
+	copyByHandDone: "Fertig",
+	copyByHandHeading: "Text kopieren",
+	copyByHandKeys: "Der Browser lässt die Seite nicht kopieren. Drücken Sie {keys}, um den markierten Text zu kopieren.",
+	copyByHandLabel: "Zu kopierender Text",
+	copyByHandTouch: "Der Browser lässt die Seite nicht kopieren. Halten Sie den markierten Text gedrückt und wählen Sie dann Kopieren."
+});
