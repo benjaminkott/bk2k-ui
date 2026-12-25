@@ -3,6 +3,7 @@ import { html } from "lit";
 import { openLightbox, type LightboxItem, type LightboxPageDetail } from "./bk-lightbox.js";
 import { toast } from "./bk-toast-group.js";
 import "./bk-button.js";
+import "./bk-chip.js";
 import "./bk-lightbox.js";
 import "./bk-image-viewer.js";
 import "./bk-input-text.js";
@@ -90,13 +91,17 @@ export const Programmatic: Story = {
 
 /**
  * Extra buttons in the toolbar: here one that opens the shown image in a new tab. `current` is the
- * image shown; `change` says when it changes.
+ * image shown; `change` says when it changes. A chip shows the size of the image: the lightbox fires `load` when the image
+ * has loaded, and `naturalWidth` and `naturalHeight` give its size.
  */
 export const Actions: Story = {
   render: () => {
     const show = () => {
       const open = Object.assign(document.createElement("bk-button"), { variant: "ghost", icon: "external", label: "Open in a new tab", target: "_blank" });
-      const box = openLightbox(items, 0, { actions: [open] });
+      const size = Object.assign(document.createElement("bk-chip"), { variant: "media" });
+      const box = openLightbox(items, 0, { actions: [size, open] });
+      const number = new Intl.NumberFormat();
+      box.addEventListener("load", (e) => e.target === box && (size.textContent = `${number.format(box.naturalWidth)} × ${number.format(box.naturalHeight)}`));
       const sync = () => (open.href = box.current?.full ?? box.current?.src);
       box.addEventListener("change", sync);
       sync();

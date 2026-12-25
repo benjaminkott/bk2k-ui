@@ -374,3 +374,55 @@ describe("bk-lightbox", () => {
     expect(text(lb, ".counter [aria-hidden]")).toBe("5 / 9");
   });
 });
+
+describe("bk-lightbox: the image that shows", () => {
+  const sized = [40, 50, 60].map((w) => {
+    const src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="30"/>`)}`;
+    return { src, alt: `${w}` };
+  });
+  const pause = async () => { for (let i = 0; i < 5; i++) await frame(); };
+
+  async function watched(extra = "") {
+    const lb = await mount(`<bk-lightbox>${extra}</bk-lightbox>`);
+    lb.items = sized;
+    const loads: [number, number][] = [];
+    lb.addEventListener("load", (e) => { if (e.target === lb) { expect(e.bubbles).toBe(false); loads.push([lb.naturalWidth, lb.naturalHeight]); } });
+    return { lb, loads };
+  }
+
+  it("fires load once for the first image and for each change, with its size", async () => {
+    const { lb, loads } = await watched();
+    expect(lb.naturalWidth).toBe(0);
+    lb.show(0);
+    await vi.waitFor(() => expect(loads).toEqual([[40, 30]]));
+    lb.next();
+    await vi.waitFor(() => expect(loads).toHaveLength(2));
+    lb.previous();
+    await vi.waitFor(() => expect(loads).toHaveLength(3));
+    await pause();
+    expect(loads).toEqual([[40, 30], [50, 30], [40, 30]]);
+  });
+
+  it("fires load again on each opening, also for the image that the viewer still has", async () => {
+    const { lb, loads } = await watched();
+    for (const [n, index] of [[1, 1], [2, 1], [3, 2]]) {
+      lb.show(index);
+      await vi.waitFor(() => expect(loads).toHaveLength(n));
+      await pause();
+      expect(loads).toHaveLength(n);
+      lb.close();
+      await lb.updateComplete;
+      expect(lb.naturalWidth).toBe(0);
+    }
+    expect(loads).toEqual([[50, 30], [50, 30], [60, 30]]);
+  });
+
+  it("does not take the load of a picture in the details for its own", async () => {
+    const { lb, loads } = await watched(`<div slot="details"><span>About</span></div>`);
+    lb.show(0);
+    await vi.waitFor(() => expect(loads).toHaveLength(1));
+    lb.querySelector("span")!.dispatchEvent(new Event("load", { bubbles: true, composed: true }));
+    await pause();
+    expect(loads).toHaveLength(1);
+  });
+});

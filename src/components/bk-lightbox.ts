@@ -133,6 +133,14 @@ const thumbStyles = css`
  * A field in the details fires its own `change`, which bubbles to the lightbox: compare `event.target` with the
  * lightbox. `openLightbox(items, index, { details })` appends one element to the slot.
  *
+ * **The size of the image.** The lightbox fires `load` for the image that shows, as `<bk-image-viewer>` does: once for the first
+ * image of each opening and once for each change. `naturalWidth` and `naturalHeight` then give its size in pixels. A `load` of
+ * your content in the details can bubble to the lightbox, for example of a `<bk-picture>`: compare `event.target` with the lightbox.
+ *
+ * ```js
+ * box.addEventListener("load", (e) => e.target === box && (badge.textContent = `${box.naturalWidth} × ${box.naturalHeight}`));
+ * ```
+ *
  * @slot - The gallery: images, or links, buttons or figures that contain an image.
  * @slot actions - Extra buttons in the toolbar of the viewer, before the close button. They get the look of the controls of the viewer.
  * @slot details - Details of the shown picture, beside or under it in the viewer.
@@ -162,6 +170,7 @@ const thumbStyles = css`
  * @cssprop --bk-image-viewer-* - The viewer tokens apply to the full-screen viewer (colours, padding, controls, caption, filmstrip). See `<bk-image-viewer>`.
  * @fires {Event} open - Fires after the viewer opens. Does not bubble.
  * @fires {Event} close - Fires after the viewer closes (Esc, close button, tap beside the image, `close()`). Does not bubble.
+ * @fires {Event} load - The image that shows has loaded: once for the first image of each opening and once for each change. `naturalWidth` and `naturalHeight` are known. Does not bubble.
  * @fires {CustomEvent<LightboxChangeDetail>} change - The user moves to another image. `event.detail.index` is the new index. The event bubbles (from the viewer).
  * @fires {CustomEvent<LightboxPageDetail>} page - With `pageable`: the user asks for the previous or the next picture of the list of the app. `event.detail.direction` is `previous` or `next`. The event bubbles, is composed and is cancelable (from the viewer). See `<bk-image-viewer>`.
  *
@@ -240,6 +249,8 @@ export class BkLightbox extends LitElement {
   declare private view: LightboxItem[];
 
   private opener: HTMLElement | null = null;
+  /** The image of the last `load`, so that each image fires once. */
+  private loaded = "";
   private i18n = new LocalizeController(this);
 
   constructor() {
@@ -371,6 +382,12 @@ export class BkLightbox extends LitElement {
   /** The inner viewer. */
   get viewer(): BkImageViewer | null { return this.renderRoot?.querySelector("bk-image-viewer") ?? null; }
 
+  /** The width of the shown image in image pixels, as on `<bk-image-viewer>`. It is 0 while unknown and while the lightbox is closed. */
+  get naturalWidth() { return this.open ? this.viewer?.naturalWidth ?? 0 : 0; }
+
+  /** The height of the shown image in image pixels, as on `<bk-image-viewer>`. It is 0 while unknown and while the lightbox is closed. */
+  get naturalHeight() { return this.open ? this.viewer?.naturalHeight ?? 0 : 0; }
+
   /** Opens the viewer at `index` (default: the current one). */
   show(index = this.index) {
     this.index = index;
@@ -467,6 +484,7 @@ export class BkLightbox extends LitElement {
   // ---- lifecycle ----
 
   protected willUpdate(changed: PropertyValues<this>) {
+    if (changed.has("open") && !this.open) this.loaded = "";
     const opening = changed.has("open") && this.open;
     if (opening) {
       this.view = this.items.length ? this.items : this.readGallery();
@@ -484,6 +502,24 @@ export class BkLightbox extends LitElement {
   private onDialogOpen(e: Event) {
     if (e.target !== e.currentTarget) return;
     emitLifecycle(this, "open");
+    // The viewer still has the image of the last opening: it does not load again.
+    this.viewer?.updateComplete.then(() => this.fireLoad());
+  }
+
+  /** Fires `load` once for the image that shows, when the viewer has it. */
+  private fireLoad() {
+    const viewer = this.viewer;
+    if (!this.open || !viewer?.naturalWidth) return;
+    const item = this.view[viewer.index];
+    const key = `${viewer.index}|${item?.full || item?.src}`;
+    if (key === this.loaded) return;
+    this.loaded = key;
+    this.dispatchEvent(new Event("load"));
+  }
+
+  private onLoad(e: Event) {
+    // A `load` of the content in the slots can bubble through the viewer.
+    if (e.target === e.currentTarget) this.fireLoad();
   }
 
   private onDialogClose(e: Event) {
@@ -519,7 +555,7 @@ export class BkLightbox extends LitElement {
             zoom-in-label=${this.zoomInLabel} zoom-out-label=${this.zoomOutLabel} fit-label=${this.fitLabel}
             actual-size-label=${this.actualSizeLabel} error-label=${this.errorLabel} details-label=${this.detailsLabel}
             exportparts="toolbar, counter, zoom-level, stage, image, nav, caption, filmstrip, thumb, details"
-            @change=${this.onChange} @dismiss=${this.onDismiss}>
+            @load=${this.onLoad} @change=${this.onChange} @dismiss=${this.onDismiss}>
           <slot name="details" slot="details"></slot>
           <slot name="actions" slot="actions"></slot>
           <bk-button slot="actions" class="close" part="close" size="lg" icon="close" variant="ghost"
