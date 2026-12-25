@@ -349,7 +349,9 @@ export class BkMessageList extends LitElement {
         else this.above.delete(e.target);
       }
       this.pinned = [...this.prompts()].reverse().find((el) => this.above.has(el)) ?? null;
-    }, { root: this.scroller });
+      // The area goes far below the list. So a prompt changes its state only at the top edge, and the observer also
+      // reports a prompt that a jump moves past the visible part.
+    }, { root: this.scroller, rootMargin: "0px 0px 10000000px 0px" });
     for (const el of this.prompts()) this.pinIo.observe(el);
   }
 

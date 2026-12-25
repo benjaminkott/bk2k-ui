@@ -103,6 +103,27 @@ describe("bk-message-list", () => {
     expect(el.shadowRoot!.querySelector(".pinned .text")?.textContent).toBe("Fix the build");
   });
 
+  it("a jump over many messages pins the prompt of the visible part, up and down", async () => {
+    const host = document.createElement("div");
+    host.style.cssText = "block-size: 300px; display: flex";
+    host.innerHTML = `<bk-message-list pin-prompt style="flex: 1">${Array.from({ length: 50 }, (_, i) => message(i, i % 10 ? "assistant" : "user")).join("")}</bk-message-list>`;
+    document.body.append(host);
+    const el = host.querySelector("bk-message-list")!;
+    await el.updateComplete;
+    const items = el.querySelectorAll("bk-message");
+    const jump = async (to: number) => {
+      items[to].scrollIntoView({ block: "center" });
+      await frames(4);
+      await el.updateComplete;
+      return el.shadowRoot!.querySelector(".pinned .text")?.textContent;
+    };
+    await jump(0);
+    expect(await jump(36)).toBe(items[30].textContent);
+    expect(await jump(16)).toBe(items[10].textContent);
+    expect(await jump(46)).toBe(items[40].textContent);
+    expect(await jump(0)).toBeUndefined();
+  });
+
   it("the pinned prompt starts where the name in the header of a message starts", async () => {
     const host = document.createElement("div");
     host.style.cssText = "block-size: 300px; display: flex; --bk-message-list-pinned-padding-inline: 0px; --bk-message-header-font-size: var(--bk-text-sm)";
