@@ -581,6 +581,10 @@ describe("bk-toast-group actions and silent updates", () => {
     const t = toast("Restart", { ...options, dismissible: false });
     await rendered();
     expect(close()).toBeNull();
+    // The last button has the same distance from the side and from the bottom.
+    const box = toaster().shadowRoot!.querySelector(".toast")!.getBoundingClientRect();
+    const last = buttons()[2].getBoundingClientRect();
+    expect(box.right - last.right).toBeCloseTo(box.bottom - last.bottom, 0);
     expect(swipe()).toBe(true);
     await rendered();
     expect(swipe()).toBe(true);

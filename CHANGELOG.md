@@ -15,6 +15,7 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - `bk-toast-group`: the focus goes back to its element when a toast with the focus hides or loses its buttons. Before, the focus got lost.
 - `bk-toast-group`: a press on a button of a toast does not take the focus or the caret from the field where the user types.
 - `bk-toast`: actions below a text have more room above them, and actions that wrap end at the end of the toast.
+  Without a close button, the last action has the same distance from the side as from the bottom.
 
 ## 0.7.43
 
