@@ -167,6 +167,27 @@ export const Dictation: Story = {
 };
 
 /**
+ * A button in the `end` slot of a field with several lines sits like the buttons of the field: on the first line, with the same size and
+ * the same gaps. The last button is as far from the end of the box as from its top. The size of the field sets the size of the button.
+ */
+export const DictationWithButtons: Story = {
+  name: "Dictation with buttons",
+  parameters: { width: "md" },
+  render: () => {
+    const text = SPOKEN.slice(0, 6).join(" ");
+    const attach = html`<bk-button slot="end" type="file" variant="ghost" size="sm" icon="attach-file" label="Attach a file"></bk-button>`;
+    return html`<bk-stack>
+      <bk-input-text label="Your answer" multiline autogrow rows="1" max-rows="6" placeholder="Type or dictate your answer…" dictation="ready" @dictate=${onDictate}>${attach}</bk-input-text>
+      <bk-input-text label="Recording" multiline autogrow rows="1" dictation="recording" placeholder="Listening…" .levels=${spokenLevels(400)}>${attach}</bk-input-text>
+      <bk-input-text label="Several lines" multiline autogrow rows="1" dictation="ready" clearable .value=${`${SPOKEN.join(" ")}\n${SPOKEN.join(" ")}`}>${attach}</bk-input-text>
+      <bk-input-text label="Small" size="sm" multiline autogrow rows="1" dictation="recording" .value=${text} .levels=${spokenLevels(400)}>${attach}</bk-input-text>
+      <bk-input-text label="Large" size="lg" multiline autogrow rows="1" dictation="recording" .value=${text} .levels=${spokenLevels(400)}>${attach}</bk-input-text>
+      <bk-input-text label="Copy" multiline autogrow rows="1" readonly value="https://example.com/a/b/"><bk-button-copy slot="end"></bk-button-copy></bk-input-text>
+    </bk-stack>`;
+  },
+};
+
+/**
  * The states of `dictation`: the app offers it, waits for the microphone, records before the first word, records, and waits
  * for the last words. Then a field with several lines, the three sizes, a field with one line, a disabled field and a narrow
  * field: there the waveform gives its room to the text, and a field that is still narrower shows none.

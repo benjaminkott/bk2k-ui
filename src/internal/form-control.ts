@@ -93,6 +93,11 @@ export abstract class FormControl extends LitElement {
   /** Tracks the `hint` slot of fieldTemplate. */
   private bkHintSlot = new SlotController(this);
 
+  /** True if the slot has content that is not hidden. The field renders again when this changes. */
+  protected hasSlotted(name: string) {
+    return this.bkHintSlot.has(name);
+  }
+
   constructor() {
     super();
     this.internals = this.attachInternals();

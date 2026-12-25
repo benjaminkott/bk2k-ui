@@ -125,7 +125,7 @@ const warned = new Set<string>();
  *   `<bk-input-text multiline autogrow rows="1" dictation="ready" label="Your answer">`.
  *
  * @slot start - Leading content inside the box, for example a `<bk-icon>`.
- * @slot end - Trailing content inside the box, for example a `<bk-button variant="ghost">`.
+ * @slot end - Trailing content inside the box, for example a `<bk-button variant="ghost">`. With `multiline`, a `<bk-button>` or `<bk-button-copy>` is on the first line and has the size of the buttons of the field.
  * @csspart field - Wrapper of label, box and hint.
  * @csspart label - The `<label>`.
  * @csspart box - The bordered box.
@@ -405,16 +405,27 @@ export class BkInputText extends TextField {
     :host([size="lg"]) { --_bk-input-text-end-pad: var(--bk-field-padding-lg, var(--bk-space-4)); }
     :host(:not([multiline])) .box:not(:has(.action)) ::slotted(bk-button[slot="end"]),
     :host(:not([multiline])) .box:not(:has(.action)) ::slotted(bk-button-copy[slot="end"]) { margin-inline-end: calc(var(--_bk-control-box-inset) - var(--_bk-input-text-end-pad)); }
-    /* A dictation. The buttons of a field with several lines stay on the first line: each one has its centre on the centre of the line. */
-    :host([multiline]) .action, :host([multiline]) .waveform {
+    /* The buttons of a field with several lines stay on the first line, also a button in the end slot: each one has its centre on the centre of the line. */
+    :host([multiline]) .action, :host([multiline]) .waveform,
+    :host([multiline]) ::slotted(:is(bk-button, bk-button-copy)[slot="end"]) {
       font-size: max(var(--_bk-text-field-fs), var(--bk-field-font-min, 0px)); line-height: var(--bk-line-height-body);
       /* Whole pixels: the two margins are the difference to the line, so a button adds no height to the box. */
       --_bk-input-text-rise: round(down, calc((1lh - var(--_bk-input-text-tool)) / 2), 1px);
       margin-block: var(--_bk-input-text-rise) calc(1lh - var(--_bk-input-text-tool) - var(--_bk-input-text-rise));
     }
     .action { --_bk-input-text-tool: var(--_bk-text-field-size); }
+    /* A button in the end slot has the size, the corner and the icon of the buttons of the field, for each size of its own. */
+    :host([multiline]) .box { --_bk-input-text-icon: var(--_bk-control-icon); }
+    :host([multiline]) ::slotted(:is(bk-button, bk-button-copy)[slot="end"]) {
+      --_bk-input-text-tool: var(--bk-input-button-size, var(--bk-field-button-size, var(--_bk-control-box-button-size)));
+      --bk-button-height-sm: var(--_bk-input-text-tool); --bk-button-height-md: var(--_bk-input-text-tool); --bk-button-height-lg: var(--_bk-input-text-tool);
+      --bk-button-radius: var(--bk-input-button-radius, var(--bk-field-button-radius, var(--_bk-control-box-button-radius)));
+      --bk-button-icon-size: var(--_bk-input-text-icon);
+      flex: none;
+    }
     /* The last button is as far from the end of the box as from its top. */
-    :host([multiline]) .action:last-of-type { margin-inline-end: calc(var(--bk-space-2) + var(--_bk-input-text-rise) - var(--_bk-input-text-end-pad)); }
+    :host([multiline]) ::slotted(:is(bk-button, bk-button-copy):nth-last-child(1 of [slot="end"]:not([hidden]))),
+    :host([multiline]) .box:not(.has-end) .action:last-of-type { margin-inline-end: calc(var(--bk-space-2) + var(--_bk-input-text-rise) - var(--_bk-input-text-end-pad)); }
     .dictate.active {
       --_bk-interactive-bg: var(--bk-input-dictate-active-bg, var(--bk-neutral-soft));
       color: var(--bk-input-dictate-active-fg, var(--bk-text));
@@ -676,7 +687,7 @@ export class BkInputText extends TextField {
           spellcheck=${ifDefined(this.spellcheckAttr)} aria-describedby=${ifDefined(desc)} aria-label=${ifDefined(ariaLabel)} aria-keyshortcuts=${ifDefined(keys)}
           @input=${this.onInput} @change=${this.onChange} @keydown=${this.onKeydown} />`;
 
-    return this.renderField(html`<div class="${this.boxClass}${dictationRecording(this.dictation) ? " recording" : ""}" part="box">
+    return this.renderField(html`<div class="${this.boxClass}${dictationRecording(this.dictation) ? " recording" : ""}${this.hasSlotted("end") ? " has-end" : ""}" part="box">
         ${this.renderStart()}
         ${this.renderPrefix()}
         ${control}

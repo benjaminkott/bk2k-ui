@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 // The icons that the tests name as an app would: the whole set.
 import "../icons/core.js";
+import "./bk-button.js";
+import "./bk-button-copy.js";
 import "./bk-input-text.js";
 import "./bk-input-slider.js";
 import { registerShortcuts } from "../shortcuts.js";
@@ -861,6 +863,56 @@ describe("bk-input-text dictation", () => {
       expect([wave.top, wave.bottom], size).toEqual([button.top, button.bottom]);
       document.body.innerHTML = "";
     }
+  });
+
+  it("a button in the end slot of a field with several lines sits like the buttons of the field", async () => {
+    const attach = `<bk-button slot="end" type="file" variant="ghost" size="sm" icon="attach-file" label="Attach"></bk-button>`;
+    const copy = `<bk-button-copy slot="end"></bk-button-copy>`;
+    const lines = "one\ntwo\nthree";
+    for (const size of ["sm", "md", "lg"]) {
+      const at = `size=${size} multiline autogrow rows="1"`;
+      const host = await mount(`<div style="width: 400px">
+        <bk-input-text id="plain" ${at}></bk-input-text>
+        <bk-input-text id="lines" ${at} value="${lines}"></bk-input-text>
+        <bk-input-text class="one" ${at} dictation="ready">${attach}</bk-input-text>
+        <bk-input-text class="one" ${at} dictation="recording">${attach}${copy}</bk-input-text>
+        <bk-input-text class="one" ${at}>${copy}</bk-input-text>
+        <bk-input-text class="more" ${at} dictation="ready" clearable value="${lines}">${attach}<bk-button slot="end" size="lg" icon="close" label="Hidden" hidden></bk-button></bk-input-text></div>`);
+      const height = (id: string) => rect(box(host.querySelector(`#${id}`)!)).height;
+      for (const el of host.querySelectorAll<Field>(".one, .more")) {
+        await el.updateComplete;
+        const name = `${size} ${el.className} ${el.dictation}`;
+        const inner = (b: Element): HTMLElement => b.localName === "bk-button-copy" ? inner(root(b).querySelector("bk-button")!) : root(b).querySelector<HTMLElement>("button")!;
+        const slotted = [...el.querySelectorAll('[slot="end"]:not([hidden])')].map(inner);
+        const buttons = [...root(el).querySelectorAll<HTMLElement>(".action"), ...slotted].map(rect);
+        const line = firstLine(el), frame = rect(box(el)), border = parseFloat(getComputedStyle(box(el)).borderTopWidth);
+        expect(frame.height, name).toBe(height(el.className === "one" ? "plain" : "lines"));
+        for (const b of buttons) {
+          expect([b.top, b.width, b.height], name).toEqual([buttons[0].top, buttons[0].width, buttons[0].width]);
+          expect(Math.abs((b.top + b.bottom) / 2 - (line.top + line.bottom) / 2), name).toBeLessThanOrEqual(0.5);
+        }
+        const gap = parseFloat(getComputedStyle(box(el)).columnGap);
+        for (let i = 1; i < buttons.length; i++) expect(buttons[i].left - buttons[i - 1].right, name).toBeCloseTo(gap, 1);
+        const last = buttons.at(-1)!;
+        expect(Math.abs(last.top - frame.top - border - (frame.right - border - last.right)), name).toBeLessThanOrEqual(0.5);
+        const icons = [...root(el).querySelectorAll(".action bk-icon"), ...slotted.map((b) => b.querySelector("bk-icon")!)].map((i) => rect(i).width);
+        expect(new Set(icons).size, `${name}: ${icons}`).toBe(1);
+      }
+      document.body.innerHTML = "";
+    }
+  });
+
+  it("the last button keeps its distance to the end when a button in the end slot appears or goes", async () => {
+    const el = await input(`<bk-input-text multiline autogrow rows="1" dictation="ready"></bk-input-text>`);
+    const end = (b: Element) => rect(box(el)).right - rect(b).right;
+    const alone = end(dictate(el)!);
+    const extra = Object.assign(document.createElement("bk-button"), { slot: "end", icon: "attach-file", label: "Attach" });
+    el.append(extra);
+    await expect.poll(() => end(extra)).toBeCloseTo(alone, 1);
+    extra.hidden = true;
+    await expect.poll(() => end(dictate(el)!)).toBeCloseTo(alone, 1);
+    extra.remove();
+    await expect.poll(() => end(dictate(el)!)).toBeCloseTo(alone, 1);
   });
 
   it("the clear button of a field with several lines is on the first line too and adds no height", async () => {
