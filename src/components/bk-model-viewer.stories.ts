@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
-import { DEMO_BRACKET, DEMO_KNOB, DEMO_KNOB_OBJ, DEMO_MODELS, DEMO_NUT, DEMO_STAND_3MF } from "../stories/models.js";
+import { DEMO_BRACKET, DEMO_CRATE, DEMO_GRILLE, DEMO_KNOB, DEMO_KNOB_OBJ, DEMO_MODELS, DEMO_NUT, DEMO_STAND_3MF, DEMO_STRIP_3MF } from "../stories/models.js";
 import "./bk-model-viewer.js";
 import "./model-viewer-three.js";
 import type { BkDialog } from "./bk-dialog.js";
@@ -47,6 +47,22 @@ export const Colours: Story = {
     <bk-model-viewer src=${DEMO_KNOB} label="Knob"></bk-model-viewer>
     <bk-model-viewer src=${DEMO_KNOB} label="Knob in orange" color="oklch(0.7 0.15 55)"></bk-model-viewer>
     <bk-model-viewer src=${DEMO_NUT} label="Hex nut in blue" color="oklch(0.6 0.12 250)"></bk-model-viewer>
+  </bk-grid>`,
+};
+
+/**
+ * The viewer limits the lightness of very dark and very light colours and keeps their hue: the faces and edges of a
+ * black or a white part show. Other colours stay as they are.
+ */
+export const DarkAndLight: Story = {
+  parameters: { width: "2xl" },
+  render: () => html`<bk-grid min="md">
+    <bk-model-viewer src=${DEMO_CRATE} label="Black box" color="#000000"></bk-model-viewer>
+    <bk-model-viewer src=${DEMO_CRATE} label="White box" color="#ffffff"></bk-model-viewer>
+    <bk-model-viewer src=${DEMO_GRILLE} label="Dark blue grille" color="#0a1050"></bk-model-viewer>
+    <bk-model-viewer src=${DEMO_CRATE} label="Orange box" color="#e07020"></bk-model-viewer>
+    <bk-model-viewer src=${DEMO_GRILLE} label="Black grille" color="#000000"></bk-model-viewer>
+    <bk-model-viewer src=${DEMO_STRIP_3MF} type="3mf" label="White and black strip from a 3MF file"></bk-model-viewer>
   </bk-grid>`,
 };
 

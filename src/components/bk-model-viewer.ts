@@ -5,6 +5,7 @@ import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { emitDetail } from "../internal/events.js";
+import { limitLightness } from "../internal/lightness.js";
 import { LoadingController } from "../internal/loading.js";
 import { resizeObserver } from "../internal/server.js";
 import { SlotController } from "../internal/slots.js";
@@ -58,6 +59,14 @@ type ViewState = "empty" | "loading" | "ready" | "error" | "unavailable";
 const TURN = Math.PI / 12;
 /** The distance factor of one zoom step. */
 const ZOOM = 0.8;
+/** The position of the camera at the start, as a share of the size of the model. */
+const VIEW = { x: 1.5, y: -2.1, z: 1.4 };
+/**
+ * The light. A face has the part colour times (ambient + sun × the cosine of its angle to the sun) / π. So a face
+ * on top has about its own colour, a face to the front about half and a face to the right about a third of the
+ * linear light. The sun turns with the camera around the vertical axis: this relation stays from each side.
+ */
+const LIGHT = { ambient: 0.7, sun: 2.7, from: [0.43, -1.03, 2.44] as const };
 
 /** The file format of a model: its `type`, else the extension of its address, else STL. */
 function typeOf(item: ModelViewerItem): ModelType {
@@ -109,6 +118,62 @@ function ownColour(material: Three.Material, type: ModelType, fallback: string):
 }
 
 /**
+ * Limits the lightness of the colours of a file: the colour of a material, its vertex colours or its texture. With
+ * vertex colours or a texture the colour of the material is a factor (white), so it stays.
+ */
+function limitColours(THREE: typeof Three, material: Three.Material, geometry: Three.BufferGeometry, done: Set<object>) {
+  const m = material as Three.MeshPhongMaterial;
+  // A highlight makes a dark part grey and hides the difference between its faces.
+  m.specular?.setScalar(0);
+  const colours = m.vertexColors ? geometry.getAttribute("color") : undefined;
+  if (colours) {
+    if (done.has(colours)) return;
+    done.add(colours);
+    // Neighbouring vertices mostly have one colour: compute it once.
+    let from: number[] = [], to: number[] = [];
+    for (let i = 0; i < colours.count; i++) {
+      const r = colours.getX(i), g = colours.getY(i), b = colours.getZ(i);
+      if (r !== from[0] || g !== from[1] || b !== from[2]) to = limitLightness(...(from = [r, g, b]) as [number, number, number]);
+      colours.setXYZ(i, to[0], to[1], to[2]);
+    }
+    return;
+  }
+  if (done.has(m)) return;
+  done.add(m);
+  if (m.map) limitTexture(THREE, m.map);
+  else m.color?.setRGB(...limitLightness(m.color.r, m.color.g, m.color.b));
+}
+
+/** Limits the lightness of the pixels of a texture: a canvas with the new pixels replaces the picture. */
+function limitTexture(THREE: typeof Three, texture: Three.Texture) {
+  const image = texture.image as HTMLImageElement | undefined;
+  if (!image?.width || !image.height) return;
+  const canvas = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height });
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) return;
+  context.drawImage(image, 0, 0);
+  const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+  const { data } = pixels;
+  const colour = new THREE.Color();
+  const known = new Map<number, number>();
+  for (let i = 0; i < data.length; i += 4) {
+    const key = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
+    let out = known.get(key);
+    if (out === undefined) {
+      colour.setHex(key);
+      out = colour.setRGB(...limitLightness(colour.r, colour.g, colour.b)).getHex();
+      known.set(key, out);
+    }
+    data[i] = out >> 16;
+    data[i + 1] = (out >> 8) & 255;
+    data[i + 2] = out & 255;
+  }
+  context.putImageData(pixels, 0, 0);
+  texture.image = canvas;
+  texture.needsUpdate = true;
+}
+
+/**
  * A 3D model on a print bed: an STL, 3MF or OBJ file, lit, on a grid, and the user turns and zooms
  * it. One model or several, with an area for details beside it.
  *
@@ -134,6 +199,9 @@ function ownColour(material: Three.Material, type: ModelType, fallback: string):
  * - A 3MF file can have its own colours (materials, colour groups, textures), and an OBJ file can have
  *   vertex colours. The viewer uses them. The part colour fills the meshes without colours. An
  *   explicit `color` replaces all colours of the file.
+ * - The viewer limits the lightness of each colour that it draws, so a black or a white part shows its faces and
+ *   edges. It lifts very dark colours and lowers very light colours, and keeps their hue. Other colours stay as they
+ *   are. The limits change the drawing only, not `color`.
  * - `items` sets several models. The previous and next buttons, and Page Up and Page Down, step
  *   through them. The viewer fires `change` with the new `index`, so the app can keep its address in sync.
  *   The status line shows the position and the name: "2 of 9 · Wall bracket".
@@ -245,7 +313,9 @@ export class BkModelViewer extends LitElement {
   private model?: Three.Object3D;
   private grid?: Three.GridHelper;
   /** The material in the colour of the part: the meshes without colours of their own, or all with an explicit colour. */
-  private partMaterial?: Three.MeshStandardMaterial;
+  private partMaterial?: Three.MeshLambertMaterial;
+  /** The sun, in a group that turns with the camera. */
+  private lights?: Three.Group;
   private frame = 0;
   /** Counts the loads: only the last one shows its model. */
   private ticket = 0;
@@ -434,12 +504,12 @@ export class BkModelViewer extends LitElement {
     const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 5000);
     camera.up.set(0, 0, 1);
     // White light only: the colours of the scene come from the tokens.
-    scene.add(new THREE.AmbientLight(0xffffff, 1.1));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.6);
-    sun.position.set(1, -1.4, 2);
-    const back = new THREE.DirectionalLight(0xffffff, 0.5);
-    back.position.set(-1, 1.2, 0.6);
-    scene.add(sun, back);
+    scene.add(new THREE.AmbientLight(0xffffff, LIGHT.ambient));
+    const sun = new THREE.DirectionalLight(0xffffff, LIGHT.sun);
+    sun.position.set(...LIGHT.from);
+    const lights = new THREE.Group().add(sun);
+    scene.add(lights);
+    this.lights = lights;
     // The controls connect to the canvas of each new renderer (attach).
     const controls = new OrbitControls(camera);
     controls.enableDamping = !this.motion?.matches;
@@ -539,7 +609,9 @@ export class BkModelViewer extends LitElement {
   private show(object: Three.Object3D | Three.BufferGeometry, type: ModelType) {
     const { THREE } = this.kit!;
     this.clearModel();
-    const material = new THREE.MeshStandardMaterial({ roughness: 0.75, metalness: 0.02 });
+    // Matt, so a face has the colour that the light gives it. A 3MF file has indexed meshes without normals: flat
+    // shading keeps their edges.
+    const material = new THREE.MeshLambertMaterial({ flatShading: type === "3mf" });
     this.partMaterial = material;
     let root: Three.Object3D;
     if ("isBufferGeometry" in object) {
@@ -550,12 +622,15 @@ export class BkModelViewer extends LitElement {
       // A mesh with colours of its own keeps its materials for later (applyColours selects them).
       // The other meshes take the material in the colour of the part.
       const fallback = THREE.Loader.DEFAULT_MATERIAL_NAME;
+      const done = new Set<object>();
       root.traverse((child) => {
         const mesh = child as Three.Mesh;
         if (!mesh.isMesh) return;
         const own = [mesh.material].flat();
-        if (own.some((m) => ownColour(m, type, fallback))) mesh.userData[OWN] = mesh.material;
-        else for (const m of own) m.dispose();
+        if (own.some((m) => ownColour(m, type, fallback))) {
+          mesh.userData[OWN] = mesh.material;
+          for (const m of own) limitColours(THREE, m, mesh.geometry, done);
+        } else for (const m of own) m.dispose();
         if (!mesh.geometry.getAttribute("normal")) mesh.geometry.computeVertexNormals();
         mesh.material = material;
       });
@@ -580,7 +655,7 @@ export class BkModelViewer extends LitElement {
     camera.far = span * 100;
     camera.updateProjectionMatrix();
     controls.target.set(0, 0, size.z / 2);
-    camera.position.set(span * 1.5, -span * 2.1, size.z / 2 + span * 1.4);
+    camera.position.set(span * VIEW.x, span * VIEW.y, size.z / 2 + span * VIEW.z);
     controls.minDistance = span * 0.2;
     controls.maxDistance = span * 20;
     controls.update();
@@ -604,6 +679,7 @@ export class BkModelViewer extends LitElement {
     const material = this.partMaterial;
     if (material) {
       material.color.setHex(hex(part));
+      material.color.setRGB(...limitLightness(material.color.r, material.color.g, material.color.b));
       // The colours of the file stay, unless the viewer has an explicit colour.
       const keep = !this.partColour;
       this.model?.traverse((child) => {
@@ -626,6 +702,8 @@ export class BkModelViewer extends LitElement {
     this.frame = 0;
     if (!this.renderer || !this.scene || !this.camera) return;
     this.controls?.update();
+    const { x, y } = this.camera.position, target = this.controls?.target;
+    if (this.lights && target) this.lights.rotation.z = Math.atan2(y - target.y, x - target.x) - Math.atan2(VIEW.y, VIEW.x);
     this.renderer.render(this.scene, this.camera);
   };
 
@@ -650,7 +728,7 @@ export class BkModelViewer extends LitElement {
     this.clearModel();
     this.release();
     this.controls?.removeEventListener("change", this.requestRender);
-    this.scene = this.camera = this.controls = undefined;
+    this.scene = this.camera = this.controls = this.lights = undefined;
     this.shown = "";
     if (this.state === "loading") this.state = "empty";
   }

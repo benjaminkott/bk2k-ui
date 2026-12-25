@@ -114,3 +114,23 @@ export const DEMO_KNOB_OBJ = obj([
   { triangles: prism(18, 14, 0, 8), rgb: [0.2, 0.6, 0.35] },
   { triangles: prism(24, 5, 8, 22), rgb: [0.9, 0.88, 0.8] },
 ]);
+
+/** An open box with ribs on its walls: recesses, rims and narrow faces. */
+export const DEMO_CRATE = stl([
+  ...box(0, 0, 0, 48, 32, 3),
+  ...box(0, 0, 3, 48, 2, 22), ...box(0, 30, 3, 48, 32, 22), ...box(0, 2, 3, 2, 30, 22), ...box(46, 2, 3, 48, 30, 22),
+  ...box(23, 2, 3, 25, 30, 14),
+  ...[6, 12, 18].flatMap((z) => [...box(4, -1.5, z, 44, 0, z + 2), ...box(48, 4, z, 49.5, 28, z + 2)]),
+]);
+
+/** A grille: a frame with slats. */
+export const DEMO_GRILLE = stl([
+  ...box(0, 0, 0, 48, 4, 6), ...box(0, 32, 0, 48, 36, 6), ...box(0, 4, 0, 4, 32, 6), ...box(44, 4, 0, 48, 32, 6),
+  ...[9, 17, 25, 33].flatMap((x) => box(x, 4, 0, x + 4, 32, 4)),
+]);
+
+/** A label strip as a 3MF file: a white plate with black blocks on it. */
+export const DEMO_STRIP_3MF = threeMf([
+  { triangles: box(0, 0, 0, 56, 16, 4), color: "#FFFFFF" },
+  { triangles: [6, 16, 26, 36, 46].flatMap((x) => box(x, 4, 4, x + 4, 12, 6)), color: "#000000" },
+]);

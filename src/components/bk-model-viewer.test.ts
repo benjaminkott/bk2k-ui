@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DEMO_BRACKET, DEMO_KNOB_OBJ, DEMO_MODELS, DEMO_STAND_3MF } from "../stories/models.js";
+import { DEMO_BRACKET, DEMO_KNOB_OBJ, DEMO_MODELS, DEMO_STAND, DEMO_STAND_3MF, DEMO_STRIP_3MF } from "../stories/models.js";
 import { setThreeImporters } from "../internal/three.js";
 import "./bk-model-viewer.js";
 import "./model-viewer-three.js";
@@ -375,6 +375,61 @@ describe("bk-model-viewer", () => {
     const all = materials(el);
     expect(all.length).toBeGreaterThan(0);
     expect(all.every((m) => (m as import("three").MeshPhongMaterial).vertexColors)).toBe(true);
+  });
+
+  describe("dark and light colours", () => {
+    /** Draws the view and returns the grey of the pixel at a point of the model (millimetres of the file). */
+    async function greyAt(el: BkModelViewer, x_: number, y: number, z: number) {
+      const { Vector3 } = await import("three");
+      const { renderer, scene, camera, model } = x(el) as unknown as { renderer: import("three").WebGLRenderer; scene: import("three").Scene; camera: import("three").Camera; model: import("three").Object3D };
+      renderer.render(scene, camera);
+      const at = new Vector3(x_, y, z).add(model.position).project(camera);
+      const gl = renderer.getContext(), pixel = new Uint8Array(4);
+      gl.readPixels(Math.round(((at.x + 1) / 2) * gl.drawingBufferWidth), Math.round(((at.y + 1) / 2) * gl.drawingBufferHeight), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+      return (pixel[0] + pixel[1] + pixel[2]) / 3;
+    }
+    /** The top, the front and the right face of the lowest step of the stand. */
+    const faces = async (el: BkModelViewer) => [await greyAt(el, 3, 3, 6), await greyAt(el, 18, 0, 3), await greyAt(el, 36, 18, 3)];
+
+    it("draws the faces of a black and a white part with clear steps", async () => {
+      for (const [color, top] of [["#000000", 64], ["#ffffff", 228]] as const) {
+        const el = await mount(`<bk-model-viewer src="${DEMO_STAND}" color="${color}"></bk-model-viewer>`);
+        await until(() => x(el).state === "ready" && !!x(el).renderer);
+        const [up, front, right] = await faces(el);
+        expect(Math.abs(up - top)).toBeLessThan(8);
+        expect(front / up).toBeGreaterThan(0.6);
+        expect(front / up).toBeLessThan(0.85);
+        expect(right / up).toBeGreaterThan(0.45);
+        expect(right).toBeLessThan(front - 5);
+        expect(el.color).toBe(color);
+      }
+    });
+
+    it("draws a mid colour with about its own value on top", async () => {
+      const el = await mount(`<bk-model-viewer src="${DEMO_STAND}" color="#808080"></bk-model-viewer>`);
+      await until(() => x(el).state === "ready" && !!x(el).renderer);
+      expect(Math.abs((await faces(el))[0] - 128)).toBeLessThan(8);
+    });
+
+    it("limits the colours of a 3MF file and the vertex colours of an OBJ file", async () => {
+      const lightness = async (markup: string) => {
+        const el = await mount(markup);
+        await until(() => x(el).state === "ready");
+        const out: number[] = [];
+        x(el).model!.traverse((child) => {
+          const mesh = child as import("three").Mesh;
+          if (!mesh.isMesh) return;
+          const m = mesh.material as import("three").MeshPhongMaterial;
+          out.push(m.vertexColors ? mesh.geometry.getAttribute("color").getX(0) : m.color.r);
+        });
+        return out;
+      };
+      const strip = await lightness(`<bk-model-viewer type="3mf" src="${DEMO_STRIP_3MF}"></bk-model-viewer>`);
+      expect(Math.min(...strip)).toBeGreaterThan(0.03);
+      expect(Math.max(...strip)).toBeLessThan(0.8);
+      const obj = `data:model/obj;base64,${btoa("v 0 0 0 0 0 0\nv 9 0 0 0 0 0\nv 0 9 0 0 0 0\nf 1 2 3")}`;
+      expect((await lightness(`<bk-model-viewer type="obj" src="${obj}"></bk-model-viewer>`))[0]).toBeGreaterThan(0.03);
+    });
   });
 
   it("gives an STL file the colour of the part", async () => {
