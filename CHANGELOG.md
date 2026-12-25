@@ -16,6 +16,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 - `bk-message-rail`: when the list contains none of the messages in `items`, the strip shows the last messages. Before, it stayed at the
   oldest ones.
+- `bk-message-rail`: a scroll of the conversation and a drag are smooth again. Before, the browser styled all dashes again many times in
+  each frame when the list is inside flex or grid boxes.
 - `bk-lightbox`, `bk-image-viewer`: on a phone, the counter stays on one line beside a chip and buttons in `actions`.
 - `bk-image-tile`: the types for React contain `onload` and `onerror` of the picture.
 
