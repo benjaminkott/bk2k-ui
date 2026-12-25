@@ -2,6 +2,23 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.46
+
+### Changed
+
+- The text in the accent colour (`--bk-accent-text`, also of the second and the third accent) keeps the hue of a warm accent in the light
+  theme. Before, orange and yellow turned to red. The contrast stays at 4.5:1 or more. An app that sets the token by hand for this reason can
+  remove its line.
+- `bk-image-tile`: if all buttons in `actions` have `data-reveal`, the marks in `end` are at the edge of the picture. Before, they kept a
+  distance for the hidden buttons.
+
+### Fixed
+
+- `bk-message-rail`: when the list contains none of the messages in `items`, the strip shows the last messages. Before, it stayed at the
+  oldest ones.
+- `bk-lightbox`, `bk-image-viewer`: on a phone, the counter stays on one line beside a chip and buttons in `actions`.
+- `bk-image-tile`: the types for React contain `onload` and `onerror` of the picture.
+
 ## 0.7.45
 
 ### New
