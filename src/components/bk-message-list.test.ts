@@ -189,6 +189,12 @@ describe("bk-message-list at the end", () => {
     expect(fromEnd(s)).toBeLessThan(2);
   });
 
+  it("scrolls on a layer of its own, so Chromium paints the messages after older ones come in above", async () => {
+    // A screenshot makes the browser paint again, so a test cannot see the black view itself. It checks the condition.
+    const el = await mount();
+    expect(getComputedStyle(scroller(el)).willChange).toBe("scroll-position");
+  });
+
   it("counts only the messages after the last one as new, and older ones put above do not move the view", async () => {
     const el = await mount();
     const s = scroller(el);

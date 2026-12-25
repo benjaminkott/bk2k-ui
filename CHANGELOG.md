@@ -8,6 +8,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 - `bk-message-list`: only the reader releases the end. Before, the list let go of the end when the user sent a message: the field below
   got smaller, the prompt appeared in the same frame, and the prompt stayed half hidden behind "Go to latest".
+- `bk-message-list`: the view does not stay black when an app puts older messages above right after the list opens. Chromium did not paint the
+  messages again on a screen with one pixel for each CSS pixel.
 - `bk-input-text`: with `multiline`, a `bk-button` or `bk-button-copy` in the slot `end` is on the first line, with the size and the gaps of the
   buttons of the field. The `size` of the button has no effect there. Before, the button was too low and made the box higher.
 - `bk-testimonial`: in a centred band, the name and the byline start at the same edge beside the avatar or the logo. Before, the shorter line was

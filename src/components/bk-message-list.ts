@@ -129,7 +129,10 @@ export class BkMessageList extends LitElement {
 
   static styles = [base, srOnly, interactive, css`
     :host { position: relative; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
-    .scroller { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--bk-message-list-padding, 0); }
+    /* The browser scrolls the list on a layer of its own (will-change). Without it, Chromium with one pixel per CSS pixel can
+       leave the view black or old: older messages come in above, the list scrolls to its end in the same frame, and the
+       messages in view change from skipped to rendered (content-visibility). */
+    .scroller { flex: 1 1 auto; will-change: scroll-position; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--bk-message-list-padding, 0); }
     /* A message scrolled to stays clear of the pinned bar. */
     :host([pin-prompt]) .scroller { scroll-padding-block-start: calc(round(up, calc(var(--bk-text-sm) * var(--bk-leading-body)), 1px) + 2 * var(--bk-space-1-5) + var(--bk-border-width)); }
     /* Two boxes that nobody sees and nobody can scroll. The browser makes the position of the first smaller when the content
