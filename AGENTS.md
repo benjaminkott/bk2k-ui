@@ -52,6 +52,8 @@ file tells how to change the library itself.
    version. This applies to dependencies, devDependencies and peer dependencies. The minimum of a peer is the newest
    version that the library builds and tests with (`lit` `^3.3.3`, `three` `>=0.188.0`). Raise it with each new
    release of the peer.
+   The flags come from `flag-icons` (`make icons`). For a new version, compare the old and the new drawings, and look at the
+   largest differences. If they are correct, commit them without a question to the owner, and name the change in the report.
 9. **Composable over configurable.** Prefer slots and small primitives to new boolean options.
    Rich form elements are generic: no component knows one setting of an app (theme, palette,
    text size). The app composes a generic control (`bk-segmented`, `bk-radio-group variant="card"`,

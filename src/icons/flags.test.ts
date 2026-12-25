@@ -58,9 +58,9 @@ describe("flags", () => {
     el.parentElement!.remove();
   });
 
-  it("a flag with a colour of its own for such shapes keeps it", async () => {
+  it("a shape takes the colour of its group in the flag, not the colour of the text", async () => {
     const el = await flag("mn", "rgb(200, 100, 50)");
-    expect(getComputedStyle(el.shadowRoot!.querySelector("svg svg")!).fill).toBe("rgb(255, 217, 0)");
+    expect(getComputedStyle(el.shadowRoot!.querySelector("svg svg g > circle:not([fill])")!).fill).toBe("rgb(255, 217, 0)");
     el.parentElement!.remove();
   });
 
