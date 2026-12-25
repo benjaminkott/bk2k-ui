@@ -106,6 +106,17 @@ const ELEVATION = {
  */
 const cyan = (base: number, k: number) => `calc(${base} - ${k} * max(0, cos((h - 190) * 1deg)))`;
 
+/**
+ * Accent text in the light theme. A warm colour that only gets darker turns to a dull brown or red. So the lightness is
+ * up to 0.045 higher between the hues 15 and 105, as far as the contrast of 4.5:1 allows.
+ */
+const accentTextL = `calc(min(l, ${cyan(0.48, 0.04)} + 0.045 * max(0, min(1, min(h - 15, 105 - h) / 30))) - 0.05 * var(--bk-contrast))`;
+/**
+ * The chroma that goes with `accentTextL`: up to 30% lower between the hues 32 and 130. sRGB holds little chroma for a dark
+ * orange or yellow, and the browser moves the hue to red when it clips the colour.
+ */
+const accentTextC = "calc(c * (1 - 0.3 * max(0, min(1, (h - 32) / 50)) * max(0, min(1, (130 - h) / 20))))";
+
 function elevation() {
   const px = (v: number) => (v ? `${v}px` : "0");
   // The shadow ink is a near-black tinted by the neutral; the highlight a near-white.
@@ -760,7 +771,7 @@ ${elevation()}
     --bk-on-accent: light-dark(oklch(from var(--bk-accent) calc(1 - 0.82 * var(--bk-accent-light)) calc(c * 0.2 * var(--bk-accent-light)) h), ${onAccentDark("var(--bk-accent)")});
     --bk-accent-hover: light-dark(oklch(from var(--bk-accent-solid) calc(l - 0.05 + 0.12 * clamp(0, (0.3 - l) * 100, 1)) c h), oklch(from var(--bk-accent-solid) ${darkStep(0.05)} c h));
     --bk-accent-soft: oklch(from var(--bk-accent-solid) calc(l + (0.85 - l) * var(--bk-tint)) calc(c * (1 + 0.2 * var(--bk-tint))) h / calc(0.1 * (1 + 0.8 * var(--bk-contrast)) * (1 + 1.15 * var(--bk-tint) * clamp(0, (0.62 - l) * 100, 1))));
-    --bk-accent-text: light-dark(oklch(from var(--bk-accent) calc(min(l, ${cyan(0.48, 0.04)}) - 0.05 * var(--bk-contrast)) c h), oklch(from var(--bk-accent) max(calc(0.8 + 0.1 * var(--bk-contrast)), calc(1.13 - l + 0.1 * var(--bk-contrast)), calc(var(--bk-base-dark) + 0.5)) c h));
+    --bk-accent-text: light-dark(oklch(from var(--bk-accent) ${accentTextL} ${accentTextC} h), oklch(from var(--bk-accent) max(calc(0.8 + 0.1 * var(--bk-contrast)), calc(1.13 - l + 0.1 * var(--bk-contrast)), calc(var(--bk-base-dark) + 0.5)) c h));
 
     /* Press state of solid fills and links */
     --bk-accent-active: light-dark(oklch(from var(--bk-accent-solid) calc(l - 0.09 + 0.2 * clamp(0, (0.3 - l) * 100, 1)) c h), oklch(from var(--bk-accent-solid) ${darkStep(0.09)} c h));
@@ -773,14 +784,14 @@ ${elevation()}
     --bk-accent-2-hover: light-dark(oklch(from var(--bk-accent-2-solid) calc(l - 0.05 + 0.12 * clamp(0, (0.3 - l) * 100, 1)) c h), oklch(from var(--bk-accent-2-solid) ${darkStep(0.05)} c h));
     --bk-accent-2-active: light-dark(oklch(from var(--bk-accent-2-solid) calc(l - 0.09 + 0.2 * clamp(0, (0.3 - l) * 100, 1)) c h), oklch(from var(--bk-accent-2-solid) ${darkStep(0.09)} c h));
     --bk-accent-2-soft: oklch(from var(--bk-accent-2-solid) calc(l + (0.85 - l) * var(--bk-tint)) calc(c * (1 + 0.2 * var(--bk-tint))) h / calc(0.1 * (1 + 0.8 * var(--bk-contrast)) * (1 + 1.15 * var(--bk-tint) * clamp(0, (0.62 - l) * 100, 1))));
-    --bk-accent-2-text: light-dark(oklch(from var(--bk-accent-2, var(--bk-accent)) calc(min(l, ${cyan(0.48, 0.04)}) - 0.05 * var(--bk-contrast)) c h), oklch(from var(--bk-accent-2, var(--bk-accent)) max(calc(0.8 + 0.1 * var(--bk-contrast)), calc(1.13 - l + 0.1 * var(--bk-contrast)), calc(var(--bk-base-dark) + 0.5)) c h));
+    --bk-accent-2-text: light-dark(oklch(from var(--bk-accent-2, var(--bk-accent)) ${accentTextL} ${accentTextC} h), oklch(from var(--bk-accent-2, var(--bk-accent)) max(calc(0.8 + 0.1 * var(--bk-contrast)), calc(1.13 - l + 0.1 * var(--bk-contrast)), calc(var(--bk-base-dark) + 0.5)) c h));
     /* Third accent: an optional base colour --bk-accent-3 (default: the second accent). The formulas of the accent. */
     --bk-accent-3-solid: light-dark(oklch(from var(--bk-accent-3, var(--bk-accent-2, var(--bk-accent))) clamp(calc(0.2 + 0.58 * var(--bk-accent-light)), l, calc(${cyan(0.56, 0.06)} + (0.92 - ${cyan(0.56, 0.06)}) * var(--bk-accent-light))) c h), oklch(from var(--bk-accent-3, var(--bk-accent-2, var(--bk-accent))) ${accentDarkL} c h));
     --bk-on-accent-3: light-dark(oklch(from var(--bk-accent-3, var(--bk-accent-2, var(--bk-accent))) calc(1 - 0.82 * var(--bk-accent-light)) calc(c * 0.2 * var(--bk-accent-light)) h), ${onAccentDark("var(--bk-accent-3, var(--bk-accent-2, var(--bk-accent)))")});
     --bk-accent-3-hover: light-dark(oklch(from var(--bk-accent-3-solid) calc(l - 0.05 + 0.12 * clamp(0, (0.3 - l) * 100, 1)) c h), oklch(from var(--bk-accent-3-solid) ${darkStep(0.05)} c h));
     --bk-accent-3-active: light-dark(oklch(from var(--bk-accent-3-solid) calc(l - 0.09 + 0.2 * clamp(0, (0.3 - l) * 100, 1)) c h), oklch(from var(--bk-accent-3-solid) ${darkStep(0.09)} c h));
     --bk-accent-3-soft: oklch(from var(--bk-accent-3-solid) calc(l + (0.85 - l) * var(--bk-tint)) calc(c * (1 + 0.2 * var(--bk-tint))) h / calc(0.1 * (1 + 0.8 * var(--bk-contrast)) * (1 + 1.15 * var(--bk-tint) * clamp(0, (0.62 - l) * 100, 1))));
-    --bk-accent-3-text: light-dark(oklch(from var(--bk-accent-3, var(--bk-accent-2, var(--bk-accent))) calc(min(l, ${cyan(0.48, 0.04)}) - 0.05 * var(--bk-contrast)) c h), oklch(from var(--bk-accent-3, var(--bk-accent-2, var(--bk-accent))) max(calc(0.8 + 0.1 * var(--bk-contrast)), calc(1.13 - l + 0.1 * var(--bk-contrast)), calc(var(--bk-base-dark) + 0.5)) c h));
+    --bk-accent-3-text: light-dark(oklch(from var(--bk-accent-3, var(--bk-accent-2, var(--bk-accent))) ${accentTextL} ${accentTextC} h), oklch(from var(--bk-accent-3, var(--bk-accent-2, var(--bk-accent))) max(calc(0.8 + 0.1 * var(--bk-contrast)), calc(1.13 - l + 0.1 * var(--bk-contrast)), calc(var(--bk-base-dark) + 0.5)) c h));
     /* Gradients from the accent to the second accent (fills: --bk-on-accent on top; text: on surfaces) */
     --bk-accent-gradient: linear-gradient(var(--bk-gradient-angle), var(--bk-accent-solid), var(--bk-accent-2-solid));
     --bk-accent-gradient-hover: linear-gradient(var(--bk-gradient-angle), var(--bk-accent-hover), var(--bk-accent-2-hover));

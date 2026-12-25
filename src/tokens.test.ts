@@ -319,6 +319,34 @@ describe("quiet base colours", () => {
   });
 });
 
+describe("accent text in warm colours", () => {
+  const WARM = Array.from({ length: 24 }, (_, i) => 15 + i * 5);
+
+  it.each([["the default contrast", {}], ["more contrast", { contrast: "1" }], ["stronger tints", { tint: "1" }]])("holds 4.5:1 on white and on the soft accent, with %s", (_, knobs) => {
+    const fails: string[] = [];
+    for (const h of WARM)
+      for (const { l, c } of [...COMBOS, { l: 0.65, c: 0.15 }, { l: 0.75, c: 0.1 }]) {
+        const colour = `oklch(${l} ${c} ${h})`;
+        const get = resolve("light", { accent: colour, "accent-2": colour, "accent-3": colour, ...knobs } as Partial<BaseColors>);
+        for (const x of ["accent", "accent-2", "accent-3"]) {
+          const text = get(`--bk-${x}-text`);
+          for (const [on, bg] of [["white", [1, 1, 1, 1]], ["soft", over(get(`--bk-${x}-soft`), get("--bk-surface"))]] as [string, Rgba][]) {
+            const ratio = contrast(text, bg);
+            if (ratio < 4.5) fails.push(`${x} ${colour} on ${on}: ${ratio.toFixed(2)}`);
+          }
+        }
+      }
+    expectAll(fails);
+  });
+
+  it.each([["terracotta", "#c2622d"], ["orange", "#f97316"], ["amber", "#f59e0b"]])("%s keeps its hue as text", (_, colour) => {
+    const base = srgbToOklch(toRgba(colour));
+    const text = srgbToOklch(resolve("light", { accent: colour })("--bk-accent-text"));
+    expect(hueDistance(text.h, base.h), `hue ${text.h.toFixed(1)}, expected ${base.h.toFixed(1)}`).toBeLessThan(7);
+    expect(text.l).toBeGreaterThan(0.49);
+  });
+});
+
 describe("colour lint", () => {
   /**
    * Components take every colour from a token. Literal colours (hex, rgb(), hsl(), hwb(), lab(),
