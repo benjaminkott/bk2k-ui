@@ -2,6 +2,30 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.48
+
+### New
+
+- `bk-nav-toc`: `orientation="horizontal"` makes a row of links for a page without a sidebar, below the title of the page. The links
+  wrap, so all of them stay visible. On a narrow page the name is above them. The token `--bk-nav-toc-horizontal-indicator` sets the
+  underline of the current link.
+
+### Changed
+
+These changes are visible in each app that uses the elements. They need no line in the app.
+
+- `bk-prose`: a table has one frame with round corners, and lines only between its rows.
+- `bk-prose`: the default space above and below a heading grows with its size. A heading at the default size keeps its space.
+- `bk-prose`: two blocks, such as a code block and a table, have more space between them.
+- `bk-accordion`: the content of an item keeps a distance to its button. The token `--bk-accordion-content-pad-block-start` sets it.
+
+### Fixed
+
+- `bk-accordion` in a `bk-surface` or a `bk-card` with `padding="none"`: the lines above the first and below the last item are gone. Before,
+  they crossed the round corners. An app that clips the surface for this reason can remove its rule.
+- `bk-accordion` in such a surface: the hover tint has the same distance to the sides as to the top.
+- `bk-prose`: code at the start of a table cell is on the line of the text of its column.
+
 ## 0.7.47
 
 ### New
