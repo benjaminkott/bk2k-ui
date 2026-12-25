@@ -27,6 +27,8 @@ export type { NavigateDetail } from "../internal/link.js";
  * in its place, over the rail icons. Only the visual name is hidden, so the name still names the link.
  * Set an empty `alt` or `aria-hidden` on the mark: the name is the accessible name of the brand.
  *
+ * In a narrow row, only the name shrinks and ends with an ellipsis. The brand keeps at least the width of its mark.
+ *
  * A page translator must not translate a brand name. The slotted name is content of the page, so
  * set `translate="no"` on the brand (or on the name). The brand does not set the attribute itself,
  * because the server HTML and the hydration of a framework see only the attributes of the app.
@@ -87,9 +89,12 @@ export class BkBrand extends LitElement {
   }
 
   static styles = [base, srOnly, interactive, css`
-    :host { display: inline-flex; min-width: 0; vertical-align: middle; }
+    :host { display: inline-flex; min-width: min-content; vertical-align: middle; }
     .brand {
-      position: relative; display: flex; align-items: center; gap: var(--bk-brand-gap, var(--bk-space-2)); min-width: 0;
+      /* The minimum of the name column is 0 and the mark column has the width of the mark. So the minimum width of the
+         brand is the width of the mark and the gap, and only the name shrinks. */
+      position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
+      justify-content: start; align-items: center; gap: var(--bk-brand-gap, var(--bk-space-2)); min-width: 0;
       font-size: var(--bk-brand-font-size, var(--bk-text-md)); font-weight: var(--bk-brand-font-weight, var(--bk-weight-semibold));
       font-family: var(--bk-brand-font, inherit); text-transform: var(--bk-brand-transform, none);
       color: var(--bk-brand-fg, var(--bk-text)); text-decoration: none;
@@ -101,9 +106,10 @@ export class BkBrand extends LitElement {
       --_bk-interactive-hover: var(--bk-brand-hover-bg, transparent);
       --_bk-interactive-pressed: var(--bk-brand-active-bg, transparent);
     }
+    .brand.marked { grid-template-columns: max-content; }
     /* Clip only the inline axis: the ellipsis still works, and a tall display font keeps the tops and bottoms of its glyphs. */
     .name { min-width: 0; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; }
-    .mark { display: grid; place-items: center; flex: none; inline-size: var(--bk-brand-mark-box, auto); }
+    .mark { display: grid; place-items: center; inline-size: var(--bk-brand-mark-box, auto); }
     /* A logo takes the mark size as its height and keeps its ratio: a wide logo stays wide. */
     ::slotted(img), ::slotted(svg) { inline-size: auto; block-size: var(--bk-brand-mark-size, var(--bk-icon-lg)); }
     ::slotted(bk-icon) {
@@ -120,8 +126,9 @@ export class BkBrand extends LitElement {
 
   render() {
     const inner = html`<span class="mark" ?hidden=${!this.slots.has("start")}><slot name="start"></slot></span><span class="name ${this.collapsed ? "sr-only" : ""}" ?hidden=${!this.slots.has()}><slot></slot></span>`;
-    if (this.href === undefined) return html`<span class="brand" part="brand" translate="no">${inner}</span>`;
-    return html`<a class="brand interactive" part="brand" translate="no" href=${this.links.href(this.href)} @click=${this.links.click} target=${ifDefined(this.target)}
+    const marked = this.slots.has("start") ? "marked" : "";
+    if (this.href === undefined) return html`<span class="brand ${marked}" part="brand" translate="no">${inner}</span>`;
+    return html`<a class="brand interactive ${marked}" part="brand" translate="no" href=${this.links.href(this.href)} @click=${this.links.click} target=${ifDefined(this.target)}
       rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))}
       download=${this.download ?? nothing}>${inner}</a>`;
   }

@@ -111,7 +111,7 @@ For a floating group with a surface, compose `bk-surface layer="overlay"` inside
 composition needs no `align`, `padding`, `size`, `cols`, `min` or local token overrides. Layouts remove
 browser block margins from direct native headings, paragraphs and lists. Their gap supplies the spacing; content components keep their own semantic spacing. A default `bk-grid` fills its row
 with the items it has and stacks them when they no longer fit. Container regions place their content;
-`bk-lines`, `bk-stack`, `bk-grid` and `bk-bar` fill a footer row. Keep visual properties for a deliberate
+`bk-lines`, `bk-stack`, `bk-grid`, `bk-bar`, `bk-progress` and `bk-meter` fill a footer row. Keep visual properties for a deliberate
 layout requirement, not to repair the default composition. If the default needs a correction, fix the library.
 
 The interface is composed, never configured into big components. Every component has exactly one
@@ -177,8 +177,9 @@ role:
   decides for its own children. Without a visible cut text, the row uses ordinary flex shrinking.
 
 - **Footer content owns a row.** Native blocks (`p`, `section`, `nav`, lists and other block content),
-  `bk-stack`, `bk-lines`, `bk-grid`, `bk-bar` and `bk-composer` fill the footer width in cards, panels,
-  panes and dialogs. Direct native headings, paragraphs and lists have no browser block margins;
+  `bk-stack`, `bk-lines`, `bk-grid`, `bk-bar`, `bk-composer`, `bk-progress` and `bk-meter` fill the footer
+  width in cards, panels, panes, dialogs and drawers. A `bk-progress` or `bk-meter` with `variant="ring"` keeps
+  its size. Direct native headings, paragraphs and lists have no browser block margins;
   the footer gap supplies their spacing. Buttons stay at the end on the following row. To place text
   and actions beside each other, compose a `bk-bar slot="footer"` instead of adding local flex rules.
 

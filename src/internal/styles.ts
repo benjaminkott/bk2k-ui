@@ -81,13 +81,13 @@ export const focusRing = css`
 `;
 
 /**
- * A `footer` region (class="footer"): native block content and block layout components fill the row and
- * lay themselves out. Native text has no browser block margins: the region supplies the spacing.
+ * A `footer` region (class="footer"): native block content, block layout components and the bars
+ * `bk-progress` and `bk-meter` (not their ring) fill the row and lay themselves out. Native text has no browser block margins: the region supplies the spacing.
  * Everything else stays an action at the end.
  */
 export const footerRegion = css`
   .footer ::slotted(:is(div, section, article, aside, nav, form, h1, h2, h3, h4, h5, h6, p, blockquote, figure, pre, dl, ul, ol,
-    bk-stack, bk-lines, bk-grid, bk-bar, bk-composer)) { flex: 1 1 100%; min-width: 0; }
+    bk-stack, bk-lines, bk-grid, bk-bar, bk-composer, bk-progress:not([variant="ring"]), bk-meter:not([variant="ring"]))) { flex: 1 1 100%; min-width: 0; }
   .footer ::slotted(:is(h1, h2, h3, h4, h5, h6, p, blockquote, figure, pre, dl, ul, ol)) { margin-block: 0; }
 `;
 
