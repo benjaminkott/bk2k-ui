@@ -4,6 +4,9 @@ import { openLightbox, type LightboxItem, type LightboxPageDetail } from "./bk-l
 import { toast } from "./bk-toast-group.js";
 import "./bk-button.js";
 import "./bk-lightbox.js";
+import "./bk-image-viewer.js";
+import "./bk-input-text.js";
+import "./bk-stack.js";
 
 type Args = { filmstrip: boolean; thumbSize: number; aspect: string; variant?: string };
 
@@ -99,6 +102,43 @@ export const Actions: Story = {
       sync();
     };
     return html`<bk-button icon="image" @click=${show}>Show photos with an action</bk-button>`;
+  },
+};
+
+/** The details of the shown picture. A field in them fires its own `change`, so the handler compares the target. */
+function detailsOfPictures() {
+  const box = document.createElement("bk-stack");
+  box.innerHTML = `<h2></h2><p></p><bk-input-text label="Title"></bk-input-text><bk-button icon="download">Download</bk-button>`;
+  const show = (item: LightboxItem) => {
+    box.querySelector("h2")!.textContent = item.alt;
+    box.querySelector("p")!.textContent = item.caption || "This picture has no description.";
+    box.querySelector("bk-input-text")!.value = item.alt;
+  };
+  return { box, show };
+}
+
+/**
+ * The `details` slot: the lightbox shows the description, the data and the actions of the app beside the picture, or
+ * under it on a phone. The viewer shows the same content inline; see "Image Viewer". The button opens the lightbox.
+ */
+export const Details: Story = {
+  render: () => {
+    const open = () => {
+      const { box, show } = detailsOfPictures();
+      const viewer = openLightbox(items, 0, { details: box });
+      show(items[0]);
+      viewer.addEventListener("change", (e) => e.target === viewer && show(viewer.current!));
+    };
+    const inline = detailsOfPictures();
+    inline.box.slot = "details";
+    inline.show(items[0]);
+    return html`<bk-stack>
+      <div class="demo-frame demo-rounded" style="--demo-frame-height: 30rem">
+        <bk-image-viewer .items=${items.slice(0, 5)}
+          @change=${(e: Event) => e.target === e.currentTarget && inline.show((e.currentTarget as HTMLElementTagNameMap["bk-image-viewer"]).current!)}>${inline.box}</bk-image-viewer>
+      </div>
+      <bk-button icon="image" @click=${open}>Show photos with details</bk-button>
+    </bk-stack>`;
   },
 };
 

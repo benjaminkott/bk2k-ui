@@ -3,6 +3,7 @@ import { registerTextPart } from "../../../../i18n.js";
 
 registerTextPart("de", "components/bk-lightbox", {
   close: "Schließen",
+  details: "Details",
   dialog: "Dialog",
   imageViewer: "Bildansicht",
 });

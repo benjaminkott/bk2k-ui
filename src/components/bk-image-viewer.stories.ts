@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { toast } from "./bk-toast-group.js";
 import "./bk-image-viewer.js";
+import "./bk-input-text.js";
 import "./bk-button.js";
 import "./bk-chip.js";
 import "./bk-dialog.js";
@@ -166,6 +167,34 @@ export const Loop: Story = {
     <bk-image-viewer label="Stops at the ends" .items=${items.slice(0, 3)}></bk-image-viewer>
     <bk-image-viewer label="Loops" loop .items=${items.slice(0, 3)}></bk-image-viewer>
   </bk-stack>`,
+};
+
+/** The data of the shown picture, as an app renders it. */
+function showDetails(e: Event) {
+  const viewer = e.currentTarget as BkImageViewer;
+  // A field in the details fires its own `change`.
+  if (e.target !== viewer) return;
+  const item = viewer.current!;
+  viewer.querySelector("h2")!.textContent = item.alt;
+  viewer.querySelector("p")!.textContent = item.caption || "This picture has no description.";
+  viewer.querySelector("bk-input-text")!.value = item.alt;
+}
+
+/**
+ * The `details` slot: the description, the data and the actions of the app for the shown picture. In a wide viewer they
+ * stand beside the picture, in a narrow one under it. The app sets the content in `change`.
+ */
+export const Details: Story = {
+  render: () => html`<div class="demo-frame demo-rounded" style="--demo-frame-height: 32rem">
+    <bk-image-viewer .items=${items.slice(0, 5)} @change=${showDetails}>
+      <bk-stack slot="details">
+        <h2>${items[0].alt}</h2>
+        <p>${items[0].caption}</p>
+        <bk-input-text label="Title" .value=${items[0].alt}></bk-input-text>
+        <bk-button icon="download">Download</bk-button>
+      </bk-stack>
+    </bk-image-viewer>
+  </div>`,
 };
 
 /** The size of the image in a chip of the toolbar: the app reads `naturalWidth` and `naturalHeight` on `load`. */

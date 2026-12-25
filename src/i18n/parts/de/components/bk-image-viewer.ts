@@ -2,6 +2,7 @@
 import { registerTextPart } from "../../../../i18n.js";
 
 registerTextPart("de", "components/bk-image-viewer", {
+  details: "Details",
   dismiss: "Ausblenden",
   imageCounter: "{index} von {total}",
   imageError: "Das Bild lässt sich nicht laden.",
