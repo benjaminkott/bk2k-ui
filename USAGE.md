@@ -1339,7 +1339,7 @@ dialog, for example a reload of the page after a deploy.
   returns `false`.
 - `onModalChange(listener)` calls `listener(true)` when the first modal opens and `listener(false)` when the last
   modal closes. A second modal on top of the first one does not call it. It returns the function that stops the
-  listener. It does not see a native `<dialog>` of the app: the platform has no event for it.
+  listener. It also sees a native modal `<dialog>` of the document, but not one in a shadow root.
 - The module fires no event. The `open` and `close` events of each dialog do not bubble, like the native `<dialog>`.
 
 ```ts

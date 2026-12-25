@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import "./components/bk-dialog.js";
 import "./components/bk-drawer.js";
 import type { BkDialog } from "./components/bk-dialog.js";
@@ -50,6 +50,21 @@ describe("modal.js", () => {
     expect(calls).toEqual([true, false]);
     dialog.close();
     await dialog.updateComplete;
+  });
+
+  it("sees a native dialog that opens and closes", async () => {
+    const calls: boolean[] = [];
+    const stop = onModalChange((open) => calls.push(open));
+    const dialog = document.createElement("dialog");
+    document.body.append(dialog);
+    dialog.showModal();
+    await vi.waitFor(() => expect(calls).toEqual([true]));
+    dialog.close();
+    await vi.waitFor(() => expect(calls).toEqual([true, false]));
+    dialog.show();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(calls).toEqual([true, false]);
+    stop();
   });
 
   it("knows confirmDialog(), and a removed dialog closes the modal state", async () => {

@@ -206,6 +206,46 @@ describe("bk-toast-group timing and modals", () => {
     dialog.close();
     await vi.waitFor(() => expect(toaster.parentElement).toBe(document.body));
   });
+
+  it("toasts that show move into a native dialog that opens later, and back when it closes", async () => {
+    document.body.innerHTML = `<dialog>First</dialog><dialog>Second</dialog>`;
+    const [first, second] = document.querySelectorAll("dialog");
+    toast("Saved", { duration: 0 });
+    const toaster = document.querySelector("bk-toast-group")!;
+    await toaster.updateComplete;
+    first.showModal();
+    await vi.waitFor(() => expect(toaster.parentElement).toBe(first));
+    expect(toaster.matches(":popover-open")).toBe(true);
+    second.showModal();
+    await vi.waitFor(() => expect(toaster.parentElement).toBe(second));
+    second.close();
+    await vi.waitFor(() => expect(toaster.parentElement).toBe(first));
+    first.close();
+    await vi.waitFor(() => expect(toaster.parentElement).toBe(document.body));
+    expect(toaster.matches(":popover-open")).toBe(true);
+  });
+
+  it.each(["bk-dialog", "dialog"])("an open %s that the app removes does not take the toasts with it", async (tag) => {
+    document.body.innerHTML = `<bk-toast-group position="top-center"></bk-toast-group><${tag}>Edit</${tag}>`;
+    const dialog = document.querySelector(tag) as BkDialog & HTMLDialogElement;
+    const toaster = document.querySelector("bk-toast-group")!;
+    await dialog.updateComplete;
+    if (tag === "dialog") dialog.showModal();
+    else dialog.show();
+    await dialog.updateComplete;
+    toast("Saved", { duration: 0 });
+    expect(toaster.parentElement).toBe(dialog);
+    dialog.remove();
+    toast("Again", { duration: 0 });
+    expect([...document.querySelectorAll("bk-toast-group")]).toEqual([toaster]);
+    await toaster.updateComplete;
+    expect(toaster.matches(":popover-open")).toBe(true);
+    expect(toaster.shadowRoot!.querySelectorAll(".toast")).toHaveLength(2);
+    // The app removes the group itself: it stays away.
+    toaster.remove();
+    await settle();
+    expect(document.querySelector("bk-toast-group")).toBeNull();
+  });
 });
 
 describe("bk-toast-group stacked, swipe and hidden tab", () => {

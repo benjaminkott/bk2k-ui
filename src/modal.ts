@@ -11,8 +11,7 @@
  *
  * It knows every modal of the library: `bk-dialog` (not `floating`), `bk-drawer`, the drawers of `bk-shell-app`,
  * `confirmDialog()`, `chooseDialog()`, `promptDialog()`, `bk-command-palette` and `bk-lightbox`, also in a shadow root.
- * `isModalOpen()` also sees a native modal `<dialog>` of the document. `onModalChange()` does not see one: the
- * platform has no event for it.
+ * Both also see a native modal `<dialog>` of the document, but not one in a shadow root.
  */
 import { topModal, watchModals } from "./internal/announcer.js";
 

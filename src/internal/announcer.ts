@@ -27,10 +27,22 @@ export function trackModal(dialog: HTMLDialogElement, open: boolean) {
   for (const watcher of [...modalWatchers]) watcher();
 }
 
-/** Calls `watcher` after a `<bk-dialog>` opens or closes as a modal. Returns the function that stops it. */
+/** A native `<dialog>` of the document opens or closes. The events do not bubble, but the document can capture them. */
+function onNativeDialog(e: Event) {
+  if (e.target instanceof HTMLDialogElement) for (const watcher of [...modalWatchers]) watcher();
+}
+
+/**
+ * Calls `watcher` after a `<bk-dialog>` opens or closes as a modal, and after a native `<dialog>` of the document opens
+ * or closes. Returns the function that stops it.
+ */
 export function watchModals(watcher: () => void): () => void {
+  if (!modalWatchers.size) for (const type of ["toggle", "close"]) document.addEventListener(type, onNativeDialog, true);
   modalWatchers.add(watcher);
-  return () => modalWatchers.delete(watcher);
+  return () => {
+    modalWatchers.delete(watcher);
+    if (!modalWatchers.size) for (const type of ["toggle", "close"]) document.removeEventListener(type, onNativeDialog, true);
+  };
 }
 
 /** The topmost open modal dialog: a `<bk-dialog>` in any shadow root, else a native modal `<dialog>` of the document. */

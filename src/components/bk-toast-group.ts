@@ -231,11 +231,7 @@ export class BkToastGroup extends LitElement {
     if (document.hidden) this.hold("hidden");
     this.stopKeyboard = trackKeyboardInset();
     // A modal that opens while toasts show: they move into it, else they would be inert.
-    this.stopModals = watchModals(() => {
-      if (!this.isConnected || !this.items.length) return;
-      this.relocate();
-      if (!this.matches(":popover-open")) this.showPopover();
-    });
+    this.stopModals = watchModals(this.followModals);
   }
 
   disconnectedCallback() {
@@ -247,7 +243,16 @@ export class BkToastGroup extends LitElement {
     this.stopModals?.();
     this.stopModals = undefined;
     this.holds.clear();
+    // The app removed the dialog that contains the group: the group goes back, so its toasts and its position stay.
+    if (this.home?.parent.isConnected && this.parentNode && !this.isConnected) this.restore();
   }
+
+  /** A modal opened or closed: the toasts go to the modal that is on top now, else back. */
+  private followModals = () => {
+    if (!this.isConnected || !(this.items.length || this.home)) return;
+    this.relocate();
+    if (this.items.length && !this.matches(":popover-open")) this.showPopover();
+  };
 
   /** Moves the toaster into the open modal dialog (inert outside it); moves it back when none is open. */
   private relocate() {
@@ -257,15 +262,15 @@ export class BkToastGroup extends LitElement {
     const target = dialog && host !== dialog ? host : dialog;
     if (target && target !== this.parentNode) {
       if (!this.home) this.home = { parent: this.parentNode!, next: this.nextSibling };
-      dialog!.addEventListener("close", () => this.restore(), { once: true });
-      host?.addEventListener("close", () => this.restore(), { once: true });
+      dialog!.addEventListener("close", this.followModals, { once: true });
+      host?.addEventListener("close", this.followModals, { once: true });
       target.append(this);
     } else if (!target && this.home) this.restore();
   }
 
   private restore() {
     const h = this.home;
-    if (!h || !this.isConnected) return;
+    if (!h || !this.parentNode) return;
     this.home = undefined;
     (h.parent.isConnected ? h.parent : document.body).insertBefore(this, h.next?.parentNode === h.parent ? h.next : null);
     if (this.items.length) this.showPopover();
