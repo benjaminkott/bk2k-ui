@@ -1357,6 +1357,7 @@ Rules:
     (see "Form").
   - A legal text or an article is one `bk-page-section width="prose"` with a `bk-prose`. Its sections are `<h2>`
     elements in the prose, not sections of the page.
+    A link to a heading (`page.html#install`) works without a script of the app.
   - A part whose content is its own surface (a list of framed rows, a code editor) gets no card around it: that is a
     frame in a frame. Put a `bk-page-header level="2"` (heading, description, actions) over the content in a `bk-stack`.
   - The sections are the page frame. Do not put them in a frame of your own with a width and padding: set the widths

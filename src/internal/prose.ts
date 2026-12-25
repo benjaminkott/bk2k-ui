@@ -23,8 +23,8 @@ export const proseStyles = css`
     font-weight: var(--bk-weight-heading, var(--bk-weight-semibold));
     line-height: var(--bk-line-height-heading); letter-spacing: var(--bk-tracking-heading); text-wrap-style: var(--bk-heading-wrap);
   }
-  /* A heading with an id is a link target: it stops below a sticky header. */
-  :is(h1, h2, h3, h4, h5, h6)[id] { scroll-margin-block-start: var(--bk-prose-scroll-margin, calc(var(--bk-shell-app-sticky-top, var(--bk-height-header, calc(var(--bk-control-md) + var(--bk-space-5)))) + var(--bk-space-4))); }
+  /* An element with an id (each heading) is a link target: it stops below a sticky header. */
+  [id] { scroll-margin-block-start: var(--bk-prose-scroll-margin, calc(var(--bk-shell-app-sticky-top, var(--bk-height-header, calc(var(--bk-control-md) + var(--bk-space-5)))) + var(--bk-space-4))); }
   p, li, blockquote { text-wrap-style: var(--bk-body-wrap); }
   h1 { font-size: var(--bk-prose-h1-size, var(--bk-type-h3)); }
   h2 { font-size: var(--bk-prose-h2-size, var(--bk-type-lead)); }
@@ -59,6 +59,12 @@ export const proseStyles = css`
     padding: 0 var(--bk-space-1); border-radius: var(--bk-radius-sm); background: var(--bk-prose-code-bg, var(--bk-layer-sunken-bg));
     font-family: var(--bk-font-mono); font-size: 0.9em; overflow-wrap: anywhere;
   }
+  /* In a table cell, "anywhere" makes the column as narrow as one letter and cuts a key into pieces. */
+  :is(th, td) code { overflow-wrap: break-word; }
+  /* A code without a space (a key, a name) also does not break at a hyphen. A wide table scrolls. */
+  :is(th, td) code[data-token] { white-space: nowrap; }
+  /* The heading that the link of the address went to has the focus only as the start point of Tab. */
+  [data-prose-target]:focus { outline: none; }
   img {
     display: block; max-inline-size: 100%; max-block-size: var(--bk-prose-image-max-height, none);
     object-fit: contain; border-radius: var(--_bk-prose-radius);

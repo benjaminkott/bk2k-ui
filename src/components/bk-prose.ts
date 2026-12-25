@@ -1,6 +1,7 @@
 import { LitElement, css, html, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { proseStyles } from "../internal/prose.js";
+import { addProseTarget, proseTextChanged, removeProseTarget } from "../internal/prose-target.js";
 import { base } from "../internal/styles.js";
 import { LateLoad } from "../internal/late.js";
 import { lateParts } from "#bk/internal/late/bk-prose.js";
@@ -105,6 +106,7 @@ interface EnhanceOptions {
  *   and the space of a paragraph between two entries.
  * - Prose has a readable line length (`--bk-prose-measure`). Code blocks and tables use the
  *   full width and scroll sideways.
+ * - Code in a table cell does not break inside a word. Code without a space (a key) stays on one line.
  * - The component does not change links and images. `images` lists the images, for a viewer that opens on a
  *   click (`event.composedPath()[0]` is the image that the user clicked). An image with `data-zoom`
  *   shows the zoom cursor. Set it in the HTML for the images that open in a viewer.
@@ -139,6 +141,13 @@ interface EnhanceOptions {
  * prose.streaming = false;
  * ```
  *
+ * **Links to a heading** (`page.html#install`). The text is in a shadow root, so the component does the step of the
+ * browser. It goes to the element of the address after its first text, also when the text arrives later. It does the
+ * same on `hashchange` and on a click of a link to the current hash. It moves the focus there, so Tab continues from
+ * the heading. It does not move a reader who already scrolled, clicked or typed. It does not move on reload, Back or
+ * Forward, because the browser restores the position. An element of the document with the same id has priority. With
+ * more than one `bk-prose`, the first one with the id gets the link, or the one that contains the clicked link.
+ *
  * It is content, not a container, and has no background, border or padding of its own.
  *
  * @csspart content - The element that contains the HTML.
@@ -171,7 +180,7 @@ interface EnhanceOptions {
  * @cssprop --bk-prose-mention-fg - Colour of a mention (default --bk-accent-text).
  * @cssprop --bk-prose-table-border - Cell borders of a table (default --bk-line-mid).
  * @cssprop --bk-prose-image-max-height - Maximum height of an image (default none).
- * @cssprop --bk-prose-scroll-margin - Space above a heading with an id when a link scrolls to it (default the header height plus --bk-space-4).
+ * @cssprop --bk-prose-scroll-margin - Space above a heading (or other element) with an id when a link scrolls to it (default the header height plus --bk-space-4).
  * @cssprop --bk-prose-radius - Corner radius of quotes and images (default --bk-radius-md).
  * @cssprop --bk-prose-caret-color - Colour of the caret of `streaming` (default --bk-accent-solid).
  * @cssprop --bk-prose-caret-width - Width of the caret (default --bk-space-1-5).
@@ -217,6 +226,8 @@ export class BkProse extends LitElement {
   private i18n = new LocalizeController(this);
   /** Watches the children while they are the text. */
   private children$?: MutationObserver;
+  /** True after the first text. */
+  private hadText = false;
 
   constructor() {
     super();
@@ -237,14 +248,33 @@ export class BkProse extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     this.children$ ??= new MutationObserver(() => {
-      if (!this.html && !this.markdown && this.content) this.copyChildren(this.content);
+      if (!this.html && !this.markdown && this.content) {
+        this.copyChildren(this.content);
+        this.textChanged(this.content);
+      }
     });
     this.children$.observe(this, { childList: true, subtree: true, characterData: true, attributes: true });
+    addProseTarget(this);
+    // An element that moves keeps its text.
+    if (this.hadText) proseTextChanged(false);
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     this.children$?.disconnect();
+    removeProseTarget(this);
+  }
+
+  /** The element of the text with this id: the target of a link to `#id`. @internal */
+  targetOf(id: string): HTMLElement | null {
+    return this.content?.querySelector<HTMLElement>(`[id="${CSS.escape(id)}"]`) ?? null;
+  }
+
+  /** Tells the links of the page that the text changed. */
+  private textChanged(content: HTMLElement) {
+    if (!content.firstElementChild) return;
+    proseTextChanged(!this.hadText);
+    this.hadText = true;
   }
 
   /** Shows a copy of the children of the element: they are the text when `html` and `markdown` are empty. */
@@ -330,6 +360,9 @@ export class BkProse extends LitElement {
       pre.replaceWith(markdown ? this.markdownBlock(block, source, !!options.open && i === pres.length - 1) : block);
     });
     this.markCitations(root);
+    for (const code of root.querySelectorAll<HTMLElement>(":is(th, td) code")) {
+      if (!/\s/.test(code.textContent ?? "")) code.dataset.token = "";
+    }
   }
 
   /**
@@ -474,6 +507,7 @@ export class BkProse extends LitElement {
       } else this.copyChildren(content);
     }
     if (changed.has("streaming") || changed.has("markdown") || changed.has("html")) this.placeCaret(content);
+    if (changed.has("markdown") || changed.has("html") || changed.has("parse")) this.textChanged(content);
     // The language can change after the switches exist.
     if (this.switches) for (const group of content.querySelectorAll(".markdown > bk-code > bk-segmented")) this.labelSwitch(group);
   }

@@ -181,6 +181,18 @@ export const Quotes: Story = {
 <blockquote><p>A quote without a source is a plain block.</p></blockquote>`}></bk-prose>`,
 };
 
+/**
+ * Code in a table cell does not break inside a word: a key without a space stays on one line, and its column keeps its
+ * width. A table that is wider than the text scrolls sideways.
+ */
+export const Tables: Story = {
+  argTypes: { html: { control: false } },
+  render: () => html`<bk-prose .html=${`<table><thead><tr><th>Key</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>--bk-prose-heading-space-before</code></td><td>The space above a heading. A larger value separates the sections of a long document more.</td></tr>
+<tr><td><code>pages[].steps[].highlight</code></td><td>The parts that the step shows in colour. Run <code>make check ARGS=--all</code> after you change a list of parts.</td></tr>
+<tr><td><code>title</code></td><td>The name of the step.</td></tr></tbody></table>`}></bk-prose>`,
+};
+
 /** The tokens set a quieter look for notes: smaller, muted text. */
 export const Quiet: Story = {
   render: (a) => html`<bk-prose style="--bk-prose-fg: var(--bk-text-muted); --bk-prose-font-size: var(--bk-type-small)" .html=${a.html}></bk-prose>`,
