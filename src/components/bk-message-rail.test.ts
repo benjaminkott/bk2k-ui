@@ -36,6 +36,8 @@ async function settle() {
   await frames(6);
 }
 const q = <T extends HTMLElement = HTMLElement>(rail: BkMessageRail, selector: string) => rail.shadowRoot!.querySelector<T>(selector)!;
+/** The messages that the list marks after a jump. */
+const marked = (list: BkMessageList) => [...list.children].filter((el) => el.getAnimations().some((a) => a.id === "bk-highlight")).map((el) => el.id);
 const options = (rail: BkMessageRail) => [...rail.shadowRoot!.querySelectorAll<HTMLElement>(".item")];
 const dash = (rail: BkMessageRail, i: number) => options(rail)[i].querySelector(".dash")!.getBoundingClientRect();
 const current = (rail: BkMessageRail) => options(rail).findIndex((el) => el.ariaSelected === "true");
@@ -154,6 +156,7 @@ describe("bk-message-rail", () => {
       await settle();
       expect(top(list, i)).toBeCloseTo(i ? goal(list) : 16, 0);
       expect(current(rail)).toBe(i);
+      expect(marked(list)).toEqual([`m${i}`]);
     }
     const pinned = list.shadowRoot!.querySelector("[part=pinned]")!.getBoundingClientRect();
     const gap = list.querySelector("#m5")!.getBoundingClientRect().top - pinned.bottom;
@@ -348,6 +351,7 @@ describe("bk-message-rail with a conversation that loads in pages", () => {
     expect(q(rail, ".strip").ariaBusy).toBeNull();
     expect(top(list, 4)).toBeCloseTo(goal(list), 0);
     expect(current(rail)).toBe(4);
+    expect(marked(list)).toEqual(["m4"]);
   });
 
   it("a scroll of the reader or another choice ends the wait", async () => {

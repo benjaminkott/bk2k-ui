@@ -412,6 +412,59 @@ describe("bk-message-list: scrollToMessage()", () => {
     expect(top(el, 10)).toBeCloseTo(8, 0);
   });
 
+  const marks = (el: Element) => el.getAnimations().filter((a) => a.id === "bk-highlight");
+
+  it("highlight marks the message from its start, writes no attribute, and the mark ends", async () => {
+    const el = await mount(40);
+    const [plain, target, other] = [el.children[5], el.children[7], el.children[9]];
+    target.id = "seven";
+    const before = target.outerHTML;
+    el.style.setProperty("--bk-message-list-highlight-bg", "rgb(10, 20, 30)");
+    el.scrollToMessage(plain);
+    expect(marks(plain)).toHaveLength(0);
+    expect(el.scrollToMessage("seven", { highlight: true })).toBe(true);
+    await frames(8);
+    expect(top(el, 7)).toBeCloseTo(8, 0);
+    const [mark] = marks(target);
+    expect(getComputedStyle(target).backgroundColor).toBe("rgb(10, 20, 30)");
+    expect(getComputedStyle(target).boxShadow).toContain("0px 0px 0px 6px");
+    // Forced colours remove the tint: the line stays.
+    expect(getComputedStyle(target).outlineStyle).toBe("solid");
+    expect(target.outerHTML).toBe(before);
+    // A second mark ends the first one.
+    expect(el.highlight(other)).toBe(true);
+    expect(marks(target)).toHaveLength(0);
+    marks(other)[0].finish();
+    expect(getComputedStyle(other).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    expect(mark.playState).toBe("idle");
+  });
+
+  it("highlight takes an element deep in the list, does not scroll, and refuses what is not in the list", async () => {
+    const el = await mount(40);
+    // The messages in view get their real height first.
+    await frames(10);
+    const at = scroller(el).scrollTop;
+    const deep = el.children[3].querySelector("p")!;
+    expect(el.highlight(deep)).toBe(true);
+    expect(marks(deep)).toHaveLength(1);
+    await frames(4);
+    expect(scroller(el).scrollTop).toBe(at);
+    expect(el.highlight("nothing")).toBe(false);
+    expect(el.highlight(document.body)).toBe(false);
+    expect(el.highlight(el)).toBe(false);
+  });
+
+  it("with reduced motion the tint does not fade", async () => {
+    const el = await mount(4);
+    const real = window.matchMedia;
+    window.matchMedia = (query) => (query.includes("reduced-motion") ? { matches: true } as MediaQueryList : real.call(window, query));
+    try { el.highlight(el.children[1]); } finally { window.matchMedia = real; }
+    const [mark] = marks(el.children[1]);
+    const tint = getComputedStyle(el.children[1]).backgroundColor;
+    mark.currentTime = 2390;
+    expect(getComputedStyle(el.children[1]).backgroundColor).toBe(tint);
+  });
+
   it("a scroll directly after the jump wins", async () => {
     for (const later of [0, 1, 2]) {
       const el = await mount(40);

@@ -89,7 +89,7 @@ export interface MessageRailSelectDetail {
  *
  * - Put it in the `rail` slot of the list. The `id` of an item is the `id` attribute of a direct child of the list. The
  *   items come from the app as data, oldest first, so they can include messages that the list does not contain yet.
- * - **Choose a message that is in the list:** the list scrolls to it, as `scrollToMessage()` of the list does.
+ * - **Choose a message that is in the list:** the list scrolls to it and marks it, as `scrollToMessage()` of the list does with `highlight`.
  * - **Choose a message that is not in the list:** `select` has `loaded: false`. The app loads the page with the message.
  *   The rail waits and jumps when the message comes into the list. Another choice or a scroll of the reader ends the
  *   wait. For full control, the app calls `preventDefault()`, loads the page and calls `list.scrollToMessage(id)`.
@@ -344,7 +344,7 @@ export class BkMessageRail extends LitElement {
     const waiting = this.waiting;
     if (waiting !== undefined && byId.has(waiting)) {
       this.waiting = undefined;
-      list.scrollToMessage(byId.get(waiting)!);
+      list.scrollToMessage(byId.get(waiting)!, { highlight: true });
     }
     list.track([...this.loaded.keys()], this.onPlace);
   }
@@ -634,7 +634,7 @@ export class BkMessageRail extends LitElement {
     this.waiting = undefined;
     const inList = () => [...(this.list?.children ?? [])].some((el) => el.id === item.id);
     if (!emitDetail<MessageRailSelectDetail>(this, "select", { id: item.id, loaded: inList() }, true)) return;
-    if (!this.list?.scrollToMessage(item.id)) this.waiting = item.id;
+    if (!this.list?.scrollToMessage(item.id, { highlight: true })) this.waiting = item.id;
   }
 
   /** The reader does something else in the conversation: a message that comes later must not move the view. */

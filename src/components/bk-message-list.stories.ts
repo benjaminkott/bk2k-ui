@@ -13,6 +13,7 @@ import "./bk-code.js";
 import "./bk-icon.js";
 import "./bk-button.js";
 import "./bk-stack.js";
+import "./bk-cluster.js";
 import "./bk-table.js";
 import "./bk-time-relative.js";
 import "./bk-chip.js";
@@ -278,6 +279,28 @@ export const Rail: Story = {
   name: "Rail",
   parameters: { width: "2xl" },
   render: () => withRail(talk(14)),
+};
+
+/**
+ * `scrollToMessage(id, { highlight: true })` goes to a message and marks it for about two seconds, for example after a click on
+ * a search hit. `highlight(id)` marks a message that is already in view. The rail marks a message in the same way.
+ */
+export const JumpToAMessage: Story = {
+  name: "Jump to a message",
+  parameters: { width: "2xl" },
+  render: () => {
+    const turns = talk(14);
+    const listOf = (e: Event) => (e.currentTarget as HTMLElement).closest("bk-stack")!.querySelector("bk-message-list") as BkMessageList;
+    const reply = (list: BkMessageList) => list.querySelector(`[id="${turns[5].id}"]`)!.nextElementSibling!;
+    return html`<bk-stack>
+      <bk-cluster>
+        <bk-button @click=${(e: Event) => listOf(e).scrollToMessage(turns[3].id, { highlight: true })}>Go to a question</bk-button>
+        <bk-button @click=${(e: Event) => listOf(e).scrollToMessage(reply(listOf(e)), { highlight: true })}>Go to a reply</bk-button>
+        <bk-button @click=${(e: Event) => listOf(e).highlight(listOf(e).querySelector("bk-message:last-of-type")!)}>Mark the last message</bk-button>
+      </bk-cluster>
+      ${withRail(turns)}
+    </bk-stack>`;
+  },
 };
 
 /** An item with `gap` starts after a gap, for example where a fresh session took over. Its `note` is a line of the tooltip. */

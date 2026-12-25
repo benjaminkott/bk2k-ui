@@ -24,6 +24,9 @@ const STILL_FRAMES = 3;
 /** The largest number of frames in which `scrollToMessage()` corrects the position. */
 const MAX_FRAMES = 20;
 
+/** How long (in ms) `highlight()` marks a message, with the fade at the end. */
+const HIGHLIGHT_MS = 2400;
+
 /** A distance (in px) that is longer than each conversation. */
 const FAR = 10_000_000;
 
@@ -69,6 +72,7 @@ export interface MessagePlace { el: Element; next?: Element; part?: number; top?
  *
  * - `scrollToMessage()` puts a message at the top, a small distance below the pinned bar. It takes the `id` of the
  *   message or the element. An app that loads older messages first calls it directly after it adds them.
+ *   With `{ highlight: true }`, a soft tint marks the message for about two seconds. `highlight()` only marks it.
  * - The `rail` slot takes a `<bk-message-rail>`: a strip of dashes in the margin, one for each message of the user.
  *
  * Content, not a container: it draws no surface. The padding token adds space between the scrolling content
@@ -85,6 +89,10 @@ export interface MessagePlace { el: Element; next?: Element; part?: number; top?
  * @cssprop --bk-message-list-padding - Space between the edges and the messages, inside the scroller (default 0).
  * @cssprop --bk-message-list-max-width - Maximum width of the column of messages. The column is centred (default none).
  * @cssprop --bk-message-list-jump-gap - Space above a message that the list scrolls to, below the pinned bar (default --bk-space-2).
+ * @cssprop --bk-message-list-highlight-bg - Tint of a message that `highlight()` marks (default --bk-accent-soft).
+ * @cssprop --bk-message-list-highlight-border - Line around the tint (default --bk-accent-ring).
+ * @cssprop --bk-message-list-highlight-spread - How far the tint goes past the message on each side (default --bk-space-1-5).
+ * @cssprop --bk-message-list-highlight-radius - Corners of the message in the tint (default --bk-radius-md).
  * @cssprop --bk-message-list-pinned-bg - Background of the pinned bar (default --bk-layer-sticky-bg).
  * @cssprop --bk-message-list-pinned-border - Line under the pinned bar (default --bk-line).
  * @cssprop --bk-message-list-pinned-padding-inline - Space before and after the text of the pinned bar (default --bk-space-4).
@@ -145,6 +153,8 @@ export class BkMessageList extends LitElement {
   private passed = new Set<Element>();
   /** The message that `scrollToMessage()` went to, and its position in the scroller. It is the current one until the view moves. */
   private chosen?: { el: Element; top: number };
+  /** The mark of `highlight()`. */
+  private highlighted?: Animation;
   /** The frame in which the list corrects the position after `scrollToMessage()` or `scrub()`. */
   private aligning = 0;
   /** The place that these frames go to, the position that they set last, and how many of them are left. */
@@ -238,17 +248,43 @@ export class BkMessageList extends LitElement {
    * Scrolls to a message: its top edge is then a small distance (`--bk-message-list-jump-gap`) below the pinned bar.
    * `message` is the `id` of a direct child of the list, or the child itself. Returns false when it is not in the list.
    * Call it directly after the app adds the message: the list corrects the position while the messages render. It stops
-   * when the reader scrolls.
+   * when the reader scrolls. With `highlight`, the list also marks the message (`highlight()`).
    */
-  scrollToMessage(message: string | Element): boolean {
-    const el = typeof message === "string" ? [...this.children].find((child) => child.id === message) : message;
+  scrollToMessage(message: string | Element, { highlight = false }: { highlight?: boolean } = {}): boolean {
+    const el = this.find(message);
     if (!el || el.parentElement !== this || el.slot) return false;
     this.stopAligning();
     const place = { el, mark: el };
     if (this.scroller) this.align(place);
     this.keepAligned(place);
     this.reportPlace();
+    if (highlight) this.highlight(el);
     return true;
+  }
+
+  /**
+   * Marks a message with a soft tint for about two seconds, so the reader sees which one is meant. It does not scroll and
+   * does not move the focus. `message` is the `id` of a direct child of the list, or an element at any depth in the list.
+   * Returns false when it is not in the list. A new call ends the mark of the call before.
+   */
+  highlight(message: string | Element): boolean {
+    const el = this.find(message);
+    if (!el || el === this || !this.contains(el)) return false;
+    this.highlighted?.cancel();
+    const spread = "var(--bk-message-list-highlight-spread, var(--bk-space-1-5))";
+    const tint = "var(--bk-message-list-highlight-bg, var(--bk-accent-soft))";
+    const borderRadius = "var(--bk-message-list-highlight-radius, var(--bk-radius-md))";
+    const line = "var(--bk-message-list-highlight-border, var(--bk-accent-ring))";
+    // Forced colours remove the tint and the shadow, and the outline stays.
+    const on = { backgroundColor: tint, boxShadow: `0 0 0 ${spread} ${tint}`, borderRadius, outline: `1px solid ${line}`, outlineOffset: spread };
+    const off = { ...on, backgroundColor: "transparent", boxShadow: `0 0 0 ${spread} transparent`, outline: "1px solid transparent" };
+    // An animation writes no attribute on the element of the app, and it moves with the element.
+    this.highlighted = el.animate(matchMedia("(prefers-reduced-motion: reduce)").matches ? [on, on] : [on, { ...on, offset: 0.7 }, off], { duration: HIGHLIGHT_MS, id: "bk-highlight" });
+    return true;
+  }
+
+  private find(message: string | Element) {
+    return typeof message === "string" ? [...this.children].find((child) => child.id === message) : message;
   }
 
   /**
