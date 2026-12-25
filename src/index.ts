@@ -114,6 +114,7 @@ export * from "./components/bk-lightbox.js";
 export * from "./components/bk-link.js";
 export * from "./components/bk-message.js";
 export * from "./components/bk-message-list.js";
+export * from "./components/bk-message-rail.js";
 export * from "./components/bk-message-tool.js";
 export * from "./components/bk-message-tool-group.js";
 export * from "./components/bk-message-approval.js";

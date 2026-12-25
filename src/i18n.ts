@@ -823,6 +823,8 @@ export const en = {
   jumpToLatest: "Go to latest",
   newMessages: { one: "{count} new message", other: "{count} new messages" },
   pinnedPrompt: "Your message",
+  messageRail: "Your messages",
+  messageRailItem: "{time}: {text}",
   composerLabel: "Message",
   composerSend: "Send",
   composerStop: "Stop",

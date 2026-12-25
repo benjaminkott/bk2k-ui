@@ -740,6 +740,8 @@ export const de: Messages = {
   jumpToLatest: "Zur neuesten Nachricht",
   newMessages: { one: "{count} neue Nachricht", other: "{count} neue Nachrichten" },
   pinnedPrompt: "Ihre Nachricht",
+  messageRail: "Ihre Nachrichten",
+  messageRailItem: "{time}: {text}",
   composerLabel: "Nachricht",
   composerSend: "Senden",
   composerStop: "Stoppen",

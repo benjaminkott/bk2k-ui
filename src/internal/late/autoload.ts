@@ -147,6 +147,7 @@ export const lateParts: LateParts = {
   "bk-message-citation": () => import("../../components/bk-message-citation.js"),
   "bk-message-feedback": () => import("../../components/bk-message-feedback.js"),
   "bk-message-list": () => import("../../components/bk-message-list.js"),
+  "bk-message-rail": () => import("../../components/bk-message-rail.js"),
   "bk-message-reasoning": () => import("../../components/bk-message-reasoning.js"),
   "bk-message-source": () => import("../../components/bk-message-source.js"),
   "bk-message-tool": () => import("../../components/bk-message-tool.js"),

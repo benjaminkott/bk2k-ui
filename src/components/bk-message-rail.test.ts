@@ -1,0 +1,390 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { cdp, userEvent } from "vitest/browser";
+import { nextEvent, settled } from "../test-utils.js";
+import "./bk-message-list.js";
+import "./bk-message-rail.js";
+import "./bk-message.js";
+import type { BkMessageList } from "./bk-message-list.js";
+import type { BkMessageRail, MessageRailItem, MessageRailSelectDetail } from "./bk-message-rail.js";
+
+const frames = (n = 2) => new Promise<void>((r) => { const step = (i: number) => (i ? requestAnimationFrame(() => step(i - 1)) : r()); step(n); });
+const session = () => cdp() as unknown as { send(method: string, params?: object): Promise<unknown> };
+
+const itemsOf = (count: number, more: (i: number) => Partial<MessageRailItem> = () => ({})): MessageRailItem[] =>
+  Array.from({ length: count }, (_, i) => ({ id: `m${i}`, text: `Question ${i}`, time: "2026-11-16T14:02:00Z", ...more(i) }));
+/** A message of the user and a long answer. */
+const turn = (i: number) => `<bk-message id="m${i}" from="user"><p style="margin: 0; block-size: 40px">Question ${i}</p></bk-message>
+  <bk-message><p style="margin: 0; block-size: 500px">Answer ${i}</p></bk-message>`;
+const turns = (from: number, to: number) => Array.from({ length: to - from }, (_, i) => turn(from + i)).join("");
+
+interface Options { items?: MessageRailItem[]; from?: number; width?: number; height?: number; attrs?: string }
+async function mount(count: number, { items = itemsOf(count), from = 0, width = 800, height = 500, attrs = "" }: Options = {}) {
+  const host = document.createElement("div");
+  host.style.cssText = `inline-size: ${width}px; block-size: ${height}px; display: flex`;
+  host.innerHTML = `<bk-message-list pin-prompt ${attrs} style="flex: 1; --bk-message-list-padding: 16px 40px">
+    <bk-message-rail slot="rail"></bk-message-rail>${turns(from, count)}</bk-message-list>`;
+  document.body.append(host);
+  const list = host.querySelector("bk-message-list")!;
+  const rail = host.querySelector("bk-message-rail")!;
+  rail.items = items;
+  await settle();
+  return { host, list, rail };
+}
+async function settle() {
+  await frames(4);
+  await settled();
+  await frames(6);
+}
+const q = <T extends HTMLElement = HTMLElement>(rail: BkMessageRail, selector: string) => rail.shadowRoot!.querySelector<T>(selector)!;
+const options = (rail: BkMessageRail) => [...rail.shadowRoot!.querySelectorAll<HTMLElement>(".item")];
+const dash = (rail: BkMessageRail, i: number) => options(rail)[i].querySelector(".dash")!.getBoundingClientRect();
+const current = (rail: BkMessageRail) => options(rail).findIndex((el) => el.ariaSelected === "true");
+const active = (rail: BkMessageRail) => options(rail).findIndex((el) => el.classList.contains("active"));
+const scroller = (list: BkMessageList) => list.shadowRoot!.querySelector<HTMLElement>(".scroller")!;
+const top = (list: BkMessageList, i: number) => list.querySelector(`#m${i}`)!.getBoundingClientRect().top - scroller(list).getBoundingClientRect().top;
+/** The place where a jump puts a message: the pinned bar and the gap of 8px. */
+const goal = (list: BkMessageList) => parseFloat(getComputedStyle(scroller(list)).scrollPaddingBlockStart) + 8;
+/** Moves the real pointer to a position from the left and top edge of the strip. */
+async function point(rail: BkMessageRail, x: number, clientY: number, click = false) {
+  const strip = q(rail, ".strip");
+  const position = { x, y: clientY - strip.getBoundingClientRect().top };
+  await (click ? userEvent.click(strip, { position }) : userEvent.hover(strip, { position }));
+  await rail.updateComplete;
+}
+const tip = (rail: BkMessageRail) => q(rail, "bk-tooltip") as HTMLElement & { open: boolean };
+
+afterEach(async () => {
+  document.body.innerHTML = "";
+  await userEvent.unhover(document.body);
+});
+
+describe("bk-message-rail", () => {
+  it("shows one dash for each item, on whole pixels, 12px from the edge, and takes no space", async () => {
+    const { list, rail } = await mount(10);
+    const edge = list.getBoundingClientRect().left;
+    expect(options(rail)).toHaveLength(10);
+    for (let i = 0; i < 9; i++) {
+      const box = dash(rail, i);
+      expect([box.left - edge, box.height, Number.isInteger(box.top)]).toEqual([12, 2, true]);
+      expect(dash(rail, i + 1).top - box.top).toBe(8);
+    }
+    expect(dash(rail, 3).width).toBe(8);
+    expect(q(rail, ".strip").getBoundingClientRect().width).toBe(28);
+    expect(scroller(list).getBoundingClientRect().width).toBe(list.getBoundingClientRect().width);
+  });
+
+  it("the pointer selects the nearest dash, also between two dashes and beside them", async () => {
+    const { rail } = await mount(10);
+    const y = dash(rail, 4).top + 1;
+    for (const [x, off, expected] of [[2, 0, 4], [26, 3, 4], [26, 5, 5], [14, -3, 4], [14, -5, 3]]) {
+      await point(rail, x, y + off);
+      expect(active(rail), `${x}, ${off}`).toBe(expected);
+    }
+    await expect.poll(() => dash(rail, 3).width).toBe(16);
+    await expect.poll(() => dash(rail, 2).width).toBe(12);
+    await expect.poll(() => dash(rail, 4).width).toBe(12);
+  });
+
+  it("the tooltip shows the time and the message beside the active dash, and follows the pointer", async () => {
+    const { rail } = await mount(10, { items: itemsOf(10, (i) => ({ text: `Question ${i} ${"long ".repeat(200)}` })) });
+    await point(rail, 14, dash(rail, 2).top + 1);
+    await expect.poll(() => tip(rail).open).toBe(true);
+    const bubble = () => tip(rail).shadowRoot!.querySelector(".tip")!.getBoundingClientRect();
+    const middle = () => bubble().top + bubble().height / 2;
+    expect(tip(rail).textContent).toContain("Question 2");
+    expect(tip(rail).textContent).toMatch(/Nov/);
+    const text = q(rail, ".text");
+    expect(text.clientHeight).toBeLessThanOrEqual(2 * parseFloat(getComputedStyle(text).lineHeight) + 1);
+    await expect.poll(() => Math.abs(middle() - (dash(rail, 2).top + 1))).toBeLessThan(2);
+    await point(rail, 14, dash(rail, 8).top + 1);
+    expect(tip(rail).textContent).toContain("Question 8");
+    await expect.poll(() => Math.abs(middle() - (dash(rail, 8).top + 1))).toBeLessThan(2);
+    await userEvent.unhover(q(rail, ".strip"));
+    await expect.poll(() => tip(rail).open).toBe(false);
+    expect(active(rail)).toBe(-1);
+  });
+
+  it("a pointer that leaves and comes back to the same dash before the tooltip shows still gets it", async () => {
+    const { rail } = await mount(10);
+    const strip = q(rail, ".strip");
+    const send = (type: string) => strip.dispatchEvent(new PointerEvent(type, { clientX: 14, clientY: dash(rail, 4).top + 1, pointerType: "mouse" }));
+    for (const type of ["pointerenter", "pointermove", "pointerleave", "pointerenter", "pointermove"]) send(type);
+    await expect.poll(() => tip(rail).open).toBe(true);
+    expect(active(rail)).toBe(4);
+  });
+
+  it("a click goes to the message, clear of the pinned bar, and the dash becomes the current one", async () => {
+    const { list, rail } = await mount(12);
+    expect(current(rail)).toBe(11);
+    for (const i of [3, 9, 0, 5]) {
+      await point(rail, 14, dash(rail, i).top + 1, true);
+      await settle();
+      expect(top(list, i)).toBeCloseTo(i ? goal(list) : 16, 0);
+      expect(current(rail)).toBe(i);
+    }
+    const pinned = list.shadowRoot!.querySelector("[part=pinned]")!.getBoundingClientRect();
+    const gap = list.querySelector("#m5")!.getBoundingClientRect().top - pinned.bottom;
+    expect(gap).toBeCloseTo(8, 0);
+  });
+
+  it("the chosen message stays the current one where the end stops the jump, until the reader scrolls", async () => {
+    const { list, rail } = await mount(10);
+    list.insertAdjacentHTML("beforeend", `<bk-message id="m10" from="user">A</bk-message><bk-message id="m11" from="user">B</bk-message><bk-message id="m12" from="user">C</bk-message>`);
+    rail.items = itemsOf(13);
+    await settle();
+    await point(rail, 14, dash(rail, 11).top + 1, true);
+    await settle();
+    expect(current(rail)).toBe(11);
+    scroller(list).scrollTop -= 1500;
+    await settle();
+    expect(current(rail)).toBeLessThan(10);
+  });
+
+  it("the current place follows the list: while the reader scrolls, and after a jump over many messages", async () => {
+    const { list, rail } = await mount(20);
+    const s = scroller(list);
+    for (const i of [14, 3, 17, 8]) {
+      // Messages that come into view get their real height, so the first scroll is not exact.
+      for (let n = 0; n < 2; n++) {
+        s.scrollTop += top(list, i) - 30;
+        await settle();
+      }
+      expect(current(rail)).toBe(i);
+      s.scrollTop += 200;
+      await settle();
+      expect(current(rail)).toBe(i);
+    }
+    s.scrollTop = 0;
+    await settle();
+    expect(current(rail)).toBe(0);
+    s.scrollTop = s.scrollHeight;
+    await settle();
+    expect(current(rail)).toBe(19);
+  });
+});
+
+describe("bk-message-rail with the keyboard", () => {
+  it("is one Tab stop; the arrow keys, Home and End move, and Enter goes to the message", async () => {
+    const { list, rail } = await mount(10);
+    const strip = q(rail, ".strip");
+    expect(rail.shadowRoot!.querySelectorAll("[tabindex]")).toHaveLength(1);
+    expect(strip.role).toBe("listbox");
+    expect(strip.ariaLabel).toBe("Your messages");
+    await userEvent.tab();
+    while (!rail.matches(":focus")) await userEvent.tab();
+    await rail.updateComplete;
+    expect(active(rail)).toBe(9);
+    await expect.poll(() => tip(rail).open).toBe(true);
+    const press = async (key: string) => { await userEvent.keyboard(key); await rail.updateComplete; return active(rail); };
+    expect(await press("{ArrowUp}")).toBe(8);
+    expect(await press("{ArrowUp}")).toBe(7);
+    expect(await press("{ArrowDown}")).toBe(8);
+    expect(await press("{Home}")).toBe(0);
+    expect(await press("{ArrowUp}")).toBe(0);
+    expect(await press("{End}")).toBe(9);
+    expect(await press("{Home}")).toBe(0);
+    expect(await press("{ArrowDown}")).toBe(1);
+    expect(await press("{ArrowDown}")).toBe(2);
+    const option = q(rail, `#${strip.getAttribute("aria-activedescendant")}`);
+    expect(option.ariaLabel).toMatch(/Nov.*: Question 2$/);
+    expect(tip(rail).textContent).toContain("Question 2");
+    expect(current(rail)).toBe(9);
+    await userEvent.keyboard("{Enter}");
+    await settle();
+    expect(current(rail)).toBe(2);
+    expect(top(list, 2)).toBeCloseTo(goal(list), 0);
+    expect(rail.matches(":focus")).toBe(true);
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(() => tip(rail).open).toBe(false);
+  });
+});
+
+describe("bk-message-rail with many messages", () => {
+  it("the distance gets smaller by whole pixels, down to 6px, and the strip stays in the list", async () => {
+    // 500px, less the pinned bar and two margins of 24px.
+    for (const [count, expected] of [[40, 8], [58, 7], [100, 6], [300, 6]]) {
+      const { list, rail } = await mount(count, { from: count - 2 });
+      expect(dash(rail, 1).top - dash(rail, 0).top, `${count}`).toBe(expected);
+      const strip = q(rail, ".strip");
+      const box = strip.getBoundingClientRect();
+      expect(box.top - list.getBoundingClientRect().top).toBeGreaterThanOrEqual(24);
+      expect(list.getBoundingClientRect().bottom - box.bottom).toBeGreaterThanOrEqual(24);
+      expect(strip.scrollHeight > strip.clientHeight).toBe(count >= 100);
+      document.body.innerHTML = "";
+    }
+  });
+
+  it("300 items: the strip moves along with the current place, fades at a cut end, and the wheel moves it", async () => {
+    const { list, rail } = await mount(300);
+    const strip = q(rail, ".strip");
+    const inView = (i: number) => {
+      const box = strip.getBoundingClientRect();
+      return dash(rail, i).top >= box.top && dash(rail, i).bottom <= box.bottom;
+    };
+    expect(current(rail)).toBe(299);
+    expect(inView(299)).toBe(true);
+    expect(inView(0)).toBe(false);
+    list.scrollToMessage("m150");
+    await settle();
+    expect(current(rail)).toBe(150);
+    const box = strip.getBoundingClientRect();
+    expect(Math.abs(dash(rail, 150).top + 1 - (box.top + box.height / 2))).toBeLessThanOrEqual(4);
+    const fade = (name: string) => parseFloat(getComputedStyle(strip).getPropertyValue(`--_bk-scroll-edges-${name}`));
+    expect([fade("bs"), fade("be")]).toEqual([32, 32]);
+    // The pointer selects the nearest dash of the part that shows. A wheel under a still pointer (in the middle) selects another.
+    await point(rail, 14, dash(rail, 160).top + 1);
+    expect(active(rail)).toBe(160);
+    const view = scroller(list).scrollTop;
+    await userEvent.wheel(strip, { delta: { y: 120 } });
+    await expect.poll(() => active(rail)).toBeGreaterThan(165);
+    expect(scroller(list).scrollTop).toBe(view);
+  });
+
+  it("a wheel over a strip that does not scroll moves the conversation", async () => {
+    const { list, rail } = await mount(10);
+    const before = scroller(list).scrollTop;
+    await userEvent.wheel(q(rail, ".strip"), { delta: { y: -120 } });
+    await expect.poll(() => scroller(list).scrollTop).toBe(before - 120);
+    await settle();
+    expect(list.atEnd).toBe(false);
+  });
+
+  it("an item with a gap starts 12px later, and its note is in the tooltip and in the option", async () => {
+    const { rail } = await mount(10, { items: itemsOf(10, (i) => (i === 0 || i === 4 ? { gap: true, note: "A fresh session took over" } : {})) });
+    expect(dash(rail, 4).top - dash(rail, 3).top).toBe(20);
+    expect(dash(rail, 5).top - dash(rail, 4).top).toBe(8);
+    // Nothing comes before the first dash.
+    expect(dash(rail, 0).top - q(rail, ".strip").getBoundingClientRect().top).toBe(3);
+    await point(rail, 14, dash(rail, 4).top + 1);
+    expect(q(rail, ".note").textContent).toBe("A fresh session took over");
+    expect(options(rail)[4].getAttribute("aria-description")).toBe("A fresh session took over");
+    await point(rail, 14, dash(rail, 5).top + 1);
+    expect(q(rail, ".note")).toBeNull();
+    // The pointer in the gap: the nearest dash of the two.
+    await point(rail, 14, dash(rail, 3).top + 7);
+    expect(active(rail)).toBe(3);
+    await point(rail, 14, dash(rail, 4).top - 7);
+    expect(active(rail)).toBe(4);
+  });
+});
+
+describe("bk-message-rail with a conversation that loads in pages", () => {
+  const load = (list: BkMessageList, from: number, to: number) => list.querySelector("bk-message-rail")!.insertAdjacentHTML("afterend", turns(from, to));
+  const choose = async (rail: BkMessageRail, i: number) => {
+    const event = nextEvent<CustomEvent<MessageRailSelectDetail>>(rail, "select");
+    await point(rail, 14, dash(rail, i).top + 1, true);
+    return (await event).detail;
+  };
+
+  it("fires select with the id, and says whether the message is in the list", async () => {
+    const { rail } = await mount(20, { from: 15 });
+    expect(await choose(rail, 17)).toEqual({ id: "m17", loaded: true });
+    expect(await choose(rail, 4)).toEqual({ id: "m4", loaded: false });
+  });
+
+  it("waits for a message that is not in the list, and goes to it when it comes", async () => {
+    const { list, rail } = await mount(20, { from: 15 });
+    const before = scroller(list).scrollTop;
+    await choose(rail, 4);
+    await settle();
+    expect(scroller(list).scrollTop).toBe(before);
+    expect(q(rail, ".strip").ariaBusy).toBe("true");
+    // The first page does not contain the message yet.
+    load(list, 8, 15);
+    await settle();
+    expect(q(rail, ".strip").ariaBusy).toBe("true");
+    load(list, 2, 8);
+    await settle();
+    expect(q(rail, ".strip").ariaBusy).toBeNull();
+    expect(top(list, 4)).toBeCloseTo(goal(list), 0);
+    expect(current(rail)).toBe(4);
+  });
+
+  it("a scroll of the reader or another choice ends the wait", async () => {
+    for (const other of ["scroll", "choice"]) {
+      const { list, rail } = await mount(20, { from: 15 });
+      await choose(rail, 4);
+      if (other === "scroll") scroller(list).dispatchEvent(new WheelEvent("wheel", { deltaY: 5, bubbles: true, composed: true }));
+      else await choose(rail, 17);
+      await settle();
+      expect(q(rail, ".strip").ariaBusy, other).toBeNull();
+      load(list, 0, 15);
+      await settle();
+      expect(top(list, 4), other).toBeLessThan(-1000);
+      document.body.innerHTML = "";
+    }
+  });
+
+  it("a prevented select moves nothing; the app finishes the jump with the same distance", async () => {
+    const { list, rail } = await mount(20, { from: 15 });
+    rail.addEventListener("select", (e) => e.preventDefault());
+    const before = scroller(list).scrollTop;
+    await choose(rail, 17);
+    await settle();
+    expect(scroller(list).scrollTop).toBe(before);
+    await choose(rail, 4);
+    expect(q(rail, ".strip").ariaBusy).toBeNull();
+    load(list, 0, 15);
+    await settle();
+    expect(top(list, 4)).toBeLessThan(-1000);
+    // Directly after the app adds the messages: they have no height yet.
+    list.querySelector("#m4")!.remove();
+    list.querySelector("#m5")!.insertAdjacentHTML("beforebegin", turn(4));
+    expect(list.scrollToMessage("m4")).toBe(true);
+    await settle();
+    expect(top(list, 4)).toBeCloseTo(goal(list), 0);
+    expect(list.scrollToMessage("missing")).toBe(false);
+    expect(list.atEnd).toBe(false);
+  });
+
+  it("above the first loaded message, the message before it is the current one", async () => {
+    const { list, rail } = await mount(20, { from: 15 });
+    list.querySelector("#m15")!.insertAdjacentHTML("beforebegin", `<bk-message><p style="block-size: 900px">Answer 14</p></bk-message>`);
+    scroller(list).scrollTop = 0;
+    await settle();
+    expect(current(rail)).toBe(14);
+  });
+});
+
+describe("bk-message-rail where it does not fit", () => {
+  const visible = (rail: BkMessageRail) => !!q(rail, ".strip")?.checkVisibility();
+
+  it("shows from a list of 640px, and in a list that gets wider", async () => {
+    const { host, rail } = await mount(10, { width: 639 });
+    expect(visible(rail)).toBe(false);
+    host.style.inlineSize = "640px";
+    await settle();
+    expect(visible(rail)).toBe(true);
+    host.style.inlineSize = "500px";
+    await settle();
+    expect(visible(rail)).toBe(false);
+  });
+
+  it("shows nothing for fewer than two items", async () => {
+    const { rail } = await mount(1);
+    expect(visible(rail)).toBe(false);
+  });
+
+  it("is hidden on a touch screen", async () => {
+    const { rail } = await mount(10);
+    expect(visible(rail)).toBe(true);
+    await session().send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
+    try {
+      await expect.poll(() => matchMedia("(pointer: coarse)").matches).toBe(true);
+      expect(visible(rail)).toBe(false);
+    } finally {
+      await session().send("Emulation.setTouchEmulationEnabled", { enabled: false });
+    }
+  });
+
+  it("right to left: the strip is at the right edge, and the tooltip to the left of it", async () => {
+    const { list, rail } = await mount(10, { attrs: `dir="rtl"` });
+    const edge = list.getBoundingClientRect().right;
+    expect(edge - dash(rail, 3).right).toBe(12);
+    expect(edge - q(rail, ".strip").getBoundingClientRect().right).toBe(0);
+    await point(rail, 14, dash(rail, 3).top + 1);
+    expect(active(rail)).toBe(3);
+    await expect.poll(() => tip(rail).open).toBe(true);
+    await expect.poll(() => tip(rail).shadowRoot!.querySelector(".tip")!.getBoundingClientRect().right).toBeLessThan(dash(rail, 3).left);
+  });
+});

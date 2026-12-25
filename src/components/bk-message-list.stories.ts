@@ -1,9 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
-import { html } from "lit";
+import { html, nothing, render } from "lit";
+import { ref } from "lit/directives/ref.js";
+import { repeat } from "lit/directives/repeat.js";
 import type { BkComposer, ComposerSendDetail } from "./bk-composer.js";
 import type { BkMessageList } from "./bk-message-list.js";
+import type { BkMessageRail, MessageRailItem, MessageRailSelectDetail } from "./bk-message-rail.js";
 import "./bk-message-list.js";
 import "./bk-message.js";
+import "./bk-message-rail.js";
 import "./bk-composer.js";
 import "./bk-code.js";
 import "./bk-icon.js";
@@ -39,7 +43,7 @@ const conversation = html`
 const meta = {
   title: "Conversation/Message List",
   component: "bk-message-list",
-  subcomponents: { BkMessage: "bk-message" },
+  subcomponents: { BkMessage: "bk-message", BkMessageRail: "bk-message-rail" },
   parameters: { width: "xl" },
   args: { label: "Conversation: Storybook setup" },
   argTypes: { label: { control: false }, pinPrompt: { control: false }, jumpLabel: { control: false } },
@@ -231,6 +235,92 @@ const long = html`
 export const PinnedPrompt: Story = {
   name: "Pinned prompt and jump to latest",
   render: () => html`<bk-message-list class="demo-frame" style="--demo-frame-height: 22rem" pin-prompt label="Conversation">${long}</bk-message-list>`,
+};
+
+const questions = [
+  "Which stories does the web component library need first?",
+  "Add a story for each state of the session card. The states are working, waiting for you, done and ended. Use the fixtures of the fake API, so each story renders without the server and shows the same data in each run.",
+  "Can the export contain the time zone of each order?",
+  "Run the image tests again, please.",
+  "The table is too wide on a tablet. Find the column that needs the space and propose a shorter format.",
+  "Write the release notes.",
+];
+
+/** A conversation as an app keeps it: the user writes, the assistant answers with a few paragraphs. */
+const talk = (count: number, freshAt = -1) => Array.from({ length: count }, (_, i) => ({
+  id: `talk-${i + 1}`,
+  text: questions[i % questions.length],
+  time: new Date(Date.UTC(2026, 10, 16, 8) + i * 47 * 60_000).toISOString(),
+  fresh: i === freshAt,
+  paragraphs: 1 + (i * 5) % 4,
+}));
+type Turn = ReturnType<typeof talk>[number];
+
+const turnItems = (turns: Turn[]): MessageRailItem[] => turns.map(({ id, text, time, fresh }) => ({ id, text, time, ...(fresh ? { gap: true, note: "A fresh session took over" } : {}) }));
+
+const turnMessages = (turns: Turn[]) => repeat(turns, (turn) => turn.id, (turn) => html`
+  ${turn.fresh ? html`<bk-message from="system"><bk-icon name="info"></bk-icon> A fresh session took over</bk-message>` : nothing}
+  <bk-message id=${turn.id} from="user" author="You" time=${turn.time}>${turn.text}</bk-message>
+  <bk-message author="Assistant" time=${turn.time}>${Array.from({ length: turn.paragraphs }, (_, k) => html`<p>Part ${k + 1} of the answer: the fixtures supply the data, the view renders without the server, and the check compares the result with the last run.</p>`)}</bk-message>`);
+
+const withRail = (turns: Turn[]) => html`<bk-message-list class="demo-frame" style="--demo-frame-height: 34rem; --bk-message-list-padding: var(--bk-space-4) var(--bk-space-8)" pin-prompt label="Conversation">
+  <bk-message-rail slot="rail" .items=${turnItems(turns)}></bk-message-rail>
+  ${turnMessages(turns)}
+</bk-message-list>`;
+
+/**
+ * `<bk-message-rail slot="rail">`: a dash for each message of the user in the margin before the text. The long dash is the
+ * place of the reader. Move the pointer over the strip to read a message, and click to go to it. With the keyboard, Tab
+ * goes to the strip, the arrow keys move between the dashes and Enter goes to the message. The rail is hidden in a
+ * narrow list and on a touch screen.
+ */
+export const Rail: Story = {
+  name: "Rail",
+  parameters: { width: "2xl" },
+  render: () => withRail(talk(14)),
+};
+
+/** An item with `gap` starts after a gap, for example where a fresh session took over. Its `note` is a line of the tooltip. */
+export const RailWithAGap: Story = {
+  name: "Rail with a gap",
+  parameters: { width: "2xl" },
+  render: () => withRail(talk(18, 7)),
+};
+
+/**
+ * Many messages: the dashes move closer together, but not closer than `--bk-message-rail-distance-min`. The strip shows the
+ * part around the current place and fades at an end that hides more. The wheel over the strip moves it.
+ */
+export const RailWithManyMessages: Story = {
+  name: "Rail with many messages",
+  parameters: { width: "2xl" },
+  render: () => withRail(talk(300, 268)),
+};
+
+/**
+ * The list contains only the last page, and the rail has the items of all messages. For a message that is not in the list,
+ * `select` has `loaded: false`. The app loads the pages, and the rail goes to the message when it comes into the list.
+ */
+export const RailThatLoadsPages: Story = {
+  name: "Rail that loads pages",
+  parameters: { width: "2xl" },
+  render: () => {
+    const turns = talk(60, 34);
+    let from = 50;
+    const load = (e: CustomEvent<MessageRailSelectDetail>) => {
+      if (e.detail.loaded) return;
+      const list = (e.currentTarget as BkMessageRail).parentElement as BkMessageList;
+      from = Math.min(from, Math.floor(turns.findIndex((turn) => turn.id === e.detail.id) / 10) * 10);
+      setTimeout(() => render(turnMessages(turns.slice(from)), list, { renderBefore: list.querySelector(".end") as HTMLElement }), 400);
+    };
+    const first = (el?: Element) => {
+      if (el) render(turnMessages(turns.slice(from)), el as HTMLElement, { renderBefore: el.querySelector(".end") as HTMLElement });
+    };
+    return html`<bk-message-list class="demo-frame" style="--demo-frame-height: 34rem; --bk-message-list-padding: var(--bk-space-4) var(--bk-space-8)" pin-prompt label="Conversation" ${ref(first)}>
+      <bk-message-rail slot="rail" .items=${turnItems(turns)} @select=${load}></bk-message-rail>
+      <span class="end" hidden></span>
+    </bk-message-list>`;
+  },
 };
 
 /**

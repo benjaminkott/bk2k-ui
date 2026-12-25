@@ -15,6 +15,8 @@ registerTextPart("en", "components/bk-overflow", {
   messageFromUser: "You",
   messageLabel: "{author}, {time}",
   messageNotSent: "Not sent",
+  messageRail: "Your messages",
+  messageRailItem: "{time}: {text}",
   messageRetry: "Retry",
   messageSending: "Sending…",
   messageWriting: "Writing…",

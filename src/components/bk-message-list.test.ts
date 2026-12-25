@@ -380,3 +380,47 @@ describe("bk-message-list: only the reader releases the end", () => {
     expect(el.atEnd).toBe(false);
   });
 });
+
+describe("bk-message-list: scrollToMessage()", () => {
+  const top = (el: BkMessageList, i: number) => el.children[i].getBoundingClientRect().top - scroller(el).getBoundingClientRect().top;
+
+  it("puts a message at the top with a small space, by id or element, and returns false for one that is not in the list", async () => {
+    const el = await mount(40);
+    el.children[7].id = "seven";
+    expect(el.scrollToMessage("seven")).toBe(true);
+    await frames(8);
+    expect(top(el, 7)).toBeCloseTo(8, 0);
+    expect(el.scrollToMessage(el.children[25])).toBe(true);
+    await frames(8);
+    expect(top(el, 25)).toBeCloseTo(8, 0);
+    expect(el.atEnd).toBe(false);
+    expect(el.scrollToMessage("eight")).toBe(false);
+    expect(el.scrollToMessage(document.body)).toBe(false);
+  });
+
+  it("goes to the message also when the list opens in the same frame", async () => {
+    const host = document.createElement("div");
+    host.style.cssText = "block-size: 300px; display: flex";
+    host.innerHTML = `<bk-message-list style="flex: 1">${Array.from({ length: 30 }, (_, i) => message(i)).join("")}</bk-message-list>`;
+    document.body.append(host);
+    const el = host.querySelector("bk-message-list")!;
+    expect(el.scrollToMessage(el.children[10])).toBe(true);
+    await frames(12);
+    expect(top(el, 10)).toBeCloseTo(8, 0);
+    expect(el.atEnd).toBe(false);
+    await add(el, 30);
+    expect(top(el, 10)).toBeCloseTo(8, 0);
+  });
+
+  it("a scroll directly after the jump wins", async () => {
+    for (const later of [0, 1, 2]) {
+      const el = await mount(40);
+      el.scrollToMessage(el.children[20]);
+      await frames(later);
+      scroller(el).scrollTop = 0;
+      await frames(10);
+      expect(scroller(el).scrollTop, `${later} frames`).toBe(0);
+      document.body.innerHTML = "";
+    }
+  });
+});

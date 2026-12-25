@@ -19,6 +19,10 @@ import "#bk/i18n/parts/load/components/bk-message-list.js";
 const END_TOLERANCE = 48;
 /** Space (in px) between the edge and a header that would be cut, if the bottom padding has it. */
 const HEADER_ROOM = 8;
+/** `scrollToMessage()` corrects the position until it stays the same for this number of frames. */
+const STILL_FRAMES = 3;
+/** The largest number of frames in which `scrollToMessage()` corrects the position. */
+const MAX_FRAMES = 20;
 
 /**
  * The scrolling log of a chat: `bk-message` elements, and anything else that a conversation shows
@@ -53,10 +57,15 @@ const HEADER_ROOM = 8;
  *   it shows as a one-line bar across the top. A click scrolls back
  *   to the message. Both features use IntersectionObservers and no layout reads.
  *
+ * - `scrollToMessage()` puts a message at the top, a small distance below the pinned bar. It takes the `id` of the
+ *   message or the element. An app that loads older messages first calls it directly after it adds them.
+ * - The `rail` slot takes a `<bk-message-rail>`: a strip of dashes in the margin, one for each message of the user.
+ *
  * Content, not a container: it draws no surface. The padding token adds space between the scrolling content
  * and the edges of its container.
  *
  * @slot - The messages, in reading order (oldest first).
+ * @slot rail - A `<bk-message-rail>`. It lies over the margin before the text and takes no space.
  * @csspart scroller - The scrolling element (`role="log"`).
  * @csspart messages - The column of messages.
  * @csspart jump - The "Go to latest" button (`bk-button floating`).
@@ -65,6 +74,7 @@ const HEADER_ROOM = 8;
  * @cssprop --bk-message-list-turn-gap - More space above a message with a header (`bk-message:state(headed)`), which starts a turn (default --bk-space-3).
  * @cssprop --bk-message-list-padding - Space between the edges and the messages, inside the scroller (default 0).
  * @cssprop --bk-message-list-max-width - Maximum width of the column of messages. The column is centred (default none).
+ * @cssprop --bk-message-list-jump-gap - Space above a message that the list scrolls to, below the pinned bar (default --bk-space-2).
  * @cssprop --bk-message-list-pinned-bg - Background of the pinned bar (default --bk-layer-sticky-bg).
  * @cssprop --bk-message-list-pinned-border - Line under the pinned bar (default --bk-line).
  * @cssprop --bk-message-list-pinned-padding-inline - Space before and after the text of the pinned bar (default --bk-space-4).
@@ -118,6 +128,15 @@ export class BkMessageList extends LitElement {
   private endGauges = [0, 0];
   private leaveTimer?: ReturnType<typeof setTimeout>;
   private touchY = 0;
+  /** The elements that a rail shows, and the function that gets the current one (see `track`). */
+  private tracked?: { targets: Element[]; change: (current: Element | undefined) => void };
+  private trackIo?: IntersectionObserver;
+  /** The tracked elements whose top edge is above the reading line. */
+  private passed = new Set<Element>();
+  /** The message that `scrollToMessage()` went to, and its position in the scroller. It is the current one until the view moves. */
+  private chosen?: { el: Element; top: number; scrollTop: number };
+  /** The frame in which `scrollToMessage()` corrects the position. */
+  private aligning = 0;
 
   constructor() {
     super();
@@ -128,13 +147,16 @@ export class BkMessageList extends LitElement {
   }
 
   static styles = [base, srOnly, interactive, css`
-    :host { position: relative; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+    /* bk-message-rail reads the height of the pinned bar and stays below it. */
+    :host { position: relative; display: flex; flex-direction: column; min-height: 0; min-width: 0; --_bk-message-list-pinned-size: 0px; }
+    :host([pin-prompt]) { --_bk-message-list-pinned-size: calc(round(up, calc(var(--bk-text-sm) * var(--bk-leading-body)), 1px) + 2 * var(--bk-space-1-5) + var(--bk-border-width)); }
     /* The browser scrolls the list on a layer of its own (will-change). Without it, Chromium with one pixel per CSS pixel can
        leave the view black or old: older messages come in above, the list scrolls to its end in the same frame, and the
        messages in view change from skipped to rendered (content-visibility). */
     .scroller { flex: 1 1 auto; will-change: scroll-position; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--bk-message-list-padding, 0); }
     /* A message scrolled to stays clear of the pinned bar. */
-    :host([pin-prompt]) .scroller { scroll-padding-block-start: calc(round(up, calc(var(--bk-text-sm) * var(--bk-leading-body)), 1px) + 2 * var(--bk-space-1-5) + var(--bk-border-width)); }
+    :host([pin-prompt]) .scroller { scroll-padding-block-start: var(--_bk-message-list-pinned-size); }
+    .messages ::slotted(*) { scroll-margin-block-start: var(--bk-message-list-jump-gap, var(--bk-space-2)); }
     /* Two boxes that nobody sees and nobody can scroll. The browser makes the position of the first smaller when the content
        gets shorter, and the position of the second when the list gets taller. Each keeps the smaller position, also when the
        size comes back before the list can see the change (see lowest). */
@@ -173,7 +195,7 @@ export class BkMessageList extends LitElement {
       border: 0; border-block-end: var(--bk-border-width) solid var(--bk-message-list-pinned-border, var(--bk-line));
       /* Opaque also on hover: the tint lies over the background, and the messages below do not show through. */
       --_bk-interactive-bg: var(--bk-message-list-pinned-bg, var(--bk-layer-sticky-bg)); color: var(--bk-text-muted);
-      font: inherit; font-size: var(--bk-text-sm); text-align: start; cursor: pointer;
+      font: inherit; font-size: var(--bk-text-sm); line-height: var(--bk-line-height-body); text-align: start; cursor: pointer;
       --_bk-interactive-focus-offset: var(--bk-focus-offset-inset);
     }
     .pinned .row { display: flex; align-items: center; gap: var(--bk-space-1-5); inline-size: 100%; max-inline-size: var(--bk-message-list-max-width, none); margin-inline: auto; min-width: 0; }
@@ -191,6 +213,143 @@ export class BkMessageList extends LitElement {
 
   /** Scrolls to the newest message. */
   scrollToEnd() {
+    this.stopAligning();
+    this.chosen = undefined;
+    this.toEnd();
+    this.reportPlace();
+  }
+
+  /**
+   * Scrolls to a message: its top edge is then a small distance (`--bk-message-list-jump-gap`) below the pinned bar.
+   * `message` is the `id` of a direct child of the list, or the child itself. Returns false when it is not in the list.
+   * Call it directly after the app adds the message: the list corrects the position while the messages render. It stops
+   * when the reader scrolls.
+   */
+  scrollToMessage(message: string | Element): boolean {
+    const el = typeof message === "string" ? [...this.children].find((child) => child.id === message) : message;
+    if (!el || el.parentElement !== this || el.slot) return false;
+    this.stopAligning();
+    if (this.scroller) this.align(el);
+    this.keepAligned(el);
+    this.reportPlace();
+    return true;
+  }
+
+  /** Messages that come into view get their real height, and new ones render late: both move the message again. */
+  private keepAligned(el: Element) {
+    let still = 0;
+    let left = MAX_FRAMES;
+    const step = () => {
+      const away = this.scrolledAway();
+      if (away) this.chosen = undefined;
+      if (away || el.parentElement !== this) {
+        this.stopAligning();
+        this.reportPlace();
+        return;
+      }
+      still = this.scroller && !this.align(el) ? still + 1 : 0;
+      if (still < STILL_FRAMES && --left) this.aligning = requestAnimationFrame(step);
+      else {
+        this.stopAligning();
+        this.reportPlace();
+      }
+    };
+    this.aligning = requestAnimationFrame(step);
+  }
+
+  /**
+   * Whether the scrollbar or a script scrolled since the last `align()`. The scroller has no scroll anchor during that time,
+   * so the browser itself only moves the position up to the end of content that got shorter.
+   */
+  private scrolledAway() {
+    const { chosen, scroller } = this;
+    if (!chosen || !scroller) return false;
+    const by = scroller.scrollTop - chosen.scrollTop;
+    return by > 1 || (by < -1 && this.distance > 1);
+  }
+
+  private stopAligning() {
+    cancelAnimationFrame(this.aligning);
+    this.aligning = 0;
+    this.scroller?.style.removeProperty("overflow-anchor");
+  }
+
+  /** Puts a message at the top of the visible part. Returns whether it moved. */
+  private align(el: Element) {
+    const scroller = this.scroller!;
+    const before = this.topOf(el);
+    scroller.style.setProperty("overflow-anchor", "none");
+    // Without a height of its own the list does not scroll: the page does.
+    if (scroller.scrollHeight <= scroller.clientHeight) el.scrollIntoView({ block: "start" });
+    else scroller.scrollTop += before - (parseFloat(getComputedStyle(scroller).scrollPaddingBlockStart) || 0) - (parseFloat(getComputedStyle(el).scrollMarginBlockStart) || 0);
+    const top = this.topOf(el);
+    this.chosen = { el, top, scrollTop: scroller.scrollTop };
+    // A list that opens or follows the end must not go back there.
+    if (this.distance > END_TOLERANCE) this.setEnd(false);
+    return Math.abs(top - before) >= 1;
+  }
+
+  /** The position of an element below the top edge of the scroller. */
+  private topOf(el: Element) {
+    const scroller = this.scroller!;
+    return el.getBoundingClientRect().top - scroller.getBoundingClientRect().top - scroller.clientTop;
+  }
+
+  /**
+   * For `bk-message-rail`: tells which of `targets` (in reading order) the reader is at. That is the last one whose top
+   * edge passed the top of the visible part, at the end the last one, and after `scrollToMessage()` the message that it
+   * went to. `undefined`: all targets are below. Without `targets`, the list stops.
+   * @internal
+   */
+  track(targets?: Element[], change?: (current: Element | undefined) => void) {
+    // A new message at the end moves the reader on from the message that the reader chose.
+    if (this.tracked && targets && this.tracked.targets.at(-1) !== targets.at(-1)) this.chosen = undefined;
+    this.tracked = targets && change ? { targets, change } : undefined;
+    this.watchPlace();
+    this.reportPlace();
+  }
+
+  /** For `bk-message-rail`: a wheel over the rail scrolls the conversation when the rail itself does not scroll. @internal */
+  scrollByWheel(e: WheelEvent) {
+    const scroller = this.scroller;
+    if (!scroller) return;
+    this.stopAligning();
+    if (e.deltaY < 0) this.leave();
+    scroller.scrollTop += e.deltaY * (e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : e.deltaMode === WheelEvent.DOM_DELTA_PAGE ? scroller.clientHeight : 1);
+  }
+
+  private watchPlace() {
+    this.trackIo?.disconnect();
+    this.trackIo = undefined;
+    const targets = this.tracked?.targets ?? [];
+    for (const el of this.passed) if (!targets.includes(el)) this.passed.delete(el);
+    const scroller = this.scroller;
+    if (!scroller || !targets.length) return;
+    // The reading line is a little below the place where scrollToMessage() puts a message.
+    const line = (parseFloat(getComputedStyle(scroller).scrollPaddingBlockStart) || 0) + 2 * (parseFloat(getComputedStyle(targets[0]).scrollMarginBlockStart) || 0) + 1;
+    // The area starts at the line and goes far below the list. So an element is entirely in it until its top edge passes
+    // the line, and the observer also reports an element that a jump moves past the visible part.
+    this.trackIo = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.boundingClientRect.top < (e.rootBounds?.top ?? 0)) this.passed.add(e.target);
+        else this.passed.delete(e.target);
+      }
+      this.reportPlace();
+    }, { root: scroller, rootMargin: `${-line}px 0px 10000000px 0px`, threshold: [0, 1] });
+    for (const el of targets) this.trackIo.observe(el);
+  }
+
+  private reportPlace() {
+    if (!this.tracked) return;
+    const { targets, change } = this.tracked;
+    const chosen = this.chosen && targets.includes(this.chosen.el) ? this.chosen.el : undefined;
+    change(chosen ?? (this.end ? targets.at(-1) : targets.findLast((el) => this.passed.has(el))));
+  }
+
+  /** Puts the end into view, for the reader or because the content changed. */
+  private toEnd() {
+    // The reader jumps to a message near the end: the content that renders for it does not pull the view to the end.
+    if (this.aligning) return;
     const scroller = this.scroller;
     if (!scroller) return;
     const before = scroller.scrollTop;
@@ -240,17 +399,21 @@ export class BkMessageList extends LitElement {
     this.leaveTimer = setTimeout(() => {
       if (this.left && !this.moved) {
         // Content can have grown in the meantime.
-        this.scrollToEnd();
+        this.toEnd();
       }
     }, 200);
   }
 
-  private onWheel = { handleEvent: (e: WheelEvent) => { if (e.deltaY < 0) this.leave(); }, passive: true };
-  private onTouchStart = { handleEvent: (e: TouchEvent) => { this.touchY = e.touches[0]?.clientY ?? 0; }, passive: true };
+  private onWheel = { handleEvent: (e: WheelEvent) => { this.stopAligning(); if (e.deltaY < 0) this.leave(); }, passive: true };
+  private onTouchStart = { handleEvent: (e: TouchEvent) => { this.stopAligning(); this.touchY = e.touches[0]?.clientY ?? 0; }, passive: true };
   /** A finger that moves down scrolls the content up. */
   private onTouchMove = { handleEvent: (e: TouchEvent) => { if ((e.touches[0]?.clientY ?? 0) > this.touchY + 2) this.leave(); }, passive: true };
   private onScroll = { handleEvent: () => {
     this.moved = true;
+    if (this.chosen && !this.aligning && Math.abs(this.topOf(this.chosen.el) - this.chosen.top) > 1) {
+      this.chosen = undefined;
+      this.reportPlace();
+    }
     // The list moved the scroller itself: a read of the position here would only force the layout.
     if (this.placed) this.placed = false;
     else if (this.end) this.follow();
@@ -300,11 +463,12 @@ export class BkMessageList extends LitElement {
     if (!scroller) return;
     if (this.movedUp) this.setEnd(false);
     // The browser moved the position, and the content has its old height again: no resize follows.
-    else if (scroller.scrollTop < this.endTop - 1 && scroller.scrollTop >= this.lowest - 1 && this.distance > 1) this.scrollToEnd();
+    else if (scroller.scrollTop < this.endTop - 1 && scroller.scrollTop >= this.lowest - 1 && this.distance > 1) this.toEnd();
     else this.hold(scroller);
   }
 
   private onKeydown(e: KeyboardEvent) {
+    this.stopAligning();
     if (e.key === "ArrowUp" || e.key === "PageUp" || e.key === "Home" || (e.key === " " && e.shiftKey)) this.leave();
   }
 
@@ -317,6 +481,7 @@ export class BkMessageList extends LitElement {
       this.countAtLeave = messages.length;
       this.lastAtLeave = messages.at(-1);
     }
+    this.reportPlace();
   }
 
   private messages() {
@@ -360,12 +525,16 @@ export class BkMessageList extends LitElement {
   }
 
   private jumpToPinned() {
-    this.pinned?.scrollIntoView({ block: "start" });
-    this.pinned?.focus?.({ preventScroll: true });
+    const pinned = this.pinned;
+    if (!pinned) return;
+    this.scrollToMessage(pinned);
+    pinned.focus?.({ preventScroll: true });
   }
 
   protected updated(changed: Map<string, unknown>) {
-    if (changed.has("pinPrompt") && this.hasUpdated) this.watchPrompts();
+    if (!changed.has("pinPrompt") || !this.hasUpdated) return;
+    this.watchPrompts();
+    this.watchPlace();
   }
 
   private get scroller() {
@@ -388,7 +557,10 @@ export class BkMessageList extends LitElement {
     this.strictIo?.disconnect();
     this.ro?.disconnect();
     this.pinIo?.disconnect();
+    this.trackIo?.disconnect();
     clearTimeout(this.leaveTimer);
+    this.stopAligning();
+    this.trackIo = undefined;
     this.io = this.strictIo = this.ro = this.pinIo = undefined;
   }
 
@@ -403,7 +575,7 @@ export class BkMessageList extends LitElement {
         this.left = false;
         if (!this.end) this.hold(scroller);
         this.setEnd(true);
-      } else if (this.end && !this.movedUp) this.scrollToEnd();
+      } else if (this.end && !this.movedUp) this.toEnd();
       else this.setEnd(false);
     }, { root: scroller, rootMargin: `0px 0px ${END_TOLERANCE}px 0px` });
     this.io.observe(sentinel);
@@ -421,11 +593,12 @@ export class BkMessageList extends LitElement {
       if (!this.end) return;
       // Messages that come into view get their height before the scroll event of the reader: do not go back to the end then.
       if (this.movedUp) this.setEnd(false);
-      else this.scrollToEnd();
+      else this.toEnd();
     });
     this.ro.observe(messages);
     this.ro.observe(scroller);
     this.watchPrompts();
+    this.watchPlace();
   }
 
   render() {
@@ -438,6 +611,7 @@ export class BkMessageList extends LitElement {
         <span class="row"><bk-icon name="person"></bk-icon><span class="sr-only">${t("pinnedPrompt")}: </span><span class="text">${pinText}</span>
         ${pinTime ? html`<span class="time">${formatDateTime(pinTime, { timeStyle: "short", locale: this.i18n.locale })}</span>` : nothing}</span>
       </button>` : nothing}
+      <slot name="rail"></slot>
       <div class="scroller ${this.end ? "end" : ""}" part="scroller" role="log" aria-live="polite" aria-label=${this.label || this.i18n.t("conversation")} tabindex="0"
         @wheel=${this.onWheel} @touchstart=${this.onTouchStart} @touchmove=${this.onTouchMove} @scroll=${this.onScroll} @keydown=${this.onKeydown}>
         <div class="messages" part="messages"><slot @slotchange=${this.onSlotChange}></slot><div class="gauge" aria-hidden="true"><div><div></div></div></div></div>
