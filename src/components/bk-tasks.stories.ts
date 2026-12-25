@@ -1,8 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
-import { html } from "lit";
+import { html, nothing } from "lit";
+import "./bk-button.js";
 import "./bk-code.js";
+import "./bk-popover.js";
+import "./bk-progress.js";
+import "./bk-text.js";
+import "./bk-toast.js";
 import "./bk-tasks.js";
 import "./bk-tasks-item.js";
+import { photos } from "../stories/photos.js";
 
 type Args = { state: string; heading: string; description: string; open: boolean; divided: boolean; label: string };
 
@@ -13,6 +19,31 @@ const migrate = `${esc}[2m$ php bin/migrate --no-interaction${esc}[0m
 ${esc}[32m✓${esc}[0m 2026_11_01_add_index_to_orders
 ${esc}[32m✓${esc}[0m 2026_11_08_rename_column_state
 → 2026_11_12_split_table_customers …`;
+
+const bar = (name: string, value?: number) => html`<bk-progress slot="progress" size="sm" label=${name} hide-label value=${value ?? nothing}></bk-progress>`;
+const act = (label: string, icon: string) => html`<bk-button slot="actions" size="sm" variant="soft" label=${label} icon=${icon}></bk-button>`;
+const picture = (src: string) => html`<img slot="start" src=${src} alt="">`;
+
+/** The jobs of an export queue: each one has a thumbnail, a bar or a place in the queue and its own buttons. */
+const jobs = (label: string) => html`<bk-tasks label=${label} divided>
+  <bk-tasks-item state="running" heading="Harbour picture">
+    ${picture(photos.boats.src)}<span slot="end">40 %</span>${bar("Harbour picture", 40)}${act("Cancel Harbour picture", "close")}
+  </bk-tasks-item>
+  <bk-tasks-item state="running" heading="Contact sheet" description="Loading the model">
+    ${picture(photos.walk.src)}${bar("Contact sheet")}${act("Cancel Contact sheet", "close")}
+  </bk-tasks-item>
+  <bk-tasks-item state="pending" heading="Poster for the spring catalogue" description="2nd in the queue">
+    ${picture(photos.ceramics.src)}${act("Cancel Poster for the spring catalogue", "close")}
+  </bk-tasks-item>
+  <bk-tasks-item state="error" heading="Video export">
+    ${picture(photos.sauna.src)}<bk-text slot="description" variant="small" tone="danger">The disk is full. Free some space, then try again.</bk-text>
+    <bk-button slot="actions" size="sm" variant="soft" icon="refresh">Retry</bk-button>${act("Dismiss Video export", "close")}
+  </bk-tasks-item>
+  <bk-tasks-item state="done" heading="Product photos" description="12 files · 2 minutes ago" href="#product-photos">
+    ${picture(photos.breakfast.src)}<span slot="end">1:06</span>
+    <bk-button slot="actions" size="sm" variant="soft" icon="download">Download</bk-button>
+  </bk-tasks-item>
+</bk-tasks>`;
 
 const meta = {
   title: "Display/Tasks",
@@ -70,6 +101,34 @@ export const History: Story = {
   </bk-tasks>`,
 };
 
+/**
+ * A list of running jobs, for example picture renders or exports. A thumbnail goes in `start`, a `bk-progress` in `progress`
+ * (without `value` while the length is unknown) and the buttons in `actions`. A queued job is `pending` and its `description`
+ * has the place in the queue. A failed job has its reason in the description and "Retry". With `href` the row is a link.
+ * A row with a bar or buttons announces each change of its state, not the values of the bar.
+ */
+export const Jobs: Story = {
+  render: () => jobs("Exports"),
+};
+
+/** On a phone, a long title wraps. One small button stays at the end of the row. More buttons move below the text. */
+export const LongTitles: Story = {
+  parameters: { stage: "phone" },
+  render: () => html`<bk-tasks label="Exports" divided>
+    <bk-tasks-item state="running" heading="Winter catalogue, all 240 pages with the price list for every region">
+      ${picture(photos.coast.src)}<span slot="end">12 %</span>${bar("Winter catalogue", 12)}${act("Cancel Winter catalogue", "close")}
+    </bk-tasks-item>
+    <bk-tasks-item state="error" heading="product-photos-final-second-round-2026-corrected.zip" href="#photos">
+      <bk-text slot="description" variant="small" tone="danger">The server did not answer. Try again in a few minutes.</bk-text>
+      <span slot="end">0:14</span>
+      <bk-button slot="actions" size="sm" variant="soft" icon="refresh">Retry</bk-button>
+      <bk-button slot="actions" size="sm" variant="soft" icon="description">Show log</bk-button>
+      ${act("Dismiss the archive", "close")}
+      <bk-code variant="plain" tone="danger">504 Gateway Timeout</bk-code>
+    </bk-tasks-item>
+  </bk-tasks>`,
+};
+
 /** Each state has its own symbol; screen readers hear the state after the title. Then the interaction states of a row that opens. */
 export const States: Story = {
   render: () => html`<bk-tasks label="States">
@@ -78,7 +137,29 @@ export const States: Story = {
     <bk-tasks-item state="done" heading="Hover" data-state="hover" data-state-part="button.row"><span slot="end">0:42</span><bk-code variant="plain">ok</bk-code></bk-tasks-item>
     <bk-tasks-item state="done" heading="Pressed" data-state="active" data-state-part="button.row"><span slot="end">0:42</span><bk-code variant="plain">ok</bk-code></bk-tasks-item>
     <bk-tasks-item state="done" heading="Focus" data-state="focus" data-state-part="button.row"><span slot="end">0:42</span><bk-code variant="plain">ok</bk-code></bk-tasks-item>
+    <bk-tasks-item state="done" heading="Link hover" href="#report" data-state="hover" data-state-part="a.row"><span slot="end">0:42</span></bk-tasks-item>
+    <bk-tasks-item state="done" heading="Link focus" href="#report" data-state="focus" data-state-part="a.row"><span slot="end">0:42</span></bk-tasks-item>
+    <bk-tasks-item state="done" heading="Link and log" href="#report" data-state="focus" data-state-part="button.toggle"><span slot="end">0:42</span><bk-code variant="plain">ok</bk-code></bk-tasks-item>
   </bk-tasks>`,
+};
+
+/** The list in a `bk-popover`: the queue of an app behind a button in its header. */
+export const InAPopover: Story = {
+  render: () => html`<bk-popover label="Exports">
+    <bk-button slot="trigger" icon="download">Exports</bk-button>
+    <div class="demo-fw-sm">${jobs("Exports in the popover")}</div>
+  </bk-popover>`,
+};
+
+/** The list in a `bk-toast`: put it in a `bk-toast-group` of the app. Here the toast shows inline. */
+export const InAToast: Story = {
+  render: () => html`<bk-toast heading="1 export runs">
+    <bk-tasks label="Running export">
+      <bk-tasks-item state="running" heading="Harbour picture">
+        ${picture(photos.boats.src)}<span slot="end">40 %</span>${bar("Harbour picture", 40)}${act("Cancel Harbour picture", "close")}
+      </bk-tasks-item>
+    </bk-tasks>
+  </bk-toast>`,
 };
 
 /** The state words follow the language of the page. */

@@ -1,9 +1,13 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
+import { announce } from "../internal/announcer.js";
+import { LinkController } from "../internal/link.js";
 import { define } from "../internal/define.js";
 import { LocalizeController, type MessageKey } from "../i18n.js";
 import { emitToggle } from "../internal/events.js";
 import { SlotController } from "../internal/slots.js";
 import { base, interactive, srOnly } from "../internal/styles.js";
+import type { BkTasks } from "./bk-tasks.js";
 import "./bk-icon.js";
 import "./bk-spinner.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
@@ -22,6 +26,7 @@ import "#bk/i18n/parts/de/components/bk-tasks-item.js";
 import "#bk/i18n/parts/load/components/bk-tasks-item.js";
 // end of texts
 
+export type { NavigateDetail } from "../internal/link.js";
 export type TasksItemState = "pending" | "running" | "waiting" | "done" | "error" | "skipped" | "cancelled";
 
 const ICONS: Record<TasksItemState, string> = {
@@ -49,22 +54,53 @@ const KEYS: Record<TasksItemState, MessageKey> = {
  *   `taskPending` … `taskCancelled`); `state-text` replaces it.
  * - The content (the default slot) is what the row opens to: the output as a `<bk-code variant="plain">`, or a
  *   `<bk-tasks>` with the steps of a job. A row without content does not open. It keeps the space of the chevron, so
- *   the details at the end are in one column.
+ *   the details at the end are in one column. A list of jobs in which no row opens has no such space (see `<bk-tasks>`).
  * - It is a disclosure (WAI-ARIA APG): the title is a button with `aria-expanded`. Click, Enter or Space toggles it.
  *   The app sets `open`, for example on the running step. The open row has a tint.
  * - `level` makes the title a heading of that level.
+ *
+ * **Running jobs.** A row can show a thumbnail (`start`), a bar (`progress`) and its own buttons (`actions`). The bar is under
+ * the title and the description. The buttons are at the end of the row, after the detail. When the row is too narrow for the text
+ * and the buttons, the buttons move below the text. The ends of the rows stay on one edge. The control of the row is a layer
+ * under its content, so the buttons are not inside it.
+ *
+ * ```html
+ * <bk-tasks-item state="running" heading="Render plate A">
+ *   <img slot="start" src="/plate.jpg" alt="">
+ *   <span slot="end">40 %</span>
+ *   <bk-progress slot="progress" size="sm" label="Render plate A" hide-label value="40"></bk-progress>
+ *   <bk-button slot="actions" size="sm" variant="soft" label="Cancel render of plate A" icon="close"></bk-button>
+ * </bk-tasks-item>
+ * ```
+ *
+ * - A `<bk-progress>` without `value` is for a task of unknown length.
+ * - A queued job is `pending`. The app writes its place in the queue in `description` ("2nd in the queue").
+ * - A failed job is `error`. The app writes the reason in `description` and puts "Retry" in `actions`.
+ * - A row that has had a `progress` or `actions` content announces each change of `state` to screen readers: the title and the
+ *   state word. It does not announce the values of the bar. Rows without them announce nothing.
+ * - Give each button a name with the name of the job, because the buttons of all rows look the same.
+ *
+ * With `href` the row is a link. When such a row has content, the chevron is a button of its own that
+ * opens it.
  *
  * It is content and has no surface: a row of a list.
  *
  * @slot - The output of the task, or its steps. The row opens to show it.
  * @slot description - Rich second line instead of `description`.
- * @slot end - A detail at the end of the row: a duration, a time, a chip.
+ * @slot end - A detail at the end of the row: a duration, a time, a chip. Put no controls here: it is inside the control of the row.
+ * @slot start - A thumbnail between the symbol and the title: an `<img>` or a `<bk-picture>` in a fixed box, or a `<bk-logo>` or `<bk-avatar>`.
+ * @slot progress - A `<bk-progress>` under the title and the description. It needs a `label`; `hide-label` hides it.
+ * @slot actions - Buttons of the task (cancel, retry, open) at the end of the row, after the detail.
  * @csspart row - The row: the symbol, the text, the end and the chevron.
  * @csspart symbol - The state symbol.
  * @csspart title - The title.
  * @csspart description - The second line.
  * @csspart end - The wrapper of the end slot.
  * @csspart content - The wrapper of the content.
+ * @csspart start - The wrapper of the thumbnail.
+ * @csspart progress - The wrapper of the `progress` slot.
+ * @csspart actions - The wrapper of the `actions` slot.
+ * @csspart toggle - The chevron button of a row with `href` and content.
  * @cssprop --bk-tasks-item-padding-block - Block padding of the row (default --bk-row-pad).
  * @cssprop --bk-tasks-item-padding-inline - Inline padding of the row and the content (default --bk-space-2).
  * @cssprop --bk-tasks-item-gap - Space between the symbol, the text, the end and the chevron (default --bk-space-2-5).
@@ -83,6 +119,12 @@ const KEYS: Record<TasksItemState, MessageKey> = {
  * @cssprop --bk-tasks-item-waiting-fg - Symbol colour of `waiting` (default --bk-attention-text).
  * @cssprop --bk-tasks-item-error-fg - Symbol colour of `error` (default --bk-danger-text).
  * @cssprop --bk-tasks-item-muted-fg - Symbol colour of `pending`, `skipped` and `cancelled` (default --bk-text-muted).
+ * @cssprop --bk-tasks-item-media-size - Height of an `<img>` or `<bk-picture>` in `start` (default --bk-control-md).
+ * @cssprop --bk-tasks-item-media-ratio - Aspect ratio of the box of the image, width / height (default 1). The image fills the box.
+ * @cssprop --bk-tasks-item-media-radius - Corner radius of the image (default --bk-radius-md).
+ * @cssprop --bk-tasks-item-media-bg - Background of the box while the image loads (default --bk-layer-sunken-bg).
+ * @cssprop --bk-tasks-item-progress-min - Width of the text and the bar before the buttons move below them (default 0.8 of --bk-measure-min).
+ * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link of a row with `href`; `detail.href` is the resolved address. It bubbles, is composed and is cancelable.
  * @fires {ToggleEvent} toggle - A `ToggleEvent` when the user opens or closes the task. Does not bubble.
  *
  * @tag bk-tasks-item
@@ -97,6 +139,10 @@ export class BkTasksItem extends LitElement {
     level: { type: Number },
     open: { type: Boolean, reflect: true },
     stateText: { attribute: "state-text" },
+    href: {},
+    target: {},
+    rel: {},
+    download: {},
   };
 
   /** `pending` (default), `running`, `waiting`, `done`, `error`, `skipped` or `cancelled`. */
@@ -111,10 +157,27 @@ export class BkTasksItem extends LitElement {
   declare open: boolean;
   /** Replaces the state word that screen readers read after the title. */
   declare stateText: string;
+  /** Makes the row a link. */
+  declare href: string | undefined;
+  /** Link target. The item passes it to the inner `<a>` when `href` is set. */
+  declare target: string | undefined;
+  /** Link `rel`. The item passes it to the inner `<a>` when `href` is set. */
+  declare rel: string | undefined;
+  /** File name for a download. The item passes it to the inner `<a>` when `href` is set. */
+  declare download: string | undefined;
 
   private i18n = new LocalizeController(this);
   private slots = new SlotController(this);
   private internals = this.attachInternals();
+  private links = new LinkController(this);
+  /** The row has had a bar or buttons: it is a job, and it announces its changes of state. */
+  private job = false;
+  /** The row has had a thumbnail, a bar or buttons. The app can remove them when the job ends: the columns stay. */
+  private media = false;
+  /** The control is a layer under the content of the row. It stays so, because a change of the structure moves the slots. */
+  private layered = false;
+  /** The focus was on the control when the structure of the row changed. */
+  private refocus = false;
 
   constructor() {
     super();
@@ -144,7 +207,53 @@ export class BkTasksItem extends LitElement {
       --_bk-interactive-pressed: var(--bk-tasks-item-pressed-bg, var(--bk-pressed));
       --_bk-interactive-focus-offset: var(--bk-focus-offset-inset);
     }
-    :host([open]:state(expandable)) .row { background: var(--bk-tasks-item-open-bg, var(--bk-selected)); }
+    :host([open]:state(expandable)) :is(button.row, .linked) { background: var(--bk-tasks-item-open-bg, var(--bk-selected)); }
+    /* A row with a link or with buttons: its control is a layer under the content. The pointer goes through the content
+       to the control, but not through the buttons. So the tint and the focus ring go around the whole row. */
+    .line {
+      position: relative; isolation: isolate; display: flex; align-items: flex-start; gap: var(--_bk-tasks-item-gap);
+      padding: var(--bk-tasks-item-padding-block, var(--bk-row-pad)) var(--_bk-tasks-item-pad-i);
+      border-radius: var(--bk-tasks-item-radius, var(--bk-radius-md)); color: var(--bk-tasks-item-fg, var(--bk-text));
+      /* The symbol, the thumbnail, a short text, the detail and the buttons have one centre line: the middle of this height. */
+      --_bk-tasks-item-band: max(var(--_bk-tasks-item-band-media, 0px), var(--_bk-tasks-item-band-actions, 0px));
+    }
+    .line.with-media { --_bk-tasks-item-band-media: var(--bk-tasks-item-media-size, var(--bk-control-md)); }
+    .line.with-actions { --_bk-tasks-item-band-actions: var(--bk-control-sm); }
+    .cover { position: absolute; inset: 0; z-index: -1; }
+    .cover > .row { display: block; block-size: 100%; padding: 0; }
+    .line.operable :is(.symbol, .media, .main, .chevron) { pointer-events: none; }
+    .line.operable .actions { pointer-events: auto; }
+    .main { flex: 1 1 0; min-inline-size: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-start; gap: var(--bk-space-1) var(--_bk-tasks-item-gap); }
+    .main > .text {
+      flex: 1 1 var(--bk-tasks-item-progress-min, calc(var(--bk-measure-min) * 0.8)); justify-content: center; min-block-size: var(--_bk-tasks-item-band);
+    }
+    .line :is(.symbol, .end, .chevron) { block-size: max(1lh, var(--_bk-tasks-item-band)); }
+    .line :is(.media, .actions) { min-block-size: var(--_bk-tasks-item-band); align-items: center; }
+    .toggle {
+      position: relative; flex: none; align-self: stretch; display: flex; justify-content: center; align-items: flex-start; border: 0; background: none; font: inherit;
+      margin: calc(-1 * var(--bk-tasks-item-padding-block, var(--bk-row-pad))) calc(-1 * var(--_bk-tasks-item-pad-i)) calc(-1 * var(--bk-tasks-item-padding-block, var(--bk-row-pad))) calc(var(--bk-space-1-5) - var(--_bk-tasks-item-gap));
+      padding: var(--bk-tasks-item-padding-block, var(--bk-row-pad)) var(--_bk-tasks-item-pad-i) var(--bk-tasks-item-padding-block, var(--bk-row-pad)) calc(var(--_bk-tasks-item-gap) - var(--bk-space-1-5));
+      border-radius: var(--bk-tasks-item-radius, var(--bk-radius-md));
+      --_bk-interactive-hover: var(--bk-tasks-item-hover-bg, var(--bk-hover));
+      --_bk-interactive-pressed: var(--bk-tasks-item-pressed-bg, var(--bk-pressed));
+      --_bk-interactive-focus-offset: var(--bk-focus-offset-inset);
+    }
+    .toggle::after { content: ""; position: absolute; inset-block: 0; inset-inline: min(0px, calc((100% - var(--bk-target-min)) / 2)); }
+    .media { flex: none; display: inline-flex; }
+    .media[hidden], .progress[hidden], .actions[hidden] { display: none; }
+    ::slotted(img[slot="start"]) {
+      display: block; block-size: var(--bk-tasks-item-media-size, var(--bk-control-md)); inline-size: auto;
+      aspect-ratio: var(--bk-tasks-item-media-ratio, 1); object-fit: cover;
+      border-radius: var(--bk-tasks-item-media-radius, var(--bk-radius-md)); background: var(--bk-tasks-item-media-bg, var(--bk-layer-sunken-bg));
+    }
+    ::slotted(bk-picture[slot="start"]) {
+      --bk-picture-width: calc(var(--bk-tasks-item-media-size, var(--bk-control-md)) * var(--bk-tasks-item-media-ratio, 1));
+      --bk-picture-ratio: var(--bk-tasks-item-media-ratio, 1);
+      --bk-picture-radius: var(--bk-tasks-item-media-radius, var(--bk-radius-md));
+      --bk-picture-bg: var(--bk-tasks-item-media-bg, var(--bk-layer-sunken-bg));
+    }
+    .progress { margin-block-start: var(--bk-space-1-5); }
+    .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--bk-space-cluster); max-inline-size: 100%; }
     .heading { margin: 0; font: inherit; }
     /* The symbol and the chevron stand on the first line of the title. */
     .symbol, .chevron { flex: none; display: grid; place-items: center; block-size: 1lh; line-height: var(--bk-line-height-heading); }
@@ -166,7 +275,8 @@ export class BkTasksItem extends LitElement {
       line-height: var(--bk-line-height-heading); color: var(--bk-tasks-item-end-fg, var(--bk-text-muted));
       font-size: var(--bk-type-small); font-variant-numeric: tabular-nums;
     }
-    .chevron { inline-size: var(--bk-icon-md); color: var(--bk-text-muted); --bk-icon-size: var(--bk-icon-md); }
+    /* A list of jobs in which no row opens has no column for the chevrons (bk-tasks sets it). */
+    .chevron { display: var(--_bk-tasks-chevron, grid); inline-size: var(--bk-icon-md); color: var(--bk-text-muted); --bk-icon-size: var(--bk-icon-md); }
     .chevron bk-icon { transition: rotate var(--bk-duration-fast) var(--bk-ease); }
     :host([open]) .chevron bk-icon { rotate: 180deg; }
     .content {
@@ -180,7 +290,8 @@ export class BkTasksItem extends LitElement {
     @media (prefers-reduced-motion: reduce) { .chevron bk-icon { transition: none; } }
     @media (forced-colors: active) {
       .row:focus-visible { outline-color: Highlight; }
-      :host([open]:state(expandable)) .row { border: var(--bk-border-width) solid CanvasText; }
+      :host([open]:state(expandable)) :is(button.row, .linked) { border: var(--bk-border-width) solid CanvasText; }
+      .toggle:focus-visible { outline-color: Highlight; }
     }
   `];
 
@@ -189,6 +300,32 @@ export class BkTasksItem extends LitElement {
     this.internals.role = this.parentElement?.localName === "bk-tasks" ? "listitem" : null;
     if (this.slots.has()) this.internals.states.add("expandable");
     else this.internals.states.delete("expandable");
+    this.job ||= this.slots.has("progress") || this.slots.has("actions");
+    this.media ||= this.job || this.slots.has("start");
+    if (!this.layered && (this.media || this.href !== undefined)) {
+      this.layered = true;
+      this.refocus = this.hasUpdated && !!this.shadowRoot?.activeElement?.matches(".row");
+    }
+    if (this.job && this.hasUpdated && changed.has("state")) announce(`${this.heading}, ${this.word()}`, { source: this });
+  }
+
+  protected updated(changed: PropertyValues) {
+    super.updated(changed);
+    if (this.refocus) {
+      this.refocus = false;
+      this.shadowRoot!.querySelector<HTMLElement>(":is(button, a).row")?.focus({ preventScroll: true });
+    }
+    const list = this.parentElement;
+    if (list?.localName === "bk-tasks") (list as BkTasks).updateColumns?.();
+  }
+
+  /** What the row needs from the columns of its list. @internal */
+  get columns() {
+    return { chevron: this.slots.has(), job: this.media };
+  }
+
+  private word() {
+    return this.stateText || this.i18n.t(KEYS[this.state] ?? KEYS.pending);
   }
 
   /** Opens or closes the task (default: toggles it) as the user does. Fires `toggle`. */
@@ -205,20 +342,65 @@ export class BkTasksItem extends LitElement {
 
   render() {
     const expandable = this.slots.has();
-    const word = this.stateText || this.i18n.t(KEYS[this.state] ?? KEYS.pending);
+    const linked = this.href !== undefined;
     const hasDescription = !!this.description || this.slots.has("description");
-    const inner = html`<span class="symbol" part="symbol" aria-hidden="true">${this.symbol()}</span>
-      <span class="text">
-        <span class="title" part="title">${this.heading}<span class="sr-only">, ${word}</span></span>
-        <span class="description" part="description" ?hidden=${!hasDescription}><slot name="description">${this.description}</slot></span>
-      </span>
-      <span class="end" part="end" ?hidden=${!this.slots.has("end")}><slot name="end"></slot></span>
-      <span class="chevron" aria-hidden="true">${expandable ? html`<bk-icon name="chevron-down"></bk-icon>` : nothing}</span>`;
-    const row = expandable
-      ? html`<button class="row interactive" part="row" type="button" aria-expanded=${String(this.open)} aria-controls="content"
-          @click=${() => this.toggle()}>${inner}</button>`
-      : html`<div class="row" part="row">${inner}</div>`;
-    return html`${this.level ? html`<div class="heading" role="heading" aria-level=${this.level}>${row}</div>` : row}
+    const chevron = html`<span class="chevron" aria-hidden="true">${expandable ? html`<bk-icon name="chevron-down"></bk-icon>` : nothing}</span>`;
+    const symbol = html`<span class="symbol" part="symbol" aria-hidden="true">${this.symbol()}</span>`;
+    const media = html`<span class="media" part="start" ?hidden=${!this.slots.has("start")}><slot name="start"></slot></span>`;
+    const title = html`${this.heading}<span class="sr-only">, ${this.word()}</span>`;
+    const description = html`<slot name="description">${this.description}</slot>`;
+    const end = html`<slot name="end"></slot>`;
+    const progress = html`<div class="progress" part="progress" ?hidden=${!this.slots.has("progress")}><slot name="progress"></slot></div>`;
+    const actions = html`<div class="actions" part="actions" role="group" aria-label=${this.heading} ?hidden=${!this.slots.has("actions")}><slot name="actions"></slot></div>`;
+    const level = this.level || nothing;
+    let row;
+    if (this.layered) {
+      // The control has no content, so the buttons and the bar are its siblings. Its name comes from the texts of the row. These
+      // are hidden from assistive technology, so it reads them once.
+      const operable = linked || expandable;
+      const hidden = operable ? "true" : nothing;
+      const name = ["title", hasDescription && "description", this.slots.has("end") && "end"].filter(Boolean).join(" ");
+      const control = linked
+        ? html`<a class="row interactive" href=${this.links.href(this.href!)} @click=${this.links.click} aria-labelledby=${name}
+            target=${ifDefined(this.target)} rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))}
+            download=${ifDefined(this.download)}></a>`
+        : html`<button class="row interactive" type="button" aria-expanded=${String(this.open)} aria-controls="content" aria-labelledby=${name}
+            @click=${() => this.toggle()}></button>`;
+      const classes = ["line", operable && "operable", linked && "linked", this.slots.has("start") && "with-media", this.slots.has("actions") && "with-actions"];
+      row = html`<div class=${classes.filter(Boolean).join(" ")} part="row">
+        ${operable ? html`<div class="cover" role=${this.level ? "heading" : nothing} aria-level=${level}>${control}</div>` : nothing}
+        ${symbol}${media}
+        <div class="main">
+          <div class="text">
+            <span class="title" part="title" id="title" aria-hidden=${hidden} role=${this.level && !operable ? "heading" : nothing}
+              aria-level=${operable ? nothing : level}>${title}</span>
+            <span class="description" part="description" id="description" aria-hidden=${hidden} ?hidden=${!hasDescription}>${description}</span>
+            ${progress}
+          </div>
+          <span class="end" part="end" id="end" aria-hidden=${hidden} ?hidden=${!this.slots.has("end")}>${end}</span>
+          ${actions}
+        </div>
+        ${linked && expandable
+          ? html`<button class="toggle interactive" part="toggle" type="button" aria-label=${this.heading} aria-expanded=${String(this.open)}
+              aria-controls="content" @click=${() => this.toggle()}>${chevron}</button>`
+          : chevron}
+      </div>`;
+    } else {
+      const inner = html`${symbol}${media}
+        <span class="text">
+          <span class="title" part="title">${title}</span>
+          <span class="description" part="description" ?hidden=${!hasDescription}>${description}</span>
+        </span>
+        <span class="end" part="end" ?hidden=${!this.slots.has("end")}>${end}</span>${chevron}`;
+      row = expandable
+        ? html`<button class="row interactive" part="row" type="button" aria-expanded=${String(this.open)} aria-controls="content"
+            @click=${() => this.toggle()}>${inner}</button>`
+        : html`<div class="row" part="row">${inner}</div>`;
+      if (this.level) row = html`<div class="heading" role="heading" aria-level=${this.level}>${row}</div>`;
+      // The slots always render: a slot that is not in the shadow tree never reports its content.
+      row = html`${row}${progress}${actions}`;
+    }
+    return html`${row}
       <div class="content" part="content" id="content" role=${expandable ? "region" : nothing} aria-label=${expandable ? this.heading : nothing}
         ?hidden=${!expandable || !this.open}><slot></slot></div>`;
   }

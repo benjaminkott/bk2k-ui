@@ -197,7 +197,12 @@ const scan = (page) => page.evaluate(() => {
     };
     gather(list);
     for (const [what, sel] of [["ends", "[part~=end]:not([hidden])"], ["chevrons", ".chevron bk-icon, bk-icon.chevron, [part~=chevron]"]]) {
-      const rights = items.map((it) => [it, partRight(it, sel)]).filter(([, x]) => x !== null);
+      // The buttons of a job row (bk-tasks-item) stand after its detail: the end of the row is the last of the two.
+      const rowRight = (it) => {
+        const both = [partRight(it, sel), what === "ends" ? partRight(it, "[part~=actions]:not([hidden])") : null].filter((x) => x !== null);
+        return both.length ? Math.max(...both) : null;
+      };
+      const rights = items.map((it) => [it, rowRight(it)]).filter(([, x]) => x !== null);
       if (rights.length < 2) continue;
       const max = Math.max(...rights.map(([, x]) => x));
       const off = rights.filter(([, x]) => max - x > 1);

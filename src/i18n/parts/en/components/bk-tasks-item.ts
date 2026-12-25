@@ -3,6 +3,7 @@ import { registerTextPart } from "../../../../i18n.js";
 
 registerTextPart("en", "components/bk-tasks-item", {
   content: "Content",
+  progress: "Progress",
   taskCancelled: "cancelled",
   taskDone: "done",
   taskError: "failed",

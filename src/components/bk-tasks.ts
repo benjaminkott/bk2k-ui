@@ -26,14 +26,18 @@ import { BkTasksItem } from "./bk-tasks-item.js";
  * (the steps of one job). A list in the content of a row starts under the title of the row. Its symbols, details
  * and chevrons are in line with those of the row.
  *
- * The element is a list for assistive technology. Arrow Down and Arrow Up move between the rows that open. Home and
+ * For running jobs, a row also has a thumbnail, a bar and its own buttons (see `<bk-tasks-item>`). The list works inline,
+ * in a `<bk-popover>` and in a `<bk-toast>`. The rows keep a column for the chevrons, so their ends are on one edge. A list of
+ * such jobs in which no row opens does not have this column.
+ *
+ * The element is a list for assistive technology. Arrow Down and Arrow Up move between the rows that open or link. Home and
  * End move to the first and the last row. The app decides which rows are open.
  *
  * @slot - `<bk-tasks-item>` elements.
  * @cssprop --bk-tasks-divider - Hairline between the rows with `divided` (default --bk-line).
  * @cssprop --bk-tasks-inset - Space between a hairline and the tint of a row with `divided` (default --bk-space-1).
- * @keyboard ArrowDown, ArrowUp - Move to the next or previous row that opens.
- * @keyboard Home, End - Move to the first or last row that opens.
+ * @keyboard ArrowDown, ArrowUp - Move to the next or previous row that opens or links.
+ * @keyboard Home, End - Move to the first or last row that opens or links.
  * @keyboard Enter, Space - Open or close the row.
  * @a11y The list has the role `list` and each task has the role `listitem`. The title of a task with content is a button with
  * `aria-expanded`. Screen readers read the state after the title.
@@ -61,11 +65,26 @@ export class BkTasks extends LitElement {
     this.addEventListener("keydown", (e) => this.onKeydown(e));
   }
 
+  connectedCallback() {
+    super.connectedCallback();
+    this.updateColumns();
+  }
+
+  /** Removes the column of the chevrons from a list of jobs in which no row opens. A nested list keeps the columns of its row. @internal */
+  updateColumns() {
+    const rows = [...this.children].filter((c): c is BkTasksItem => c instanceof BkTasksItem).map((c) => c.columns);
+    const flat = rows.some((r) => r.job) && !rows.some((r) => r.chevron) && !this.parentElement?.closest("bk-tasks-item");
+    if (flat) this.internals.states.add("flat");
+    else this.internals.states.delete("flat");
+  }
+
   static styles = [base, css`
     /* In the content of a task the list gives back the inset of the content, so its rows line up with the task's. */
     :host { display: block; margin-inline: calc(-1 * var(--_bk-tasks-nest, 0px)); }
     /* With hairlines the rows keep a small inset, so the tint of an open row does not touch a line. */
     :host { --_bk-tasks-inset: 0px; }
+    :host { --_bk-tasks-chevron: grid; }
+    :host(:state(flat)) { --_bk-tasks-chevron: none; }
     :host([divided]) { --_bk-tasks-inset: var(--bk-tasks-inset, var(--bk-space-1)); }
     :host([divided]) ::slotted(bk-tasks-item:not(:first-child)) {
       border-block-start: var(--bk-border-width) solid var(--bk-tasks-divider, var(--bk-line));
@@ -79,12 +98,12 @@ export class BkTasks extends LitElement {
 
   private get rows() {
     return [...this.children].filter((c): c is BkTasksItem => c instanceof BkTasksItem && !c.hidden
-      && !!c.shadowRoot?.querySelector("button.row"));
+      && !!c.shadowRoot?.querySelector("button.row, a.row"));
   }
 
   private onKeydown(e: KeyboardEvent) {
     const origin = e.composedPath()[0];
-    if (!(origin instanceof HTMLElement) || !origin.matches("button.row")) return;
+    if (!(origin instanceof HTMLElement) || !origin.matches("button.row, a.row, button.toggle")) return;
     const rows = this.rows;
     const at = rows.findIndex((r) => r.shadowRoot === origin.getRootNode());
     if (at < 0) return;
@@ -97,7 +116,7 @@ export class BkTasks extends LitElement {
   }
 
   render() {
-    return html`<slot></slot>`;
+    return html`<slot @slotchange=${this.updateColumns}></slot>`;
   }
 }
 
