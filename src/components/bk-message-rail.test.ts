@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { cdp, userEvent } from "vitest/browser";
+import { cdp, commands, userEvent } from "vitest/browser";
 import { nextEvent, settled } from "../test-utils.js";
 import "./bk-message-list.js";
 import "./bk-message-rail.js";
@@ -53,19 +53,25 @@ async function point(rail: BkMessageRail, x: number, clientY: number, click = fa
 }
 const tip = (rail: BkMessageRail) => q(rail, "bk-tooltip") as HTMLElement & { open: boolean };
 
-/** Runs `work` and counts how often Chromium styles a part of the rail again, and the style updates of the page. */
+/** Runs `work` and counts how often Chromium styles a part of the rail again, and the style updates of the page.
+ * The trace contains the pages of the other test files too: only the parts in the frame of this test count. */
 async function restyled(work: () => Promise<void>) {
-  type Trace = { value: { name: string; args: { data?: { nodeName?: string; reason?: string } } }[] };
+  type Trace = { value: { name: string; args: { data?: { frame?: string; message?: string; nodeName?: string; reason?: string } } }[] };
   const client = session() as ReturnType<typeof session> & Record<"on" | "off", (event: string, run: (data: Trace) => void) => void>;
   const count = { updates: 0, items: 0 };
+  const styled: (string | undefined)[] = [];
+  let own: string | undefined;
   const collect = ({ value }: Trace) => {
     for (const { name, args } of value) {
       if (name === "UpdateLayoutTree") count.updates++;
-      else if (name === "LayoutInvalidationTracking" && args.data?.reason === "Style changed" && /class='(item|frame)\b/.test(args.data.nodeName ?? "")) count.items++;
+      else if (name === "TimeStamp" && args.data?.message === "bk-rail") own = args.data.frame;
+      else if (name === "LayoutInvalidationTracking" && args.data?.reason === "Style changed" && /class='(item|frame)\b/.test(args.data.nodeName ?? "")) styled.push(args.data.frame);
     }
   };
+  await commands.lockTrace();
   client.on("Tracing.dataCollected", collect);
   await client.send("Tracing.start", { categories: "devtools.timeline,disabled-by-default-devtools.timeline.invalidationTracking" });
+  console.timeStamp("bk-rail");
   await work();
   const complete = new Promise<void>((done) => {
     const end = () => { client.off("Tracing.tracingComplete", end); done(); };
@@ -74,6 +80,9 @@ async function restyled(work: () => Promise<void>) {
   await client.send("Tracing.end");
   await complete;
   client.off("Tracing.dataCollected", collect);
+  await commands.unlockTrace();
+  expect(own).toBeTruthy();
+  count.items = styled.filter((frame) => frame === own).length;
   return count;
 }
 

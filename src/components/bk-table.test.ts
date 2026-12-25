@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cdp } from "vitest/browser";
+import { cdp, commands } from "vitest/browser";
 import "./bk-table.js";
 import type { BkTable, TableColumnsDetail, TableEditDetail, TableFilterDetail, TableReorderDetail, TableSelectDetail, TableSortDetail } from "./bk-table.js";
 import "./bk-checkbox.js";
@@ -1901,6 +1901,7 @@ describe("bk-table and the styles of the page", () => {
     const s = session();
     const events: { name: string; args: { elementCount?: number }; ts: number }[] = [];
     const collect = (p: { value: typeof events }) => events.push(...p.value);
+    await commands.lockTrace();
     s.on("Tracing.dataCollected", collect as never);
     // The first change marks the elements that :has() tracks. The second one is the measurement.
     change();
@@ -1915,6 +1916,7 @@ describe("bk-table and the styles of the page", () => {
     await s.send("Tracing.end");
     await done;
     s.off("Tracing.dataCollected", collect as never);
+    await commands.unlockTrace();
     const at = (name: string) => events.find((e) => e.name === name)!.ts;
     const [from, to] = [at("bk-change"), at("bk-changed")];
     return events.filter((e) => e.name === "UpdateLayoutTree" && e.ts >= from && e.ts <= to).reduce((n, e) => n + (e.args.elementCount ?? 0), 0);

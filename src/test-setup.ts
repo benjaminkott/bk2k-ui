@@ -13,7 +13,7 @@ import { lateIcons } from "./components/bk-icon.js";
 import { missingTexts } from "./i18n.js";
 
 declare module "vitest/browser" {
-  interface BrowserCommands { parkPointer(): Promise<void> }
+  interface BrowserCommands { parkPointer(): Promise<void>; lockTrace(): Promise<void>; unlockTrace(): Promise<void> }
 }
 // The test files of a worker share one browser page, and its pointer stays where the last file left it. An element that
 // a test puts under it gets `pointerenter` and `:hover`. So each file starts with the pointer outside the page.
