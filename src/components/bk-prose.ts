@@ -157,13 +157,13 @@ interface EnhanceOptions {
  * @cssprop --bk-prose-fg - Text colour (default inherited).
  * @cssprop --bk-prose-font-size - Font size of the text (default --bk-type-body).
  * @cssprop --bk-prose-line-height - Line height (default --bk-line-height-body).
- * @cssprop --bk-prose-gap - Space after paragraphs, lists, code blocks and tables (default --bk-space-3).
+ * @cssprop --bk-prose-gap - Space after paragraphs, lists, code blocks and tables (default --bk-space-3). Between two blocks such as a code block and a table it is 1.5 times this space.
  * @cssprop --bk-prose-h1-size - Size of an `h1` (default --bk-type-h3).
  * @cssprop --bk-prose-h2-size - Size of an `h2` (default --bk-type-lead).
  * @cssprop --bk-prose-h3-size - Size of an `h3` (default --bk-type-lead).
- * @cssprop --bk-prose-heading-space-before - Space above a heading (default --bk-space-4).
- * @cssprop --bk-prose-heading-space-after - Space between a heading and its text (default --bk-space-2).
- * @cssprop --bk-prose-h2-space-before - Space above an `h2`, the start of a section of a document (default --bk-prose-heading-space-before).
+ * @cssprop --bk-prose-heading-space-before - Space above a heading (default --bk-space-4, and more for a heading that is larger than --bk-type-lead).
+ * @cssprop --bk-prose-heading-space-after - Space between a heading and its text (default --bk-space-2, and more for a larger heading).
+ * @cssprop --bk-prose-h2-space-before - Space above an `h2`, the start of a section of a document (default --bk-prose-heading-space-before, else as for each heading).
  * @cssprop --bk-prose-measure - Maximum width of a paragraph, list, quote or heading (default --bk-measure-prose).
  * @cssprop --bk-prose-term-fg - Colour of the term of a definition list (`dt`; default --bk-prose-fg, else --bk-text).
  * @cssprop --bk-prose-muted - Colour of list markers and quotes (default --bk-text-muted).
@@ -178,10 +178,10 @@ interface EnhanceOptions {
  * @cssprop --bk-prose-mark-fg - Colour of marked text (default --bk-text, also in a quote: the tint needs the strong colour).
  * @cssprop --bk-prose-mention-bg - Background of a mention (default --bk-accent-soft).
  * @cssprop --bk-prose-mention-fg - Colour of a mention (default --bk-accent-text).
- * @cssprop --bk-prose-table-border - Cell borders of a table (default --bk-line-mid).
+ * @cssprop --bk-prose-table-border - Frame of a table and the lines between its rows (default --bk-line-mid).
  * @cssprop --bk-prose-image-max-height - Maximum height of an image (default none).
  * @cssprop --bk-prose-scroll-margin - Space above a heading (or other element) with an id when a link scrolls to it (default the header height plus --bk-space-4).
- * @cssprop --bk-prose-radius - Corner radius of quotes and images (default --bk-radius-md).
+ * @cssprop --bk-prose-radius - Corner radius of quotes, tables and images (default --bk-radius-md).
  * @cssprop --bk-prose-caret-color - Colour of the caret of `streaming` (default --bk-accent-solid).
  * @cssprop --bk-prose-caret-width - Width of the caret (default --bk-space-1-5).
  * @cssprop --bk-prose-preview-bg - Background of the preview of a Markdown block (default transparent: the surface below).
@@ -362,6 +362,7 @@ export class BkProse extends LitElement {
     this.markCitations(root);
     for (const code of root.querySelectorAll<HTMLElement>(":is(th, td) code")) {
       if (!/\s/.test(code.textContent ?? "")) code.dataset.token = "";
+      if (!code.previousSibling) code.dataset.lead = "";
     }
   }
 

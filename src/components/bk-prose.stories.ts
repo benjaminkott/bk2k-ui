@@ -193,6 +193,21 @@ export const Tables: Story = {
 <tr><td><code>title</code></td><td>The name of the step.</td></tr></tbody></table>`}></bk-prose>`,
 };
 
+/** Large headings, as in a manual: the space above and below a heading grows with its size. A table after a code block keeps a distance to it. */
+export const LargeHeadings: Story = {
+  name: "Large headings",
+  argTypes: { html: { control: false } },
+  render: () => html`<bk-prose style="--bk-prose-h2-size: var(--bk-text-3xl); --bk-prose-h3-size: var(--bk-text-xl)" .html=${`<h2>Chapters</h2>
+<p>A chapter groups the steps that belong together.</p>
+<pre><code class="language-json">{ "title": "Base", "text": "Build the base first." }</code></pre>
+<table><thead><tr><th>Key</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>title</code></td><td>The name of the chapter.</td></tr>
+<tr><td><code>text</code></td><td>The text of its first page.</td></tr></tbody></table>
+<ul><li>The first step starts the first chapter.</li><li>A chapter has fewer than 25 steps.</li></ul>
+<h2>The end</h2><p>After the last step, the reader sees the whole product.</p>
+<h3>A closing picture</h3><p>The picture is optional.</p>`}></bk-prose>`,
+};
+
 /** The tokens set a quieter look for notes: smaller, muted text. */
 export const Quiet: Story = {
   render: (a) => html`<bk-prose style="--bk-prose-fg: var(--bk-text-muted); --bk-prose-font-size: var(--bk-type-small)" .html=${a.html}></bk-prose>`,

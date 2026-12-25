@@ -19,7 +19,10 @@ export const proseStyles = css`
   p, ul, ol, dl, table, blockquote, figure, bk-code { margin: 0 0 var(--_bk-prose-gap); }
   .content > :is(p, ul, ol, dl, blockquote, h1, h2, h3, h4, h5, h6) { max-inline-size: var(--bk-prose-measure, var(--bk-measure-prose)); }
   h1, h2, h3, h4, h5, h6 {
-    margin: var(--bk-prose-heading-space-before, var(--bk-space-4)) 0 var(--bk-prose-heading-space-after, var(--bk-space-2)); ${headingType}
+    /* A heading that is larger than the default gets more space: twice the extra size above it, a third below it. */
+    --_bk-prose-heading-extra: max(0px, 1em - var(--bk-type-lead));
+    margin: var(--bk-prose-heading-space-before, round(calc(var(--bk-space-4) + 2 * var(--_bk-prose-heading-extra)), 1px)) 0
+      var(--bk-prose-heading-space-after, round(calc(var(--bk-space-2) + var(--_bk-prose-heading-extra) / 3), 1px)); ${headingType}
     font-weight: var(--bk-weight-heading, var(--bk-weight-semibold));
     line-height: var(--bk-line-height-heading); letter-spacing: var(--bk-tracking-heading); text-wrap-style: var(--bk-heading-wrap);
   }
@@ -30,9 +33,11 @@ export const proseStyles = css`
   h2 { font-size: var(--bk-prose-h2-size, var(--bk-type-lead)); }
   h3 { font-size: var(--bk-prose-h3-size, var(--bk-type-lead)); }
   /* The sections of a document start at an h2: a larger step before it shows where a section starts. */
-  h2 { margin-block-start: var(--bk-prose-h2-space-before, var(--bk-prose-heading-space-before, var(--bk-space-4))); }
+  h2 { margin-block-start: var(--bk-prose-h2-space-before, var(--bk-prose-heading-space-before, round(calc(var(--bk-space-4) + 2 * var(--_bk-prose-heading-extra)), 1px))); }
   h4, h5, h6 { font-size: inherit; }
   strong, b { font-weight: var(--bk-weight-semibold); }
+  /* Two blocks with a frame or a fill need more space between them than text: no line spacing adds to it. */
+  :is(table, bk-code, blockquote, figure, .markdown) + :is(table, bk-code, blockquote, figure, .markdown) { margin-block-start: calc(1.5 * var(--_bk-prose-gap)); }
   /* A lead-in such as "**Fix:**" followed by a list reads as one block. */
   p:has(+ ul, + ol) { margin-block-end: var(--bk-space-1); }
   ul, ol { padding-inline-start: var(--bk-space-5); }
@@ -63,6 +68,8 @@ export const proseStyles = css`
   :is(th, td) code { overflow-wrap: break-word; }
   /* A code without a space (a key, a name) also does not break at a hyphen. A wide table scrolls. */
   :is(th, td) code[data-token] { white-space: nowrap; }
+  /* Code at the start of a cell: its letters start on the line of the text of the column, its tint starts before it. */
+  :is(th, td) > code[data-lead] { margin-inline-start: calc(-1 * var(--bk-space-1)); }
   /* The heading that the link of the address went to has the focus only as the start point of Tab. */
   [data-prose-target]:focus { outline: none; }
   img {
@@ -70,8 +77,16 @@ export const proseStyles = css`
     object-fit: contain; border-radius: var(--_bk-prose-radius);
   }
   img[data-zoom] { cursor: zoom-in; }
-  table { display: block; max-inline-size: 100%; overflow-x: auto; border-collapse: collapse; }
-  th, td { padding: var(--bk-space-1) var(--bk-space-3); border: var(--bk-border-width) solid var(--bk-prose-table-border, var(--bk-line-mid)); text-align: start; vertical-align: top; }
+  /* A frame with round corners, as a code block has, and a hairline between the rows. */
+  table {
+    display: block; inline-size: fit-content; max-inline-size: 100%; overflow-x: auto; border-collapse: collapse;
+    border: var(--bk-border-width) solid var(--bk-prose-table-border, var(--bk-line-mid)); border-radius: var(--_bk-prose-radius);
+  }
+  th, td {
+    padding: var(--bk-space-1-5) var(--bk-space-3); border: 0 solid var(--bk-prose-table-border, var(--bk-line-mid));
+    border-block-end-width: var(--bk-border-width); text-align: start; vertical-align: top;
+  }
+  table > :last-child > tr:last-child > * { border-block-end-width: 0; }
   th { background: var(--bk-layer-sunken-bg); font-weight: var(--bk-weight-semibold); }
   /* A quote is a softly filled block, no bar on its edge. */
   blockquote {

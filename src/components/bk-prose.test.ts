@@ -18,6 +18,43 @@ const root = (el: BkProse) => el.shadowRoot!.querySelector("[part=content]")!;
 
 afterEach(() => (document.body.innerHTML = ""));
 
+describe("bk-prose: the space around headings and blocks", () => {
+  const top = (n: Element) => parseFloat(getComputedStyle(n).marginBlockStart);
+  const px = (a: Element, b: Element) => b.getBoundingClientRect().top - a.getBoundingClientRect().bottom;
+
+  it("a heading at the default size keeps its space; a larger one gets more above than below", async () => {
+    const el = await mount("<p>Text</p><h2>Two</h2><p>Text</p><h3>Three</h3><p>Text</p>");
+    const [h2, h3] = [root(el).querySelector("h2")!, root(el).querySelector("h3")!];
+    expect([top(h2), top(h3)]).toEqual([16, 16]);
+    expect(getComputedStyle(h2).marginBlockEnd).toBe("8px");
+    el.style.setProperty("--bk-prose-h2-size", "30px");
+    expect(top(h2)).toBeGreaterThanOrEqual(36);
+    expect(parseFloat(getComputedStyle(h2).marginBlockEnd)).toBeGreaterThan(8);
+    expect(top(h2)).toBeGreaterThan(2 * parseFloat(getComputedStyle(h2).marginBlockEnd));
+    expect(top(h3)).toBe(16);
+  });
+
+  it("a table after a code block has more space than a paragraph after it", async () => {
+    const el = await mount("<pre><code>a</code></pre><table><tr><td>b</td></tr></table><p>c</p>");
+    const [code, table, p] = [...root(el).children];
+    expect(px(code, table)).toBe(18);
+    expect(px(table, p)).toBe(12);
+  });
+
+  it("a table has one round frame around its content, lines between the rows, and code on the line of the text", async () => {
+    const el = await mount(`<table><thead><tr><th>Key</th><th>Text</th></tr></thead><tbody><tr><td><code>a</code></td><td>x <code>b</code></td></tr><tr><td>c</td><td>d</td></tr></tbody></table>`);
+    const table = root(el).querySelector("table")!;
+    const cells = [...table.querySelectorAll("th, td")];
+    expect(parseFloat(getComputedStyle(table).borderTopLeftRadius)).toBeGreaterThan(0);
+    expect(cells.map((c) => getComputedStyle(c).borderBlockEndWidth)).toEqual(["1px", "1px", "1px", "1px", "0px", "0px"]);
+    expect(table.getBoundingClientRect().right - cells[1].getBoundingClientRect().right).toBeCloseTo(1, 0);
+    const start = (n: Node) => { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect().left; };
+    const [lead, inside] = table.querySelectorAll("code");
+    expect(start(lead)).toBeCloseTo(start(cells[0]), 1);
+    expect(getComputedStyle(inside).marginInlineStart).toBe("0px");
+  });
+});
+
 describe("bk-prose", () => {
   it("shows the HTML and turns code blocks into copyable bk-code", async () => {
     const el = await mount(`<p>Run <code>make check</code>:</p><pre><code class="language-sh">make check\n</code></pre><ul><li>one</li></ul>`);
