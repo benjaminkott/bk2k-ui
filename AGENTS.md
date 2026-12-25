@@ -478,7 +478,9 @@ with its licence text. The package contains the file, and `dist/standalone/` con
 - Each release has a section in CHANGELOG.md: the changes that need a line in an app first, then the new things,
   the fixes and the smaller things. Write it before the release; the package contains it.
 - Do not move or delete a released tag. Make a new version.
-- Collect changes into few releases. Release when a set of work is done and checked, not after each task or request.
+- Release only whole sets. The lead session puts tasks together into a set (fixes, requests of the apps, improvements), the
+  owner knows the set, and it is checked once as a whole. Do not release after each task, fix or request. An app waits for
+  the set. Release a single fix only when the owner asks for it.
   Requests that arrive during the preparation of a release are part of it, unless the owner asks for the release now.
 - A release raises the patch version (`0.5.0` → `0.5.1`). Raise the minor version only for an
   essential change, for example a new concept or a change of the structure of the library. New
