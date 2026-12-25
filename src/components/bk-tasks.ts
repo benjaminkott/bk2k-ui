@@ -28,19 +28,19 @@ import { BkTasksItem } from "./bk-tasks-item.js";
  *
  * For running jobs, a row also has a thumbnail, a bar and its own buttons (see `<bk-tasks-item>`). The list works inline,
  * in a `<bk-popover>` and in a `<bk-toast>`. The rows keep a column for the chevrons, so their ends are on one edge. A list of
- * such jobs in which no row opens does not have this column.
+ * such jobs or of `clickable` rows in which no row has content does not have this column.
  *
- * The element is a list for assistive technology. Arrow Down and Arrow Up move between the rows that open or link. Home and
+ * The element is a list for assistive technology. Arrow Down and Arrow Up move between the rows that are a button or a link. Home and
  * End move to the first and the last row. The app decides which rows are open.
  *
  * @slot - `<bk-tasks-item>` elements.
  * @cssprop --bk-tasks-divider - Hairline between the rows with `divided` (default --bk-line).
  * @cssprop --bk-tasks-inset - Space between a hairline and the tint of a row with `divided` (default --bk-space-1).
- * @keyboard ArrowDown, ArrowUp - Move to the next or previous row that opens or links.
- * @keyboard Home, End - Move to the first or last row that opens or links.
- * @keyboard Enter, Space - Open or close the row.
+ * @keyboard ArrowDown, ArrowUp - Move to the next or previous row that is a button or a link.
+ * @keyboard Home, End - Move to the first or last row that is a button or a link.
+ * @keyboard Enter, Space - Open or close a row with content. A `clickable` row fires `open`.
  * @a11y The list has the role `list` and each task has the role `listitem`. The title of a task with content is a button with
- * `aria-expanded`. Screen readers read the state after the title.
+ * `aria-expanded`. A `clickable` task is a button. Screen readers read the state after the title.
  *
  * @tag bk-tasks
  */
@@ -70,10 +70,10 @@ export class BkTasks extends LitElement {
     this.updateColumns();
   }
 
-  /** Removes the column of the chevrons from a list of jobs in which no row opens. A nested list keeps the columns of its row. @internal */
+  /** Removes the column of the chevrons from a list of jobs or of `clickable` rows in which no row has content. A nested list keeps the columns of its row. @internal */
   updateColumns() {
     const rows = [...this.children].filter((c): c is BkTasksItem => c instanceof BkTasksItem).map((c) => c.columns);
-    const flat = rows.some((r) => r.job) && !rows.some((r) => r.chevron) && !this.parentElement?.closest("bk-tasks-item");
+    const flat = rows.some((r) => r.job || r.button) && !rows.some((r) => r.chevron) && !this.parentElement?.closest("bk-tasks-item");
     if (flat) this.internals.states.add("flat");
     else this.internals.states.delete("flat");
   }

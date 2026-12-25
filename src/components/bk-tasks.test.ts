@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
 import "./bk-tasks.js";
 import "./bk-tasks-item.js";
 import "./bk-button.js";
@@ -20,6 +21,10 @@ async function mount<T extends HTMLElement>(markup: string): Promise<T> {
 const internals = (el: Element) => (el as unknown as { internals: ElementInternals }).internals;
 const row = (el: Element) => el.shadowRoot!.querySelector<HTMLElement>(".row")!;
 const content = (el: Element) => el.shadowRoot!.querySelector<HTMLElement>(".content")!;
+
+const rect = (el: Element, sel: string) => el.shadowRoot!.querySelector(sel)!.getBoundingClientRect();
+const full = async (el: BkTasksItem) => { await el.updateComplete; await settle(); await el.updateComplete; };
+const box = (el: Element) => el.getBoundingClientRect();
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -125,8 +130,6 @@ describe("bk-tasks", () => {
     expect(row(error).textContent!.replace(/\s+/g, " ")).toContain("Import, 3 Zeilen fehlerhaft");
   });
 
-  const rect = (el: Element, sel: string) => el.shadowRoot!.querySelector(sel)!.getBoundingClientRect();
-  const full = async (el: BkTasksItem) => { await el.updateComplete; await settle(); await el.updateComplete; };
   const region = () => document.querySelector("[data-bk-announcer='']")?.textContent ?? "";
   const png = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='100'/>";
   const job = `<div style="width: 360px"><bk-tasks label="Jobs">
@@ -136,7 +139,6 @@ describe("bk-tasks", () => {
     <bk-tasks-item state="done" heading="Read"><span slot="end">0:01</span><pre>ok</pre></bk-tasks-item>
   </bk-tasks></div>`;
 
-  const box = (el: Element) => el.getBoundingClientRect();
   const middle = (r: DOMRect) => r.top + r.height / 2;
 
   it("a job row has the thumbnail, the text with the bar, and the end beside each other", async () => {
@@ -340,5 +342,116 @@ describe("bk-tasks", () => {
     const names = [...list.children].slice(0, -1).map((i) => i.shadowRoot!.querySelector(".symbol bk-icon")!.getAttribute("name"));
     expect(new Set(names).size).toBe(states.length);
     expect(list.lastElementChild!.shadowRoot!.querySelector(".symbol bk-spinner")).not.toBeNull();
+  });
+});
+
+describe("bk-tasks-item: clickable", () => {
+  it("is a button with the name of the row that fires open, which does not bubble; the actions do not fire it", async () => {
+    const list = await mount<BkTasks>(`<bk-tasks label="Jobs"><bk-tasks-item clickable state="done" heading="Photos" description="12 files"><span slot="end">1:06</span></bk-tasks-item>
+      <bk-tasks-item clickable heading="Video"><bk-button slot="actions" size="sm">Retry</bk-button></bk-tasks-item></bk-tasks>`);
+    const [plain, job] = [...list.children] as BkTasksItem[];
+    await full(plain);
+    await full(job);
+    const opened: EventTarget[] = [];
+    let bubbled = 0;
+    for (const item of [plain, job]) item.addEventListener("open", (e) => { opened.push(e.target!); expect(e.bubbles).toBe(false); });
+    list.addEventListener("open", () => bubbled++);
+    expect(row(plain).localName).toBe("button");
+    expect(row(plain).hasAttribute("aria-expanded")).toBe(false);
+    expect(row(plain).textContent!.replace(/\s+/g, " ")).toContain("Photos, done");
+    expect(row(job).getAttribute("aria-labelledby")).toBe("title");
+    for (const item of [plain, job]) {
+      item.focus();
+      await userEvent.keyboard("{Enter}");
+      await userEvent.keyboard(" ");
+      await userEvent.click(row(item), { position: { x: 20, y: 10 } });
+    }
+    expect(opened).toEqual([plain, plain, plain, job, job, job]);
+    expect(bubbled).toBe(0);
+    expect(plain.open).toBe(false);
+    job.querySelector<HTMLElement>("bk-button")!.click();
+    expect(opened).toHaveLength(6);
+  });
+
+  it("href wins, and a row with content stays a disclosure", async () => {
+    const list = await mount<BkTasks>(`<bk-tasks label="Jobs"><bk-tasks-item clickable heading="Link" href="#never"></bk-tasks-item>
+      <bk-tasks-item clickable heading="Log"><pre>log</pre></bk-tasks-item></bk-tasks>`);
+    const [link, log] = [...list.children] as BkTasksItem[];
+    await full(link);
+    await full(log);
+    let opened = 0;
+    for (const item of [link, log]) item.addEventListener("open", () => opened++);
+    expect(row(link).localName).toBe("a");
+    link.addEventListener("navigate", (e) => e.preventDefault());
+    row(link).click();
+    row(log).click();
+    await log.updateComplete;
+    expect(log.open).toBe(true);
+    expect(row(log).getAttribute("aria-expanded")).toBe("true");
+    expect(opened).toBe(0);
+  });
+
+  it("a list of clickable rows has no column for chevrons", async () => {
+    const list = await mount<BkTasks>(`<bk-tasks label="Jobs"><bk-tasks-item clickable heading="A"><span slot="end">0:01</span></bk-tasks-item></bk-tasks>`);
+    const item = list.firstElementChild as BkTasksItem;
+    await full(item);
+    expect(box(list).right - rect(item, ".end").right).toBeLessThan(10);
+  });
+});
+
+describe("bk-tasks-item: overflow ellipsis", () => {
+  const reason = "The disk is full. Free some space on the server, then try the export again.";
+  const heading = "Poster for the spring catalogue with every page";
+  const markup = (attrs: string, content = `<bk-text slot="description" variant="small" tone="danger">${reason}</bk-text>`) =>
+    `<div style="width: 294px"><bk-tasks label="Jobs"><bk-tasks-item ${attrs} state="error" heading="${heading}">
+      <img slot="start" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'/%3E">${content}
+      <bk-button slot="actions" size="sm" variant="soft" icon="close">Retry</bk-button><bk-button slot="actions" size="sm" variant="soft" icon="close" label="Dismiss"></bk-button>
+    </bk-tasks-item></bk-tasks></div>`;
+  const make = async (attrs: string, content?: string) => {
+    const host = await mount<HTMLElement>(`<div>${markup(attrs, content)}</div>`);
+    const item = host.querySelector("bk-tasks-item")!;
+    await full(item);
+    return item;
+  };
+  const over = async (item: BkTasksItem, target: HTMLElement) => {
+    item.dispatchEvent(new PointerEvent("pointerenter"));
+    return target.getAttribute("title");
+  };
+
+  it("keeps the title and the description on one line each, and the row stays low with the buttons beside them", async () => {
+    const item = await make(`overflow="ellipsis"`);
+    const lines = (part: string) => Math.round(rect(item, part).height / parseFloat(getComputedStyle(item.shadowRoot!.querySelector(part)!).lineHeight));
+    expect([lines(".title"), lines(".description")]).toEqual([1, 1]);
+    for (const part of [".title", ".description"]) {
+      const el = item.shadowRoot!.querySelector(part)!;
+      expect(getComputedStyle(el).textOverflow).toBe("ellipsis");
+      expect(el.scrollWidth).toBeGreaterThan(el.clientWidth);
+    }
+    expect(rect(item, ".actions").top).toBeLessThan(rect(item, ".description").bottom);
+    expect(rect(item, ".line").height).toBeLessThan(64);
+    expect(item.textContent).toContain(reason);
+    document.body.innerHTML = "";
+    const wraps = await make("");
+    expect(rect(wraps, ".line").height).toBeGreaterThan(100);
+  });
+
+  it("gives a cut text to the pointer, also in a row with a control", async () => {
+    const plain = await make(`overflow="ellipsis"`);
+    expect(await over(plain, plain.shadowRoot!.querySelector(".text")!)).toBe(`${heading}\n${reason}`);
+    plain.overflow = undefined;
+    await full(plain);
+    expect(await over(plain, plain.shadowRoot!.querySelector(".text")!)).toBeNull();
+    document.body.innerHTML = "";
+    const button = await make(`overflow="ellipsis" clickable description="${reason}"`, "");
+    expect(await over(button, row(button))).toBe(`${heading}\n${reason}`);
+    button.heading = "Short";
+    button.description = "Also short";
+    await full(button);
+    expect(await over(button, row(button))).toBeNull();
+  });
+
+  it("leaves the title of the app", async () => {
+    const item = await make(`overflow="ellipsis" clickable title="Mine"`);
+    expect(await over(item, row(item))).toBeNull();
   });
 });

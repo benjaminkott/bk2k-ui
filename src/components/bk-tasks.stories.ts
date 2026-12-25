@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html, nothing } from "lit";
 import "./bk-button.js";
 import "./bk-code.js";
+import "./bk-dialog.js";
+import type { BkDialog } from "./bk-dialog.js";
 import "./bk-popover.js";
 import "./bk-progress.js";
 import "./bk-text.js";
@@ -125,6 +127,48 @@ export const LongTitles: Story = {
       <bk-button slot="actions" size="sm" variant="soft" icon="description">Show log</bk-button>
       ${act("Dismiss the archive", "close")}
       <bk-code variant="plain" tone="danger">504 Gateway Timeout</bk-code>
+    </bk-tasks-item>
+  </bk-tasks>`,
+};
+
+/** Shows the job of the row in the dialog of the list. */
+function showJob(e: Event) {
+  const item = e.currentTarget as HTMLElement & { heading: string; description: string };
+  const dialog = item.closest("bk-stack")!.querySelector<BkDialog>("bk-dialog")!;
+  dialog.heading = item.heading;
+  dialog.querySelector("bk-text")!.textContent = item.description;
+  dialog.open = true;
+}
+
+/**
+ * With `clickable` a row is a button that fires `open`: here the app shows the job in a `bk-dialog`. The buttons in `actions`
+ * do not fire it. A list in which no row has content has no column for chevrons.
+ */
+export const Clickable: Story = {
+  render: () => html`<bk-stack>
+    <bk-tasks label="Exports" divided>
+      <bk-tasks-item clickable state="done" heading="Product photos" description="12 files · 2 minutes ago" @open=${showJob}>
+        ${picture(photos.breakfast.src)}<span slot="end">1:06</span>${act("Download Product photos", "download")}
+      </bk-tasks-item>
+      <bk-tasks-item clickable state="error" heading="Video export" description="The disk is full." @open=${showJob}></bk-tasks-item>
+    </bk-tasks>
+    <bk-dialog><bk-text></bk-text></bk-dialog>
+  </bk-stack>`,
+};
+
+/**
+ * `overflow="ellipsis"` keeps the title and the description on one line each, so a job row stays low in a narrow panel. The
+ * pointer on a row with a cut text shows the full text.
+ */
+export const Ellipsis: Story = {
+  parameters: { width: "sm" },
+  render: () => html`<bk-tasks label="Exports" divided>
+    <bk-tasks-item clickable overflow="ellipsis" state="error" heading="Poster for the spring catalogue">
+      ${picture(photos.ceramics.src)}<bk-text slot="description" variant="small" tone="danger">The disk is full. Free some space, then try again.</bk-text>
+      <bk-button slot="actions" size="sm" variant="soft" icon="refresh">Retry</bk-button>${act("Dismiss the poster", "close")}
+    </bk-tasks-item>
+    <bk-tasks-item overflow="ellipsis" state="running" heading="Winter catalogue, all 240 pages with the price list" description="Loading the model for the first page of the catalogue">
+      ${picture(photos.coast.src)}${bar("Winter catalogue", 12)}${act("Pause Winter catalogue", "pause")}${act("Cancel Winter catalogue", "close")}
     </bk-tasks-item>
   </bk-tasks>`,
 };

@@ -4,7 +4,8 @@ import { announce } from "../internal/announcer.js";
 import { LinkController } from "../internal/link.js";
 import { define } from "../internal/define.js";
 import { LocalizeController, type MessageKey } from "../i18n.js";
-import { emitToggle } from "../internal/events.js";
+import { emitLifecycle, emitToggle } from "../internal/events.js";
+import { lightDom } from "../internal/server.js";
 import { SlotController } from "../internal/slots.js";
 import { base, interactive, srOnly } from "../internal/styles.js";
 import type { BkTasks } from "./bk-tasks.js";
@@ -80,8 +81,15 @@ const KEYS: Record<TasksItemState, MessageKey> = {
  *   state word. It does not announce the values of the bar. Rows without them announce nothing.
  * - Give each button a name with the name of the job, because the buttons of all rows look the same.
  *
- * With `href` the row is a link. When such a row has content, the chevron is a button of its own that
- * opens it.
+ * **Open a row.** With `href` the row is a link. When such a row has content, the chevron is a button of its own that
+ * opens it. With `clickable` the row is a button that fires `open`, for example to show the job in a `<bk-dialog>`. The buttons in
+ * `actions` do not fire it. `href` has priority: the link wins. A row with content stays a disclosure, and `clickable` has no
+ * effect on it. A `clickable` row has no chevron.
+ *
+ * **One line.** `overflow="ellipsis"` keeps the title and the description on one line each, and they end in an ellipsis. So a
+ * job row stays low in a narrow panel. Screen readers read the full text. The pointer on a row with a cut text shows it as a
+ * tooltip. A touch screen has no hover: give an error reason also in a place that the user can open, for example the content
+ * of the row or the dialog of a `clickable` row.
  *
  * It is content and has no surface: a row of a list.
  *
@@ -123,8 +131,9 @@ const KEYS: Record<TasksItemState, MessageKey> = {
  * @cssprop --bk-tasks-item-media-ratio - Aspect ratio of the box of the image, width / height (default 1). The image fills the box.
  * @cssprop --bk-tasks-item-media-radius - Corner radius of the image (default --bk-radius-md).
  * @cssprop --bk-tasks-item-media-bg - Background of the box while the image loads (default --bk-layer-sunken-bg).
- * @cssprop --bk-tasks-item-progress-min - Width of the text and the bar before the buttons move below them (default 0.8 of --bk-measure-min).
+ * @cssprop --bk-tasks-item-progress-min - Width of the text and the bar before the buttons move below them (default 0.8 of --bk-measure-min, 0.4 of it with `overflow="ellipsis"`).
  * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link of a row with `href`; `detail.href` is the resolved address. It bubbles, is composed and is cancelable.
+ * @fires {Event} open - The user activates a `clickable` row (click, Enter, Space). Does not bubble.
  * @fires {ToggleEvent} toggle - A `ToggleEvent` when the user opens or closes the task. Does not bubble.
  *
  * @tag bk-tasks-item
@@ -140,6 +149,8 @@ export class BkTasksItem extends LitElement {
     open: { type: Boolean, reflect: true },
     stateText: { attribute: "state-text" },
     href: {},
+    clickable: { type: Boolean, reflect: true },
+    overflow: { reflect: true },
     target: {},
     rel: {},
     download: {},
@@ -159,6 +170,10 @@ export class BkTasksItem extends LitElement {
   declare stateText: string;
   /** Makes the row a link. */
   declare href: string | undefined;
+  /** Makes the row a button that fires `open`. `href` has priority, and a row with content stays a disclosure. */
+  declare clickable: boolean;
+  /** `ellipsis`: the title and the description each stay on one line and end in an ellipsis. It has the same name and value as `bk-text`. Unset: they wrap. */
+  declare overflow: "ellipsis" | undefined;
   /** Link target. The item passes it to the inner `<a>` when `href` is set. */
   declare target: string | undefined;
   /** Link `rel`. The item passes it to the inner `<a>` when `href` is set. */
@@ -186,7 +201,31 @@ export class BkTasksItem extends LitElement {
     this.description = "";
     this.open = false;
     this.stateText = "";
+    this.clickable = false;
+    this.addEventListener("pointerenter", this.offerFullText);
   }
+
+  /** The row is a button that fires `open`: `clickable`, and neither a link nor a disclosure. */
+  private get opens() {
+    return this.clickable && this.href === undefined && !this.slots.has();
+  }
+
+  /** A cut title or description is in the `title` of the part under the pointer, as in `bk-text`. The row measures on hover only. */
+  private offerFullText = () => {
+    const root = this.shadowRoot!;
+    for (const el of root.querySelectorAll(".row[title], .text[title]")) el.removeAttribute("title");
+    // A `title` of the app on the item wins.
+    if (this.overflow !== "ellipsis" || this.hasAttribute("title")) return;
+    const cut = (el: Element) => el.scrollWidth > el.clientWidth;
+    const rich = [...(lightDom(this)?.querySelectorAll<HTMLElement>(':scope > [slot="description"]') ?? [])];
+    const texts: string[] = [];
+    if (cut(root.querySelector(".title")!)) texts.push(this.heading);
+    if ([root.querySelector(".description")!, ...rich].some(cut)) {
+      texts.push((rich.length ? rich.map((el) => el.textContent).join(" ") : this.description).replace(/\s+/g, " ").trim());
+    }
+    // The control of a row lies over its texts, so the pointer is on the control.
+    if (texts.length) (root.querySelector(".row") ?? root.querySelector(".text"))!.setAttribute("title", texts.join("\n"));
+  };
 
   static styles = [base, srOnly, interactive, css`
     :host {
@@ -270,6 +309,13 @@ export class BkTasksItem extends LitElement {
     .description {
       color: var(--bk-tasks-item-description-fg, var(--bk-text-muted)); font-size: var(--bk-type-small); line-height: var(--bk-line-height-body);
     }
+    /* One line each. The title is the box of the hidden state word, so that word does not widen the page. */
+    :host([overflow="ellipsis"]) :is(.title, .description), :host([overflow="ellipsis"]) ::slotted([slot="description"]) {
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    :host([overflow="ellipsis"]) .title { position: relative; }
+    /* The text can be cut, so the buttons stay beside it in a narrower row. */
+    :host([overflow="ellipsis"]) .main > .text { flex-basis: var(--bk-tasks-item-progress-min, calc(var(--bk-measure-min) * 0.4)); }
     .end {
       flex: none; display: inline-flex; align-items: center; gap: var(--bk-space-cluster); block-size: 1lh;
       line-height: var(--bk-line-height-heading); color: var(--bk-tasks-item-end-fg, var(--bk-text-muted));
@@ -321,7 +367,7 @@ export class BkTasksItem extends LitElement {
 
   /** What the row needs from the columns of its list. @internal */
   get columns() {
-    return { chevron: this.slots.has(), job: this.media };
+    return { chevron: this.slots.has(), job: this.media, button: this.opens };
   }
 
   private word() {
@@ -335,6 +381,11 @@ export class BkTasksItem extends LitElement {
     emitToggle(this, open);
   }
 
+  private activate() {
+    if (this.slots.has()) this.toggle();
+    else emitLifecycle(this, "open");
+  }
+
   private symbol() {
     if (this.state === "running") return html`<bk-spinner></bk-spinner>`;
     return html`<bk-icon name=${ICONS[this.state] ?? ICONS.pending}></bk-icon>`;
@@ -343,6 +394,7 @@ export class BkTasksItem extends LitElement {
   render() {
     const expandable = this.slots.has();
     const linked = this.href !== undefined;
+    const opens = this.opens;
     const hasDescription = !!this.description || this.slots.has("description");
     const chevron = html`<span class="chevron" aria-hidden="true">${expandable ? html`<bk-icon name="chevron-down"></bk-icon>` : nothing}</span>`;
     const symbol = html`<span class="symbol" part="symbol" aria-hidden="true">${this.symbol()}</span>`;
@@ -357,15 +409,15 @@ export class BkTasksItem extends LitElement {
     if (this.layered) {
       // The control has no content, so the buttons and the bar are its siblings. Its name comes from the texts of the row. These
       // are hidden from assistive technology, so it reads them once.
-      const operable = linked || expandable;
+      const operable = linked || expandable || opens;
       const hidden = operable ? "true" : nothing;
       const name = ["title", hasDescription && "description", this.slots.has("end") && "end"].filter(Boolean).join(" ");
       const control = linked
         ? html`<a class="row interactive" href=${this.links.href(this.href!)} @click=${this.links.click} aria-labelledby=${name}
             target=${ifDefined(this.target)} rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))}
             download=${ifDefined(this.download)}></a>`
-        : html`<button class="row interactive" type="button" aria-expanded=${String(this.open)} aria-controls="content" aria-labelledby=${name}
-            @click=${() => this.toggle()}></button>`;
+        : html`<button class="row interactive" type="button" aria-expanded=${expandable ? String(this.open) : nothing}
+            aria-controls=${expandable ? "content" : nothing} aria-labelledby=${name} @click=${this.activate}></button>`;
       const classes = ["line", operable && "operable", linked && "linked", this.slots.has("start") && "with-media", this.slots.has("actions") && "with-actions"];
       row = html`<div class=${classes.filter(Boolean).join(" ")} part="row">
         ${operable ? html`<div class="cover" role=${this.level ? "heading" : nothing} aria-level=${level}>${control}</div>` : nothing}
@@ -392,9 +444,9 @@ export class BkTasksItem extends LitElement {
           <span class="description" part="description" ?hidden=${!hasDescription}>${description}</span>
         </span>
         <span class="end" part="end" ?hidden=${!this.slots.has("end")}>${end}</span>${chevron}`;
-      row = expandable
-        ? html`<button class="row interactive" part="row" type="button" aria-expanded=${String(this.open)} aria-controls="content"
-            @click=${() => this.toggle()}>${inner}</button>`
+      row = expandable || opens
+        ? html`<button class="row interactive" part="row" type="button" aria-expanded=${expandable ? String(this.open) : nothing}
+            aria-controls=${expandable ? "content" : nothing} @click=${this.activate}>${inner}</button>`
         : html`<div class="row" part="row">${inner}</div>`;
       if (this.level) row = html`<div class="heading" role="heading" aria-level=${this.level}>${row}</div>`;
       // The slots always render: a slot that is not in the shadow tree never reports its content.
