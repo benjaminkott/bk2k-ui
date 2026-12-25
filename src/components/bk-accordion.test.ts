@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import "./bk-accordion.js";
+import "./bk-card.js";
 import "./bk-select.js";
+import "./bk-surface.js";
 import type { BkAccordion } from "./bk-accordion.js";
 import type { BkAccordionItem } from "./bk-accordion-item.js";
 
@@ -208,6 +210,25 @@ describe("bk-accordion rows", () => {
       .toBeGreaterThan(Number(getComputedStyle(trigger(row)).paddingInlineStart.slice(0, -2)));
     expect(Number(getComputedStyle(trigger(card)).fontWeight)).toBeGreaterThan(Number(getComputedStyle(trigger(row)).fontWeight));
     expect(content(card).color).not.toBe(content(row).color);
+  });
+
+  it("in a container without padding, the outer hairlines give way to its border; a nested accordion keeps its lines", async () => {
+    const rows = `<bk-accordion><bk-accordion-item heading="One">First</bk-accordion-item>
+      <bk-accordion-item heading="Two" open><bk-accordion><bk-accordion-item heading="Inner">Deep</bk-accordion-item></bk-accordion></bk-accordion-item></bk-accordion>`;
+    const lines = async (html: string) => {
+      const box = await mount<HTMLElement>(html);
+      const [outer, inner] = box.querySelectorAll("bk-accordion");
+      const [one, two, deep] = items(outer);
+      return [getComputedStyle(outer).borderBlockStartWidth, ...[one, two].map((i) => getComputedStyle(i).borderBlockEndWidth),
+        getComputedStyle(inner).borderBlockStartWidth, getComputedStyle(deep).borderBlockEndWidth].map(parseFloat);
+    };
+    expect(await lines(`<bk-surface padding="none">${rows}</bk-surface>`)).toEqual([0, 1, 0, 1, 1]);
+    expect(await lines(`<bk-card padding="none">${rows}</bk-card>`)).toEqual([0, 1, 0, 1, 1]);
+    // Something above or below it, or space around it: the line separates again.
+    expect(await lines(`<bk-surface padding="none"><p>Above</p>${rows}</bk-surface>`)).toEqual([1, 1, 0, 1, 1]);
+    expect(await lines(`<bk-surface padding="none">${rows}<p>Below</p></bk-surface>`)).toEqual([0, 1, 1, 1, 1]);
+    expect(await lines(`<bk-card padding="none" heading="Questions">${rows}<bk-button slot="footer">Ask</bk-button></bk-card>`)).toEqual([1, 1, 1, 1, 1]);
+    expect(await lines(`<bk-surface>${rows}</bk-surface>`)).toEqual([1, 1, 1, 1, 1]);
   });
 
   it("open content stays hidden inside a hidden ancestor (a closed pane)", async () => {

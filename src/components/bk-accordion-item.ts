@@ -177,6 +177,8 @@ export class BkAccordionItem extends LitElement {
        content do not take it over. */
     .content { padding-inline-start: calc(var(--bk-accordion-content-pad-inline, var(--_bk-accordion-item-pad-inline)) + var(--_bk-accordion-content-indent, 0px)); }
     ::slotted(*) { --_bk-accordion-content-indent: 0px; }
+    /* The edges of the container around this accordion are not the edges of an accordion in the content. */
+    .content { --_bk-accordion-edge-start: initial; --_bk-accordion-edge-end: initial; }
     /* card: the item is the whole card; the surface around it draws the frame. */
     :host([variant="card"]) { border-block-end: 0; --_bk-accordion-item-inset: 0px; --_bk-accordion-item-pad-inline: var(--bk-accordion-pad-inline, var(--bk-space-4)); }
     :host([variant="card"]) .trigger {

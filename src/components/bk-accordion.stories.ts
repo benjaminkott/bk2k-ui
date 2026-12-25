@@ -134,3 +134,15 @@ export const States: Story = {
     <bk-accordion-item heading="Disabled, hover" disabled data-state="hover" data-state-part="button[part='trigger']" data-state-still>Content</bk-accordion-item>
   </bk-accordion>`,
 };
+
+/** In a surface without padding, the rows reach the edges. The border of the surface is the line above the first and below the last item. */
+export const InASurface: Story = {
+  name: "In a surface",
+  render: () => html`<bk-surface padding="none">
+    <bk-accordion>
+      <bk-accordion-item heading="How do I reset my password?">Use the reset link on the sign-in page.</bk-accordion-item>
+      <bk-accordion-item heading="Where do I find my invoices?">Open Billing and choose Invoices.</bk-accordion-item>
+      <bk-accordion-item heading="Can I change my plan?">You can change it at any time.</bk-accordion-item>
+    </bk-accordion>
+  </bk-surface>`,
+};

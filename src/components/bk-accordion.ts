@@ -6,7 +6,8 @@ import { BkAccordionItem } from "./bk-accordion-item.js";
 /**
  * Stacked sections that show and hide their content: FAQs, settings groups, long forms in parts.
  * It contains `<bk-accordion-item>`s, separated by hairlines, and has no surface of its own. Put it in a
- * `<bk-card>` or `<bk-surface>` for a frame.
+ * `<bk-card>` or `<bk-surface>` for a frame. With `padding="none"` the rows reach the edges of the frame. Then the
+ * border of the frame replaces the hairline above the first and below the last item.
  *
  * ```html
  * <bk-accordion>
@@ -27,7 +28,7 @@ import { BkAccordionItem } from "./bk-accordion-item.js";
  * Arrow Up move the focus to the next or previous button (wrapping). Home and End move it to the first or last button.
  *
  * @slot - The `<bk-accordion-item>`s.
- * @cssprop --bk-accordion-border - Hairline under each item and above the first (default --bk-line).
+ * @cssprop --bk-accordion-border - Hairline under each item and above the first (default --bk-line). A container without padding hides the two outer ones.
  * @cssprop --bk-accordion-gap-rows - Space between the items of `variant="plain"` (default --bk-row-spacing).
  *
  * @tag bk-accordion
@@ -58,7 +59,9 @@ export class BkAccordion extends LitElement {
   }
 
   static styles = [base, css`
-    :host { display: block; border-block-start: var(--bk-border-width) solid var(--bk-accordion-border, var(--bk-line)); }
+    :host { display: block; border-block-start: var(--_bk-accordion-edge-start, var(--bk-border-width)) solid var(--bk-accordion-border, var(--bk-line)); }
+    /* A container without padding sets the two edges to 0: its own border is the outer line, also around its corners. */
+    :host(:not([variant="plain"])) ::slotted(bk-accordion-item:last-child) { border-block-end-width: var(--_bk-accordion-edge-end, var(--bk-border-width)); }
     /* The items read these: the block padding of their button and content, and their hairline. */
     :host([variant="plain"]) {
       display: flex; flex-direction: column; gap: var(--bk-accordion-gap-rows, var(--bk-row-spacing));

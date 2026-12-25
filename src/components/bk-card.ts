@@ -240,6 +240,9 @@ export class BkCard extends LitElement {
     :host([padding="none"]) .footer { padding-block: var(--_bk-card-region-gap) var(--_bk-card-region-pad); }
     /* A table in the free body: its first and its last column line up with the heading and the footer. */
     :host([padding="none"]) .body { --_bk-table-container-edge: var(--_bk-card-region-pad); }
+    /* An accordion at an edge of the card: the border of the card is its outer line. */
+    :host([padding="none"]) .eyebrow[hidden] + .header[hidden] + .body ::slotted(bk-accordion:first-child) { --_bk-accordion-edge-start: 0px; }
+    :host([padding="none"]) .body:has(+ .footer[hidden]) ::slotted(bk-accordion:last-child) { --_bk-accordion-edge-end: 0px; }
     :host([padding="sm"]) { --_bk-card-pad: var(--bk-card-padding-sm, var(--bk-space-3)); }
     :host([padding="lg"]) { --_bk-card-pad: var(--bk-card-padding-lg, var(--bk-space-6)); }
     :host([tone="neutral"]) { --_bk-card-soft: var(--bk-neutral-soft); --_bk-card-solid: var(--bk-neutral-solid); }
