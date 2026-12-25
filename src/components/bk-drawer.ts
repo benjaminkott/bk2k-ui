@@ -72,7 +72,7 @@ export type DrawerPlacement = "start" | "end" | "top" | "bottom";
  * @cssprop --bk-dialog-content-level - Level of the content (`--bk-level`; default 1).
  * @fires {CustomEvent<DialogCloseDetail>} close - Fires after the drawer closes. `event.detail.returnValue` says how. Does not bubble.
  * @fires {Event} cancel - Fires before the drawer closes by Esc, the backdrop or the close button. Cancel it to keep the drawer open. Does not bubble.
- * @fires {Event} open - Fires after the drawer opens. Does not bubble.
+ * @fires {Event} open - Fires after the drawer opens and its content rendered. A `focus()` call in this event stays. Does not bubble.
  *
  * @tag bk-drawer
  * @keyboard ↑, ↓ - On the handle of a sheet: move to the next larger or smaller height.

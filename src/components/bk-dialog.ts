@@ -2,7 +2,7 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { deepActiveElement, setTriggerAria, sheetActive } from "../internal/anchor.js";
-import { firstFocusTarget, hasAutofocus } from "../internal/first-focus.js";
+import { firstFocusTarget, hasAutofocus, pendingElements } from "../internal/first-focus.js";
 import type { SheetMode } from "../internal/popover-base.js";
 import { commandOf, installCommandFallback } from "../internal/command.js";
 import { BackdropPress } from "../internal/backdrop.js";
@@ -83,6 +83,10 @@ export interface DialogCloseDetail {
  * enabled and visible form field, else to the dialog itself. `autofocus` on the `bk-dialog` puts the focus on the dialog
  * itself, as on the native `<dialog>`: no field takes it, also not a field with `autofocus`. Use it for content with
  * its own keyboard shortcuts (a viewer). It is the native attribute, and the property `autofocus` sets it too.
+ *
+ * The app can also set the focus itself in `open`. That focus stays, as on the native element. The dialog sets its own
+ * first focus before it fires `open`. In a dialog that is built with `open` in its markup, the content renders after the
+ * dialog. So `open` waits until the content rendered, and `await updateComplete` includes `open`.
  *
  * For a one-line yes/no question, use `confirmDialog()` from the same module.
  *
@@ -165,7 +169,7 @@ export interface DialogCloseDetail {
  * @cssprop --bk-dialog-sheet-max-height - Maximum height of the bottom sheet (default 90% of the viewport, less the top safe area).
  * @fires {CustomEvent<DialogCloseDetail>} close - Fires after the dialog closes. `event.detail.returnValue` says how. The CustomEvent does not bubble.
  * @fires {Event} cancel - Fires before the dialog closes by Esc, the backdrop, the close button or a `data-close` button with `value="cancel"`. Cancel it to keep the dialog open. Does not bubble.
- * @fires {Event} open - Fires after the dialog opens. Does not bubble.
+ * @fires {Event} open - Fires after the dialog opens and its content rendered. A `focus()` call in this event stays. Does not bubble.
  *
  * @keyboard Escape - Close the dialog (fires a cancelable `cancel`; not with `dismissible="false"`).
  * @keyboard Tab, Shift + Tab - Move the focus inside the dialog. It does not leave the dialog (not with `floating`).
@@ -541,9 +545,11 @@ export class BkDialog extends LitElement {
         // Toasts and announcements move into the topmost modal, also when it is in a shadow root.
         trackModal(d, true);
       }
-      this.focusFirst();
       this.syncCommandSource();
-      emitLifecycle(this, "open");
+      // A dialog that is built with `open` has content that did not render yet: a focus() of the app in `open` would
+      // do nothing there. The dialog waits for the content, then sets its own focus, then fires `open`.
+      if (this.contentPending()) this.opening = this.openWhenRendered(d);
+      else this.announceOpen();
     } else if (!this.open && changed.get("open") === true) {
       const hadFocus = this.nonModal && d.contains(deepActiveElement());
       if (d.open) d.close();
@@ -558,6 +564,44 @@ export class BkDialog extends LitElement {
       // Like the native <dialog> close: stays on the element. A CustomEvent so the return value travels with it.
       this.dispatchEvent(new CustomEvent<DialogCloseDetail>("close", { detail: { returnValue: this.returnValue } }));
     }
+  }
+
+  /** The wait for the content of a dialog that opens before the content rendered. `updateComplete` includes it. */
+  private opening: Promise<void> | undefined;
+  /** Counts the waits: a dialog that closes and opens again during a wait fires `open` once. */
+  private openRun = 0;
+
+  private contentPending() {
+    // The dialog itself renders again when its footer or header slot gets content.
+    return this.isUpdatePending || pendingElements(this.dialog!).length > 0;
+  }
+
+  private async openWhenRendered(d: HTMLDialogElement) {
+    const run = ++this.openRun;
+    const before = deepActiveElement();
+    // A rendered component can render further components: a few rounds reach them, and a loop in an app cannot
+    // keep the dialog from opening.
+    for (let round = 0; round < 10 && this.contentPending(); round++) {
+      await super.getUpdateComplete();
+      await Promise.all(pendingElements(d).map((el) => el.updateComplete));
+    }
+    if (run !== this.openRun) return;
+    this.opening = undefined;
+    if (!this.open || !d.open) return;
+    // The app can move the focus while the dialog waits: that focus stays.
+    this.announceOpen(deepActiveElement() !== before && d.matches(":focus-within"));
+  }
+
+  /** The first focus, then `open`: a focus() of the app in `open` comes after it and stays. */
+  private announceOpen(focused = false) {
+    if (!focused) this.focusFirst();
+    emitLifecycle(this, "open");
+  }
+
+  protected override async getUpdateComplete() {
+    const done = await super.getUpdateComplete();
+    await this.opening;
+    return done;
   }
 
   /**

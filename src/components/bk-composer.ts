@@ -15,6 +15,7 @@ import { StateController } from "../internal/state.js";
 import { base, controlBox, fieldStyles, popupSurface } from "../internal/styles.js";
 import "./bk-button.js";
 import { revealInside } from "../internal/scroll.js";
+import { submitImplicitly } from "../internal/submit.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/mic.js";
 import "../icons/set/send.js";
@@ -114,6 +115,15 @@ let uid = 0;
  * - **Insert text**: `setRangeText()` replaces a range of the text as on a `<textarea>`, for example to add a quote at
  *   the end: `composer.setRangeText(quote, composer.value.length, composer.value.length, "end")`. Tokens after the
  *   range move with their text. To read and empty the text, use `value`.
+ * - **Without the send button**: `hide-send` makes the composer a field of a larger form, for example a prompt above
+ *   the button of the form. Then the composer sends nothing from the keyboard: Enter and Shift+Enter start a new line,
+ *   as in a `<textarea>`, and `send-on` has no effect. Ctrl+Enter (⌘+Enter on Apple devices) submits the form that
+ *   contains the composer, as its default button does. Without a form, the key does nothing. The form gets `value` under
+ *   `name`, and the composer keeps the text after a submit. The stop button of `busy`, Cancel and the microphone stay.
+ *   `sending`, `attached`, `optional` and `send-label` only concern sending: show the progress on the button of the form.
+ *   `send()` still works. `history` saves only what `send()` sends. A toolbar without content takes no space.
+ * - **Errors**: an invalid composer (`required` and empty, `setCustomValidity()`) shows its message under the box after a
+ *   submit attempt or `reportValidity()`, as the other fields do.
  * - The field grows from `rows` lines (default 1) to `max-rows` (default 12) lines, then it scrolls.
  * - Slots: `header` above the field (attachment chips), `start` at the start of the toolbar
  *   (attach, mode), `end` at the end before the buttons (model select, context meter).
@@ -161,7 +171,7 @@ let uid = 0;
  * The caret works as in a `<textarea>`: `selectionStart`, `selectionEnd`, `setSelectionRange()`, `select()`.
  * The element is form-associated, like a text field: `name`, `value`, `required`, `disabled` (also from a
  * disabled fieldset), `<label for>`, form reset and state restore (a draft comes back on back
- * navigation) all work. Enter does not submit the form: a composer sends with `send`. `disabled`
+ * navigation) all work. Enter does not submit the form: a composer sends with `send` (see `hide-send`). `disabled`
  * disables the field and the built-in buttons, not the controls in the slots. Disable those too.
  *
  * The box is the field box (border, radius and focus halo of the shared field tokens). The composer
@@ -176,6 +186,7 @@ let uid = 0;
  * @csspart header - Wrapper element of the `header` slot.
  * @csspart input - The native `<textarea>`.
  * @csspart toolbar - The row under the field.
+ * @csspart error - The validation message under the box.
  * @csspart send-button - The send button (`bk-button`).
  * @csspart stop-button - The stop button of `busy` (`bk-button`).
  * @csspart dictate-button - The button of `dictation` that starts or stops the recording (`bk-button`).
@@ -219,15 +230,15 @@ let uid = 0;
  * @fires {Event} change - Fires when the user commits an edit (blur).
  *
  * @tag bk-composer
- * @keyboard Enter - Send the message. With `send-on="mod-enter"`: start a new line.
+ * @keyboard Enter - Send the message. With `send-on="mod-enter"` or `hide-send`: start a new line.
  * @keyboard Shift + Enter - Start a new line.
- * @keyboard Ctrl + Enter - With `send-on="mod-enter"`: send the message (⌘ + Enter on a Mac).
+ * @keyboard Ctrl + Enter - With `send-on="mod-enter"`: send the message. With `hide-send`: submit the form (⌘ + Enter on a Mac).
  * @keyboard ↓, ↑ - In the suggestions: move down or up. With `history` at the edge of the text: show the previous or next sent message.
  * @keyboard Enter, Tab - Choose the highlighted suggestion.
  * @keyboard Escape - Close the suggestions. After the user moves through the history, restore the draft. Else, with `cancelable`: fire `cancel`.
  * @keyboard Backspace, Delete - Next to a token: remove the whole token.
  * @keyboard ←, → - Next to a token: move over it.
- * @a11y The text area gets its name from an outer `<label for>`, the `aria-label` of the host, `label` or i18n `composerLabel`. With `triggers`, it refers to the `listbox` of suggestions through `aria-controls` and `aria-activedescendant`. A screen reader announces the number of suggestions and each added or removed token.
+ * @a11y The text area gets its name from an outer `<label for>`, the `aria-label` of the host, `label` or i18n `composerLabel`. With `triggers`, it refers to the `listbox` of suggestions through `aria-controls` and `aria-activedescendant`. A screen reader announces the number of suggestions and each added or removed token. An invalid field has `aria-invalid` and its message as the description.
  */
 export class BkComposer extends FormControl {
   static properties = {
@@ -241,6 +252,7 @@ export class BkComposer extends FormControl {
     attached: { type: Boolean, reflect: true },
     optional: { type: Boolean, reflect: true },
     sendOn: { attribute: "send-on", reflect: true, useDefault: true },
+    hideSend: { type: Boolean, attribute: "hide-send", reflect: true },
     rows: { type: Number },
     maxRows: { type: Number, attribute: "max-rows" },
     maxlength: { type: Number },
@@ -268,7 +280,7 @@ export class BkComposer extends FormControl {
   declare value: string;
   /** Hint text that shows while the field is empty. */
   declare placeholder: string | undefined;
-  /** Label of the Enter key on a phone keyboard, like the native `enterkeyhint`: `enter`, `done`, `go`, `next`, `previous`, `search`, `send` (default `send`). */
+  /** Label of the Enter key on a phone keyboard, like the native `enterkeyhint`: `enter`, `done`, `go`, `next`, `previous`, `search`, `send` (default `send`, with `hide-send` `enter`). */
   declare enterKeyHint: string;
   /** Accessible name of the field when no `<label for>` names it (default: i18n `composerLabel`). */
   declare label: string | undefined;
@@ -282,6 +294,8 @@ export class BkComposer extends FormControl {
   declare optional: boolean;
   /** `enter` (default): Enter sends and Shift+Enter starts a new line. `mod-enter`: Ctrl/⌘+Enter sends and Enter starts a new line. */
   declare sendOn: "enter" | "mod-enter";
+  /** Shows no send button: the composer is a field of a form that has its own button. Ctrl/⌘+Enter submits the form. */
+  declare hideSend: boolean;
   /** Number of lines that the field shows when empty (default 1). */
   declare rows: number;
   /** Maximum number of lines before the field scrolls (default 12). */
@@ -356,6 +370,7 @@ export class BkComposer extends FormControl {
     this.attached = false;
     this.optional = false;
     this.sendOn = "enter";
+    this.hideSend = false;
     this.rows = 1;
     this.maxRows = 12;
     this.triggers = "";
@@ -415,6 +430,8 @@ export class BkComposer extends FormControl {
       max-height: calc(var(--_bk-composer-max-rows) * 1lh + 2 * var(--bk-composer-input-padding-block, var(--bk-space-1)));
     }
     textarea:disabled { cursor: not-allowed; }
+    .box.has-error, .box.has-error:focus-within:not(:has(textarea:focus)) { border-color: var(--bk-danger-solid); }
+    .error { margin-block-start: var(--bk-composer-gap, var(--bk-space-1)); }
     /* Tokens: the text shows in a mirror under the field, with the tokens tinted; the field keeps the caret and the
        selection on top. Both have the same box, font and gutter, so the lines break at the same places. */
     .field { position: relative; display: grid; min-width: 0; }
@@ -466,6 +483,7 @@ export class BkComposer extends FormControl {
     .header { display: flex; flex-wrap: wrap; gap: var(--bk-composer-header-gap, var(--bk-space-cluster)); cursor: default; }
     /* A size container, so the controls in it give way by its width; still too wide, the end group wraps to a row of its own. */
     .toolbar { container-type: inline-size; display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-composer-toolbar-gap, var(--bk-space-1)); min-width: 0; cursor: default; }
+    .toolbar[hidden] { display: none; }
     .start, .end { display: flex; align-items: center; gap: var(--bk-composer-toolbar-gap, var(--bk-space-1)); min-width: 0; }
     .start { flex: 1 1 auto; }
     .end { flex: 1 0 auto; flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
@@ -791,7 +809,7 @@ export class BkComposer extends FormControl {
       if ((e.key === "Enter" || e.key === "Tab") && this.active >= 0 && !e.shiftKey) {
         // The word is typed out already: Enter sends it (Tab still completes, with a space).
         const t = this.token;
-        if (e.key === "Enter" && t && t.trigger + t.query === this.suggestions[this.active]?.value) {
+        if (e.key === "Enter" && !this.hideSend && t && t.trigger + t.query === this.suggestions[this.active]?.value) {
           this.closeSuggestions();
         } else {
           e.preventDefault();
@@ -849,6 +867,13 @@ export class BkComposer extends FormControl {
     }
     if (e.key !== "Enter" || e.isComposing || e.defaultPrevented) return;
     const mod = e.ctrlKey || e.metaKey;
+    if (this.hideSend) {
+      // The composer is a field of the form: Enter is a new line, Ctrl/⌘+Enter submits.
+      if (!mod || !this.internals.form) return;
+      e.preventDefault();
+      if (this.dictation !== "finishing") submitImplicitly(this.internals.form);
+      return;
+    }
     const sends = this.sendOn === "mod-enter" ? mod : !e.shiftKey && !mod && !e.altKey;
     if (!sends) return;
     e.preventDefault();
@@ -1009,13 +1034,18 @@ export class BkComposer extends FormControl {
     const rows = { "--_bk-composer-rows": String(this.rows || 1), "--_bk-composer-max-rows": String(this.maxRows || 12) };
     const name = this.forwardedName || this.label || this.i18n.t("composerLabel");
     const listId = `${this.key}-completions`;
+    const error = this.invalid ? this.validationText : "";
+    const errorId = `${this.key}-error`;
+    const message = error ? html`<div class="error" part="error" id=${errorId}>${error}</div>` : nothing;
+    // Without the send button the toolbar can be empty: then it takes no space.
+    const toolbar = !this.hideSend || recording || this.busy || this.cancelable || !!this.dictation || this.slots.has("start") || this.slots.has("end");
     const activeId = this.suggesting && this.active >= 0 ? `${this.key}-opt-${this.active}` : undefined;
     const options = () => renderOptions(this.suggestions, {
       prefix: this.key, active: this.active, selected: () => false, check: false,
       pick: (i) => this.choose(i), hover: (i) => { if (!this.suggestions[i]?.disabled) this.active = i; },
     });
     const keepFocus = (e: PointerEvent) => e.preventDefault();
-    return html`<div class="box ${this.dropping ? "dropping" : ""} ${recording ? "recording" : ""}" part="box" @pointerdown=${this.onBoxPointerDown}
+    return html`<div class="box ${this.dropping ? "dropping" : ""} ${recording ? "recording" : ""} ${error ? "has-error" : ""}" part="box" @pointerdown=${this.onBoxPointerDown}
         @dragover=${this.onDragOver} @dragleave=${this.onDragLeave} @drop=${this.onDrop}>
       <div class="above" part="above" ?hidden=${!this.slots.has("above")}><slot name="above"></slot></div>
       <div class="header" part="header" ?hidden=${!this.slots.has("header")}><slot name="header"></slot></div>
@@ -1024,7 +1054,8 @@ export class BkComposer extends FormControl {
       <textarea part="input" id="control" class=${this.tokenList.length ? "tokens" : ""} .value=${live(this.value)} name=${ifDefined(this.name || undefined)}
         rows=${this.rows || 1} style=${styleMap(rows)} placeholder=${ifDefined(this.placeholder)} ?disabled=${disabled} ?required=${this.required}
         maxlength=${ifDefined(this.maxlength)}
-        aria-label=${name} enterkeyhint=${this.enterKeyHint || "send"}
+        aria-label=${name} enterkeyhint=${this.enterKeyHint || (this.hideSend ? "enter" : "send")}
+        aria-invalid=${error ? "true" : nothing} aria-describedby=${error ? errorId : nothing}
         aria-autocomplete=${this.triggers ? "list" : nothing} aria-controls=${this.triggers ? listId : nothing}
         aria-haspopup=${this.triggers && !this.inline ? "listbox" : nothing}
         aria-activedescendant=${ifDefined(activeId)}
@@ -1034,23 +1065,24 @@ export class BkComposer extends FormControl {
       </div>
       ${this.triggers && this.inline ? html`<div class="completions inline" part="completions" id=${listId} role="listbox"
         aria-label=${this.i18n.t("composerCompletions")} ?hidden=${!this.suggesting} @pointerdown=${keepFocus}>${options()}</div>` : nothing}
-      <div class="toolbar" part="toolbar" @pointerdown=${this.onBoxPointerDown}>
+      <div class="toolbar" part="toolbar" ?hidden=${!toolbar} @pointerdown=${this.onBoxPointerDown}>
         <div class="start" @pointerdown=${this.onBoxPointerDown}><slot name="start"></slot></div>
         ${recording ? waveformTemplate(this.levels) : nothing}
         <div class="end" @pointerdown=${this.onBoxPointerDown}>
           <slot name="end"></slot>
           ${this.dictation ? html`<bk-button part="dictate-button" class="dictate" icon=${recording ? "stop" : "mic"} variant=${recording ? "soft" : "ghost"} size="sm"
             label=${dictateLabel(this.i18n, this.dictation, this.dictateLabel, this.dictateStopLabel)}
-            ?disabled=${disabled || finishing} ?loading=${this.dictation === "starting"} @click=${this.onDictate}></bk-button>` : nothing}
+            ?disabled=${disabled || finishing} ?loading=${this.dictation === "starting" || (this.hideSend && finishing)} @click=${this.onDictate}></bk-button>` : nothing}
           ${this.busy && !recording ? html`<bk-button part="stop-button" class="stop" icon="stop" variant="outline" size="sm"
             label=${this.stopLabel || this.i18n.t("composerStop")} ?disabled=${disabled} @click=${this.onStop}></bk-button>` : ""}
           ${this.cancelable ? html`<bk-button part="cancel-button" class="cancel" variant="ghost" size="sm"
             ?disabled=${disabled} @click=${this.onCancel}>${this.cancelLabel || this.i18n.t("cancel")}</bk-button>` : nothing}
-          <bk-button part="send-button" class="send" icon="send" variant="solid" tone="accent" size="sm"
-            label=${this.sendLabel || this.i18n.t("composerSend")} ?disabled=${disabled || (empty && !this.sending)} ?loading=${this.sending || finishing} @click=${this.onSendClick}></bk-button>
+          ${this.hideSend ? nothing : html`<bk-button part="send-button" class="send" icon="send" variant="solid" tone="accent" size="sm"
+            label=${this.sendLabel || this.i18n.t("composerSend")} ?disabled=${disabled || (empty && !this.sending)} ?loading=${this.sending || finishing} @click=${this.onSendClick}></bk-button>`}
         </div>
       </div>
     </div>
+    ${message}
     ${this.triggers && !this.inline ? html`<div class="completions" part="completions" id=${listId} popover="manual" role="listbox"
         aria-label=${this.i18n.t("composerCompletions")} @pointerdown=${keepFocus}>${options()}</div>` : nothing}`;
   }

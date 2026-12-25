@@ -4,6 +4,7 @@ import type { BkComposer, ComposerAttachDetail, ComposerDictateDetail, ComposerS
 import { toast } from "./bk-toast-group.js";
 import { SPOKEN, spokenLevels, startDictation, stopDictation } from "../stories/dictation.js";
 import "./bk-composer.js";
+import "./bk-input-text.js";
 import "./bk-bar.js";
 import "./bk-button.js";
 import "./bk-cluster.js";
@@ -20,7 +21,7 @@ import "./bk-stack.js";
 import "./bk-text.js";
 import "./bk-tooltip.js";
 
-type Args = { placeholder: string; value: string; busy: boolean; sending: boolean; disabled: boolean; sendOn: string; rows: number; maxRows: number; toolbar: boolean; label?: string; sendLabel?: string; stopLabel?: string; cancelLabel?: string; cancelable?: boolean; autofocus?: boolean; triggers?: string; inline?: boolean; maxlength?: number; invalid?: boolean; history?: boolean; historyKey?: string; dictation?: string; dictateLabel?: string; dictateStopLabel?: string };
+type Args = { placeholder: string; value: string; busy: boolean; sending: boolean; disabled: boolean; sendOn: string; hideSend: boolean; rows: number; maxRows: number; toolbar: boolean; label?: string; sendLabel?: string; stopLabel?: string; cancelLabel?: string; cancelable?: boolean; autofocus?: boolean; triggers?: string; inline?: boolean; maxlength?: number; invalid?: boolean; history?: boolean; historyKey?: string; dictation?: string; dictateLabel?: string; dictateStopLabel?: string };
 
 const sent = (e: CustomEvent<ComposerSendDetail>) => void toast(`Sent: “${e.detail.value}”`, { tone: "success" });
 
@@ -35,7 +36,7 @@ const meta = {
   title: "Conversation/Composer",
   component: "bk-composer",
   parameters: { width: "xl" },
-  args: { placeholder: "Message Assistant…", value: "", busy: false, sending: false, disabled: false, sendOn: "enter", rows: 1, maxRows: 12, toolbar: true },
+  args: { placeholder: "Message Assistant…", value: "", busy: false, sending: false, disabled: false, sendOn: "enter", hideSend: false, rows: 1, maxRows: 12, toolbar: true },
   argTypes: {
     sendOn: { control: "inline-radio", options: ["enter", "mod-enter"] },
     rows: { control: { type: "number", min: 1, max: 6 } },
@@ -47,7 +48,7 @@ const meta = {
     dictation: { control: false }, dictateLabel: { control: false }, dictateStopLabel: { control: false },
   },
   render: (a) => html`<bk-composer placeholder=${a.placeholder} .value=${a.value} ?busy=${a.busy} ?sending=${a.sending} ?disabled=${a.disabled}
-    send-on=${a.sendOn} rows=${a.rows} max-rows=${a.maxRows} @send=${sent} @stop=${() => toast("Stopped", { tone: "warning" })}>
+    send-on=${a.sendOn} ?hide-send=${a.hideSend} rows=${a.rows} max-rows=${a.maxRows} @send=${sent} @stop=${() => toast("Stopped", { tone: "warning" })}>
     ${a.toolbar ? html`${attach}${model}` : nothing}
   </bk-composer>`,
 } satisfies Meta<Args>;
@@ -141,6 +142,19 @@ export const Sending: Story = {
       <bk-composer sending send-on="mod-enter" rows="2" .value=${"The second chart needs a legend."}></bk-composer>
     </bk-stack>`;
   },
+};
+
+/**
+ * `hide-send`: no send button, for a box whose text another control uses. Enter starts a new line. A toolbar with
+ * nothing in it takes no space; `busy` still shows the stop button.
+ */
+export const HideSend: Story = {
+  name: "Without the send button",
+  render: () => html`<bk-stack>
+    <bk-composer hide-send rows="3" label="Description" placeholder="Describe the picture…"></bk-composer>
+    <bk-composer hide-send label="Description" placeholder="Describe the picture…">${attach}${model}</bk-composer>
+    <bk-composer hide-send busy label="Description" .value=${"A lighthouse in the fog"} @stop=${() => toast("Stopped", { tone: "warning" })}></bk-composer>
+  </bk-stack>`,
 };
 
 /**
@@ -314,4 +328,21 @@ export const States: Story = {
     <bk-composer placeholder="Focus in the field" data-state="focus"></bk-composer>
     <bk-composer .value=${"Keyboard focus on Send"} data-state="focus" data-state-part="button[aria-label='Send']"></bk-composer>
   </bk-stack>`,
+};
+
+/**
+ * A prompt in a larger form, with `hide-send`: the button of the form sends, and Ctrl+Enter (⌘+Enter) does the same.
+ * `required` works as on a `<textarea>`: submit the empty form to see the message.
+ */
+export const InAForm: Story = {
+  render: () => html`<form @submit=${(e: SubmitEvent) => {
+    e.preventDefault();
+    void toast(`Generated from “${new FormData(e.target as HTMLFormElement).get("prompt")}”`, { tone: "success" });
+  }}>
+    <bk-stack>
+      <bk-composer hide-send required name="prompt" rows="3" label="Prompt" placeholder="Describe the picture…"></bk-composer>
+      <bk-input-text label="File name" name="file" value="lighthouse"></bk-input-text>
+      <bk-cluster><bk-button type="submit" variant="solid" tone="accent">Generate</bk-button></bk-cluster>
+    </bk-stack>
+  </form>`,
 };

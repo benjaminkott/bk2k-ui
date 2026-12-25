@@ -130,6 +130,20 @@ export const Autofocus: Story = {
     </bk-dialog>`,
 };
 
+/** The app chooses the focus in `open`, here the second field. The focus stays there, as on the native `<dialog>`. */
+export const FocusOnOpen: Story = {
+  name: "Focus that the app sets",
+  render: () => html`<bk-button @click=${open}>Edit address</bk-button>
+    <bk-dialog heading="Edit address" size="sm" @open=${(e: Event) => (e.target as HTMLElement).querySelector<HTMLElement>("[data-focus]")?.focus()}>
+      <bk-stack>
+        <bk-input-text label="Street" value="Harbour Lane 4"></bk-input-text>
+        <bk-input-text label="City" data-focus></bk-input-text>
+      </bk-stack>
+      <bk-button slot="footer" data-close>Cancel</bk-button>
+      <bk-button slot="footer" data-close value="save" variant="solid" tone="accent">Save</bk-button>
+    </bk-dialog>`,
+};
+
 /** `closedby="closerequest"`: a click beside the dialog does not lose the answers; Esc and the close button close it. */
 export const KeepsAnswers: Story = {
   name: "Stays open on the backdrop",

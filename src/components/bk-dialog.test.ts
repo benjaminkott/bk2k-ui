@@ -1237,3 +1237,69 @@ describe("bk-dialog start visual", () => {
     expect(height(el)).toBe("0px");
   });
 });
+
+describe("bk-dialog focus that the app sets in open", () => {
+  const frames = async () => {
+    for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+  };
+  const focused = () => {
+    let a = document.activeElement;
+    while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement;
+    return a;
+  };
+  const inner = (el: Element) => el.shadowRoot!.querySelector("input, button")!;
+
+  /** Builds the overlay as a framework does: the listener and `open` are there before the content renders. */
+  const build = (tag: "bk-dialog" | "bk-drawer", content: string, onOpen: (el: BkDialog) => void) => {
+    const host = document.createElement("div");
+    host.innerHTML = `<${tag} heading="Rename" open>${content}</${tag}>`;
+    const el = host.firstElementChild as BkDialog;
+    el.addEventListener("open", () => onOpen(el));
+    document.body.append(host);
+    return el;
+  };
+  const cases: [string, string, (el: BkDialog) => Element][] = [
+    ["a field of the library", `<bk-input-text label="Name"></bk-input-text><bk-input-text label="Email" data-target></bk-input-text>`, (el) => el.querySelector("[data-target]")!],
+    ["a button of the library", `<bk-input-text label="Name"></bk-input-text><bk-button data-target>Help</bk-button>`, (el) => el.querySelector("[data-target]")!],
+    ["a native button in the footer", `<input aria-label="Name"><button slot="footer" data-target>Save</button>`, (el) => el.querySelector("[data-target]")!],
+    ["a field in a component of the app", `<test-settings-form></test-settings-form>`, (el) => el.querySelector("test-settings-form")!.shadowRoot!.querySelectorAll("bk-input-text")[1]],
+  ];
+  for (const tag of ["bk-dialog", "bk-drawer"] as const) {
+    for (const [name, content, pick] of cases) {
+      it(`${tag} that is built open: the focus on ${name} stays`, async () => {
+        const el = build(tag, content, (d) => (pick(d) as HTMLElement).focus());
+        await frames();
+        const target = pick(el);
+        expect(focused()).toBe(target.shadowRoot ? inner(target) : target);
+      });
+    }
+  }
+
+  it("keeps the focus when the dialog opens later with show()", async () => {
+    const el = await mount(`<bk-dialog heading="Rename"><input aria-label="Name"><input aria-label="Email" data-target></bk-dialog>`);
+    const target = el.querySelector<HTMLInputElement>("[data-target]")!;
+    el.addEventListener("open", () => target.focus());
+    el.show();
+    await frames();
+    expect(focused()).toBe(target);
+  });
+
+  it("fires open once, after the content rendered, and `updateComplete` includes it", async () => {
+    let opened = 0;
+    const el = build("bk-dialog", `<bk-input-text label="Name"></bk-input-text>`, () => opened++);
+    await el.updateComplete;
+    expect(opened).toBe(1);
+    expect(focused()).toBe(inner(el.querySelector("bk-input-text")!));
+    await frames();
+    expect(opened).toBe(1);
+  });
+
+  it("does not fire open for a dialog that closes before its content rendered", async () => {
+    let opened = 0;
+    const el = build("bk-dialog", `<bk-input-text label="Name"></bk-input-text>`, () => opened++);
+    queueMicrotask(() => el.close());
+    await frames();
+    expect(native(el).open).toBe(false);
+    expect(opened).toBe(0);
+  });
+});

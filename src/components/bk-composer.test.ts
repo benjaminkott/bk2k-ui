@@ -810,3 +810,119 @@ describe("bk-composer: a box for one task (edit, answer)", () => {
     expect(el.value.startsWith("» A quote")).toBe(true);
   });
 });
+
+describe("bk-composer without the send button (hide-send)", () => {
+  const form = async (attrs = "") => {
+    const el = await mount(`<form><bk-composer hide-send name="prompt" ${attrs}></bk-composer><button>Generate</button></form>`);
+    const submitted: (FormDataEntryValue | null)[] = [];
+    const node = el.closest("form")!;
+    node.addEventListener("submit", (e) => {
+      e.preventDefault();
+      submitted.push(new FormData(node).get("prompt"));
+    });
+    return { el, node, submitted };
+  };
+  const shows = (part: Element | null) => !!part && part.getClientRects().length > 0;
+
+  it("has no send button, and Enter starts a new line without send or submit", async () => {
+    for (const attrs of ["", `send-on="mod-enter"`]) {
+      const { el, submitted } = await form(attrs);
+      const got = sends(el);
+      expect(button(el, "send")).toBeNull();
+      expect(field(el).getAttribute("enterkeyhint")).toBe("enter");
+      await userEvent.click(field(el));
+      await userEvent.keyboard("a{Enter}b{Shift>}{Enter}{/Shift}c");
+      expect(el.value).toBe("a\nb\nc");
+      expect(got).toEqual([]);
+      expect(submitted).toEqual([]);
+      document.body.innerHTML = "";
+    }
+  });
+
+  it("Ctrl+Enter and ⌘+Enter submit the form with the value and keep the text", async () => {
+    const { el, submitted } = await form();
+    const got = sends(el);
+    await userEvent.click(field(el));
+    await userEvent.keyboard("A lighthouse{Control>}{Enter}{/Control}{Meta>}{Enter}{/Meta}");
+    expect(submitted).toEqual(["A lighthouse", "A lighthouse"]);
+    expect(el.value).toBe("A lighthouse");
+    expect(got).toEqual([]);
+  });
+
+  it("a disabled default button blocks Ctrl+Enter; without a form the key does nothing", async () => {
+    const { el, node, submitted } = await form();
+    node.querySelector("button")!.disabled = true;
+    await userEvent.click(field(el));
+    await userEvent.keyboard("x{Control>}{Enter}{/Control}");
+    expect(submitted).toEqual([]);
+    document.body.innerHTML = "";
+    const lone = await mount(`<bk-composer hide-send></bk-composer>`);
+    const got = sends(lone);
+    await userEvent.click(field(lone));
+    await userEvent.keyboard("x{Control>}{Enter}{/Control}");
+    expect(got).toEqual([]);
+    expect(lone.value).toBe("x");
+  });
+
+  it("an invalid required composer shows its message and takes the focus; a text clears it", async () => {
+    const { el, node, submitted } = await form("required");
+    expect(el.shadowRoot!.querySelector(".error")).toBeNull();
+    node.querySelector("button")!.click();
+    await el.updateComplete;
+    const error = el.shadowRoot!.querySelector(".error")!;
+    expect(submitted).toEqual([]);
+    expect(error.textContent).not.toBe("");
+    expect(field(el).getAttribute("aria-invalid")).toBe("true");
+    expect(field(el).getAttribute("aria-describedby")).toBe(error.id);
+    expect(deepActiveElement()).toBe(field(el));
+    await userEvent.keyboard("A lighthouse");
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector(".error")).toBeNull();
+    expect(field(el).hasAttribute("aria-invalid")).toBe(false);
+  });
+
+  it("an empty toolbar takes no space; busy, cancelable, dictation and slotted controls keep it", async () => {
+    const el = await mount(`<bk-composer hide-send></bk-composer>`);
+    const toolbar = () => el.shadowRoot!.querySelector(".toolbar");
+    const box = el.shadowRoot!.querySelector(".box")!;
+    const space = () => box.getBoundingClientRect().bottom - field(el).getBoundingClientRect().bottom;
+    expect(shows(toolbar())).toBe(false);
+    expect(space()).toBeCloseTo(field(el).getBoundingClientRect().top - box.getBoundingClientRect().top, 0);
+    for (const prop of ["busy", "cancelable", "dictation"] as const) {
+      Object.assign(el, { [prop]: prop === "dictation" ? "ready" : true });
+      await el.updateComplete;
+      expect(shows(toolbar())).toBe(true);
+      Object.assign(el, { [prop]: prop === "dictation" ? undefined : false });
+      await el.updateComplete;
+      expect(shows(toolbar())).toBe(false);
+    }
+    for (const slot of ["start", "end"]) {
+      const item = Object.assign(document.createElement("span"), { slot, textContent: "x" });
+      el.append(item);
+      await settle();
+      await el.updateComplete;
+      expect(shows(toolbar())).toBe(true);
+      item.remove();
+      await settle();
+      await el.updateComplete;
+    }
+  });
+
+  it("busy shows the stop button, and a finishing dictation shows its spinner on the microphone", async () => {
+    const el = await mount(`<bk-composer hide-send busy></bk-composer>`);
+    expect(shows(button(el, "stop"))).toBe(true);
+    el.busy = false;
+    el.dictation = "finishing";
+    await el.updateComplete;
+    expect((button(el, "dictate") as unknown as { loading: boolean }).loading).toBe(true);
+  });
+
+  it("Enter chooses a suggestion that is typed out, as there is no send", async () => {
+    const el = await mount(`<bk-composer hide-send triggers="/"></bk-composer>`);
+    el.completions = () => [{ value: "/compact", label: "/compact" }];
+    await userEvent.click(field(el));
+    await userEvent.keyboard("/compact{Enter}");
+    await el.updateComplete;
+    expect(el.value).toBe("/compact ");
+  });
+});

@@ -62,3 +62,13 @@ export function firstFocusTarget(root: ParentNode): HTMLElement | null {
   }
   return field;
 }
+
+/** The elements in `root` (through open shadow roots and slots) that did not render their last change yet. */
+export function pendingElements(root: ParentNode) {
+  const found: (Element & { updateComplete: Promise<unknown> })[] = [];
+  for (const el of flatTree(root)) {
+    const lit = el as Element & { isUpdatePending?: boolean; updateComplete: Promise<unknown> };
+    if (lit.isUpdatePending) found.push(lit);
+  }
+  return found;
+}
