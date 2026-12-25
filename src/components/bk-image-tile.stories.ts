@@ -149,8 +149,8 @@ export const StateOverThePicture: Story = {
 
 /**
  * Marks and actions read on a light and on a dark picture. A text, an icon and a `ghost` button get a dark plate. A `bk-chip` is `variant="media"`. An action with
- * `data-reveal` shows on hover or focus, and always on a touch screen. Marks in `end` stand in the top end corner, before the buttons. A click on a mark
- * opens the tile.
+ * `data-reveal` shows on hover or focus, and always on a touch screen. Marks in `end` stand in the top end corner, before the buttons. If all buttons
+ * show on hover only, the marks are at the edge. A click on a mark opens the tile.
  */
 export const MarksAndActions: Story = {
   name: "Marks and actions",
@@ -162,6 +162,10 @@ export const MarksAndActions: Story = {
       <bk-button slot="actions" size="sm" variant="ghost" icon="download" label="Download"></bk-button>
       <span slot="bottom-start">1600 × 1200</span><span slot="bottom-end">0:42</span>
       <span slot="caption">${p.name}</span></bk-image-tile>`)}
+    <bk-image-tile clickable src=${photos.ceramics.src} alt="">
+      <bk-icon slot="end" name="star" label="Favourite"></bk-icon>
+      <bk-button slot="actions" size="sm" variant="ghost" icon="delete" label="Delete" data-reveal></bk-button>
+      <span slot="caption">All actions on hover</span></bk-image-tile>
   </bk-grid>`,
 };
 
