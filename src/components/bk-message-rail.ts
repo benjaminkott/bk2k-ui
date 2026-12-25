@@ -196,23 +196,25 @@ export class BkMessageRail extends LitElement {
   }
 
   static styles = [base, scrollEdgeStyles, css`
-    /* The host covers the list and lets the pointer through. So the strip can calculate with the height of the list. */
+    /* The host covers the list and lets the pointer through. So the strip can calculate with the height of the list:
+       100% in the frame. Do not use container query units (cqh) here. With them, Chromium styles the frame and each dash
+       again on every style update of the page, for example in each frame of an animation somewhere else. */
     :host {
       position: absolute; inset: var(--_bk-message-list-pinned-size, 0px) 0 0; z-index: 1; display: block; overflow: clip;
-      container-type: size; pointer-events: none;
+      pointer-events: none;
     }
     @media (hover: none), (pointer: coarse) { :host { display: none; } }
     .frame {
       --_bk-message-rail-gap: round(up, var(--bk-message-rail-gap, var(--bk-space-3)), 1px);
       --_bk-message-rail-margin: var(--bk-message-rail-margin, var(--bk-space-6));
-      --_bk-message-rail-room: max(0px, 100cqh - 2 * var(--_bk-message-rail-margin));
+      --_bk-message-rail-room: max(0px, 100% - 2 * var(--_bk-message-rail-margin));
       --_bk-message-rail-gaps-size: calc(var(--_bk-message-rail-gaps) * var(--_bk-message-rail-gap));
       /* The distance is a whole number of pixels between the two limits. */
       --_bk-message-rail-step: clamp(round(up, var(--bk-message-rail-distance-min, var(--bk-space-1-5)), 1px),
         round(down, calc((var(--_bk-message-rail-room) - var(--_bk-message-rail-gaps-size)) / var(--_bk-message-rail-count)), 1px),
         round(up, var(--bk-message-rail-distance, var(--bk-space-2)), 1px));
       --_bk-message-rail-block: min(round(down, var(--_bk-message-rail-room), 1px), calc(var(--_bk-message-rail-count) * var(--_bk-message-rail-step) + var(--_bk-message-rail-gaps-size)));
-      position: absolute; inset-inline-start: 0; inset-block-start: round(down, calc((100cqh - var(--_bk-message-rail-block)) / 2), 1px);
+      position: absolute; inset-inline-start: 0; inset-block-start: round(down, calc((100% - var(--_bk-message-rail-block)) / 2), 1px);
       inline-size: var(--bk-message-rail-size, calc(var(--bk-space-6) + var(--bk-space-1))); block-size: var(--_bk-message-rail-block);
       border-radius: var(--bk-radius-xs);
     }
@@ -226,12 +228,17 @@ export class BkMessageRail extends LitElement {
     .strip:focus { outline: none; }
     .frame > .bk-edge { --_bk-scroll-edges-size: var(--bk-message-rail-fade, var(--bk-space-8)); }
     /* The strip takes the pointer and finds the nearest dash. */
-    .item { position: relative; box-sizing: border-box; block-size: var(--_bk-message-rail-step); pointer-events: none; }
+    .item {
+      position: relative; box-sizing: border-box; pointer-events: none;
+      /* The step again, from the height of the strip. In a strip that fits, the division has no remainder. */
+      block-size: max(round(up, var(--bk-message-rail-distance-min, var(--bk-space-1-5)), 1px),
+        round(calc((100% - var(--_bk-message-rail-gaps-size)) / var(--_bk-message-rail-count)), 1px));
+    }
     .item.gap { margin-block-start: var(--_bk-message-rail-gap); }
     .dash {
       --_bk-message-rail-dash: round(up, var(--bk-message-rail-dash-height, var(--bk-space-0)), 1px);
       position: absolute; inset-inline-start: var(--bk-message-rail-inset, var(--bk-space-3));
-      inset-block-start: round(down, calc((var(--_bk-message-rail-step) - var(--_bk-message-rail-dash)) / 2), 1px);
+      inset-block-start: round(down, calc((100% - var(--_bk-message-rail-dash)) / 2), 1px);
       inline-size: var(--bk-message-rail-dash-width, var(--bk-space-2)); block-size: var(--_bk-message-rail-dash);
       border-radius: var(--bk-radius-full); background: var(--bk-message-rail-color, var(--bk-line-strong));
       transition: inline-size var(--bk-duration-fast) var(--bk-ease), background-color var(--bk-duration-fast) var(--bk-ease);

@@ -53,6 +53,30 @@ async function point(rail: BkMessageRail, x: number, clientY: number, click = fa
 }
 const tip = (rail: BkMessageRail) => q(rail, "bk-tooltip") as HTMLElement & { open: boolean };
 
+/** Runs `work` and counts how often Chromium styles a part of the rail again, and the style updates of the page. */
+async function restyled(work: () => Promise<void>) {
+  type Trace = { value: { name: string; args: { data?: { nodeName?: string; reason?: string } } }[] };
+  const client = session() as ReturnType<typeof session> & Record<"on" | "off", (event: string, run: (data: Trace) => void) => void>;
+  const count = { updates: 0, items: 0 };
+  const collect = ({ value }: Trace) => {
+    for (const { name, args } of value) {
+      if (name === "UpdateLayoutTree") count.updates++;
+      else if (name === "LayoutInvalidationTracking" && args.data?.reason === "Style changed" && /class='(item|frame)\b/.test(args.data.nodeName ?? "")) count.items++;
+    }
+  };
+  client.on("Tracing.dataCollected", collect);
+  await client.send("Tracing.start", { categories: "devtools.timeline,disabled-by-default-devtools.timeline.invalidationTracking" });
+  await work();
+  const complete = new Promise<void>((done) => {
+    const end = () => { client.off("Tracing.tracingComplete", end); done(); };
+    client.on("Tracing.tracingComplete", end);
+  });
+  await client.send("Tracing.end");
+  await complete;
+  client.off("Tracing.dataCollected", collect);
+  return count;
+}
+
 afterEach(async () => {
   document.body.innerHTML = "";
   await userEvent.unhover(document.body);
@@ -611,5 +635,44 @@ describe("bk-message-rail where it does not fit", () => {
       window.requestAnimationFrame = native;
       Object.defineProperty(Intl.DateTimeFormat.prototype, "format", plain);
     }
+  });
+
+  it("140 items: an animation elsewhere, a scroll and a drag do not style the dashes again", async () => {
+    const { host, list, rail } = await mount(140);
+    // As in an app: the list gets its height from boxes in boxes, so the browser measures it more than one time in a layout.
+    const view = document.createElement("div");
+    view.style.cssText = "container-type: size; inline-size: 800px; block-size: 600px; display: flex; flex-direction: column";
+    view.innerHTML = `<div style="flex: 1 1 0; min-block-size: 0; display: flex; flex-direction: column">
+      <div style="flex: 1 1 auto; min-block-size: 0; display: flex; flex-direction: column">
+        <div style="flex: 1 1 0; min-block-size: 0"><div style="display: grid; grid-template-rows: minmax(0, 1fr); block-size: 100%">
+          <div style="display: flex; flex-direction: column; min-block-size: 0"><div class="body" style="flex: 1 1 auto; min-block-size: 0; display: flex; flex-direction: column"></div></div>
+        </div></div></div></div>`;
+    const beat = document.createElement("div");
+    host.replaceWith(view);
+    host.style.cssText = "display: contents";
+    list.style.minBlockSize = "0";
+    view.querySelector(".body")!.append(host);
+    view.append(beat);
+    // The width needs a style update in each frame, as an animation that the compositor cannot run.
+    beat.animate([{ width: "10px" }, { width: "90px" }], { duration: 300, iterations: Infinity, direction: "alternate" });
+    await settle();
+    const idle = await restyled(() => frames(30));
+    const scroll = await restyled(async () => {
+      for (let i = 0; i < 30; i++) {
+        scroller(list).scrollTop += i < 15 ? -200 : 200;
+        await frames(1);
+      }
+    });
+    const box = q(rail, ".strip").getBoundingClientRect();
+    press(rail, "pointerdown", box.top + 200);
+    const drag = await restyled(async () => {
+      for (let i = 0; i < 30; i++) {
+        press(rail, "pointermove", box.top + 200 - 4 * i);
+        await frames(1);
+      }
+    });
+    press(rail, "pointerup", box.top + 80);
+    for (const { updates } of [idle, scroll, drag]) expect(updates).toBeGreaterThan(10);
+    expect([idle.items, scroll.items, drag.items]).toEqual([0, 0, 0]);
   });
 });
