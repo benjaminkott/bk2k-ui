@@ -120,7 +120,8 @@ const thumbStyles = css`
  * the picture in the list of the app in the counter.
  *
  * **Details.** Put the details of the shown picture in the `details` slot: its description, its data and the actions
- * of the app. The viewer shows them beside the picture, or under it on a phone (see `<bk-image-viewer>`). Set the
+ * of the app. The viewer shows them beside the picture, or under it on a phone, as a part of its dark surface (see
+ * `<bk-image-viewer>`). The close button stays in the corner of the whole viewer, over the details. Set the
  * content in `open` and in `change` (with `pageable` also in `page`). `current` is then the shown picture:
  *
  * ```js
@@ -340,9 +341,9 @@ export class BkLightbox extends LitElement {
     bk-image-viewer::part(nav) { margin-inline: max(var(--bk-safe-start), var(--bk-safe-end)); }
     /* The image starts under the title bar: the window controls never lie over it. */
     bk-image-viewer::part(stage) { inset-block-start: env(titlebar-area-height, 0px); }
-    /* The details keep clear of the title bar of an installed app and of the safe areas. */
+    /* The details keep clear of the safe areas. They start under the toolbar, so the title bar is never over them. */
     bk-image-viewer::part(details) {
-      padding-block: max(var(--bk-image-viewer-details-padding, var(--bk-padding-container, var(--bk-space-4))), env(titlebar-area-height, 0px)) calc(var(--bk-image-viewer-details-padding, var(--bk-padding-container, var(--bk-space-4))) + var(--bk-safe-bottom));
+      padding-block-end: calc(var(--bk-image-viewer-details-padding, var(--bk-padding-container, var(--bk-space-4))) + var(--bk-safe-bottom));
       padding-inline: max(var(--bk-image-viewer-details-padding, var(--bk-padding-container, var(--bk-space-4))), var(--bk-safe-start), var(--bk-safe-end));
       /* The full-screen tokens of the viewer's own dialog are not for a dialog of the app in the details. */
       --bk-dialog-width: initial; --bk-dialog-max-width: initial; --bk-dialog-height: initial; --bk-dialog-max-height: initial;

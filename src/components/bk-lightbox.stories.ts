@@ -122,6 +122,7 @@ function detailsOfPictures() {
  * under it on a phone. The viewer shows the same content inline; see "Image Viewer". The button opens the lightbox.
  */
 export const Details: Story = {
+  parameters: { width: "2xl" },
   render: () => {
     const open = () => {
       const { box, show } = detailsOfPictures();
@@ -133,10 +134,8 @@ export const Details: Story = {
     inline.box.slot = "details";
     inline.show(items[0]);
     return html`<bk-stack>
-      <div class="demo-frame demo-rounded" style="--demo-frame-height: 30rem">
-        <bk-image-viewer .items=${items.slice(0, 5)}
-          @change=${(e: Event) => e.target === e.currentTarget && inline.show((e.currentTarget as HTMLElementTagNameMap["bk-image-viewer"]).current!)}>${inline.box}</bk-image-viewer>
-      </div>
+      <bk-image-viewer class="demo-rounded" .items=${items.slice(0, 5)}
+        @change=${(e: Event) => e.target === e.currentTarget && inline.show((e.currentTarget as HTMLElementTagNameMap["bk-image-viewer"]).current!)}>${inline.box}</bk-image-viewer>
       <bk-button icon="image" @click=${open}>Show photos with details</bk-button>
     </bk-stack>`;
   },

@@ -185,16 +185,15 @@ function showDetails(e: Event) {
  * stand beside the picture, in a narrow one under it. The app sets the content in `change`.
  */
 export const Details: Story = {
-  render: () => html`<div class="demo-frame demo-rounded" style="--demo-frame-height: 32rem">
-    <bk-image-viewer .items=${items.slice(0, 5)} @change=${showDetails}>
-      <bk-stack slot="details">
-        <h2>${items[0].alt}</h2>
-        <p>${items[0].caption}</p>
-        <bk-input-text label="Title" .value=${items[0].alt}></bk-input-text>
-        <bk-button icon="download">Download</bk-button>
-      </bk-stack>
-    </bk-image-viewer>
-  </div>`,
+  parameters: { width: "2xl" },
+  render: () => html`<bk-image-viewer class="demo-rounded" .items=${items.slice(0, 5)} @change=${showDetails}>
+    <bk-stack slot="details">
+      <h2>${items[0].alt}</h2>
+      <p>${items[0].caption}</p>
+      <bk-input-text label="Title" .value=${items[0].alt}></bk-input-text>
+      <bk-button icon="download">Download</bk-button>
+    </bk-stack>
+  </bk-image-viewer>`,
 };
 
 /** The size of the image in a chip of the toolbar: the app reads `naturalWidth` and `naturalHeight` on `load`. */

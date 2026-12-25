@@ -5,6 +5,8 @@ import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { emit, emitDetail } from "../internal/events.js";
 import { base, srOnly } from "../internal/styles.js";
+import { levelScope } from "../internal/scope.js";
+import { scrollEdgeStyles, scrollEdges } from "../internal/scroll-edges.js";
 import "./bk-icon.js";
 import "./bk-button.js";
 import "./bk-spinner.js";
@@ -172,7 +174,9 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * **Details.** Put the details of the shown picture in the `details` slot: its description, its data and the actions
  * of the app. From a width of more than 640px the details stand beside the picture, at its inline end. In a narrower
  * viewer, and with `shaped`, they stand under it. The picture uses the room that is left, and long details scroll on
- * their own. Without content in the slot, the viewer has no details region. Change the content in `change` (and in
+ * their own. The viewer and its details are one dark surface in both themes: the details are one step lighter, and the
+ * tokens of the library resolve dark in them, so text, fields and buttons need no styles of the app. The `actions` of
+ * the toolbar are at the end of the whole viewer, over the details, and the details start under them. Without content in the slot, the viewer has no details region. Change the content in `change` (and in
  * `page` with `pageable`): `index` and `current` are then the new picture. The viewer scrolls the details back to
  * their start. The keys and the gestures of the viewer do not work inside the details. A field in the details fires
  * its own `change`, which bubbles to the viewer. So compare `event.target` with the viewer:
@@ -223,7 +227,7 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @cssprop --bk-image-viewer-details-width - Width of the details beside the picture (default --bk-width-panel, at most half of the viewer).
  * @cssprop --bk-image-viewer-details-height - Maximum height of the details under the picture (default 40% of the viewer; with `shaped` 20rem).
  * @cssprop --bk-image-viewer-details-padding - Padding of the details (default --bk-padding-container, else --bk-space-4).
- * @cssprop --bk-image-viewer-details-bg - Background of the details, in the colour scheme of the page (default --bk-layer-base-bg).
+ * @cssprop --bk-image-viewer-details-bg - Background of the details (default --bk-media-backdrop, opaque and one --bk-surface-lift lighter).
  * @cssprop --bk-image-viewer-details-fg - Text colour of the details (default --bk-text).
  * @fires {CustomEvent<ImageViewerChangeDetail>} change - The user moved to another image. `event.detail.index` is the new index. The event bubbles. It does not cross a shadow root.
  * @fires {Event} dismiss - A single tap or click beside the (unzoomed) image. `<bk-lightbox>` closes on this event. The event bubbles and is composed.
@@ -417,7 +421,7 @@ export class BkImageViewer extends LitElement {
     this.naturalSize = 0;
   }
 
-  static styles = [base, srOnly, css`
+  static styles = [base, srOnly, scrollEdgeStyles, levelScope(".panel"), css`
     :host { display: block; height: 100%; min-height: 0; max-block-size: var(--bk-image-viewer-max-height, none); }
     .viewer {
       /* Without a height of the host, the sizer gives the height; a maximum height of the host caps it. */
@@ -435,38 +439,45 @@ export class BkImageViewer extends LitElement {
     }
     .viewer:focus { outline: none; }
     .viewer:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
-    /* Details: only with content in the slot. Without it the root is not a box. */
-    .root { display: contents; border-radius: inherit; max-block-size: inherit; }
-    .details[hidden] { display: none; }
-    :host(:state(details):not([shaped])) { container-type: inline-size; }
-    :host(:state(details)) .root {
-      display: grid; grid-template-columns: minmax(0, 1fr); height: 100%; min-height: 0; overflow: hidden;
-      grid-template-rows: minmax(0, 1fr) fit-content(var(--bk-image-viewer-details-height, 40%));
+    /* Details: only with content in the slot. They are a part of the viewer: one box, one dark scheme, one toolbar.
+       The panel is one step lighter than the viewer. It is a level of its own (levelScope), so a card or a field in it
+       steps up from its colour. */
+    .panel {
+      position: relative; min-width: 0; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+      --bk-level: 1; --bk-ground: var(--_bk-image-viewer-details-bg); --bk-ground-tint: transparent;
+      --_bk-image-viewer-details-bg: var(--bk-image-viewer-details-bg, oklch(from var(--bk-media-backdrop) calc(l + var(--bk-surface-lift)) c h / 1));
+      background: var(--_bk-image-viewer-details-bg); color: var(--bk-image-viewer-details-fg, var(--bk-text));
+      border-block-start: var(--bk-border-width) solid var(--bk-line);
     }
-    :host(:state(details)) .viewer { border-radius: 0; }
     .details {
+      --_bk-scroll-edges-block: 1; --_bk-scroll-edges-inline: 0;
       min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain;
       padding: var(--bk-image-viewer-details-padding, var(--bk-padding-container, var(--bk-space-4)));
-      background: var(--bk-image-viewer-details-bg, var(--bk-layer-base-bg));
-      color: var(--bk-image-viewer-details-fg, var(--bk-text));
-      border-block-start: var(--bk-border-width) solid var(--bk-line);
       font-family: var(--bk-font); font-size: var(--bk-type-body); line-height: var(--bk-line-height-body);
     }
     .details:focus { outline: none; }
-    .details:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
-    @container (min-width: 641px) {
-      :host(:state(details):not([shaped])) .root {
-        grid-template-columns: minmax(0, 1fr) min(var(--bk-image-viewer-details-width, var(--bk-width-panel)), 50%);
-        grid-template-rows: minmax(0, 1fr);
-      }
-      /* The picture gives the height of a viewer without one; long details do not. */
-      :host(:not([shaped])) .details { contain: size; border-block-start: 0; border-inline-start: var(--bk-border-width) solid var(--bk-line); }
+    /* The ring is on the panel: the scroll fade of the details would cover it. */
+    .panel:has(> .details:focus-visible)::after {
+      content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+      outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset);
     }
-    /* A shaped box takes the shape of the image: the details stand under it, at its width. */
-    :host(:state(details)[shaped]) .root { height: auto; grid-template-rows: auto auto; }
-    :host([shaped]) .details { max-block-size: var(--bk-image-viewer-details-height, 20rem); }
-    /* The picture can be narrow beside the details: its own width counts for the zoom tools. */
-    :host(:state(details)) .viewer { container-type: inline-size; }
+    :host(:state(details):not([shaped])) { container-type: inline-size; }
+    /* On a dark page the viewer is as dark as the page: a hairline shows that the picture and the details are one box.
+       It is on the host, in the colour scheme of the page. */
+    :host(:state(details):not([immersive])) { position: relative; }
+    :host(:state(details):not([immersive]))::after {
+      content: ""; position: absolute; inset: 0; z-index: 5; pointer-events: none;
+      border: var(--bk-border-width) solid var(--bk-media-line); border-radius: inherit;
+    }
+    /* Under the picture. The page does not show through: the viewer and the details are one surface. */
+    :host(:state(details)) .viewer {
+      display: flex; flex-direction: column;
+      background: var(--bk-image-viewer-bg, oklch(from var(--bk-media-backdrop) l c h / 1));
+    }
+    :host(:state(details)) :is(.bar, .foot) { flex: none; }
+    :host(:state(details)) .main { flex: 1 3 auto; }
+    /* A share of the height applies only in a viewer with a height. Without one, all details show. */
+    :host(:state(details)) .panel { flex: 0 1 auto; max-block-size: var(--bk-image-viewer-details-height, 40%); }
 
     .empty { height: 100%; background: var(--bk-image-viewer-bg, var(--bk-media-backdrop)); }
 
@@ -477,6 +488,9 @@ export class BkImageViewer extends LitElement {
       inline-size: min(100%, var(--_bk-image-viewer-natural, 100%), calc(var(--bk-image-viewer-max-height, calc(infinity * 1px)) * var(--_bk-image-viewer-ratio, 4 / 3)));
     }
     :host([shaped]) .viewer { height: auto; grid-template-rows: auto auto; container-type: inline-size; }
+    /* A shaped box takes the shape of the image: the details stand under it, at its width. */
+    :host([shaped]:state(details)) .main { flex: none; }
+    :host([shaped]:state(details)) .panel { max-block-size: var(--bk-image-viewer-details-height, 20rem); }
     :host([shaped]) .empty { height: auto; aspect-ratio: 4 / 3; }
     :host([shaped]) .main { aspect-ratio: var(--_bk-image-viewer-ratio, 4 / 3); }
     :host([shaped]) .sizer { display: none; }
@@ -503,6 +517,7 @@ export class BkImageViewer extends LitElement {
     ::slotted([slot="actions"]) { border-radius: var(--_bk-image-viewer-control-radius); backdrop-filter: var(--bk-glass); }
 
     /* Counter at the start, the zoom tools in the middle, the actions (a close button) at the end. */
+    .lead { display: contents; }
     .bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--bk-space-2); padding: var(--_bk-image-viewer-pad); }
     .counter { justify-self: start; }
     .actions { display: flex; align-items: center; justify-self: end; gap: var(--bk-space-2); }
@@ -616,6 +631,36 @@ export class BkImageViewer extends LitElement {
       /* The corners of the thumbnails are concentric with the corners of the strip. */
       --_bk-image-viewer-thumb-radius: max(0px, calc(var(--_bk-image-viewer-control-radius) - var(--_bk-image-viewer-strip-pad)));
     }
+    :host([immersive]:state(details)) .viewer { display: grid; grid-template: minmax(0, 1fr) fit-content(var(--bk-image-viewer-details-height, 40%)) / minmax(0, 1fr); }
+    :host([immersive]:state(details)) :is(.bar, .main, .foot) { grid-area: 1 / 1; }
+    :host([immersive]:state(details)) :is(.bar, .foot) { position: relative; inset: auto; }
+    :host([immersive]:state(details)) .bar { align-self: start; }
+    :host([immersive]:state(details)) .foot { align-self: end; }
+    :host([immersive]:state(details)) .panel { grid-row: 2; max-block-size: none; }
+    /* Beside the picture. The toolbar runs over both columns: its actions (the close button of the lightbox) are in the
+       corner of the whole viewer, over the details. The details start under them. */
+    @container (min-width: 641px) {
+      :host(:state(details):not([shaped])) .viewer {
+        display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) min(var(--bk-image-viewer-details-width, var(--bk-width-panel)), 50%);
+      }
+      :host(:state(details):not([shaped])) .bar { grid-area: 1 / 1 / 2 / -1; grid-template-columns: subgrid; column-gap: 0; }
+      :host(:state(details):not([shaped])) .lead {
+        display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--bk-space-2);
+        padding-inline-end: var(--_bk-image-viewer-pad); container-type: inline-size;
+      }
+      :host(:state(details):not([shaped])) .actions { grid-column: 2; z-index: 1; }
+      :host(:state(details):not([shaped])) .main { grid-area: 2 / 1; }
+      :host(:state(details):not([shaped])) .foot { grid-area: 3 / 1; }
+      :host([immersive]:state(details):not([shaped])) .main { grid-area: 1 / 1 / -1 / 2; }
+      :host(:state(details):not([shaped])) .panel {
+        grid-area: 1 / 2 / -1 / 3; grid-template-rows: subgrid; max-block-size: none;
+        border-block-start: 0; border-inline-start: var(--bk-border-width) solid var(--bk-line);
+      }
+      /* The picture gives the height of a viewer without one; long details do not. */
+      :host(:not([shaped])) .details { contain: size; grid-row: 1 / -1; }
+      :host(:not([shaped])) .corner { grid-row: 2 / -1; }
+      :host(:not([shaped])) .details.corner { padding-block-start: var(--bk-space-1); }
+    }
     .caption {
       margin: 0; max-width: var(--bk-measure-prose); text-align: center; line-height: var(--bk-line-height-body);
       font-size: var(--bk-image-viewer-caption-size, var(--bk-type-body));
@@ -662,7 +707,7 @@ export class BkImageViewer extends LitElement {
     @media (prefers-reduced-motion: reduce) { .frame.animate, .image, .previous.gone { transition: none; } .spinner { animation: none; } }
     @media (forced-colors: active) {
       .viewer { background: Canvas; color: CanvasText; }
-      .details { background: Canvas; color: CanvasText; border-color: CanvasText; }
+      .panel { background: Canvas; color: CanvasText; border-color: CanvasText; }
       .spinner { background: Canvas; }
       .thumb { opacity: 1; border-color: CanvasText; }
       .thumb[aria-current="true"] { border-color: Highlight; outline: 2px solid Highlight; }
@@ -928,6 +973,8 @@ export class BkImageViewer extends LitElement {
   }
 
   private onKey(e: KeyboardEvent) {
+    // The keys in the details stay with the details.
+    if (e.composedPath().some((n) => n instanceof Element && n.classList.contains("panel") && n.getRootNode() === this.renderRoot)) return;
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     const pan = this.panStep;
     const keys: Record<string, () => void> = this.zoomed
@@ -1207,6 +1254,8 @@ export class BkImageViewer extends LitElement {
     const shots = this.previousShot ? [this.previousShot, shot] : [shot];
     const swap = !!this.previousShot && this.loading;
     const count = this.counter(n);
+    // The actions are in the corner over the details: the details start under them.
+    const corner = this.slots.has("actions") ? "corner" : "";
     // The pan buttons: over the bottom of the image, or in an immersive viewer above the caption, with the other floating controls.
     const pan = html`<span class="pan" part="pan" role="group" aria-label=${this.panLabel || this.i18n.t("panGroup")} ?hidden=${!this.zoomed}>
           <bk-button variant="ghost" class="control up" size="sm" icon="chevron-up" label=${this.i18n.t("panUp")} @click=${() => this.panBy(0, this.panStep)}></bk-button>
@@ -1214,9 +1263,9 @@ export class BkImageViewer extends LitElement {
           <bk-button variant="ghost" class="control right" size="sm" icon="chevron-right" label=${this.i18n.t("panRight")} @click=${() => this.panBy(-this.panStep, 0)}></bk-button>
           <bk-button variant="ghost" class="control down" size="sm" icon="chevron-down" label=${this.i18n.t("panDown")} @click=${() => this.panBy(0, -this.panStep)}></bk-button>
         </span>`;
-    return html`<div class="root"><div class="viewer" part="base" role="region" tabindex="0"
+    return html`<div class="viewer" part="base" role="region" tabindex="0"
         aria-label=${this.label || this.i18n.t("imageViewer")} @keydown=${this.onKey}>
-      <div class="bar" part="toolbar">
+      <div class="bar" part="toolbar"><div class="lead">
         <span class="counter" part="counter" aria-live="polite" aria-atomic="true">${count ? html`<span aria-hidden="true">${count.index} / ${count.total}</span><span class="sr-only">${this.i18n.t("imageCounter", count)}</span>` : nothing}</span>
         <span class="tools">
           <bk-button variant="ghost" class="control" size="lg" label=${this.zoomOutLabel || this.i18n.t("zoomOut")} icon="zoom-out" @click=${() => this.zoomTo(this.pz.zoom / ZOOM_STEP)}></bk-button>
@@ -1224,7 +1273,7 @@ export class BkImageViewer extends LitElement {
           <bk-button variant="ghost" class="control" size="lg" label=${this.zoomInLabel || this.i18n.t("zoomIn")} icon="zoom-in" @click=${() => this.zoomTo(this.pz.zoom * ZOOM_STEP)}></bk-button>
           <bk-button variant="ghost" class="control fit" size="lg" label=${this.fitLabel || this.i18n.t("zoomFit")} icon="fit-screen" @click=${() => this.zoomFit()}></bk-button>
           <bk-button variant="ghost" class="control actual" size="lg" label=${this.actualSizeLabel || this.i18n.t("zoomActual")} icon="actual-size" @click=${() => this.zoomActual()}></bk-button>
-        </span>
+        </span></div>
         <span class="actions"><slot name="actions"></slot></span>
       </div>
       <div class="main">
@@ -1259,9 +1308,11 @@ export class BkImageViewer extends LitElement {
           </button>`)}
         </div>` : nothing}
       </div>
-    </div>
-    <div class="details" part="details" role="group" tabindex="0" aria-label=${this.detailsLabel || this.i18n.t("details")}
-        ?hidden=${!this.slots.has("details")}><slot name="details"></slot></div></div>`;
+      <div class="panel bk-edges" ?hidden=${!this.slots.has("details")}>
+        <div class="details bk-edges-viewport ${corner}" part="details" role="group" tabindex="0"
+          aria-label=${this.detailsLabel || this.i18n.t("details")}><slot name="details"></slot></div>${scrollEdges("block")}
+      </div>
+    </div>`;
   }
 }
 
