@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { cdp } from "vitest/browser";
 import "./bk-table.js";
 import type { BkTable, TableColumnsDetail, TableEditDetail, TableFilterDetail, TableReorderDetail, TableSelectDetail, TableSortDetail } from "./bk-table.js";
 import "./bk-checkbox.js";
 import "./bk-card.js";
+import "./bk-shell-centered.js";
 import { settled } from "../testing.js";
 import { setLinkResolver } from "../links.js";
 
@@ -1890,5 +1892,72 @@ describe("bk-table head tokens", () => {
     const set = await mount(table(`style="--bk-table-head-transform: uppercase; --bk-table-head-tracking: 0.1em"`));
     expect(th(set).textTransform).toBe("uppercase");
     expect(parseFloat(th(set).letterSpacing)).toBeGreaterThan(0);
+  });
+});
+
+describe("bk-table and the styles of the page", () => {
+  /** How many elements the browser calculates the styles of again after a change (from a trace). */
+  const session = () => cdp() as unknown as { send(method: string, params?: object): Promise<unknown>; on(e: string, f: (p: never) => void): void; off(e: string, f: (p: never) => void): void };
+  async function restyled(change: () => void) {
+    const s = session();
+    const events: { name: string; args: { elementCount?: number }; ts: number }[] = [];
+    const collect = (p: { value: typeof events }) => events.push(...p.value);
+    s.on("Tracing.dataCollected", collect as never);
+    // The first change marks the elements that :has() tracks. The second one is the measurement.
+    change();
+    document.body.getBoundingClientRect();
+    await frame();
+    await s.send("Tracing.start", { transferMode: "ReportEvents", traceConfig: { includedCategories: ["devtools.timeline", "blink.user_timing"] } });
+    performance.mark("bk-change");
+    change();
+    document.body.getBoundingClientRect();
+    performance.mark("bk-changed");
+    const done = new Promise<void>((r) => { const f = () => { s.off("Tracing.tracingComplete", f as never); r(); }; s.on("Tracing.tracingComplete", f as never); });
+    await s.send("Tracing.end");
+    await done;
+    s.off("Tracing.dataCollected", collect as never);
+    const at = (name: string) => events.find((e) => e.name === name)!.ts;
+    const [from, to] = [at("bk-change"), at("bk-changed")];
+    return events.filter((e) => e.name === "UpdateLayoutTree" && e.ts >= from && e.ts <= to).reduce((n, e) => n + (e.args.elementCount ?? 0), 0);
+  }
+
+  it("a small change restyles only what it touches, not the page and not all cells", async () => {
+    const t = await mount(`<bk-shell-centered><p id="note">Note</p>${table("", rows(60))}<div>${"<span>Text</span>".repeat(300)}</div></bk-shell-centered>`);
+    await settled(t);
+    const note = document.getElementById("note")!;
+    expect(await restyled(() => note.toggleAttribute("hidden"))).toBeLessThan(20);
+    const extra = document.createElement("div");
+    expect(await restyled(() => (extra.isConnected ? extra.remove() : note.append(extra)))).toBeLessThan(20);
+    const row = t.querySelectorAll<HTMLElement>("tbody tr")[5];
+    expect(await restyled(() => row.toggleAttribute("data-selected"))).toBeLessThan(40);
+  });
+
+  it("no divider runs into the edges of a selected row or of the head row of a group; a table in a cell keeps its own", async () => {
+    const clear = "rgba(0, 0, 0, 0)";
+    const line = "rgb(1, 2, 3)";
+    const inner = `<bk-table><table><tbody><tr><td>In</td></tr><tr><td>In 2</td></tr></tbody></table></bk-table>`;
+    const t = await mount(`<bk-table style="--bk-table-border: ${line}"><table><tbody><tr><td>A</td></tr><tr><td>B</td></tr><tr data-selected><td>${inner}</td></tr><tr><td>C</td></tr><tr><td>D</td></tr></tbody>
+      <tbody><tr><th scope="rowgroup">March</th></tr><tr><td>E</td></tr><tr><td>F</td></tr></tbody></table></bk-table>`);
+    const colour = (c: Element) => getComputedStyle(c).borderBottomColor;
+    const outer = [...t.querySelectorAll<HTMLTableRowElement>(":scope > table > tbody > tr")].map((r) => colour(r.cells[0]));
+    expect(outer.slice(0, 7)).toEqual([line, clear, clear, line, clear, clear, line]);
+    expect(colour(t.querySelector("bk-table td")!)).toBe(line);
+  });
+
+  it("a cell before the head cell of a group has the tint of the head row", async () => {
+    const t = await mount(`<bk-table style="--bk-table-group-bg: rgb(4, 5, 6)"><table><tbody><tr><td>1</td><th scope="rowgroup">March</th><td>2</td></tr><tr><td>a</td><td>b</td><td>c</td></tr></tbody></table></bk-table>`);
+    const [head, row] = t.querySelectorAll<HTMLTableRowElement>("tr");
+    expect([...head.cells].map((c) => getComputedStyle(c).backgroundColor)).toEqual(Array(3).fill("rgb(4, 5, 6)"));
+    expect(getComputedStyle(row.cells[0]).backgroundColor).not.toBe("rgb(4, 5, 6)");
+  });
+
+  it("an error that comes later replaces the rows, and the rows return without it", async () => {
+    const t = await mount(table());
+    const display = () => getComputedStyle(t.querySelector("tbody")!).display;
+    const p = Object.assign(document.createElement("p"), { slot: "error", textContent: "Cannot load the rows." });
+    t.append(p);
+    await vi.waitFor(() => expect(display()).toBe("none"));
+    p.remove();
+    await vi.waitFor(() => expect(display()).toBe("table-row-group"));
   });
 });

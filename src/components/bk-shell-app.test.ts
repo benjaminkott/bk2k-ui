@@ -3,6 +3,7 @@ import { page, userEvent } from "vitest/browser";
 import { deepActiveElement } from "../internal/anchor.js";
 // The icons that the tests name as an app would: the whole set.
 import "../icons/core.js";
+import { tokensCss } from "../tokens.js";
 import "./bk-shell-app.js";
 import "./bk-shell-sites.js";
 import "./bk-page-section.js";
@@ -91,6 +92,21 @@ describe("bk-shell-app", () => {
     const [margin, background] = page();
     expect(margin).toBe("0px");
     expect(background).not.toBe("rgba(0, 0, 0, 0)");
+    // The frame goes away: the page has its own base again.
+    document.body.innerHTML = `<p>An embedding page</p>`;
+    expect(page()[1]).toBe("rgba(0, 0, 0, 0)");
+  });
+
+  it("the page base applies before the module of the frame runs (server HTML)", () => {
+    const frame = document.createElement("iframe");
+    document.body.append(frame);
+    const doc = frame.contentDocument!;
+    doc.head.innerHTML = `<style>${tokensCss}</style>`;
+    doc.body.innerHTML = `<div><bk-shell-app>Content</bk-shell-app></div>`;
+    const base = () => [frame.contentWindow!.getComputedStyle(doc.body).marginTop, frame.contentWindow!.getComputedStyle(doc.documentElement).backgroundColor === "rgba(0, 0, 0, 0)"];
+    expect(base()).toEqual(["0px", false]);
+    doc.body.innerHTML = `<p>An embedding page</p>`;
+    expect(base()).toEqual(["8px", true]);
   });
 
   it("has banner and main landmarks and a skip link as first focusable that focuses main", async () => {

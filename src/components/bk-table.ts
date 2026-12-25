@@ -138,8 +138,10 @@ const tableStyles = css`
     bk-table > table > * > tr > :is(th, td) {
       padding: var(--_bk-table-pad) var(--bk-table-cell-pad-inline, var(--bk-space-3));
       text-align: start; vertical-align: middle; box-sizing: border-box;
-      border-block-end: var(--bk-border-width) solid var(--bk-table-border, var(--bk-line));
+      border-block-end: var(--bk-border-width) solid var(--_bk-table-divider, var(--bk-table-border, var(--bk-line)));
     }
+    /* A table in a cell does not take the divider of the outer row. */
+    bk-table > table { --_bk-table-divider: initial; --_bk-table-divider-last: initial; }
     bk-table > table > * > tr > :is(th, td):first-child { padding-inline-start: var(--bk-table-edge, var(--_bk-table-container-edge, var(--bk-table-cell-pad-inline, var(--bk-space-3)))); }
     bk-table > table > * > tr > :is(th, td):last-child { padding-inline-end: var(--bk-table-edge, var(--_bk-table-container-edge, var(--bk-table-cell-pad-inline, var(--bk-space-3)))); }
     bk-table[flush] { --bk-table-edge: 0px; }
@@ -187,9 +189,10 @@ const tableStyles = css`
       box-shadow: inset var(--_bk-table-hl-w) 0 0 0 var(--_bk-table-hl-c), inset calc(-1 * var(--_bk-table-hl-w)) 0 0 0 var(--_bk-table-hl-c), inset 0 calc(-1 * var(--_bk-table-hl-w)) 0 0 var(--_bk-table-hl-c);
     }
     bk-table > table > thead > tr > th[data-bk-highlight] { color: var(--bk-table-highlight-head-fg, var(--bk-accent-text)); }
-    /* Stripes count the data rows only: a detail row and a subtotal do not count. In a row group the head row is the first row. */
-    bk-table[variant="striped"] > table > tbody:not(:has(> tr:first-child > th[scope="rowgroup"])) > tr:nth-child(even of :not([data-detail], [data-subtotal])) > :is(th, td),
-    bk-table[variant="striped"] > table > tbody:has(> tr:first-child > th[scope="rowgroup"]) > tr:not(:first-child):nth-child(odd of :not([data-detail], [data-subtotal])) > :is(th, td) {
+    /* Stripes count the data rows only: a detail row and a subtotal do not count. In a row group the head row is the first row.
+       The table is in the :is() of the row: only in a striped table, the browser then tracks :has() and the position of the rows. */
+    :not(:has(> tr:first-child > th[scope="rowgroup"])) > :is(bk-table[variant="striped"] > table > tbody > tr):nth-child(even of :not([data-detail], [data-subtotal])) > :is(th, td),
+    :has(> tr:first-child > th[scope="rowgroup"]) > :is(bk-table[variant="striped"] > table > tbody > tr):not(:first-child):nth-child(odd of :not([data-detail], [data-subtotal])) > :is(th, td) {
       background: var(--bk-table-stripe, var(--bk-hover));
     }
     /* Stripes are the divider: no hairline runs into the edge of a tinted row. */
@@ -197,10 +200,8 @@ const tableStyles = css`
     bk-table[variant="grid"] > table > * > tr > :is(th, td):not(:last-child) { border-inline-end: var(--bk-border-width) solid var(--bk-table-border, var(--bk-line)); }
     bk-table > table > tbody > tr:is([data-selected], [aria-selected="true"]) > :is(th, td) { background: var(--bk-table-selected, var(--bk-selected)); }
     /* A tinted row has a surface: no divider line runs into its edges (above, below). */
-    bk-table:not([variant="striped"]) > table > tbody > tr:is([data-selected], [aria-selected="true"], [data-group]) > :is(th, td),
-    bk-table:not([variant="striped"]) > table > tbody > tr:has(+ tr:is([data-selected], [aria-selected="true"], [data-group])) > :is(th, td) {
-      border-block-end-color: transparent;
-    }
+    bk-table > table > tbody > tr:is([data-selected], [aria-selected="true"], [data-group]),
+    bk-table > table > tbody > tr:has(+ tr:is([data-selected], [aria-selected="true"], [data-group])) { --_bk-table-divider: transparent; }
     /* Row links: the hit area of the link covers the row; the controls of the row stay on top of it. The row is a
        stacking context, so its controls never paint over a sticky header. */
     bk-table > table > tbody > tr:has(a[data-row-link][href]) { position: relative; z-index: 0; cursor: pointer; }
@@ -323,14 +324,16 @@ const tableStyles = css`
     bk-table > table > tbody > tr[data-bk-tree]:not([data-bk-parent]) > [data-bk-indent] {
       padding-inline-start: calc(var(--bk-table-edge, var(--_bk-table-container-edge, var(--bk-table-cell-pad-inline, var(--bk-space-3)))) + var(--_bk-table-level, 0) * var(--bk-table-indent, var(--bk-space-4)) + var(--bk-space-6));
     }
-    bk-table > table > tbody > tr:is([data-group], :has(> th[scope="rowgroup"])) > :is(th, td) {
+    bk-table > table > tbody > tr:is(tr[data-group]) > :is(th, td),
+    bk-table > table > tbody > tr > th:is(th[scope="rowgroup"]),
+    bk-table > table > tbody > tr > th[scope="rowgroup"] ~ :is(th, td),
+    bk-table > table > tbody > tr > :is(th, td):has(~ th[scope="rowgroup"]) {
       background: var(--bk-table-group-bg, var(--bk-layer-sunken-bg)); font-weight: var(--bk-table-group-weight, var(--bk-weight-medium));
     }
     /* Row groups: the head row of a group is a tinted band, so no divider runs into its edges. */
-    bk-table:not([variant="striped"]) > table > tbody > tr:has(> th[scope="rowgroup"]) > :is(th, td),
-    bk-table:not([variant="striped"]) > table > tbody:has(+ tbody > tr:first-child > th[scope="rowgroup"]) > tr:last-child > :is(th, td) {
-      border-block-end-color: transparent;
-    }
+    bk-table > table > tbody > tr:has(> th[scope="rowgroup"]) { --_bk-table-divider: transparent; }
+    bk-table > table > tbody:has(+ tbody > tr:first-child > th[scope="rowgroup"]) { --_bk-table-divider-last: transparent; }
+    bk-table > table > tbody > tr:last-child:not([data-selected], [aria-selected="true"], [data-group], :has(> th[scope="rowgroup"])) { --_bk-table-divider: var(--_bk-table-divider-last); }
     bk-table > table > tbody > tr > th[scope="rowgroup"] { text-align: start; }
     /* The subtotal of a group: the values of the app, in the weight of the footer. */
     bk-table > table > tbody > tr[data-subtotal] > :is(th, td) {
@@ -380,8 +383,8 @@ const tableStyles = css`
     bk-table:state(scrolls-inline)[sticky-header] > table > thead > tr > th[data-pin],
     bk-table:state(scrolls-inline)[sticky-footer] > table > tfoot > tr > [data-pin] { background-color: var(--bk-table-pin-bg, var(--bk-layer-sticky-bg)); }
     /* A stripe is a tint: on a pinned cell it lies over the ground, so the scrolled cells do not show through it. */
-    bk-table:state(scrolls-inline)[variant="striped"] > table > tbody:not(:has(> tr:first-child > th[scope="rowgroup"])) > tr:nth-child(even of :not([data-detail], [data-subtotal])) > :is(th, td)[data-pin],
-    bk-table:state(scrolls-inline)[variant="striped"] > table > tbody:has(> tr:first-child > th[scope="rowgroup"]) > tr:not(:first-child):nth-child(odd of :not([data-detail], [data-subtotal])) > :is(th, td)[data-pin] {
+    :not(:has(> tr:first-child > th[scope="rowgroup"])) > :is(bk-table:state(scrolls-inline)[variant="striped"] > table > tbody > tr):nth-child(even of :not([data-detail], [data-subtotal])) > :is(th, td)[data-pin],
+    :has(> tr:first-child > th[scope="rowgroup"]) > :is(bk-table:state(scrolls-inline)[variant="striped"] > table > tbody > tr):not(:first-child):nth-child(odd of :not([data-detail], [data-subtotal])) > :is(th, td)[data-pin] {
       background: linear-gradient(var(--bk-table-stripe, var(--bk-hover)), var(--bk-table-stripe, var(--bk-hover))), var(--bk-table-pin-bg, var(--bk-ground));
     }
     bk-table:state(scrolls-inline) > table > tbody > tr:is([data-selected], [aria-selected="true"]) > :is(th, td)[data-pin] {
@@ -397,7 +400,7 @@ const tableStyles = css`
     bk-table > table > tbody[data-bk-state] > tr > td { border-block-end: var(--bk-border-width) solid var(--bk-table-border, var(--bk-line)); }
     bk-table > table > tbody[data-bk-state] > tr > td > bk-skeleton { --bk-skeleton-width: var(--bk-table-skeleton-width, 70%); }
     /* An error replaces the rows: they are out of date. */
-    bk-table:has(> [slot="error"]) > table > tbody { display: none; }
+    bk-table:state(error) > table > tbody { display: none; }
     /* Virtual rows: one fixed height, so the table can compute the window. */
     bk-table[virtual] > table > tbody > tr:not([data-bk-spacer], [data-detail]) { block-size: var(--bk-table-row-height, var(--bk-control-lg)); }
     bk-table[virtual] > table > tbody > tr:not([data-bk-spacer], [data-detail]) > :is(th, td) { white-space: nowrap; padding-block: 0; }
@@ -443,6 +446,7 @@ const tableStyles = css`
     bk-table:state(cards) > table > :is(tbody, tfoot) > tr > :is(th, td) {
       display: flex; justify-content: space-between; align-items: baseline; gap: var(--bk-table-card-label-gap, var(--bk-space-3));
       position: static; padding: var(--bk-table-card-row-pad, var(--bk-space-1)) 0; border: 0; text-align: end; inline-size: auto;
+      flex: 1 0 100%; order: 1; /* only a card with a meta value is a flex container */
     }
     bk-table:state(cards) > table > :is(tbody, tfoot) > tr > [data-bk-label]::before {
       content: attr(data-bk-label) / ""; text-align: start; color: var(--bk-table-head-fg, var(--bk-text-muted));
@@ -481,11 +485,10 @@ const tableStyles = css`
     bk-table:state(cards) > table > :is(tbody, tfoot) > tr:has(> [data-bk-card="meta"]) {
       display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--bk-table-card-meta-gap, var(--bk-space-2));
     }
-    bk-table:state(cards) > table > :is(tbody, tfoot) > tr:has(> [data-bk-card="meta"]) > * { flex: 1 0 100%; order: 1; }
-    bk-table:state(cards) > table > :is(tbody, tfoot) > tr:has(> [data-bk-card="meta"]) > :is([data-bk-card="meta"], [data-bk-select]) {
+    bk-table:state(cards) > table > :is(tbody, tfoot) > tr > :is([data-bk-card="meta"], [data-bk-select]) {
       flex: none; order: 0;
     }
-    bk-table:state(cards) > table > :is(tbody, tfoot) > tr:has(> [data-bk-card="meta"]) > :is([data-bk-card="title"], th:not([data-bk-card], ${unsafeCSS(GENERATED)})) {
+    bk-table:state(cards) > table > :is(tbody, tfoot) > tr > :is([data-bk-card="title"], th:not([data-bk-card], ${unsafeCSS(GENERATED)})) {
       /* The title keeps the width of its longest word (at most the card): a meta value that does not fit then wraps under it. */
       flex: 1 1 0; min-inline-size: min(min-content, 100%); order: 0;
     }
@@ -1220,8 +1223,16 @@ export class BkTable extends LitElement {
     return lateLoads(this.selection && selectParts.start(), filters && filterParts.start(), menu && menuParts.start());
   }
 
+  /** The `error` slot has content. */
+  private get hasError() {
+    return this.slots.has("error");
+  }
+
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
+    // A state, not :has() in the light DOM styles: with :has(), a small change in a row restyles all cells of the table.
+    if (this.hasError) this.internals.states.add("error");
+    else this.internals.states.delete("error");
     if (["rows", "rowKey", "renderDetail", "virtual", "expandedKeys", "persistKey"].some((k) => changed.has(k))) this.extrasDirty = true;
     if (this.extrasDirty) {
       this.extrasDirty = false;
@@ -3356,7 +3367,7 @@ export class BkTable extends LitElement {
   render() {
     const column = this.menuColumn ? this.text(this.menuColumn) : "";
     const filters = this.filterItems;
-    const error = this.slots.has("error");
+    const error = this.hasError;
     const empty = this.empty && !this.busy && !error && this.slots.has("empty");
     const filterHead = this.filterKey ? this.headRow && this.appCells(this.headRow).find((c) => c.dataset.filter === this.filterKey) : null;
     const filterName = this.i18n.t("tableFilterColumn", { column: filterHead ? this.text(filterHead) : "" });

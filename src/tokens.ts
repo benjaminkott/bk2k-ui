@@ -863,9 +863,11 @@ ${hues()}
    * The page of an app frame (bk-shell-app, bk-shell-centered, bk-shell-sites): no margin of the browser, so a sticky
    * part does not move by it when the page scrolls, and the background of the app also beyond the frame (overscroll).
    * A page that only embeds some elements keeps its own body.
+   * :has() is on the styled element itself, never before a descendant ("html:has(…) body"): with a descendant,
+   * Chromium calculates the styles of all cells of the document again after each small change in the page.
    */
   html:has(:is(bk-shell-app, bk-shell-centered, bk-shell-sites)) { background: var(--bk-bg); }
-  html:has(:is(bk-shell-app, bk-shell-centered, bk-shell-sites)) body { margin: 0; color: var(--bk-text); font-family: var(--bk-font); }
+  body:has(:is(bk-shell-app, bk-shell-centered, bk-shell-sites)) { margin: 0; color: var(--bk-text); font-family: var(--bk-font); }
 
   /* Print: an element with data-print="hide" (a toolbar, the buttons of a form) stays on screen only. */
   @media print { [data-print="hide"] { display: none; } }
