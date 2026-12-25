@@ -532,6 +532,25 @@ describe("bk-chip overflow wrap", () => {
     expect(Number.isInteger(range.getBoundingClientRect().top - rect(short, ".chip").top)).toBe(true);
   });
 
+  it("keeps the text of more than one line off the edges, also after a change of the width", async () => {
+    const host = await mount(`<div style="width: 180px"><bk-chip overflow="wrap">${sentence}</bk-chip></div>`);
+    const chip = host.querySelector("bk-chip")!;
+    const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const gap = () => {
+      const range = document.createRange();
+      range.selectNodeContents(chip);
+      return range.getBoundingClientRect().top - rect(chip, ".chip").top;
+    };
+    await frame();
+    expect(gap()).toBeGreaterThanOrEqual(6);
+    host.querySelector<HTMLElement>("div")!.style.width = "900px";
+    await frame();
+    expect(rect(chip, ".chip").height).toBeLessThan(30);
+    chip.overflow = undefined;
+    await chip.updateComplete;
+    expect(chip.shadowRoot!.querySelector(".lines")).toBeNull();
+  });
+
   it("a pill radius stops at half the height of one line", async () => {
     const host = await mount(`<div style="width: 180px"><bk-chip overflow="wrap" style="--bk-chip-radius: 999px; --bk-chip-height: 24px">${sentence}</bk-chip></div>`);
     expect(base(host.querySelector("bk-chip")!).borderTopLeftRadius).toBe("12px");

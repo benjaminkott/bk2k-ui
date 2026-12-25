@@ -1,4 +1,4 @@
-import { LitElement, css, html, nothing } from "lit";
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { LinkController } from "../internal/link.js";
 import { LocalizeController } from "../i18n.js";
@@ -14,6 +14,7 @@ import "#bk/i18n/parts/load/components/bk-chip.js";
 // end of texts
 export type { CopyFailedDetail } from "../clipboard.js";
 import type { CopyFailedDetail } from "../clipboard.js";
+import { unwatchSize, watchSize } from "../internal/layout.js";
 import { lightDom } from "../internal/server.js";
 import { SlotController } from "../internal/slots.js";
 export type { NavigateDetail } from "../internal/link.js";
@@ -164,6 +165,7 @@ export class BkChip extends LitElement {
     copyLabel: { attribute: "copy-label" },
     count: {},
     grouped: { state: true },
+    lines: { state: true },
     removeLabel: { attribute: "remove-label" },
     removed: { type: Boolean, reflect: true },
     restoreLabel: { attribute: "restore-label" },
@@ -203,6 +205,8 @@ export class BkChip extends LitElement {
   declare count: string | undefined;
   /** The chip is in a `bk-chip-group`: its remove button is not a Tab stop. */
   protected declare grouped: boolean;
+  /** The label with `overflow="wrap"` has more than one line. */
+  private declare lines: boolean;
   /** Makes the chip a link. */
   declare href: string | undefined;
   /** Link target. The chip passes it to the inner `<a>` when `href` is set. */
@@ -233,6 +237,7 @@ export class BkChip extends LitElement {
     this.selected = false;
     this.copy = false;
     this.grouped = false;
+    this.lines = false;
     this.removeLabel = "";
     this.removed = false;
     this.restoreLabel = "";
@@ -241,6 +246,28 @@ export class BkChip extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     this.grouped = !!this.closest("bk-chip-group");
+    if (this.overflow === "wrap") watchSize(this, this.readLines);
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    unwatchSize(this, this.readLines);
+  }
+
+  /** The padding of `lines` does not change the width, so the number of lines stays the same. */
+  private readLines = () => {
+    const label = this.renderRoot?.querySelector<HTMLElement>(".label");
+    const lines = !!label && label.offsetHeight > 1.5 * parseFloat(getComputedStyle(label).lineHeight);
+    return () => { this.lines = lines; };
+  };
+
+  protected updated(changed: PropertyValues) {
+    if (!changed.has("overflow")) return;
+    if (this.overflow === "wrap") watchSize(this, this.readLines);
+    else {
+      unwatchSize(this, this.readLines);
+      this.lines = false;
+    }
   }
 
   static styles = [base, focusRing, srOnly, hueStyles, css`
@@ -346,6 +373,8 @@ export class BkChip extends LitElement {
       border-radius: min(var(--bk-chip-radius, var(--bk-radius-chip, var(--bk-radius-sm))), var(--bk-chip-height, var(--_bk-chip-h)) / 2);
       white-space: normal; line-height: round(up, var(--bk-line-height-tight), 2px); text-align: start;
     }
+    /* More than one line is a small surface: its text keeps the distance of a surface from the edges. */
+    :host([overflow="wrap"]) .lines { padding-block: var(--bk-space-1-5); }
     :host([overflow="wrap"]) .label { overflow: visible; overflow-wrap: anywhere; min-width: 0; padding-block: 0; margin-block: 0; }
     :host([overflow="wrap"]) button.link { text-align: inherit; }
     :host([overflow="wrap"][inline]) { block-size: auto; }
@@ -437,7 +466,7 @@ export class BkChip extends LitElement {
   }
 
   render() {
-    return html`<span class="chip" part="base">
+    return html`<span class="chip ${this.lines ? "lines" : ""}" part="base">
       ${this.dot ? html`<span class="dot"></span>` : nothing}
       ${this.selected ? html`<bk-icon class="check" name="check"></bk-icon>` : nothing}
       <slot name="start">${this.copy && this.clip.failed ? html`<bk-icon name="error"></bk-icon>` : this.copy && this.clip.copied ? html`<bk-icon name="check"></bk-icon>` : this.icon ? html`<bk-icon name=${this.icon}></bk-icon>` : nothing}</slot>
