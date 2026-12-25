@@ -59,6 +59,26 @@ describe("bk-testimonial", () => {
     expect(avatar.left).toBeGreaterThan(host.left + 40);
   });
 
+  it("in a centred band, the name and the byline start at one edge beside an avatar or a logo", async () => {
+    const lines = async (extra: string) => {
+      const el = await mount(`<bk-page-section align="center"><bk-testimonial name="Alex Rivera" byline="Staff engineer, Mossgate">
+        Great.${extra}</bk-testimonial></bk-page-section>`);
+      return ["name", "byline"].map((name) => {
+        const range = document.createRange();
+        range.selectNodeContents(part(el, name)!);
+        return range.getBoundingClientRect();
+      });
+    };
+    for (const extra of [`<bk-avatar slot="avatar" name="Alex Rivera" decorative></bk-avatar>`, `<svg slot="logo" viewBox="0 0 40 20"></svg>`]) {
+      const [name, byline] = await lines(extra);
+      expect(name.width).toBeLessThan(byline.width - 20);
+      expect(Math.abs(name.left - byline.left)).toBeLessThanOrEqual(1);
+    }
+    // Without a neighbour, the two lines stay centred.
+    const [name, byline] = await lines("");
+    expect(Math.abs(name.left + name.width / 2 - (byline.left + byline.width / 2))).toBeLessThanOrEqual(1);
+  });
+
   it("the ink of the quote mark starts on the edge of the content and keeps the gap to the quote", async () => {
     document.body.innerHTML = ["sm", "md", "lg"].map((s) => `<bk-testimonial size="${s}" name="A">Quote</bk-testimonial>`).join("");
     await settled();

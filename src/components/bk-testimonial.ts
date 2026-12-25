@@ -31,7 +31,8 @@ import "../icons/set/person.js";
  * - `cite` is the address of the source (a review, an interview); the element sets it on the `<blockquote>`.
  *
  * In a centred band (`<bk-page-section align="center">`) the testimonial centres the quote mark, the quote and the
- * row of the person (the avatar, the name and the logo).
+ * row of the person (the avatar, the name and the logo). Beside an avatar or a logo, the name and the byline start at
+ * the same edge.
  *
  * It is content, not a container, and has no surface of its own. For a card look, put it in a `<bk-card>`.
  *
@@ -132,6 +133,8 @@ export class BkTestimonial extends LitElement {
     figcaption { display: flex; align-items: center; gap: var(--bk-testimonial-person-gap, var(--bk-space-inline)); min-inline-size: 0; }
     .avatar { display: contents; }
     .who { display: flex; flex-direction: column; min-inline-size: 0; flex: 1; font-size: var(--_bk-testimonial-byline-size); line-height: var(--bk-line-height-tight); }
+    /* Beside an avatar or a logo the lines start at one edge, also where a centred band centres the text. */
+    .who.beside { text-align: start; }
     .name { font-weight: var(--bk-testimonial-name-font-weight, var(--bk-weight-semibold)); color: var(--bk-text); }
     .byline { color: var(--bk-testimonial-byline-color, var(--bk-text-muted)); }
     .logo { flex: none; display: flex; align-items: center; }
@@ -148,7 +151,7 @@ export class BkTestimonial extends LitElement {
       <blockquote part="quote" cite=${this.cite || nothing}><slot></slot></blockquote>
       <figcaption part="person" ?hidden=${!person}>
         <span class="avatar" ?hidden=${!avatar}><slot name="avatar"></slot></span>
-        <span class="who">
+        <span class=${avatar || logo ? "who beside" : "who"}>
           ${this.name ? html`<span class="name" part="name">${this.name}</span>` : nothing}
           ${this.byline ? html`<span class="byline" part="byline">${this.byline}</span>` : nothing}
         </span>
