@@ -615,6 +615,7 @@ half-done files of another, and a finished task goes to `main` at once.
   are not in the package.
   `Examples/Demo Logos` shows them. Add a logo as a module in `src/stories/demo-logos/`, not in one example. An example
   imports only the logos that it draws (`demo-logos/<name>.js`).
+- [LOGOS.md](LOGOS.md) tells how a project makes its own logo and icons by the scheme of the demo logos.
 - An example imports each element that it renders (`components/bk-x.js`), never `index.js`: its page on the site loads
   only these. `make icons` writes the imports of its icons.
 - The same applies to the content of stories, tests and documentation: use neutral names
