@@ -646,6 +646,34 @@ describe("bk-shell-app modes", () => {
       expect(width(s)).toBe(240);
     });
 
+    it("keeps the width of the region on the region: the content of the page does not inherit it", async () => {
+      const s = await mountMarkup("1400px", `<bk-shell-app aside-open aside-resizable><div slot="nav-panel">Nav</div>
+        <div slot="aside">Panel</div><p id="content">Content</p></bk-shell-app>`);
+      s.asideWidth = 420;
+      s.navPanelWidth = 300;
+      await s.updateComplete;
+      expect(width(s)).toBe(420);
+      expect($(s, ".nav-panel").getBoundingClientRect().width).toBe(300);
+      const content = getComputedStyle(s.querySelector("#content")!);
+      expect(content.getPropertyValue("--_bk-shell-app-aw")).toBe("");
+      expect(content.getPropertyValue("--_bk-shell-app-npw")).toBe("");
+      // The overlay of a smaller screen has the same width.
+      expect(getComputedStyle($(s, "bk-drawer.end")).getPropertyValue("--bk-drawer-size")).toContain("420px");
+    });
+
+    it("writes the scroll padding of the document only when it changes", async () => {
+      const s = await resizable();
+      const replace = vi.spyOn(CSSStyleSheet.prototype, "replaceSync");
+      const writes = () => replace.mock.calls.filter(([css]) => css.startsWith(":root")).length;
+      s.asideWidth = 420;
+      await s.updateComplete;
+      expect(width(s)).toBe(420);
+      expect(writes()).toBe(0);
+      s.append(Object.assign(document.createElement("div"), { slot: "statusbar", textContent: "Ready" }));
+      await vi.waitFor(() => expect(writes()).toBe(1));
+      replace.mockRestore();
+    });
+
     it("Escape during a drag restores the width and stores nothing", async () => {
       const s = await resizable(`persist-key="${KEY}"`);
       const x = handleOf(s).getBoundingClientRect().left + 4;
@@ -1097,6 +1125,56 @@ describe("bk-shell-app modes", () => {
     await vi.waitFor(() => expect(shown()).toEqual(["low", "mid", "high"]));
     expect(s.narrow).toBe(false);
     host.remove();
+  });
+
+  describe("header priority during a resize", () => {
+    const markup = `<bk-shell-app breakpoint="none"><span slot="header" style="flex:none;width:300px">Brand</span>
+      ${["low", "mid", "high"].map((id, i) => `<div slot="header-end" id="${id}" data-header-priority="${i + 1}" style="width:200px;flex:none">${id}</div>`).join("")}
+      <div slot="header-end" id="always" style="width:200px;flex:none">x</div><p>x</p></bk-shell-app>`;
+    const shown = (s: BkShellApp) => ["low", "mid", "high"].filter((id) => !s.querySelector<HTMLElement>(`#${id}`)!.hidden).join();
+    const step = async (s: BkShellApp, width: number) => {
+      s.parentElement!.style.width = `${width}px`;
+      await frames(3);
+    };
+
+    it("writes no hidden attribute while the same items give way", async () => {
+      const s = await mountMarkup("1000px", markup);
+      await settled();
+      await step(s, 990);
+      expect(shown(s)).toBe("mid,high");
+      let writes = 0;
+      const seen = new MutationObserver((records) => (writes += records.length));
+      seen.observe(s, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
+      for (const width of [980, 970, 985, 1000]) await step(s, width);
+      expect(shown(s)).toBe("mid,high");
+      expect(writes).toBe(0);
+      seen.disconnect();
+    });
+
+    it("shows the same items at each width as a shell that starts at this width", async () => {
+      const widths = [1400, 1150, 1130, 1000, 900, 720, 500, 730, 910, 960, 1140, 1170, 1400];
+      const fresh = new Map<number, string>();
+      for (const width of new Set(widths)) {
+        fresh.set(width, shown(await mountMarkup(`${width}px`, markup)));
+        document.body.innerHTML = "";
+      }
+      expect(new Set(fresh.values()).size).toBe(4);
+      const s = await mountMarkup("1400px", markup);
+      for (const width of widths) {
+        await step(s, width);
+        expect(`${width}: ${shown(s)}`).toBe(`${width}: ${fresh.get(width)}`);
+      }
+    });
+
+    it("shows an item again when another item gets smaller directly after a step", async () => {
+      const s = await mountMarkup("1000px", markup);
+      await settled();
+      await step(s, 990);
+      expect(shown(s)).toBe("mid,high");
+      s.querySelector<HTMLElement>("#always")!.style.width = "20px";
+      await frames(3);
+      expect(shown(s)).toBe("low,mid,high");
+    });
   });
 
   it("header priority: items give way before the brand name has to end with an ellipsis", async () => {

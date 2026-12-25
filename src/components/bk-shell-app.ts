@@ -133,6 +133,8 @@ function edgePull(el: Element | undefined): string {
 const FIELDS = "bk-input-search, bk-input-text, bk-combobox, input";
 /** The id of the shortcut that focuses the header search (see `search-shortcut`). */
 const SEARCH_SHORTCUT = "header-search";
+/** Steps of a resize that are less than this apart (ms) continue from the last fit of the header. */
+const FIT_MS = 500;
 
 /**
  * The frame of an app page: header, navigation, main content, side panel, status bar.
@@ -531,6 +533,8 @@ export class BkShellApp extends LitElement {
   private pressAt = { x: 0, y: 0 };
   /** The scroll padding of the document: a rule in a stylesheet of the document, so `<html>` gets no `style` attribute. */
   private paddingSheet?: CSSStyleSheet;
+  /** The rule in `paddingSheet`. */
+  private paddingRule = "";
 
   private i18n = new LocalizeController(this);
   /** The bar of `busy`: it waits for --bk-loading-delay and stays --bk-loading-min. */
@@ -663,7 +667,6 @@ export class BkShellApp extends LitElement {
    * Keeps a focused element clear of the sticky header, the status bar and the bottom bar (WCAG 2.2
    * SC 2.4.11): the document scrolls it into view past them. The shell sets it while it is connected.
    */
-
   private syncScrollPadding() {
     if (!this.isConnected) return;
     const sheet = (this.paddingSheet ??= new CSSStyleSheet());
@@ -671,7 +674,11 @@ export class BkShellApp extends LitElement {
     // Without a bar the rule sets nothing, and the scroll padding of the app applies.
     const top = this.showHeader ? `scroll-padding-top: calc(${this.headerHeight()} + var(--bk-safe-top));` : "";
     const bottom = this.statusbarHeight + this.bottomNavHeight;
-    sheet.replaceSync(`:root { ${top} ${bottom ? `scroll-padding-bottom: ${bottom}px;` : ""} }`);
+    const rule = `:root { ${top} ${bottom ? `scroll-padding-bottom: ${bottom}px;` : ""} }`;
+    // A new rule on the root makes the browser calculate the styles of the full page again.
+    if (rule === this.paddingRule) return;
+    this.paddingRule = rule;
+    sheet.replaceSync(rule);
   }
 
   static styles = [base, countBadge, grip, interactive, handleMenuStyles, scrollEdgeStyles, css`
@@ -1329,6 +1336,8 @@ export class BkShellApp extends LitElement {
         const was = this.fitSizes.get(entry.target);
         const now = entry.borderBoxSize?.[0]?.inlineSize ?? entry.contentRect.width;
         if (was !== undefined && now < was - 1 && !this.gaveWay.has(entry.target as HTMLElement)) this.resetFit();
+        // Another size of an item is another content. A search and the box of the nav follow the width of the header.
+        if (entry.target.parentElement === this && !this.gaveWay.has(entry.target as HTMLElement) && !entry.target.matches(SEARCH)) this.fit.at = -Infinity;
         // The nav, a header item or the room for them changed (items, locale, a late font). Next frame:
         // giving way resizes observed elements, which must not happen inside this observer callback.
         cancelAnimationFrame(this.fitFrame);
@@ -1359,6 +1368,12 @@ export class BkShellApp extends LitElement {
 
   /** Header items that gave way (the shell set `hidden` on them). */
   private gaveWay = new Set<HTMLElement>();
+  /**
+   * The last fit of the header, for the next steps of the same resize: the same items give way while the width of the
+   * header is at least `from` and less than `back` (there, the item that gave way last has room again). `at` is the time
+   * of the last step, `-Infinity` when the fit is not valid any more.
+   */
+  private fit = { from: Infinity, back: 0, at: -Infinity };
 
   /** The slots that are in the header now. */
   private get headerSlots() {
@@ -1440,6 +1455,7 @@ export class BkShellApp extends LitElement {
   /** The header content changed: forget the widths at which the nav fits, so the shell measures again. */
   private resetFit() {
     const now = performance.now();
+    this.fit.at = -Infinity;
     if (now - this.resets.since > 1000) this.resets = { count: 0, since: now };
     // Content that changes with the layout (a wide and a narrow form) would make the header flip; stop after a few.
     if (++this.resets.count > 8) return;
@@ -1461,19 +1477,27 @@ export class BkShellApp extends LitElement {
   private showGaveWay() {
     for (const el of this.gaveWay) el.hidden = false;
     this.gaveWay.clear();
+    this.fit = { from: Infinity, back: Infinity, at: -Infinity };
     this.headerContent.takeRecords();
   }
 
   /**
    * Header priority: while the header content does not fit, `data-header-priority` items give way
-   * (get `hidden`), lowest priority first. Each fit starts with all items shown, so an item comes
+   * (get `hidden`), lowest priority first. A fit starts with all items shown, so an item comes
    * back as soon as there is room; it all happens before the next paint. Items give way before the
    * nav moves to the drawer. An item in a nav below the header gives way for the nav row, the others
    * for the first row.
+   *
+   * Each write of `hidden` makes the browser calculate the styles of the full page again. So the next steps of the same
+   * resize continue from the last fit: they show the items only when the last one has room again.
    */
   private fitHeader() {
     if (this.isContentChange(this.headerContent.takeRecords())) this.resetFit();
-    this.showGaveWay();
+    const room = this.renderRoot.querySelector(".header-inner")?.clientWidth ?? 0;
+    const now = performance.now();
+    if (now - this.fit.at > FIT_MS || room >= this.fit.back) this.showGaveWay();
+    this.fit.at = now;
+    if (room >= this.fit.from) return;
     const row = !!this.renderRoot.querySelector(".nav-row");
     // An item the app hid itself stays as it is.
     const items = this.optionalItems.filter((el) => !el.hidden);
@@ -1485,7 +1509,9 @@ export class BkShellApp extends LitElement {
       if (over <= 1) continue;
       el.hidden = true;
       this.gaveWay.add(el);
+      this.fit.back = Math.min(this.fit.back, room + over - 1);
     }
+    this.fit.from = room;
     inner?.classList.remove("fit");
     this.headerContent.takeRecords();
   }
@@ -1697,6 +1723,7 @@ export class BkShellApp extends LitElement {
     // The nav left or came back: the room in the header changed, so every item gets a new chance.
     // Back from narrow, the shell renders the nav again, and only now can the shell tell whether it fits.
     if (changed.has("narrow") && changed.get("narrow") !== undefined) {
+      this.fit.at = -Infinity;
       this.fitHeader();
       requestAnimationFrame(() => this.applyWidth());
     }
@@ -2126,7 +2153,7 @@ export class BkShellApp extends LitElement {
   }
 
   private renderAsideDrawer(label: string) {
-    return html`<bk-drawer class="end" placement="end" bare exportparts="dialog:aside-drawer" heading=${label} .open=${this.asideDrawerOpen}
+    return html`<bk-drawer class="end" style=${styleMap(this.widthVars("aside"))} placement="end" bare exportparts="dialog:aside-drawer" heading=${label} .open=${this.asideDrawerOpen}
         @open=${(e: Event) => this.focusDrawer(e.currentTarget as HTMLElement)} @close=${this.onAsideDrawerClose}>
       <div class="drawer-content">
         <div class="drawer-head"><div class="grow"></div>
@@ -2158,6 +2185,16 @@ export class BkShellApp extends LitElement {
   private setWidthOf(edge: Edge, width: number | undefined) {
     if (edge === "aside") this.asideWidth = width;
     else this.navPanelWidth = width;
+  }
+
+  /**
+   * The width of a region as a variable on the region itself. On the root of the shell, each step of a drag makes the
+   * browser calculate the styles of the full page again: every element inherits the variable.
+   */
+  private widthVars(edge: Edge): Record<string, string> {
+    const width = this.widthOf(edge);
+    return edge === "aside" ? { "--_bk-shell-app-aw": width ? `${width}px` : "var(--bk-width-panel)" }
+      : { "--_bk-shell-app-npw": width ? `${width}px` : "var(--bk-app-nav-panel-width, var(--bk-width-sidebar))" };
   }
 
   private storeWidth(edge: Edge) {
@@ -2371,8 +2408,6 @@ export class BkShellApp extends LitElement {
     const footer = html`<footer class="footer ${edge === "footer" ? "edge" : ""}" part="footer" role="contentinfo" ?hidden=${!this.has("footer")}><div class="footer-inner"><slot name="footer"></slot></div></footer>`;
     const vars = {
       "--_bk-shell-app-nav-row": row, "--_bk-shell-app-top": top, "--_bk-shell-app-bottom": `${this.statusbarHeight + this.bottomNavHeight}px`, "--_bk-shell-app-bottom-nav": `${this.bottomNavHeight}px`, "--bk-shell-app-sticky-top": top,
-      "--_bk-shell-app-aw": this.asideWidth ? `${this.asideWidth}px` : "var(--bk-width-panel)",
-      "--_bk-shell-app-npw": this.navPanelWidth ? `${this.navPanelWidth}px` : "var(--bk-app-nav-panel-width, var(--bk-width-sidebar))",
     };
     return html`<div class="shell" style=${styleMap(vars)}>
       <a class="skip" part="skip-link" href="#main" @click=${this.onSkip}>${this.skipLabel || this.t("skipToContent")}</a>
@@ -2381,12 +2416,12 @@ export class BkShellApp extends LitElement {
       ${header ? this.renderHeader() : nothing}
       <div class="body ${sidebar ? "" : "no-sidebar"} ${panel ? "has-nav-panel" : ""} ${docked ? "has-aside" : ""} ${header || this.has("banner") ? "" : "no-header"}">
         ${sidebar ? this.renderSidebar() : nothing}
-        ${panel ? html`<div class="nav-panel" part="nav-panel" id="nav-panel"><slot name="nav-panel"></slot></div>${this.renderResize("nav-panel")}` : nothing}
+        ${panel ? html`<div class="nav-panel" part="nav-panel" id="nav-panel" style=${styleMap(this.widthVars("nav-panel"))}><slot name="nav-panel"></slot></div>${this.renderResize("nav-panel")}` : nothing}
         <div class="content ${edge === "content" ? "edge" : ""}" part="content">
           <main id="main" part="main" tabindex="-1" aria-busy=${this.busy ? "true" : nothing}><div class="main-inner"><slot></slot></div></main>
           ${footer}
         </div>
-        ${docked ? html`<aside class="aside" part="aside" id="aside" aria-label=${asideLabel}><slot name="aside"></slot></aside>` : nothing}
+        ${docked ? html`<aside class="aside" part="aside" id="aside" aria-label=${asideLabel} style=${styleMap(this.widthVars("aside"))}><slot name="aside"></slot></aside>` : nothing}
         ${docked && this.asideResizable ? this.renderResize("aside") : nothing}
       </div>
       <div class="statusbar ${edge === "statusbar" ? "edge" : ""}" part="statusbar" ?hidden=${!this.has("statusbar")}><slot name="statusbar"></slot></div>
