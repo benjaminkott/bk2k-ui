@@ -45,7 +45,7 @@ import "../icons/set/chevron-down.js";
  * @csspart panel - The region that contains the content.
  * @csspart content - The padded content wrapper.
  * @cssprop --bk-accordion-border - Hairline under each item (default --bk-line).
- * @cssprop --bk-accordion-inset - Space between the hairlines and the hover tint of the button (default --bk-space-1; none without hairlines).
+ * @cssprop --bk-accordion-inset - Space between the hairlines and the hover tint of the button (default --bk-space-1; none without hairlines). In a container without padding, also the space to its sides.
  * @cssprop --bk-accordion-trigger-pad-block - Block padding of the button (default --bk-space-3).
  * @cssprop --bk-accordion-pad-inline - Inline padding of button and content (default --bk-space-3; `card`: --bk-space-4).
  * @cssprop --bk-accordion-content-pad-inline - Inline padding of the content only (default --bk-accordion-pad-inline). Use less than the button for content with rows that have their own padding (a list with hover). Then the text of the rows aligns with the heading.
@@ -57,6 +57,7 @@ import "../icons/set/chevron-down.js";
  * @cssprop --bk-accordion-pressed-bg - Background of the button while pressed (default --bk-pressed).
  * @cssprop --bk-accordion-radius - Corner radius of the button's hover and focus (default --bk-radius-md; `card`: --bk-radius-container, else --bk-radius-lg).
  * @cssprop --bk-accordion-content-fg - Content text colour (default --bk-text-muted; `card`: --bk-text).
+ * @cssprop --bk-accordion-content-pad-block-start - Space between the button and the content (default --bk-space-1).
  * @cssprop --bk-accordion-content-pad-block-end - Space under the content (default --bk-space-4).
  * @cssprop --bk-accordion-chevron-color - Chevron colour (default --bk-text-muted).
  * @cssprop --bk-accordion-description-fg - Colour of the second line (default --bk-text-muted).
@@ -129,7 +130,8 @@ export class BkAccordionItem extends LitElement {
       --_bk-accordion-item-inset: var(--_bk-accordion-inset, var(--bk-accordion-inset, var(--bk-space-1)));
       padding-block: var(--_bk-accordion-item-inset);
     }
-    .row { display: flex; align-items: center; gap: var(--bk-accordion-actions-gap, var(--bk-space-1)); }
+    /* In a container without padding, the hover tint and the focus ring keep off the sides too. The text stays in its place. */
+    .row { display: flex; align-items: center; gap: var(--bk-accordion-actions-gap, var(--bk-space-1)); padding-inline: var(--_bk-accordion-inset-inline, 0px); }
     .heading { flex: 1; min-inline-size: 0; margin: 0; }
     .actions { display: flex; align-items: center; flex: none; gap: var(--bk-accordion-actions-gap, var(--bk-space-1)); }
     .actions[hidden] { display: none; }
@@ -139,7 +141,7 @@ export class BkAccordionItem extends LitElement {
       --_bk-interactive-focus-offset: var(--bk-focus-offset-inset);
       display: flex; align-items: center; gap: var(--bk-accordion-gap, var(--bk-space-2)); inline-size: 100%;
       min-block-size: var(--bk-control-md); margin: 0; border: 0; background: none; text-align: start;
-      padding: calc(var(--_bk-accordion-item-pad) - var(--_bk-accordion-item-inset)) var(--_bk-accordion-item-pad-inline);
+      padding: calc(var(--_bk-accordion-item-pad) - var(--_bk-accordion-item-inset)) calc(var(--_bk-accordion-item-pad-inline) - var(--_bk-accordion-inset-inline, 0px));
       border-radius: var(--bk-accordion-radius, var(--bk-radius-md));
       font: inherit; font-family: var(--bk-font); font-size: var(--bk-accordion-font-size, var(--bk-type-body));
       font-weight: var(--bk-accordion-font-weight, var(--_bk-accordion-weight, var(--bk-weight-medium))); line-height: var(--bk-line-height-heading);
@@ -170,7 +172,7 @@ export class BkAccordionItem extends LitElement {
        The content stays shown until the close animation ends. */
     .clip[hidden] { content-visibility: hidden; transition: content-visibility var(--bk-duration) allow-discrete; }
     .content {
-      padding: 0 var(--bk-accordion-content-pad-inline, var(--_bk-accordion-item-pad-inline)) var(--bk-accordion-content-pad-block-end, calc(var(--_bk-accordion-item-pad) + var(--bk-space-1)));
+      padding: var(--bk-accordion-content-pad-block-start, var(--bk-space-1)) var(--bk-accordion-content-pad-inline, var(--_bk-accordion-item-pad-inline)) var(--bk-accordion-content-pad-block-end, calc(var(--_bk-accordion-item-pad) + var(--bk-space-1)));
       color: var(--bk-accordion-content-fg, var(--bk-text-muted)); font-size: var(--bk-type-body); line-height: var(--bk-line-height-body);
     }
     /* In a plain list the content starts after the row's chevron (the accordion sets the indent). Lists inside the
@@ -178,7 +180,7 @@ export class BkAccordionItem extends LitElement {
     .content { padding-inline-start: calc(var(--bk-accordion-content-pad-inline, var(--_bk-accordion-item-pad-inline)) + var(--_bk-accordion-content-indent, 0px)); }
     ::slotted(*) { --_bk-accordion-content-indent: 0px; }
     /* The edges of the container around this accordion are not the edges of an accordion in the content. */
-    .content { --_bk-accordion-edge-start: initial; --_bk-accordion-edge-end: initial; }
+    .content { --_bk-accordion-edge-start: initial; --_bk-accordion-edge-end: initial; --_bk-accordion-inset-inline: initial; }
     /* card: the item is the whole card; the surface around it draws the frame. */
     :host([variant="card"]) { border-block-end: 0; --_bk-accordion-item-inset: 0px; --_bk-accordion-item-pad-inline: var(--bk-accordion-pad-inline, var(--bk-space-4)); }
     :host([variant="card"]) .trigger {

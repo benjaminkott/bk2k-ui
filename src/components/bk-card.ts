@@ -241,6 +241,7 @@ export class BkCard extends LitElement {
     /* A table in the free body: its first and its last column line up with the heading and the footer. */
     :host([padding="none"]) .body { --_bk-table-container-edge: var(--_bk-card-region-pad); }
     /* An accordion at an edge of the card: the border of the card is its outer line. */
+    :host([padding="none"]) .body ::slotted(bk-accordion:not([variant="plain"])) { --_bk-accordion-inset-inline: var(--bk-accordion-inset, var(--bk-space-1)); }
     :host([padding="none"]) .eyebrow[hidden] + .header[hidden] + .body ::slotted(bk-accordion:first-child) { --_bk-accordion-edge-start: 0px; }
     :host([padding="none"]) .body:has(+ .footer[hidden]) ::slotted(bk-accordion:last-child) { --_bk-accordion-edge-end: 0px; }
     :host([padding="sm"]) { --_bk-card-pad: var(--bk-card-padding-sm, var(--bk-space-3)); }

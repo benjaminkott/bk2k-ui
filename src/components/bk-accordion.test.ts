@@ -231,6 +231,28 @@ describe("bk-accordion rows", () => {
     expect(await lines(`<bk-surface>${rows}</bk-surface>`)).toEqual([1, 1, 1, 1, 1]);
   });
 
+  it("in a container without padding, the button has the same distance to the sides as to the top; the text does not move", async () => {
+    const rows = `<bk-accordion><bk-accordion-item heading="One" open><p style="margin:0">First</p>
+      <bk-accordion><bk-accordion-item heading="Inner">Deep</bk-accordion-item></bk-accordion></bk-accordion-item></bk-accordion>`;
+    const box = (n: Element) => n.getBoundingClientRect();
+    for (const tag of ["bk-surface", "bk-card"]) {
+      const frame = await mount<HTMLElement>(`<${tag} padding="none">${rows}</${tag}>`);
+      const [item, inner] = items(frame);
+      const [button, text] = [box(trigger(item)), box(item.querySelector("p")!)];
+      expect(button.left - box(item).left).toBe(4);
+      expect(box(item).right - button.right).toBe(4);
+      expect(button.top - box(item).top).toBe(4);
+      expect(box(trigger(item).querySelector(".title")!).left).toBe(text.left);
+      expect(box(trigger(inner)).left).toBe(box(inner).left);
+    }
+  });
+
+  it("the content keeps a distance to the hover tint and the focus ring of the button", async () => {
+    const a = await mount<BkAccordion>(`<bk-accordion><bk-accordion-item heading="One" open><p style="margin:0">First</p></bk-accordion-item></bk-accordion>`);
+    const [item] = items(a);
+    expect(item.querySelector("p")!.getBoundingClientRect().top - trigger(item).getBoundingClientRect().bottom).toBeGreaterThanOrEqual(4);
+  });
+
   it("open content stays hidden inside a hidden ancestor (a closed pane)", async () => {
     const wrap = await mount<HTMLDivElement>(`<div style="visibility:hidden"><bk-accordion-item heading="One" open><p>First</p></bk-accordion-item></div>`);
     const item = wrap.querySelector<BkAccordionItem>("bk-accordion-item")!;

@@ -99,6 +99,7 @@ export class BkSurface extends LitElement {
     }
     :host([padding="none"]) { --_bk-surface-pad: 0px; }
     /* An accordion at an edge: the border of the surface is its outer line. A second line beside it would cross the corners. */
+    :host([padding="none"]) ::slotted(bk-accordion:not([variant="plain"])) { --_bk-accordion-inset-inline: var(--bk-accordion-inset, var(--bk-space-1)); }
     :host([padding="none"]) ::slotted(bk-accordion:first-child) { --_bk-accordion-edge-start: 0px; }
     :host([padding="none"]) ::slotted(bk-accordion:last-child) { --_bk-accordion-edge-end: 0px; }
     :host([padding="sm"]) { --_bk-surface-pad: var(--bk-surface-padding-sm, var(--bk-space-3)); }

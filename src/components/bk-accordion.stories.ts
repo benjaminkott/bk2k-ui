@@ -140,7 +140,7 @@ export const InASurface: Story = {
   name: "In a surface",
   render: () => html`<bk-surface padding="none">
     <bk-accordion>
-      <bk-accordion-item heading="How do I reset my password?">Use the reset link on the sign-in page.</bk-accordion-item>
+      <bk-accordion-item heading="How do I reset my password?" open>Use the reset link on the sign-in page.</bk-accordion-item>
       <bk-accordion-item heading="Where do I find my invoices?">Open Billing and choose Invoices.</bk-accordion-item>
       <bk-accordion-item heading="Can I change my plan?">You can change it at any time.</bk-accordion-item>
     </bk-accordion>
