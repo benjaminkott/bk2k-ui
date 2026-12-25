@@ -2,6 +2,19 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.47
+
+### New
+
+- `bk-message-list`: `scrollToMessage(id, { highlight: true })` marks the message after the jump with a soft tint for about two seconds.
+  `highlight()` only marks a message or an element at any depth in the list, and does not scroll. The tokens
+  `--bk-message-list-highlight-*` set the look.
+
+### Changed
+
+- `bk-message-rail` marks the message that the user jumps to in the same way.
+- The flags use the drawings of `flag-icons` 7.10.0.
+
 ## 0.7.46
 
 ### Changed
