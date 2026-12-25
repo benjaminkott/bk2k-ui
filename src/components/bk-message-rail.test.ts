@@ -361,6 +361,21 @@ describe("bk-message-rail with a conversation that loads in pages", () => {
     await settle();
     expect(current(rail)).toBe(14);
   });
+
+  it("with no message of the items in the list, the last one is the current one, and a long strip shows it", async () => {
+    // The end of a long answer: the list contains only its last part.
+    const { list, rail } = await mount(300, { from: 300 });
+    list.insertAdjacentHTML("beforeend", `<bk-message><p style="block-size: 900px">Answer 299</p></bk-message>`);
+    await settle();
+    expect(current(rail)).toBe(299);
+    const box = q(rail, ".strip").getBoundingClientRect();
+    expect(dash(rail, 299).bottom).toBeLessThanOrEqual(box.bottom);
+    // The page with the messages comes: the place is the one of the reader.
+    list.querySelector("bk-message")!.insertAdjacentHTML("beforebegin", turns(298, 300));
+    list.scrollToMessage("m298");
+    await settle();
+    expect(current(rail)).toBe(298);
+  });
 });
 
 describe("bk-message-rail where it does not fit", () => {

@@ -345,7 +345,8 @@ export class BkMessageRail extends LitElement {
   private onPlace = (el: Element | undefined) => {
     // Above the first message that is in the list, the reader is in the answer to the message before it.
     const first = this.loaded.values().next().value;
-    this.current = el ? this.loaded.get(el) ?? -1 : first === undefined ? -1 : Math.max(0, first - 1);
+    // The list can contain only the end of a long answer, with no message of the items: then the reader is after the last one.
+    this.current = el ? this.loaded.get(el) ?? -1 : first === undefined ? this.items.length - 1 : Math.max(0, first - 1);
   };
 
   protected updated(changed: PropertyValues) {
