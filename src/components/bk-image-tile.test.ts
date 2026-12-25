@@ -253,6 +253,29 @@ describe("bk-image-tile: select", () => {
     expect(opacity(await tile("selectable", `<span slot="start">New</span>`))).toBe("1");
   });
 
+  it.each(["ltr", "rtl"])("marks are at the edge beside actions that are all hidden at rest, and before actions that show (%s)", async (dir) => {
+    const mark = `<span slot="end">New</span>`;
+    const action = (reveal: string) => `<bk-button slot="actions" size="sm" variant="ghost" icon="delete" label="Delete" ${reveal}></bk-button>`;
+    const gap = (el: BkImageTile, slot: string) => {
+      const media = part(el, "media").getBoundingClientRect();
+      const r = [...el.querySelectorAll(`[slot="${slot}"]`)].at(-1)!.getBoundingClientRect();
+      return Math.round(dir === "ltr" ? media.right - r.right : r.left - media.left);
+    };
+    document.documentElement.dir = dir;
+    try {
+      const plain = gap(await tile("clickable", mark), "end");
+      const el = await tile("clickable", mark + action("data-reveal"));
+      expect(gap(el, "end")).toBe(plain);
+      expect(gap(el, "actions")).toBeGreaterThan(plain);
+      // An action that always shows takes the edge, also one that the app adds later.
+      el.insertAdjacentHTML("beforeend", action(""));
+      await until(() => gap(el, "actions") === plain);
+      expect(gap(el, "end")).toBeGreaterThan(plain);
+    } finally {
+      document.documentElement.removeAttribute("dir");
+    }
+  });
+
   it("only a device with hover hides something, so a touch screen shows the checkbox and all actions", async () => {
     const el = await tile("selectable");
     // Chromium cannot simulate `hover: none`, so the test reads the rules.

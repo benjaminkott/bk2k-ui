@@ -12,6 +12,7 @@ import type { BkCheckbox } from "./bk-checkbox.js";
 import "./bk-checkbox.js";
 import "./bk-icon.js";
 import "./bk-picture.js";
+export type { PictureErrorDetail, PictureLoadDetail } from "./bk-picture.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/image.js";
 // end of icons
@@ -54,10 +55,11 @@ export type { NavigateDetail } from "../internal/link.js";
  *
  * **On the picture.** Marks are in `start`, `end`, `bottom-start` and `bottom-end`. A mark lets the click through to the tile. Put only
  * buttons in `actions`: each element there takes the pointer, so a click on it does not open the tile. With content in `end` and in
- * `actions`, both are side by side in the top end corner: the marks first, the buttons at the end.
+ * `actions`, both are side by side in the top end corner: the marks first, the buttons at the end (see `data-reveal` for the exception).
  * A `<span>` or a `<bk-icon>` gets a dark plate, and so does a neutral `ghost` button, so they read on any picture. A `<bk-chip>` keeps its own look:
  * use `variant="media"` (a dark chip whose `tone` colours the dot) or `variant="solid"`.
  * An item in `actions` with `data-reveal` shows only while the tile has hover or focus (always on a touch screen). It keeps its room.
+ * If all items in `actions` have `data-reveal`, they are before the marks: the marks are then at the edge, and nothing moves.
  *
  * **State.** The `state` slot covers the picture with a dark veil and centres its content: a `<bk-spinner>`, a `<bk-progress>`, an icon, a
  * short text, a button "Try again". The content of the slot describes the link or the button. `tone` adds a ring in the colour of the state.
@@ -112,6 +114,8 @@ export type { NavigateDetail } from "../internal/link.js";
  * @cssprop --bk-image-tile-caption-fg - Colour of the caption (default --bk-text).
  * @cssprop --bk-image-tile-caption-font-size - Text size of the caption (default --bk-type-small).
  * @fires {Event} open - The user activates a `clickable` tile (click, Enter, Space). Does not bubble.
+ * @fires {CustomEvent<PictureLoadDetail>} load - The picture has loaded. It comes from the `<bk-picture>` of the tile. `detail` is `{ src, naturalWidth, naturalHeight }`. Bubbles.
+ * @fires {CustomEvent<PictureErrorDetail>} error - The picture cannot load. It comes from the `<bk-picture>` of the tile. `detail` is `{ src }`. A retry that fails fires it again. Bubbles.
  * @fires {Event} change - The user selects or unselects the tile. Read `selected`. Bubbles.
  * @fires {CustomEvent<NavigateDetail>} navigate - The user makes a plain click on the link (primary button, no modifier key, no other `target`, no `download`). `detail.href` is the resolved address. The event bubbles, is composed and is cancelable. `preventDefault()` stops the browser, and the router of the app handles the click.
  * @keyboard Enter - Opens the tile.
@@ -247,6 +251,8 @@ export class BkImageTile extends LitElement {
     .low { inset-block-end: var(--bk-image-tile-inset, var(--bk-space-2)); }
     .start { inset-inline-start: var(--bk-image-tile-inset, var(--bk-space-2)); }
     .end { inset-inline-end: var(--bk-image-tile-inset, var(--bk-space-2)); justify-content: flex-end; }
+    /* Buttons that are hidden at rest: the marks are at the edge, and the room of the buttons is before them. */
+    .end.marks-last { flex-direction: row-reverse; justify-content: flex-start; }
     /* The marks and the buttons of the top end corner: two groups side by side, the buttons at the very end. */
     .group { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--bk-image-tile-overlay-gap, var(--bk-space-1)); min-inline-size: 0; max-inline-size: 100%; }
     .strip { inset-inline: 0; inset-block-end: 0; --bk-progress-radius: 0px; }
@@ -372,9 +378,11 @@ export class BkImageTile extends LitElement {
   private topEnd() {
     const marks = this.slots.has("end");
     const actions = this.slots.has("actions");
-    return html`<div class="overlay top end" ?hidden=${!marks && !actions}>
+    const items = [...(lightDom(this)?.querySelectorAll(':scope > [slot="actions"]:not([hidden])') ?? [])];
+    const reveal = items.length > 0 && items.every((n) => n.matches('[data-reveal]:not([data-reveal="false"])'));
+    return html`<div class="overlay top end ${reveal ? "marks-last" : ""}" ?hidden=${!marks && !actions}>
       <div class="group" part="end" ?hidden=${!marks}><slot name="end"></slot></div>
-      <div class="group actions" part="actions" ?hidden=${!actions}><slot name="actions"></slot></div>
+      <div class="group actions" part="actions" ?hidden=${!actions}><slot name="actions" @slotchange=${() => this.requestUpdate()}></slot></div>
     </div>`;
   }
 

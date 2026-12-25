@@ -31,6 +31,7 @@ export function Sample() {
       />
       {/* Handlers with the exact type of the event: the detail of a CustomEvent, a ToggleEvent. */}
       <bk-item-group selection="multiple" onselect={(event) => event.detail.values.join()} />
+      <bk-image-tile src="a.jpg" onload={(event) => event.detail.naturalWidth} onerror={(event) => event.detail.src.length} />
       <bk-accordion-item heading="More" ontoggle={(event) => event.newState === "open"} />
       <bk-shell-app ontoggle={(event) => event.region === "aside" && event.newState === "closed"} onresize={(event) => event.detail.sizes[0]} />
       <bk-input-time-zone onloadmore={(event) => event.detail.count} />

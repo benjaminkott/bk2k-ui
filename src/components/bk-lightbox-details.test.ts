@@ -6,6 +6,8 @@ import type { BkImageViewer } from "./bk-image-viewer.js";
 import "./bk-dialog.js";
 import "./bk-select.js";
 import "./bk-button.js";
+import "./bk-chip.js";
+import "../icons/set/download.js";
 import "./bk-input-text.js";
 import { contrast, over, parseColor, type Rgba } from "../internal/color/oklch.js";
 
@@ -371,5 +373,29 @@ describe("details of bk-lightbox", () => {
     for (const img of [fig, logo]) expect(getComputedStyle(img).aspectRatio).not.toBe("1 / 1");
     expect(getComputedStyle(logo).cursor).not.toBe("zoom-in");
     expect(logo.hasAttribute("role")).toBe(false);
+  });
+});
+
+describe("the toolbar on a phone", () => {
+  it("keeps the counter on one line beside a chip and a button, and nothing overlaps or leaves the viewer", async () => {
+    await page.viewport(390, 844);
+    const el = await viewer("<p>Harbour</p>", "width: 390px; height: 700px");
+    el.items = Array.from({ length: 48 }, () => items[0]);
+    el.index = 11;
+    el.insertAdjacentHTML("beforeend", `<bk-chip slot="actions" variant="media">1536 × 1024 px</bk-chip>
+      <bk-button slot="actions" variant="ghost" size="lg" icon="download" label="Download"></bk-button>
+      <bk-button slot="actions" variant="ghost" size="lg" icon="close" label="Close"></bk-button>`);
+    await settledViewer(el);
+    await frame();
+    const counter = part(el, "counter");
+    const text = counter.querySelector("[aria-hidden]")!;
+    expect(new Set([...text.getClientRects()].map((r) => Math.round(r.top))).size).toBe(1);
+    const tools = el.shadowRoot!.querySelector(".tools")!.getBoundingClientRect();
+    const actions = [...el.querySelectorAll('[slot="actions"]')].map((n) => n.getBoundingClientRect());
+    const box = el.getBoundingClientRect();
+    const report = JSON.stringify([counter.getBoundingClientRect(), tools, ...actions].map((r) => [r.left, r.right, r.top, r.bottom].map(Math.round)));
+    expect(counter.getBoundingClientRect().right, report).toBeLessThanOrEqual(tools.left);
+    expect(tools.right, report).toBeLessThanOrEqual(actions[0].left);
+    expect(actions.at(-1)!.right, report).toBeLessThanOrEqual(box.right);
   });
 });

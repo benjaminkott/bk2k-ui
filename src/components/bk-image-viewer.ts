@@ -522,7 +522,7 @@ export class BkImageViewer extends LitElement {
     .counter { justify-self: start; }
     .actions { display: flex; align-items: center; justify-self: end; gap: var(--bk-space-2); }
     .counter {
-      padding-inline: var(--bk-space-2); font-size: var(--bk-type-body); font-variant-numeric: tabular-nums;
+      padding-inline: var(--bk-space-2); font-size: var(--bk-type-body); font-variant-numeric: tabular-nums; white-space: nowrap;
       color: var(--bk-image-viewer-muted, var(--bk-on-media-muted));
     }
     /* The zoom tools are one bar: one glass background, the buttons in it have none of their own. The bar
@@ -699,6 +699,9 @@ export class BkImageViewer extends LitElement {
     }
     @media (max-width: 480px) {
       .level, .fit, .actual { display: none; }
+      /* The counter, the zoom tools and a few actions fit in one line. */
+      .bar, .actions { gap: var(--bk-space-1); }
+      .counter { padding-inline: var(--bk-space-1); }
     }
     /* A shaped box can be narrow on a wide screen: its own width counts. */
     @container (max-width: 480px) {
