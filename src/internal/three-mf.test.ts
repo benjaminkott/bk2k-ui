@@ -272,7 +272,8 @@ describe("parseThreeMF", () => {
     abort.abort();
     await expect(parseThreeMF(THREE, data, { signal: abort.signal })).rejects.toMatchObject({ name: "AbortError" });
     const later = new AbortController();
-    const run = parseThreeMF(THREE, data, { signal: later.signal, budget: 0 });
+    // Each slice is over at its start: with 0, a small model can be ready before the clock of the browser moves.
+    const run = parseThreeMF(THREE, data, { signal: later.signal, budget: -1 });
     later.abort();
     await expect(run).rejects.toMatchObject({ name: "AbortError" });
   });

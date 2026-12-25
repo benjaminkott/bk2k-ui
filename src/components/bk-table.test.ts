@@ -1896,9 +1896,8 @@ describe("bk-table head tokens", () => {
 });
 
 describe("bk-table and the styles of the page", () => {
-  /** How many elements the browser calculates the styles of again after a change (from a trace). */
   const session = () => cdp() as unknown as { send(method: string, params?: object): Promise<unknown>; on(e: string, f: (p: never) => void): void; off(e: string, f: (p: never) => void): void };
-  async function restyled(change: () => void) {
+  async function measure(change: () => void) {
     const s = session();
     const events: { name: string; args: { elementCount?: number }; ts: number }[] = [];
     const collect = (p: { value: typeof events }) => events.push(...p.value);
@@ -1919,6 +1918,15 @@ describe("bk-table and the styles of the page", () => {
     const at = (name: string) => events.find((e) => e.name === name)!.ts;
     const [from, to] = [at("bk-change"), at("bk-changed")];
     return events.filter((e) => e.name === "UpdateLayoutTree" && e.ts >= from && e.ts <= to).reduce((n, e) => n + (e.args.elementCount ?? 0), 0);
+  }
+  /**
+   * How many elements the browser calculates the styles of again after a change (from a trace). Other work in the browser
+   * can add to a count, never take from it: the lowest of three measurements is the change itself.
+   */
+  async function restyled(change: () => void) {
+    const counts = [];
+    for (let i = 0; i < 3; i++) counts.push(await measure(change));
+    return Math.min(...counts);
   }
 
   it("a small change restyles only what it touches, not the page and not all cells", async () => {
