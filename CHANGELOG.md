@@ -11,12 +11,15 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   list, `select` has `loaded: false`: the app loads the page, and the strip then goes to the message.
 - `bk-message-list`: `scrollToMessage()` puts a message below the pinned bar.
 - `bk-image-tile`: a picture in a grid that the user opens or selects, with places for marks, actions, a state and a caption.
+  For one choice of several tiles, `selected` marks the link or the button of the tile as the current one.
   `bk-image-tile-add` is the tile with the same size that adds a picture.
 - `bk-action-bar`: `sticky` floats at the bottom of the visible area, above a long gallery. Nothing moves when the bar appears or goes. BUILDING.md has
   the recipe for a gallery with a selection.
 - `bk-lightbox`, `bk-image-viewer`: the slot `details` shows text, fields and buttons beside the picture, and below it in a narrow viewer. The area
   is dark in both themes, and its content needs no styles of the app. `openLightbox()` takes the details as an element.
-- `bk-tasks-item`: a row for a running job, with a thumbnail, a progress bar and buttons.
+- `bk-lightbox`: `load` fires for each image that shows, and `naturalWidth` and `naturalHeight` give its size.
+- `bk-tasks-item`: a row for a running job, with a thumbnail, a progress bar and buttons. `clickable` makes a row a button that fires `open`.
+  `overflow="ellipsis"` keeps the title and the description on one line each.
 - `bk-composer`: `hide-send` leaves out the button, for a prompt in a form with its own button. Enter starts a new line, and Ctrl or Command
   with Enter submits the form.
 - `bk-chip`: `variant="media"` for a chip on a picture, and `overflow="wrap"` for a long label on more than one line.
