@@ -215,6 +215,8 @@ const FIT_MS = 500;
  * `display_override: ["window-controls-overlay"]`, Electron's `titleBarOverlay`) the header is the
  * title bar. Its empty space drags the window. It is as high as the title bar area and leaves
  * room for the window controls (`env(titlebar-area-*)`). Its content stays clickable.
+ * An overlay of the library above the header (a dialog, a menu, a toast) stays clickable too. An app that puts its own
+ * element above the header sets `app-region: no-drag` on it.
  *
  * **Header priority.** Nothing in the header overlaps. While the header content does not fit,
  *   elements in it with `data-header-priority` hide. The shell sets `hidden` on them, the

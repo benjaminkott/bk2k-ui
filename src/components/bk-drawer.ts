@@ -141,12 +141,13 @@ export class BkDrawer extends BkDialog {
     :host([placement="start"]) dialog, :host(:is([placement="end"], :not([placement]))) dialog {
       width: min(var(--_bk-drawer-size), 100%); height: 100dvh; inset-block: 0;
     }
-    /* Safe areas: the drawer pads itself on the edge it touches, so content never sits under a notch or a home bar. */
-    :host(:is([placement="end"], :not([placement]))) dialog { padding-inline-end: var(--bk-safe-end); }
-    :host([placement="start"]) dialog { padding-inline-start: var(--bk-safe-start); }
-    :host(:is([placement="end"], :not([placement])):dir(rtl)) dialog { padding-inline-end: var(--bk-safe-start); }
-    :host([placement="start"]:dir(rtl)) dialog { padding-inline-start: var(--bk-safe-end); }
-    :host([placement="top"]) dialog { padding-block-start: var(--bk-safe-top); }
+    /* Safe areas: the drawer pads itself on the edge it touches, so content never sits under a notch or a home bar.
+       At the top it keeps clear of the window controls of an app window on its side. */
+    :host(:is([placement="end"], :not([placement]))) dialog { padding-inline-end: var(--bk-safe-end); padding-block-start: var(--bk-window-controls-end); }
+    :host([placement="start"]) dialog { padding-inline-start: var(--bk-safe-start); padding-block-start: var(--bk-window-controls-start); }
+    :host(:is([placement="end"], :not([placement])):dir(rtl)) dialog { padding-inline-end: var(--bk-safe-start); padding-block-start: var(--bk-window-controls-start); }
+    :host([placement="start"]:dir(rtl)) dialog { padding-inline-start: var(--bk-safe-end); padding-block-start: var(--bk-window-controls-end); }
+    :host([placement="top"]) dialog { padding-block-start: max(var(--bk-safe-top), var(--bk-window-controls-start), var(--bk-window-controls-end)); }
     :host([placement="bottom"]) dialog { padding-block-end: var(--bk-safe-bottom); }
     :host(:is([placement="end"], :not([placement]))) dialog {
       inset-inline: auto 0; border-start-start-radius: var(--_bk-drawer-r); border-end-start-radius: var(--_bk-drawer-r);

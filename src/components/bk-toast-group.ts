@@ -325,6 +325,8 @@ export class BkToastGroup extends LitElement {
     :host {
       position: fixed; inset: auto; margin: 0; padding: 0; border: 0; background: none; overflow: visible;
       display: flex; flex-direction: column; gap: var(--bk-toast-group-gap, var(--bk-space-2)); pointer-events: none;
+      /* Only the toasts take the pointer: between them, the title bar of an app window still drags the window. */
+      -webkit-app-region: initial; app-region: initial;
       --_bk-toast-group-o: var(--bk-toast-group-offset, var(--bk-space-4)); --_bk-toast-group-dir: -1;
       /* Off the edge, the notch and the keyboard. */
       inset-block-end: calc(var(--_bk-toast-group-o) + var(--bk-safe-bottom) + var(--bk-keyboard-inset)); inset-inline-end: calc(var(--_bk-toast-group-o) + var(--bk-safe-end));
@@ -333,6 +335,8 @@ export class BkToastGroup extends LitElement {
     :host(:not(:popover-open)) { display: none; }
     :host([position^="top"]) { inset-block-end: auto; inset-block-start: calc(var(--_bk-toast-group-o) + var(--bk-safe-top)); flex-direction: column-reverse; --_bk-toast-group-dir: 1; }
     :host([position$="start"]) { inset-inline-end: auto; inset-inline-start: calc(var(--_bk-toast-group-o) + var(--bk-safe-start)); }
+    /* In a corner: below the window controls of an app window. */
+    :host(:is([position="top-start"], [position="top-end"])) { inset-block-start: calc(var(--_bk-toast-group-o) + max(var(--bk-safe-top), var(--bk-window-controls-start), var(--bk-window-controls-end))); }
     :host([position$="center"]) { inset-inline: 0; margin-inline: auto; }
     /* A deck: all toasts share one cell, the older ones are smaller and peek out behind the newest. It opens (the normal
        column) while the pointer or the focus is on it. */
@@ -351,6 +355,7 @@ export class BkToastGroup extends LitElement {
       box-shadow: var(--bk-toast-shadow, var(--bk-layer-overlay-shadow));
       font-size: var(--bk-text-sm); line-height: var(--bk-line-height-body);
     }
+    .toast, .more { -webkit-app-region: no-drag; app-region: no-drag; }
     @media (forced-colors: active) { .more { border-color: CanvasText; } }
     :host([stacked]:not([data-expanded])) .more { display: none; }
 

@@ -343,6 +343,10 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     --bk-safe-bottom: env(safe-area-inset-bottom, 0px);
     --bk-safe-start: env(safe-area-inset-left, 0px);
     --bk-safe-end: env(safe-area-inset-right, 0px);
+    /* The height of the window controls that lie over the page at the top left (start) and the top right (end) of an app
+       window (window controls overlay, Electron's titleBarOverlay). 0 on a side without controls and in a browser tab. */
+    --bk-window-controls-start: min(env(titlebar-area-height, 0px), env(titlebar-area-x, 0px) * 999);
+    --bk-window-controls-end: min(env(titlebar-area-height, 0px), max(0px, 100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)) * 999);
     /* The height of the on-screen keyboard over the layout viewport (set by the viewport helper; 0 without it).
        Footers at the bottom edge (composer, sheet footers, action bar, bottom nav) lift by it. */
     --bk-keyboard-inset: 0px;

@@ -326,7 +326,7 @@ export class BkDialog extends LitElement {
     /* Full: a margin all round, never less than the safe area of the device. */
     :host([size="full"]) dialog {
       --_bk-dialog-full-x: max(var(--bk-space-6), var(--bk-safe-start), var(--bk-safe-end));
-      --_bk-dialog-full-y: max(var(--bk-space-6), var(--bk-safe-top), var(--bk-safe-bottom));
+      --_bk-dialog-full-y: max(var(--bk-space-6), var(--bk-safe-top), var(--bk-safe-bottom), var(--bk-window-controls-start), var(--bk-window-controls-end));
       width: calc(100% - 2 * var(--_bk-dialog-full-x)); height: calc(100dvh - 2 * var(--_bk-dialog-full-y)); max-height: none;
     }
     dialog[open] { display: flex; opacity: 1; translate: 0 0; scale: 1; }

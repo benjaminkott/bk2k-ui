@@ -40,6 +40,9 @@ export const base = css`
     text-align: start; text-indent: 0; text-transform: none; letter-spacing: normal; word-spacing: normal;
     white-space: normal; font-style: normal; font-weight: var(--bk-weight-regular);
   }
+  /* The header of bk-shell-app can be the title bar of an app window. The window takes each click in a drag region, also
+     on an element that is above it: an overlay takes its area out of the region. */
+  :where([popover], dialog), :host(:where([popover])) { -webkit-app-region: no-drag; app-region: no-drag; }
 `;
 
 /** A surface starts its own content alignment, independent of the band around it. */

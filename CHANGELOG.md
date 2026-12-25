@@ -25,6 +25,12 @@ These changes are visible in each app that uses the elements. They need no line 
   they crossed the round corners. An app that clips the surface for this reason can remove its rule.
 - `bk-accordion` in such a surface: the hover tint has the same distance to the sides as to the top.
 - `bk-prose`: code at the start of a table cell is on the line of the text of its column.
+- An app window whose title bar is the header of `bk-shell-app` (Electron's `titleBarOverlay`, a PWA with the window controls overlay):
+  toasts, dialogs, drawers, the lightbox, popovers and menus above the title bar take the click. Before, the window took it as a drag. An
+  app that puts its own element above the header sets `app-region: no-drag` on it.
+- In such a window, a drawer, a dialog with `size="full"` and a toast in a top corner keep clear of the window controls. Before, the close
+  button of a drawer at the end was below them. The tokens `--bk-window-controls-start` and `--bk-window-controls-end` give the height of
+  the controls on each side, and are 0 in a browser tab.
 
 ## 0.7.47
 

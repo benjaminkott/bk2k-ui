@@ -43,6 +43,8 @@ export class BkFloat extends LitElement {
       --_bk-float-end: var(--bk-safe-end);
       display: block;
       position: fixed;
+      /* Over the title bar of an app window (the header of bk-shell-app), it takes the clicks. */
+      -webkit-app-region: no-drag; app-region: no-drag;
       z-index: var(--bk-float-z-index, var(--bk-z-dropdown));
       inline-size: max-content;
       max-inline-size: max(0px, calc(100% - 2 * var(--bk-float-inset, var(--bk-space-4)) - var(--_bk-float-start) - var(--_bk-float-end)));
