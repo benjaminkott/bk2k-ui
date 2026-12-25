@@ -24,6 +24,15 @@ async function mount(markup: string) {
   return el;
 }
 
+/**
+ * Waits until the player shows the start time of the video (`#t=3`). `currentTime` is not enough: the video can have the new
+ * time before it fires its first event, and the player reads the video on its events.
+ */
+async function shows(el: BkVideo, seconds: number) {
+  await until(() => q(el, "[part=seek]")?.getAttribute("aria-valuenow") === String(seconds) && !el.media!.seeking);
+  await el.updateComplete;
+}
+
 const q = <T extends Element = HTMLElement>(el: BkVideo, sel: string) => el.shadowRoot!.querySelector<T>(sel);
 const inner = (el: BkVideo, sel: string) => q(el, sel)!.shadowRoot!.querySelector<HTMLButtonElement>("button")!;
 
@@ -52,8 +61,7 @@ describe("bk-video", () => {
 
   it("the position slider moves 5 seconds with the arrow keys and says the time", async () => {
     const el = await mount(`<bk-video src="${DEMO_VIDEO}#t=3"></bk-video>`);
-    await until(() => el.media!.currentTime >= 3);
-    await el.updateComplete;
+    await shows(el, 3);
     const seek = q(el, "[part=seek]")!;
     expect(seek.getAttribute("role")).toBe("slider");
     expect(seek.getAttribute("aria-valuemax")).toBe("8");
@@ -70,8 +78,7 @@ describe("bk-video", () => {
 
   it("the arrow keys follow the writing direction", async () => {
     const el = await mount(`<div dir="rtl"><bk-video src="${DEMO_VIDEO}#t=3"></bk-video></div>`);
-    await until(() => el.media!.currentTime >= 3);
-    await el.updateComplete;
+    await shows(el, 3);
     q(el, "[part=seek]")!.focus();
     await userEvent.keyboard("{ArrowLeft}");
     expect(Math.round(el.media!.currentTime)).toBe(8);
@@ -79,8 +86,7 @@ describe("bk-video", () => {
 
   it("mute is a toggle button", async () => {
     const el = await mount(`<bk-video src="${DEMO_VIDEO}#t=3"></bk-video>`);
-    await until(() => el.media!.currentTime >= 3);
-    await el.updateComplete;
+    await shows(el, 3);
     await userEvent.click(inner(el, ".mute"));
     await el.updateComplete;
     expect(el.media!.muted).toBe(true);
@@ -92,8 +98,7 @@ describe("bk-video", () => {
       <track kind="captions" src="${DEMO_CAPTIONS_EN}" srclang="en" label="English">
       <track kind="captions" src="${DEMO_CAPTIONS_DE}" srclang="de" label="Deutsch">
     </video></bk-video>`);
-    await until(() => el.media!.currentTime >= 1);
-    await el.updateComplete;
+    await shows(el, 1);
     const cc = q(el, ".cc")!;
     expect(cc.getAttribute("label")).toBe("Untertitel");
     await userEvent.click(inner(el, ".cc"));
