@@ -11,6 +11,10 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### Fixed
 
+- `bk-message-list`: only the reader releases the end. Before, the list let go of the end when the user sent a message: the field below
+  got smaller, the prompt appeared in the same frame, and the prompt stayed half hidden behind "Go to latest".
+- `bk-input-text`: with `multiline`, a `bk-button` or `bk-button-copy` in the slot `end` is on the first line, with the size and the gaps of the
+  buttons of the field. The `size` of the button has no effect there. Before, the button was too low and made the box higher.
 - `bk-meter`, `bk-progress`: the end of the fill is round at each value.
 - `bk-composer`, `bk-input-text`: a recording that starts shows the end of the text. Before, a long text that was scrolled up stayed there, and the first dictated words came in out of view.
 - USAGE.md: the recipe for an image behind a band sets `background` on the band. With `--bk-page-section-backdrop`, a relative `url()` in a stylesheet of the app can point to a wrong place, and the image is missing.

@@ -38,7 +38,8 @@ const HEADER_ROOM = 8;
  *   Elsewhere, make it a flex child with `flex: 1; min-height: 0`, or give it a fixed block size. It opens at the newest message. While the reader is at the end, new messages and
  *   a growing reply keep the end in view. After the reader scrolls up, nothing moves until the reader
  *   scrolls back to the end. Scrolling up by wheel, keys or touch releases the end at once, by any
- *   amount, so a reply that streams in cannot pull a slow trackpad scroll back down. The reader is
+ *   amount, so a reply that streams in cannot pull a slow trackpad scroll back down. A change of the content or of the
+ *   height of the list never releases the end, for example a field below that gets smaller when the user sends a message. The reader is
  *   back at the end exactly at the end, or when the reader scrolls from farther up into the last 48px. An IntersectionObserver on a sentinel detects where the reader is. A
  *   ResizeObserver on the content detects when the content grows. There are no layout reads while the reader scrolls.
  *   At the end, the edge of the visible part never cuts the header of a message in half: the list then rests a few pixels higher,
@@ -112,6 +113,9 @@ export class BkMessageList extends LitElement {
   private placed = false;
   /** The scroll position while the list is at the end. */
   private endTop = 0;
+  /** The largest possible scroll position at that time, and the positions of the two gauges (see `lowest`). */
+  private endMax = 0;
+  private endGauges = [0, 0];
   private leaveTimer?: ReturnType<typeof setTimeout>;
   private touchY = 0;
 
@@ -128,6 +132,14 @@ export class BkMessageList extends LitElement {
     .scroller { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--bk-message-list-padding, 0); }
     /* A message scrolled to stays clear of the pinned bar. */
     :host([pin-prompt]) .scroller { scroll-padding-block-start: calc(round(up, calc(var(--bk-text-sm) * var(--bk-leading-body)), 1px) + 2 * var(--bk-space-1-5) + var(--bk-border-width)); }
+    /* Two boxes that nobody sees and nobody can scroll. The browser makes the position of the first smaller when the content
+       gets shorter, and the position of the second when the list gets taller. Each keeps the smaller position, also when the
+       size comes back before the list can see the change (see lowest). */
+    .messages { position: relative; }
+    .gauge { position: absolute; inset: 0; overflow: clip; contain: strict; visibility: hidden; pointer-events: none; --_bk-message-list-gauge: 10000000px; }
+    .gauge > div { block-size: 100%; overflow: hidden; overflow-anchor: none; }
+    .messages > .gauge > div { block-size: calc(var(--_bk-message-list-gauge) - 100%); }
+    .gauge > div > div { block-size: var(--_bk-message-list-gauge); }
     /* At the end the list itself keeps the end in view (see movedUp). */
     .scroller.end { overflow-anchor: none; }
     .scroller:focus { outline: none; }
@@ -181,7 +193,7 @@ export class BkMessageList extends LitElement {
     const before = scroller.scrollTop;
     scroller.scrollTop = scroller.scrollHeight;
     this.clearHeader(scroller);
-    this.endTop = scroller.scrollTop;
+    this.hold(scroller);
     if (this.endTop !== before) this.placed = true;
     this.left = false;
     this.setEnd(true);
@@ -224,8 +236,8 @@ export class BkMessageList extends LitElement {
     clearTimeout(this.leaveTimer);
     this.leaveTimer = setTimeout(() => {
       if (this.left && !this.moved) {
-        this.left = false;
-        this.setEnd(true);
+        // Content can have grown in the meantime.
+        this.scrollToEnd();
       }
     }, 200);
   }
@@ -241,19 +253,52 @@ export class BkMessageList extends LitElement {
     else if (this.end) this.follow();
   }, passive: true };
 
+  /** Remembers the position at the end, and sets the gauges to their end. */
+  private hold(scroller: HTMLElement) {
+    this.endTop = scroller.scrollTop;
+    this.endMax = scroller.scrollHeight - scroller.clientHeight;
+    this.endGauges = this.gauges.map((gauge) => {
+      gauge.scrollTop = gauge.scrollHeight;
+      return gauge.scrollTop;
+    });
+  }
+
+  private get gauges() {
+    return [...this.renderRoot.querySelectorAll<HTMLElement>(".gauge > div")];
+  }
+
   /**
-   * Whether the reader moved up from the end without a wheel, a key or a touch (the scrollbar, a script). At the end the
-   * scroller has no scroll anchor, so nothing else makes the position smaller and leaves a distance to the end.
+   * The lowest position that the browser itself can have set since `hold()`. When the content gets shorter or the scroller
+   * gets taller, the browser moves the position up to the new end. When the content then grows again before an observer
+   * runs, the position alone looks as if the reader moved up. The gauges tell how far the end was away.
+   */
+  private get lowest() {
+    const moved = this.gauges.reduce((sum, gauge, i) => sum + Math.max(0, this.endGauges[i] - gauge.scrollTop), 0);
+    return Math.min(this.endTop, this.endMax - moved);
+  }
+
+  private get distance() {
+    const scroller = this.scroller;
+    return scroller ? scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight : 0;
+  }
+
+  /**
+   * Whether the reader moved up from the end without a wheel, a key or a touch (the scrollbar, find in page, a script). At the
+   * end the scroller has no scroll anchor, so only the reader sets a position above `lowest`.
    */
   private get movedUp() {
     const scroller = this.scroller;
-    return !!scroller && scroller.scrollTop < this.endTop - 1 && scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight > END_TOLERANCE;
+    return !!scroller && this.distance > END_TOLERANCE && scroller.scrollTop < this.lowest - 1;
   }
 
   /** Keeps the position at the end, or releases the end when the reader moved up. */
   private follow() {
+    const scroller = this.scroller;
+    if (!scroller) return;
     if (this.movedUp) this.setEnd(false);
-    else this.endTop = this.scroller?.scrollTop ?? 0;
+    // The browser moved the position, and the content has its old height again: no resize follows.
+    else if (scroller.scrollTop < this.endTop - 1 && scroller.scrollTop >= this.lowest - 1 && this.distance > 1) this.scrollToEnd();
+    else this.hold(scroller);
   }
 
   private onKeydown(e: KeyboardEvent) {
@@ -349,13 +394,18 @@ export class BkMessageList extends LitElement {
     if (!scroller || !sentinel || !messages || this.io) return;
     // Coming into the last 48px from farther up takes hold of the end; leaving them lets go.
     this.io = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) this.left = false;
-      this.setEnd(entry.isIntersecting);
+      if (entry.isIntersecting) {
+        this.left = false;
+        if (!this.end) this.hold(scroller);
+        this.setEnd(true);
+      } else if (this.end && !this.movedUp) this.scrollToEnd();
+      else this.setEnd(false);
     }, { root: scroller, rootMargin: `0px 0px ${END_TOLERANCE}px 0px` });
     this.io.observe(sentinel);
     this.strictIo = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting || !this.left) return;
       this.left = false;
+      this.hold(scroller);
       this.setEnd(true);
     }, { root: scroller });
     this.strictIo.observe(sentinel);
@@ -385,9 +435,10 @@ export class BkMessageList extends LitElement {
       </button>` : nothing}
       <div class="scroller ${this.end ? "end" : ""}" part="scroller" role="log" aria-live="polite" aria-label=${this.label || this.i18n.t("conversation")} tabindex="0"
         @wheel=${this.onWheel} @touchstart=${this.onTouchStart} @touchmove=${this.onTouchMove} @scroll=${this.onScroll} @keydown=${this.onKeydown}>
-        <div class="messages" part="messages"><slot @slotchange=${this.onSlotChange}></slot></div>
+        <div class="messages" part="messages"><slot @slotchange=${this.onSlotChange}></slot><div class="gauge" aria-hidden="true"><div><div></div></div></div></div>
         <div class="sentinel" aria-hidden="true"></div>
       </div>
+      <div class="gauge" aria-hidden="true"><div><div></div></div></div>
       ${this.end ? nothing : html`<bk-button class="jump" part="jump" floating size="sm" icon="arrow-down" @click=${() => this.scrollToEnd()}>${jump}</bk-button>`}`;
   }
 }

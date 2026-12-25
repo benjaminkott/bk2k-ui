@@ -211,3 +211,145 @@ describe("bk-message-list at the end", () => {
     expect(jump()).toBe("3 new messages");
   });
 });
+
+describe("bk-message-list: only the reader releases the end", () => {
+  /** A list above a field, as in a chat. */
+  async function chat(field = 100) {
+    const host = document.createElement("div");
+    host.style.cssText = "block-size: 700px; display: flex; flex-direction: column";
+    host.innerHTML = `<bk-message-list pin-prompt style="flex: 1">${Array.from({ length: 30 }, (_, i) => message(i, i % 2 ? "assistant" : "user")).join("")}</bk-message-list>
+      <div class="field" style="flex: none; block-size: ${field}px"></div>`;
+    document.body.append(host);
+    const el = host.querySelector("bk-message-list")!;
+    await el.updateComplete;
+    await frames(4);
+    return { el, s: scroller(el), field: host.querySelector<HTMLElement>(".field")! };
+  }
+  const prompt = (px: number) => {
+    const el = document.createElement("bk-message");
+    el.setAttribute("from", "user");
+    el.innerHTML = `<div style="block-size: ${px}px">Prompt</div>`;
+    return el;
+  };
+  const atTheEnd = (el: BkMessageList, name = "") => {
+    expect(el.atEnd, name).toBe(true);
+    // The list can rest a little higher within its padding, which is 0 here.
+    expect(fromEnd(scroller(el)), name).toBeLessThan(2);
+  };
+
+  it("a field that changes its height, a read of the layout and a new message in one frame keep the end", async () => {
+    for (const [from, to, px] of [[100, 100, 200], [260, 100, 200], [260, 100, 20], [160, 100, 300], [100, 260, 200]]) {
+      const { el, s, field } = await chat(from);
+      const name = `${from} to ${to}, ${px}`;
+      atTheEnd(el, `${name} before`);
+      field.style.blockSize = `${to}px`;
+      void s.scrollTop;
+      el.append(prompt(px));
+      await frames(6);
+      atTheEnd(el, name);
+      document.body.innerHTML = "";
+    }
+  });
+
+  it("a last message that another one replaces keeps the end, with a read of the layout in between", async () => {
+    for (const px of [200, 60, 120]) {
+      const { el, s } = await chat();
+      el.lastElementChild!.remove();
+      void s.scrollTop;
+      el.append(prompt(px));
+      await frames(6);
+      atTheEnd(el, `${px}`);
+      document.body.innerHTML = "";
+    }
+  });
+
+  it("a size that comes back in the same frame keeps the end: no observer sees that change", async () => {
+    const { el, s, field } = await chat(260);
+    // As a field that measures its own height.
+    field.style.blockSize = "60px";
+    void s.scrollTop;
+    field.style.blockSize = "260px";
+    await frames(6);
+    atTheEnd(el, "field");
+    const last = el.lastElementChild!;
+    last.remove();
+    void s.scrollTop;
+    el.append(last);
+    await frames(6);
+    atTheEnd(el, "message");
+    el.scrollToEnd();
+    last.remove();
+    void s.scrollTop;
+    el.append(last);
+    await frames(6);
+    atTheEnd(el, "after scrollToEnd()");
+  });
+
+  it("a picture of the prompt that loads late keeps the end", async () => {
+    const { el, s, field } = await chat(260);
+    const sent = prompt(20);
+    const picture = document.createElement("img");
+    sent.append(picture);
+    field.style.blockSize = "100px";
+    void s.scrollTop;
+    el.append(sent);
+    await frames(4);
+    picture.src = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="240"/>')}`;
+    await picture.decode();
+    await frames(4);
+    expect(picture.getBoundingClientRect().height).toBe(240);
+    atTheEnd(el);
+  });
+
+  it("scrollIntoView() releases the end, also when the field changes and content grows in the same frame", async () => {
+    for (const busy of [false, true]) {
+      const { el, s, field } = await chat(260);
+      if (busy) {
+        field.style.blockSize = "100px";
+        void s.scrollTop;
+      }
+      const target = el.children[10];
+      target.scrollIntoView({ block: "start" });
+      if (busy) el.append(prompt(200));
+      await frames(6);
+      expect(el.atEnd).toBe(false);
+      expect(fromEnd(s)).toBeGreaterThan(1000);
+      const top = target.getBoundingClientRect().top;
+      el.append(prompt(200));
+      await frames(6);
+      expect(target.getBoundingClientRect().top).toBeCloseTo(top, 0);
+      document.body.innerHTML = "";
+    }
+  });
+
+  it("a drag of the scrollbar releases the end in small steps, and content that grows does not pull it back", async () => {
+    const { el, s } = await chat();
+    // A drag sends only scroll events: no wheel, no key, no touch.
+    for (let i = 0; i < 20; i++) {
+      s.scrollTop -= 15;
+      await frames(1);
+    }
+    expect(el.atEnd).toBe(false);
+    expect(fromEnd(s)).toBeGreaterThan(200);
+    const top = s.scrollTop;
+    el.append(prompt(200));
+    await frames(6);
+    expect(s.scrollTop).toBeCloseTo(top, 0);
+    expect(el.atEnd).toBe(false);
+  });
+
+  it("the pinned prompt releases the end", async () => {
+    const { el } = await chat();
+    await expect.poll(() => el.shadowRoot!.querySelector("[part=pinned]")).not.toBeNull();
+    el.append(...[1, 2, 3, 4, 5, 6].map(() => {
+      const reply = prompt(200);
+      reply.setAttribute("from", "assistant");
+      return reply;
+    }));
+    await frames(6);
+    atTheEnd(el);
+    el.shadowRoot!.querySelector<HTMLElement>("[part=pinned]")!.click();
+    await frames(6);
+    expect(el.atEnd).toBe(false);
+  });
+});
