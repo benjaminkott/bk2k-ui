@@ -46,6 +46,10 @@ const levelOf = (el: HTMLElement) => {
  *   focus to the heading, so the keyboard and a screen reader continue there. A modified click (new tab) uses the
  *   native link behaviour. Inside `<bk-shell-app>`, the heading stops below the sticky header.
  *
+ * `orientation="horizontal"` makes it a row for a page without a sidebar, below the title of the page. The name is at the
+ * start, and the links wrap to more lines. On a narrow page the name is above the links. The current link has an
+ * underline. The row shows no levels: list one level with `selector="h2"`.
+ *
  * i18n key: `tableOfContents` (the name of the list; `label` overrides it).
  *
  * @csspart nav - The `<nav>` element.
@@ -63,6 +67,7 @@ const levelOf = (el: HTMLElement) => {
  * @cssprop --bk-nav-toc-pressed-bg - Link background while pressed (default --bk-nav-item-pressed-bg, else --bk-pressed).
  * @cssprop --bk-nav-toc-current-fg - Colour of the current link (default --bk-nav-item-current-fg, else --bk-current-fg).
  * @cssprop --bk-nav-toc-current-bg - Background of the current link (default --bk-nav-item-current-bg, else --bk-current-bg).
+ * @cssprop --bk-nav-toc-horizontal-indicator - Underline colour of the current link in a row (default --bk-nav-horizontal-indicator, else --bk-accent-solid).
  * @cssprop --bk-nav-toc-title-fg - Colour of the name above the list (default --bk-nav-group-label-color, else --bk-text-muted).
  * @cssprop --bk-nav-toc-title-size - Size of that name (default --bk-nav-group-label-font-size, else --bk-text-xs).
  *
@@ -75,6 +80,7 @@ export class BkNavToc extends LitElement {
     for: { attribute: "for" },
     selector: {},
     history: {},
+    orientation: { reflect: true, useDefault: true },
     entries: { state: true },
     current: { state: true },
   };
@@ -87,6 +93,8 @@ export class BkNavToc extends LitElement {
   declare selector: string;
   /** What a click does to the address: `push` writes the hash as a new entry (default), `replace` writes it without a new entry, `none` leaves the address alone (for an app with hash routing). */
   declare history: "push" | "replace" | "none";
+  /** `vertical` (default, a list beside the text) or `horizontal` (a row below the title of the page). */
+  declare orientation: "vertical" | "horizontal";
   private declare entries: TocEntry[];
   /** Id of the entry in view. */
   private declare current: string;
@@ -103,6 +111,7 @@ export class BkNavToc extends LitElement {
     super();
     this.selector = "h2, h3";
     this.history = "push";
+    this.orientation = "vertical";
     this.entries = [];
     this.current = "";
   }
@@ -131,6 +140,21 @@ export class BkNavToc extends LitElement {
       background: var(--bk-nav-toc-current-bg, var(--bk-nav-item-current-bg, var(--bk-current-bg)));
       color: var(--bk-nav-toc-current-fg, var(--bk-nav-item-current-fg, var(--bk-current-fg)));
     }
+    /* The row: the text of the first link starts on the line of the page, so the list gives back the padding of the link. */
+    :host([orientation="horizontal"]) {
+      --_bk-nav-toc-pad: var(--bk-nav-toc-padding, var(--bk-nav-item-padding, var(--bk-row-pad-inline)));
+      nav { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: calc(var(--_bk-nav-toc-pad) + var(--bk-space-cluster)); }
+      .title { flex: none; padding-inline: 0; }
+      .list { flex: 1 1 var(--bk-width-lg); min-inline-size: 0; flex-flow: row wrap; margin-inline-start: calc(-1 * var(--_bk-nav-toc-pad)); }
+      .link { position: relative; padding-inline: var(--_bk-nav-toc-pad); }
+      .link[aria-current="location"] { background: var(--bk-nav-toc-current-bg, transparent); }
+      .link[aria-current="location"]::after {
+        content: ""; position: absolute; inset: auto var(--_bk-nav-toc-pad) 0; block-size: var(--bk-indicator-width);
+        background: var(--bk-nav-toc-horizontal-indicator, var(--bk-nav-horizontal-indicator, var(--bk-accent-solid)));
+      }
+    }
+    @media (hover: hover) { :host([orientation="horizontal"]) .link[aria-current="location"]:hover { background: var(--_bk-interactive-hover); } }
+    :host([orientation="horizontal"]) .link[aria-current="location"]:active { background: var(--_bk-interactive-pressed); }
     @media (forced-colors: active) { .link[aria-current="location"] { outline: var(--bk-border-width) solid Highlight; outline-offset: calc(-1 * var(--bk-border-width)); } }
   `];
 

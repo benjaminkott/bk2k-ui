@@ -106,4 +106,28 @@ describe("bk-nav-toc", () => {
     await frames(6);
     expect(links(inProse).map((a) => a.textContent!.trim())).toContain("Third part");
   });
+
+  it("horizontal: the links are in a row on the line of the page and wrap; on a narrow page the name is above them", async () => {
+    const el = await mount();
+    el.style.width = "800px";
+    el.orientation = "horizontal";
+    await el.updateComplete;
+    const title = el.shadowRoot!.querySelector(".title")!;
+    const box = (n: Element) => n.getBoundingClientRect();
+    const textStart = (a: Element) => { const r = document.createRange(); r.selectNodeContents(a); return r.getBoundingClientRect().left; };
+    const tops = () => new Set(links(el).map((a) => Math.round(box(a).top))).size;
+    expect(tops()).toBe(1);
+    expect(textStart(title)).toBeCloseTo(box(el).left, 0);
+    expect(textStart(links(el)[0])).toBeGreaterThan(box(title).right);
+    expect(textStart(links(el)[2]) - box(links(el)[2]).left).toBeCloseTo(textStart(links(el)[0]) - box(links(el)[0]).left, 0);
+    const mark = getComputedStyle(links(el)[0], "::after");
+    expect(parseFloat(mark.height)).toBeGreaterThan(0);
+    expect(getComputedStyle(links(el)[1], "::after").content).toBe("none");
+    el.style.width = "300px";
+    expect(box(links(el)[0]).top).toBeGreaterThanOrEqual(box(title).bottom - 1);
+    expect(textStart(links(el)[0])).toBeCloseTo(box(el).left, 0);
+    el.style.width = "120px";
+    expect(tops()).toBeGreaterThan(1);
+    expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth);
+  });
 });
