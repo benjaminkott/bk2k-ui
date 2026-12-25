@@ -45,6 +45,9 @@ type Args = {
   asideResizable: boolean;
   breakpoint?: string;
   asideBreakpoint?: string;
+  /** Not set in a story: only the row of the control uses them. */
+  asideWidth?: number;
+  navPanelWidth?: number;
   navigationOpen?: boolean;
   navPlacement?: string;
   headerPlacement?: "top" | "sidebar";
@@ -184,6 +187,9 @@ const meta = {
     navigationOpen: { control: false },
     // Only on a phone: see the "Mobile, bottom nav" story.
     navPlacement: { control: false },
+    // Only with the region in view: see the "With aside" story and the story of the `nav-panel` slot.
+    asideWidth: { control: false },
+    navPanelWidth: { control: false },
     // Search and page transitions: see Patterns / Mobile Header.
     searchOpen: { control: false },
     // The shortcut of a header search: see the "Search at the end" story.
