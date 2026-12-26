@@ -92,7 +92,7 @@ For a floating group with a surface, compose `bk-surface layer="overlay"` inside
 | A part of a limit (a quota, a budget) | `bk-meter` | a progress bar |
 | The level of a microphone now | `bk-audio-level` | `bk-meter`, which renders for each value |
 | The loudness of a recording over the time | `bk-audio-waveform` (with sound: `bk-audio-player`) | `bk-chart-line`, `bk-chart-sparkline` |
-| The time axis of an editor for video or sound, with a position and zoom | `bk-sequence` | `bk-timeline`, which is a list of events |
+| The tracks and clips of a video or a sound that the user edits | `bk-sequence` with `bk-sequence-track`s | `bk-timeline`, which is a list of events |
 | The preview of a film, a slide or a page with a fixed ratio, with guides or grips over it | `bk-stage` | `bk-image-viewer` (a picture that the user zooms), `bk-video` (a video with its own controls) |
 | Play, pause and step in a film or a song that the app plays itself | `bk-transport` | `bk-audio-player` (one sound file), `bk-video` (one video file) |
 | Parts of one whole | `bk-chart-stacked-bar` (`max` and `rest-label` for what is missing, `show-total` for the sum) | a pie chart |

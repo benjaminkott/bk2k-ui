@@ -4,6 +4,8 @@ import { registerTextPart } from "../../../../i18n.js";
 registerTextPart("de", "components/bk-sequence", {
   content: "Inhalt",
   sequence: "Zeitleiste",
+  sequenceClipTimes: "{from} bis {to}, Länge {length}",
   sequenceFrames: { one: "{count} Bild", other: "{count} Bilder" },
   sequencePosition: "Position",
+  sequenceTracks: "Spuren",
 });

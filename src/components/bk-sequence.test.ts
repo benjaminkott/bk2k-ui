@@ -2,6 +2,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import { frames, settled } from "../testing.js";
 import type { BkSequence, SequenceView } from "./bk-sequence.js";
+import type { BkSequenceClip } from "./bk-sequence-clip.js";
+import "./bk-sequence-clip.js";
+import "./bk-sequence-track.js";
 import "./bk-sequence.js";
 
 afterEach(() => { document.body.replaceChildren(); document.documentElement.dir = ""; });
@@ -39,8 +42,8 @@ describe("bk-sequence: ruler and position", () => {
   });
 
   it("the content has the width of the duration and starts at the time 0", async () => {
-    const el = await mount(`duration="30"`, `<p>Content</p>`);
-    const lane = $(el, ".lane").getBoundingClientRect();
+    const el = await mount(`duration="30"`, `<p style="margin-block: 0">Content</p>`);
+    const lane = el.querySelector("p")!.getBoundingClientRect();
     expect(lane.width).toBe(1200);
     expect(lane.left - scroller(el).getBoundingClientRect().left).toBe(lineAt(el));
   });
@@ -273,5 +276,109 @@ describe("bk-sequence: zoom and scrolling", () => {
     expect(handle(el).getAttribute("aria-valuetext")).toBe("2 seconds");
     el.playing = false; await settled();
     expect(handle(el).getAttribute("aria-valuetext")).toBe("8 seconds");
+  });
+});
+
+/** Three tracks at 40 px for one second, with heads of 100 px. */
+const FILM = `
+  <bk-sequence-track value="shots" label="Shots" pinned>
+    <bk-sequence-clip value="c" label="Three" start="7.35" end="12"></bk-sequence-clip>
+    <bk-sequence-clip value="a" label="One" start="0" end="3.33"></bk-sequence-clip>
+    <bk-sequence-clip value="b" label="Two" start="3.33" end="7.35"></bk-sequence-clip>
+  </bk-sequence-track>
+  <bk-sequence-track value="empty" label="Empty"></bk-sequence-track>
+  <bk-sequence-track value="words" label="Words" locked muted>
+    <button slot="actions">Hide</button><button slot="actions">Lock</button>
+    <bk-sequence-clip value="d" label="Four" start="1" end="4"></bk-sequence-clip>
+    <bk-sequence-clip value="e" label="Five" start="9" end="60"></bk-sequence-clip>
+  </bk-sequence-track>`;
+async function mountFilm(attrs = `duration="60"`) {
+  const el = await mount(attrs, FILM);
+  el.style.setProperty("--bk-sequence-head-width", "100px");
+  await frames(3); await settled();
+  return el;
+}
+const clip = (el: BkSequence, value: string) => el.querySelector<BkSequenceClip>(`[value="${value}"]`)!;
+const cell = (el: BkSequence, value: string) => clip(el, value).shadowRoot!.querySelector<HTMLElement>("[role=gridcell]")!;
+
+describe("bk-sequence: tracks and clips", () => {
+  it("a clip is at its time, and two clips that touch have one hairline between them", async () => {
+    for (const dir of ["ltr", "rtl"]) {
+      document.documentElement.dir = dir;
+      const el = await mountFilm(`duration="60" current-time="3.33"`);
+      const box = (v: string) => clip(el, v).getBoundingClientRect();
+      const [a, b] = dir === "ltr" ? [box("a"), box("b")] : [box("b"), box("a")];
+      expect(b.left - a.right).toBe(1);
+      const start = dir === "ltr" ? box("b").left : box("b").right;
+      expect(start - scroller(el).getBoundingClientRect().left).toBe(lineAt(el));
+    }
+  });
+
+  it("the heads stay in view and take their place from the axis", async () => {
+    const el = await mountFilm();
+    const track = el.querySelector("bk-sequence-track")!, head = track.shadowRoot!.querySelector(".head")!;
+    const left = scroller(el).getBoundingClientRect().left;
+    expect(head.getBoundingClientRect().width).toBe(100);
+    expect(lineAt(el)).toBe(112);
+    scroller(el).scrollLeft = 400;
+    await frames(2);
+    expect(head.getBoundingClientRect().left).toBe(left);
+    // The position is below the heads.
+    expect(getComputedStyle($(el, ".position")).visibility).toBe("hidden");
+    // The name of a long clip slides along.
+    const bar = clip(el, "e").shadowRoot!.querySelector(".bar")!;
+    scroller(el).scrollLeft = 1200;
+    await frames(2);
+    expect(bar.getBoundingClientRect().left).toBeGreaterThanOrEqual(left + 100);
+    expect(bar.getBoundingClientRect().left).toBeLessThan(left + 110);
+  });
+
+  it("fit leaves room for the heads", async () => {
+    const el = await mountFilm();
+    el.fit(); await settled(); await frames();
+    expect(scroller(el).scrollWidth).toBe(scroller(el).clientWidth);
+    expect(clip(el, "e").getBoundingClientRect().right).toBeLessThan(scroller(el).getBoundingClientRect().right);
+  });
+
+  it("a pinned track stays below the ruler", async () => {
+    const el = await mountFilm();
+    el.style.blockSize = "120px";
+    await frames(3);
+    const track = el.querySelector("bk-sequence-track")!;
+    const top = () => Math.round(track.getBoundingClientRect().top - $(el, ".ruler").getBoundingClientRect().bottom);
+    expect(top()).toBe(0);
+    scroller(el).scrollTop = 40;
+    await frames(2);
+    expect(scroller(el).scrollTop).toBeGreaterThan(20);
+    expect(top()).toBe(0);
+  });
+
+  it("says the names, the times and the states", async () => {
+    const el = await mountFilm();
+    const words = el.querySelector<HTMLElement>(`[value="words"]`)!.shadowRoot!;
+    expect($(el, ".tracks").getAttribute("role")).toBe("grid");
+    expect(words.querySelector("[role=rowheader]")!.textContent!.trim()).toBe("Words, locked, muted");
+    expect(cell(el, "d").getAttribute("aria-label")).toBe("Four, 1 second to 4 seconds, length 3 seconds");
+    expect(cell(el, "d").getAttribute("aria-readonly")).toBe("true");
+    expect(cell(el, "a").hasAttribute("aria-readonly")).toBe(false);
+    clip(el, "d").end = 5;
+    await settled();
+    expect(cell(el, "d").getAttribute("aria-label")).toContain("to 5 seconds");
+  });
+
+  it("in a narrow view the heads are small", async () => {
+    const el = await mountFilm();
+    el.parentElement!.style.width = "390px";
+    await frames(3); await settled();
+    expect(el.querySelector("bk-sequence-track")!.shadowRoot!.querySelector(".head")!.getBoundingClientRect().width).toBe(48);
+    expect(lineAt(el)).toBe(60);
+  });
+
+  it("without tracks there is no grid and no head", async () => {
+    const el = await mountFilm();
+    el.replaceChildren();
+    await settled(); await frames(2);
+    expect($(el, ".tracks").hasAttribute("role")).toBe(false);
+    expect(lineAt(el)).toBe(12);
   });
 });

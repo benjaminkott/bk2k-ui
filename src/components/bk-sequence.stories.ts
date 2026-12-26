@@ -1,13 +1,27 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
-import { html } from "lit";
+import { html, render } from "lit";
 import { createRef, ref } from "lit/directives/ref.js";
 import { demoPeaks } from "../stories/audio.js";
+import type { BkSequenceClip } from "./bk-sequence-clip.js";
 import type { BkSequence, SequenceView } from "./bk-sequence.js";
 import type { BkZoom } from "./bk-zoom.js";
 import "./bk-audio-waveform.js";
 import "./bk-bar.js";
 import "./bk-button.js";
+import "./bk-icon.js";
+import "./bk-sequence-clip.js";
+import "./bk-sequence-track.js";
 import "./bk-sequence.js";
+import "../icons/set/deployed-code.js";
+import "../icons/set/graphic-eq.js";
+import "../icons/set/image.js";
+import "../icons/set/lock-open.js";
+import "../icons/set/lock.js";
+import "../icons/set/videocam.js";
+import "../icons/set/visibility-off.js";
+import "../icons/set/visibility.js";
+import "../icons/set/volume-up.js";
+import "../icons/set/description.js";
 import "./bk-stack.js";
 import "./bk-zoom.js";
 
@@ -16,9 +30,37 @@ type Args = { duration: number; rate: number; currentTime: number; zoom: number;
 /** Ninety seconds of a sound. */
 const PEAKS = Array.from({ length: 30 }, (_, i) => demoPeaks(60, i + 1)).flat();
 
+interface FilmClip { id: string; label: string; start: number; end: number; tone?: BkSequenceClip["tone"]; fadeIn?: number; fadeOut?: number; peaks?: number[] }
+interface FilmTrack { id: string; label: string; icon: string; size?: "sm" | "md" | "lg"; pinned?: boolean; locked?: boolean; sound?: boolean; clips: FilmClip[] }
+
+/** A film of 27 seconds at 30 frames in a second: eight shots without a gap, and the tracks that they need. */
+const SHOTS = [["Opening", 60], ["The part", 60], ["Clamp in hand", 90], ["Assembly", 120], ["Turn the screw", 120], ["On the desk", 90], ["With a phone", 120], ["Closing", 150]] as const;
+const LENGTH = SHOTS.reduce((sum, [, length]) => sum + length, 0);
+const film = (): FilmTrack[] => {
+  let at = 0;
+  const shots = SHOTS.map(([label, length], i) => ({ id: `shot-${i + 1}`, label: `${i + 1} ${label}`, start: at, end: (at += length), tone: "accent" as const }));
+  return [
+    { id: "shots", label: "Shots", icon: "videocam", pinned: true, clips: shots },
+    { id: "scene", label: "Scene", icon: "deployed-code", clips: [
+      { id: "scene-1", label: "Exploded view", start: 60, end: 210, tone: "info" }, { id: "scene-2", label: "Parts move together", start: 210, end: 450, tone: "info" }, { id: "scene-3", label: "Slow turn", start: 540, end: 810, tone: "info", fadeOut: 60 },
+    ] },
+    { id: "words", label: "Words", icon: "description", size: "sm", clips: [
+      { id: "words-1", label: "Holds any phone", start: 10, end: 60, tone: "success" }, { id: "words-2", label: "Four parts", start: 75, end: 120, tone: "success" }, { id: "words-3", label: "No glue", start: 330, end: 420, tone: "success" }, { id: "words-4", label: "Print it yourself", start: 690, end: 800, tone: "success" },
+    ] },
+    { id: "pictures", label: "Pictures", icon: "image", size: "sm", clips: [
+      { id: "picture-1", label: "Workshop", start: 0, end: 60, tone: "warning", fadeIn: 15 }, { id: "picture-2", label: "Desk by the window", start: 450, end: 540, tone: "warning", fadeIn: 15, fadeOut: 15 },
+    ] },
+    { id: "sound", label: "Sound", icon: "graphic-eq", size: "lg", sound: true, clips: [
+      { id: "sound-1", label: "Music", start: 0, end: 780, fadeOut: 60, peaks: PEAKS.slice(0, 780) },
+    ] },
+  ];
+};
+const seconds = (frames: number) => frames / 30;
+
 const meta = {
   title: "Display/Sequence",
   component: "bk-sequence",
+  subcomponents: { BkSequenceTrack: "bk-sequence-track", BkSequenceClip: "bk-sequence-clip" },
   args: { duration: 90, rate: 1, currentTime: 4.5, zoom: 1 },
   argTypes: {
     rate: { control: "inline-radio", options: [1, 25, 30] },
@@ -34,6 +76,42 @@ type Story = StoryObj<Args>;
 
 /** A ruler in seconds with the position. Drag in the ruler, or use the keys on the handle. Ctrl and the wheel zoom. */
 export const Playground: Story = {};
+
+/**
+ * A film of 27 seconds. The shots follow each other without a gap on a `pinned` track. The buttons in the heads belong to the
+ * app: they change its data, and it sets `muted` and `locked`.
+ */
+export const Tracks: Story = {
+  render: () => {
+    const tracks = film(), off = new Set<string>(), locked = new Set<string>(["sound"]);
+    const host = document.createElement("div");
+    const toggle = (set: Set<string>, id: string) => { if (!set.delete(id)) set.add(id); draw(); };
+    const draw = () => render(html`<bk-sequence label="Film" duration=${LENGTH} rate="30" current-time="150">
+      ${tracks.map((t) => html`<bk-sequence-track value=${t.id} label=${t.label} size=${t.size ?? "md"} ?pinned=${t.pinned} ?muted=${off.has(t.id)} ?locked=${locked.has(t.id)}>
+        <bk-icon slot="start" name=${t.icon}></bk-icon>
+        <bk-button slot="actions" size="sm" variant="ghost" icon=${off.has(t.id) ? "visibility-off" : t.sound ? "volume-up" : "visibility"} label=${`${t.sound ? "Mute" : "Hide"} ${t.label}`} .pressed=${off.has(t.id)} @click=${() => toggle(off, t.id)}></bk-button>
+        <bk-button slot="actions" size="sm" variant="ghost" icon=${locked.has(t.id) ? "lock" : "lock-open"} label=${`Lock ${t.label}`} .pressed=${locked.has(t.id)} @click=${() => toggle(locked, t.id)}></bk-button>
+        ${t.clips.map((c) => html`<bk-sequence-clip value=${c.id} label=${c.label} start=${c.start} end=${c.end} tone=${c.tone ?? "neutral"} fade-in=${c.fadeIn ?? 0} fade-out=${c.fadeOut ?? 0}>
+          ${c.peaks ? html`<bk-audio-waveform label=${c.label} size="sm" duration=${seconds(c.end - c.start)} .peaks=${c.peaks}></bk-audio-waveform>` : null}
+        </bk-sequence-clip>`)}
+      </bk-sequence-track>`)}
+    </bk-sequence>`, host);
+    draw();
+    return host;
+  },
+};
+
+/** The three heights of a track, the tones of a clip, a muted and a locked track, and a track without clips. */
+export const TracksAndTones: Story = {
+  render: () => html`<bk-sequence label="Song" duration="24" current-time="3.5">
+    ${(["sm", "md", "lg"] as const).map((size) => html`<bk-sequence-track label=${`Size ${size}`} size=${size}>
+      ${(["neutral", "accent", "info", "success", "warning", "danger", "attention"] as const).map((tone, i) => html`<bk-sequence-clip label=${tone} tone=${tone} start=${i * 3} end=${i * 3 + 3}></bk-sequence-clip>`)}
+    </bk-sequence-track>`)}
+    <bk-sequence-track label="Muted" muted><bk-sequence-clip label="Voice" tone="accent" start="1" end="7"></bk-sequence-clip></bk-sequence-track>
+    <bk-sequence-track label="Locked" locked><bk-sequence-clip label="Voice" tone="accent" start="1" end="7"></bk-sequence-clip></bk-sequence-track>
+    <bk-sequence-track label="Empty"></bk-sequence-track>
+  </bk-sequence>`,
+};
 
 /** With `rate="30"` all times are frames. The user can set the position only on a whole frame. */
 export const Frames: Story = {

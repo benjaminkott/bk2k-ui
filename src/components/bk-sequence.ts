@@ -5,10 +5,13 @@ import { LocalizeController } from "../i18n.js";
 import { emitDetail } from "../internal/events.js";
 import { setHostVars } from "../internal/host-vars.js";
 import { countedRate, decimals, roundToStep, rulerTicks, spokenTime } from "../internal/sequence-time.js";
-import { resizeObserver } from "../internal/server.js";
+import { keptLength } from "../internal/resolve-length.js";
+import { lightDom, resizeObserver } from "../internal/server.js";
 import { followPointer } from "../internal/slider.js";
 import { styleMap } from "../internal/style-map.js";
 import { base } from "../internal/styles.js";
+import type { BkSequenceClip } from "./bk-sequence-clip.js";
+import type { BkSequenceTrack } from "./bk-sequence-track.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-sequence.js";
 import "#bk/i18n/parts/de/components/bk-sequence.js";
@@ -22,6 +25,12 @@ export interface SequenceView {
   to: number;
 }
 
+/** The detail of `select`: the values of all selected clips, and the clip that the user chose (none for "select all" and "clear"). */
+export interface SequenceSelectDetail {
+  values: string[];
+  clip?: BkSequenceClip;
+}
+
 /** The factor of one press of + or −. */
 const ZOOM_STEP = 1.25;
 /** The share of the view before the position when the view follows it to a new page. */
@@ -33,12 +42,15 @@ const TICK_ROOM = 6;
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
 /**
- * A time axis for an editor of video or sound: a ruler, the position, zoom and scrolling. The content below the ruler has the
- * same axis: it is as wide as `duration`.
+ * An editor of video or sound over the time: a ruler, the position, zoom and scrolling, and tracks with clips.
  *
  * ```html
  * <bk-sequence label="Song" duration="90"></bk-sequence>
- * <bk-sequence label="Film" duration="900" rate="30"></bk-sequence>
+ * <bk-sequence label="Film" duration="900" rate="30">
+ *   <bk-sequence-track value="pictures" label="Pictures">
+ *     <bk-sequence-clip value="a" label="Bridge" start="0" end="60"></bk-sequence-clip>
+ *   </bk-sequence-track>
+ * </bk-sequence>
  * ```
  *
  * - **Time**: all times are numbers in the unit of the app. `rate` is the number of units in one second: `1` (default) for
@@ -59,9 +71,9 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
  *
  * It is content without a surface. Put it in a panel or a card. `<bk-timeline>` is another element: a list of events.
  *
- * i18n keys: `sequence` (the name without `label`), `sequencePosition`, `sequenceFrames`.
+ * i18n keys: `sequence` (the name without `label`), `sequencePosition`, `sequenceFrames`, `sequenceTracks`, `sequenceClipTimes`.
  *
- * @slot - Content below the ruler, on the same time axis, for example a `<bk-audio-waveform>` of the same duration.
+ * @slot - The `<bk-sequence-track>`s. Other content also has the time axis, for example a `<bk-audio-waveform>` of the same duration.
  * @csspart scroller - The area that scrolls.
  * @csspart ruler - The ruler. A press or a drag in it sets the position.
  * @csspart tick-label - The time at a tick of the ruler.
@@ -73,6 +85,8 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @cssprop --bk-sequence-ruler-fg - Text colour of the ruler (default --bk-text-muted).
  * @cssprop --bk-sequence-ruler-line - Colour of the ticks (default --bk-line-strong).
  * @cssprop --bk-sequence-position - Colour of the position (default --bk-accent-solid).
+ * @cssprop --bk-sequence-head-width - Width of the heads of the tracks (default --bk-width-sm).
+ * @cssprop --bk-sequence-head-narrow - Width of the heads in a sequence narrower than --bk-breakpoint-sm (default --bk-space-12).
  * @fires {Event} seeking - The user moves the position. Read `currentTime`. As on a native media element, it does not bubble.
  * @fires {Event} seeked - The user releases the position, or moved it with a key. It does not bubble.
  * @fires {CustomEvent<SequenceView>} viewchange - The user changed the zoom or the visible part (at most once per frame). `detail` is `{ zoom, from, to }`. A change by the app fires nothing. Bubbles.
@@ -133,6 +147,10 @@ export class BkSequence extends LitElement {
   private second = 48;
   private digit = 7;
   private inset = 0;
+  /** Width of the heads of the tracks, px. 0 without tracks. */
+  private head = 0;
+  /** The width of the heads from the tokens, at full width and in a narrow view. */
+  private heads = { wide: 0, narrow: 0 };
   /** Width of the view, px. */
   private view = 0;
   /** Distance of the view from the start of the content, px. */
@@ -143,7 +161,7 @@ export class BkSequence extends LitElement {
   private room = 0;
   /** The rendered part of the ruler, px. */
   private drawn = { from: 0, to: 0 };
-  /** The time that keeps its place in the view at the next change of the zoom. */
+  /** The time that keeps its place in the view at the next change of the zoom. `x` counts from the heads. */
   private anchor: { time: number; x: number } | undefined;
   /** `fit()` ran before the element had a size. */
   private fitLater = false;
@@ -164,25 +182,31 @@ export class BkSequence extends LitElement {
   static styles = [base, css`
     :host { display: flex; flex-direction: column; contain: inline-size; --_bk-sequence-ruler: max(var(--bk-sequence-ruler-height, var(--bk-control-md)), var(--bk-target-min)); }
     /* The grid stretches the content to the height of a host with a fixed height. */
-    .scroller { position: relative; display: grid; flex: 1 1 auto; min-block-size: 0; overflow: auto; overscroll-behavior-inline: contain; }
-    .content { position: relative; inline-size: max(100%, var(--_bk-sequence-width, 0px)); }
+    .scroller { position: relative; display: grid; flex: 1 1 auto; min-block-size: 0; overflow: auto; overscroll-behavior-inline: contain;
+      /* The focus scrolls a clip out from below the ruler, the pinned tracks and the heads. */
+      scroll-padding-inline: var(--_bk-sequence-start, 0px) var(--bk-space-3); scroll-padding-block-start: calc(var(--_bk-sequence-ruler) + var(--_bk-sequence-pinned, 0px)); }
+    .content { position: relative; isolation: isolate; inline-size: max(100%, var(--_bk-sequence-width, 0px)); }
     .ruler {
-      position: sticky; inset-block-start: 0; z-index: 2; block-size: var(--_bk-sequence-ruler); cursor: pointer; touch-action: none; user-select: none;
+      position: sticky; inset-block-start: 0; z-index: 4; block-size: var(--_bk-sequence-ruler); cursor: pointer; touch-action: none; user-select: none;
       background: var(--bk-sequence-ruler-bg, var(--bk-layer-sticky-bg)); color: var(--bk-sequence-ruler-fg, var(--bk-text-muted));
       border-block-end: var(--bk-border-width) solid var(--bk-line);
       font-size: var(--bk-text-xs); line-height: var(--bk-line-height-tight); font-variant-numeric: tabular-nums;
     }
+    .ticks { position: absolute; inset: 0; }
     .label { position: absolute; inset-block-start: var(--bk-space-0); inset-inline-start: var(--_bk-sequence-at); white-space: nowrap; unicode-bidi: plaintext; }
     svg { position: absolute; inset-block-end: 0; inset-inline-start: var(--_bk-sequence-at); inline-size: var(--_bk-sequence-span); block-size: var(--bk-space-2-5); overflow: visible; pointer-events: none; }
     :host(:dir(rtl)) svg { scale: -1 1; }
     path { fill: none; stroke: var(--bk-sequence-ruler-line, var(--bk-line-strong)); stroke-width: var(--bk-border-width); }
-    .lane { margin-inline-start: var(--_bk-sequence-inset, 0px); inline-size: var(--_bk-sequence-length, 0px); }
+    /* Above the heads of the tracks: the ruler scrolls below it. */
+    .corner { position: sticky; inset-inline-start: 0; z-index: 1; inline-size: var(--_bk-sequence-head, 0px); block-size: 100%; background: inherit; cursor: default; }
+    ::slotted(:not(bk-sequence-track)) { margin-inline-start: var(--_bk-sequence-start, 0px); inline-size: var(--_bk-sequence-length, 0px); }
     .handle, .position { position: absolute; inset-inline-start: 0; translate: var(--_bk-sequence-x, 0px); }
     :host(:dir(rtl)) :is(.handle, .position) { translate: calc(-1 * var(--_bk-sequence-x, 0px)); }
     .position {
-      inset-block: var(--_bk-sequence-ruler) 0; z-index: 1; inline-size: var(--bk-space-0); margin-inline-start: calc(var(--bk-space-0) / -2);
+      inset-block: var(--_bk-sequence-ruler) 0; z-index: 3; inline-size: var(--bk-space-0); margin-inline-start: calc(var(--bk-space-0) / -2);
       background: var(--bk-sequence-position, var(--bk-accent-solid)); pointer-events: none;
     }
+    .covered { visibility: hidden; }
     /* The hit area is at least the minimum target; the knob and the line below it are the visible part. */
     .handle {
       --_bk-sequence-hit: max(var(--bk-space-3), var(--bk-target-min));
@@ -198,8 +222,10 @@ export class BkSequence extends LitElement {
     @media (hover: hover) { .handle:hover .knob { box-shadow: 0 0 0 var(--bk-space-1) var(--bk-accent-soft); } }
     .dragging .knob { box-shadow: 0 0 0 var(--bk-space-1) var(--bk-accent-soft); }
     .handle:focus-visible .knob { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
-    /* Lengths of tokens in px: a second, a digit of the ruler, the space before the time 0. */
+    /* Lengths of tokens in px: a second, a digit of the ruler, the space before the time 0, the heads of the tracks. */
     .probe { position: absolute; visibility: hidden; pointer-events: none; font-size: var(--bk-text-xs); inline-size: var(--bk-sequence-second, var(--bk-space-12)); block-size: 1ch; margin-inline-start: var(--bk-space-3); }
+    .probe.wide { inline-size: var(--bk-sequence-head-width, var(--bk-width-sm)); }
+    .probe.narrow { inline-size: var(--bk-sequence-head-narrow, var(--bk-space-12)); }
     .probes { position: absolute; inline-size: 0; block-size: 0; overflow: hidden; }
     @media (forced-colors: active) { .position, .knob, .handle::after { background: Highlight; } path { stroke: CanvasText; } }
   `];
@@ -225,17 +251,17 @@ export class BkSequence extends LitElement {
     if (!(this.view > 0)) { this.fitLater = true; return; }
     this.fitLater = false;
     // One px less: the rounded length then never needs a scroll bar.
-    this.zoomSpan(0, this.duration, this.view - this.inset - this.room - 1);
+    this.zoomSpan(0, this.duration, this.view - this.start - this.room - 1);
   }
 
   /** Shows the part between two times as large as possible. */
   zoomTo(from: number, to: number) {
-    this.zoomSpan(from, to, this.view - 2 * this.inset);
+    this.zoomSpan(from, to, this.view - this.start - this.inset);
   }
 
   /** Scrolls so that a time is in the middle of the view. */
   scrollToTime(time: number) {
-    this.scrollView(this.x(time) - this.view / 2);
+    this.scrollView(this.x(time) - (this.head + this.view) / 2);
   }
 
   /** The time at a horizontal place of the window (`clientX` of a pointer event), inside the duration. */
@@ -256,13 +282,25 @@ export class BkSequence extends LitElement {
     this.frame = this.viewFrame = 0;
   }
 
+  /** In a narrow view the heads show only the icon. */
+  private narrow = false;
+  private tracks: BkSequenceTrack[] = [];
+  private findTracks() { return ([...(lightDom(this)?.children ?? [])] as HTMLElement[]).filter((el): el is BkSequenceTrack => el.localName === "bk-sequence-track"); }
+
+  /** A track or a clip calls it when it changes. The sequence then gives all of them their state, once. @internal */
+  itemChanged() {
+    this.requestUpdate();
+  }
+
   private $<T extends HTMLElement>(selector: string) { return this.renderRoot?.querySelector<T>(selector) ?? null; }
   private get rtl() { return this.matches(":dir(rtl)"); }
   private get perSecond() { return this.rate > 0 ? this.rate : 1; }
   private get smallest() { return this.step && this.step > 0 ? this.step : this.perSecond > 1 ? 1 : 0.01; }
   private get length() { return Math.max(0, Math.round(this.duration * this.unit)) || 0; }
   /** Width of the content: the space before the time 0, the duration, and room for the last text of the ruler. */
-  private get width() { return this.inset + this.length + this.room; }
+  private get width() { return this.start + this.length + this.room; }
+  /** The place of the time 0 in the content: after the heads and a small space, px. */
+  private get start() { return this.head + this.inset; }
 
   private inside(time: number) {
     if (!Number.isFinite(time)) return 0;
@@ -270,9 +308,9 @@ export class BkSequence extends LitElement {
   }
 
   /** The place of a time in the content, in whole px. */
-  private x(time: number) { return Math.round(this.inset + time * this.unit); }
+  private x(time: number) { return Math.round(this.start + time * this.unit); }
   /** The time at a place of the view, not limited to the duration. */
-  private timeOf(viewX: number) { return this.unit > 0 ? (this.left + viewX - this.inset) / this.unit : 0; }
+  private timeOf(viewX: number) { return this.unit > 0 ? (this.left + viewX - this.start) / this.unit : 0; }
   /** A `clientX` as a distance from the start of the view. */
   private viewX(clientX: number) {
     const box = this.$(".scroller")?.getBoundingClientRect();
@@ -280,7 +318,7 @@ export class BkSequence extends LitElement {
   }
 
   private observe() {
-    for (const el of [this.$(".scroller"), this.$(".probe")]) if (el) this.ro.observe(el);
+    for (const el of this.renderRoot.querySelectorAll(".scroller, .probe")) this.ro.observe(el);
   }
 
   private measure() {
@@ -289,6 +327,8 @@ export class BkSequence extends LitElement {
     const style = getComputedStyle(probe);
     const read = (value: string, fallback: number) => parseFloat(value) || fallback;
     const second = read(style.width, this.second), digit = read(style.height, this.digit), inset = read(style.marginInlineStart, this.inset), view = scroller.clientWidth;
+    const width = (name: string) => read(getComputedStyle(this.$(`.probe.${name}`)!).width, 0), wide = width("wide"), narrow = width("narrow");
+    if (wide !== this.heads.wide || narrow !== this.heads.narrow) { this.heads = { wide, narrow }; this.requestUpdate(); }
     if (second === this.second && digit === this.digit && inset === this.inset && view === this.view) return;
     Object.assign(this, { second, digit, inset, view });
     this.requestUpdate();
@@ -300,9 +340,12 @@ export class BkSequence extends LitElement {
     this.zoom = clamp(this.zoom > 0 ? this.zoom : 1, this.minZoom, Math.max(this.minZoom, this.maxZoom));
     const before = this.unit;
     if (before > 0 && !this.anchor) this.anchor = this.still();
+    this.tracks = this.findTracks();
+    this.narrow = this.view > 0 && this.view < keptLength(this, "--bk-breakpoint-sm", 480);
+    this.head = !this.tracks.length ? 0 : this.narrow ? this.heads.narrow : this.heads.wide;
     this.unit = (this.zoom * this.second) / this.perSecond;
     this.room = (this.write(this.duration, this.smallest).length + 2) * this.digit;
-    if (before > 0 && before !== this.unit) this.left = this.x(this.anchor!.time) - this.anchor!.x;
+    if (before > 0 && before !== this.unit) this.left = this.x(this.anchor!.time) - this.head - this.anchor!.x;
     this.anchor = undefined;
     this.left = this.view > 0 ? clamp(this.left, 0, Math.max(0, this.width - this.view)) : 0;
   }
@@ -310,8 +353,8 @@ export class BkSequence extends LitElement {
   /** What keeps its place at a change of the zoom: the position, or the middle of the view when the position is out of view. */
   private still() {
     const at = this.x(this.time) - this.left;
-    const x = at >= 0 && at <= this.view ? at : this.view / 2;
-    return { time: this.timeOf(x), x };
+    const x = at >= this.head && at <= this.view ? at : (this.head + this.view) / 2;
+    return { time: this.timeOf(x), x: x - this.head };
   }
 
   protected firstUpdated() {
@@ -320,10 +363,26 @@ export class BkSequence extends LitElement {
   }
 
   protected updated(changed: PropertyValues) {
-    setHostVars(this, { "--_bk-sequence-width": `${this.width}px`, "--_bk-sequence-length": `${this.length}px`, "--_bk-sequence-inset": `${this.inset}px` });
+    setHostVars(this, { "--_bk-sequence-width": `${this.width}px`, "--_bk-sequence-length": `${this.length}px`, "--_bk-sequence-start": `${this.start}px`, "--_bk-sequence-head": `${this.head}px`, "--_bk-sequence-unit": `${this.unit}px` });
+    this.syncItems();
     this.applyScroll();
     if (changed.has("playing") && this.playing && this.follow) this.reveal();
     this.move(true);
+  }
+
+  /** Gives the tracks and the clips what depends on the whole: the place of a pinned track, the times in words. */
+  private syncItems() {
+    let top = 0;
+    for (const track of this.tracks) {
+      if (!track.setSequenceState) continue; // not defined yet: it calls `itemChanged` when it is
+      track.setSequenceState({ narrow: this.narrow, top: track.pinned ? top : undefined });
+      if (track.pinned) top += track.offsetHeight;
+      for (const clip of track.clips) clip.setSequenceState?.({
+        locked: track.locked, muted: track.muted,
+        times: this.i18n.t("sequenceClipTimes", { from: this.inWords(clip.start), to: this.inWords(clip.end), length: this.inWords(clip.end - clip.start) }),
+      });
+    }
+    setHostVars(this, { "--_bk-sequence-pinned": `${top}px` });
   }
 
   /** Writes the scroll place. The scroll event that follows finds nothing new, so it does not count as a scroll of the user. */
@@ -340,6 +399,7 @@ export class BkSequence extends LitElement {
     // During an update, `updated` writes it.
     if (this.isUpdatePending) return;
     this.applyScroll();
+    this.cover();
     this.redraw();
   }
 
@@ -351,7 +411,7 @@ export class BkSequence extends LitElement {
   /** Scrolls the position into the view, when it is outside or at the edge. */
   private reveal() {
     const x = this.x(this.time), edge = this.inset;
-    if (x - edge < this.left) this.scrollView(x - edge);
+    if (x - edge < this.left + this.head) this.scrollView(x - edge - this.head);
     else if (x + edge > this.left + this.view) this.scrollView(x + edge - this.view);
   }
 
@@ -369,7 +429,7 @@ export class BkSequence extends LitElement {
     const zoom = clamp(this.zoom * factor, this.minZoom, this.maxZoom);
     if (zoom === this.zoom || !(this.view > 0)) return;
     if (this.isUpdatePending) this.performUpdate();
-    this.anchor = x === undefined ? this.still() : { time: this.timeOf(x), x };
+    this.anchor = x === undefined ? this.still() : { time: this.timeOf(x), x: x - this.head };
     this.zoom = zoom;
     this.viewChanged();
   }
@@ -378,7 +438,7 @@ export class BkSequence extends LitElement {
   private viewChanged() {
     this.viewFrame ||= requestAnimationFrame(() => {
       this.viewFrame = 0;
-      emitDetail<SequenceView>(this, "viewchange", { zoom: this.zoom, from: this.inside(this.timeOf(0)), to: this.inside(this.timeOf(this.view)) });
+      emitDetail<SequenceView>(this, "viewchange", { zoom: this.zoom, from: this.inside(this.timeOf(this.head)), to: this.inside(this.timeOf(this.view)) });
     });
   }
 
@@ -390,13 +450,19 @@ export class BkSequence extends LitElement {
     const handle = this.$(".handle");
     if (!handle) return;
     for (const el of [handle, this.$(".position")!]) el.style.setProperty("--_bk-sequence-x", `${x}px`);
+    this.cover();
     if (this.playing && this.follow && !this.dragging && this.view > 0) {
-      const inView = (at: number) => at >= this.left && at <= this.left + this.view;
-      if (!inView(x) && inView(before)) this.scrollView(x - this.view * LEAD);
+      const inView = (at: number) => at >= this.left + this.head && at <= this.left + this.view;
+      if (!inView(x) && inView(before)) this.scrollView(x - this.head - (this.view - this.head) * LEAD);
     }
     // A focused slider would tell each new time while the app plays.
     if (this.playing && !this.dragging && (this.shadowRoot?.activeElement === handle || (!now && Math.abs(this.time - this.spoken) < SPEAK_EVERY * this.perSecond))) return;
     this.say(handle);
+  }
+
+  /** Hides the position while it is below the heads of the tracks. */
+  private cover() {
+    this.$(".position")?.classList.toggle("covered", this.shownX < this.left + this.head);
   }
 
   private say(handle: HTMLElement) {
@@ -405,12 +471,12 @@ export class BkSequence extends LitElement {
     handle.setAttribute("aria-valuetext", this.inWords());
   }
 
-  /** The position for a screen reader: "1 minute, 5 seconds, 12 frames". */
-  private inWords() {
-    if (this.format) return this.format(this.time);
+  /** A time for a screen reader: "1 minute, 5 seconds, 12 frames". */
+  private inWords(time = this.time) {
+    if (this.format) return this.format(time);
     const locale = this.i18n.locale, rate = this.perSecond;
-    if (rate <= 1) return spokenTime(locale, this.time / rate, decimals(this.smallest / rate));
-    const second = countedRate(rate), all = Math.floor(this.time + 1e-6), frames = all % second;
+    if (rate <= 1) return spokenTime(locale, time / rate, decimals(this.smallest / rate));
+    const second = countedRate(rate), all = Math.floor(time + 1e-6), frames = all % second;
     const seconds = Math.floor(all / second);
     return [seconds || !frames ? spokenTime(locale, seconds, 0) : "", frames ? this.i18n.t("sequenceFrames", { count: frames }) : ""].filter(Boolean).join(", ");
   }
@@ -457,7 +523,7 @@ export class BkSequence extends LitElement {
   }
 
   private onPointerdown(e: PointerEvent) {
-    if (e.button !== 0 || !(this.duration > 0) || this.dragging) return;
+    if (e.button !== 0 || !(this.duration > 0) || this.dragging || (e.target as Element).classList.contains("corner")) return;
     e.preventDefault(); // no text selection
     const handle = this.$(".handle")!, ruler = e.currentTarget as HTMLElement;
     handle.focus({ preventScroll: true });
@@ -470,11 +536,11 @@ export class BkSequence extends LitElement {
     let x = at(e.clientX) - grab, raf = 0, moved = false;
     this.dragging = true;
     ruler.classList.add("dragging");
-    const seek = () => { if (this.seek(this.timeOf(clamp(x, 0, this.view)))) moved = true; };
+    const seek = () => { if (this.seek(this.timeOf(clamp(x, this.head, this.view)))) moved = true; };
     // Outside the view the content scrolls, faster with the distance.
     const scroll = () => {
       raf = 0;
-      const out = x < 0 ? x : x > this.view ? x - this.view : 0;
+      const out = x < this.head ? x - this.head : x > this.view ? x - this.view : 0;
       if (!out) return;
       const left = this.left;
       this.scrollView(left + clamp(out / 4, -this.view / 8, this.view / 8));
@@ -506,6 +572,7 @@ export class BkSequence extends LitElement {
     // The element scrolled itself, or the scroll is vertical.
     if (Math.abs(left - this.left) < 1) return;
     this.left = left;
+    this.cover();
     this.redraw();
     this.viewChanged();
   }
@@ -533,7 +600,7 @@ export class BkSequence extends LitElement {
     const start = Math.round(from);
     const labels = [];
     let d = "";
-    for (let i = Math.max(0, Math.floor((from - this.inset) / unit / minor)); ; i++) {
+    for (let i = Math.max(0, Math.floor((from - this.start) / unit / minor)); ; i++) {
       const time = roundToStep(i * minor, minor);
       const x = this.x(time);
       if (time > this.duration + 1e-9 || x > to) break;
@@ -547,14 +614,15 @@ export class BkSequence extends LitElement {
 
   render() {
     return html`<div class="scroller" part="scroller" role="group" aria-label=${this.label || this.i18n.t("sequence")} @scroll=${this.onScroll} @wheel=${this.onWheel}>
-      <span class="probes" aria-hidden="true"><span class="probe"></span></span>
+      <span class="probes" aria-hidden="true"><span class="probe"></span><span class="probe wide"></span><span class="probe narrow"></span></span>
       <div class="content">
         <div class="ruler" part="ruler" @pointerdown=${this.onPointerdown}>
-          <div aria-hidden="true">${this.ruler()}</div>
+          <div class="ticks" aria-hidden="true">${this.ruler()}</div>
+          <div class="corner"></div>
           <div class="handle" part="handle" role="slider" tabindex="0" aria-label=${this.i18n.t("sequencePosition")}
             aria-valuemin="0" aria-valuemax=${this.duration} aria-valuenow=${this.time} aria-valuetext=${this.inWords()} @keydown=${this.onKeydown}><span class="knob"></span></div>
         </div>
-        <div class="lane"><slot></slot></div>
+        <div class="tracks" role=${this.tracks.length ? "grid" : nothing} aria-label=${this.tracks.length ? this.i18n.t("sequenceTracks") : nothing}><slot @slotchange=${() => this.requestUpdate()}></slot></div>
         <span class="position" part="position"></span>
       </div>
     </div>`;
