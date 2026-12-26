@@ -50,7 +50,7 @@ if (command === "new") {
   } catch {
     fail("the squash does not apply to the main checkout (uncommitted changes in the same files?): commit or stash them first");
   }
-  // The squash is uncommitted now, so `make check` tests exactly this task on top of main. A failure stops here.
+  // The squash is uncommitted now, so a failure of `make check` (types, generated parts) stops here. GitHub runs the tests after the push.
   try {
     execFileSync("make", ["check"], { cwd: root, stdio: "inherit" });
   } catch {

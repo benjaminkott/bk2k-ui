@@ -74,9 +74,9 @@ to copy and the rules of the look of an app. It is in the package too.
 ```
 make install      npm install
 make start        Storybook → http://localhost:6020 and the site → http://localhost:6021, in the background
-make check        typecheck, tests and build (fast, while you work)
-make verify       check and all browser checks on the changed stories (before every commit)
-make verify-all   the same on all stories
+make check        typecheck and the generated parts (seconds)
+make test ARGS=src/components/bk-x.test.ts   the tests of a change
+make verify       tests, build and all browser checks on the changed stories (to find a fault)
 make help         all commands
 ```
 

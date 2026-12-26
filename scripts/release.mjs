@@ -27,6 +27,12 @@ if (git("rev-parse", "--abbrev-ref", "HEAD") !== "main") fail("Release from main
 if (git("status", "--porcelain")) fail("The working tree has changes. Commit them first.");
 git("fetch", "--quiet", "--tags", "origin", "main");
 
+// The workflow "Check" ran all tests and all browser checks for this commit on GitHub, without a failure.
+const head = git("rev-parse", "HEAD");
+if (head !== git("rev-parse", "origin/main")) fail("main is not what origin/main has. Push it, and wait for the workflow Check.");
+const [check] = JSON.parse(run("gh", ["run", "list", "--workflow=check.yml", `--commit=${head}`, "--limit=1", "--json=status,conclusion,url"]));
+if (check?.conclusion !== "success") fail(`The workflow Check has no successful run for ${head.slice(0, 8)}: ${check ? `${check.conclusion || check.status}, ${check.url}` : "no run"}`);
+
 // 2. The version: the one of package.json, or a new one that goes to main first.
 let version = JSON.parse(readFileSync("package.json", "utf8")).version;
 // The release page on GitHub gets its notes from the section of the version in CHANGELOG.md.
@@ -45,9 +51,7 @@ if (git("tag", "--list", tag)) fail(`The tag ${tag} exists. Give a new version: 
 if (!dry) git("push", "--quiet", "origin", "main");
 if (!dry && git("rev-parse", "HEAD") !== git("rev-parse", "origin/main")) fail("main is not what origin/main has. Pull or push first.");
 
-// 3. Check and build this state.
-show("npm", ["run", "typecheck"]);
-show("npm", ["test"]);
+// 3. Build this state. GitHub tested it, and the version is the only change since then.
 show("npm", ["run", "build"]);
 
 // 4. The release commit: HEAD's tree plus the build, made in an index of its own.

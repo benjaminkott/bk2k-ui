@@ -33,8 +33,8 @@ file tells how to change the library itself.
 5. **Accessibility is part of done**: correct roles/names, visible focus (`--bk-focus-ring`),
    targets ≥ `--bk-target-min` (24px, 44px on a coarse pointer: extend the hit area, not the
    visible control), contrast ≥ 4.5:1 in both themes and with `--bk-contrast: 1`, reduced motion,
-   forced colors, right to left (arrow keys match the writing direction). The verification before a
-   release must pass (see Checks).
+   forced colors, right to left (arrow keys match the writing direction). The workflow `Check` must
+   pass before a release (see Checks).
 6. **Performance**: no DOM writes in `render()` (use `willUpdate`), share parsed templates and
    constructed stylesheets, no layout reads in code that runs often, no runtime dependencies besides `lit`.
    Code that needs a token as a number (charts, layout) reads it through a hidden probe element.
@@ -326,19 +326,24 @@ Run checks only through these commands. Do not write your own chains of check co
 
 | When | Command | Time |
 |---|---|---|
-| While you work, after a change | `make check` (typecheck, the touched tests, build) | ~15 s |
-| While you work, one check on some stories | `make <check> ARGS="--filter=<story-id prefix>"` | seconds |
-| To look at a visual change | `make visual` (the touched stories) or `make visual ARGS="--filter=<story-id prefix>"` | under 1 min for one example |
-| Before a release | `node scripts/verify.mjs --changed=<last release tag>` | 1–5 min, by the size of the change |
-| To find a fault | `make verify`, `make verify-all` or one check | 1–5 min |
+| A change of code is complete | `make check` (types, generated parts), then `make test ARGS="<test files that cover the change>"` | seconds |
+| To look at a visual change | `make visual ARGS="--filter=<story-id prefix>"` | under 1 min for one example |
+| One check on some stories, when the change can break it | `make <check> ARGS="--filter=<story-id prefix>"` | seconds |
+| All tests and all browser checks | the workflow `Check` on GitHub, on each push to `main` | on GitHub |
+| To find a fault that GitHub reports | `make test ARGS="<file>"` or one check with `--filter` | seconds |
 
-- `make verify` runs `make check`, then `a11y`, `controls`, `states`, `bars` and `spacing` on the
-  stories that the uncommitted change touches (`--changed`, see `scripts/affected.mjs`). It also runs `ssr` on
-  all components. It does not run `visual`: run `make visual` to look at the changes.
-  `make check` and `make verify` run only the test files that the change touches
-  (`node scripts/affected.mjs --tests` prints them). A test that reads the whole library
-  (`import.meta.glob`) runs on every change in `src/`. `make test` and `make verify-all` run all
-  tests. `make verify` prints one line for each check. The full output is in `.run/verify/<check>.log`.
+- **No full suite on this machine.** The workflow `Check` (`.github/workflows/check.yml`) runs all tests, the build, `ssr`,
+  `a11y`, `controls`, `states`, `bars` and `spacing` on all stories.
+- A change of texts, styles or documents only needs no test run. Look at the result where it shows.
+- For a change of code, run only the test files that cover it, once, when the change is complete. Do not run them after
+  each edit. After a fix, run only what failed.
+- After a push, go on with the work. Look at the result later: `gh run list --workflow=check.yml --limit=3`. If a run
+  fails, fix it before other work. A release waits for a successful run.
+- `make test` writes the full output to `.run/test.log` and prints only the failures and the result. For other checks,
+  write long output to a file and print the failures and the last lines.
+- `make verify` runs the types, the tests, the build and the browser checks on the uncommitted change
+  (`--changed`, see `scripts/affected.mjs`). Use it only when a fault does not show in one check. It prints one line
+  for each check. The full output is in `.run/verify/<check>.log`.
 - A change to a shared file (`tokens.ts`, `base` in `internal/styles.ts`, `.storybook/`, the
   dependencies) touches all stories.
 - The browser checks keep the result of each story in `.run/cache/<check>.json`. The key is the fingerprint of
@@ -346,9 +351,6 @@ Run checks only through these commands. Do not write your own chains of check co
   the same code as in an earlier run gets the result of that run and does not open again. So a run checks only
   the stories whose code changed, also when a shared file changed. A change of the script of a check empties
   its cache. Add `--no-cache` (`ARGS=--no-cache`) to check every story again.
-- `make verify` without an uncommitted change in `src/` checks no stories. Before a release the
-  changes are in commits: check them with `node scripts/verify.mjs --changed=<last release tag>`
-  (for example `--changed=v0.5.0`).
 - `make visual` compares the working tree with HEAD (`ARGS=--base=<ref>` with another commit). It makes a screenshot
   of each story at 1280 px in light and dark, and of the examples also at 1920 px (`wide`), where page widths and
   centring show. You do not make a baseline. Changed screenshots do not make the check fail. Look at each changed
@@ -386,12 +388,9 @@ Run checks only through these commands. Do not write your own chains of check co
 
 How often (the checks use most of the time of a task):
 - Run a check only when its result can change what you do next. Do not run a check after each edit.
-- Run `make verify` or `make verify-all` for two reasons only: to find a fault, and before a release.
-  The owner decides this. Do not run them for a commit, and do not offer them as the next step.
+- Do not run `make verify` or `make verify-all` for a commit or a release, and do not offer them as the next step.
 - The owner looks at a change in Storybook. Measure a visual detail with one small test or one
   filtered check.
-- Run `make check` once for a group of edits, not for each edit.
-- A change of `tokens.ts` changes the fingerprint of every story: the next run checks all stories.
 
 How to run them:
 - Run `make verify` and every single check in the foreground, with a timeout of 600000 ms. Do not
@@ -408,12 +407,12 @@ How to run them:
   `ARGS=--workers=2`.
 - The tests run in a network of their own (`scripts/own-network.mjs`). In the normal network, Chromium stops its requests when
   Docker starts a container, and a test file fails with "Failed to import test file".
-- One check run at a time on the machine. `make verify`, `make test` (also in `make check`) and
+- One check run at a time on the machine. `make verify`, `make test` and
   each browser check get a lock (`scripts/lock.mjs`). A run of another session waits and prints
   `waiting for another check run: …`. This is correct. Do not stop it. Do not work around it.
   A new run gets a lock whose process has stopped. The wait is part of the timeout of the tool
   call. If the call ends while it waits, run the command again. Do not run it in the background.
-- The waiting runs form a queue. A quick run (the tests of `make check`, a check with `--filter`)
+- The waiting runs form a queue. A quick run (some test files, a check with `--filter`)
   comes before a long one. Between its checks, `make verify` releases the lock for waiting quick runs.
 - The sessions share one working tree, so `make verify` checks the change of all sessions. If the
   last run checked the same state, `make verify` prints its result again (`= the run of …`) and
@@ -470,10 +469,8 @@ with its licence text. The package contains the file, and `dist/standalone/` con
 - Make a release with `make release` (the version of `package.json`) or `make release VERSION=x.y.z`
   (a new version: the command sets it on `main` first). `make release ARGS=--dry-run` does all steps
   except the tag and the push.
-- Before a release, run `node scripts/verify.mjs --changed=<last release tag>`. It checks all
-  stories that changed since the last release. It must pass.
-- The command releases only what is on `origin/main`, from a clean working tree. It runs typecheck,
-  tests and build, and it checks that each file that `package.json` exports is in the release.
+- Before a release, push `main`. The workflow `Check` must pass for that commit: the command stops without it.
+- The command releases only what is on `origin/main`, from a clean working tree. It runs the build, and it checks that each file that `package.json` exports is in the release.
 - A change that an app needs is done when it is on npm and the app uses the new version.
 - When npm shows the new version, send it to each app session that asked for a change in it.
 - Do not update an app, and do not propose it. The owner changes the apps to a new version.
@@ -548,8 +545,7 @@ file, stories, tests and commit messages.
 - Each change of behaviour has a test in the same commit: a new feature, a new option and a fix. A fix has a test
   that fails without the fix. Run the test once without the fix to make sure. Test each path that the change adds,
   not only the main one. A change of texts or of documentation only needs no test.
-- Make the changes first. Run `make check` at the end of the task. Run the verification only to
-  find a fault or before a release (see Checks).
+- Make the changes first. Run `make check` and the tests that cover the change once, at the end of the task (see Checks).
 - The owner confirms each visual change in Storybook. Commit after the confirmation.
 - When you finish a visual change, give the owner the screenshots and the Storybook links:
   - Make screenshots of the stories that show the change with `make visual ARGS="--filter=<story-id prefix>"`.
@@ -567,7 +563,7 @@ file, stories, tests and commit messages.
     accept gets a new commit.
 - Fix a problem when you see it. Do not only report it. Report only what you cannot fix, and say
   why.
-- Commit when the owner accepts the task and `make check` passes. Commit to `main`. Do not make branches,
+- Commit when the owner accepts the task, and `make check` and the tests of the change pass. Commit to `main`. Do not make branches,
   except the temporary worktree branches of "Parallel work". Never push a branch. Never open a pull request.
 - One task is one commit on `main`, so the owner can judge each step by itself.
 - Start the subject of a commit with the affected component, file or area, followed by a colon.
@@ -590,9 +586,8 @@ half-done files of another, and a finished task goes to `main` at once.
 
 - The lead session makes the worktree: `node scripts/worktree.mjs new <task>`. It is in `../bk2k-ui-wt/<task>` on the
   local branch `wt/<task>`, from `main`, with a link to `node_modules`. Give the agent this path.
-- The agent works only in its worktree. It runs `make check` there before it commits: `make check` tests the
-  uncommitted change, so after a commit it has nothing to test. It runs no other check (no visual, a11y, states,
-  spacing, bars, controls, ssr, verify): those use the lock of the machine, and the lead session runs them once.
+- The agent works only in its worktree. Before it commits, it runs `make check` and the test files that cover its change, once.
+  It runs no other check (no visual, a11y, states, spacing, bars, controls, ssr, verify): GitHub runs them after the push.
 - The agent checks its work visually instead: it makes screenshots of its stories from the dev server
   (`http://localhost:6020/iframe.html?id=<story-id>&viewMode=story`) with a small Playwright script and looks at the
   pictures, in light and dark and at the widths that matter. That uses no lock.
@@ -606,7 +601,7 @@ half-done files of another, and a finished task goes to `main` at once.
 - If the agent makes screenshots, it starts its own Storybook on a free port 60xx and stops it after. If the machine is
   short of memory, the agent makes no screenshots.
 - The lead session merges small worktrees first. It resolves a conflict in USAGE.md row by row.
-- Before a release, the lead session runs `node scripts/verify.mjs --changed=<last release tag>` on `main`, once.
+- Before a release, the lead session pushes `main` and waits for a successful run of the workflow `Check`.
 
 **Examples**
 - Examples are generic. An example shows no real app, product, brand, project or person.

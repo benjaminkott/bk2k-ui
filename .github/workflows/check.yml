@@ -1,0 +1,80 @@
+# The full check of the library on every push to main: all tests, and the browser checks on all stories. Nobody runs them on
+# their own machine (AGENTS.md, "Checks"). `make release` needs a run without a failure for the commit that it releases.
+name: Check
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push replaces the run of the push before it: main contains both changes.
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Types, build, server
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: make check
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: make ssr
+
+  test:
+    name: Tests ${{ matrix.shard }}/4
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test -- --shard=${{ matrix.shard }}/4
+
+  stories:
+    name: Stories, ${{ matrix.check }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [a11y, controls, states, bars, spacing]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # The results of the stories, under the fingerprint of their code: a story that did not change does not open again.
+      - uses: actions/cache/restore@v6
+        with:
+          path: .run/cache
+          key: stories-${{ matrix.check }}-${{ github.run_id }}
+          restore-keys: stories-${{ matrix.check }}-
+      - run: make ${{ matrix.check }}
+      - uses: actions/cache/save@v6
+        if: ${{ !cancelled() }}
+        with:
+          path: .run/cache
+          key: stories-${{ matrix.check }}-${{ github.run_id }}-${{ github.run_attempt }}

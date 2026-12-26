@@ -44,24 +44,22 @@ logs: ## Follow the logs of Storybook and the site
 dev: ## Run Storybook in the foreground
 	npm run storybook
 
-verify: ## Before every commit: typecheck, tests, build, browser checks on the changed stories
+verify: ## To find a fault: typecheck, tests, build, browser checks on the changed stories
 	@node scripts/verify.mjs
 
 verify-all: ## verify with the browser checks on all stories
 	@node scripts/verify.mjs --all
 
-check: ## Typecheck, the tests the change touches, build (fast, while you work)
+check: ## Typecheck and the generated parts, no tests (seconds; the workflow "Check" runs all tests on GitHub)
 	@$(MAKE) --no-print-directory typecheck
 	@node scripts/icon-imports.mjs --check
 	@node scripts/text-parts.mjs --check
 	@node scripts/element-tags.mjs --check
-	@node scripts/test.mjs --changed
-	@$(MAKE) --no-print-directory build
 
 typecheck: ## TypeScript check
 	npm run typecheck
 
-test: ## All component tests (Vitest in headless Chromium); ARGS=--changed for the touched ones
+test: ## The test files in ARGS (ARGS=src/components/bk-x.test.ts); without ARGS all. Full output in .run/test.log
 	@node scripts/test.mjs $(ARGS)
 
 a11y: ## axe-core WCAG 2.2 AA check of every story, light and dark
