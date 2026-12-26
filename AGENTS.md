@@ -563,7 +563,8 @@ file, stories, tests and commit messages.
     accept gets a new commit.
 - Fix a problem when you see it. Do not only report it. Report only what you cannot fix, and say
   why.
-- Commit when the owner accepts the task, and `make check` and the tests of the change pass. Commit to `main`. Do not make branches,
+- Commit when the owner accepts the task, and `make check` and the tests of the change pass. Commit to `main` and push
+  `main` after each finished task. Do not make branches,
   except the temporary worktree branches of "Parallel work". Never push a branch. Never open a pull request.
 - One task is one commit on `main`, so the owner can judge each step by itself.
 - Start the subject of a commit with the affected component, file or area, followed by a colon.
