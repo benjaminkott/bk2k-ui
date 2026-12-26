@@ -1438,6 +1438,7 @@ elements are for HTML, the functions for texts that code writes. Storybook has b
 | `formatDateRange(start, end, options)` | "Dec 16 – 18, 2026": the parts that both dates share show once |
 | `formatRelative(date, options)` | "3 minutes ago" |
 | `formatDuration(ms, options)` | "2 hr, 15 min"; `style` `short`, `long`, `narrow` or `digital` |
+| `formatTimecode(time, options)` | a moment of a video or a sound: "1:05.20" for seconds, "0:01:05:12" for frames (`rate`: units of `time` in one second; `style` `clock` or `frames`; `digits` of the clock) |
 | `formatNumber(n, options)` | "12,400"; the options of `Intl.NumberFormat`: percent, currency, unit, digits |
 | `formatCompactNumber(n, options)` | "12.4K" |
 | `formatBytes(bytes, options)` | "1.5 MB" |
