@@ -201,6 +201,7 @@ export const lateParts: LateParts = {
   "bk-split": () => import("../../components/bk-split.js"),
   "bk-split-grid": () => import("../../components/bk-split-grid.js"),
   "bk-stack": () => import("../../components/bk-stack.js"),
+  "bk-stage": () => import("../../components/bk-stage.js"),
   "bk-stat": () => import("../../components/bk-stat.js"),
   "bk-stat-group": () => import("../../components/bk-stat-group.js"),
   "bk-status-dot": () => import("../../components/bk-status-dot.js"),
