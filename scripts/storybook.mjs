@@ -316,6 +316,8 @@ async function loadStory(page, url) {
  * a week, relative times, durations) then give the same result at every hour of every day.
  */
 export const NOW = new Date("2026-06-15T10:00:00Z");
+// The time zone of the browser too: the same result on each machine and on GitHub (which runs in UTC).
+process.env.TZ = "Europe/Berlin";
 
 /**
  * Runs `run(page, job, index)` for every job on `workers` parallel pages of one browser and

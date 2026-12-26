@@ -919,7 +919,7 @@ export class BkChartLine extends LitElement {
     // The mark under the pointer or in focus is highlighted like an `active` one
     const specs = this.hotMark ? L.marks.map((m) => (m.el === this.hotMark ? { ...m, active: true } : m)) : L.marks;
     const marks = renderMarks(specs, {
-      vertical: true, inset: s.clear, x0: L.x0, x1: L.x1, y0: L.y0, y1: L.y1, fs, font,
+      vertical: true, inset: s.clear, hitMin: s.hitMin, x0: L.x0, x1: L.x1, y0: L.y0, y1: L.y1, fs, font,
       value: Y, fmt: (v) => this.fmt(v),
       span: (raw) => {
         let t: number;

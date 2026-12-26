@@ -52,6 +52,8 @@ export interface MarkGeometry {
   font: string;
   /** Clearance of a label from the plot edge and from its line (px). */
   inset: number;
+  /** The smallest width of the hit area of a short label (px): the areas of two labels in one row do not overlap. */
+  hitMin?: number;
   /** Formats a value for the label of a value-axis line. */
   fmt: (v: number) => string;
   /** Where the label of a horizontal line stands: above it at the `end` of the plot (default), or above it at the `start`, in lines into the room before the first mark of a rising chart. */
@@ -124,9 +126,11 @@ export function renderMarks(marks: ChartMarkSpec[], g: MarkGeometry, locale: str
   const pill = (text: string, x: number) => {
     const w = Math.max(pillH, Math.ceil(measureText(text, g.fs, g.font)) + 8);
     const a = Math.round(Math.min(Math.max(x - w / 2, g.x0), g.x1 - w)), b = a + w;
+    // The extent in the row: the pill with 1px on each side, or its hit area where that is wider.
+    const over = Math.max(1, ((g.hitMin ?? 0) - w) / 2);
     let row = 0;
-    while ((pillRows[row] ?? []).some(([s, e]) => a < e + 2 && b > s - 2)) row++;
-    (pillRows[row] ??= []).push([a, b]);
+    while ((pillRows[row] ?? []).some(([s, e]) => a - over < e && b + over > s)) row++;
+    (pillRows[row] ??= []).push([a - over, b + over]);
     return { x: a, y: Math.round(g.y0) + row * (pillH + 2), w, h: pillH };
   };
   const topLabel = (text: string, x: number, flip: boolean) => {

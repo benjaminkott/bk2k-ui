@@ -377,6 +377,25 @@ describe("bk-chart-line event marks", () => {
     expect(el.shadowRoot!.querySelector("figure")!.textContent).toContain("Lower price");
   });
 
+  it("puts two short labels into two rows when their hit areas overlap in one row", async () => {
+    // The pills are 21px apart: the pills (18px) have room side by side, their hit areas (24px) do not.
+    const el = await mount<BkChartLine>(`<bk-chart-line x="x">
+      <bk-chart-mark axis="category" value="0" short="1" label="A"></bk-chart-mark>
+      <bk-chart-mark axis="category" value="1000" short="2" label="B"></bk-chart-mark>
+    </bk-chart-line>`, "bk-chart-line", (e) => { e.data = Array.from({ length: 11 }, (_, i) => ({ x: i * 100, v: i })); e.series = [{ key: "v", label: "V" }]; });
+    const lines = () => [...el.shadowRoot!.querySelectorAll(".mark-line")].map((l) => Number(l.getAttribute("x1")));
+    await until(() => lines().length === 2);
+    const [start, end] = lines();
+    const mark = (px: number) => String(Math.round(((px - start) / (end - start)) * 1000));
+    const [first, second] = el.querySelectorAll<BkChartMark>("bk-chart-mark");
+    first.setAttribute("value", mark(start + 100));
+    second.setAttribute("value", mark(start + 121));
+    await until(() => lines()[1] < start + 130);
+    expect(lines()[1] - lines()[0]).toBe(21);
+    const pills = [...el.shadowRoot!.querySelectorAll(".mark-pill")].map((r) => r.getBoundingClientRect());
+    expect(pills[1].top).toBeGreaterThan(pills[0].bottom);
+  });
+
   it("highlights an active mark", async () => {
     const el = await marked();
     expect(el.shadowRoot!.querySelector(".mark.active")).toBeNull();
