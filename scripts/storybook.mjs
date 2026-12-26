@@ -219,6 +219,7 @@ export const RTL_STORIES = [
   "display-chip--",
   "display-image-compare--",
   "display-audio-waveform--",
+  "display-sequence--",
   "forms-segmented--",
   "forms-input-date--",
   "forms-combobox--",

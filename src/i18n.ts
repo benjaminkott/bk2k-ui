@@ -238,6 +238,10 @@ export const en = {
   audioQuiet: "Too quiet",
   audioGood: "Good",
   audioLoud: "Too loud",
+  // sequence
+  sequence: "Sequence",
+  sequencePosition: "Position",
+  sequenceFrames: { one: "{count} frame", other: "{count} frames" },
   recorder: "Recorder",
   recordStart: "Record",
   recordAgain: "Record again",

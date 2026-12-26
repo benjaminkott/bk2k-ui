@@ -191,6 +191,7 @@ export const lateParts: LateParts = {
   "bk-select": () => import("../../components/bk-select.js"),
   "bk-select-cascade": () => import("../../components/bk-select-cascade.js"),
   "bk-select-tree": () => import("../../components/bk-select-tree.js"),
+  "bk-sequence": () => import("../../components/bk-sequence.js"),
   "bk-shell-app": () => import("../../components/bk-shell-app.js"),
   "bk-shell-centered": () => import("../../components/bk-shell-centered.js"),
   "bk-shell-sites": () => import("../../components/bk-shell-sites.js"),

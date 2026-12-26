@@ -1,0 +1,568 @@
+import { LitElement, css, html, isServer, nothing, type PropertyValues } from "lit";
+import { define } from "../internal/define.js";
+import { formatTimecode } from "../format.js";
+import { LocalizeController } from "../i18n.js";
+import { emitDetail } from "../internal/events.js";
+import { setHostVars } from "../internal/host-vars.js";
+import { countedRate, decimals, roundToStep, rulerTicks, spokenTime } from "../internal/sequence-time.js";
+import { resizeObserver } from "../internal/server.js";
+import { followPointer } from "../internal/slider.js";
+import { styleMap } from "../internal/style-map.js";
+import { base } from "../internal/styles.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-sequence.js";
+import "#bk/i18n/parts/de/components/bk-sequence.js";
+import "#bk/i18n/parts/load/components/bk-sequence.js";
+// end of texts
+
+/** The detail of `viewchange`: the zoom, and the first and the last time in view. */
+export interface SequenceView {
+  zoom: number;
+  from: number;
+  to: number;
+}
+
+/** The factor of one press of + or −. */
+const ZOOM_STEP = 1.25;
+/** The share of the view before the position when the view follows it to a new page. */
+const LEAD = 0.1;
+/** While the app plays, the slider tells its new value at most this often (seconds). */
+const SPEAK_EVERY = 1;
+/** The least px between two ticks. */
+const TICK_ROOM = 6;
+const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+
+/**
+ * A time axis for an editor of video or sound: a ruler, the position, zoom and scrolling. The content below the ruler has the
+ * same axis: it is as wide as `duration`.
+ *
+ * ```html
+ * <bk-sequence label="Song" duration="90"></bk-sequence>
+ * <bk-sequence label="Film" duration="900" rate="30"></bk-sequence>
+ * ```
+ *
+ * - **Time**: all times are numbers in the unit of the app. `rate` is the number of units in one second: `1` (default) for
+ *   seconds, `30` for frames at 30 in a second. `step` is the smallest change that the user makes. So with frames, each time
+ *   that the user sets is a whole number. A time that the app sets stays as it is.
+ * - **Position**: `currentTime`. The user drags it in the ruler, or uses the keys on its handle. The app can set it on each
+ *   frame: the element moves a line and does not render.
+ * - **Zoom**: `zoom` is a factor. With `1`, one second is as wide as `--bk-sequence-second`. The user zooms with
+ *   Ctrl (⌘ on a Mac) and the wheel, at the pointer, or with + and −, at the position. `fit()` shows the whole duration.
+ *   For a visible control, put a `<bk-zoom>` beside it and connect both (story "Zoom").
+ * - **Scrolling**: the element scrolls inside, and the ruler stays at the top. While the app plays (`playing`), `follow` turns
+ *   the page when the position leaves the view. It stops when the user scrolls away, until the position is in view again.
+ * - **View and data**: the position, the zoom and the scroll place belong to the element, as the value of a slider does. The
+ *   element changes them and fires an event.
+ *
+ * The time starts at the start of the line, so the axis is mirrored in right-to-left text. For an axis that always runs to
+ * the right, set `dir="ltr"` on the element.
+ *
+ * It is content without a surface. Put it in a panel or a card. `<bk-timeline>` is another element: a list of events.
+ *
+ * i18n keys: `sequence` (the name without `label`), `sequencePosition`, `sequenceFrames`.
+ *
+ * @slot - Content below the ruler, on the same time axis, for example a `<bk-audio-waveform>` of the same duration.
+ * @csspart scroller - The area that scrolls.
+ * @csspart ruler - The ruler. A press or a drag in it sets the position.
+ * @csspart tick-label - The time at a tick of the ruler.
+ * @csspart handle - The handle of the position in the ruler (the slider).
+ * @csspart position - The line at the position.
+ * @cssprop --bk-sequence-second - Width of one second with `zoom="1"` (default --bk-space-12).
+ * @cssprop --bk-sequence-ruler-height - Height of the ruler (default --bk-control-md).
+ * @cssprop --bk-sequence-ruler-bg - Background of the ruler: content scrolls below it (default --bk-layer-sticky-bg).
+ * @cssprop --bk-sequence-ruler-fg - Text colour of the ruler (default --bk-text-muted).
+ * @cssprop --bk-sequence-ruler-line - Colour of the ticks (default --bk-line-strong).
+ * @cssprop --bk-sequence-position - Colour of the position (default --bk-accent-solid).
+ * @fires {Event} seeking - The user moves the position. Read `currentTime`. As on a native media element, it does not bubble.
+ * @fires {Event} seeked - The user releases the position, or moved it with a key. It does not bubble.
+ * @fires {CustomEvent<SequenceView>} viewchange - The user changed the zoom or the visible part (at most once per frame). `detail` is `{ zoom, from, to }`. A change by the app fires nothing. Bubbles.
+ *
+ * @keyboard ←, → - On the position: one `step` back or forward. The arrows follow the writing direction.
+ * @keyboard ↓, ↑ - On the position: one `step` back or forward.
+ * @keyboard PageDown, PageUp - On the position: one second back or forward.
+ * @keyboard Home, End - On the position: the start or the end.
+ * @keyboard Plus, Minus - On the position: zoom in or out. The position stays in its place.
+ * @keyboard 0 - On the position: show the whole duration.
+ * @keyboard Escape - While the user drags the position: put it back.
+ * @a11y A `group` with the name `label`. The handle of the position is a `slider`; its value text is the time in words, or the text of `format`. The ruler is hidden from assistive technology. While the app plays, a focused slider does not tell each new time.
+ * @tag bk-sequence
+ */
+export class BkSequence extends LitElement {
+  static properties = {
+    duration: { type: Number },
+    rate: { type: Number },
+    step: { type: Number },
+    currentTime: { type: Number, attribute: "current-time", noAccessor: true },
+    zoom: { type: Number },
+    minZoom: { type: Number, attribute: "min-zoom" },
+    maxZoom: { type: Number, attribute: "max-zoom" },
+    playing: { type: Boolean, reflect: true },
+    follow: { type: Boolean, reflect: true },
+    format: { attribute: false },
+    label: {},
+  };
+
+  /** Length of the time axis, in the unit of the app. */
+  declare duration: number;
+  /** Units in one second: `1` for seconds (default), `30` for frames at 30 in a second. */
+  declare rate: number;
+  /** The smallest change of a time by the user, in units. Default: `1` with a `rate` above 1, else `0.01`. */
+  declare step: number | undefined;
+  /** The zoom as a factor. `1` shows one second as wide as `--bk-sequence-second`. */
+  declare zoom: number;
+  /** The smallest zoom (default 0.01). */
+  declare minZoom: number;
+  /** The largest zoom (default 20). */
+  declare maxZoom: number;
+  /** The app plays: the position moves by itself. */
+  declare playing: boolean;
+  /** While the app plays, the view follows the position. */
+  declare follow: boolean;
+  /** Writes a time for the ruler and for the slider, for example as bars and beats. Default: `formatTimecode()`. */
+  declare format: ((time: number) => string) | undefined;
+  /** Name for assistive technology. */
+  declare label: string;
+
+  private i18n = new LocalizeController(this);
+  private time = 0;
+  private spoken = 0;
+  private frame = 0;
+  private viewFrame = 0;
+  private dragging = false;
+  /** Lengths in px, from the probe: one second at zoom 1, one digit of the ruler, the space before the time 0. */
+  private second = 48;
+  private digit = 7;
+  private inset = 0;
+  /** Width of the view, px. */
+  private view = 0;
+  /** Distance of the view from the start of the content, px. */
+  private left = 0;
+  /** Px for one unit. */
+  private unit = 0;
+  /** Room for a text of the ruler, px. */
+  private room = 0;
+  /** The rendered part of the ruler, px. */
+  private drawn = { from: 0, to: 0 };
+  /** The time that keeps its place in the view at the next change of the zoom. */
+  private anchor: { time: number; x: number } | undefined;
+  /** `fit()` ran before the element had a size. */
+  private fitLater = false;
+  private ro = resizeObserver(() => this.measure());
+
+  constructor() {
+    super();
+    this.duration = 0;
+    this.rate = 1;
+    this.zoom = 1;
+    this.minZoom = 0.01;
+    this.maxZoom = 20;
+    this.playing = false;
+    this.follow = false;
+    this.label = "";
+  }
+
+  static styles = [base, css`
+    :host { display: flex; flex-direction: column; contain: inline-size; --_bk-sequence-ruler: max(var(--bk-sequence-ruler-height, var(--bk-control-md)), var(--bk-target-min)); }
+    /* The grid stretches the content to the height of a host with a fixed height. */
+    .scroller { position: relative; display: grid; flex: 1 1 auto; min-block-size: 0; overflow: auto; overscroll-behavior-inline: contain; }
+    .content { position: relative; inline-size: max(100%, var(--_bk-sequence-width, 0px)); }
+    .ruler {
+      position: sticky; inset-block-start: 0; z-index: 2; block-size: var(--_bk-sequence-ruler); cursor: pointer; touch-action: none; user-select: none;
+      background: var(--bk-sequence-ruler-bg, var(--bk-layer-sticky-bg)); color: var(--bk-sequence-ruler-fg, var(--bk-text-muted));
+      border-block-end: var(--bk-border-width) solid var(--bk-line);
+      font-size: var(--bk-text-xs); line-height: var(--bk-line-height-tight); font-variant-numeric: tabular-nums;
+    }
+    .label { position: absolute; inset-block-start: var(--bk-space-0); inset-inline-start: var(--_bk-sequence-at); white-space: nowrap; unicode-bidi: plaintext; }
+    svg { position: absolute; inset-block-end: 0; inset-inline-start: var(--_bk-sequence-at); inline-size: var(--_bk-sequence-span); block-size: var(--bk-space-2-5); overflow: visible; pointer-events: none; }
+    :host(:dir(rtl)) svg { scale: -1 1; }
+    path { fill: none; stroke: var(--bk-sequence-ruler-line, var(--bk-line-strong)); stroke-width: var(--bk-border-width); }
+    .lane { margin-inline-start: var(--_bk-sequence-inset, 0px); inline-size: var(--_bk-sequence-length, 0px); }
+    .handle, .position { position: absolute; inset-inline-start: 0; translate: var(--_bk-sequence-x, 0px); }
+    :host(:dir(rtl)) :is(.handle, .position) { translate: calc(-1 * var(--_bk-sequence-x, 0px)); }
+    .position {
+      inset-block: var(--_bk-sequence-ruler) 0; z-index: 1; inline-size: var(--bk-space-0); margin-inline-start: calc(var(--bk-space-0) / -2);
+      background: var(--bk-sequence-position, var(--bk-accent-solid)); pointer-events: none;
+    }
+    /* The hit area is at least the minimum target; the knob and the line below it are the visible part. */
+    .handle {
+      --_bk-sequence-hit: max(var(--bk-space-3), var(--bk-target-min));
+      inset-block: 0; inline-size: var(--_bk-sequence-hit); margin-inline-start: calc(var(--_bk-sequence-hit) / -2); display: flex; align-items: end; justify-content: center; outline: none; cursor: grab;
+    }
+    .dragging, .dragging .handle { cursor: grabbing; }
+    .knob {
+      inline-size: var(--bk-space-3); block-size: var(--bk-space-3); margin-block-end: var(--bk-space-1); border-radius: var(--bk-radius-xs);
+      background: var(--bk-sequence-position, var(--bk-accent-solid)); transition: box-shadow var(--bk-duration-fast);
+    }
+    /* The line goes on through the ruler, below the knob. */
+    .handle::after { content: ""; position: absolute; inset-block-end: 0; inline-size: var(--bk-space-0); block-size: var(--bk-space-1); background: var(--bk-sequence-position, var(--bk-accent-solid)); }
+    @media (hover: hover) { .handle:hover .knob { box-shadow: 0 0 0 var(--bk-space-1) var(--bk-accent-soft); } }
+    .dragging .knob { box-shadow: 0 0 0 var(--bk-space-1) var(--bk-accent-soft); }
+    .handle:focus-visible .knob { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    /* Lengths of tokens in px: a second, a digit of the ruler, the space before the time 0. */
+    .probe { position: absolute; visibility: hidden; pointer-events: none; font-size: var(--bk-text-xs); inline-size: var(--bk-sequence-second, var(--bk-space-12)); block-size: 1ch; margin-inline-start: var(--bk-space-3); }
+    .probes { position: absolute; inline-size: 0; block-size: 0; overflow: hidden; }
+    @media (forced-colors: active) { .position, .knob, .handle::after { background: Highlight; } path { stroke: CanvasText; } }
+  `];
+
+  /** The position, in units. The app can set it on each frame: the element moves the position without a render. */
+  get currentTime() { return this.time; }
+  set currentTime(value: number) {
+    const next = this.inside(value);
+    if (next === this.time) return;
+    this.time = next;
+    if (this.frame || isServer || !this.isConnected) return;
+    this.frame = requestAnimationFrame(() => {
+      this.frame = 0;
+      this.move();
+    });
+  }
+
+  /** True while the user drags the position. */
+  get seeking() { return this.dragging; }
+
+  /** Shows the whole duration. */
+  fit() {
+    if (!(this.view > 0)) { this.fitLater = true; return; }
+    this.fitLater = false;
+    // One px less: the rounded length then never needs a scroll bar.
+    this.zoomSpan(0, this.duration, this.view - this.inset - this.room - 1);
+  }
+
+  /** Shows the part between two times as large as possible. */
+  zoomTo(from: number, to: number) {
+    this.zoomSpan(from, to, this.view - 2 * this.inset);
+  }
+
+  /** Scrolls so that a time is in the middle of the view. */
+  scrollToTime(time: number) {
+    this.scrollView(this.x(time) - this.view / 2);
+  }
+
+  /** The time at a horizontal place of the window (`clientX` of a pointer event), inside the duration. */
+  timeAt(clientX: number): number {
+    return this.inside(this.timeOf(this.viewX(clientX)));
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    if (this.hasUpdated) this.observe();
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.ro.disconnect();
+    cancelAnimationFrame(this.frame);
+    cancelAnimationFrame(this.viewFrame);
+    this.frame = this.viewFrame = 0;
+  }
+
+  private $<T extends HTMLElement>(selector: string) { return this.renderRoot?.querySelector<T>(selector) ?? null; }
+  private get rtl() { return this.matches(":dir(rtl)"); }
+  private get perSecond() { return this.rate > 0 ? this.rate : 1; }
+  private get smallest() { return this.step && this.step > 0 ? this.step : this.perSecond > 1 ? 1 : 0.01; }
+  private get length() { return Math.max(0, Math.round(this.duration * this.unit)) || 0; }
+  /** Width of the content: the space before the time 0, the duration, and room for the last text of the ruler. */
+  private get width() { return this.inset + this.length + this.room; }
+
+  private inside(time: number) {
+    if (!Number.isFinite(time)) return 0;
+    return Math.max(0, this.duration > 0 ? Math.min(time, this.duration) : time);
+  }
+
+  /** The place of a time in the content, in whole px. */
+  private x(time: number) { return Math.round(this.inset + time * this.unit); }
+  /** The time at a place of the view, not limited to the duration. */
+  private timeOf(viewX: number) { return this.unit > 0 ? (this.left + viewX - this.inset) / this.unit : 0; }
+  /** A `clientX` as a distance from the start of the view. */
+  private viewX(clientX: number) {
+    const box = this.$(".scroller")?.getBoundingClientRect();
+    return !box ? 0 : this.rtl ? box.right - clientX : clientX - box.left;
+  }
+
+  private observe() {
+    for (const el of [this.$(".scroller"), this.$(".probe")]) if (el) this.ro.observe(el);
+  }
+
+  private measure() {
+    const probe = this.$(".probe"), scroller = this.$(".scroller");
+    if (!probe || !scroller || !this.isConnected) return;
+    const style = getComputedStyle(probe);
+    const read = (value: string, fallback: number) => parseFloat(value) || fallback;
+    const second = read(style.width, this.second), digit = read(style.height, this.digit), inset = read(style.marginInlineStart, this.inset), view = scroller.clientWidth;
+    if (second === this.second && digit === this.digit && inset === this.inset && view === this.view) return;
+    Object.assign(this, { second, digit, inset, view });
+    this.requestUpdate();
+    if (this.fitLater && view > 0) void this.updateComplete.then(() => this.fit());
+  }
+
+  protected willUpdate(changed: PropertyValues) {
+    if (changed.has("duration")) this.time = this.inside(this.time);
+    this.zoom = clamp(this.zoom > 0 ? this.zoom : 1, this.minZoom, Math.max(this.minZoom, this.maxZoom));
+    const before = this.unit;
+    if (before > 0 && !this.anchor) this.anchor = this.still();
+    this.unit = (this.zoom * this.second) / this.perSecond;
+    this.room = (this.write(this.duration, this.smallest).length + 2) * this.digit;
+    if (before > 0 && before !== this.unit) this.left = this.x(this.anchor!.time) - this.anchor!.x;
+    this.anchor = undefined;
+    this.left = this.view > 0 ? clamp(this.left, 0, Math.max(0, this.width - this.view)) : 0;
+  }
+
+  /** What keeps its place at a change of the zoom: the position, or the middle of the view when the position is out of view. */
+  private still() {
+    const at = this.x(this.time) - this.left;
+    const x = at >= 0 && at <= this.view ? at : this.view / 2;
+    return { time: this.timeOf(x), x };
+  }
+
+  protected firstUpdated() {
+    this.measure();
+    this.observe();
+  }
+
+  protected updated(changed: PropertyValues) {
+    setHostVars(this, { "--_bk-sequence-width": `${this.width}px`, "--_bk-sequence-length": `${this.length}px`, "--_bk-sequence-inset": `${this.inset}px` });
+    this.applyScroll();
+    if (changed.has("playing") && this.playing && this.follow) this.reveal();
+    this.move(true);
+  }
+
+  /** Writes the scroll place. The scroll event that follows finds nothing new, so it does not count as a scroll of the user. */
+  private applyScroll() {
+    const scroller = this.$(".scroller");
+    if (!scroller || Math.abs(Math.abs(scroller.scrollLeft) - this.left) < 1) return;
+    scroller.scrollLeft = this.rtl ? -this.left : this.left;
+    this.left = Math.abs(scroller.scrollLeft);
+  }
+
+  /** Scrolls to a place of the content (px). */
+  private scrollView(left: number) {
+    this.left = clamp(left, 0, Math.max(0, this.width - this.view));
+    // During an update, `updated` writes it.
+    if (this.isUpdatePending) return;
+    this.applyScroll();
+    this.redraw();
+  }
+
+  /** Renders the ruler again when the view leaves the rendered part. */
+  private redraw() {
+    if ((this.left < this.drawn.from && this.drawn.from > 0) || (this.left + this.view > this.drawn.to && this.drawn.to < this.width)) this.requestUpdate();
+  }
+
+  /** Scrolls the position into the view, when it is outside or at the edge. */
+  private reveal() {
+    const x = this.x(this.time), edge = this.inset;
+    if (x - edge < this.left) this.scrollView(x - edge);
+    else if (x + edge > this.left + this.view) this.scrollView(x + edge - this.view);
+  }
+
+  private zoomSpan(from: number, to: number, width: number) {
+    if (!(to > from) || !(width > 0)) return;
+    this.anchor = { time: from, x: this.inset };
+    this.zoom = clamp((width * this.perSecond) / ((to - from) * this.second), this.minZoom, this.maxZoom);
+    // The zoom can stay the same: then only the place changes.
+    this.scrollView(from * this.unit);
+    if (!this.isUpdatePending) this.anchor = undefined;
+  }
+
+  /** A zoom by the user. `x` is the place of the view that stays (px). */
+  private zoomBy(factor: number, x?: number) {
+    const zoom = clamp(this.zoom * factor, this.minZoom, this.maxZoom);
+    if (zoom === this.zoom || !(this.view > 0)) return;
+    if (this.isUpdatePending) this.performUpdate();
+    this.anchor = x === undefined ? this.still() : { time: this.timeOf(x), x };
+    this.zoom = zoom;
+    this.viewChanged();
+  }
+
+  /** Fires `viewchange`, at most once in a frame. */
+  private viewChanged() {
+    this.viewFrame ||= requestAnimationFrame(() => {
+      this.viewFrame = 0;
+      emitDetail<SequenceView>(this, "viewchange", { zoom: this.zoom, from: this.inside(this.timeOf(0)), to: this.inside(this.timeOf(this.view)) });
+    });
+  }
+
+  private shownX = 0;
+  /** Moves the position. Nothing renders. */
+  private move(now = false) {
+    const x = this.x(this.time), before = this.shownX;
+    this.shownX = x;
+    const handle = this.$(".handle");
+    if (!handle) return;
+    for (const el of [handle, this.$(".position")!]) el.style.setProperty("--_bk-sequence-x", `${x}px`);
+    if (this.playing && this.follow && !this.dragging && this.view > 0) {
+      const inView = (at: number) => at >= this.left && at <= this.left + this.view;
+      if (!inView(x) && inView(before)) this.scrollView(x - this.view * LEAD);
+    }
+    // A focused slider would tell each new time while the app plays.
+    if (this.playing && !this.dragging && (this.shadowRoot?.activeElement === handle || (!now && Math.abs(this.time - this.spoken) < SPEAK_EVERY * this.perSecond))) return;
+    this.say(handle);
+  }
+
+  private say(handle: HTMLElement) {
+    this.spoken = this.time;
+    handle.setAttribute("aria-valuenow", String(this.time));
+    handle.setAttribute("aria-valuetext", this.inWords());
+  }
+
+  /** The position for a screen reader: "1 minute, 5 seconds, 12 frames". */
+  private inWords() {
+    if (this.format) return this.format(this.time);
+    const locale = this.i18n.locale, rate = this.perSecond;
+    if (rate <= 1) return spokenTime(locale, this.time / rate, decimals(this.smallest / rate));
+    const second = countedRate(rate), all = Math.floor(this.time + 1e-6), frames = all % second;
+    const seconds = Math.floor(all / second);
+    return [seconds || !frames ? spokenTime(locale, seconds, 0) : "", frames ? this.i18n.t("sequenceFrames", { count: frames }) : ""].filter(Boolean).join(", ");
+  }
+
+  /** The text of a tick. The ticks are `major` units apart: whole seconds need no frames and no decimals. */
+  private write(time: number, major: number) {
+    if (this.format) return this.format(time);
+    const rate = countedRate(this.perSecond), locale = this.i18n.locale;
+    if (major >= rate) return formatTimecode(time, { rate, locale, style: "clock", digits: 0 });
+    return formatTimecode(time, { rate, locale, ...(rate <= 1 && { digits: decimals(major / rate) }) });
+  }
+
+  /** The user moves the position. */
+  private seek(time: number) {
+    const before = this.time;
+    this.currentTime = this.inside(roundToStep(time, this.smallest));
+    if (this.time === before) return false;
+    this.move(true);
+    this.dispatchEvent(new Event("seeking"));
+    return true;
+  }
+
+  private onKeydown(e: KeyboardEvent) {
+    if (e.altKey || e.ctrlKey || e.metaKey || !(this.duration > 0)) return;
+    const forward = this.rtl ? -1 : 1, step = this.smallest;
+    const by: Record<string, number> = { ArrowUp: step, ArrowDown: -step, ArrowRight: step * forward, ArrowLeft: -step * forward, PageUp: this.perSecond, PageDown: -this.perSecond, Home: -Infinity, End: Infinity };
+    if (e.key in by) {
+      e.preventDefault();
+      const next = clamp(this.time + by[e.key], 0, this.duration);
+      if (!this.seek(next)) return;
+      const left = this.left;
+      this.reveal();
+      if (this.left !== left) this.viewChanged();
+      if (this.playing) this.say(e.currentTarget as HTMLElement);
+      this.dispatchEvent(new Event("seeked"));
+    } else if (e.key === "+" || e.key === "=" || e.key === "-") {
+      e.preventDefault();
+      this.zoomBy(e.key === "-" ? 1 / ZOOM_STEP : ZOOM_STEP);
+    } else if (e.key === "0") {
+      e.preventDefault();
+      this.fit();
+      this.viewChanged();
+    }
+  }
+
+  private onPointerdown(e: PointerEvent) {
+    if (e.button !== 0 || !(this.duration > 0) || this.dragging) return;
+    e.preventDefault(); // no text selection
+    const handle = this.$(".handle")!, ruler = e.currentTarget as HTMLElement;
+    handle.focus({ preventScroll: true });
+    const before = this.time;
+    // The box of the view does not move during a drag.
+    const box = this.$(".scroller")!.getBoundingClientRect(), rtl = this.rtl;
+    const at = (clientX: number) => (rtl ? box.right - clientX : clientX - box.left);
+    // A press on the handle does not move it. The drag keeps the distance of the pointer from the line.
+    const grab = e.composedPath().includes(handle) ? at(e.clientX) - (this.x(before) - this.left) : 0;
+    let x = at(e.clientX) - grab, raf = 0, moved = false;
+    this.dragging = true;
+    ruler.classList.add("dragging");
+    const seek = () => { if (this.seek(this.timeOf(clamp(x, 0, this.view)))) moved = true; };
+    // Outside the view the content scrolls, faster with the distance.
+    const scroll = () => {
+      raf = 0;
+      const out = x < 0 ? x : x > this.view ? x - this.view : 0;
+      if (!out) return;
+      const left = this.left;
+      this.scrollView(left + clamp(out / 4, -this.view / 8, this.view / 8));
+      if (this.left === left) return;
+      this.viewChanged();
+      seek();
+      raf = requestAnimationFrame(scroll);
+    };
+    if (!e.composedPath().includes(handle)) seek();
+    followPointer(e, ruler, (clientX) => {
+      x = at(clientX) - grab;
+      seek();
+      raf ||= requestAnimationFrame(scroll);
+    }, (cancelled) => {
+      cancelAnimationFrame(raf);
+      this.dragging = false;
+      ruler.classList.remove("dragging");
+      if (cancelled && this.time !== before) {
+        this.currentTime = before;
+        this.move(true);
+        this.dispatchEvent(new Event("seeking"));
+      }
+      if (moved) this.dispatchEvent(new Event("seeked"));
+    });
+  }
+
+  private onScroll() {
+    const left = Math.abs(this.$(".scroller")!.scrollLeft);
+    // The element scrolled itself, or the scroll is vertical.
+    if (Math.abs(left - this.left) < 1) return;
+    this.left = left;
+    this.redraw();
+    this.viewChanged();
+  }
+
+  private onWheel(e: WheelEvent) {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    const px = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
+    this.zoomBy(Math.exp(-clamp(px, -200, 200) * 0.002), this.viewX(e.clientX));
+  }
+
+  /** The visible part of the ruler and one view on each side. */
+  private ruler() {
+    const { unit, view } = this;
+    if (!(unit > 0) || !(view > 0) || !(this.duration > 0)) return nothing;
+    const from = Math.max(0, this.left - view), to = Math.min(this.width, this.left + 2 * view);
+    this.drawn = { from, to };
+    const fitting = (text: string) => ((text.length + 2) * this.digit) / unit;
+    const pick = (width: number) => rulerTicks(this.perSecond, this.smallest, width, TICK_ROOM / unit);
+    let ticks = pick(fitting(this.write(this.duration, Infinity)));
+    // Parts of a second have a longer text.
+    if (ticks.major < countedRate(this.perSecond)) ticks = pick(fitting(this.write(this.duration, ticks.major)));
+    const { major, minor } = ticks;
+    const each = Math.round(major / minor);
+    const start = Math.round(from);
+    const labels = [];
+    let d = "";
+    for (let i = Math.max(0, Math.floor((from - this.inset) / unit / minor)); ; i++) {
+      const time = roundToStep(i * minor, minor);
+      const x = this.x(time);
+      if (time > this.duration + 1e-9 || x > to) break;
+      const labelled = i % each === 0;
+      // Half a px: a line of one px then fills one px.
+      d += `M${x - start + 0.5} ${labelled ? 0 : 5}V10`;
+      if (labelled) labels.push(html`<span class="label" part="tick-label" style=${styleMap({ "--_bk-sequence-at": `${x}px` })}>${this.write(time, major)}</span>`);
+    }
+    return html`${labels}<svg viewBox="0 0 ${Math.max(1, Math.round(to - from))} 10" preserveAspectRatio="none" style=${styleMap({ "--_bk-sequence-at": `${start}px`, "--_bk-sequence-span": `${Math.max(1, Math.round(to - from))}px` })}><path d=${d}></path></svg>`;
+  }
+
+  render() {
+    return html`<div class="scroller" part="scroller" role="group" aria-label=${this.label || this.i18n.t("sequence")} @scroll=${this.onScroll} @wheel=${this.onWheel}>
+      <span class="probes" aria-hidden="true"><span class="probe"></span></span>
+      <div class="content">
+        <div class="ruler" part="ruler" @pointerdown=${this.onPointerdown}>
+          <div aria-hidden="true">${this.ruler()}</div>
+          <div class="handle" part="handle" role="slider" tabindex="0" aria-label=${this.i18n.t("sequencePosition")}
+            aria-valuemin="0" aria-valuemax=${this.duration} aria-valuenow=${this.time} aria-valuetext=${this.inWords()} @keydown=${this.onKeydown}><span class="knob"></span></div>
+        </div>
+        <div class="lane"><slot></slot></div>
+        <span class="position" part="position"></span>
+      </div>
+    </div>`;
+  }
+}
+
+define("bk-sequence", BkSequence);
+
+declare global {
+  interface HTMLElementTagNameMap { "bk-sequence": BkSequence; }
+}

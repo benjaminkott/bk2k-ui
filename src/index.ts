@@ -102,6 +102,7 @@ export * from "./components/bk-audio-level.js";
 export * from "./components/bk-audio-player.js";
 export * from "./components/bk-audio-recorder.js";
 export * from "./components/bk-audio-waveform.js";
+export * from "./components/bk-sequence.js";
 export * from "./components/bk-testimonial.js";
 export * from "./components/bk-image-crop.js";
 export * from "./components/bk-image-editor.js";
