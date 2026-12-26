@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
+import { isEditableEvent } from "../shortcuts.js";
 import { frames, settled } from "../testing.js";
-import type { BkSequence, SequenceView } from "./bk-sequence.js";
+import type { BkSequence, SequenceSelectDetail, SequenceView } from "./bk-sequence.js";
 import type { BkSequenceClip } from "./bk-sequence-clip.js";
 import "./bk-sequence-clip.js";
 import "./bk-sequence-track.js";
@@ -380,5 +381,112 @@ describe("bk-sequence: tracks and clips", () => {
     await settled(); await frames(2);
     expect($(el, ".tracks").hasAttribute("role")).toBe(false);
     expect(lineAt(el)).toBe(12);
+  });
+});
+
+describe("bk-sequence: focus and selection", () => {
+  const selects = (el: BkSequence) => { const all: SequenceSelectDetail[] = []; el.addEventListener("select", (e) => all.push((e as CustomEvent<SequenceSelectDetail>).detail)); return all; };
+  const focused = (_: BkSequence) => (document.activeElement as HTMLElement).getAttribute("value") ?? document.activeElement!.textContent;
+  const click = async (el: BkSequence, value: string, init: MouseEventInit = {}) => { cell(el, value).dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, cancelable: true, ...init })); await settled(); };
+  const type = async (el: BkSequence, from: string, keys: string) => { clip(el, from).focus(); await userEvent.keyboard(keys); await settled(); };
+
+  it("the clips have one tab stop: the clip with the last focus, else a selected one, else the first", async () => {
+    const el = await mountFilm();
+    const stops = () => ["a", "b", "c", "d", "e"].filter((v) => cell(el, v).tabIndex === 0);
+    expect(stops()).toEqual(["a"]);
+    clip(el, "d").focus(); await settled();
+    expect(stops()).toEqual(["d"]);
+    clip(el, "d").remove(); el.selection = ["e"]; await settled(); await frames(); await settled();
+    expect(["a", "b", "c", "e"].filter((v) => cell(el, v).tabIndex === 0)).toEqual(["e"]);
+  });
+
+  it("a click selects one, with Ctrl adds or removes, with Shift selects a range", async () => {
+    const el = await mountFilm(), seen = selects(el);
+    await click(el, "b"); expect(el.selection).toEqual(["b"]);
+    expect(seen[0]).toEqual({ values: ["b"], clip: clip(el, "b") });
+    expect([cell(el, "b").getAttribute("aria-selected"), cell(el, "a").getAttribute("aria-selected")]).toEqual(["true", "false"]);
+    await click(el, "b"); expect(seen.length).toBe(1);
+    await click(el, "a", { ctrlKey: true }); expect(el.selection).toEqual(["a", "b"]);
+    await click(el, "b", { metaKey: true }); expect(el.selection).toEqual(["a"]);
+    await click(el, "a");
+    // From One on the first track to Four on the last: every clip that touches the time of both.
+    await click(el, "d", { shiftKey: true }); expect(el.selection).toEqual(["a", "b", "d"]);
+    el.querySelector("[value=empty]")!.shadowRoot!.querySelector<HTMLElement>(".lane")!.click(); await settled();
+    expect(el.selection).toEqual([]);
+  });
+
+  it("with selecting, a click toggles and an empty lane keeps the selection", async () => {
+    const el = await mountFilm(`duration="60" selecting`);
+    await click(el, "a"); await click(el, "c");
+    expect(el.selection).toEqual(["a", "c"]);
+    el.querySelector("[value=empty]")!.shadowRoot!.querySelector<HTMLElement>(".lane")!.click();
+    await click(el, "a");
+    expect(el.selection).toEqual(["c"]);
+  });
+
+  it("the app can cancel select, and a selection by the app fires nothing", async () => {
+    const el = await mountFilm(), seen = selects(el);
+    el.selection = ["c"]; await settled();
+    expect(clip(el, "c").selected).toBe(true);
+    expect(seen).toEqual([]);
+    el.addEventListener("select", (e) => e.preventDefault());
+    await type(el, "a", "{ArrowRight}");
+    expect(focused(el)).toBe("b");
+    expect(el.selection).toEqual(["c"]);
+  });
+
+  it("the arrows go through the clips, and the selection follows", async () => {
+    const el = await mountFilm();
+    await type(el, "a", "{ArrowRight}"); expect([focused(el), el.selection]).toEqual(["b", ["b"]]);
+    await type(el, "b", "{End}"); expect(focused(el)).toBe("c");
+    await type(el, "c", "{ArrowRight}"); expect(focused(el)).toBe("c");
+    // Down passes the empty track, to the clip nearest in time. Up comes back to the clip of the same time.
+    await type(el, "c", "{ArrowDown}"); expect([focused(el), el.selection]).toEqual(["e", ["e"]]);
+    await userEvent.keyboard("{ArrowUp}"); expect(focused(el)).toBe("c");
+    await type(el, "b", "{ArrowDown}"); expect(focused(el)).toBe("d");
+    await userEvent.keyboard("{Control>}{Home}{/Control}"); expect(focused(el)).toBe("a");
+    await userEvent.keyboard("{Control>}{End}{/Control}"); expect(focused(el)).toBe("e");
+  });
+
+  it("the keys select many", async () => {
+    const el = await mountFilm();
+    await click(el, "a");
+    await type(el, "a", "{Shift>}{ArrowRight}{ArrowRight}{/Shift}"); expect(el.selection).toEqual(["a", "b", "c"]);
+    await userEvent.keyboard("{Shift>}{ArrowLeft}{/Shift}"); expect(el.selection).toEqual(["a", "b"]);
+    await userEvent.keyboard("{Control>}{ArrowRight}{/Control}"); expect([focused(el), el.selection]).toEqual(["c", ["a", "b"]]);
+    await userEvent.keyboard("{Shift>} {/Shift}"); expect(el.selection).toEqual(["a", "b", "c"]);
+    await userEvent.keyboard("{Shift>} {/Shift}"); expect(el.selection).toEqual(["a", "b"]);
+    await userEvent.keyboard("{Control>}a{/Control}"); expect(el.selection).toEqual(["a", "b", "c", "d", "e"]);
+  });
+
+  it("the arrow back from the first clip goes into the head, also right to left", async () => {
+    for (const [dir, back, forward] of [["ltr", "{ArrowLeft}", "{ArrowRight}"], ["rtl", "{ArrowRight}", "{ArrowLeft}"]]) {
+      document.documentElement.dir = dir;
+      const el = await mountFilm();
+      await type(el, "d", back); expect(focused(el)).toBe("Lock");
+      await userEvent.keyboard(back); expect(focused(el)).toBe("Hide");
+      await userEvent.keyboard(forward + forward); expect(focused(el)).toBe("d");
+    }
+  });
+
+  it("a plain Space stays free on a clip and on the position, other keys do not", async () => {
+    const el = await mountFilm();
+    const seen: boolean[] = [];
+    const listen = (e: Event) => seen.push(isEditableEvent(e));
+    document.addEventListener("keydown", listen);
+    for (const target of [cell(el, "a"), handle(el)]) for (const init of [{ key: " " }, { key: " ", shiftKey: true }, { key: "ArrowRight" }])
+      target.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, composed: true, ...init }));
+    document.removeEventListener("keydown", listen);
+    expect(seen).toEqual([false, true, true, false, true, true]);
+  });
+
+  it("reveal and the arrow keys bring a clip out from below the heads", async () => {
+    const el = await mountFilm(`duration="60" zoom="4"`);
+    const left = () => clip(el, "c").getBoundingClientRect().left - scroller(el).getBoundingClientRect().left;
+    el.reveal("c"); await frames(2);
+    expect(left()).toBe(112);
+    scroller(el).scrollLeft += 200; await frames(2);
+    await type(el, "b", "{ArrowRight}"); await frames(2);
+    expect(left()).toBe(112);
   });
 });

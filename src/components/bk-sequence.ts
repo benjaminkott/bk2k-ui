@@ -2,6 +2,7 @@ import { LitElement, css, html, isServer, nothing, type PropertyValues } from "l
 import { define } from "../internal/define.js";
 import { formatTimecode } from "../format.js";
 import { LocalizeController } from "../i18n.js";
+import { isEditableEvent } from "../shortcuts.js";
 import { emitDetail } from "../internal/events.js";
 import { setHostVars } from "../internal/host-vars.js";
 import { countedRate, decimals, roundToStep, rulerTicks, spokenTime } from "../internal/sequence-time.js";
@@ -66,6 +67,12 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
  * - **View and data**: the position, the zoom and the scroll place belong to the element, as the value of a slider does. The
  *   element changes them and fires an event.
  *
+ * - **Selection**: `selection` has the `value`s of the selected clips. A click selects one clip. Ctrl or ⌘ and a click adds or removes
+ *   one, Shift and a click selects a range. A click on an empty place of a lane clears the selection. With the keyboard, the
+ *   selection follows the focus. On a touch screen, set `selecting` while the user selects many. `select` is cancelable.
+ * - **Space** stays free for the app: `isEditableEvent()` and `onShortcut()` let a plain Space through on a clip and on the
+ *   position, so a shortcut can play and pause.
+ *
  * The time starts at the start of the line, so the axis is mirrored in right-to-left text. For an axis that always runs to
  * the right, set `dir="ltr"` on the element.
  *
@@ -89,16 +96,24 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @cssprop --bk-sequence-head-narrow - Width of the heads in a sequence narrower than --bk-breakpoint-sm (default --bk-space-12).
  * @fires {Event} seeking - The user moves the position. Read `currentTime`. As on a native media element, it does not bubble.
  * @fires {Event} seeked - The user releases the position, or moved it with a key. It does not bubble.
+ * @fires {CustomEvent<SequenceSelectDetail>} select - The user changes the selection. `detail` is `{ values, clip }`. Bubbles and is cancelable: cancel it to keep the selection.
  * @fires {CustomEvent<SequenceView>} viewchange - The user changed the zoom or the visible part (at most once per frame). `detail` is `{ zoom, from, to }`. A change by the app fires nothing. Bubbles.
  *
  * @keyboard ←, → - On the position: one `step` back or forward. The arrows follow the writing direction.
  * @keyboard ↓, ↑ - On the position: one `step` back or forward.
  * @keyboard PageDown, PageUp - On the position: one second back or forward.
  * @keyboard Home, End - On the position: the start or the end.
- * @keyboard Plus, Minus - On the position: zoom in or out. The position stays in its place.
- * @keyboard 0 - On the position: show the whole duration.
+ * @keyboard Plus, Minus - On the position or a clip: zoom in or out. The position stays in its place.
+ * @keyboard 0 - On the position or a clip: show the whole duration.
+ * @keyboard ←, → - On a clip: select the clip before or after it. From the first clip, the arrow goes into the head of the track.
+ * @keyboard ↑, ↓ - On a clip: select the clip nearest in time in the next track with clips.
+ * @keyboard Home, End - On a clip: select the first or the last clip of the track. With Ctrl: of all tracks.
+ * @keyboard Shift + ←, Shift + →, Shift + ↑, Shift + ↓ - On a clip: extend the selection.
+ * @keyboard Ctrl + ←, Ctrl + →, Ctrl + ↑, Ctrl + ↓ - On a clip: move the focus without a change of the selection.
+ * @keyboard Shift + Space - On a clip: add it to the selection or remove it.
+ * @keyboard Ctrl + A, Meta + A - On a clip: select all clips.
  * @keyboard Escape - While the user drags the position: put it back.
- * @a11y A `group` with the name `label`. The handle of the position is a `slider`; its value text is the time in words, or the text of `format`. The ruler is hidden from assistive technology. While the app plays, a focused slider does not tell each new time.
+ * @a11y A `group` with the name `label`. The handle of the position is a `slider`; its value text is the time in words, or the text of `format`. The ruler is hidden from assistive technology. While the app plays, a focused slider does not tell each new time. The tracks are a `grid` with several selectable cells and one tab stop for the clips; the controls in the heads are tab stops too.
  * @tag bk-sequence
  */
 export class BkSequence extends LitElement {
@@ -113,6 +128,8 @@ export class BkSequence extends LitElement {
     playing: { type: Boolean, reflect: true },
     follow: { type: Boolean, reflect: true },
     format: { attribute: false },
+    selection: { attribute: false },
+    selecting: { type: Boolean, reflect: true },
     label: {},
   };
 
@@ -134,6 +151,10 @@ export class BkSequence extends LitElement {
   declare follow: boolean;
   /** Writes a time for the ruler and for the slider, for example as bars and beats. Default: `formatTimecode()`. */
   declare format: ((time: number) => string) | undefined;
+  /** The `value`s of the selected clips. */
+  declare selection: readonly string[];
+  /** A click or a tap adds a clip to the selection or removes it, for a touch screen. */
+  declare selecting: boolean;
   /** Name for assistive technology. */
   declare label: string;
 
@@ -176,6 +197,8 @@ export class BkSequence extends LitElement {
     this.maxZoom = 20;
     this.playing = false;
     this.follow = false;
+    this.selection = [];
+    this.selecting = false;
     this.label = "";
   }
 
@@ -264,6 +287,25 @@ export class BkSequence extends LitElement {
     this.scrollView(this.x(time) - (this.head + this.view) / 2);
   }
 
+  /** Scrolls a clip into the view. */
+  reveal(value: string) {
+    const clip = this.allClips().find((c) => c.value === value);
+    if (clip) this.show(clip);
+  }
+
+  private show(clip: BkSequenceClip) {
+    const scroller = this.$(".scroller")!;
+    const from = this.x(clip.start) - this.inset - this.head, to = this.x(clip.end) + this.inset - this.view;
+    // A clip longer than the view shows its start.
+    if (from < this.left || to - from > 0) this.scrollView(from);
+    else if (to > this.left) this.scrollView(to);
+    const box = clip.getBoundingClientRect(), area = scroller.getBoundingClientRect();
+    const top = this.$(".ruler")!.getBoundingClientRect().bottom + this.pinnedHeight;
+    if (clip.closest("bk-sequence-track")?.pinned) return;
+    if (box.top < top) scroller.scrollTop -= top - box.top;
+    else if (box.bottom > area.top + scroller.clientHeight) scroller.scrollTop += box.bottom - area.top - scroller.clientHeight;
+  }
+
   /** The time at a horizontal place of the window (`clientX` of a pointer event), inside the duration. */
   timeAt(clientX: number): number {
     return this.inside(this.timeOf(this.viewX(clientX)));
@@ -285,6 +327,15 @@ export class BkSequence extends LitElement {
   /** In a narrow view the heads show only the icon. */
   private narrow = false;
   private tracks: BkSequenceTrack[] = [];
+  private pinnedHeight = 0;
+  /** The clip with the tab stop. */
+  private active: BkSequenceClip | undefined;
+  /** The clip where a range starts. */
+  private origin: BkSequenceClip | undefined;
+  /** The time that ↑ and ↓ keep on their way through the tracks. */
+  private aim: number | undefined;
+  /** All clips, from the first track to the last, each in the order of the time. */
+  private allClips() { return this.tracks.flatMap((track) => track.clips ?? []); }
   private findTracks() { return ([...(lightDom(this)?.children ?? [])] as HTMLElement[]).filter((el): el is BkSequenceTrack => el.localName === "bk-sequence-track"); }
 
   /** A track or a clip calls it when it changes. The sequence then gives all of them their state, once. @internal */
@@ -366,22 +417,26 @@ export class BkSequence extends LitElement {
     setHostVars(this, { "--_bk-sequence-width": `${this.width}px`, "--_bk-sequence-length": `${this.length}px`, "--_bk-sequence-start": `${this.start}px`, "--_bk-sequence-head": `${this.head}px`, "--_bk-sequence-unit": `${this.unit}px` });
     this.syncItems();
     this.applyScroll();
-    if (changed.has("playing") && this.playing && this.follow) this.reveal();
+    if (changed.has("playing") && this.playing && this.follow) this.keepInView();
     this.move(true);
   }
 
   /** Gives the tracks and the clips what depends on the whole: the place of a pinned track, the times in words. */
   private syncItems() {
     let top = 0;
+    const clips = this.allClips(), selected = new Set(this.selection);
+    // One tab stop: the clip that had the focus last, else the first selected one, else the first.
+    if (!this.active || !clips.includes(this.active)) this.active = clips.find((c) => selected.has(c.value)) ?? clips[0];
     for (const track of this.tracks) {
       if (!track.setSequenceState) continue; // not defined yet: it calls `itemChanged` when it is
       track.setSequenceState({ narrow: this.narrow, top: track.pinned ? top : undefined });
       if (track.pinned) top += track.offsetHeight;
       for (const clip of track.clips) clip.setSequenceState?.({
-        locked: track.locked, muted: track.muted,
+        locked: track.locked, muted: track.muted, selected: selected.has(clip.value), tabbable: clip === this.active,
         times: this.i18n.t("sequenceClipTimes", { from: this.inWords(clip.start), to: this.inWords(clip.end), length: this.inWords(clip.end - clip.start) }),
       });
     }
+    this.pinnedHeight = top;
     setHostVars(this, { "--_bk-sequence-pinned": `${top}px` });
   }
 
@@ -409,7 +464,7 @@ export class BkSequence extends LitElement {
   }
 
   /** Scrolls the position into the view, when it is outside or at the edge. */
-  private reveal() {
+  private keepInView() {
     const x = this.x(this.time), edge = this.inset;
     if (x - edge < this.left + this.head) this.scrollView(x - edge - this.head);
     else if (x + edge > this.left + this.view) this.scrollView(x + edge - this.view);
@@ -508,17 +563,138 @@ export class BkSequence extends LitElement {
       const next = clamp(this.time + by[e.key], 0, this.duration);
       if (!this.seek(next)) return;
       const left = this.left;
-      this.reveal();
+      this.keepInView();
       if (this.left !== left) this.viewChanged();
       if (this.playing) this.say(e.currentTarget as HTMLElement);
       this.dispatchEvent(new Event("seeked"));
-    } else if (e.key === "+" || e.key === "=" || e.key === "-") {
+    } else this.zoomKey(e);
+  }
+
+  private zoomKey(e: KeyboardEvent) {
+    if (e.key === "+" || e.key === "=" || e.key === "-") {
       e.preventDefault();
       this.zoomBy(e.key === "-" ? 1 / ZOOM_STEP : ZOOM_STEP);
     } else if (e.key === "0") {
       e.preventDefault();
       this.fit();
       this.viewChanged();
+    }
+  }
+
+  /** The clip of an event, or undefined for an event in a head or an empty lane. */
+  private clipOf(e: Event) {
+    return (e.target as Element).closest<BkSequenceClip>("bk-sequence-clip") ?? undefined;
+  }
+
+  /** Asks the app for a new selection, and sets it unless the app cancels the event. */
+  private choose(clips: BkSequenceClip[], clip?: BkSequenceClip) {
+    const values = clips.map((c) => c.value);
+    if (values.length === this.selection.length && values.every((v) => this.selection.includes(v))) return;
+    if (emitDetail<SequenceSelectDetail>(this, "select", { values, clip }, true)) this.selection = values;
+  }
+
+  private toggle(clip: BkSequenceClip) {
+    this.origin = clip;
+    this.choose(this.allClips().filter((c) => (c === clip) !== this.selection.includes(c.value)), clip);
+  }
+
+  /** Selects from the origin to a clip: every clip that touches the time of both, on their tracks and the tracks between. */
+  private extend(clip: BkSequenceClip) {
+    const origin = this.origin && this.allClips().includes(this.origin) ? this.origin : clip;
+    this.origin = origin;
+    const row = (c: BkSequenceClip) => this.tracks.indexOf(c.parentElement as BkSequenceTrack);
+    const first = Math.min(row(origin), row(clip)), last = Math.max(row(origin), row(clip));
+    const from = Math.min(origin.start, clip.start), to = Math.max(origin.end, clip.end);
+    this.choose(this.tracks.slice(first, last + 1).flatMap((track) => track.clips.filter((c) => c === clip || c === origin || (c.start < to && c.end > from))), clip);
+  }
+
+  private onClick(e: MouseEvent) {
+    const clip = this.clipOf(e);
+    this.aim = undefined;
+    if (!clip) {
+      // An empty place of a lane clears the selection.
+      if ((e.composedPath()[0] as Element).classList?.contains("lane") && !this.selecting && !e.shiftKey && !e.ctrlKey && !e.metaKey) this.choose([]);
+      return;
+    }
+    if (e.shiftKey) this.extend(clip);
+    else if (e.ctrlKey || e.metaKey || this.selecting) this.toggle(clip);
+    else { this.origin = clip; this.choose([clip], clip); }
+  }
+
+  private onFocusin(e: Event) {
+    const clip = this.clipOf(e);
+    this.aim = undefined;
+    if (!clip || clip === this.active) return;
+    this.active = clip;
+    this.requestUpdate();
+  }
+
+  /** The controls in the head of a track, in their order. */
+  private controls(track: BkSequenceTrack) {
+    return ([...track.querySelectorAll<HTMLElement>(":scope > :is([slot=heading], [slot=actions])")]).filter((el) => !el.matches(":disabled, [disabled], [hidden]") && el.checkVisibility());
+  }
+
+  private onTracksKeydown(e: KeyboardEvent) {
+    if (e.defaultPrevented) return;
+    const clip = this.clipOf(e), forward = e.key === (this.rtl ? "ArrowLeft" : "ArrowRight"), back = e.key === (this.rtl ? "ArrowRight" : "ArrowLeft");
+    if (!clip) {
+      // In a head, the arrows go from control to control and to the first clip. A text field keeps its keys.
+      if ((!forward && !back) || isEditableEvent(e)) return;
+      const track = (e.target as Element).closest<BkSequenceTrack>("bk-sequence-track"), controls = track ? this.controls(track) : [];
+      const at = controls.findIndex((el) => el.contains(e.target as Node));
+      const next = at < 0 ? undefined : forward ? controls[at + 1] ?? track!.clips[0] : controls[at - 1];
+      if (at >= 0) e.preventDefault();
+      next?.focus();
+      return;
+    }
+    const mod = e.ctrlKey || e.metaKey;
+    if (e.altKey) return;
+    if (mod && e.key.toLowerCase() === "a") {
+      e.preventDefault();
+      this.choose(this.allClips());
+      return;
+    }
+    // Space alone stays free: in an editor it plays.
+    if (e.key === " " && e.shiftKey && !mod) {
+      e.preventDefault();
+      this.toggle(clip);
+      return;
+    }
+    const track = clip.parentElement as BkSequenceTrack, row = track.clips, all = this.allClips(), at = row.indexOf(clip);
+    let next: BkSequenceClip | undefined, aim: number | undefined;
+    if (forward) next = row[at + 1];
+    else if (back) {
+      if (!at && !e.shiftKey && !mod) {
+        e.preventDefault();
+        this.controls(track).at(-1)?.focus();
+        return;
+      }
+      next = row[at - 1];
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      const down = e.key === "ArrowDown", index = this.tracks.indexOf(track);
+      const others = down ? this.tracks.slice(index + 1) : this.tracks.slice(0, index).reverse();
+      const time = aim = this.aim ?? (clip.start + clip.end) / 2;
+      const distance = (c: BkSequenceClip) => (time < c.start ? c.start - time : time >= c.end ? time - c.end + 1e-9 : 0);
+      next = others.find((t) => t.clips.length)?.clips.reduce((best, c) => (distance(c) < distance(best) ? c : best));
+    } else if (e.key === "Home") next = mod ? all[0] : row[0];
+    else if (e.key === "End") next = (mod ? all : row).at(-1);
+    else {
+      if (!mod && !e.shiftKey || e.key === "+") this.zoomKey(e);
+      return;
+    }
+    e.preventDefault();
+    if (!next) return;
+    next.focus({ preventScroll: true });
+    this.aim = aim;
+    const left = this.left;
+    this.show(next);
+    if (this.left !== left) this.viewChanged();
+    if (e.shiftKey) {
+      this.origin ??= clip;
+      this.extend(next);
+    } else if (!mod || e.key === "Home" || e.key === "End") {
+      this.origin = next;
+      this.choose([next], next);
     }
   }
 
@@ -619,10 +795,11 @@ export class BkSequence extends LitElement {
         <div class="ruler" part="ruler" @pointerdown=${this.onPointerdown}>
           <div class="ticks" aria-hidden="true">${this.ruler()}</div>
           <div class="corner"></div>
-          <div class="handle" part="handle" role="slider" tabindex="0" aria-label=${this.i18n.t("sequencePosition")}
+          <div class="handle" part="handle" role="slider" tabindex="0" data-bk-leaves-space aria-label=${this.i18n.t("sequencePosition")}
             aria-valuemin="0" aria-valuemax=${this.duration} aria-valuenow=${this.time} aria-valuetext=${this.inWords()} @keydown=${this.onKeydown}><span class="knob"></span></div>
         </div>
-        <div class="tracks" role=${this.tracks.length ? "grid" : nothing} aria-label=${this.tracks.length ? this.i18n.t("sequenceTracks") : nothing}><slot @slotchange=${() => this.requestUpdate()}></slot></div>
+        <div class="tracks" role=${this.tracks.length ? "grid" : nothing} aria-label=${this.tracks.length ? this.i18n.t("sequenceTracks") : nothing} aria-multiselectable=${this.tracks.length ? "true" : nothing}
+        @click=${this.onClick} @focusin=${this.onFocusin} @keydown=${this.onTracksKeydown}><slot @slotchange=${() => this.requestUpdate()}></slot></div>
         <span class="position" part="position"></span>
       </div>
     </div>`;

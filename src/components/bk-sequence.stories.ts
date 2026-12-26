@@ -3,7 +3,8 @@ import { html, render } from "lit";
 import { createRef, ref } from "lit/directives/ref.js";
 import { demoPeaks } from "../stories/audio.js";
 import type { BkSequenceClip } from "./bk-sequence-clip.js";
-import type { BkSequence, SequenceView } from "./bk-sequence.js";
+import type { BkSequence, SequenceSelectDetail, SequenceView } from "./bk-sequence.js";
+import type { BkSwitch } from "./bk-switch.js";
 import type { BkZoom } from "./bk-zoom.js";
 import "./bk-audio-waveform.js";
 import "./bk-bar.js";
@@ -23,9 +24,11 @@ import "../icons/set/visibility.js";
 import "../icons/set/volume-up.js";
 import "../icons/set/description.js";
 import "./bk-stack.js";
+import "./bk-switch.js";
+import "./bk-text.js";
 import "./bk-zoom.js";
 
-type Args = { duration: number; rate: number; currentTime: number; zoom: number; step?: number; minZoom?: number; maxZoom?: number; playing?: boolean; follow?: boolean; format?: unknown; label?: string };
+type Args = { duration: number; rate: number; currentTime: number; zoom: number; step?: number; minZoom?: number; maxZoom?: number; playing?: boolean; follow?: boolean; selecting?: boolean; format?: unknown; label?: string };
 
 /** Ninety seconds of a sound. */
 const PEAKS = Array.from({ length: 30 }, (_, i) => demoPeaks(60, i + 1)).flat();
@@ -67,7 +70,7 @@ const meta = {
     currentTime: { control: { type: "range", min: 0, max: 20, step: 0.5 } },
     zoom: { control: { type: "range", min: 0.05, max: 4, step: 0.05 } },
     // They change what the user can do, or the name for assistive technology. The other stories show them.
-    step: { control: false }, minZoom: { control: false }, maxZoom: { control: false }, playing: { control: false }, follow: { control: false }, format: { control: false }, label: { control: false },
+    step: { control: false }, minZoom: { control: false }, maxZoom: { control: false }, playing: { control: false }, follow: { control: false }, selecting: { control: false }, format: { control: false }, label: { control: false },
   },
   render: (a) => html`<bk-sequence label="Song" duration=${a.duration} rate=${a.rate} .zoom=${a.zoom} .currentTime=${a.currentTime}></bk-sequence>`,
 } satisfies Meta<Args>;
@@ -98,6 +101,29 @@ export const Tracks: Story = {
     </bk-sequence>`, host);
     draw();
     return host;
+  },
+};
+
+/**
+ * `selection` has the values of the selected clips. Click, Ctrl or Shift and click, or use the arrow keys. For a touch screen, the
+ * switch sets `selecting`: each tap then adds or removes a clip.
+ */
+export const Selection: Story = {
+  render: () => {
+    const sequence = createRef<BkSequence>(), text = createRef<HTMLElement>();
+    const names = new Map(film().flatMap((t) => t.clips.map((c) => [c.id, c.label])));
+    const show = (values: readonly string[]) => { text.value!.textContent = values.map((v) => names.get(v)).join(", ") || "No clip"; };
+    return html`<bk-stack>
+      <bk-sequence label="Film" duration=${LENGTH} rate="30" current-time="150" .selection=${["shot-3", "scene-1"]} ${ref(sequence)}
+        @select=${(e: CustomEvent<SequenceSelectDetail>) => show(e.detail.values)}>
+        ${film().map((t) => html`<bk-sequence-track value=${t.id} label=${t.label} size=${t.size ?? "md"} ?pinned=${t.pinned}>
+          <bk-icon slot="start" name=${t.icon}></bk-icon>
+          ${t.clips.map((c) => html`<bk-sequence-clip value=${c.id} label=${c.label} start=${c.start} end=${c.end} tone=${c.tone ?? "neutral"}></bk-sequence-clip>`)}
+        </bk-sequence-track>`)}
+      </bk-sequence>
+      <bk-bar><bk-text variant="small" ${ref(text)}>3 Clamp in hand, Exploded view</bk-text>
+        <bk-switch slot="end" @change=${(e: Event) => { sequence.value!.selecting = (e.currentTarget as BkSwitch).checked; }}>Select many</bk-switch></bk-bar>
+    </bk-stack>`;
   },
 };
 
@@ -175,12 +201,21 @@ export const OwnFormat: Story = {
   render: () => html`<bk-sequence label="Song" duration="128" rate="2" current-time="6" .format=${(beat: number) => `${Math.floor(beat / 4) + 1}.${(Math.floor(beat) % 4) + 1}`}></bk-sequence>`,
 };
 
-/** The handle of the position at rest, under the pointer and with the keyboard focus. */
+/** The handle of the position and the clips: at rest, under the pointer and with the keyboard focus. */
 export const States: Story = {
   render: () => html`<bk-stack>
     <bk-sequence label="At rest" duration="20" current-time="2"></bk-sequence>
     <bk-sequence label="Under the pointer" duration="20" current-time="2" data-state="hover" data-state-part="[part='handle']"></bk-sequence>
     <bk-sequence label="With the focus" duration="20" current-time="2" data-state="focus" data-state-part="[part='handle']"></bk-sequence>
+    <bk-sequence label="Clips" duration="20" .selection=${["selected", "both"]}>
+      <bk-sequence-track label="States">
+        <bk-sequence-clip value="rest" label="At rest" tone="accent" start="0" end="3"></bk-sequence-clip>
+        <bk-sequence-clip value="hover" label="Pointer" tone="accent" start="3.5" end="6.5" data-state="hover"></bk-sequence-clip>
+        <bk-sequence-clip value="focus" label="Focus" tone="accent" start="7" end="10" data-state="focus" data-state-part="[part='base']"></bk-sequence-clip>
+        <bk-sequence-clip value="selected" label="Selected" tone="accent" start="10.5" end="13.5"></bk-sequence-clip>
+        <bk-sequence-clip value="both" label="Selected, focus" tone="accent" start="14" end="17" data-state="focus" data-state-part="[part='base']"></bk-sequence-clip>
+      </bk-sequence-track>
+    </bk-sequence>
   </bk-stack>`,
 };
 

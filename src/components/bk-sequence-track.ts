@@ -107,7 +107,7 @@ export class BkSequenceTrack extends LitElement {
     /* The icon stands for the name. The name stays for assistive technology. */
     .icon-only .name { ${srOnlyRules} }
     /* The lane starts at the time 0. The clips place themselves in it. */
-    .lane { position: relative; flex: none; inline-size: var(--_bk-sequence-length, 0px); margin-inline-start: calc(var(--_bk-sequence-start, 0px) - var(--_bk-sequence-head, 0px)); }
+    .lane { position: relative; isolation: isolate; flex: none; inline-size: var(--_bk-sequence-length, 0px); margin-inline-start: calc(var(--_bk-sequence-start, 0px) - var(--_bk-sequence-head, 0px)); }
   `];
 
   /** The clips of the track, in the order of the time. */

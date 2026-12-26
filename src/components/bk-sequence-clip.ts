@@ -10,6 +10,8 @@ interface ClipState {
   locked: boolean;
   muted: boolean;
   times: string;
+  selected: boolean;
+  tabbable: boolean;
 }
 
 /**
@@ -35,8 +37,9 @@ interface ClipState {
  * @cssprop --bk-sequence-clip-bg - Background (default the soft colour of `tone`).
  * @cssprop --bk-sequence-clip-fg - Text colour (default the text colour of `tone`).
  * @cssprop --bk-sequence-clip-border - Colour of the border (default the solid colour of `tone`, weak).
+ * @cssprop --bk-sequence-clip-selected - Colour of the ring of a selected clip (default --bk-text).
  * @cssprop --bk-sequence-clip-radius - Corner radius (default --bk-radius-sm).
- * @a11y A `gridcell` with the name and the times in words. In a locked track it is read-only.
+ * @a11y A `gridcell` with the name and the times in words, and `aria-selected`. In a locked track it is read-only. The keys are those of `bk-sequence`.
  * @tag bk-sequence-clip
  */
 export class BkSequenceClip extends LitElement {
@@ -66,7 +69,7 @@ export class BkSequenceClip extends LitElement {
   declare fadeOut: number;
 
   private slots = new SlotController(this);
-  private state: ClipState = { locked: false, muted: false, times: "" };
+  private state: ClipState = { locked: false, muted: false, times: "", selected: false, tabbable: false };
 
   constructor() {
     super();
@@ -100,6 +103,12 @@ export class BkSequenceClip extends LitElement {
       background: var(--bk-sequence-clip-bg, var(--_bk-sequence-clip-soft)); color: var(--bk-sequence-clip-fg, var(--_bk-sequence-clip-text));
       border: var(--bk-border-width) solid var(--_bk-sequence-clip-edge); font-size: var(--bk-text-xs); line-height: var(--bk-line-height-tight);
     }
+    .clip { outline: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+    @media (hover: hover) { .clip:hover { border-color: var(--_bk-sequence-clip-solid); } }
+    /* The ring of a selected clip has the colour of the text: it differs from every tone. */
+    .clip.selected { border-color: var(--bk-sequence-clip-selected, var(--bk-text)); border-style: solid; box-shadow: inset 0 0 0 var(--bk-border-width) var(--bk-sequence-clip-selected, var(--bk-text)); }
+    :host(:focus-within) { z-index: 1; }
+    .clip:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
     /* A muted track: the clips lose their colour. The text keeps its contrast. */
     .muted { background: none; color: var(--bk-text-muted); border-color: var(--bk-line-strong); border-style: dashed; }
     .muted .content { opacity: var(--bk-disabled-opacity); }
@@ -114,8 +123,16 @@ export class BkSequenceClip extends LitElement {
     .in { --_bk-sequence-clip-fade: var(--_bk-sequence-clip-fade-in); inset-inline-start: 0; clip-path: polygon(0 0, 100% 0, 0 100%); }
     .out { --_bk-sequence-clip-fade: var(--_bk-sequence-clip-fade-out); inset-inline-end: 0; clip-path: polygon(0 0, 100% 0, 100% 100%); }
     :host(:dir(rtl)) .fade { scale: -1 1; }
-    @media (forced-colors: active) { .clip { border-color: CanvasText; } .fade { background: GrayText; } }
+    @media (forced-colors: active) { .clip { border-color: CanvasText; } .clip.selected { border-color: Highlight; box-shadow: inset 0 0 0 var(--bk-border-width) Highlight; } .fade { background: GrayText; } }
   `];
+
+  /** The clip is in the `selection` of the sequence. */
+  get selected() { return this.state.selected; }
+
+  /** Focuses the clip. */
+  focus(options?: FocusOptions) {
+    this.renderRoot?.querySelector<HTMLElement>(".clip")?.focus(options);
+  }
 
   /** The sequence gives the clip its state. @internal */
   setSequenceState(state: ClipState) {
@@ -133,8 +150,8 @@ export class BkSequenceClip extends LitElement {
   }
 
   render() {
-    const { locked, muted, times } = this.state;
-    return html`<div class="clip ${muted ? "muted" : ""} ${locked ? "locked" : ""} ${this.slots.has("") ? "filled" : ""}" part="base" role="gridcell" title=${this.label || nothing}
+    const { locked, muted, times, selected, tabbable } = this.state;
+    return html`<div class="clip ${muted ? "muted" : ""} ${locked ? "locked" : ""} ${selected ? "selected" : ""} ${this.slots.has("") ? "filled" : ""}" part="base" role="gridcell" tabindex=${tabbable ? "0" : "-1"} aria-selected=${selected ? "true" : "false"} data-bk-leaves-space title=${this.label || nothing}
         aria-label=${[this.label, times].filter(Boolean).join(", ") || nothing} aria-readonly=${locked ? "true" : nothing}>
       ${this.fadeIn > 0 ? html`<span class="fade in"></span>` : nothing}${this.fadeOut > 0 ? html`<span class="fade out"></span>` : nothing}
       <span class="bar"><slot name="start"></slot><span class="label" part="label">${this.label}</span><slot name="end"></slot></span>
