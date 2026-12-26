@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBytes, formatCompactNumber, formatDateRange, formatDateTime, formatDuration, formatNumber, formatRelative, toDate, toDateTimeLocal } from "./format.js";
+import { formatBytes, formatCompactNumber, formatDateRange, formatDateTime, formatDuration, formatNumber, formatRelative, formatTimecode, toDate, toDateTimeLocal } from "./format.js";
 
 const now = Date.UTC(2026, 10, 1, 12, 0, 0);
 const MIN = 60_000;
@@ -86,6 +86,17 @@ describe("format", () => {
     expect(toDateTimeLocal("2026-11-12T09:30:00Z", { timeZone: "Asia/Tokyo" })).toBe("2026-11-12T18:30");
     expect(toDateTimeLocal("2026-11-12T00:05:07Z", { timeZone: "UTC" })).toBe("2026-11-12T00:05:07");
     expect(toDateTimeLocal("nope")).toBe("");
+  });
+
+  it("formatTimecode writes a clock for seconds and a timecode for frames", () => {
+    const at = (time: number, options = {}) => formatTimecode(time, { locale: "en", ...options });
+    expect([at(0), at(65.2), at(59.999), at(3725.5), at(-1.5)]).toEqual(["0:00.00", "1:05.20", "1:00.00", "1:02:05.50", "-0:01.50"]);
+    expect([at(65.2, { digits: 0 }), at(65.2, { digits: 1 }), at(65.2, { locale: "de" })]).toEqual(["1:05", "1:05.2", "1:05,20"]);
+    expect([at(1962, { rate: 30 }), at(11.9999999, { rate: 30 }), at(29, { rate: 30 }), at(30, { rate: 30 })]).toEqual(["0:01:05:12", "0:00:00:12", "0:00:00:29", "0:00:01:00"]);
+    // A rate that is not a whole number counts all frames; 1000 units in a second need three digits.
+    expect([at(30, { rate: 30000 / 1001 }), at(1250, { rate: 1000 })]).toEqual(["0:00:01:00", "0:00:01:250"]);
+    expect([at(1956, { rate: 30, style: "clock" }), at(65, { style: "frames" })]).toEqual(["1:05.20", "0:01:05:00"]);
+    expect([at(NaN), at(Infinity), at(-0.001)]).toEqual(["", "", "0:00.00"]);
   });
 
   it("formatBytes picks a unit and follows the locale", () => {

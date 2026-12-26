@@ -33,7 +33,7 @@ function endsInGhost(el: Element): boolean {
 }
 
 /** Content that fills the body instead of scrolling in it. */
-const FILLING = new Set(["bk-split", "bk-columns", "bk-pane", "bk-split-grid", "bk-message-list"]);
+const FILLING = new Set(["bk-split", "bk-columns", "bk-pane", "bk-split-grid", "bk-message-list", "bk-stage"]);
 /** The minimums that `<bk-split>` reads. A collapsed panel replaces them with its strip size. */
 
 /**
@@ -73,9 +73,10 @@ const FILLING = new Set(["bk-split", "bk-columns", "bk-pane", "bk-split-grid", "
  *   next panel collapses instead. A panel that the user collapses stays collapsed. The panel does not store this state
  *   with `persist-key`. A split with `float-below` and a stacked split do not collapse panels automatically.
  *   There the panels stay as they are.
- * - **Filling content**: a `<bk-split>`, `<bk-columns>`, `<bk-pane>`, `<bk-split-grid>` or `<bk-message-list>` in the body, or a child with
+ * - **Filling content**: a `<bk-split>`, `<bk-columns>`, `<bk-pane>`, `<bk-split-grid>`, `<bk-message-list>` or `<bk-stage>` in
+ *   the body, or a child with
  *   `flex: 1`, fills the body edge to edge and does not scroll in it. There is no body padding and no scrollbar gutter. A
- *   `<bk-message-list>` uses the padding of the body inside its scroller.
+ *   `<bk-message-list>` uses the padding of the body inside its scroller, and a `<bk-stage>` has it around its frame.
  *   It scrolls inside (a conversation log, an editor next to a preview).
  * - **Tone**: `tone` tints the header (and the collapsed strip) with the soft colour of the tone,
  *   for a panel with its meaning in its head: a task that waits for an answer, a failed job.
@@ -296,9 +297,11 @@ export class BkPanel extends LitElement {
     :host(:state(fills)) .content { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; min-width: 0; }
     /* Only the filler shrinks: its basis is its content, and the elements beside it keep their height. */
     :host(:state(fills)) .content ::slotted(*) { flex-shrink: 0; }
-    :host(:state(fills)) .content ::slotted(:is(bk-split, bk-columns, bk-pane, bk-split-grid, bk-message-list)) { flex: 1 1 auto; min-height: 0; min-width: 0; }
+    :host(:state(fills)) .content ::slotted(:is(bk-split, bk-columns, bk-pane, bk-split-grid, bk-message-list, bk-stage)) { flex: 1 1 auto; min-height: 0; min-width: 0; }
     /* A conversation fills the body but keeps the padding of the body inside its scroller: the messages do not touch the edges. */
     .content ::slotted(bk-message-list) { --bk-message-list-padding: var(--_bk-panel-pad); }
+    /* The frame of a stage keeps the same distance to the edges. */
+    .content ::slotted(bk-stage) { --bk-stage-padding: var(--_bk-panel-pad); }
     :host([tone="neutral"]) { --_bk-panel-tone: var(--bk-neutral-soft); }
     :host([tone="accent"]) { --_bk-panel-tone: var(--bk-accent-soft); }
     :host([tone="info"]) { --_bk-panel-tone: var(--bk-info-soft); }

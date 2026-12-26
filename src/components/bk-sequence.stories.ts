@@ -1,0 +1,301 @@
+import type { Meta, StoryObj } from "@storybook/web-components-vite";
+import { html, render } from "lit";
+import { createRef, ref } from "lit/directives/ref.js";
+import { demoPeaks } from "../stories/audio.js";
+import type { BkSequenceClip } from "./bk-sequence-clip.js";
+import type { BkSequence, SequenceMark, SequenceMoveDetail, SequenceSelectDetail, SequenceTrimDetail, SequenceView } from "./bk-sequence.js";
+import type { BkSwitch } from "./bk-switch.js";
+import type { BkZoom } from "./bk-zoom.js";
+import "./bk-audio-waveform.js";
+import "./bk-bar.js";
+import "./bk-button.js";
+import "./bk-icon.js";
+import "./bk-sequence-clip.js";
+import "./bk-sequence-track.js";
+import "./bk-sequence.js";
+import "../icons/set/deployed-code.js";
+import "../icons/set/graphic-eq.js";
+import "../icons/set/image.js";
+import "../icons/set/lock-open.js";
+import "../icons/set/lock.js";
+import "../icons/set/videocam.js";
+import "../icons/set/visibility-off.js";
+import "../icons/set/visibility.js";
+import "../icons/set/volume-up.js";
+import "../icons/set/description.js";
+import "./bk-stack.js";
+import "./bk-switch.js";
+import "./bk-text.js";
+import "./bk-zoom.js";
+
+type Args = { duration: number; rate: number; currentTime: number; zoom: number; step?: number; minZoom?: number; maxZoom?: number; playing?: boolean; follow?: boolean; selecting?: boolean; uncontrolled?: boolean; snap?: string; format?: unknown; label?: string };
+
+/** Ninety seconds of a sound. */
+const PEAKS = Array.from({ length: 30 }, (_, i) => demoPeaks(60, i + 1)).flat();
+
+interface FilmClip { id: string; label: string; start: number; end: number; tone?: BkSequenceClip["tone"]; fadeIn?: number; fadeOut?: number; peaks?: number[]; before?: number; after?: number }
+interface FilmTrack { id: string; label: string; icon: string; size?: "sm" | "md" | "lg"; pinned?: boolean; locked?: boolean; sound?: boolean; clips: FilmClip[] }
+
+/** A film of 27 seconds at 30 frames in a second: eight shots without a gap, and the tracks that they need. */
+const SHOTS = [["Opening", 60], ["The part", 60], ["Clamp in hand", 90], ["Assembly", 120], ["Turn the screw", 120], ["On the desk", 90], ["With a phone", 120], ["Closing", 150]] as const;
+const LENGTH = SHOTS.reduce((sum, [, length]) => sum + length, 0);
+const film = (): FilmTrack[] => {
+  let at = 0;
+  const shots = SHOTS.map(([label, length], i) => ({ id: `shot-${i + 1}`, label: `${i + 1} ${label}`, start: at, end: (at += length), tone: "accent" as const }));
+  return [
+    { id: "shots", label: "Shots", icon: "videocam", pinned: true, clips: shots },
+    { id: "scene", label: "Scene", icon: "deployed-code", clips: [
+      { id: "scene-1", label: "Exploded view", start: 60, end: 210, tone: "info" }, { id: "scene-2", label: "Parts move together", start: 210, end: 450, tone: "info" }, { id: "scene-3", label: "Slow turn", start: 540, end: 810, tone: "info", fadeOut: 60 },
+    ] },
+    { id: "words", label: "Words", icon: "description", size: "sm", clips: [
+      { id: "words-1", label: "Holds any phone", start: 10, end: 60, tone: "success" }, { id: "words-2", label: "Four parts", start: 75, end: 120, tone: "success" }, { id: "words-3", label: "No glue", start: 330, end: 420, tone: "success" }, { id: "words-4", label: "Print it yourself", start: 690, end: 800, tone: "success" },
+    ] },
+    { id: "pictures", label: "Pictures", icon: "image", size: "sm", clips: [
+      { id: "picture-1", label: "Workshop", start: 0, end: 60, tone: "warning", fadeIn: 15 }, { id: "picture-2", label: "Desk by the window", start: 450, end: 540, tone: "warning", fadeIn: 15, fadeOut: 15, before: 30, after: 60 },
+    ] },
+    { id: "sound", label: "Sound", icon: "graphic-eq", size: "lg", sound: true, clips: [
+      { id: "sound-1", label: "Music", start: 0, end: 780, fadeOut: 60, peaks: PEAKS.slice(0, 780) },
+    ] },
+  ];
+};
+/** What an app does on `move` and `trim`: it writes the new times into its data. */
+const applyMove = (tracks: FilmTrack[], detail: SequenceMoveDetail | SequenceTrimDetail) => {
+  for (const { clip, start, end } of detail.clips) {
+    const data = tracks.flatMap((t) => t.clips).find((c) => c.id === clip.value)!;
+    // A trim takes from the material or gives back to it. A move does not.
+    if ("edge" in detail && data.before !== undefined) data.before += start - data.start;
+    if ("edge" in detail && data.after !== undefined) data.after += data.end - end;
+    Object.assign(data, { start, end });
+  }
+};
+const seconds = (frames: number) => frames / 30;
+
+const meta = {
+  title: "Display/Sequence",
+  component: "bk-sequence",
+  subcomponents: { BkSequenceTrack: "bk-sequence-track", BkSequenceClip: "bk-sequence-clip" },
+  args: { duration: 90, rate: 1, currentTime: 4.5, zoom: 1 },
+  argTypes: {
+    rate: { control: "inline-radio", options: [1, 25, 30] },
+    currentTime: { control: { type: "range", min: 0, max: 20, step: 0.5 } },
+    zoom: { control: { type: "range", min: 0.05, max: 4, step: 0.05 } },
+    // They change what the user can do, or the name for assistive technology. The other stories show them.
+    step: { control: false }, minZoom: { control: false }, maxZoom: { control: false }, playing: { control: false }, follow: { control: false }, selecting: { control: false }, uncontrolled: { control: false }, snap: { control: false }, format: { control: false }, label: { control: false },
+  },
+  render: (a) => html`<bk-sequence label="Song" duration=${a.duration} rate=${a.rate} .zoom=${a.zoom} .currentTime=${a.currentTime}></bk-sequence>`,
+} satisfies Meta<Args>;
+export default meta;
+type Story = StoryObj<Args>;
+
+/** A ruler in seconds with the position. Drag in the ruler, or use the keys on the handle. Ctrl and the wheel zoom. */
+export const Playground: Story = {};
+
+/**
+ * A film of 27 seconds. The shots follow each other without a gap on a `pinned` track. The buttons in the heads belong to the
+ * app: they change its data, and it sets `muted` and `locked`.
+ */
+export const Tracks: Story = {
+  render: () => {
+    const tracks = film(), off = new Set<string>(), locked = new Set<string>(["sound"]);
+    const host = document.createElement("div");
+    const toggle = (set: Set<string>, id: string) => { if (!set.delete(id)) set.add(id); draw(); };
+    const change = (e: CustomEvent<SequenceMoveDetail>) => { applyMove(tracks, e.detail); draw(); };
+    const draw = () => render(html`<bk-sequence label="Film" duration=${LENGTH} rate="30" current-time="150" @move=${change} @trim=${change}>
+      ${tracks.map((t) => html`<bk-sequence-track value=${t.id} label=${t.label} size=${t.size ?? "md"} ?pinned=${t.pinned} ?muted=${off.has(t.id)} ?locked=${locked.has(t.id)}>
+        <bk-icon slot="start" name=${t.icon}></bk-icon>
+        <bk-button slot="actions" size="sm" variant="ghost" icon=${off.has(t.id) ? "visibility-off" : t.sound ? "volume-up" : "visibility"} label=${`${t.sound ? "Mute" : "Hide"} ${t.label}`} .pressed=${off.has(t.id)} @click=${() => toggle(off, t.id)}></bk-button>
+        <bk-button slot="actions" size="sm" variant="ghost" icon=${locked.has(t.id) ? "lock" : "lock-open"} label=${`Lock ${t.label}`} .pressed=${locked.has(t.id)} @click=${() => toggle(locked, t.id)}></bk-button>
+        ${t.clips.map((c) => html`<bk-sequence-clip value=${c.id} label=${c.label} start=${c.start} end=${c.end} tone=${c.tone ?? "neutral"} fade-in=${c.fadeIn ?? 0} fade-out=${c.fadeOut ?? 0}>
+          ${c.peaks ? html`<bk-audio-waveform label=${c.label} size="sm" duration=${seconds(c.end - c.start)} .peaks=${c.peaks}></bk-audio-waveform>` : null}
+        </bk-sequence-clip>`)}
+      </bk-sequence-track>`)}
+    </bk-sequence>`, host);
+    draw();
+    return host;
+  },
+};
+
+/**
+ * `selection` has the values of the selected clips. Click, Ctrl or Shift and click, or use the arrow keys. For a touch screen, the
+ * switch sets `selecting`: each tap then adds or removes a clip.
+ */
+export const Selection: Story = {
+  render: () => {
+    const sequence = createRef<BkSequence>(), text = createRef<HTMLElement>();
+    const names = new Map(film().flatMap((t) => t.clips.map((c) => [c.id, c.label])));
+    const show = (values: readonly string[]) => { text.value!.textContent = values.map((v) => names.get(v)).join(", ") || "No clip"; };
+    return html`<bk-stack>
+      <bk-sequence label="Film" duration=${LENGTH} rate="30" current-time="150" uncontrolled .selection=${["shot-3", "scene-1"]} ${ref(sequence)}
+        @select=${(e: CustomEvent<SequenceSelectDetail>) => show(e.detail.values)}>
+        ${film().map((t) => html`<bk-sequence-track value=${t.id} label=${t.label} size=${t.size ?? "md"} ?pinned=${t.pinned}>
+          <bk-icon slot="start" name=${t.icon}></bk-icon>
+          ${t.clips.map((c) => html`<bk-sequence-clip value=${c.id} label=${c.label} start=${c.start} end=${c.end} tone=${c.tone ?? "neutral"}></bk-sequence-clip>`)}
+        </bk-sequence-track>`)}
+      </bk-sequence>
+      <bk-bar><bk-text variant="small" ${ref(text)}>3 Clamp in hand, Exploded view</bk-text>
+        <bk-switch slot="end" @change=${(e: Event) => { sequence.value!.selecting = (e.currentTarget as BkSwitch).checked; }}>Select many</bk-switch></bk-bar>
+    </bk-stack>`;
+  },
+};
+
+/**
+ * Drag a clip, or press Enter on it and use the arrow keys (with Shift for the end, with Alt for the start). Enter again finishes the change.
+ * Drag an edge to trim, or click it for a menu. The last picture has 1 second of material before it and 2 seconds after it.
+ * A clip stops at its neighbours, and a selected clip takes the selection with it. The times belong to the app: on `move` and `trim` it
+ * changes its data and renders. So one change is one step for "Undo". The buttons call `moveSelection()` and `trimSelection()`. The music
+ * is `fixed`.
+ */
+export const MoveAndTrim: Story = {
+  render: () => {
+    const tracks = film(), done: (SequenceMoveDetail | SequenceTrimDetail)[] = [], sequence = createRef<BkSequence>();
+    const host = document.createElement("div");
+    const change = (e: CustomEvent<SequenceMoveDetail | SequenceTrimDetail>) => { applyMove(tracks, e.detail); done.push(e.detail); draw(); };
+    const undo = () => {
+      const last = done.pop();
+      if (last) applyMove(tracks, { ...last, clips: last.clips.map((c) => ({ ...c, start: c.oldStart, end: c.oldEnd })) });
+      draw();
+    };
+    const el = () => sequence.value!;
+    const draw = () => render(html`<bk-stack>
+      <bk-sequence label="Film" duration=${LENGTH} rate="30" current-time="435" .selection=${["scene-2"]} @move=${change} @trim=${change} ${ref(sequence)}>
+        ${tracks.map((t) => html`<bk-sequence-track value=${t.id} label=${t.label} size=${t.size ?? "md"} ?pinned=${t.pinned}>
+          <bk-icon slot="start" name=${t.icon}></bk-icon>
+          ${t.clips.map((c) => html`<bk-sequence-clip value=${c.id} label=${c.label} start=${c.start} end=${c.end} tone=${c.tone ?? "neutral"} .roomBefore=${c.before} .roomAfter=${c.after} ?fixed=${t.sound}></bk-sequence-clip>`)}
+        </bk-sequence-track>`)}
+      </bk-sequence>
+      <bk-bar>
+        <bk-button @click=${() => el().moveSelection({ by: 30 })}>One second later</bk-button>
+        <bk-button @click=${() => el().trimSelection("end", { to: el().currentTime })}>Trim end to the position</bk-button>
+        <bk-button slot="end" ?disabled=${!done.length} @click=${undo}>Undo</bk-button>
+      </bk-bar>
+    </bk-stack>`, host);
+    draw();
+    return host;
+  },
+};
+
+/** The beats of the music, 120 in a minute, and its parts. */
+const BEATS: SequenceMark[] = [
+  { from: 0, to: 240, label: "Intro" }, { from: 240, to: 540, label: "Verse", tone: "info" }, { from: 540, to: 780, label: "Chorus", tone: "accent" }, { from: 780, label: "End" },
+  ...Array.from({ length: 51 }, (_, i) => ({ from: (i + 1) * 15 })),
+];
+
+/**
+ * `marks` shows the beats and the parts of the music. Drag a clip or an edge near a beat, a shot, the position or another clip: it snaps, and a line
+ * shows the target. Hold Alt for a free move, or switch it off with `snap="off"`. With the keyboard, pick a clip up with Enter and go to the next
+ * target with Ctrl and an arrow key.
+ */
+export const Snapping: Story = {
+  render: () => {
+    const sequence = createRef<BkSequence>();
+    return html`<bk-stack>
+      <bk-sequence label="Film" duration=${LENGTH} rate="30" current-time="435" uncontrolled .marks=${BEATS} ${ref(sequence)}>
+        ${film().map((t) => html`<bk-sequence-track value=${t.id} label=${t.label} size=${t.size ?? "md"} ?pinned=${t.pinned}>
+          <bk-icon slot="start" name=${t.icon}></bk-icon>
+          ${t.clips.map((c) => html`<bk-sequence-clip value=${c.id} label=${c.label} start=${c.start} end=${c.end} tone=${c.tone ?? "neutral"} ?fixed=${t.sound}></bk-sequence-clip>`)}
+        </bk-sequence-track>`)}
+      </bk-sequence>
+      <bk-switch checked @change=${(e: Event) => { sequence.value!.snap = (e.currentTarget as BkSwitch).checked ? "on" : "off"; }}>Snap</bk-switch>
+    </bk-stack>`;
+  },
+};
+
+/** The three heights of a track, the tones of a clip, a muted and a locked track, and a track without clips. */
+export const TracksAndTones: Story = {
+  render: () => html`<bk-sequence label="Song" duration="24" current-time="3.5" uncontrolled>
+    ${(["sm", "md", "lg"] as const).map((size) => html`<bk-sequence-track label=${`Size ${size}`} size=${size}>
+      ${(["neutral", "accent", "info", "success", "warning", "danger", "attention"] as const).map((tone, i) => html`<bk-sequence-clip label=${tone} tone=${tone} start=${i * 3} end=${i * 3 + 3}></bk-sequence-clip>`)}
+    </bk-sequence-track>`)}
+    <bk-sequence-track label="Muted" muted><bk-sequence-clip label="Voice" tone="accent" start="1" end="7"></bk-sequence-clip></bk-sequence-track>
+    <bk-sequence-track label="Locked" locked><bk-sequence-clip label="Voice" tone="accent" start="1" end="7"></bk-sequence-clip></bk-sequence-track>
+    <bk-sequence-track label="Empty"></bk-sequence-track>
+  </bk-sequence>`,
+};
+
+/** With `rate="30"` all times are frames. The user can set the position only on a whole frame. */
+export const Frames: Story = {
+  render: () => html`<bk-stack>
+    <bk-sequence label="Film" duration="900" rate="30" current-time="72"></bk-sequence>
+    <bk-sequence label="Film, near" duration="900" rate="30" zoom="8" current-time="12"></bk-sequence>
+  </bk-stack>`,
+};
+
+/**
+ * The content below the ruler has the same axis. A `bk-zoom` with a logarithmic scale controls the zoom, and `viewchange` tells it
+ * what the user does in the sequence. The button calls `fit()`.
+ */
+export const Zoom: Story = {
+  render: () => {
+    const sequence = createRef<BkSequence>(), control = createRef<BkZoom>();
+    const min = 0.1, max = 10, span = Math.log(max / min);
+    const show = (zoom: number) => { control.value!.value = Math.log(zoom / min) / span; };
+    return html`<bk-stack>
+      <bk-sequence label="Song" duration="90" current-time="6" min-zoom=${min} max-zoom=${max} ${ref(sequence)}
+        @viewchange=${(e: CustomEvent<SequenceView>) => show(e.detail.zoom)}>
+        <bk-audio-waveform label="Song" size="lg" duration="90" .peaks=${PEAKS}></bk-audio-waveform>
+      </bk-sequence>
+      <bk-bar>
+        <bk-zoom slot="end" value="0.5" min="0" max="1" step="0.01" increment="0.1" .toLevel=${(v: number) => min * Math.exp(v * span)} .fromLevel=${(level: number) => Math.log(level / min) / span}
+          @input=${(e: Event) => { sequence.value!.zoom = min * Math.exp(Number((e.currentTarget as BkZoom).value) * span); }} ${ref(control)}>
+          <bk-button slot="end" size="sm" @click=${() => { sequence.value!.fit(); show(sequence.value!.zoom); }}>Fit</bk-button>
+        </bk-zoom>
+      </bk-bar>
+    </bk-stack>`;
+  },
+};
+
+/** While the app plays, it sets `currentTime` on each frame. With `follow` the view turns the page when the position leaves it. */
+export const Playing: Story = {
+  render: () => {
+    const sequence = createRef<BkSequence>();
+    let last = 0;
+    const tick = (now: number) => {
+      const el = sequence.value;
+      if (!el?.playing || !el.isConnected) return;
+      if (!el.seeking) el.currentTime = el.currentTime >= el.duration ? 0 : el.currentTime + (now - last) / 1000;
+      last = now;
+      requestAnimationFrame(tick);
+    };
+    const toggle = () => {
+      const el = sequence.value!;
+      el.playing = !el.playing;
+      last = performance.now();
+      requestAnimationFrame(tick);
+    };
+    return html`<bk-stack>
+      <bk-sequence label="Song" duration="90" zoom="2" follow ${ref(sequence)}></bk-sequence>
+      <bk-bar><bk-button @click=${toggle}>Play or pause</bk-button></bk-bar>
+    </bk-stack>`;
+  },
+};
+
+/** `format` writes the times. Here the ruler counts bars and beats at 120 beats in a minute: one unit is one beat. */
+export const OwnFormat: Story = {
+  render: () => html`<bk-sequence label="Song" duration="128" rate="2" current-time="6" .format=${(beat: number) => `${Math.floor(beat / 4) + 1}.${(Math.floor(beat) % 4) + 1}`}></bk-sequence>`,
+};
+
+/** The handle of the position and the clips: at rest, under the pointer and with the keyboard focus. */
+export const States: Story = {
+  render: () => html`<bk-stack>
+    <bk-sequence label="At rest" duration="20" current-time="2"></bk-sequence>
+    <bk-sequence label="Under the pointer" duration="20" current-time="2" data-state="hover" data-state-part="[part='handle']"></bk-sequence>
+    <bk-sequence label="With the focus" duration="20" current-time="2" data-state="focus" data-state-part="[part='handle']"></bk-sequence>
+    <bk-sequence label="Clips" duration="20" uncontrolled .selection=${["selected", "both"]}>
+      <bk-sequence-track label="States">
+        <bk-sequence-clip value="rest" label="At rest" tone="accent" start="0" end="3"></bk-sequence-clip>
+        <bk-sequence-clip value="hover" label="Pointer" tone="accent" start="3.5" end="6.5" data-state="hover"></bk-sequence-clip>
+        <bk-sequence-clip value="focus" label="Focus" tone="accent" start="7" end="10" data-state="focus" data-state-part="[part='base']"></bk-sequence-clip>
+        <bk-sequence-clip value="selected" label="Selected" tone="accent" start="10.5" end="13.5"></bk-sequence-clip>
+        <bk-sequence-clip value="both" label="Selected, focus" tone="accent" start="14" end="17" data-state="focus" data-state-part="[part='base']"></bk-sequence-clip>
+      </bk-sequence-track>
+    </bk-sequence>
+  </bk-stack>`,
+};
+
+/** The times are in the language of the page. */
+export const Localized: Story = {
+  render: () => html`<bk-stack>
+    <bk-sequence lang="de" label="Lied" duration="90" zoom="6" current-time="1.5"></bk-sequence>
+    <bk-sequence lang="ar" dir="rtl" label="أغنية" duration="90" current-time="4.5"></bk-sequence>
+  </bk-stack>`,
+};

@@ -262,6 +262,12 @@ export function keysOfEvent(e: KeyboardEvent, options: { windows?: boolean } = {
 /** Marks the element that records keys. No shortcut runs for a key press there. */
 export const RECORDS_KEYS = "data-bk-records-keys";
 
+/**
+ * Marks a part of an element that navigates (a clip of `bk-sequence`) but does not use a plain Space. The app gets the key, for
+ * example to play and pause.
+ */
+const LEAVES_SPACE = "data-bk-leaves-space";
+
 const TEXT_INPUT = /^(text|search|email|url|tel|password|number|date|datetime-local|month|week|time)$/i;
 
 /** The roles of elements that use every key themselves: typing, typeahead, the arrow keys, Space. */
@@ -276,8 +282,10 @@ const NAV_HOSTS = new Set(["bk-radio", "bk-tree-item"]);
 /** The keys that a navigating element uses: the arrow keys, Home, End, PageUp, PageDown, Space and Enter. */
 const NAV_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown", " ", "Enter"]);
 
-function isEditable(el: EventTarget | undefined, key?: string): boolean {
+function isEditable(el: EventTarget | undefined, e?: KeyboardEvent): boolean {
   if (!(el instanceof HTMLElement)) return false;
+  const key = e?.key;
+  if (key === " " && !e!.shiftKey && el.hasAttribute(LEAVES_SPACE)) return false;
   if (el instanceof HTMLInputElement) {
     if (TEXT_INPUT.test(el.type || "text")) return true;
     return el.type === "range" && (key === undefined || NAV_KEYS.has(key));
@@ -307,7 +315,7 @@ function isEditable(el: EventTarget | undefined, key?: string): boolean {
  *   });
  */
 export function isEditableEvent(e: Event): boolean {
-  return isEditable(e.composedPath()[0], (e as KeyboardEvent).key);
+  return isEditable(e.composedPath()[0], e as KeyboardEvent);
 }
 
 function onKeydown(e: KeyboardEvent) {
@@ -319,7 +327,7 @@ function onKeydown(e: KeyboardEvent) {
   if (!matching.size) return;
   const path = e.composedPath();
   const ownKeys = path.some((n) => n instanceof Element && n.hasAttribute("data-own-keys"));
-  const typing = isEditable(path[0], e.key);
+  const typing = isEditable(path[0], e);
   // Newest handler first: a view mounted after the app shell gets the command.
   for (let i = handlers.length - 1; i >= 0; i--) {
     const h = handlers[i];

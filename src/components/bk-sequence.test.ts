@@ -1,0 +1,1033 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { userEvent } from "vitest/browser";
+import { isEditableEvent } from "../shortcuts.js";
+import { frames, settled } from "../testing.js";
+import type { BkSequence, SequenceMoveDetail, SequencePreview, SequenceSelectDetail, SequenceTrimDetail, SequenceView } from "./bk-sequence.js";
+import type { BkSequenceClip } from "./bk-sequence-clip.js";
+import "./bk-menu-context.js";
+import "./bk-menu-item.js";
+import "./bk-sequence-clip.js";
+import "./bk-sequence-track.js";
+import "./bk-sequence.js";
+
+afterEach(() => { document.body.replaceChildren(); document.documentElement.dir = ""; });
+
+/** 640 px wide; one second is 40 px at zoom 1. */
+async function mount(attrs = `duration="90"`, content = "") {
+  document.body.innerHTML = `<div style="width: 640px; --bk-sequence-second: 40px"><bk-sequence label="Song" ${attrs}>${content}</bk-sequence></div>`;
+  const el = document.querySelector("bk-sequence")!;
+  await settled();
+  await frames();
+  return el;
+}
+const $ = <T extends HTMLElement>(el: BkSequence, selector: string) => el.shadowRoot!.querySelector<T>(selector)!;
+const handle = (el: BkSequence) => $(el, "[role=slider]");
+const scroller = (el: BkSequence) => $(el, ".scroller");
+const labels = (el: BkSequence) => [...el.shadowRoot!.querySelectorAll(".label")].map((l) => l.textContent);
+/** The middle of the line of the position, from the start edge of the view. */
+const lineAt = (el: BkSequence) => { const r = $(el, ".position").getBoundingClientRect(), s = scroller(el).getBoundingClientRect(); return (r.left + r.right) / 2 - s.left; };
+const log = (el: BkSequence) => { const all: string[] = []; for (const t of ["seeking", "seeked"]) el.addEventListener(t, () => all.push(t)); return all; };
+const views = (el: BkSequence) => { const all: SequenceView[] = []; el.addEventListener("viewchange", (e) => all.push((e as CustomEvent<SequenceView>).detail)); return all; };
+const point = (type: string, target: Element, x: number) => target.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: 5, pointerId: 77, button: 0, bubbles: true, composed: true, cancelable: true }));
+const wheel = (el: BkSequence, x: number, deltaY: number) => scroller(el).dispatchEvent(new WheelEvent("wheel", { clientX: x, deltaY, ctrlKey: true, bubbles: true, cancelable: true }));
+const press = async (el: BkSequence, keys: string) => { handle(el).focus(); await userEvent.keyboard(keys); await settled(); };
+
+describe("bk-sequence: ruler and position", () => {
+  it("shows seconds, or frames with a rate", async () => {
+    const el = await mount(`duration="90" current-time="65.2"`);
+    expect(labels(el).slice(0, 3)).toEqual(["0:00", "0:02", "0:04"]);
+    expect(handle(el).getAttribute("aria-valuetext")).toBe("1 minute, 5.2 seconds");
+    el.zoom = 20; el.rate = 30; el.duration = 900; el.currentTime = 42;
+    await settled();
+    expect(labels(el)).toContain("0:00:01:10");
+    expect(handle(el).getAttribute("aria-valuetext")).toBe("1 second, 12 frames");
+    expect(handle(el).getAttribute("aria-valuemax")).toBe("900");
+  });
+
+  it("the content has the width of the duration and starts at the time 0", async () => {
+    const el = await mount(`duration="30"`, `<p style="margin-block: 0">Content</p>`);
+    const lane = el.querySelector("p")!.getBoundingClientRect();
+    expect(lane.width).toBe(1200);
+    expect(lane.left - scroller(el).getBoundingClientRect().left).toBe(lineAt(el));
+  });
+
+  it("renders only the ruler near the view", async () => {
+    const el = await mount(`duration="36000"`);
+    expect(labels(el).length).toBeLessThan(60);
+    scroller(el).scrollLeft = 400_000;
+    await frames(3); await settled();
+    expect(labels(el)).toContain("2:46:40");
+    expect(labels(el).length).toBeLessThan(90);
+  });
+
+  it("a new time moves the line without a render", async () => {
+    const el = await mount();
+    const start = lineAt(el);
+    let renders = 0;
+    const render = (el as unknown as { render(): unknown }).render;
+    (el as unknown as { render(): unknown }).render = function (this: BkSequence) { renders++; return render.call(this); };
+    const events = log(el);
+    el.currentTime = 3.3;
+    await frames(2);
+    expect(lineAt(el) - start).toBe(132);
+    expect(renders).toBe(0);
+    expect(events).toEqual([]);
+    el.currentTime = 500;
+    expect(el.currentTime).toBe(90);
+  });
+
+  it("the keys move the position by a step, a second and to the ends", async () => {
+    const el = await mount(`duration="900" rate="30" current-time="40"`);
+    const events = log(el);
+    await press(el, "{ArrowRight}"); expect(el.currentTime).toBe(41);
+    await press(el, "{ArrowDown}{ArrowLeft}"); expect(el.currentTime).toBe(39);
+    await press(el, "{PageUp}"); expect(el.currentTime).toBe(69);
+    expect(events.slice(0, 2)).toEqual(["seeking", "seeked"]);
+    await press(el, "{End}"); expect(el.currentTime).toBe(900);
+    // The position is in view.
+    expect(lineAt(el)).toBeLessThan(640);
+    events.length = 0;
+    await press(el, "{ArrowRight}");
+    expect(events).toEqual([]);
+    await press(el, "{Home}"); expect(el.currentTime).toBe(0);
+    expect(scroller(el).scrollLeft).toBe(0);
+  });
+
+  it("right to left, the axis and the arrows are mirrored", async () => {
+    document.documentElement.dir = "rtl";
+    const el = await mount(`duration="90" step="1"`);
+    const start = lineAt(el);
+    await press(el, "{ArrowLeft}{ArrowLeft}");
+    expect(el.currentTime).toBe(2);
+    await frames();
+    expect(lineAt(el) - start).toBe(-80);
+    await press(el, "{End}");
+    expect(scroller(el).scrollLeft).toBeLessThan(0);
+    expect(lineAt(el)).toBeGreaterThan(0);
+  });
+
+  it("each text of the ruler starts at its time, in both directions", async () => {
+    for (const dir of ["ltr", "rtl"]) {
+      document.documentElement.dir = dir;
+      const el = await mount(`duration="90" current-time="4"`);
+      const label = [...el.shadowRoot!.querySelectorAll(".label")].find((l) => l.textContent === "0:04")!.getBoundingClientRect();
+      const start = scroller(el).getBoundingClientRect().left;
+      expect((dir === "rtl" ? label.right : label.left) - start).toBe(lineAt(el));
+    }
+  });
+
+  it("the knob does not cover a text, and its focus ring is inside the ruler", async () => {
+    const el = await mount(`duration="90"`);
+    handle(el).focus();
+    const box = (selector: string) => $(el, selector).getBoundingClientRect();
+    expect(box(".knob").top).toBeGreaterThanOrEqual(box(".label").bottom);
+    // The width of the ring and its distance from the knob.
+    const ring = 4;
+    expect(box(".ruler").bottom - box(".knob").bottom).toBeGreaterThanOrEqual(ring);
+    expect(box(".knob").left - scroller(el).getBoundingClientRect().left).toBeGreaterThanOrEqual(ring);
+  });
+
+  it("a drag in the ruler gives whole steps, and Escape puts the position back", async () => {
+    const el = await mount(`duration="900" rate="30" current-time="30"`);
+    const events = log(el), left = scroller(el).getBoundingClientRect().left, zero = lineAt(el) - 40;
+    point("pointerdown", $(el, ".ruler"), left + zero + 81);
+    expect(el.seeking).toBe(true);
+    expect(el.currentTime).toBe(61);
+    point("pointermove", window as unknown as Element, left + zero + 120.4);
+    expect(el.currentTime).toBe(90);
+    point("pointerup", window as unknown as Element, left + zero + 120.4);
+    expect(events).toEqual(["seeking", "seeking", "seeked"]);
+    point("pointerdown", $(el, ".ruler"), left + zero + 200);
+    await userEvent.keyboard("{Escape}");
+    expect(el.currentTime).toBe(90);
+    expect(el.seeking).toBe(false);
+    expect(events.slice(3)).toEqual(["seeking", "seeking", "seeked"]);
+  });
+
+  it("a press on the handle does not move the position", async () => {
+    const el = await mount(`duration="90" current-time="2"`);
+    const events = log(el), x = scroller(el).getBoundingClientRect().left + lineAt(el) + 5;
+    point("pointerdown", handle(el), x);
+    expect(el.currentTime).toBe(2);
+    point("pointermove", window as unknown as Element, x + 40);
+    expect(el.currentTime).toBe(3);
+    point("pointerup", window as unknown as Element, x + 40);
+    point("pointerdown", handle(el), x + 40);
+    point("pointerup", window as unknown as Element, x + 40);
+    expect(events).toEqual(["seeking", "seeked"]);
+  });
+
+  it("a drag past the edge scrolls", async () => {
+    const el = await mount();
+    const right = scroller(el).getBoundingClientRect().right;
+    point("pointerdown", $(el, ".ruler"), right - 20);
+    point("pointermove", window as unknown as Element, right + 100);
+    await frames(6);
+    expect(scroller(el).scrollLeft).toBeGreaterThan(30);
+    expect(el.currentTime).toBeGreaterThan(17);
+    point("pointerup", window as unknown as Element, right + 100);
+  });
+
+  it("format writes the ruler and the slider", async () => {
+    const el = await mount(`duration="64" rate="2" current-time="6"`);
+    el.format = (t) => `bar ${Math.floor(t / 4) + 1}`;
+    await settled();
+    expect(labels(el)[0]).toBe("bar 1");
+    expect(handle(el).getAttribute("aria-valuetext")).toBe("bar 2");
+  });
+
+  it("is translated", async () => {
+    const el = await mount(`lang="de" duration="900" rate="30" current-time="31"`);
+    el.label = "";
+    await expect.poll(() => scroller(el).getAttribute("aria-label")).toBe("Zeitleiste");
+    expect(handle(el).getAttribute("aria-valuetext")).toBe("1 Sekunde, 1 Bild");
+  });
+});
+
+describe("bk-sequence: zoom and scrolling", () => {
+  it("the wheel with Ctrl keeps the time under the pointer", async () => {
+    const el = await mount();
+    const seen = views(el), x = scroller(el).getBoundingClientRect().left + 412;
+    const time = el.timeAt(x);
+    for (let i = 0; i < 4; i++) wheel(el, x, -100);
+    await frames(3); await settled();
+    expect(el.zoom).toBeCloseTo(Math.exp(0.8), 5);
+    expect(Math.abs(el.timeAt(x) - time)).toBeLessThan(0.02);
+    // One event for one frame.
+    expect(seen.length).toBe(1);
+    expect(seen[0].zoom).toBe(el.zoom);
+    expect(seen[0].from).toBeCloseTo(el.timeAt(0), 1);
+    wheel(el, x, 100_000); wheel(el, x, 100_000);
+    await settled();
+    for (let i = 0; i < 20; i++) wheel(el, x, 200);
+    await settled();
+    expect(el.zoom).toBe(0.01);
+  });
+
+  it("+ and − keep the place of the position, 0 fits", async () => {
+    const el = await mount(`duration="90" current-time="8"`);
+    const at = lineAt(el), seen = views(el);
+    await press(el, "+"); await frames();
+    expect(el.zoom).toBe(1.25);
+    expect(Math.abs(lineAt(el) - at)).toBeLessThanOrEqual(1);
+    await press(el, "-"); await frames();
+    expect(el.zoom).toBe(1);
+    await press(el, "0"); await frames();
+    expect(scroller(el).scrollWidth).toBe(scroller(el).clientWidth);
+    expect(seen.at(-1)).toEqual({ zoom: el.zoom, from: 0, to: 90 });
+  });
+
+  it("a zoom by the app keeps the place of the position and fires nothing", async () => {
+    const el = await mount(`duration="90" current-time="8"`);
+    const at = lineAt(el), seen = views(el);
+    el.zoom = 3;
+    await settled(); await frames(3);
+    expect(Math.abs(lineAt(el) - at)).toBeLessThanOrEqual(1);
+    el.scrollToTime(60); await frames(3);
+    expect(el.timeAt(scroller(el).getBoundingClientRect().left + 320)).toBeCloseTo(60, 1);
+    el.zoom = 100;
+    await settled();
+    expect(el.zoom).toBe(20);
+    expect(seen).toEqual([]);
+  });
+
+  it("zoomTo shows a part, and fit works before the first layout", async () => {
+    const el = await mount();
+    el.zoomTo(20, 30);
+    await settled();
+    const box = scroller(el).getBoundingClientRect();
+    expect(el.timeAt(box.left + 12)).toBeCloseTo(20, 1);
+    expect(el.timeAt(box.right - 12)).toBeCloseTo(30, 1);
+    const wrap = el.parentElement!;
+    wrap.innerHTML = "";
+    const next = document.createElement("bk-sequence");
+    next.duration = 300;
+    wrap.append(next);
+    next.fit();
+    await settled(); await frames(3); await settled();
+    expect(scroller(next).scrollWidth).toBe(640);
+    expect(next.zoom).toBeLessThan(0.06);
+  });
+
+  it("a scroll by the user fires viewchange", async () => {
+    const el = await mount();
+    const seen = views(el);
+    scroller(el).scrollLeft = 412;
+    await expect.poll(() => seen.length).toBe(1);
+    expect(seen[0].from).toBeCloseTo(10, 1);
+  });
+
+  it("follow turns the page while the app plays, until the user scrolls away", async () => {
+    const el = await mount(`duration="90" follow current-time="15"`);
+    el.currentTime = 16.5; await frames(2);
+    expect(scroller(el).scrollLeft).toBe(0);
+    el.currentTime = 15; el.playing = true;
+    await settled();
+    el.currentTime = 16.5; await frames(3);
+    expect(lineAt(el)).toBe(64);
+    scroller(el).scrollLeft = 3000;
+    await frames(3);
+    el.currentTime = 17; await frames(3);
+    expect(scroller(el).scrollLeft).toBeGreaterThan(2900);
+  });
+
+  it("a focused slider is silent while the app plays", async () => {
+    const el = await mount(`duration="90" current-time="2"`);
+    handle(el).focus();
+    el.playing = true; await settled();
+    el.currentTime = 8; await frames(2);
+    expect(handle(el).getAttribute("aria-valuetext")).toBe("2 seconds");
+    el.playing = false; await settled();
+    expect(handle(el).getAttribute("aria-valuetext")).toBe("8 seconds");
+  });
+});
+
+/** Three tracks at 40 px for one second, with heads of 100 px. */
+const FILM = `
+  <bk-sequence-track value="shots" label="Shots" pinned>
+    <bk-sequence-clip value="c" label="Three" start="7.35" end="12"></bk-sequence-clip>
+    <bk-sequence-clip value="a" label="One" start="0" end="3.33"></bk-sequence-clip>
+    <bk-sequence-clip value="b" label="Two" start="3.33" end="7.35"></bk-sequence-clip>
+  </bk-sequence-track>
+  <bk-sequence-track value="empty" label="Empty"></bk-sequence-track>
+  <bk-sequence-track value="words" label="Words" locked muted>
+    <button slot="actions">Hide</button><button slot="actions">Lock</button>
+    <bk-sequence-clip value="d" label="Four" start="1" end="4"></bk-sequence-clip>
+    <bk-sequence-clip value="e" label="Five" start="9" end="60"></bk-sequence-clip>
+  </bk-sequence-track>`;
+async function mountFilm(attrs = `duration="60"`) {
+  const el = await mount(attrs, FILM);
+  el.style.setProperty("--bk-sequence-head-width", "100px");
+  await frames(3); await settled();
+  return el;
+}
+const clip = (el: BkSequence, value: string) => el.querySelector<BkSequenceClip>(`[value="${value}"]`)!;
+const cell = (el: BkSequence, value: string) => clip(el, value).shadowRoot!.querySelector<HTMLElement>("[role=gridcell]")!;
+
+describe("bk-sequence: tracks and clips", () => {
+  it("a clip is at its time, and two clips that touch have one hairline between them", async () => {
+    for (const dir of ["ltr", "rtl"]) {
+      document.documentElement.dir = dir;
+      const el = await mountFilm(`duration="60" current-time="3.33"`);
+      const box = (v: string) => clip(el, v).getBoundingClientRect();
+      const [a, b] = dir === "ltr" ? [box("a"), box("b")] : [box("b"), box("a")];
+      expect(b.left - a.right).toBe(1);
+      const start = dir === "ltr" ? box("b").left : box("b").right;
+      expect(start - scroller(el).getBoundingClientRect().left).toBe(lineAt(el));
+    }
+  });
+
+  it("the heads stay in view and take their place from the axis", async () => {
+    const el = await mountFilm();
+    const track = el.querySelector("bk-sequence-track")!, head = track.shadowRoot!.querySelector(".head")!;
+    const left = scroller(el).getBoundingClientRect().left;
+    expect(head.getBoundingClientRect().width).toBe(100);
+    expect(lineAt(el)).toBe(112);
+    scroller(el).scrollLeft = 400;
+    await frames(2);
+    expect(head.getBoundingClientRect().left).toBe(left);
+    // The position is below the heads.
+    expect(getComputedStyle($(el, ".position")).visibility).toBe("hidden");
+    // The name of a long clip slides along.
+    const bar = clip(el, "e").shadowRoot!.querySelector(".bar")!;
+    scroller(el).scrollLeft = 1200;
+    await frames(2);
+    expect(bar.getBoundingClientRect().left).toBeGreaterThanOrEqual(left + 100);
+    expect(bar.getBoundingClientRect().left).toBeLessThan(left + 110);
+  });
+
+  it("fit leaves room for the heads", async () => {
+    const el = await mountFilm();
+    el.fit(); await settled(); await frames();
+    expect(scroller(el).scrollWidth).toBe(scroller(el).clientWidth);
+    expect(clip(el, "e").getBoundingClientRect().right).toBeLessThan(scroller(el).getBoundingClientRect().right);
+  });
+
+  it("a pinned track stays below the ruler", async () => {
+    const el = await mountFilm();
+    el.style.blockSize = "120px";
+    await frames(3);
+    const track = el.querySelector("bk-sequence-track")!;
+    const top = () => Math.round(track.getBoundingClientRect().top - $(el, ".ruler").getBoundingClientRect().bottom);
+    expect(top()).toBe(0);
+    scroller(el).scrollTop = 40;
+    await frames(2);
+    expect(scroller(el).scrollTop).toBeGreaterThan(20);
+    expect(top()).toBe(0);
+  });
+
+  it("says the names, the times and the states", async () => {
+    const el = await mountFilm();
+    const words = el.querySelector<HTMLElement>(`[value="words"]`)!.shadowRoot!;
+    expect($(el, ".tracks").getAttribute("role")).toBe("grid");
+    expect(words.querySelector("[role=rowheader]")!.textContent!.trim()).toBe("Words, locked, muted");
+    expect(cell(el, "d").getAttribute("aria-label")).toBe("Four, 1 second to 4 seconds, length 3 seconds");
+    expect(cell(el, "d").getAttribute("aria-readonly")).toBe("true");
+    expect(cell(el, "a").hasAttribute("aria-readonly")).toBe(false);
+    clip(el, "d").end = 5;
+    await settled();
+    expect(cell(el, "d").getAttribute("aria-label")).toContain("to 5 seconds");
+  });
+
+  it("in a narrow view the heads are small", async () => {
+    const el = await mountFilm();
+    el.parentElement!.style.width = "390px";
+    await frames(3); await settled();
+    expect(el.querySelector("bk-sequence-track")!.shadowRoot!.querySelector(".head")!.getBoundingClientRect().width).toBe(48);
+    expect(lineAt(el)).toBe(60);
+  });
+
+  it("without tracks there is no grid and no head", async () => {
+    const el = await mountFilm();
+    el.replaceChildren();
+    await settled(); await frames(2);
+    expect($(el, ".tracks").hasAttribute("role")).toBe(false);
+    expect(lineAt(el)).toBe(12);
+  });
+});
+
+describe("bk-sequence: focus and selection", () => {
+  const selects = (el: BkSequence) => { const all: SequenceSelectDetail[] = []; el.addEventListener("select", (e) => all.push((e as CustomEvent<SequenceSelectDetail>).detail)); return all; };
+  const focused = (_: BkSequence) => (document.activeElement as HTMLElement).getAttribute("value") ?? document.activeElement!.textContent;
+  const click = async (el: BkSequence, value: string, init: MouseEventInit = {}) => { cell(el, value).dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, cancelable: true, ...init })); await settled(); };
+  const type = async (el: BkSequence, from: string, keys: string) => { clip(el, from).focus(); await userEvent.keyboard(keys); await settled(); };
+
+  it("the clips have one tab stop: the clip with the last focus, else a selected one, else the first", async () => {
+    const el = await mountFilm();
+    const stops = () => ["a", "b", "c", "d", "e"].filter((v) => cell(el, v).tabIndex === 0);
+    expect(stops()).toEqual(["a"]);
+    clip(el, "d").focus(); await settled();
+    expect(stops()).toEqual(["d"]);
+    clip(el, "d").remove(); el.selection = ["e"]; await settled(); await frames(); await settled();
+    expect(["a", "b", "c", "e"].filter((v) => cell(el, v).tabIndex === 0)).toEqual(["e"]);
+  });
+
+  it("a click selects one, with Ctrl adds or removes, with Shift selects a range", async () => {
+    const el = await mountFilm(), seen = selects(el);
+    await click(el, "b"); expect(el.selection).toEqual(["b"]);
+    expect(seen[0]).toEqual({ values: ["b"], clip: clip(el, "b") });
+    expect([cell(el, "b").getAttribute("aria-selected"), cell(el, "a").getAttribute("aria-selected")]).toEqual(["true", "false"]);
+    await click(el, "b"); expect(seen.length).toBe(1);
+    await click(el, "a", { ctrlKey: true }); expect(el.selection).toEqual(["a", "b"]);
+    await click(el, "b", { metaKey: true }); expect(el.selection).toEqual(["a"]);
+    await click(el, "a");
+    // From One on the first track to Four on the last: every clip that touches the time of both.
+    await click(el, "d", { shiftKey: true }); expect(el.selection).toEqual(["a", "b", "d"]);
+    el.querySelector("[value=empty]")!.shadowRoot!.querySelector<HTMLElement>(".lane")!.click(); await settled();
+    expect(el.selection).toEqual([]);
+  });
+
+  it("with selecting, a click toggles and an empty lane keeps the selection", async () => {
+    const el = await mountFilm(`duration="60" selecting`);
+    await click(el, "a"); await click(el, "c");
+    expect(el.selection).toEqual(["a", "c"]);
+    el.querySelector("[value=empty]")!.shadowRoot!.querySelector<HTMLElement>(".lane")!.click();
+    await click(el, "a");
+    expect(el.selection).toEqual(["c"]);
+  });
+
+  it("the app can cancel select, and a selection by the app fires nothing", async () => {
+    const el = await mountFilm(), seen = selects(el);
+    el.selection = ["c"]; await settled();
+    expect(clip(el, "c").selected).toBe(true);
+    expect(seen).toEqual([]);
+    el.addEventListener("select", (e) => e.preventDefault());
+    await type(el, "a", "{ArrowRight}");
+    expect(focused(el)).toBe("b");
+    expect(el.selection).toEqual(["c"]);
+  });
+
+  it("the arrows go through the clips, and the selection follows", async () => {
+    const el = await mountFilm();
+    await type(el, "a", "{ArrowRight}"); expect([focused(el), el.selection]).toEqual(["b", ["b"]]);
+    await type(el, "b", "{End}"); expect(focused(el)).toBe("c");
+    await type(el, "c", "{ArrowRight}"); expect(focused(el)).toBe("c");
+    // Down passes the empty track, to the clip nearest in time. Up comes back to the clip of the same time.
+    await type(el, "c", "{ArrowDown}"); expect([focused(el), el.selection]).toEqual(["e", ["e"]]);
+    await userEvent.keyboard("{ArrowUp}"); expect(focused(el)).toBe("c");
+    await type(el, "b", "{ArrowDown}"); expect(focused(el)).toBe("d");
+    await userEvent.keyboard("{Control>}{Home}{/Control}"); expect(focused(el)).toBe("a");
+    await userEvent.keyboard("{Control>}{End}{/Control}"); expect(focused(el)).toBe("e");
+  });
+
+  it("the keys select many", async () => {
+    const el = await mountFilm();
+    await click(el, "a");
+    await type(el, "a", "{Shift>}{ArrowRight}{ArrowRight}{/Shift}"); expect(el.selection).toEqual(["a", "b", "c"]);
+    await userEvent.keyboard("{Shift>}{ArrowLeft}{/Shift}"); expect(el.selection).toEqual(["a", "b"]);
+    await userEvent.keyboard("{Control>}{ArrowRight}{/Control}"); expect([focused(el), el.selection]).toEqual(["c", ["a", "b"]]);
+    await userEvent.keyboard("{Shift>} {/Shift}"); expect(el.selection).toEqual(["a", "b", "c"]);
+    await userEvent.keyboard("{Shift>} {/Shift}"); expect(el.selection).toEqual(["a", "b"]);
+    await userEvent.keyboard("{Control>}a{/Control}"); expect(el.selection).toEqual(["a", "b", "c", "d", "e"]);
+  });
+
+  it("the arrow back from the first clip goes into the head, also right to left", async () => {
+    for (const [dir, back, forward] of [["ltr", "{ArrowLeft}", "{ArrowRight}"], ["rtl", "{ArrowRight}", "{ArrowLeft}"]]) {
+      document.documentElement.dir = dir;
+      const el = await mountFilm();
+      await type(el, "d", back); expect(focused(el)).toBe("Lock");
+      await userEvent.keyboard(back); expect(focused(el)).toBe("Hide");
+      await userEvent.keyboard(forward + forward); expect(focused(el)).toBe("d");
+    }
+  });
+
+  it("a plain Space stays free on a clip and on the position, other keys do not", async () => {
+    const el = await mountFilm();
+    const seen: boolean[] = [];
+    const listen = (e: Event) => seen.push(isEditableEvent(e));
+    document.addEventListener("keydown", listen);
+    for (const target of [cell(el, "a"), handle(el)]) for (const init of [{ key: " " }, { key: " ", shiftKey: true }, { key: "ArrowRight" }])
+      target.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, composed: true, ...init }));
+    document.removeEventListener("keydown", listen);
+    expect(seen).toEqual([false, true, true, false, true, true]);
+  });
+
+  it("reveal and the arrow keys bring a clip out from below the heads", async () => {
+    const el = await mountFilm(`duration="60" zoom="4"`);
+    const left = () => clip(el, "c").getBoundingClientRect().left - scroller(el).getBoundingClientRect().left;
+    el.reveal("c"); await frames(2);
+    expect(left()).toBe(112);
+    scroller(el).scrollLeft += 200; await frames(2);
+    await type(el, "b", "{ArrowRight}"); await frames(2);
+    expect(left()).toBe(112);
+  });
+});
+
+/** Two free tracks. One second is 40 px, the step is 0.01. */
+const EDIT = `
+  <bk-sequence-track value="one" label="One">
+    <bk-sequence-clip value="a" label="Intro" start="1" end="3"></bk-sequence-clip>
+    <bk-sequence-clip value="b" label="Title" start="6" end="8"></bk-sequence-clip>
+  </bk-sequence-track>
+  <bk-sequence-track value="two" label="Two">
+    <bk-sequence-clip value="c" label="Music" start="0.5" end="9"></bk-sequence-clip>
+  </bk-sequence-track>
+  <bk-sequence-track value="three" label="Three" locked><bk-sequence-clip value="d" label="Logo" start="2" end="4"></bk-sequence-clip></bk-sequence-track>`;
+async function mountEdit(attrs = `duration="60"`, snap = "off") {
+  const el = await mount(`${attrs} snap="${snap}"`, EDIT);
+  el.style.setProperty("--bk-sequence-head-width", "100px");
+  await frames(3); await settled();
+  return el;
+}
+type Heard = { type: string; detail: unknown };
+const hear = (el: BkSequence) => { const all: Heard[] = []; for (const type of ["move", "trim", "preview", "select"]) el.addEventListener(type, (e) => all.push({ type, detail: (e as CustomEvent).detail })); return all; };
+const moves = (all: Heard[]) => all.filter((e) => e.type === "move").map((e) => (e.detail as SequenceMoveDetail).clips.map((c) => [c.clip.value, c.start, c.end, c.oldStart, c.oldEnd]));
+const middle = (el: Element) => { const r = el.getBoundingClientRect(); return (r.left + r.right) / 2; };
+const left = (el: BkSequence, value: string) => clip(el, value).getBoundingClientRect().left;
+/** Presses a clip and moves the pointer. The pointer stays down. */
+async function drag(el: BkSequence, value: string, by: number, init: PointerEventInit = {}) {
+  const target = cell(el, value), x = middle(target);
+  target.dispatchEvent(new PointerEvent("pointerdown", { clientX: x, clientY: 5, pointerId: 77, isPrimary: true, button: 0, bubbles: true, composed: true, cancelable: true, ...init }));
+  await pull(x + Math.sign(by) * 5);
+  await pull(x + by);
+  return x;
+}
+const pull = async (x: number) => { window.dispatchEvent(new PointerEvent("pointermove", { clientX: x, clientY: 5, pointerId: 77 })); await frames(2); };
+const release = async (x: number) => { window.dispatchEvent(new PointerEvent("pointerup", { clientX: x, clientY: 5, pointerId: 77 })); await frames(2); await settled(); };
+
+describe("bk-sequence: move clips by pointer", () => {
+  it("shows the clip and its times at the proposed place, and fires one move at the drop", async () => {
+    for (const dir of ["ltr", "rtl"]) {
+      document.documentElement.dir = dir;
+      const el = await mountEdit(), all = hear(el), way = dir === "ltr" ? 1 : -1;
+      const before = left(el, "a"), x = await drag(el, "a", 40 * way);
+      expect(left(el, "a") - before).toBe(40 * way);
+      expect([clip(el, "a").start, clip(el, "a").end]).toEqual([1, 3]);
+      const origin = clip(el, "a").shadowRoot!.querySelector(".origin")!.getBoundingClientRect();
+      expect(origin.left).toBe(before);
+      expect(origin.width).toBe(79);
+      expect($(el, ".times").textContent).toBe("0:02.00 – 0:04.00");
+      expect(moves(all)).toEqual([]);
+      expect((all.filter((e) => e.type === "preview").at(-1)!.detail as SequencePreview).clips[0]).toMatchObject({ start: 2, end: 4, oldStart: 1, oldEnd: 3 });
+      await release(x + 40 * way);
+      expect(moves(all)).toEqual([[["a", 2, 4, 1, 3]]]);
+      // The app did nothing: the clip is back.
+      expect(all.at(-1)).toEqual({ type: "preview", detail: null });
+      expect(left(el, "a")).toBe(before);
+      expect($(el, ".times").textContent).toBe("");
+      expect(el.selection).toEqual(["a"]);
+    }
+  });
+
+  it("the clip does not jump back when the app sets the times on move", async () => {
+    const el = await mountEdit(), before = left(el, "a");
+    el.addEventListener("move", (e) => { for (const c of (e as CustomEvent<SequenceMoveDetail>).detail.clips) queueMicrotask(() => Object.assign(c.clip, { start: c.start, end: c.end })); });
+    const x = await drag(el, "a", 40), seen: number[] = [];
+    window.dispatchEvent(new PointerEvent("pointerup", { clientX: x + 40, clientY: 5, pointerId: 77 }));
+    for (let i = 0; i < 4; i++) { await frames(1); seen.push(left(el, "a") - before); }
+    expect(seen).toEqual([40, 40, 40, 40]);
+  });
+
+  it("with uncontrolled the element sets the times, unless the app cancels", async () => {
+    const el = await mountEdit(`duration="60" uncontrolled`);
+    await release((await drag(el, "a", 40)) + 40);
+    expect([clip(el, "a").start, clip(el, "a").end]).toEqual([2, 4]);
+    el.addEventListener("move", (e) => e.preventDefault());
+    await release((await drag(el, "a", -40)) - 40);
+    expect([clip(el, "a").start, clip(el, "a").end]).toEqual([2, 4]);
+  });
+
+  it("stops at the start and at the neighbour, and a selection moves by one distance", async () => {
+    const el = await mountEdit(), all = hear(el);
+    await release((await drag(el, "a", 200)) + 200);
+    await release((await drag(el, "a", -90)) - 90);
+    expect(moves(all)).toEqual([[["a", 4, 6, 1, 3]], [["a", 0, 2, 1, 3]]]);
+    all.length = 0;
+    // The locked clip stays. The clip "c" has the least room.
+    el.selection = ["a", "c", "d"]; await settled();
+    await release((await drag(el, "a", -90)) - 90);
+    expect(moves(all)).toEqual([[["a", 0.5, 2.5, 1, 3], ["c", 0, 8.5, 0.5, 9]]]);
+    expect(el.selection).toEqual(["a", "c", "d"]);
+  });
+
+  it("uses whole steps", async () => {
+    const el = await mountEdit(`duration="60" step="0.5"`), all = hear(el);
+    await release((await drag(el, "a", 33)) + 33);
+    expect(moves(all)).toEqual([[["a", 2, 4, 1, 3]]]);
+    await release((await drag(el, "a", 6)) + 6);
+    expect(moves(all)).toHaveLength(1);
+  });
+
+  it("a locked and a fixed clip do not move, nor a press with a modifier key", async () => {
+    const el = await mountEdit(), all = hear(el);
+    await release((await drag(el, "d", 40)) + 40);
+    await release((await drag(el, "a", 40, { ctrlKey: true })) + 40);
+    clip(el, "a").fixed = true; await settled();
+    await release((await drag(el, "a", 40)) + 40);
+    expect(all).toEqual([]);
+    expect(cell(el, "a").getAttribute("aria-readonly")).toBe("true");
+  });
+
+  it("Escape, a second finger, a lost window and cancel() put the clip back", async () => {
+    const el = await mountEdit(), all = hear(el), before = left(el, "a");
+    const ways: [string, () => unknown][] = [
+      ["Escape", () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true }))],
+      ["pointercancel", () => window.dispatchEvent(new PointerEvent("pointercancel", { pointerId: 77 }))],
+      ["second finger", () => document.body.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 78, bubbles: true }))],
+      ["blur", () => window.dispatchEvent(new Event("blur"))],
+      ["cancel()", () => el.cancel()],
+    ];
+    for (const [name, stop] of ways) {
+      const x = await drag(el, "a", 40);
+      expect(left(el, "a"), name).toBe(before + 40);
+      stop(); await settled();
+      expect(left(el, "a"), name).toBe(before);
+      expect(all.at(-1), name).toEqual({ type: "preview", detail: null });
+      await release(x + 40);
+    }
+    expect(moves(all)).toEqual([]);
+  });
+
+  it("the release after Escape does not click the clip", async () => {
+    const el = await mountEdit();
+    el.selection = ["a", "c"]; await settled();
+    await drag(el, "a", 40);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true }));
+    window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 77 }));
+    cell(el, "a").click();
+    expect(el.selection).toEqual(["a", "c"]);
+    await frames();
+    cell(el, "a").click();
+    expect(el.selection).toEqual(["a"]);
+  });
+
+  it("ends when the app changes or removes the clip, and takes new limits from other changes", async () => {
+    const el = await mountEdit(), all = hear(el), before = left(el, "a");
+    let x = await drag(el, "a", 200);
+    clip(el, "b").start = 5; await settled(); await frames(2);
+    expect(left(el, "a")).toBe(before + 80);
+    clip(el, "a").end = 3.5; await settled(); await frames();
+    expect(left(el, "a")).toBe(before);
+    await release(x + 200);
+    x = await drag(el, "a", 40);
+    clip(el, "a").remove(); await settled(); await frames();
+    await release(x + 40);
+    expect(moves(all)).toEqual([]);
+    expect(all.at(-1)).toEqual({ type: "preview", detail: null });
+  });
+
+  it("scrolls at the edge of the view, and stops there when the clip cannot go on", async () => {
+    const el = await mountEdit(`duration="20"`), all = hear(el), view = scroller(el).getBoundingClientRect();
+    await drag(el, "b", view.right - 4 - middle(cell(el, "b")));
+    await expect.poll(() => $(el, ".times").textContent).toBe("0:18.00 – 0:20.00");
+    const stopped = scroller(el).scrollLeft;
+    await frames(5);
+    expect(stopped).toBeGreaterThan(200);
+    expect(scroller(el).scrollLeft).toBe(stopped);
+    await release(view.right - 4);
+    expect(moves(all)).toEqual([[["b", 18, 20, 6, 8]]]);
+    // Back: the zone starts beside the heads, not below them.
+    clip(el, "b").start = 14; clip(el, "b").end = 16; await settled();
+    await drag(el, "b", view.left + 104 - middle(cell(el, "b")));
+    await expect.poll(() => $(el, ".times").textContent).toBe("0:03.00 – 0:05.00");
+    el.cancel();
+  });
+});
+
+const spoken = async () => { await new Promise((done) => setTimeout(done, 80)); return document.querySelector("[data-bk-announcer='']")?.textContent; };
+const trims = (all: Heard[]) => all.filter((e) => e.type === "trim").map((e) => { const { edge, clips } = e.detail as SequenceTrimDetail; return [edge, ...clips.map((c) => [c.clip.value, c.start, c.end])]; });
+/** Focuses a clip and types. */
+const keys = async (el: BkSequence, value: string, typed: string) => { clip(el, value).focus(); await userEvent.keyboard(typed); await settled(); };
+
+describe("bk-sequence: move and trim by keyboard", () => {
+  it("Enter picks up, the arrows move by a step or a second, and Enter fires one move", async () => {
+    for (const [dir, forward, back] of [["ltr", "{ArrowRight}", "{ArrowLeft}"], ["rtl", "{ArrowLeft}", "{ArrowRight}"]]) {
+      document.documentElement.dir = dir;
+      const el = await mountEdit(`duration="60" step="0.5"`), all = hear(el);
+      expect(cell(el, "a").getAttribute("aria-description")).toBe("Press Enter to move or trim.");
+      await keys(el, "a", "{Enter}");
+      expect(await spoken()).toContain("Intro picked up.");
+      expect($(el, ".times").textContent).toBe("0:01.0 – 0:03.0");
+      await userEvent.keyboard(forward);
+      expect(await spoken()).toBe("1.5 seconds to 3.5 seconds.");
+      await userEvent.keyboard("{PageUp}" + back);
+      expect(await spoken()).toBe("2 seconds to 4 seconds.");
+      expect(moves(all)).toEqual([]);
+      await userEvent.keyboard("{Enter}");
+      expect(moves(all)).toEqual([[["a", 2, 4, 1, 3]]]);
+      expect(await spoken()).toBe("Intro moved to 2 seconds.");
+      expect(document.activeElement).toBe(clip(el, "a"));
+    }
+  });
+
+  it("Shift and the arrows trim the end, Alt the start, and each fires trim", async () => {
+    const el = await mountEdit(`duration="60" step="0.5" uncontrolled`), all = hear(el);
+    await keys(el, "a", "{Enter}{Shift>}{ArrowRight}{ArrowRight}{/Shift}{Enter}");
+    expect(trims(all)).toEqual([["end", ["a", 1, 4]]]);
+    expect(await spoken()).toBe("Intro trimmed. It is from 1 second to 4 seconds.");
+    await frames(2);
+    await keys(el, "a", "{Enter}{Alt>}{ArrowLeft}{/Alt}{Enter}");
+    expect(trims(all)[1]).toEqual(["start", ["a", 0.5, 4]]);
+    expect([clip(el, "a").start, clip(el, "a").end]).toEqual([0.5, 4]);
+    expect(moves(all)).toEqual([]);
+  });
+
+  it("one pick-up does not mix a move and a trim", async () => {
+    const el = await mountEdit(`duration="60" step="0.5"`), all = hear(el);
+    await keys(el, "a", "{Enter}{ArrowRight}{Shift>}{ArrowRight}{/Shift}");
+    expect(await spoken()).toBe("Press Enter to finish this change first.");
+    // Back at the old time, the other change can start.
+    await userEvent.keyboard("{ArrowLeft}{Shift>}{ArrowRight}{/Shift}{Enter}");
+    expect(moves(all)).toEqual([]);
+    expect(trims(all)).toEqual([["end", ["a", 1, 3.5]]]);
+  });
+
+  it("says what stops the clip", async () => {
+    const el = await mountEdit(`duration="10" step="0.5"`);
+    await keys(el, "a", "{Enter}{PageUp}{PageUp}{PageUp}");
+    expect(await spoken()).toBe("4 seconds to 6 seconds.");
+    await userEvent.keyboard("{ArrowRight}");
+    expect(await spoken()).toBe("Stops at Title.");
+    await userEvent.keyboard("{PageDown}{PageDown}{PageDown}{ArrowLeft}{PageDown}");
+    expect(await spoken()).toBe("0 seconds to 2 seconds. Stops at the start.");
+    await userEvent.keyboard("{Escape}");
+    await keys(el, "b", "{Enter}{Shift>}{PageUp}{PageUp}{PageUp}{/Shift}");
+    expect(await spoken()).toBe("Stops at the end.");
+    await userEvent.keyboard("{Escape}{Enter}{Shift>}{PageDown}{PageDown}{/Shift}");
+    expect(await spoken()).toBe("6 seconds to 6.5 seconds. Shortest length.");
+  });
+
+  it("Escape, Tab and a lost focus put the clip back", async () => {
+    const el = await mountEdit(), all = hear(el), before = left(el, "a");
+    for (const stop of [() => userEvent.keyboard("{Escape}"), () => userEvent.keyboard("{Tab}"), () => handle(el).focus(), () => el.cancel()]) {
+      await keys(el, "a", "{Enter}{PageUp}");
+      expect(left(el, "a")).toBe(before + 40);
+      await stop(); await settled();
+      expect(await spoken()).toBe("Cancelled. Intro stays at 1 second to 3 seconds.");
+      expect(left(el, "a")).toBe(before);
+    }
+    expect(moves(all)).toEqual([]);
+  });
+
+  it("a selection goes together, and the texts count the clips", async () => {
+    const el = await mountEdit(`duration="60" step="0.5"`), all = hear(el);
+    el.selection = ["a", "c"]; await settled();
+    await keys(el, "a", "{Enter}");
+    expect(await spoken()).toContain("2 clips picked up.");
+    await userEvent.keyboard("{PageUp}{Enter}");
+    expect(moves(all)).toEqual([[["a", 2, 4, 1, 3], ["c", 1.5, 10, 0.5, 9]]]);
+    expect(await spoken()).toBe("2 clips moved. Intro starts at 2 seconds.");
+  });
+
+  it("says when the app refuses the change, or changes the clip meanwhile", async () => {
+    const el = await mountEdit();
+    el.addEventListener("move", (e) => e.preventDefault());
+    await keys(el, "a", "{Enter}{PageUp}{Enter}");
+    expect(await spoken()).toBe("Intro stays at 1 second to 3 seconds.");
+    await keys(el, "a", "{Enter}{PageUp}");
+    clip(el, "a").end = 2; await settled();
+    expect(await spoken()).toBe("Cancelled. Intro has changed.");
+  });
+
+  it("a locked clip has no hint and is not picked up, and Space stays free", async () => {
+    const el = await mountEdit();
+    expect(cell(el, "d").hasAttribute("aria-description")).toBe(false);
+    await keys(el, "d", "{Enter}");
+    expect($(el, ".times").textContent).toBe("");
+    let space: boolean | undefined;
+    const listen = (e: KeyboardEvent) => { if (e.key === " ") space = e.defaultPrevented; };
+    document.addEventListener("keydown", listen);
+    await keys(el, "a", "{Enter}{PageUp} ");
+    document.removeEventListener("keydown", listen);
+    expect(space).toBe(false);
+    expect($(el, ".times").textContent).toBe("0:02.00 – 0:04.00");
+    el.cancel();
+  });
+
+  it("the view follows the clip", async () => {
+    const el = await mountEdit(`duration="60"`);
+    await keys(el, "b", "{Enter}" + "{PageUp}".repeat(12)); await frames(2);
+    const box = clip(el, "b").getBoundingClientRect(), view = scroller(el).getBoundingClientRect();
+    expect(scroller(el).scrollLeft).toBeGreaterThan(0);
+    expect(box.right).toBeLessThanOrEqual(view.right);
+    el.cancel();
+  });
+});
+
+describe("bk-sequence: moveSelection and trimSelection", () => {
+  it("have the limits and the events of a drag, and tell whether something changed", async () => {
+    const el = await mountEdit(`duration="60" step="0.5" uncontrolled`), all = hear(el);
+    expect(el.moveSelection({ by: 1 })).toBe(false);
+    el.selection = ["a"]; await settled();
+    expect(el.moveSelection({ by: 1 })).toBe(true);
+    expect(el.moveSelection({ to: 2 })).toBe(false);
+    expect(el.moveSelection({ to: 50 })).toBe(true);
+    expect(el.trimSelection("start", { to: 4.6 })).toBe(true);
+    expect(el.trimSelection("end", { by: -40 })).toBe(true);
+    expect(moves(all)).toEqual([[["a", 2, 4, 1, 3]], [["a", 4, 6, 2, 4]]]);
+    expect(trims(all)).toEqual([["start", ["a", 4.5, 6]], ["end", ["a", 4.5, 5]]]);
+    expect(await spoken()).toBe("Intro trimmed. It is from 4.5 seconds to 5 seconds.");
+    await frames(2); await settled();
+    expect(all.filter((e) => e.type === "preview")).toEqual([]);
+    expect($(el, ".times").textContent).toBe("");
+    el.addEventListener("move", (e) => e.preventDefault());
+    expect(el.moveSelection({ to: 0 })).toBe(false);
+    expect(clip(el, "a").start).toBe(4.5);
+  });
+
+  it("with several clips, the first one goes to the time and the others keep their distance", async () => {
+    const el = await mountEdit(`duration="60" step="0.5"`), all = hear(el);
+    el.selection = ["b", "c", "d"]; await settled();
+    el.moveSelection({ to: 1 });
+    expect(moves(all)).toEqual([[["b", 6.5, 8.5, 6, 8], ["c", 1, 9.5, 0.5, 9]]]);
+  });
+});
+
+const edgeOf = (el: BkSequence, value: string, edge: string) => clip(el, value).shadowRoot!.querySelector<HTMLElement>(`.edge.${edge}`)!;
+/** Presses an edge and moves the pointer. The pointer stays down. */
+async function dragEdge(el: BkSequence, value: string, edge: string, by: number) {
+  const target = edgeOf(el, value, edge), x = middle(target);
+  target.dispatchEvent(new PointerEvent("pointerdown", { clientX: x, clientY: 5, pointerId: 77, isPrimary: true, button: 0, bubbles: true, composed: true, cancelable: true }));
+  await pull(x + Math.sign(by) * 5);
+  await pull(x + by);
+  return x;
+}
+const trim = async (el: BkSequence, value: string, edge: string, by: number) => { await release((await dragEdge(el, value, edge, by)) + by); };
+
+describe("bk-sequence: trim clips by pointer", () => {
+  it("an edge follows the pointer, the other one stays, and the drop fires one trim", async () => {
+    for (const dir of ["ltr", "rtl"]) {
+      document.documentElement.dir = dir;
+      const el = await mountEdit(), all = hear(el), way = dir === "ltr" ? 1 : -1;
+      const box = () => clip(el, "a").getBoundingClientRect(), before = box();
+      const x = await dragEdge(el, "a", "end", 40 * way);
+      expect(box().width - before.width).toBe(40);
+      expect(dir === "ltr" ? box().left : box().right).toBe(dir === "ltr" ? before.left : before.right);
+      expect($(el, ".times").textContent).toBe("0:01.00 – 0:04.00");
+      expect((all.filter((e) => e.type === "preview").at(-1)!.detail as SequencePreview).type).toBe("trim");
+      await release(x + 40 * way);
+      await trim(el, "a", "start", 20 * way);
+      expect(trims(all)).toEqual([["end", ["a", 1, 4]], ["start", ["a", 1.5, 3]]]);
+      expect(moves(all)).toEqual([]);
+      expect(el.selection).toEqual(["a"]);
+      expect(document.activeElement).toBe(clip(el, "a"));
+    }
+  });
+
+  it("stops at the neighbour, at one step and where the material ends", async () => {
+    const el = await mountEdit(`duration="60" step="0.5"`), all = hear(el);
+    await trim(el, "a", "end", 300);
+    await trim(el, "a", "end", -300);
+    Object.assign(clip(el, "a"), { roomBefore: 0.5, roomAfter: 1 }); await settled();
+    await trim(el, "a", "end", 300);
+    await trim(el, "a", "start", -90);
+    expect(trims(all)).toEqual([["end", ["a", 1, 6]], ["end", ["a", 1, 1.5]], ["end", ["a", 1, 4]], ["start", ["a", 0.5, 3]]]);
+    await keys(el, "a", "{Enter}{Shift>}{PageUp}{PageUp}{/Shift}");
+    expect(await spoken()).toBe("No more material.");
+    el.cancel();
+  });
+
+  it("a selection trims the same edge of each clip", async () => {
+    const el = await mountEdit(), all = hear(el);
+    el.selection = ["b", "c", "d"]; await settled();
+    await trim(el, "b", "end", -40);
+    expect(trims(all)).toEqual([["end", ["b", 6, 7], ["c", 0.5, 8]]]);
+  });
+
+  it("only clips that can change have edges, and a selected clip has large ones", async () => {
+    const el = await mountEdit();
+    expect(edgeOf(el, "d", "end")).toBe(null);
+    clip(el, "b").fixed = true; await settled();
+    expect(edgeOf(el, "b", "end")).toBe(null);
+    expect(edgeOf(el, "a", "end").getBoundingClientRect().width).toBe(8);
+    el.selection = ["a"]; await settled();
+    const edge = edgeOf(el, "a", "end").getBoundingClientRect(), box = clip(el, "a").getBoundingClientRect();
+    expect(edge.width).toBe(24);
+    expect(box.right - edge.left).toBe(8);
+  });
+
+  it("a click on an edge opens a menu with the steps", async () => {
+    const el = await mountEdit(`duration="60" step="0.5" current-time="5" uncontrolled`), all = hear(el);
+    const open = async () => { await userEvent.click(edgeOf(el, "a", "end")); await expect.poll(() => items()[0]?.checkVisibility()).toBe(true); };
+    const items = () => [...el.shadowRoot!.querySelectorAll<HTMLElement & { disabled: boolean }>("bk-menu-item")];
+    await open();
+    expect(el.selection).toEqual(["a"]);
+    expect(el.shadowRoot!.querySelector("bk-menu-context")!.label).toBe("End of Intro");
+    expect(items().map((i) => i.textContent)).toEqual(["One step earlier", "One step later", "One second earlier", "One second later", "To the position"]);
+    expect(items().some((i) => i.disabled)).toBe(false);
+    await userEvent.click(items()[4]); await expect.poll(() => items()[0].checkVisibility()).toBe(false); await settled(); await frames(2);
+    expect(trims(all)).toEqual([["end", ["a", 1, 5]]]);
+    // At the position already, and the menu told the page no `select`.
+    await open();
+    expect(items()[4].disabled).toBe(true);
+    expect(all.filter((e) => e.type === "select")).toHaveLength(1);
+    await userEvent.click(items()[1]); await settled();
+    expect(trims(all)[1]).toEqual(["end", ["a", 1, 5.5]]);
+  });
+
+  it("the text about an unfinished change is in the ruler too", async () => {
+    const el = await mountEdit();
+    await keys(el, "a", "{Enter}{PageUp}{Shift>}{ArrowRight}{/Shift}");
+    expect($(el, ".times").textContent).toBe("Press Enter to finish this change first.");
+    await userEvent.keyboard("{ArrowRight}");
+    expect($(el, ".times").textContent).toBe("0:02.01 – 0:04.01");
+    el.cancel();
+  });
+});
+
+describe("bk-sequence: snapping", () => {
+  const line = (el: BkSequence) => { const at = $(el, ".snap"), r = at.getBoundingClientRect(); return getComputedStyle(at).visibility === "hidden" ? undefined : (r.left + r.right) / 2; };
+  const beats = [{ from: 4.5, label: "Drop" }, { from: 10.004 }];
+
+  it("a moved clip snaps with its nearer end, and a line shows the target", async () => {
+    for (const dir of ["ltr", "rtl"]) {
+      document.documentElement.dir = dir;
+      const el = await mountEdit(`duration="60"`, "on"), all = hear(el), way = dir === "ltr" ? 1 : -1;
+      clip(el, "d").remove();
+      el.marks = beats; await settled();
+      expect(line(el)).toBe(undefined);
+      // The end is 5 px before the mark at 4.5 seconds.
+      const x = await drag(el, "a", 55 * way), box = clip(el, "a").getBoundingClientRect();
+      expect($(el, ".times").textContent).toBe("0:02.50 – 0:04.50");
+      expect(Math.abs(line(el)! - (dir === "ltr" ? box.right : box.left))).toBeLessThanOrEqual(1);
+      await pull(x + 45 * way);
+      expect(line(el)).toBe(undefined);
+      expect($(el, ".times").textContent).toBe("0:02.13 – 0:04.13");
+      await pull(x + 63 * way);
+      await release(x + 63 * way);
+      expect(line(el)).toBe(undefined);
+      expect(moves(all)).toEqual([[["a", 2.5, 4.5, 1, 3]]]);
+    }
+  });
+
+  it("an edge snaps to a mark, the position and the edge of a clip on another track", async () => {
+    const el = await mountEdit(`duration="60" current-time="5"`, "on"), all = hear(el);
+    el.marks = beats; await settled();
+    await trim(el, "a", "end", 55); // 4.375
+    await trim(el, "a", "end", 85); // 5.125
+    await trim(el, "a", "start", -15); // 0.625
+    await trim(el, "b", "end", 35); // 8.875, the end of "c"
+    // Between two steps: the nearest step.
+    await trim(el, "b", "end", 75); // 9.875
+    expect(trims(all).map(([edge, times]) => [edge, times[edge === "start" ? 1 : 2]])).toEqual([["end", 4.5], ["end", 5], ["start", 0.5], ["end", 9], ["end", 10]]);
+  });
+
+  it("does not snap to clips that change, to a target behind a limit, nor to the position while the app plays", async () => {
+    const el = await mountEdit(`duration="60" current-time="5" playing`, "on"), all = hear(el);
+    el.selection = ["a", "c"]; await settled();
+    await trim(el, "a", "end", 85);
+    el.marks = [{ from: 6.1 }]; await settled();
+    await trim(el, "a", "end", 125);
+    expect(trims(all)).toEqual([["end", ["a", 1, 5.13], ["c", 0.5, 11.13]], ["end", ["a", 1, 6], ["c", 0.5, 12]]]);
+  });
+
+  it("Alt switches it off while it is down, and snap=off always", async () => {
+    const el = await mountEdit(`duration="60"`, "on"), times = () => $(el, ".times").textContent;
+    el.marks = beats; await settled();
+    const alt = async (type: string, altKey: boolean) => { const e = new KeyboardEvent(type, { key: "Alt", altKey, cancelable: true }); window.dispatchEvent(e); await frames(2); return e.defaultPrevented; };
+    await drag(el, "a", 55);
+    expect(times()).toBe("0:02.50 – 0:04.50");
+    expect(await alt("keydown", true)).toBe(true);
+    expect(times()).toBe("0:02.38 – 0:04.38");
+    expect(line(el)).toBe(undefined);
+    await alt("keyup", false);
+    expect(times()).toBe("0:02.50 – 0:04.50");
+    el.snap = "off"; await frames(2);
+    expect(times()).toBe("0:02.38 – 0:04.38");
+    el.cancel();
+    expect(await alt("keydown", true)).toBe(false);
+  });
+
+  it("the distance is a token", async () => {
+    const el = await mountEdit(`duration="60"`, "on");
+    el.marks = beats; el.style.setProperty("--bk-sequence-snap", "4px"); await frames(3); await settled();
+    await drag(el, "a", 55);
+    expect($(el, ".times").textContent).toBe("0:02.38 – 0:04.38");
+    el.cancel();
+  });
+
+  it("with Ctrl, the arrows go from target to target, single steps do not snap", async () => {
+    const el = await mountEdit(`duration="60" step="0.5"`), all = hear(el);
+    clip(el, "d").remove();
+    el.marks = beats; await settled();
+    await keys(el, "a", "{Enter}{Control>}{ArrowRight}{/Control}");
+    expect(await spoken()).toBe("2.5 seconds to 4.5 seconds. At Drop.");
+    expect(line(el)).not.toBe(undefined);
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(await spoken()).toBe("2 seconds to 4 seconds.");
+    expect(line(el)).toBe(undefined);
+    await userEvent.keyboard("{Escape}{Enter}{Control>}{Shift>}{ArrowRight}{ArrowRight}{/Shift}{/Control}");
+    expect(await spoken()).toBe("1 second to 6 seconds. At Title.");
+    await userEvent.keyboard("{Control>}{Shift>}{ArrowRight}{/Shift}{/Control}");
+    expect(await spoken()).toBe("Stops at Title.");
+    await userEvent.keyboard("{Enter}");
+    expect(trims(all)).toEqual([["end", ["a", 1, 6]]]);
+  });
+
+  it("with Ctrl, the arrows on the position go to the next edge or mark, and the mark is in its text", async () => {
+    for (const [dir, forward, back] of [["ltr", "{ArrowRight}", "{ArrowLeft}"], ["rtl", "{ArrowLeft}", "{ArrowRight}"]]) {
+      document.documentElement.dir = dir;
+      const el = await mountEdit(`duration="60" current-time="3.2"`);
+      el.marks = beats; await settled();
+      const seen: number[] = [];
+      for (const key of [forward, forward, forward, back, back, back, back]) { await press(el, `{Control>}${key}{/Control}`); seen.push(el.currentTime); }
+      expect(seen).toEqual([4, 4.5, 6, 4.5, 4, 3, 2]);
+      el.currentTime = 4.5; await frames(2);
+      expect(handle(el).getAttribute("aria-valuetext")).toBe("4.5 seconds, Drop");
+    }
+  });
+});
+
+describe("bk-sequence: marks", () => {
+  it("shows labels in a row of the ruler and lines at the times", async () => {
+    const el = await mountEdit(), height = () => $(el, ".ruler").getBoundingClientRect().height, before = height();
+    el.marks = [{ from: 2 }]; await settled();
+    expect(height()).toBe(before);
+    el.marks = [{ from: 4, label: "Chorus" }, { from: 1, to: 3, label: "Verse", tone: "info" }, { from: 2 }, { from: 90, label: "Out" }]; await settled(); await frames();
+    expect(height()).toBe(before + 20);
+    const marks = [...el.shadowRoot!.querySelectorAll<HTMLElement>(".mark")], lines = [...el.shadowRoot!.querySelectorAll(".line")];
+    expect(marks.map((m) => m.textContent)).toEqual(["Verse", "Chorus"]);
+    expect(marks[0].getBoundingClientRect().width).toBe(80);
+    expect(lines.map((l) => l.getBoundingClientRect().left - left(el, "a"))).toEqual([0, 40, 120]);
+    // A clip hides the lines behind it.
+    expect(getComputedStyle(clip(el, "a")).backgroundColor).not.toMatch(/, 0\)|\/ 0/);
+    // The first track starts below the row.
+    expect(el.querySelector("bk-sequence-track")!.getBoundingClientRect().top).toBe($(el, ".ruler").getBoundingClientRect().bottom);
+  });
+
+  it("draws no lines without a label that are too near to each other", async () => {
+    const el = await mountEdit();
+    el.marks = Array.from({ length: 600 }, (_, i) => ({ from: i / 10 })); await settled();
+    expect(el.shadowRoot!.querySelectorAll(".line").length).toBeLessThan(200);
+  });
+});

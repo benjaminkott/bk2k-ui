@@ -55,15 +55,17 @@ export function scrollParents(el: Element) {
   return out;
 }
 
+/** The speed of the auto-scroll (px per frame) at a distance from an edge: faster near the edge, 0 outside the zone. */
+export const edgeSpeed = (distance: number) => (distance < EDGE ? Math.ceil(SPEED * (1 - Math.max(distance, 0) / EDGE)) : 0);
+
 /** Scrolls the innermost container whose edge the pointer is near (and that can still scroll that way). */
 export function autoScroll(scrollers: Element[], x: number, y: number) {
   for (const s of scrollers) {
     const page = s === document.scrollingElement;
     const r = page ? { top: 0, left: 0, bottom: innerHeight, right: innerWidth } : s.getBoundingClientRect();
     if (!page && (x < r.left || x > r.right || y < r.top || y > r.bottom)) continue;
-    const speed = (d: number) => (d < EDGE ? Math.ceil(SPEED * (1 - Math.max(d, 0) / EDGE)) : 0);
-    const dy = speed(r.bottom - y) - speed(y - r.top);
-    const dx = speed(r.right - x) - speed(x - r.left);
+    const dy = edgeSpeed(r.bottom - y) - edgeSpeed(y - r.top);
+    const dx = edgeSpeed(r.right - x) - edgeSpeed(x - r.left);
     const canY = (dy > 0 && s.scrollTop + s.clientHeight < s.scrollHeight) || (dy < 0 && s.scrollTop > 0);
     const canX = (dx > 0 && s.scrollLeft + s.clientWidth < s.scrollWidth) || (dx < 0 && s.scrollLeft > 0);
     if (canY || canX) {

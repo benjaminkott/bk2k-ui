@@ -12,7 +12,7 @@ import "#bk/i18n/parts/load/components/bk-pane.js";
 // end of texts
 
 /** Children that fill the pane: with one of them the pane has no content width. */
-const FILLING = new Set(["bk-split", "bk-columns", "bk-pane", "bk-split-grid", "bk-message-list"]);
+const FILLING = new Set(["bk-split", "bk-columns", "bk-pane", "bk-split-grid", "bk-message-list", "bk-stage"]);
 /** Children that take the height of the content area: the fillers, and tabs (their selected panel gets the height). */
 const HEIGHT = new Set([...FILLING, "bk-tabs"]);
 
@@ -78,7 +78,7 @@ const HEIGHT = new Set([...FILLING, "bk-tabs"]);
  * @cssprop --bk-pane-footer-padding - Space inside the footer region, on top of the pane padding (default 0).
  * @cssprop --bk-pane-content-width - Greatest width of the header, the content and the footer; they are in
  *   the middle (default none; --bk-width-page for the page pane of a workspace shell). Content that
- *   fills the pane (`<bk-split>`, `<bk-columns>`, `<bk-pane>`, `<bk-split-grid>`, `<bk-message-list>`, or any child with `flex: 1`: a tool
+ *   fills the pane (`<bk-split>`, `<bk-columns>`, `<bk-pane>`, `<bk-split-grid>`, `<bk-message-list>`, `<bk-stage>`, or any child with `flex: 1`: a tool
  *   view, a preview) runs edge to edge, and so do the header and footer beside it.
  * @cssprop --bk-pane-region-width - Greatest width of the content of the header and the footer beside content that fills
  *   the pane; it is in the middle. Their padding is added (default none: edge to edge). Use it for a log that centres its own
@@ -178,7 +178,7 @@ export class BkPane extends LitElement {
     /* Content keeps its height and scrolls; fillers bring their own size (block-size: 100%, or flex: 1 from the page's CSS, which wins). */
     .main::slotted(*) { flex-shrink: 0; }
     /* A split grid and a log scroll inside: they take the rest of the content area. */
-    .main::slotted(:is(bk-split-grid, bk-message-list)) { flex: 1 1 auto; min-height: 0; min-width: 0; }
+    .main::slotted(:is(bk-split-grid, bk-message-list, bk-stage)) { flex: 1 1 auto; min-height: 0; min-width: 0; }
     .body:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     /* Content that scrolls: the regions are in the scroll area, sticky at its edges; the content has the pane padding. */
     .body.all { padding: 0; gap: var(--bk-pane-gap, var(--bk-space-flow)); }

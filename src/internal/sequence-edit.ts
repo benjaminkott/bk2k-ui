@@ -1,0 +1,114 @@
+/** The limits and the snap targets of a change of clips in a sequence. All times are in the unit of the app. */
+
+import { roundToStep } from "./sequence-time.js";
+
+/** A stretch of time. `end` is not part of it. */
+export interface Stretch {
+  start: number;
+  end: number;
+  /** The material that is left before the start and after the end. Without a number there is no limit. */
+  roomBefore?: number;
+  roomAfter?: number;
+}
+
+/** How far the clips can go, as distances from their times. `before` and `after` are the neighbours that stop them. Without one, the start or the end of the sequence does. */
+export interface Room<T> {
+  min: number;
+  max: number;
+  before?: T;
+  after?: T;
+  /** The clip has no more material on this side. */
+  spentBefore?: boolean;
+  spentAfter?: boolean;
+}
+
+/** Removes the noise of a double from the sum of two times (0.1 + 0.2 gives 0.3). */
+export const tidy = (time: number) => Number(time.toPrecision(12)) || 0;
+
+/** Two times that are the same without the noise of a double. */
+const NOISE = 1e-9;
+
+/** The nearest clips before and after a clip. A clip that already lies over it does not stop it. */
+function neighbours<T extends Stretch>(clip: T, others: readonly T[]) {
+  let before: T | undefined, after: T | undefined;
+  for (const other of others) {
+    if (other === clip) continue;
+    if (other.end <= clip.start + NOISE && !(before && before.end >= other.end)) before = other;
+    else if (other.start >= clip.end - NOISE && !(after && after.start <= other.start)) after = other;
+  }
+  return { before, after };
+}
+
+/** The room that all clips have. The clip with the least room limits all. */
+function common<T extends Stretch>(clips: readonly T[], roomOf: (clip: T) => Room<T>): Room<T> {
+  const room: Room<T> = { min: -Infinity, max: Infinity };
+  for (const clip of clips) {
+    const { min, max, before, after, spentBefore, spentAfter } = roomOf(clip);
+    if (min > room.min) Object.assign(room, { min, before, spentBefore });
+    if (max < room.max) Object.assign(room, { max, after, spentAfter });
+  }
+  // A clip outside the sequence can stay there.
+  return { ...room, min: Math.min(0, tidy(room.min)), max: Math.max(0, tidy(room.max)) };
+}
+
+/** The room of clips that move by one distance. `rowOf` gives the clips on the track of a clip. */
+export function moveRoom<T extends Stretch>(moving: readonly T[], rowOf: (clip: T) => readonly T[], duration: number): Room<T> {
+  const all = new Set(moving);
+  return common(moving, (clip) => {
+    const { before, after } = neighbours(clip, rowOf(clip).filter((other) => !all.has(other)));
+    return { min: Math.max(0, before?.end ?? 0) - clip.start, max: Math.min(duration, after?.start ?? duration) - clip.end, before, after };
+  });
+}
+
+/** The room of one edge of clips. A clip keeps the length of at least `step`. The other clips of the change stop it too: their other edge does not move. */
+export function trimRoom<T extends Stretch>(edge: "start" | "end", clips: readonly T[], rowOf: (clip: T) => readonly T[], duration: number, step: number): Room<T> {
+  return common(clips, (clip) => {
+    const { before, after } = neighbours(clip, rowOf(clip)), shorter = clip.end - clip.start - step;
+    if (edge === "start") {
+      const free = Math.max(0, before?.end ?? 0) - clip.start, material = -Math.max(0, clip.roomBefore ?? Infinity);
+      return material > free ? { min: material, max: shorter, spentBefore: true } : { min: free, max: shorter, before };
+    }
+    const free = Math.min(duration, after?.start ?? duration) - clip.end, material = Math.max(0, clip.roomAfter ?? Infinity);
+    return material < free ? { min: -shorter, max: material, spentAfter: true } : { min: -shorter, max: free, after };
+  });
+}
+
+/** A time where the edges of clips snap: a mark, an edge of another clip, the position. */
+export interface Target {
+  time: number;
+  label?: string;
+}
+
+/** The distance that puts an edge on a target. */
+export interface Hit {
+  by: number;
+  /** The time of the edge there: the step nearest to the target. */
+  time: number;
+  label?: string;
+}
+
+function* hits(targets: readonly Target[], edges: readonly number[], step: number): Generator<Hit> {
+  for (const { time, label } of targets) {
+    const at = roundToStep(time, step);
+    for (const edge of edges) yield { by: tidy(at - edge), time: at, label };
+  }
+}
+
+/** The target nearest to one of the edges after a move by `by`, inside the `reach` and the room of the clips. */
+export function snapTo(targets: readonly Target[], edges: readonly number[], by: number, reach: number, room: { min: number; max: number }, step: number): Hit | undefined {
+  let best: Hit | undefined, least = reach + NOISE;
+  for (const hit of hits(targets, edges, step)) {
+    const gap = Math.abs(hit.by - by);
+    if (gap < least && hit.by >= room.min && hit.by <= room.max) [best, least] = [hit, gap];
+  }
+  return best;
+}
+
+/** The next target after a move by `by`, back (`-1`) or forward (`1`). */
+export function nextTarget(targets: readonly Target[], edges: readonly number[], by: number, way: -1 | 1, step: number): Hit | undefined {
+  let best: Hit | undefined;
+  for (const hit of hits(targets, edges, step)) {
+    if ((hit.by - by) * way > NOISE && (!best || (best.by - hit.by) * way > 0)) best = hit;
+  }
+  return best;
+}

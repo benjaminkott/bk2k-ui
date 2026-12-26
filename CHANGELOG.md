@@ -6,6 +6,15 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### New
 
+- `bk-sequence` with `bk-sequence-track` and `bk-sequence-clip`: an editor of video or sound over the time. It has a ruler in seconds, in frames or
+  in a format of the app, the position, zoom, tracks with a head for the buttons of the app, and clips. The user selects, moves and trims
+  clips with the pointer and with the keyboard. Clips stop at their neighbours and at the end of their material, and snap to marks (beats,
+  chapters), to other clips and to the position. The times belong to the app: the element fires `move` and `trim`, and the app sets them.
+  Not there yet: a move to another track, a gesture with two fingers and large edges for a touch screen, and a measurement with hundreds of
+  clips. These come with a later version.
+- `bk-stage`: a frame with a fixed ratio, as large as the free space allows, with layers above it. It fills a `bk-panel` and a `bk-pane`.
+- `bk-transport`: playback buttons and the time for a player that the app has.
+- `formatTimecode()` writes a moment as "1:05.20" or, with frames, as "0:01:05:12".
 - `bk-nav-toc`: `orientation="horizontal"` makes a row of links for a page without a sidebar, below the title of the page. The links
   wrap, so all of them stay visible. On a narrow page the name is above them. The token `--bk-nav-toc-horizontal-indicator` sets the
   underline of the current link.

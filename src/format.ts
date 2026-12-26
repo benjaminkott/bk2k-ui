@@ -118,6 +118,49 @@ export function formatDuration(ms: number, options: DurationOptions = {}): strin
     .join(style === "narrow" ? " " : ", ");
 }
 
+export interface TimecodeOptions {
+  /** Units of the time in one second (default 1: the time is in seconds). 30 for frames at 30 in a second. */
+  rate?: number;
+  /**
+   * `clock`: minutes and seconds with decimals ("1:05.20"). `frames`: hours, minutes, seconds and frames ("0:01:05:12").
+   * Default: `frames` with a `rate` above 1, else `clock`.
+   */
+  style?: "clock" | "frames";
+  /** Decimals of the seconds in the style `clock` (default 2). */
+  digits?: number;
+  locale?: string;
+}
+
+/**
+ * A moment of a video or a sound as a timecode. The time is a number in the unit of the app, with `rate` units in one second.
+ * `clock` writes "1:05.20" ("1:05,20" in German), and the hours only from one hour on. `frames` writes "0:01:05:12", the same in each
+ * language. With a rate that is not a whole number (29.97) it counts the frames without a gap ("non-drop"). Returns "" for
+ * NaN and an infinite number.
+ */
+export function formatTimecode(time: number, options: TimecodeOptions = {}): string {
+  const rate = options.rate && options.rate > 0 ? options.rate : 1;
+  if (!Number.isFinite(time)) return "";
+  const two = (n: number) => String(n).padStart(2, "0");
+  const size = Math.abs(time);
+  if ((options.style ?? (rate > 1 ? "frames" : "clock")) === "frames") {
+    const base = Math.max(1, Math.round(rate));
+    // The small addend removes float noise: 12 frames as 11.999999 are still frame 12.
+    const all = Math.floor(size + 1e-6);
+    const s = Math.floor(all / base);
+    const frame = String(all % base).padStart(Math.max(2, String(base - 1).length), "0");
+    return `${time < 0 && all ? "-" : ""}${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}:${frame}`;
+  }
+  const { locale = defaultLocale(), digits = 2 } = options;
+  const scale = 10 ** digits;
+  const all = Math.round((size / rate) * scale);
+  const whole = Math.floor(all / scale);
+  const h = Math.floor(whole / 3600), m = Math.floor(whole / 60) % 60;
+  const write = (n: number, minimumIntegerDigits: number, fraction = 0) =>
+    numberFormat(locale, { minimumIntegerDigits, minimumFractionDigits: fraction, maximumFractionDigits: fraction, useGrouping: false }).format(n);
+  const seconds = write((all - Math.floor(whole / 60) * 60 * scale) / scale, 2, digits);
+  return `${time < 0 && all ? "-" : ""}${h ? `${write(h, 1)}:${write(m, 2)}` : write(m, 1)}:${seconds}`;
+}
+
 /**
  * A number as the locale writes it: "12,400" (en), "12.400" (de). The other options are those of `Intl.NumberFormat`:
  * `{ style: "percent" }` writes 0.46 as "46%", `{ style: "currency", currency: "EUR" }` writes "€19.90", and

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
-import { formatBytes, formatCompactNumber, formatDateRange, formatDateTime, formatDuration, formatNumber, formatRelative, toDateTimeLocal } from "../format.js";
+import { formatBytes, formatCompactNumber, formatDateRange, formatDateTime, formatDuration, formatNumber, formatRelative, formatTimecode, toDateTimeLocal } from "../format.js";
 import "../components/bk-stack.js";
 import "../components/bk-table.js";
 
@@ -38,6 +38,8 @@ const groups: [string, [string, (locale: string) => string][]][] = [
     ["formatDuration(ms)", (locale) => formatDuration(135 * MIN, { locale })],
     ["formatDuration(ms, { style: \"narrow\" })", (locale) => formatDuration(135 * MIN, { locale, style: "narrow" })],
     ["formatDuration(ms, { style: \"digital\" })", (locale) => formatDuration(135 * MIN, { locale, style: "digital" })],
+    ["formatTimecode(65.2)", (locale) => formatTimecode(65.2, { locale })],
+    ["formatTimecode(1962, { rate: 30 })", (locale) => formatTimecode(1962, { locale, rate: 30 })],
   ]],
   ["Number and size", [
     ["formatNumber(12400)", (locale) => formatNumber(12400, { locale })],

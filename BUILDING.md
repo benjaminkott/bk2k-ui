@@ -92,6 +92,9 @@ For a floating group with a surface, compose `bk-surface layer="overlay"` inside
 | A part of a limit (a quota, a budget) | `bk-meter` | a progress bar |
 | The level of a microphone now | `bk-audio-level` | `bk-meter`, which renders for each value |
 | The loudness of a recording over the time | `bk-audio-waveform` (with sound: `bk-audio-player`) | `bk-chart-line`, `bk-chart-sparkline` |
+| The tracks and clips of a video or a sound that the user edits | `bk-sequence` with `bk-sequence-track`s | `bk-timeline`, which is a list of events |
+| The preview of a film, a slide or a page with a fixed ratio, with guides or grips over it | `bk-stage` | `bk-image-viewer` (a picture that the user zooms), `bk-video` (a video with its own controls) |
+| Play, pause and step in a film or a song that the app plays itself | `bk-transport` | `bk-audio-player` (one sound file), `bk-video` (one video file) |
 | Parts of one whole | `bk-chart-stacked-bar` (`max` and `rest-label` for what is missing, `show-total` for the sum) | a pie chart |
 | A start, steps up and down, an end (old salary → raises → new salary, gross → deductions → net) | `bk-chart-bridge` (`end-label`; a colour per step with `slot`; `min` when the steps are small against the start) | a stacked bar, a table of differences |
 | Values over time | `bk-chart-line` | a column per day |
@@ -122,7 +125,7 @@ role:
 | **Container** | a surface: layer background, border, shadow, radius, padding | `bk-surface`, `bk-card`, `bk-panel`, shell regions, the modal surface of `bk-dialog`, the popover surface |
 | **Content / control** | function, no surface of its own | `bk-nav`, `bk-tabs`, `bk-listbox`, `bk-menu-list`, `bk-calendar`, form fields, charts, `bk-stat`, `bk-image-viewer`, `bk-image-tile`, `bk-command-menu`, `bk-kbd-shortcuts` |
 | **Behaviour** | invisible behaviour around content | `bk-dialog` (modal), `bk-popover` (anchor, light dismiss), `bk-tooltip`, `bk-toast-group` (region) |
-| **Layout** | arrangement, no surface | `bk-stack`, `bk-lines`, `bk-cluster`, `bk-bar`, `bk-grid`, `bk-form-row`, `bk-columns`, `bk-split` |
+| **Layout** | arrangement, no surface | `bk-stack`, `bk-lines`, `bk-cluster`, `bk-bar`, `bk-grid`, `bk-form-row`, `bk-columns`, `bk-split`, `bk-stage` |
 
 - Content never has a card look (no background, border, shadow or outer padding of its own). Put
   it in a container. Controls keep their control box (the border of a field, the fill of a
