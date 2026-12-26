@@ -175,6 +175,11 @@ export const de: Messages = {
   videoTime: "{current} von {duration}",
   videoError: "Das Video lässt sich nicht abspielen.",
   // audio
+  transport: "Wiedergabe",
+  transportStart: "Zum Anfang",
+  transportBack: "Einen Schritt zurück",
+  transportForward: "Einen Schritt vor",
+  transportEnd: "Zum Ende",
   audio: "Ton",
   audioWaveform: "Wellenform",
   audioEmpty: "Kein Ton",

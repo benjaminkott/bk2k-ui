@@ -94,6 +94,7 @@ For a floating group with a surface, compose `bk-surface layer="overlay"` inside
 | The loudness of a recording over the time | `bk-audio-waveform` (with sound: `bk-audio-player`) | `bk-chart-line`, `bk-chart-sparkline` |
 | The time axis of an editor for video or sound, with a position and zoom | `bk-sequence` | `bk-timeline`, which is a list of events |
 | The preview of a film, a slide or a page with a fixed ratio, with guides or grips over it | `bk-stage` | `bk-image-viewer` (a picture that the user zooms), `bk-video` (a video with its own controls) |
+| Play, pause and step in a film or a song that the app plays itself | `bk-transport` | `bk-audio-player` (one sound file), `bk-video` (one video file) |
 | Parts of one whole | `bk-chart-stacked-bar` (`max` and `rest-label` for what is missing, `show-total` for the sum) | a pie chart |
 | A start, steps up and down, an end (old salary → raises → new salary, gross → deductions → net) | `bk-chart-bridge` (`end-label`; a colour per step with `slot`; `min` when the steps are small against the start) | a stacked bar, a table of differences |
 | Values over time | `bk-chart-line` | a column per day |

@@ -244,6 +244,7 @@ export * from "./components/bk-menu-context.js";
 export * from "./components/bk-input-file.js";
 export * from "./components/bk-swatch.js";
 export * from "./components/bk-swatch-group.js";
+export * from "./components/bk-transport.js";
 export * from "./components/bk-tree.js";
 export * from "./components/bk-select-tree.js";
 export * from "./components/bk-listbox-item.js";

@@ -227,6 +227,12 @@ export const en = {
   videoSeek: "Position",
   videoTime: "{current} of {duration}",
   videoError: "Cannot play the video.",
+  // transport
+  transport: "Playback",
+  transportStart: "Go to the start",
+  transportBack: "Go one step back",
+  transportForward: "Go one step forward",
+  transportEnd: "Go to the end",
   // audio
   audio: "Audio",
   audioWaveform: "Waveform",

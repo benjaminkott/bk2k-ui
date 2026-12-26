@@ -215,6 +215,7 @@ export const storyUrl = (base, id, theme, { dir } = {}) => {
 export const RTL_STORIES = [
   "forms-input-slider--",
   "actions-zoom--",
+  "actions-transport--",
   "display-model-viewer--",
   "display-chip--",
   "display-image-compare--",
