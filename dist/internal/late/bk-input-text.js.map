@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../../src/internal/late/bk-input-text.ts"],
+  "sourcesContent": ["import type { LateParts } from \"../late.js\";\n\n/** The element that only a field with `dictation` uses: the pulse line of its button while it waits. */\nexport const lateParts: LateParts = {\n  \"bk-spinner\": () => import(\"../../components/bk-spinner.js\"),\n};\n"],
+  "mappings": "AAGO,MAAM,YAAuB;EAClC,cAAc,MAAM,OAAO,gCAAgC;;",
+  "names": []
+}
