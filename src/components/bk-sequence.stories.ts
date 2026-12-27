@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html, render } from "lit";
 import { createRef, ref } from "lit/directives/ref.js";
+import { photos } from "../stories/photos.js";
 import { demoPeaks } from "../stories/audio.js";
 import type { BkSequenceClip } from "./bk-sequence-clip.js";
 import type { BkSequence, SequenceMark, SequenceMoveDetail, SequencePreview, SequenceSelectDetail, SequenceTrimDetail, SequenceView } from "./bk-sequence.js";
@@ -310,6 +311,32 @@ export const TracksAndTones: Story = {
     <bk-sequence-track label="Locked" locked><bk-sequence-clip label="Voice" tone="accent" start="1" end="7"></bk-sequence-clip></bk-sequence-track>
     <bk-sequence-track label="Empty"></bk-sequence-track>
   </bk-sequence>`,
+};
+
+/**
+ * `pictures` fills a clip. The recording has six stills that spread over its length: zoom in, and more of them have a place. Each photo repeats its one picture. A narrow
+ * clip shows no name. The sound below has its waveform as content.
+ */
+export const Pictures: Story = {
+  render: () => {
+    const stills = [photos.coast, photos.walk, photos.pool, photos.boats, photos.dining, photos.sauna].map((p) => p.src);
+    return html`<bk-sequence label="Holiday" duration="24" current-time="7.5" uncontrolled .selection=${["cups"]}>
+      <bk-sequence-track value="film" label="Film" size="lg">
+        <bk-sequence-clip value="tour" label="A day by the sea" start="0" end="12" .pictures=${stills}></bk-sequence-clip>
+        <bk-sequence-clip value="cups" label="Cups" start="12" end="15" .pictures=${[photos.ceramics.src]}></bk-sequence-clip>
+        <bk-sequence-clip value="sand" label="Sand" start="15" end="15.6" .pictures=${[photos.texture.src]}></bk-sequence-clip>
+        <bk-sequence-clip value="tray" label="Breakfast in the room with a view" start="16" end="18" .pictures=${[photos.breakfast.src]} fade-in="0.5" fade-out="0.5"></bk-sequence-clip>
+      </bk-sequence-track>
+      <bk-sequence-track value="over" label="Over it" size="sm">
+        <bk-sequence-clip value="room" label="Room" start="2" end="6" .pictures=${[photos.roomSea.src]}></bk-sequence-clip>
+      </bk-sequence-track>
+      <bk-sequence-track value="muted" label="Hidden" muted><bk-sequence-clip value="loft" label="Loft" start="1" end="8" .pictures=${[photos.roomLoft.src]}></bk-sequence-clip></bk-sequence-track>
+      <bk-sequence-track value="locked" label="Locked" locked><bk-sequence-clip value="garden" label="Garden" start="1" end="8" .pictures=${[photos.roomGarden.src]}></bk-sequence-clip></bk-sequence-track>
+      <bk-sequence-track value="sound" label="Sound" size="lg">
+        <bk-sequence-clip value="music" label="Music" tone="info" start="0" end="18"><bk-audio-waveform label="Music" size="sm" duration="18" .peaks=${PEAKS.slice(0, 360)}></bk-audio-waveform></bk-sequence-clip>
+      </bk-sequence-track>
+    </bk-sequence>`;
+  },
 };
 
 /** With `rate="30"` all times are frames. The user can set the position only on a whole frame. */
