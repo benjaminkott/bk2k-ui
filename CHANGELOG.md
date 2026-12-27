@@ -4,6 +4,13 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ## 0.7.50
 
+### New
+
+- `bk-sequence-clip`: `earliest` and `latest` keep a clip in a part of the time, for example in its shot. They limit moves, also to another track, and
+  both edges. A line shows where the clip stops.
+- `bk-sequence-track`: with `ripple` the clips follow each other, as the shots of a film. The user changes only the end of a clip, and all clips after it
+  shift. `trim` and `preview` have these clips in `shifted`. The end can go past the `duration`: the app then sets the new one.
+
 ### Fixed
 
 - `bk-sequence`: `fit()` and `zoomTo()` directly after the first render count the width of the heads. The end of the last clip is in view.

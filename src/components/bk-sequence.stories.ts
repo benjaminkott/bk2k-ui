@@ -3,7 +3,7 @@ import { html, render } from "lit";
 import { createRef, ref } from "lit/directives/ref.js";
 import { demoPeaks } from "../stories/audio.js";
 import type { BkSequenceClip } from "./bk-sequence-clip.js";
-import type { BkSequence, SequenceMark, SequenceMoveDetail, SequenceSelectDetail, SequenceTrimDetail, SequenceView } from "./bk-sequence.js";
+import type { BkSequence, SequenceMark, SequenceMoveDetail, SequencePreview, SequenceSelectDetail, SequenceTrimDetail, SequenceView } from "./bk-sequence.js";
 import type { BkSwitch } from "./bk-switch.js";
 import type { BkZoom } from "./bk-zoom.js";
 import "./bk-audio-waveform.js";
@@ -232,6 +232,72 @@ export const BetweenTracks: Story = {
       <bk-sequence-clip value="logo" kind="picture" label="Logo" start="450" end="600"></bk-sequence-clip>
     </bk-sequence-track>
   </bk-sequence>`,
+};
+
+interface Shot { id: string; label: string; length: number; words: { label: string; from: number; to: number } }
+
+/**
+ * The shots of a film follow each other: the track has `ripple`. Drag the end of a shot, or pick it up with Enter and use Shift and an arrow key. All
+ * shots after it shift. `trim` has them in `shifted`, and the app sets the new duration. The words belong to a shot: `earliest` and
+ * `latest` keep them in it.
+ */
+export const RippleAndLimits: Story = {
+  render: () => {
+    const host = document.createElement("div");
+    const shots: Shot[] = [
+      { id: "bridge", label: "Bridge", length: 120, words: { label: "Hello", from: 20, to: 80 } }, { id: "workshop", label: "Workshop", length: 180, words: { label: "Made by hand", from: 30, to: 150 } },
+      { id: "desk", label: "Desk", length: 150, words: { label: "On your desk", from: 0, to: 90 } }, { id: "end", label: "End", length: 90, words: { label: "Goodbye", from: 15, to: 75 } },
+    ];
+    // The app draws the shots during the drag too: so the words go with their shots.
+    let draft: { id: string; length: number } | undefined;
+    const lengthOf = (shot: Shot) => (draft?.id === shot.id ? draft.length : shot.length);
+    const onPreview = (e: CustomEvent<SequencePreview | null>) => {
+      const change = e.detail?.shifted ? e.detail.clips[0] : undefined;
+      draft = change && { id: change.clip.value, length: change.end - change.start };
+      draw();
+    };
+    const onTrim = (e: CustomEvent<SequenceTrimDetail>) => {
+      for (const { clip, start, end } of e.detail.clips) setTimes(clip.value, start, end);
+      draw();
+    };
+    const onMove = (e: CustomEvent<SequenceMoveDetail>) => {
+      for (const { clip, start, end } of e.detail.clips) setTimes(clip.value, start, end);
+      draw();
+    };
+    const setTimes = (value: string, start: number, end: number) => {
+      let from = 0;
+      for (const shot of shots) {
+        if (shot.id === value) shot.length = end - start;
+        if (`${shot.id}-words` === value) Object.assign(shot.words, { from: start - from, to: end - from });
+        from += shot.length;
+      }
+      draft = undefined;
+      // A shorter shot cuts its words.
+      for (const { words, length } of shots) { words.to = Math.min(words.to, length); words.from = Math.min(words.from, words.to - 1); }
+    };
+    const draw = () => {
+      let from = 0, shown = 0;
+      const rows = shots.map((shot) => {
+        const row = { shot, start: from, end: from + shot.length, first: shown, last: shown + lengthOf(shot) };
+        from = row.end;
+        shown = row.last;
+        return row;
+      });
+      render(html`<bk-sequence label="Film" duration=${from} rate="30" @preview=${onPreview} @trim=${onTrim} @move=${onMove}>
+        <bk-sequence-track value="shots" label="Shots" ripple>
+          <bk-icon slot="start" name="image"></bk-icon>
+          ${rows.map(({ shot, start, end }) => html`<bk-sequence-clip value=${shot.id} label=${shot.label} tone="accent" start=${start} end=${end}></bk-sequence-clip>`)}
+        </bk-sequence-track>
+        <bk-sequence-track value="words" label="Words">
+          <bk-icon slot="start" name="description"></bk-icon>
+          ${rows.map(({ shot, first, last }) => html`<bk-sequence-clip value=${`${shot.id}-words`} label=${shot.words.label} tone="success" earliest=${first} latest=${last}
+            start=${Math.min(first + shot.words.from, last - 1)} end=${Math.min(first + shot.words.to, last)}></bk-sequence-clip>`)}
+        </bk-sequence-track>
+      </bk-sequence>`, host);
+    };
+    draw();
+    return host;
+  },
 };
 
 /** The three heights of a track, the tones of a clip, a muted and a locked track, and a track without clips. */

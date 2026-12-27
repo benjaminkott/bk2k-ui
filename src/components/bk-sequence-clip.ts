@@ -13,6 +13,8 @@ interface ClipState {
   times: string;
   selected: boolean;
   tabbable: boolean;
+  /** The clips of the track follow each other: only the end can change. */
+  ripple: boolean;
   /** How the keyboard changes the clip. Empty for a clip that cannot change. */
   hint: string;
   /** For a selected clip: the free time before and after it, and the length of the neighbours there. Undefined without a neighbour. */
@@ -26,6 +28,8 @@ interface ClipState {
 interface ClipPreview extends Stretch {
   down?: number;
   below?: number;
+  /** A clip of a `ripple` track: no outline at the old place and no shadow, because the clips stay side by side. */
+  inRow?: boolean;
 }
 
 /**
@@ -43,6 +47,8 @@ interface ClipPreview extends Stretch {
  *   outline at the old one. `start` and `end` do not change. A `fixed` clip and the clips of a locked track do not change.
  * - **Trim**: the user drags an edge, or clicks it for a menu of steps. For a cut of a longer recording, `room-before` and `room-after` say how much
  *   material is left: the edge stops there. After a `trim` the app sets them again.
+ * - **Limits**: `earliest` and `latest` keep a clip in a part of the time, for example in its shot. It cannot move or trim past them, also on another
+ *   track. A line shows where it stops.
  * - **Name**: it stays in view while the clip is longer than the view.
  * - **Colour**: `tone`, or a class of the app with the tokens `--bk-sequence-clip-*` for its kinds of clips.
  *
@@ -73,6 +79,8 @@ export class BkSequenceClip extends LitElement {
     fixed: { type: Boolean, reflect: true },
     roomBefore: { type: Number, attribute: "room-before" },
     roomAfter: { type: Number, attribute: "room-after" },
+    earliest: { type: Number },
+    latest: { type: Number },
     fadeIn: { type: Number, attribute: "fade-in" },
     fadeOut: { type: Number, attribute: "fade-out" },
   };
@@ -95,13 +103,17 @@ export class BkSequenceClip extends LitElement {
   declare roomBefore: number | undefined;
   /** The material left after the end. Default: no limit. */
   declare roomAfter: number | undefined;
+  /** The user cannot put the start before this time, in the unit of the sequence. Default: no limit. */
+  declare earliest: number | undefined;
+  /** The user cannot put the end after this time. Default: no limit. */
+  declare latest: number | undefined;
   /** Length of the fade at the start, shown as a ramp. */
   declare fadeIn: number;
   /** Length of the fade at the end, shown as a ramp. */
   declare fadeOut: number;
 
   private slots = new SlotController(this);
-  private state: ClipState = { locked: false, muted: false, times: "", selected: false, tabbable: false, hint: "" };
+  private state: ClipState = { locked: false, muted: false, times: "", selected: false, tabbable: false, ripple: false, hint: "" };
   private preview: ClipPreview | undefined;
 
   constructor() {
@@ -211,12 +223,13 @@ export class BkSequenceClip extends LitElement {
 
   /** The sequence shows the clip at a proposed time, or at its own again. @internal */
   setSequencePreview(preview: ClipPreview | undefined) {
-    if ((["start", "end", "down", "below"] as const).every((key) => preview?.[key] === this.preview?.[key])) return;
+    if ((["start", "end", "down", "below", "inRow"] as const).every((key) => preview?.[key] === this.preview?.[key])) return;
     this.preview = preview;
     this.requestUpdate();
   }
 
   protected updated(changed: PropertyValues) {
+    const lifted = this.preview && !this.preview.inRow;
     setHostVars(this, {
       "--_bk-sequence-clip-from": String((this.preview ?? this).start || 0), "--_bk-sequence-clip-to": String((this.preview ?? this).end || 0),
       "--_bk-sequence-clip-old-from": this.preview ? String(this.start) : "", "--_bk-sequence-clip-old-to": this.preview ? String(this.end) : "", "--_bk-sequence-clip-down": this.preview?.down ? `${this.preview.down}px` : "", "--_bk-sequence-clip-below": this.preview?.below ? `${this.preview.below}px` : "",
@@ -224,20 +237,20 @@ export class BkSequenceClip extends LitElement {
         const value = this.state[name.replace(/-./, (c) => c[1].toUpperCase()) as "gapBefore"];
         return [`--_bk-sequence-clip-${name}`, value === undefined ? "" : String(value)];
       })),
-      "--_bk-sequence-clip-z": this.preview ? "3" : this.state.selected ? "2" : "", "--_bk-sequence-clip-shadow": this.preview ? "var(--bk-layer-overlay-shadow)" : "",
+      "--_bk-sequence-clip-z": lifted ? "3" : this.state.selected ? "2" : "", "--_bk-sequence-clip-shadow": lifted ? "var(--bk-layer-overlay-shadow)" : "",
       "--_bk-sequence-clip-fade-in": String(this.fadeIn || 0), "--_bk-sequence-clip-fade-out": String(this.fadeOut || 0),
     });
     if (changed.size) this.closest<BkSequence>("bk-sequence")?.itemChanged?.();
   }
 
   render() {
-    const { locked, muted, times, selected, tabbable, hint } = this.state;
-    return html`<div class="clip ${muted ? "muted" : ""} ${locked ? "locked" : ""} ${locked || this.fixed ? "" : "movable"} ${selected ? "selected" : ""} ${this.slots.has("") ? "filled" : ""}" part="base" role="gridcell" tabindex=${tabbable ? "0" : "-1"} aria-selected=${selected ? "true" : "false"} data-bk-leaves-space title=${this.label || nothing}
+    const { locked, muted, times, selected, tabbable, ripple, hint } = this.state;
+    return html`<div class="clip ${muted ? "muted" : ""} ${locked ? "locked" : ""} ${locked || ripple || this.fixed ? "" : "movable"} ${selected ? "selected" : ""} ${this.slots.has("") ? "filled" : ""}" part="base" role="gridcell" tabindex=${tabbable ? "0" : "-1"} aria-selected=${selected ? "true" : "false"} data-bk-leaves-space title=${this.label || nothing}
         aria-label=${[this.label, times].filter(Boolean).join(", ") || nothing} aria-description=${hint || nothing} aria-readonly=${locked || this.fixed ? "true" : nothing}>
       ${this.fadeIn > 0 ? html`<span class="fade in"></span>` : nothing}${this.fadeOut > 0 ? html`<span class="fade out"></span>` : nothing}
       <span class="bar"><slot name="start"></slot><span class="label" part="label">${this.label}</span><slot name="end"></slot></span>
       <div class="content" part="content" aria-hidden="true" ?hidden=${!this.slots.has("")}><slot></slot></div>
-    </div>${this.preview ? html`<span class="origin" part="origin"></span>` : nothing}${locked || this.fixed ? nothing : (["start", "end"] as const).map((edge) => html`<span class="edge ${edge} ${selected ? "selected" : ""}" part="edge" data-edge=${edge} aria-hidden="true"></span>`)}`;
+    </div>${this.preview && !this.preview.inRow ? html`<span class="origin" part="origin"></span>` : nothing}${locked || this.fixed ? nothing : (ripple ? ["end"] : ["start", "end"]).map((edge) => html`<span class="edge ${edge} ${selected ? "selected" : ""}" part="edge" data-edge=${edge} aria-hidden="true"></span>`)}`;
   }
 }
 

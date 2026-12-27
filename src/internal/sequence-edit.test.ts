@@ -64,6 +64,32 @@ describe("targets", () => {
   });
 });
 
+describe("earliest and latest", () => {
+  it("limit a move and both edges, and the clip with the least room stops all", () => {
+    const a = { ...span(5, 7), earliest: 4, latest: 10 }, b = span(8, 9), before = span(0, 2);
+    expect(moveRoom([a], () => [before, a], 20)).toEqual({ min: -1, max: 3, before: undefined, after: undefined });
+    expect(moveRoom([a, b], () => [], 20)).toEqual({ min: -1, max: 3, before: undefined, after: undefined });
+    expect(trimRoom("start", [a], () => [before, a], 20, 1)).toEqual({ min: -1, max: 1, before: undefined });
+    expect(trimRoom("end", [a], () => [a], 20, 1)).toEqual({ min: -1, max: 3, after: undefined });
+  });
+
+  it("a nearer neighbour or less material stops first", () => {
+    const a = { ...span(5, 7), earliest: 1, latest: 12, roomAfter: 1 }, before = span(0, 4), after = span(9, 10);
+    expect(moveRoom([a], () => [before, a, after], 20)).toEqual({ min: -1, max: 2, before, after });
+    expect(trimRoom("end", [a], () => [a], 20, 1)).toEqual({ min: -1, max: 1, spentAfter: true });
+  });
+
+  it("a clip outside its limits can stay, and only goes back in", () => {
+    expect(moveRoom([{ ...span(2, 4), earliest: 5, latest: 9 }], () => [], 20)).toMatchObject({ min: 0, max: 5 });
+  });
+
+  it("limit the place on another track", () => {
+    const a = { ...span(5, 7), earliest: 4, latest: 10 };
+    expect(placeOn([a], () => [], 8, 20, Infinity)).toBe(3);
+    expect(placeOn([a], () => [span(4, 10)], 0, 20, Infinity)).toBe(undefined);
+  });
+});
+
 describe("placeOn", () => {
   const a = span(1, 3), row = [span(4, 6), span(6, 8), span(11, 12)];
 

@@ -39,6 +39,8 @@ interface TrackDrag {
  *   clips weak: the app hides them in the picture or makes them silent. `locked` shows that the user cannot change them.
  * - **Clips of other tracks**: `accept` names the `kind`s of clips that can come from another track, separated by spaces. Without it, the track keeps
  *   its own clips and takes no other one. With `overlapping` clips can lie over each other. Without it, they stop at their neighbours.
+ * - **Ripple**: with `ripple` the clips follow each other, as the shots of a film. The user changes only the end of a clip, one clip at a time, and all clips
+ *   after it shift by the same length. The end does not stop at the next clip or at the `duration`. No clip moves, and no clip of another track comes here.
  * - **Pinned**: a `pinned` track stays below the ruler while the other tracks scroll.
  * - **Narrow**: in a sequence narrower than `--bk-breakpoint-sm`, the head shows only the `start` slot (without it, the name).
  *   The app then gives the controls of a track another place, for example a menu.
@@ -68,6 +70,7 @@ export class BkSequenceTrack extends LitElement {
     pinned: { type: Boolean, reflect: true },
     accept: {},
     overlapping: { type: Boolean, reflect: true },
+    ripple: { type: Boolean, reflect: true },
   };
 
   /** Identity of the track in the data of the app. */
@@ -86,6 +89,8 @@ export class BkSequenceTrack extends LitElement {
   declare accept: string;
   /** The clips can lie over each other. */
   declare overlapping: boolean;
+  /** The clips follow each other: a new end of one shifts all clips after it. */
+  declare ripple: boolean;
 
   private i18n = new LocalizeController(this);
   private slots = new SlotController(this);
@@ -102,6 +107,7 @@ export class BkSequenceTrack extends LitElement {
     this.pinned = false;
     this.accept = "";
     this.overlapping = false;
+    this.ripple = false;
   }
 
   static styles = [base, srOnly, css`

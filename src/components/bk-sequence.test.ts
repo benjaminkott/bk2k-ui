@@ -1340,3 +1340,200 @@ describe("bk-sequence: touch", () => {
     expect(await out(3.4, 5)).toBe(8);
   });
 });
+
+/** Two clips with limits on two tracks. One second is 20 px. */
+const LIMITS = `
+  <bk-sequence-track value="one" label="One" accept="words">
+    <bk-sequence-clip value="a" label="Hello" kind="words" start="6" end="8" earliest="4" latest="11"></bk-sequence-clip>
+    <bk-sequence-clip value="b" label="Bye" kind="words" start="14" end="16"></bk-sequence-clip>
+  </bk-sequence-track>
+  <bk-sequence-track value="two" label="Two" accept="words"></bk-sequence-track>`;
+const SHOTS = `
+  <bk-sequence-track value="shots" label="Shots" accept="words" ripple>
+    <bk-sequence-clip value="s1" label="Bridge" start="0" end="4"></bk-sequence-clip>
+    <bk-sequence-clip value="s2" label="Desk" start="4" end="9"></bk-sequence-clip>
+    <bk-sequence-clip value="s3" label="End" start="9" end="12"></bk-sequence-clip>
+  </bk-sequence-track>
+  <bk-sequence-track value="words" label="Words" accept="words"><bk-sequence-clip value="w" label="Hello" kind="words" start="1" end="6"></bk-sequence-clip></bk-sequence-track>`;
+async function mountPart(content: string, attrs: string) {
+  const el = await mount(attrs, content);
+  el.style.setProperty("--bk-sequence-head-width", "100px");
+  el.style.setProperty("--bk-sequence-second", "20px");
+  await frames(3); await settled();
+  return el;
+}
+/** The time of the line at a target or a limit, in px from the time 0. Undefined while it is hidden. */
+const stopLine = (el: BkSequence) => { const line = $(el, ".snap"); return line.classList.contains("covered") ? undefined : Math.round(middle(line) - middle($(el, ".position"))); };
+
+describe("bk-sequence: limits of a clip", () => {
+  it("a drag stops at them, and a line shows it", async () => {
+    for (const dir of ["ltr", "rtl"]) {
+      document.documentElement.dir = dir;
+      const el = await mountPart(LIMITS, `duration="20" step="0.5" snap="off"`), all = hear(el), way = dir === "ltr" ? 1 : -1;
+      const x = await drag(el, "a", 140 * way);
+      expect(stopLine(el)).toBe(11 * 20 * way);
+      await pull(x + 20 * way);
+      expect(stopLine(el)).toBe(undefined);
+      await pull(x - 100 * way);
+      expect(stopLine(el)).toBe(4 * 20 * way);
+      await release(x - 100 * way);
+      expect(moves(all)).toEqual([[["a", 4, 6, 6, 8]]]);
+      expect(stopLine(el)).toBe(undefined);
+    }
+  });
+
+  it("both edges stop at them", async () => {
+    const el = await mountPart(LIMITS, `duration="20" step="0.5" snap="off"`), all = hear(el);
+    await trim(el, "a", "end", 200);
+    await trim(el, "a", "start", -90);
+    expect(trims(all)).toEqual([["end", ["a", 6, 11]], ["start", ["a", 4, 8]]]);
+  });
+
+  it("the keyboard says it, and a method and another track have the same limits", async () => {
+    const el = await mountPart(LIMITS, `duration="20" step="0.5"`), all = hear(el);
+    await keys(el, "a", "{Enter}{PageUp}{PageUp}{PageUp}{PageUp}");
+    expect(await spoken()).toBe("Stops at the limit of the clip.");
+    expect(stopLine(el)).toBe(220);
+    await userEvent.keyboard("{ArrowDown}{PageUp}"); await settled();
+    expect(await spoken()).toBe("Stops at the limit of the clip.");
+    await userEvent.keyboard("{Escape}");
+    el.selection = ["a", "b"]; await settled();
+    el.moveSelection({ by: -9 });
+    el.selection = ["a"]; await settled();
+    el.moveSelection({ to: 18, track: "two" });
+    expect(places(all)).toEqual([[["a", "one", 4, "one"], ["b", "one", 12, "one"]], [["a", "two", 9, "one"]]]);
+  });
+});
+
+const shiftedOf = (all: Heard[], type: string) => all.filter((e) => e.type === type).map((e) => (e.detail as SequenceTrimDetail | null)?.shifted?.map((c) => [c.clip.value, c.start, c.end, c.oldStart]));
+
+describe("bk-sequence: a ripple track", () => {
+  const ATTRS = `duration="12" step="0.5" snap="off"`;
+
+  it("a new end shifts the clips after it, during the drag and in trim", async () => {
+    for (const dir of ["ltr", "rtl"]) {
+      document.documentElement.dir = dir;
+      const el = await mountPart(SHOTS, ATTRS), all = hear(el), way = dir === "ltr" ? 1 : -1, start = (v: string) => { const r = clip(el, v).getBoundingClientRect(); return dir === "ltr" ? r.left : r.right; };
+      const before = ["s1", "s2", "s3", "w"].map(start);
+      const x = await dragEdge(el, "s1", "end", 60 * way);
+      expect(["s1", "s2", "s3", "w"].map(start).map((at, i) => Math.abs(at - before[i]))).toEqual([0, 60, 60, 0]);
+      expect(clip(el, "s2").shadowRoot!.querySelector(".origin")).toBe(null);
+      expect(shiftedOf(all, "preview").at(-1)).toEqual([["s2", 7, 12, 4], ["s3", 12, 15, 9]]);
+      await release(x + 60 * way);
+      expect(trims(all)).toEqual([["end", ["s1", 0, 7]]]);
+      expect(shiftedOf(all, "trim")).toEqual([[["s2", 7, 12, 4], ["s3", 12, 15, 9]]]);
+      // The app did not take the times: all clips are at their old places.
+      expect(["s1", "s2", "s3"].map(start)).toEqual(before.slice(0, 3));
+    }
+  });
+
+  it("the end stops at the shortest length, and Escape puts all clips back", async () => {
+    const el = await mountPart(SHOTS, ATTRS), all = hear(el), before = left(el, "s3"), width = scroller(el).scrollWidth;
+    await dragEdge(el, "s2", "end", -300);
+    expect(before - left(el, "s3")).toBe(90);
+    await userEvent.keyboard("{Escape}"); await frames(2); await settled();
+    expect(left(el, "s3")).toBe(before);
+    expect(scroller(el).scrollWidth).toBe(width);
+    expect(trims(all)).toEqual([]);
+  });
+
+  it("the last clip goes past the duration: the axis gets longer and scrolls on", async () => {
+    const el = await mountPart(SHOTS, `${ATTRS} zoom="2"`), all = hear(el);
+    el.zoom = 2.1; await settled();
+    const edge = scroller(el).getBoundingClientRect().right, most = scroller(el).scrollWidth - scroller(el).clientWidth, x = await dragEdge(el, "s3", "end", 1);
+    for (let i = 0; i < 30; i++) await pull(edge - 2);
+    expect(scroller(el).scrollLeft).toBeGreaterThan(100);
+    expect(edge).toBeGreaterThan(x);
+    expect(labels(el).some((l) => Number(l!.split(":")[1]) > 14)).toBe(true);
+    await release(edge - 2);
+    const [[, last]] = trims(all) as [string, [string, number, number]][];
+    expect(last[2]).toBeGreaterThan(16);
+    expect(shiftedOf(all, "trim")).toEqual([[]]);
+    // Without a new duration, the axis ends at the old one.
+    expect(scroller(el).scrollLeft).toBe(most);
+  });
+
+  it("with uncontrolled, the element sets the clips and the duration", async () => {
+    const el = await mountPart(SHOTS, `${ATTRS} uncontrolled`);
+    await trim(el, "s2", "end", 40);
+    expect(["s1", "s2", "s3"].map((v) => [clip(el, v).start, clip(el, v).end])).toEqual([[0, 4], [4, 11], [11, 14]]);
+    expect(el.duration).toBe(14);
+  });
+
+  it("no clip moves, no start changes, and only one clip of the selection changes", async () => {
+    const el = await mountPart(SHOTS, ATTRS), all = hear(el);
+    expect(edgeOf(el, "s2", "start")).toBe(null);
+    await release((await drag(el, "s2", 60)) + 60);
+    el.selection = ["s2", "s3"]; await settled();
+    expect(el.moveSelection({ by: 1 })).toBe(false);
+    expect(el.trimSelection("start", { by: 1 })).toBe(false);
+    expect(el.trimSelection("end", { to: 10 })).toBe(true);
+    expect(moves(all)).toEqual([]);
+    expect(trims(all)).toEqual([["end", ["s2", 4, 10]]]);
+    // With a clip of another track, the ripple clips stay.
+    el.selection = ["s1", "w"]; await settled();
+    el.moveSelection({ by: 1 });
+    expect(moves(all)).toEqual([[["w", 2, 7, 1, 6]]]);
+    // It takes no clip of another track.
+    el.selection = ["w"]; await settled();
+    expect(el.moveSelection({ track: "shots" })).toBe(false);
+  });
+
+  it("the end snaps to clips that stay, not to the clips that shift", async () => {
+    const el = await mountPart(SHOTS, `duration="12" step="0.5"`), all = hear(el);
+    const x = await dragEdge(el, "s1", "end", 36);
+    expect(stopLine(el)).toBe(120);
+    await pull(x + 100); // 9: the start of the last shot, which shifts
+    expect(stopLine(el)).toBe(undefined);
+    await pull(x + 160); // 12: the old end of the film
+    expect(stopLine(el)).toBe(undefined);
+    await release(x + 36);
+    expect(trims(all)).toEqual([["end", ["s1", 0, 6]]]);
+  });
+
+  it("the keyboard trims the end and says what works", async () => {
+    const el = await mountPart(SHOTS, ATTRS), all = hear(el);
+    expect(cell(el, "s1").getAttribute("aria-description")).toBe("Press Enter to trim the end.");
+    await keys(el, "s1", "{Enter}");
+    expect(await spoken()).toBe("Bridge picked up. Trim the end with Shift and the arrow keys. The clips after it follow. Press Enter to finish.");
+    for (const key of ["{ArrowRight}", "{ArrowDown}", "{Alt>}{ArrowRight}{/Alt}"]) {
+      await userEvent.keyboard(key);
+      expect($(el, ".times").textContent).toBe("Only the end changes on this track. Use Shift and the arrow keys.");
+    }
+    await userEvent.keyboard("{Shift>}{PageUp}{ArrowRight}{/Shift}"); await settled();
+    expect(await spoken()).toBe("0 seconds to 5.5 seconds.");
+    await userEvent.keyboard("{Shift>}{Control>}{ArrowRight}{/Control}{/Shift}");
+    expect(await spoken()).toBe("0 seconds to 6 seconds. At Hello.");
+    await userEvent.keyboard("{Shift>}{Control>}{ArrowRight}{/Control}{/Shift}");
+    expect(await spoken()).toBe("No target in this direction.");
+    await userEvent.keyboard("{Enter}"); await settled();
+    expect(trims(all)).toEqual([["end", ["s1", 0, 6]]]);
+    expect(shiftedOf(all, "trim")[0]!.map((c) => c[1])).toEqual([6, 11]);
+  });
+
+  it("a click on the edge opens the menu, also for the last clip", async () => {
+    const el = await mountPart(SHOTS, ATTRS), all = hear(el);
+    edgeOf(el, "s3", "end").click();
+    const item = () => [...el.shadowRoot!.querySelectorAll<HTMLElement>("bk-menu-item")].find((i) => i.textContent!.includes("One second later"));
+    await expect.poll(() => item()?.checkVisibility()).toBe(true);
+    item()!.click(); await settled();
+    expect(trims(all)).toEqual([["end", ["s3", 9, 13]]]);
+  });
+
+  it("the app can change other clips during the drag", async () => {
+    const el = await mountPart(SHOTS, ATTRS), all = hear(el);
+    const x = await dragEdge(el, "s1", "end", 40);
+    Object.assign(clip(el, "w"), { start: 2, end: 5 });
+    clip(el, "s3").end = 13; await settled();
+    await release(x + 40);
+    expect(shiftedOf(all, "trim")).toEqual([[["s2", 6, 11, 4], ["s3", 11, 15, 9]]]);
+  });
+
+  it("latest and the material still stop the end", async () => {
+    const el = await mountPart(SHOTS, ATTRS), all = hear(el);
+    clip(el, "s1").latest = 5; clip(el, "s2").roomAfter = 1.5; await settled();
+    await trim(el, "s1", "end", 100);
+    await trim(el, "s2", "end", 100);
+    expect(trims(all)).toEqual([["end", ["s1", 0, 5]], ["end", ["s2", 4, 10.5]]]);
+  });
+});

@@ -9,6 +9,9 @@ export interface Stretch {
   /** The material that is left before the start and after the end. Without a number there is no limit. */
   roomBefore?: number;
   roomAfter?: number;
+  /** The clip stays between these times. Without a number there is no limit. */
+  earliest?: number;
+  latest?: number;
 }
 
 /** How far the clips can go, as distances from their times. `before` and `after` are the neighbours that stop them. Without one, the start or the end of the sequence does. */
@@ -27,6 +30,13 @@ export const tidy = (time: number) => Number(time.toPrecision(12)) || 0;
 
 /** Two times that are the same without the noise of a double. */
 const NOISE = 1e-9;
+
+/** Where a clip has to stay. `before` and `after` are its neighbours, unless a limit of the clip is nearer. */
+function bounds<T extends Stretch>(clip: T, others: readonly T[], duration: number) {
+  const { before, after } = neighbours(clip, others), first = Math.max(0, clip.earliest ?? 0), last = Math.min(duration, clip.latest ?? duration);
+  const from = Math.max(first, before?.end ?? 0), to = Math.min(last, after?.start ?? duration);
+  return { from, to, before: before && before.end >= first ? before : undefined, after: after && after.start <= last ? after : undefined };
+}
 
 /** The nearest clips before and after a clip. A clip that already lies over it does not stop it. */
 function neighbours<T extends Stretch>(clip: T, others: readonly T[]) {
@@ -55,20 +65,20 @@ function common<T extends Stretch>(clips: readonly T[], roomOf: (clip: T) => Roo
 export function moveRoom<T extends Stretch>(moving: readonly T[], rowOf: (clip: T) => readonly T[], duration: number): Room<T> {
   const all = new Set(moving);
   return common(moving, (clip) => {
-    const { before, after } = neighbours(clip, rowOf(clip).filter((other) => !all.has(other)));
-    return { min: Math.max(0, before?.end ?? 0) - clip.start, max: Math.min(duration, after?.start ?? duration) - clip.end, before, after };
+    const { from, to, before, after } = bounds(clip, rowOf(clip).filter((other) => !all.has(other)), duration);
+    return { min: from - clip.start, max: to - clip.end, before, after };
   });
 }
 
 /** The room of one edge of clips. A clip keeps the length of at least `step`. The other clips of the change stop it too: their other edge does not move. */
 export function trimRoom<T extends Stretch>(edge: "start" | "end", clips: readonly T[], rowOf: (clip: T) => readonly T[], duration: number, step: number): Room<T> {
   return common(clips, (clip) => {
-    const { before, after } = neighbours(clip, rowOf(clip)), shorter = clip.end - clip.start - step;
+    const { from, to, before, after } = bounds(clip, rowOf(clip), duration), shorter = clip.end - clip.start - step;
     if (edge === "start") {
-      const free = Math.max(0, before?.end ?? 0) - clip.start, material = -Math.max(0, clip.roomBefore ?? Infinity);
+      const free = from - clip.start, material = -Math.max(0, clip.roomBefore ?? Infinity);
       return material > free ? { min: material, max: shorter, spentBefore: true } : { min: free, max: shorter, before };
     }
-    const free = Math.min(duration, after?.start ?? duration) - clip.end, material = Math.max(0, clip.roomAfter ?? Infinity);
+    const free = to - clip.end, material = Math.max(0, clip.roomAfter ?? Infinity);
     return material < free ? { min: -shorter, max: material, spentAfter: true } : { min: -shorter, max: free, after };
   });
 }
@@ -81,8 +91,9 @@ export function placeOn<T extends Stretch>(moving: readonly T[], rowOf: (clip: T
   const all = new Set(moving), taken: [number, number][] = [];
   let min = -Infinity, max = Infinity;
   for (const clip of moving) {
-    min = Math.max(min, -clip.start);
-    max = Math.min(max, duration - clip.end);
+    const { from, to } = bounds(clip, [], duration);
+    min = Math.max(min, from - clip.start);
+    max = Math.min(max, to - clip.end);
     for (const other of rowOf(clip)) if (!all.has(other)) taken.push([other.start - clip.end, other.end - clip.start]);
   }
   [min, max] = [Math.min(0, min), Math.max(0, max)];
