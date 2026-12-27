@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../../src/internal/late/bk-json-browser.ts"],
+  "sourcesContent": ["import type { LateParts } from \"../late.js\";\n\n/** The detail of bk-json-browser: the table of an array of objects, and the formatted Markdown of a string. */\nexport const lateParts: LateParts = {\n  \"bk-table\": () => import(\"../../components/bk-table.js\"),\n  \"bk-prose\": () => import(\"../../components/bk-prose.js\"),\n};\n"],
+  "mappings": "AAGO,MAAM,YAAuB;EAClC,YAAY,MAAM,OAAO,8BAA8B;EACvD,YAAY,MAAM,OAAO,8BAA8B;;",
+  "names": []
+}
