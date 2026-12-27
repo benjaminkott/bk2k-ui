@@ -354,9 +354,10 @@ export class BkSequenceClip extends LitElement {
       --bk-audio-waveform-height: 100%; --bk-audio-waveform-fg: var(--_bk-sequence-clip-solid); pointer-events: none;
     }
     .sounding { justify-content: flex-start; }
-    .sounding .bar { margin: var(--bk-space-0); padding: var(--bk-space-0) var(--bk-space-1); max-inline-size: calc(100% - 2 * var(--bk-space-0)); }
-    /* The plate has the colour of the clip. The sound shows through weakly: the name of a short sound can cover its loudest place. With less than 80%, the text has too little contrast on the wave. */
-    .sounding .bar::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: var(--bk-radius-xs); background: linear-gradient(var(--_bk-sequence-clip-soft) 0 0), var(--_bk-sequence-track-surface); opacity: 0.8; }
+    .sounding .bar { margin: var(--bk-space-0); padding: var(--bk-space-0) var(--bk-space-1); max-inline-size: calc(100% - 2 * var(--bk-space-0));
+      /* The plate has the colour of the clip. The sound shows through weakly: the name of a short sound can cover its loudest place. With less than 80%, the text has too little contrast on the wave. */
+      border-radius: var(--bk-radius-xs); background: linear-gradient(color-mix(in srgb, var(--_bk-sequence-clip-soft) 80%, transparent) 0 0), color-mix(in srgb, var(--_bk-sequence-track-surface) 80%, transparent);
+    }
     .muted ::slotted([slot="media"]) { opacity: var(--bk-disabled-opacity); }
     .pictures { position: absolute; inset: 0; display: flex; overflow: clip; }
     /* The ring of a selected clip stays free. */

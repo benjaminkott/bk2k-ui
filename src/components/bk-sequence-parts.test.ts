@@ -276,20 +276,22 @@ describe("bk-sequence: a sound in a clip", () => {
     const el = await music(), box = await sound(el, "n"), song = clip(el, "n"), bar = () => song.shadowRoot!.querySelector<HTMLElement>(".bar")!;
     expect(getComputedStyle(bar()).display).toBe("flex");
     // The name is readable over the full wave, in each tone and theme.
-    const canvas = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!, opacity = Number(getComputedStyle(bar(), "::before").opacity);
-    const paint = (colour: string, alpha = 1) => { canvas.globalAlpha = alpha; canvas.fillStyle = colour; canvas.fillRect(0, 0, 1, 1); return [...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+    const canvas = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+    const paint = (colour: string) => { canvas.fillStyle = colour; canvas.fillRect(0, 0, 1, 1); return [...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3); };
     const light = (rgb: number[]) => rgb.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
-    expect(opacity).toBeLessThan(1);
     for (const theme of ["light", "dark"]) {
       document.documentElement.dataset.theme = theme;
       for (const tone of ["neutral", "accent", "info", "success", "warning", "danger", "attention"] as const) {
         song.tone = tone;
         await settled(el);
         const colour = (name: string) => { const i = document.createElement("i"); i.style.color = `var(--_bk-sequence-${name})`; bar().append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
+        const wave = light(paint(colour("clip-solid"))), { backgroundColor, backgroundImage } = getComputedStyle(bar());
+        paint(backgroundColor);
+        const plate = light(paint(backgroundImage.match(/(color|rgba?|oklch)\([^)]+\)/)![0]));
+        // The place of the wave is visible in the plate.
         paint(colour("track-surface"));
-        const plate = `rgb(${paint(colour("clip-soft"))})`;
-        paint(colour("clip-solid"));
-        const [low, high] = [light(paint(plate, opacity)), light(paint(colour("clip-text")))].sort((a, b) => a - b);
+        expect(Math.abs(plate - light(paint(colour("clip-soft")))), `${theme} ${tone}: ${wave}`).toBeGreaterThan(0.005);
+        const [low, high] = [plate, light(paint(colour("clip-text")))].sort((a, b) => a - b);
         expect((high + 0.05) / (low + 0.05), `${theme} ${tone}`).toBeGreaterThanOrEqual(4.5);
       }
     }
