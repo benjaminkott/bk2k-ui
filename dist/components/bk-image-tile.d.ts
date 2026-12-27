@@ -1,0 +1,217 @@
+import { LitElement, type PropertyValues } from "lit";
+import "./bk-checkbox.js";
+import "./bk-icon.js";
+import "./bk-picture.js";
+export type { PictureErrorDetail, PictureLoadDetail } from "./bk-picture.js";
+import "../icons/set/image.js";
+import "#bk/i18n/parts/en/components/bk-image-tile.js";
+import "#bk/i18n/parts/de/components/bk-image-tile.js";
+import "#bk/i18n/parts/load/components/bk-image-tile.js";
+export type { NavigateDetail } from "../internal/link.js";
+/**
+ * One picture in a grid of pictures: a gallery, a media library, the results of a run. The picture has a fixed ratio,
+ * so all tiles of a grid have one size. A click opens the tile. While the user selects, a click selects it.
+ *
+ * ```html
+ * <bk-grid min="xs">
+ *   <bk-image-tile href="/pictures/1" src="/harbour.jpg" alt="Boats in a harbour" selectable>
+ *     <bk-button slot="actions" size="sm" variant="ghost" icon="more-vert" label="More"></bk-button>
+ *     <span slot="caption">Harbour</span>
+ *   </bk-image-tile>
+ *   <bk-image-tile-add></bk-image-tile-add>
+ * </bk-grid>
+ * ```
+ *
+ * It is content: it has no surface, no border and no padding. For a surface with a heading, a text and a footer, use `bk-card`
+ * with its `media` slot. For one choice of several pictures in a form, use `bk-radio-group variant="card"`.
+ *
+ * **Open.** With `href` the tile is a link. With `clickable` it is a button that fires `open`. Without both, the tile is
+ * only a picture. The link or the button covers the picture and the caption. It is a sibling of the
+ * content, so no control is inside another control.
+ *
+ * **Select.** `selectable` adds a checkbox for `selected` in the top start corner. It shows on hover, on focus, while the tile
+ * is selected, and always on a touch screen. With a mark in the `start` slot it always shows.
+ * Set `selecting` on all tiles of the grid while the user selects. Then the checkbox is the only control of the tile: a click
+ * anywhere on the tile toggles it, the link and the button are not there, and the controls on the picture are hidden. The focus
+ * moves to the checkbox. Each change fires `change`. Read `selected`. The app starts and ends the mode, for example after the first `change`.
+ * `selected` without a checkbox changes the look only. For one choice of several tiles, `selected` also marks the link or the
+ * button as the current one (`aria-current`).
+ *
+ * **On the picture.** Marks are in `start`, `end`, `bottom-start` and `bottom-end`. A mark lets the click through to the tile. Put only
+ * buttons in `actions`: each element there takes the pointer, so a click on it does not open the tile. With content in `end` and in
+ * `actions`, both are side by side in the top end corner: the marks first, the buttons at the end (see `data-reveal` for the exception).
+ * A `<span>` or a `<bk-icon>` gets a dark plate, and so does a neutral `ghost` button, so they read on any picture. A `<bk-chip>` keeps its own look:
+ * use `variant="media"` (a dark chip whose `tone` colours the dot) or `variant="solid"`.
+ * An item in `actions` with `data-reveal` shows only while the tile has hover or focus (always on a touch screen). It keeps its room.
+ * If all items in `actions` have `data-reveal`, they are before the marks: the marks are then at the edge, and nothing moves.
+ *
+ * **State.** The `state` slot covers the picture with a dark veil and centres its content: a `<bk-spinner>`, a `<bk-progress>`, an icon, a
+ * short text, a button "Try again". The content of the slot describes the link or the button. `tone` adds a ring in the colour of the state.
+ * A thin `<bk-progress size="sm" hide-label>` in the `bottom` slot shows the progress and leaves the picture visible.
+ *
+ * A control (`<button>`, `<a>`, `<bk-button>`, `<bk-link>`, `<bk-menu>`) directly in one of these slots works on its own. Give another
+ * element that takes the pointer the attribute `data-tile-control`.
+ *
+ * The picture is a `<bk-picture>`: it has a placeholder while it loads, an empty frame without `src`, and an error with a button that
+ * loads it again. Its events `load` and `error` bubble to the tile.
+ *
+ * @slot - Your own `<img>` (with `srcset`), `<video>` or inline `<svg>`, instead of `src`.
+ * @slot empty - The content of a tile without a picture, instead of the image icon.
+ * @slot start - Marks in the top start corner, after the checkbox.
+ * @slot end - Marks in the top end corner. They stay while the user selects.
+ * @slot actions - Buttons in the top end corner, only buttons. They are hidden while the user selects.
+ * @slot bottom-start - Marks in the bottom start corner.
+ * @slot bottom-end - Marks in the bottom end corner.
+ * @slot bottom - A strip across the bottom edge of the picture, from edge to edge.
+ * @slot state - The state of the picture, on a veil over it: queued, running, failed.
+ * @slot caption - A text under the picture. It names the tile. A click on it opens the tile, so put no control in it. A long text wraps. `<bk-text overflow="ellipsis">` keeps it on one line.
+ * @csspart base - The box of the tile.
+ * @csspart media - The box of the picture. It has the corners and the ring.
+ * @csspart picture - The `<bk-picture>`.
+ * @csspart open - The link or the button that covers the tile.
+ * @csspart select - The checkbox.
+ * @csspart start - The wrapper of the checkbox and the `start` marks.
+ * @csspart end - The wrapper of the `end` marks.
+ * @csspart actions - The wrapper of the `actions`.
+ * @csspart bottom-start - The wrapper of the `bottom-start` marks.
+ * @csspart bottom-end - The wrapper of the `bottom-end` marks.
+ * @csspart bottom - The wrapper of the `bottom` strip.
+ * @csspart state - The veil with the state.
+ * @csspart caption - The wrapper of the caption.
+ * @cssprop --bk-image-tile-ratio - Aspect ratio when `ratio` is not set (default 1). Set it on the grid: `bk-image-tile-add` reads it too.
+ * @cssprop --bk-image-tile-radius - Corner radius (default --bk-radius-container, else --bk-radius-lg). `bk-image-tile-add` reads it too.
+ * @cssprop --bk-image-tile-bg - Background while the picture loads, of an empty and of a broken picture (default --bk-layer-sunken-bg).
+ * @cssprop --bk-image-tile-loaded-bg - Background behind a loaded picture: beside it with `fit="contain"`, and through a transparent one (default --bk-layer-sunken-bg).
+ * @cssprop --bk-image-tile-hover-bg - Tint over the picture on hover (default --bk-hover).
+ * @cssprop --bk-image-tile-pressed-bg - Tint over the picture while it is pressed (default --bk-pressed).
+ * @cssprop --bk-image-tile-inset - Distance of the marks and the actions from the edges of the picture (default --bk-space-2).
+ * @cssprop --bk-image-tile-overlay-gap - Gap between the marks or the actions of a corner (default --bk-space-1).
+ * @cssprop --bk-image-tile-plate-bg - Background of a text, an icon and a `ghost` button on the picture (default --bk-media-control-bg).
+ * @cssprop --bk-image-tile-plate-fg - Colour of a text, an icon and a `ghost` button on the picture (default --bk-on-media).
+ * @cssprop --bk-image-tile-select-bg - Background behind the checkbox (default --bk-layer-overlay-bg).
+ * @cssprop --bk-image-tile-selected-ring - Ring colour of a selected tile (default --bk-accent-solid).
+ * @cssprop --bk-image-tile-tone-ring - Ring colour with `tone` (default --bk-{tone}-solid).
+ * @cssprop --bk-image-tile-ring-width - Width of the ring (default 2 × --bk-border-width).
+ * @cssprop --bk-image-tile-state-bg - Veil behind the `state` (default --bk-media-backdrop, a little more transparent).
+ * @cssprop --bk-image-tile-state-fg - Text colour of the `state` (default --bk-on-media).
+ * @cssprop --bk-image-tile-caption-gap - Space between the picture and the caption (default --bk-space-lines).
+ * @cssprop --bk-image-tile-caption-fg - Colour of the caption (default --bk-text).
+ * @cssprop --bk-image-tile-caption-font-size - Text size of the caption (default --bk-type-small).
+ * @fires {Event} open - The user activates a `clickable` tile (click, Enter, Space). Does not bubble.
+ * @fires {CustomEvent<PictureLoadDetail>} load - The picture has loaded. It comes from the `<bk-picture>` of the tile. `detail` is `{ src, naturalWidth, naturalHeight }`. Bubbles.
+ * @fires {CustomEvent<PictureErrorDetail>} error - The picture cannot load. It comes from the `<bk-picture>` of the tile. `detail` is `{ src }`. A retry that fails fires it again. Bubbles.
+ * @fires {Event} change - The user selects or unselects the tile. Read `selected`. Bubbles.
+ * @fires {CustomEvent<NavigateDetail>} navigate - The user makes a plain click on the link (primary button, no modifier key, no other `target`, no `download`). `detail.href` is the resolved address. The event bubbles, is composed and is cancelable. `preventDefault()` stops the browser, and the router of the app handles the click.
+ * @keyboard Enter - Opens the tile.
+ * @keyboard Space - Opens a `clickable` tile. On the checkbox: selects or unselects the tile.
+ * @a11y A native link or button and a native checkbox, side by side. The name is `label`, else the caption, else `alt`. The checkbox is "Select" and the name (`select-label` changes it). A screen reader announces its state. With `selected` and without `selecting`, the link or the button has `aria-current="true"`. The `state` slot describes the link or the button. The tile has no role: for a list, put it in a `<li>` or set `role="listitem"` in a `role="list"`. With `data-reveal`, a hidden action stays in the Tab order and shows on focus.
+ * @tag bk-image-tile
+ */
+export declare class BkImageTile extends LitElement {
+    static properties: {
+        src: {};
+        alt: {};
+        ratio: {
+            reflect: boolean;
+        };
+        fit: {
+            reflect: boolean;
+            useDefault: boolean;
+        };
+        loading: {};
+        href: {};
+        target: {};
+        rel: {};
+        download: {};
+        clickable: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        label: {};
+        selectable: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        selecting: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        selected: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        selectLabel: {
+            attribute: string;
+        };
+        disabled: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        tone: {
+            reflect: boolean;
+        };
+    };
+    /** Address of the picture. */
+    src: string;
+    /** Text of the picture; `""` for a decorative picture. */
+    alt: string;
+    /** Aspect ratio of the picture, as in CSS (`4/3`; `4:3` also works). Unset: `--bk-image-tile-ratio`, else a square. */
+    ratio: string | undefined;
+    /** How the picture fills its box: `cover` (default, crops) or `contain` (shows all of it). */
+    fit: "cover" | "contain";
+    /** `lazy` (default) or `eager`. */
+    loading: "lazy" | "eager";
+    /** Makes the tile a link. */
+    href: string | undefined;
+    /** Link target. */
+    target: string | undefined;
+    /** Link relation. Default `noopener noreferrer` with `target="_blank"`. */
+    rel: string | undefined;
+    /** File name for a download. */
+    download: string | undefined;
+    /** Makes the tile a button that fires `open`. `href` has priority. */
+    clickable: boolean;
+    /** Name of the link, the button and the checkbox (default: the caption, else `alt`). */
+    label: string | undefined;
+    /** Shows a checkbox for `selected`. */
+    selectable: boolean;
+    /** The user selects tiles: a click anywhere on the tile toggles `selected` and does not open it. */
+    selecting: boolean;
+    /** The tile is selected: a ring and a checked checkbox. */
+    selected: boolean;
+    /** Name of the checkbox (default: i18n `selectItem` with the name of the tile). */
+    selectLabel: string | undefined;
+    /** The user cannot open or select the tile. The actions on the picture still work. */
+    disabled: boolean;
+    /** A ring in the colour of a state. Unset (default): no ring. */
+    tone: "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention" | undefined;
+    private slots;
+    private i18n;
+    private links;
+    /** The focus was in the tile before `selecting` changed: the control with the focus can go away. */
+    private hadFocus;
+    constructor();
+    static styles: import("lit").CSSResult[];
+    private get checkable();
+    /** The control that opens the tile, or its checkbox. */
+    private get control();
+    /** Moves the focus to the link or the button of the tile, else to its checkbox. */
+    focus(options?: FocusOptions): void;
+    protected willUpdate(changed: PropertyValues): void;
+    protected updated(changed: PropertyValues): void;
+    /** While the user selects, the focus is on the checkbox. After that it stays there, or moves to the link or the button. */
+    private keepFocus;
+    private onSelect;
+    /** A click on the tile while the user selects is a click on the checkbox. */
+    private onHit;
+    private cover;
+    private corner;
+    private topEnd;
+    render(): import("lit-html").TemplateResult<1>;
+}
+declare global {
+    interface HTMLElementTagNameMap {
+        "bk-image-tile": BkImageTile;
+    }
+}
+//# sourceMappingURL=bk-image-tile.d.ts.map
