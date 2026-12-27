@@ -1,0 +1,476 @@
+import { LitElement, type PropertyValues } from "lit";
+import type { BkSequenceClip } from "./bk-sequence-clip.js";
+import type { BkSequenceTrack } from "./bk-sequence-track.js";
+import "../icons/set/chevron-left.js";
+import "../icons/set/chevron-right.js";
+import "../icons/set/horizontal-align-center.js";
+import "../icons/set/keyboard-double-arrow-left.js";
+import "../icons/set/keyboard-double-arrow-right.js";
+import "#bk/i18n/parts/en/components/bk-sequence.js";
+import "#bk/i18n/parts/de/components/bk-sequence.js";
+import "#bk/i18n/parts/load/components/bk-sequence.js";
+/** A moment or a part of the time, for example a beat or a chapter. The clips snap to it. */
+export interface SequenceMark {
+    /** The start, in the unit of the sequence. */
+    from: number;
+    /** The end of a part. Without it, the mark is a moment. */
+    to?: number;
+    /** The text in the ruler. */
+    label?: string;
+    /** Colour by meaning (default `neutral`). */
+    tone?: "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention";
+}
+/** The detail of `viewchange`: the zoom, and the first and the last time in view. */
+export interface SequenceView {
+    zoom: number;
+    from: number;
+    to: number;
+}
+/** The detail of `select`: the values of all selected clips, and the clip that the user chose (none for "select all" and "clear"). */
+export interface SequenceSelectDetail {
+    values: string[];
+    clip?: BkSequenceClip;
+}
+/** A clip that the user moves or trims: the proposed times and track, and the times and track in the data of the app. */
+export interface SequenceClipChange {
+    clip: BkSequenceClip;
+    start: number;
+    end: number;
+    track: BkSequenceTrack;
+    oldStart: number;
+    oldEnd: number;
+    oldTrack: BkSequenceTrack;
+}
+/** The detail of `move`: all clips of one drop. */
+export interface SequenceMoveDetail {
+    clips: SequenceClipChange[];
+}
+/** The detail of `trim`: the edge, and all clips of one change. */
+export interface SequenceTrimDetail {
+    edge: "start" | "end";
+    clips: SequenceClipChange[];
+}
+/** How far `moveSelection()` and `trimSelection()` go: by a distance, or to a time. */
+export interface SequenceStep {
+    by?: number;
+    to?: number;
+}
+/** The detail of `preview`: what the user does now. */
+export interface SequencePreview {
+    type: "move" | "trim";
+    clips: SequenceClipChange[];
+}
+/**
+ * An editor of video or sound over the time: a ruler, the position, zoom and scrolling, and tracks with clips.
+ *
+ * ```html
+ * <bk-sequence label="Song" duration="90"></bk-sequence>
+ * <bk-sequence label="Film" duration="900" rate="30">
+ *   <bk-sequence-track value="pictures" label="Pictures">
+ *     <bk-sequence-clip value="a" label="Bridge" start="0" end="60"></bk-sequence-clip>
+ *   </bk-sequence-track>
+ * </bk-sequence>
+ * ```
+ *
+ * - **Time**: all times are numbers in the unit of the app. `rate` is the number of units in one second: `1` (default) for
+ *   seconds, `30` for frames at 30 in a second. `step` is the smallest change that the user makes. So with frames, each time
+ *   that the user sets is a whole number. A time that the app sets stays as it is.
+ * - **Position**: `currentTime`. The user drags it in the ruler, or uses the keys on its handle. The app can set it on each
+ *   frame: the element moves a line and does not render.
+ * - **Zoom**: `zoom` is a factor. With `1`, one second is as wide as `--bk-sequence-second`. The user zooms with
+ *   Ctrl (⌘ on a Mac) and the wheel, at the pointer, or with + and −, at the position. `fit()` shows the whole duration.
+ *   For a visible control, put a `<bk-zoom>` beside it and connect both (story "Zoom").
+ * - **Scrolling**: the element scrolls inside, and the ruler stays at the top. While the app plays (`playing`), `follow` turns
+ *   the page when the position leaves the view. It stops when the user scrolls away, until the position is in view again.
+ * - **View and data**: the position, the zoom and the scroll place belong to the element, as the value of a slider does. The
+ *   element changes them and fires an event.
+ *
+ * - **Selection**: `selection` has the `value`s of the selected clips. A click selects one clip. Ctrl or ⌘ and a click adds or removes
+ *   one, Shift and a click selects a range. A click on an empty place of a lane clears the selection. With the keyboard, the
+ *   selection follows the focus. On a touch screen, set `selecting` while the user selects many. `select` is cancelable.
+ * - **Move**: the user drags a clip. A selected clip takes the whole selection with it. The clips stop at the start, at the `duration` and at
+ *   their neighbours; the clip with the least room stops all. Escape puts them back. The times belong to the app: on `move` it changes its
+ *   data and sets `start` and `end`. With `uncontrolled` (static markup) the element sets them. `preview` tells the proposed
+ *   times during the drag. When the app removes or changes one of these clips during the drag, the drag ends without a `move`.
+ * - **Trim**: the user drags an edge of a clip. A selected clip takes the same edge of the whole selection with it. An edge stops at a neighbour, at the end
+ *   of the material (`room-before` and `room-after` of the clip) and at a length of one `step`. A click on an edge opens a menu with steps.
+ * - **Snapping**: near a target, the nearer end of a dragged clip or the dragged edge goes to it, and a line shows it. Targets are the position (not while the
+ *   app plays), the start and the end of the sequence, the `marks`, and the edges of all clips that do not change. Between two steps, the clip goes to the
+ *   nearest step. Alt switches it off while the user holds the key, and `snap="off"` always. The keyboard goes to a target only with Ctrl.
+ * - **Marks**: `marks` shows beats and chapters as lines behind the clips. Marks with a label have a row in the ruler. Marks without a label that are too near
+ *   to each other for the zoom do not show, but the clips snap to them.
+ * - **Keyboard**: Enter picks up the selected clips. The arrow keys move or trim them, and Enter again fires one `move` or one `trim`. One
+ *   pick-up does one of the two. `moveSelection()` and `trimSelection()` do the same for a button of the app, with the same limits and events.
+ * - **Space** stays free for the app: `isEditableEvent()` and `onShortcut()` let a plain Space through on a clip and on the
+ *   position, so a shortcut can play and pause.
+ *
+ * The time starts at the start of the line, so the axis is mirrored in right-to-left text. For an axis that always runs to
+ * the right, set `dir="ltr"` on the element.
+ *
+ * It is content without a surface. Put it in a panel or a card. `<bk-timeline>` is another element: a list of events.
+ *
+ * i18n keys: `sequence` (the name without `label`), `sequencePosition`, `sequenceFrames`, `sequenceTracks`, `sequenceClipTimes`, `sequenceClip` (a clip
+ * without a label), `sequenceClipHint`, `sequencePickedUp`, `sequenceTarget`, `sequenceStopsAt`, `sequenceStopsStart`, `sequenceStopsEnd`, `sequenceStopsShortest`,
+ * `sequenceStopsMaterial`, `sequenceEdgeStart`, `sequenceEdgeEnd`, `sequenceStepEarlier`, `sequenceStepLater`, `sequenceSecondEarlier`, `sequenceSecondLater`,
+ * `sequenceToPosition`, `sequenceAt`, `sequenceFinishFirst`, `sequenceMoved`, `sequenceTrimmed`, `sequenceStays`, `sequenceCancelled`, `sequenceInterrupted`.
+ *
+ * @slot - The `<bk-sequence-track>`s. Other content also has the time axis, for example a `<bk-audio-waveform>` of the same duration.
+ * @csspart scroller - The area that scrolls.
+ * @csspart ruler - The ruler. A press or a drag in it sets the position.
+ * @csspart tick-label - The time at a tick of the ruler.
+ * @csspart handle - The handle of the position in the ruler (the slider).
+ * @csspart position - The line at the position.
+ * @csspart mark - A mark with a label in the ruler.
+ * @csspart mark-line - The line of a mark behind the clips.
+ * @csspart snap-line - The line at the target where a clip snaps.
+ * @csspart times - The proposed times in the ruler, while the user moves or trims a clip.
+ * @cssprop --bk-sequence-second - Width of one second with `zoom="1"` (default --bk-space-12).
+ * @cssprop --bk-sequence-ruler-height - Height of the ruler (default --bk-control-md).
+ * @cssprop --bk-sequence-ruler-bg - Background of the ruler: content scrolls below it (default --bk-layer-sticky-bg).
+ * @cssprop --bk-sequence-ruler-fg - Text colour of the ruler (default --bk-text-muted).
+ * @cssprop --bk-sequence-ruler-line - Colour of the ticks (default --bk-line-strong).
+ * @cssprop --bk-sequence-position - Colour of the position (default --bk-accent-solid).
+ * @cssprop --bk-sequence-times-bg - Background of the times in the ruler while the user moves or trims a clip (default --bk-text).
+ * @cssprop --bk-sequence-times-fg - Text colour of these times (default --bk-surface).
+ * @cssprop --bk-sequence-snap - Distance to a target where a clip snaps (default --bk-space-2).
+ * @cssprop --bk-sequence-snap-line - Colour of the line at this target (default --bk-text).
+ * @cssprop --bk-sequence-marks-height - Height of the row of the marks with a label (default --bk-space-5).
+ * @cssprop --bk-sequence-head-width - Width of the heads of the tracks (default --bk-width-sm).
+ * @cssprop --bk-sequence-head-narrow - Width of the heads in a sequence narrower than --bk-breakpoint-sm (default --bk-space-12).
+ * @fires {Event} seeking - The user moves the position. Read `currentTime`. As on a native media element, it does not bubble.
+ * @fires {Event} seeked - The user releases the position, or moved it with a key. It does not bubble.
+ * @fires {CustomEvent<SequenceSelectDetail>} select - The user changes the selection. `detail` is `{ values, clip }`. Bubbles and is cancelable: cancel it to keep the selection.
+ * @fires {CustomEvent<SequenceMoveDetail>} move - The user drops clips at another time. `detail` is `{ clips: [{ clip, start, end, track, oldStart, oldEnd, oldTrack }] }`: one event for all clips of the drop. Bubbles and is cancelable: with `uncontrolled`, cancel it to keep the times.
+ * @fires {CustomEvent<SequenceTrimDetail>} trim - The user moved one edge of clips. `detail` is `{ edge, clips }`, with the `clips` of `move`. Bubbles and is cancelable, as `move`.
+ * @fires {CustomEvent<SequencePreview | null>} preview - The proposed times during a change, at most once per frame. `detail` is `{ type, clips }`, and `null` at its end. Bubbles.
+ * @fires {CustomEvent<SequenceView>} viewchange - The user changed the zoom or the visible part (at most once per frame). `detail` is `{ zoom, from, to }`. A change by the app fires nothing. Bubbles.
+ *
+ * @keyboard ←, → - On the position: one `step` back or forward. The arrows follow the writing direction.
+ * @keyboard ↓, ↑ - On the position: one `step` back or forward.
+ * @keyboard PageDown, PageUp - On the position: one second back or forward.
+ * @keyboard Home, End - On the position: the start or the end.
+ * @keyboard Ctrl + ←, Ctrl + → - On the position: the next edge of a clip or mark.
+ * @keyboard Plus, Minus - On the position or a clip: zoom in or out. The position stays in its place.
+ * @keyboard 0 - On the position or a clip: show the whole duration.
+ * @keyboard ←, → - On a clip: select the clip before or after it. From the first clip, the arrow goes into the head of the track.
+ * @keyboard ↑, ↓ - On a clip: select the clip nearest in time in the next track with clips.
+ * @keyboard Home, End - On a clip: select the first or the last clip of the track. With Ctrl: of all tracks.
+ * @keyboard Shift + ←, Shift + →, Shift + ↑, Shift + ↓ - On a clip: extend the selection.
+ * @keyboard Ctrl + ←, Ctrl + →, Ctrl + ↑, Ctrl + ↓ - On a clip: move the focus without a change of the selection.
+ * @keyboard Shift + Space - On a clip: add it to the selection or remove it.
+ * @keyboard Ctrl + A, Meta + A - On a clip: select all clips.
+ * @keyboard Enter - On a clip: pick up the selected clips. Again: finish the change.
+ * @keyboard ←, → - Picked up: move the clips by one `step`.
+ * @keyboard PageDown, PageUp - Picked up: move the clips one second back or forward. With Shift or Alt: trim them.
+ * @keyboard Shift + ←, Shift + → - Picked up: trim the end by one `step`.
+ * @keyboard Alt + ←, Alt + → - Picked up: trim the start by one `step`.
+ * @keyboard Ctrl + ←, Ctrl + → - Picked up: the next target of snapping. With Shift: for the end. With Alt: for the start.
+ * @keyboard Escape, Tab - Picked up: put the clips back.
+ * @keyboard Escape - While the user drags the position or clips: put them back.
+ * @a11y A `group` with the name `label`. The handle of the position is a `slider`; its value text is the time in words, or the text of `format`, and the label of a mark at this time. The ruler is hidden from assistive technology. While the app plays, a focused slider does not tell each new time. The tracks are a `grid` with several selectable cells and one tab stop for the clips; the controls in the heads are tab stops too. A live region announces the pick-up, each new time, what stops the clips, and the result.
+ * @tag bk-sequence
+ */
+export declare class BkSequence extends LitElement {
+    static properties: {
+        duration: {
+            type: NumberConstructor;
+        };
+        rate: {
+            type: NumberConstructor;
+        };
+        step: {
+            type: NumberConstructor;
+        };
+        currentTime: {
+            type: NumberConstructor;
+            attribute: string;
+            noAccessor: boolean;
+        };
+        zoom: {
+            type: NumberConstructor;
+        };
+        minZoom: {
+            type: NumberConstructor;
+            attribute: string;
+        };
+        maxZoom: {
+            type: NumberConstructor;
+            attribute: string;
+        };
+        playing: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        follow: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        format: {
+            attribute: boolean;
+        };
+        selection: {
+            attribute: boolean;
+        };
+        selecting: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        marks: {
+            attribute: boolean;
+        };
+        snap: {};
+        uncontrolled: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        label: {};
+    };
+    /** Length of the time axis, in the unit of the app. */
+    duration: number;
+    /** Units in one second: `1` for seconds (default), `30` for frames at 30 in a second. */
+    rate: number;
+    /** The smallest change of a time by the user, in units. Default: `1` with a `rate` above 1, else `0.01`. */
+    step: number | undefined;
+    /** The zoom as a factor. `1` shows one second as wide as `--bk-sequence-second`. */
+    zoom: number;
+    /** The smallest zoom (default 0.01). */
+    minZoom: number;
+    /** The largest zoom (default 20). */
+    maxZoom: number;
+    /** The app plays: the position moves by itself. */
+    playing: boolean;
+    /** While the app plays, the view follows the position. */
+    follow: boolean;
+    /** Writes a time for the ruler and for the slider, for example as bars and beats. Default: `formatTimecode()`. */
+    format: ((time: number) => string) | undefined;
+    /** The `value`s of the selected clips. */
+    selection: readonly string[];
+    /** A click or a tap adds a clip to the selection or removes it, for a touch screen. */
+    selecting: boolean;
+    /** Moments and parts with an optional label: beats, chapters. */
+    marks: readonly SequenceMark[];
+    /** `off`: a dragged clip does not snap. Default: `on`. */
+    snap: "on" | "off";
+    /** The element sets the times of the clips itself, for static markup. Without it, the app sets them on `move`. */
+    uncontrolled: boolean;
+    /** Name for assistive technology. */
+    label: string;
+    private i18n;
+    private time;
+    private spoken;
+    private frame;
+    private viewFrame;
+    private dragging;
+    /** Lengths in px, from the probe: one second at zoom 1, one digit of the ruler, the space before the time 0. */
+    private second;
+    private digit;
+    private inset;
+    /** Width of the heads of the tracks, px. 0 without tracks. */
+    private head;
+    /** The width of the heads from the tokens, at full width and in a narrow view. */
+    private heads;
+    /** The distance where a clip snaps, px. */
+    private reach;
+    /** Width of the view, px. */
+    private view;
+    /** Distance of the view from the start of the content, px. */
+    private left;
+    /** Px for one unit. */
+    private unit;
+    /** Room for a text of the ruler, px. */
+    private room;
+    /** The rendered part of the ruler, px. */
+    private drawn;
+    /** The time that keeps its place in the view at the next change of the zoom. `x` counts from the heads. */
+    private anchor;
+    /** `fit()` ran before the element had a size. */
+    private fitLater;
+    private ro;
+    constructor();
+    static styles: import("lit").CSSResult[];
+    /** The position, in units. The app can set it on each frame: the element moves the position without a render. */
+    get currentTime(): number;
+    set currentTime(value: number);
+    /** True while the user drags the position. */
+    get seeking(): boolean;
+    /** Shows the whole duration. */
+    fit(): void;
+    /** Shows the part between two times as large as possible. */
+    zoomTo(from: number, to: number): void;
+    /** Scrolls so that a time is in the middle of the view. */
+    scrollToTime(time: number): void;
+    /** Scrolls a clip into the view. */
+    reveal(value: string): void;
+    private show;
+    /** Stops what the user drags. The clips go back to their times, and no `move` fires. */
+    cancel(): void;
+    /**
+     * Moves the selected clips by a distance, or so that the first one starts `to` a time. The limits and the `move` event are those of a
+     * drag. True when a clip moved and the app accepted it.
+     */
+    moveSelection(step: SequenceStep): boolean;
+    /**
+     * Moves one edge of the selected clips by a distance, or so that the edge of the first one is `to` a time. The limits and the `trim`
+     * event are those of the keyboard. True when an edge moved and the app accepted it.
+     */
+    trimSelection(edge: "start" | "end", step: SequenceStep): boolean;
+    private change;
+    /** The time at a horizontal place of the window (`clientX` of a pointer event), inside the duration. */
+    timeAt(clientX: number): number;
+    connectedCallback(): void;
+    disconnectedCallback(): void;
+    /** In a narrow view the heads show only the icon. */
+    private narrow;
+    private tracks;
+    private pinnedHeight;
+    /** The clip with the tab stop. */
+    private active;
+    /** The clip where a range starts. */
+    private origin;
+    /** The time that ↑ and ↓ keep on their way through the tracks. */
+    private aim;
+    /** All clips, from the first track to the last, each in the order of the time. */
+    private allClips;
+    private findTracks;
+    /** A track or a clip calls it when it changes. The sequence then gives all of them their state, once. @internal */
+    itemChanged(): void;
+    private $;
+    private get rtl();
+    private get perSecond();
+    private get smallest();
+    private get length();
+    /** Width of the content: the space before the time 0, the duration, and room for the last text of the ruler. */
+    private get width();
+    /** The place of the time 0 in the content: after the heads and a small space, px. */
+    private get start();
+    private inside;
+    /** The place of a time in the content, in whole px. */
+    private x;
+    /** The time at a place of the view, not limited to the duration. */
+    private timeOf;
+    /** A `clientX` as a distance from the start of the view. */
+    private viewX;
+    private observe;
+    private measure;
+    protected willUpdate(changed: PropertyValues): void;
+    /** What keeps its place at a change of the zoom: the position, or the middle of the view when the position is out of view. */
+    private still;
+    protected firstUpdated(): void;
+    protected updated(changed: PropertyValues): void;
+    /** Gives the tracks and the clips what depends on the whole: the place of a pinned track, the times in words. */
+    private syncItems;
+    /** Writes the scroll place. The scroll event that follows finds nothing new, so it does not count as a scroll of the user. */
+    private applyScroll;
+    /** Scrolls to a place of the content (px). */
+    private scrollView;
+    /** Renders the ruler again when the view leaves the rendered part. */
+    private redraw;
+    /** Scrolls the position into the view, when it is outside or at the edge. */
+    private keepInView;
+    private zoomSpan;
+    /** A zoom by the user. `x` is the place of the view that stays (px). */
+    private zoomBy;
+    /** Fires `viewchange`, at most once in a frame. */
+    private viewChanged;
+    private shownX;
+    /** Moves the position. Nothing renders. */
+    private move;
+    /** Hides the position while it is below the heads of the tracks. */
+    private cover;
+    private say;
+    private positionText;
+    /** A time for a screen reader: "1 minute, 5 seconds, 12 frames". */
+    private inWords;
+    /** The text of a tick. The ticks are `major` units apart: whole seconds need no frames and no decimals. */
+    private write;
+    /** The user moves the position. */
+    private seek;
+    private onKeydown;
+    private zoomKey;
+    /** The clip of an event, or undefined for an event in a head or an empty lane. */
+    private clipOf;
+    /** Asks the app for a new selection, and sets it unless the app cancels the event. */
+    private choose;
+    private toggle;
+    /** Selects from the origin to a clip: every clip that touches the time of both, on their tracks and the tracks between. */
+    private extend;
+    /** The edge of a clip under the pointer. */
+    private edgeOf;
+    private onClick;
+    private canMove;
+    /** A press on a clip. It becomes a drag after a short movement of the mouse, or after a long press of a finger. */
+    private onTracksPointerdown;
+    /** The place of a `clientX` in the view. The box of the view does not move during a drag. */
+    private dragAt;
+    /** Selects a clip that is not selected, before a change of it. */
+    private take;
+    private startDrag;
+    private moveDrag;
+    /** Alt is down: the clip does not snap. */
+    private free;
+    private onFree;
+    private stopDrag;
+    private endDrag;
+    private readonly drag;
+    private pressed;
+    private gesture;
+    /** The gesture that the clips still show, until the app has rendered its result. */
+    private shown;
+    private shownFrame;
+    private previewFrame;
+    /** The clips of a change that starts at a clip: the selection with this clip in it, else the clip alone. Clips that cannot move stay. */
+    private withClip;
+    /** The times where edges snap, without those of the clips that change. A mark comes first: its label says more than a clip. */
+    private targets;
+    /** The targets of a gesture now. */
+    private targetsOf;
+    /** The edges that can snap, at their old times. */
+    private edgesOf;
+    /** Shows the line at the target where a clip is, or hides it. */
+    private showSnap;
+    private roomOf;
+    private begin;
+    /** Moves the preview of the clips, or of their edge, by a distance from their times, as far as there is room. */
+    private propose;
+    private changes;
+    private leadOf;
+    /** Shows the clips and the times at the proposed place. The sequence does not render. */
+    private paint;
+    /** Writes a text into the ruler at the clip that changes. */
+    private writeTimes;
+    /** The app changed something during a gesture: other clips give new limits. A change of the clips themselves ends the gesture. */
+    private checkGesture;
+    private nameOf;
+    /** Announces a gesture: the clip that leads it, the number of clips, and times (default: those of the data). */
+    private tell;
+    /** What stops the clips when they go further to one side. */
+    private stopText;
+    private pickUp;
+    /** A key while clips are picked up. Keys without a meaning here stay with the app, for example Space to play. */
+    private onGestureKey;
+    private onFocusout;
+    /** Ends a gesture. A drop at another time fires `move` or `trim`. True when the app accepted it. */
+    private finish;
+    private endPreview;
+    private menuFor;
+    /** The steps of an edge: what a drag does, with single clicks. */
+    private edgeMenu;
+    private onFocusin;
+    /** The controls in the head of a track, in their order. */
+    private controls;
+    private onTracksKeydown;
+    private onPointerdown;
+    private onScroll;
+    private onWheel;
+    /** The visible part of the ruler and one view on each side. */
+    private ruler;
+    /** The marks near the view. A label has the room up to the next label. */
+    private drawnMarks;
+    render(): import("lit-html").TemplateResult<1>;
+}
+declare global {
+    interface HTMLElementTagNameMap {
+        "bk-sequence": BkSequence;
+    }
+}
+//# sourceMappingURL=bk-sequence.d.ts.map

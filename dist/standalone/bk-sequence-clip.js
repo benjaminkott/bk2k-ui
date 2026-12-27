@@ -1,0 +1,158 @@
+import "./chunks/tokens-DZe6--6p.js";
+import { a, n, t, u as r } from "./chunks/lit-CE6ENMV5.js";
+import { t as i } from "./chunks/define-Dq2bu-mJ.js";
+import { t as e } from "./chunks/host-vars-DdccxEVF.js";
+import { t as o } from "./chunks/slots-vm7512S3.js";
+import { t as s } from "./chunks/styles-BzahBZEO.js";
+// dist/components/bk-sequence-clip.js
+var c = class extends t {
+	static properties = {
+		value: {
+			reflect: !0,
+			useDefault: !0
+		},
+		label: {},
+		start: { type: Number },
+		end: { type: Number },
+		tone: {
+			reflect: !0,
+			useDefault: !0
+		},
+		fixed: {
+			type: Boolean,
+			reflect: !0
+		},
+		roomBefore: {
+			type: Number,
+			attribute: "room-before"
+		},
+		roomAfter: {
+			type: Number,
+			attribute: "room-after"
+		},
+		fadeIn: {
+			type: Number,
+			attribute: "fade-in"
+		},
+		fadeOut: {
+			type: Number,
+			attribute: "fade-out"
+		}
+	};
+	slots = new o(this);
+	state = {
+		locked: !1,
+		muted: !1,
+		times: "",
+		selected: !1,
+		tabbable: !1,
+		hint: ""
+	};
+	preview;
+	constructor() {
+		super(), this.value = "", this.label = "", this.start = 0, this.end = 0, this.tone = "neutral", this.fixed = !1, this.fadeIn = 0, this.fadeOut = 0;
+	}
+	static styles = [s, r`
+    /* Both ends are rounded to whole px on their own, so two clips that touch have no gap and no overlap. */
+    :host {
+      --_bk-sequence-clip-x: round(calc(var(--_bk-sequence-unit, 0px) * var(--_bk-sequence-clip-from, 0)), 1px);
+      display: block; position: absolute; inset-block: var(--bk-space-1); inset-inline-start: var(--_bk-sequence-clip-x);
+      /* One hairline less: the line between two clips that touch. */
+      inline-size: max(calc(round(calc(var(--_bk-sequence-unit, 0px) * var(--_bk-sequence-clip-to, 0)), 1px) - var(--_bk-sequence-clip-x) - var(--bk-border-width)), var(--bk-space-0));
+      --_bk-sequence-clip-soft: var(--bk-neutral-soft); --_bk-sequence-clip-text: var(--bk-neutral-text); --_bk-sequence-clip-solid: var(--bk-neutral-solid);
+    }
+    :host([tone="accent"]) { --_bk-sequence-clip-soft: var(--bk-accent-soft); --_bk-sequence-clip-text: var(--bk-accent-text); --_bk-sequence-clip-solid: var(--bk-accent-solid); }
+    :host([tone="info"]) { --_bk-sequence-clip-soft: var(--bk-info-soft); --_bk-sequence-clip-text: var(--bk-info-text); --_bk-sequence-clip-solid: var(--bk-info-solid); }
+    :host([tone="success"]) { --_bk-sequence-clip-soft: var(--bk-success-soft); --_bk-sequence-clip-text: var(--bk-success-text); --_bk-sequence-clip-solid: var(--bk-success-solid); }
+    :host([tone="warning"]) { --_bk-sequence-clip-soft: var(--bk-warning-soft); --_bk-sequence-clip-text: var(--bk-warning-text); --_bk-sequence-clip-solid: var(--bk-warning-solid); }
+    :host([tone="danger"]) { --_bk-sequence-clip-soft: var(--bk-danger-soft); --_bk-sequence-clip-text: var(--bk-danger-text); --_bk-sequence-clip-solid: var(--bk-danger-solid); }
+    :host([tone="attention"]) { --_bk-sequence-clip-soft: var(--bk-attention-soft); --_bk-sequence-clip-text: var(--bk-attention-text); --_bk-sequence-clip-solid: var(--bk-attention-solid); }
+    .clip {
+      --_bk-sequence-clip-edge: var(--bk-sequence-clip-border, color-mix(in oklch, var(--_bk-sequence-clip-solid) 45%, transparent));
+      position: relative; display: flex; flex-direction: column; justify-content: center; block-size: 100%; overflow: clip; border-radius: var(--bk-sequence-clip-radius, var(--bk-radius-sm));
+      background: var(--bk-sequence-clip-bg, var(--_bk-sequence-clip-soft)); color: var(--bk-sequence-clip-fg, var(--_bk-sequence-clip-text));
+      border: var(--bk-border-width) solid var(--_bk-sequence-clip-edge); font-size: var(--bk-text-xs); line-height: var(--bk-line-height-tight);
+    }
+    .clip { outline: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+    @media (hover: hover) { .clip:hover { border-color: var(--_bk-sequence-clip-solid); } }
+    /* The ring of a selected clip has the colour of the text: it differs from every tone. */
+    .clip.selected { border-color: var(--bk-sequence-clip-selected, var(--bk-text)); border-style: solid; box-shadow: inset 0 0 0 var(--bk-border-width) var(--bk-sequence-clip-selected, var(--bk-text)); }
+    /* The surface of the track below the soft colour: the lines of the marks do not run through the name. */
+    :host { background: var(--_bk-sequence-track-surface); z-index: var(--_bk-sequence-clip-z, auto); border-radius: var(--bk-sequence-clip-radius, var(--bk-radius-sm)); box-shadow: var(--_bk-sequence-clip-shadow, none); }
+    :host(:focus-within) { z-index: var(--_bk-sequence-clip-z, 1); }
+    .movable { cursor: var(--_bk-sequence-cursor, grab); }
+    /* The old place of a clip that moves, below the clip. */
+    .origin {
+      --_bk-sequence-clip-origin: round(calc(var(--_bk-sequence-unit, 0px) * var(--_bk-sequence-clip-old-from, 0)), 1px);
+      position: absolute; z-index: -1; inset-block: 0; inset-inline-start: calc(var(--_bk-sequence-clip-origin) - var(--_bk-sequence-clip-x)); pointer-events: none;
+      inline-size: max(calc(round(calc(var(--_bk-sequence-unit, 0px) * var(--_bk-sequence-clip-old-to, 0)), 1px) - var(--_bk-sequence-clip-origin) - var(--bk-border-width)), var(--bk-space-0));
+      border: var(--bk-border-width) dashed var(--_bk-sequence-clip-solid); border-radius: var(--bk-sequence-clip-radius, var(--bk-radius-sm));
+    }
+    .clip:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    /* The edges to trim. They are outside .clip, so a selected clip can have a larger hit area than its own box. */
+    .edge { --_bk-sequence-clip-hit: min(var(--bk-space-2), 25%); position: absolute; z-index: 1; inset-block: 0; inline-size: var(--_bk-sequence-clip-hit); cursor: ew-resize; user-select: none; -webkit-tap-highlight-color: transparent; }
+    .edge.start { inset-inline-start: 0; }
+    .edge.end { inset-inline-end: 0; }
+    .edge.selected { inline-size: max(var(--_bk-sequence-clip-hit), var(--bk-target-min)); }
+    .edge.selected.start { inset-inline-start: calc(var(--_bk-sequence-clip-hit) - max(var(--_bk-sequence-clip-hit), var(--bk-target-min))); }
+    .edge.selected.end { inset-inline-end: calc(var(--_bk-sequence-clip-hit) - max(var(--_bk-sequence-clip-hit), var(--bk-target-min))); }
+    /* The grip: a short line inside the edge. */
+    .edge::after { content: ""; position: absolute; inset-block: 25%; inline-size: var(--bk-space-0); border-radius: var(--bk-radius-xs); background: currentColor; color: var(--bk-sequence-clip-fg, var(--_bk-sequence-clip-text)); opacity: 0; }
+    .edge.start::after { inset-inline-end: calc(var(--_bk-sequence-clip-hit) - var(--bk-space-1)); }
+    .edge.end::after { inset-inline-start: calc(var(--_bk-sequence-clip-hit) - var(--bk-space-1)); }
+    .edge.selected::after { opacity: 1; }
+    @media (hover: hover) { .clip:hover ~ .edge::after, .edge:hover::after { opacity: 1; } }
+    /* A finger first selects a clip. Its edges then have the full size. */
+    @media (pointer: coarse) { .edge:not(.selected) { display: none; } }
+    /* A muted track: the clips lose their colour. The text keeps its contrast. */
+    .muted { background: none; color: var(--bk-text-muted); border-color: var(--bk-line-strong); border-style: dashed; }
+    .muted .content { opacity: var(--bk-disabled-opacity); }
+    /* A locked track: a weak hatch over the clips. */
+    .locked { background-image: repeating-linear-gradient(135deg, transparent 0 var(--bk-space-1-5), color-mix(in oklch, var(--_bk-sequence-clip-solid) 10%, transparent) var(--bk-space-1-5) var(--bk-space-3)); }
+    .filled .bar { padding-block-start: var(--bk-space-1-5); }
+    /* The name slides along a long clip and stays beside the heads of the tracks. */
+    .bar { position: sticky; inset-inline-start: calc(var(--_bk-sequence-head, 0px) + var(--bk-space-0)); z-index: 1; align-self: flex-start; max-inline-size: 100%; display: flex; align-items: center; gap: var(--bk-space-1); padding-inline: var(--bk-space-2); --bk-icon-size: var(--bk-text-xs); }
+    .label { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--bk-weight-medium); }
+    .content { flex: 1; min-block-size: 0; overflow: clip; display: flex; flex-direction: column; justify-content: center; }
+    .fade { position: absolute; inset-block: 0; inline-size: round(calc(var(--_bk-sequence-unit, 0px) * var(--_bk-sequence-clip-fade)), 1px); background: color-mix(in oklch, var(--_bk-sequence-clip-solid) 30%, transparent); }
+    .in { --_bk-sequence-clip-fade: var(--_bk-sequence-clip-fade-in); inset-inline-start: 0; clip-path: polygon(0 0, 100% 0, 0 100%); }
+    .out { --_bk-sequence-clip-fade: var(--_bk-sequence-clip-fade-out); inset-inline-end: 0; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+    :host(:dir(rtl)) .fade { scale: -1 1; }
+    @media (forced-colors: active) { .clip { border-color: CanvasText; } .origin { border-color: CanvasText; } .edge::after { background: CanvasText; } .clip.selected { border-color: Highlight; box-shadow: inset 0 0 0 var(--bk-border-width) Highlight; } .fade { background: GrayText; } }
+  `];
+	get selected() {
+		return this.state.selected;
+	}
+	focus(a) {
+		this.renderRoot?.querySelector(".clip")?.focus(a);
+	}
+	setSequenceState(a) {
+		Object.keys(a).every((n) => a[n] === this.state[n]) || (this.state = a, this.requestUpdate());
+	}
+	setSequencePreview(a) {
+		(a?.start !== this.preview?.start || a?.end !== this.preview?.end) && (this.preview = a, this.requestUpdate());
+	}
+	updated(a) {
+		e(this, {
+			"--_bk-sequence-clip-from": String((this.preview ?? this).start || 0),
+			"--_bk-sequence-clip-to": String((this.preview ?? this).end || 0),
+			"--_bk-sequence-clip-old-from": this.preview ? String(this.start) : "",
+			"--_bk-sequence-clip-old-to": this.preview ? String(this.end) : "",
+			"--_bk-sequence-clip-z": this.preview ? "3" : this.state.selected ? "2" : "",
+			"--_bk-sequence-clip-shadow": this.preview ? "var(--bk-layer-overlay-shadow)" : "",
+			"--_bk-sequence-clip-fade-in": String(this.fadeIn || 0),
+			"--_bk-sequence-clip-fade-out": String(this.fadeOut || 0)
+		}), a.size && this.closest("bk-sequence")?.itemChanged?.();
+	}
+	render() {
+		let { locked: t, muted: r, times: i, selected: e, tabbable: o, hint: s } = this.state;
+		return a`<div class="clip ${r ? "muted" : ""} ${t ? "locked" : ""} ${t || this.fixed ? "" : "movable"} ${e ? "selected" : ""} ${this.slots.has("") ? "filled" : ""}" part="base" role="gridcell" tabindex=${o ? "0" : "-1"} aria-selected=${e ? "true" : "false"} data-bk-leaves-space title=${this.label || n}
+        aria-label=${[this.label, i].filter(Boolean).join(", ") || n} aria-description=${s || n} aria-readonly=${t || this.fixed ? "true" : n}>
+      ${this.fadeIn > 0 ? a`<span class="fade in"></span>` : n}${this.fadeOut > 0 ? a`<span class="fade out"></span>` : n}
+      <span class="bar"><slot name="start"></slot><span class="label" part="label">${this.label}</span><slot name="end"></slot></span>
+      <div class="content" part="content" aria-hidden="true" ?hidden=${!this.slots.has("")}><slot></slot></div>
+    </div>${this.preview ? a`<span class="origin" part="origin"></span>` : n}${t || this.fixed ? n : ["start", "end"].map((n) => a`<span class="edge ${n} ${e ? "selected" : ""}" part="edge" data-edge=${n} aria-hidden="true"></span>`)}`;
+	}
+};
+i("bk-sequence-clip", c);
+export { c as BkSequenceClip };
