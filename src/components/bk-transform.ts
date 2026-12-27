@@ -8,7 +8,7 @@ import { keptLength } from "../internal/resolve-length.js";
 import { resizeObserver } from "../internal/server.js";
 import { styleMap } from "../internal/style-map.js";
 import { base } from "../internal/styles.js";
-import { growBox, guidesOf, inBox, moveBox, outerBox, resizeBox, turnBox, type Guides, type Reached, type TransformBox } from "../internal/transform-box.js";
+import { growBox, guidesOf, inBox, moveBox, outerBox, pinchBox, resizeBox, tidyAngle, turnBox, type Guides, type Reached, type TransformBox } from "../internal/transform-box.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-transform.js";
 import "#bk/i18n/parts/de/components/bk-transform.js";
@@ -45,8 +45,9 @@ export type TransformHandle = "top-left" | "top" | "top-right" | "right" | "bott
 /** The detail of `input` and `change`: the item with its new place. */
 export interface TransformChange extends TransformBox {
   value: string;
-  type: "move" | "resize" | "turn";
-  /** The grip. Undefined for a move. */
+  /** `pinch`: two fingers change the place, the size and the rotation together. The box says where the item is: no side of it stays. */
+  type: "move" | "resize" | "turn" | "pinch";
+  /** The grip. Undefined for a move and for a pinch. */
   handle: TransformHandle | undefined;
 }
 
@@ -55,7 +56,8 @@ export interface TransformSelectDetail {
   value: string;
 }
 
-interface Grip { type: "move" | "resize" | "turn"; hx: number; hy: number }
+interface Point { x: number; y: number }
+interface Grip { type: TransformChange["type"]; hx: number; hy: number }
 interface Gesture extends Grip {
   value: string;
   start: TransformBox;
@@ -70,15 +72,39 @@ interface Gesture extends Grip {
   answered: boolean;
 }
 
+/** Two fingers on an item, or the one that stays after them. It starts again when a finger comes or goes. */
+interface Pinch {
+  /** The box and the fingers at the start, in pixels of the picture. */
+  base: TransformBox;
+  from: Point[];
+  /** The last angle of the line between the fingers, and its way since the start, in degrees. */
+  angle: number;
+  turned: number;
+  /** The part of the way that did not turn the item. Undefined until the item turns. */
+  slack?: number;
+  /** One finger moved so far that the item can snap without a jump. */
+  far?: boolean;
+}
+
 const GRIPS = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]] as const;
 const CURSORS = ["ew-resize", "nwse-resize", "ns-resize", "nesw-resize"];
 /** Degrees near an eighth of a turn where the angle snaps. */
 const ANGLE_REACH = 3;
+/** Degrees that two fingers turn before the item turns: a pinch is never quite straight. */
+const PINCH_SLACK = 5;
 /** The time in which a second click makes a double click: only after it, a click takes the item below. */
 const DOUBLE_CLICK = 300;
 const KEY_EVENTS = ["keydown", "keyup", "pointermove"];
 const boxOf = ({ x, y, width, height, rotation = 0 }: TransformItem): TransformBox => ({ x, y, width, height, rotation });
-const handleOf = ({ type, hx, hy }: Grip) => (type === "move" ? undefined : type === "turn" ? "turn" : [["top", "", "bottom"][hy + 1], ["left", "", "right"][hx + 1]].filter(Boolean).join("-")) as TransformHandle | undefined;
+const handleOf = ({ type, hx, hy }: Grip) => (type === "move" || type === "pinch" ? undefined : type === "turn" ? "turn" : [["top", "", "bottom"][hy + 1], ["left", "", "right"][hx + 1]].filter(Boolean).join("-")) as TransformHandle | undefined;
+const angleOf = ([a, b]: Point[]) => (b ? (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI : 0);
+const distanceOf = ([a, b]: Point[]) => Math.max(1, Math.hypot(b.x - a.x, b.y - a.y));
+const middleOf = ([a, b]: Point[]): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+/** The `bk-stage` around an element, also around the shadow roots that it is in. */
+function stageOf(el: Element): Element | undefined {
+  const stage = el.closest("bk-stage"), root = el.getRootNode();
+  return stage ?? (root instanceof ShadowRoot ? stageOf(root.host) : undefined);
+}
 const sameBox = (a: TransformBox, b: TransformBox) => (["x", "y", "width", "height", "rotation"] as const).every((k) => a[k] === b[k]);
 
 /**
@@ -110,7 +136,9 @@ const sameBox = (a: TransformBox, b: TransformBox) => (["x", "y", "width", "heig
  *   the event names the grip. Shift switches between a free corner and one that keeps the ratio. A `locked` item has no grips: the user can only choose it.
  * - **Snapping**: the middle and the edges snap to those of the picture and of the other items, and a line shows it. An angle snaps to each eighth of a turn. Alt switches
  *   it off while the user holds the key, and `snap="off"` always. With Shift, a move stays on one axis, and a turn goes in steps of 15 degrees.
- * - **Touch**: a tap chooses an item. Then one finger moves it. Beside it, the finger scrolls the page.
+ * - **Touch**: a tap chooses an item. Then one finger moves it, and two fingers move, resize and turn it together. One of the two can be beside the item, anywhere on the `bk-stage`.
+ *   The item keeps its ratio. With `corners: "none"` the fingers do not change its size, with `turn: false` they do not turn it. The event has the `type` `pinch` and no `handle`:
+ *   use its box as it is, because no side stays. All until the last finger leaves is one change. Beside the item, the fingers scroll and zoom the page.
  *
  * Put it into the slot `overlay` of a `<bk-stage>`, or over any picture in a positioned box: it fills it.
  *
@@ -131,7 +159,7 @@ const sameBox = (a: TransformBox, b: TransformBox) => (["x", "y", "width", "heig
  * @cssprop --bk-transform-snap - Distance on the screen where an item snaps (default --bk-space-2).
  * @fires {CustomEvent<TransformSelectDetail>} select - The user chooses an item, or none. `detail` is `{ value }`. Bubbles and is cancelable.
  * @fires {CustomEvent<TransformSelectDetail>} edit - A double click on an item, or Enter on the chosen one. `detail` is `{ value }`. Bubbles.
- * @fires {CustomEvent<TransformChange>} input - During a change, at most once per frame. `detail` is `{ value, type, handle, x, y, width, height, rotation }`. Bubbles.
+ * @fires {CustomEvent<TransformChange>} input - During a change, at most once per frame. `detail` is `{ value, type, handle, x, y, width, height, rotation }`, with the `type` `move`, `resize`, `turn` or `pinch`. Bubbles.
  * @fires {CustomEvent<TransformChange>} change - At the end of a change: the user releases the pointer or the key. Bubbles.
  * @keyboard Tab - The next item. The choice follows the focus.
  * @keyboard ←, →, ↑, ↓ - Move the item by one pixel, with Shift by ten.
@@ -227,18 +255,23 @@ export class BkTransform extends LitElement {
 
   /** Ends a drag and puts the item back. */
   cancel() {
-    if (this.drag.busy) this.drag.cancel();
+    if (this.pinch) this.endPinch(false);
+    else if (this.drag.busy) this.drag.cancel();
     else if (this.gesture) this.finish(false);
   }
 
   connectedCallback() {
     super.connectedCallback();
-    if (this.hasUpdated) this.observe();
+    if (!this.hasUpdated) return;
+    this.observe();
+    this.requestUpdate(); // the fingers
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     this.cancel();
+    this.forgetFingers();
+    this.watchFingers(undefined);
     clearTimeout(this.below);
     this.ro.disconnect();
   }
@@ -270,6 +303,8 @@ export class BkTransform extends LitElement {
 
   protected updated(changed: PropertyValues) {
     if (changed.has("width")) this.measure();
+    const item = this.item();
+    this.watchFingers(this.isConnected && item && !item.locked ? stageOf(this) ?? this : undefined);
   }
 
   private item(value = this.value) { return this.items.find((i) => i.value === value); }
@@ -346,8 +381,8 @@ export class BkTransform extends LitElement {
   };
 
   private onPointerdown(e: PointerEvent) {
-    if (e.button !== 0 || this.drag.busy) return;
-    this.cancelled = false;
+    if (e.button !== 0 || this.drag.busy || this.taken) return;
+    if (e.isPrimary) this.cancelled = false;
     this.finish(true); // a key that is still down
     const el = (e.target as Element).closest<HTMLElement>("[data-type]"), own = this.item();
     const at = this.pointAt(e.clientX, e.clientY);
@@ -378,12 +413,15 @@ export class BkTransform extends LitElement {
     for (const type of KEY_EVENTS) window.addEventListener(type, this.onKeyState, true);
   }
 
+  /** The distance where an item snaps, in pixels of the picture. */
+  private reach() { return this.scale > 0 ? keptLength(this, "var(--bk-transform-snap, var(--bk-space-2))", 8) / this.scale : 0; }
+
   private moveDrag(clientX: number, clientY: number) {
     const g = this.gesture, from = this.pressed!;
     if (!g) return;
     const at = this.pointAt(clientX, clientY);
     let dx = at.x - from.x, dy = at.y - from.y;
-    const reach = this.scale > 0 ? keptLength(this, "var(--bk-transform-snap, var(--bk-space-2))", 8) / this.scale : 0;
+    const reach = this.reach();
     const guides = this.snap === "off" || this.alt ? undefined : g.guides;
     if (g.type === "turn") {
       this.propose(turnBox(g.start, g.start.rotation + this.angleAt(g.start, at) - from.angle, this.shift ? 15 : 1, guides ? ANGLE_REACH : 0));
@@ -406,10 +444,154 @@ export class BkTransform extends LitElement {
   private cancelled = false;
 
   private endDrag(commit: boolean) {
-    this.cancelled = !commit;
     for (const type of KEY_EVENTS) window.removeEventListener(type, this.onKeyState, true);
+    if (this.handover) return;
+    this.cancelled = !commit;
     this.finish(commit);
   }
+
+  /** The fingers on the stage, at most two, with their places on the screen. */
+  private fingers = new Map<number, Point & { on: boolean }>();
+  private pinch: Pinch | undefined;
+  /** The fingers belong to the item until the last one leaves, also after Escape. */
+  private taken = false;
+  /** Two fingers take the drag of one finger over: it does not end. */
+  private handover = false;
+  private pinchFrame = 0;
+  private area: Element | undefined;
+
+  /** Listens to the fingers on an area. Only `touchstart` and `touchmove` can stop the zoom of the page when a finger is beside the item. */
+  private watchFingers(area: Element | undefined) {
+    if (area === this.area) return;
+    this.area?.removeEventListener("pointerdown", this.onFinger as EventListener);
+    for (const type of ["touchstart", "touchmove"]) {
+      this.area?.removeEventListener(type, this.keepPage);
+      area?.addEventListener(type, this.keepPage, { passive: false });
+    }
+    area?.addEventListener("pointerdown", this.onFinger as EventListener);
+    this.area = area;
+  }
+
+  private keepPage = (e: Event) => { if (this.taken && e.cancelable) e.preventDefault(); };
+
+  private onFinger = (e: PointerEvent) => {
+    if (e.pointerType !== "touch") return;
+    // The first finger on the screen: no other one is left.
+    if (e.isPrimary) {
+      if (this.pinch) this.endPinch(false);
+      this.forgetFingers();
+      if (!this.drag.busy) this.cancelled = false;
+    }
+    const own = this.item(), path = e.composedPath(), at = this.pointAt(e.clientX, e.clientY);
+    if (!own || own.locked || this.fingers.size > 1 || (this.taken && !this.pinch)) return;
+    const on = path.includes(this) && (inBox(this.shown(own), at.x, at.y) || !!(path[0] as Element).closest?.("[data-type]"));
+    if (!this.fingers.size) {
+      window.addEventListener("pointermove", this.onFingerMove, true);
+      window.addEventListener("pointerup", this.onFingerUp, true);
+      window.addEventListener("pointercancel", this.onFingerCancel, true);
+    }
+    const before = [...this.fingers.values()];
+    if (this.pinch) this.stepPinch();
+    this.fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, on });
+    if (this.pinch) this.restPinch();
+    else if (before.length && !this.cancelled && (on || before[0].on)) this.startPinch(own, before[0]);
+  };
+
+  private forgetFingers() {
+    this.fingers.clear();
+    this.taken = false;
+    window.removeEventListener("pointermove", this.onFingerMove, true);
+    window.removeEventListener("pointerup", this.onFingerUp, true);
+    window.removeEventListener("pointercancel", this.onFingerCancel, true);
+  }
+
+  private startPinch(item: TransformItem, first: Point) {
+    if (this.drag.busy) {
+      if (this.drag.active) this.moveDrag(first.x, first.y);
+      this.handover = true;
+      this.drag.cancel();
+      this.handover = false;
+    } else this.finish(true); // a key that is still down
+    if (!this.gesture) this.begin(item.value, { type: "pinch", hx: 0, hy: 0 });
+    Object.assign(this.gesture!, { type: "pinch", hx: 0, hy: 0 });
+    this.taken = this.cancelled = true; // the release is no click
+    this.restPinch();
+    this.focusItem(item.value);
+    window.addEventListener("keydown", this.onPinchKey, true);
+    window.addEventListener("contextmenu", this.onPinchMenu, true);
+  }
+
+  /** The item stays where it is, and the fingers go on from here. */
+  private restPinch() {
+    const item = this.item(this.gesture!.value);
+    if (!item) return;
+    const from = [...this.fingers.values()].map(({ x, y }) => this.pointAt(x, y));
+    this.pinch = { base: this.shown(item), from, angle: angleOf(from), turned: 0 };
+    this.gesture!.reached = {};
+    this.requestUpdate();
+  }
+
+  private stepPinch() {
+    cancelAnimationFrame(this.pinchFrame);
+    this.pinchFrame = 0;
+    const p = this.pinch, g = this.gesture, item = g && this.item(g.value);
+    if (!p || !item) return;
+    const to = [...this.fingers.values()].map(({ x, y }) => this.pointAt(x, y)), snap = this.snap !== "off";
+    if (to.length < 2) {
+      const dx = to[0].x - p.from[0].x, dy = to[0].y - p.from[0].y, reach = this.reach();
+      if (Math.hypot(dx, dy) > reach) p.far = true;
+      const { box, reached } = moveBox(p.base, dx, dy, snap && p.far ? g.guides : undefined, reach);
+      this.propose(box, reached);
+      return;
+    }
+    const angle = angleOf(to), scale = item.corners === "none" ? 1 : distanceOf(to) / distanceOf(p.from);
+    p.turned += tidyAngle(angle - p.angle);
+    p.angle = angle;
+    if (item.turn !== false && Math.abs(p.turned) > PINCH_SLACK) p.slack ??= Math.sign(p.turned) * PINCH_SLACK;
+    const rotation = p.slack === undefined ? p.base.rotation : turnBox(p.base, p.base.rotation + p.turned - p.slack, 1, snap ? ANGLE_REACH : 0).rotation;
+    this.propose(pinchBox(p.base, middleOf(p.from), middleOf(to), scale, rotation));
+  }
+
+  private endPinch(commit: boolean) {
+    cancelAnimationFrame(this.pinchFrame);
+    this.pinchFrame = 0;
+    this.pinch = undefined;
+    window.removeEventListener("keydown", this.onPinchKey, true);
+    window.removeEventListener("contextmenu", this.onPinchMenu, true);
+    this.finish(commit);
+  }
+
+  private onFingerMove = (e: PointerEvent) => {
+    const finger = this.fingers.get(e.pointerId);
+    if (!finger) return;
+    Object.assign(finger, { x: e.clientX, y: e.clientY });
+    if (this.pinch) this.pinchFrame ||= requestAnimationFrame(() => this.stepPinch());
+  };
+
+  private onFingerUp = (e: PointerEvent) => {
+    if (!this.fingers.has(e.pointerId)) return;
+    this.onFingerMove(e);
+    if (this.pinch) this.stepPinch();
+    this.fingers.delete(e.pointerId);
+    if (this.fingers.size) { if (this.pinch) this.restPinch(); return; }
+    if (this.pinch) this.endPinch(true);
+    this.forgetFingers();
+  };
+
+  private onFingerCancel = (e: PointerEvent) => {
+    if (!this.fingers.delete(e.pointerId)) return;
+    if (this.pinch) this.endPinch(false);
+    if (!this.fingers.size) this.forgetFingers();
+  };
+
+  private onPinchKey = (e: KeyboardEvent) => {
+    if (e.key !== "Escape") return;
+    e.preventDefault();
+    e.stopPropagation();
+    this.endPinch(false);
+  };
+
+  private onPinchMenu = (e: Event) => e.preventDefault();
 
   private below = 0;
 
@@ -447,7 +629,7 @@ export class BkTransform extends LitElement {
 
   private onKeydown(e: KeyboardEvent) {
     const item = this.item((e.target as HTMLElement).dataset.value), arrow = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, [number, number]>)[e.key];
-    if (!item || e.ctrlKey || e.metaKey || this.drag.active) return;
+    if (!item || e.ctrlKey || e.metaKey || this.drag.active || this.pinch) return;
     if (e.key === "Escape" && this.gesture) { e.preventDefault(); this.finish(false); return; }
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
@@ -478,7 +660,7 @@ export class BkTransform extends LitElement {
   /** The key goes up: the change is complete. */
   private endKeys() {
     const g = this.gesture;
-    if (!g || this.drag.active) return;
+    if (!g || this.drag.active || this.pinch) return;
     this.finish(true);
     const item = this.item(g.value);
     if (item && g.told) announce(this.placeText(item, g.box), { source: this });

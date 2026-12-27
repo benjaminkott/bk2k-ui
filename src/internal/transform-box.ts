@@ -109,6 +109,18 @@ export function growBox(box: TransformBox, hx: number, hy: number, dw: number, d
   return { ...box, width: tidy(width), height: tidy(height), x: tidy(box.x + shift.x), y: tidy(box.y + shift.y) };
 }
 
+/**
+ * Two fingers on a box: it gets another size and rotation, and the spot of the box that was at `from` is at `to`. The box keeps its ratio.
+ * `from` and `to` are the middle between the fingers. The width has whole pixels.
+ */
+export function pinchBox(box: TransformBox, from: { x: number; y: number }, to: { x: number; y: number }, scale: number, rotation: number): TransformBox {
+  // A side that is already shorter than the smallest size does not get longer on its own.
+  const least = Math.min(1, MIN_SIZE / Math.min(box.width, box.height)), wanted = Math.max(scale, least) * box.width;
+  const width = scale === 1 ? box.width : scale > least ? Math.max(1, Math.round(wanted)) : wanted, by = width / box.width;
+  const arm = turnBy((box.x - from.x) * by, (box.y - from.y) * by, rotation - box.rotation);
+  return { width: tidy(width), height: tidy(box.height * by), rotation, x: tidy(to.x + arm.x), y: tidy(to.y + arm.y) };
+}
+
 /** An angle from -180 (not part of it) to 180. */
 export const tidyAngle = (degrees: number) => {
   const a = ((degrees % 360) + 360) % 360;

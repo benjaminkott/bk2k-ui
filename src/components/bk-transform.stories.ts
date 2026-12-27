@@ -43,13 +43,13 @@ function scene(start: Thing[], { value = "", width = 1920, height = 1080, snap =
   const picture = () => svg`<image href=${photos.coast.src} width=${width} height=${height} preserveAspectRatio="xMidYMid slice"></image>${things.map(draw)}`;
   const apply = (e: Event) => {
     const { detail } = e as CustomEvent<TransformChange>, el = e.currentTarget as BkTransform;
-    const { value: which, handle, type: _type, ...box } = detail;
+    const { value: which, handle, type, ...box } = detail;
     things = things.map((t) => {
       if (t.value !== which) return t;
       const next = { ...t, ...box };
       if (!t.words) return next;
-      // A corner changes the size of the words, a side their lines. The height follows.
-      if (handle?.includes("-")) next.size = (t.size! * box.width) / t.width;
+      // A corner and two fingers change the size of the words, a side their lines. The height follows.
+      if (type === "pinch" || handle?.includes("-")) next.size = (t.size! * box.width) / t.width;
       next.height = linesOf(next).length * next.size! * LEADING;
       return next;
     });
@@ -106,4 +106,13 @@ export const OverOneAnother: Story = {
 export const Tall: Story = {
   parameters: { controls: { disable: true }, width: "xs" },
   render: () => scene([photo({ x: 540, y: 1300, width: 800, height: 500 }), title({ x: 540, y: 500, size: 130, width: 800, height: 468 })], { width: 1080, height: 1920, value: "title" }),
+};
+
+/**
+ * A wide photo fills a tall picture, so its corners are far outside. On a touch screen, two fingers move, resize and turn it together. One of them can be beside
+ * the photo.
+ */
+export const TwoFingers: Story = {
+  parameters: { controls: { disable: true }, width: "xs" },
+  render: () => html`<div class="demo-clip">${scene([photo({ x: 540, y: 960, width: 3072, height: 1920 }), badge({ x: 540, y: 1600 })], { width: 1080, height: 1920, value: "photo" })}</div>`,
 };

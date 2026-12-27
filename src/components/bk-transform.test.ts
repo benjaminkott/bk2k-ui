@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
+import "./bk-stage.js";
 import "./bk-transform.js";
 import type { BkTransform, TransformChange, TransformItem } from "./bk-transform.js";
 import { settled } from "../testing.js";
@@ -263,5 +264,172 @@ describe("bk-transform", () => {
     expect(partOf(el, ".frame")!.style.getPropertyValue("--_bk-transform-r")).toBe("90deg");
     expect(partOf(el, ".turn")!.classList).toContain("above");
     fire(window, "pointerup", screen(390, 440));
+  });
+
+  describe("two fingers", () => {
+    type Finger = [id: number, x: number, y: number];
+    const finger = (target: EventTarget, type: string, [id, x, y]: Finger) => fire(target, type, screen(x, y), { pointerType: "touch", pointerId: id, isPrimary: id === 1 });
+    const down = (el: BkTransform, f: Finger) => { const at = screen(f[1], f[2]); finger(el.shadowRoot!.elementFromPoint(at.clientX, at.clientY) ?? document.elementFromPoint(at.clientX, at.clientY)!, "pointerdown", f); };
+    const move = async (...fingers: Finger[]) => { for (const f of fingers) finger(window, "pointermove", f); await frames(); };
+    const up = async (...fingers: Finger[]) => { for (const f of fingers) finger(window, "pointerup", f); await frames(3); };
+    const escape = () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+
+    it("resize and move the item around the point between them, with one change", async () => {
+      const { el, types, last } = await mount([{ ...A, corners: "ratio" }], "a");
+      down(el, [1, 260, 200]);
+      down(el, [2, 300, 200]);
+      // The point between them, 280, is 20 left of the centre. At double the size it is 40.
+      await move([1, 250, 230], [2, 330, 230]);
+      expect(last()).toEqual({ value: "a", type: "pinch", handle: undefined, x: 330, y: 230, width: 400, height: 200, rotation: 0 });
+      await up([1, 250, 230], [2, 330, 230]);
+      expect(types().filter((t) => t === "change")).toHaveLength(1);
+      expect(types().at(-1)).toBe("change");
+      expect(last()).toMatchObject({ type: "pinch", x: 330, y: 230, width: 400, height: 200 });
+    });
+
+    it("turn the item only after a small turn, and it snaps to a quarter", async () => {
+      const { el, last, types } = await mount([A], "a");
+      down(el, [1, 250, 200]);
+      down(el, [2, 350, 200]);
+      const at = (degrees: number): Finger[] => [-1, 1].map((side, i) => [i + 1, 300 + side * 50 * Math.cos((degrees * Math.PI) / 180), 200 + side * 50 * Math.sin((degrees * Math.PI) / 180)]);
+      await move(...at(4));
+      expect(types()).toEqual([]);
+      await move(...at(35));
+      expect(last()).toMatchObject({ rotation: 30, x: 300, y: 200, width: 200 });
+      await move(...at(70));
+      await move(...at(97));
+      expect(last().rotation).toBe(90);
+      await up(...at(97));
+      expect(last()).toMatchObject({ type: "pinch", rotation: 90 });
+    });
+
+    it("keep the spot of a turned item", async () => {
+      const { el, last } = await mount([{ ...A, rotation: 90 }], "a");
+      down(el, [1, 300, 220]);
+      down(el, [2, 300, 260]);
+      await move([1, 300, 200], [2, 300, 280]);
+      expect(last()).toMatchObject({ x: 300, y: 160, width: 400, height: 200, rotation: 90 });
+      await up([1, 300, 200], [2, 300, 280]);
+    });
+
+    it("change only what the item allows", async () => {
+      const { el, last } = await mount([{ ...A, corners: "none", turn: false }], "a");
+      down(el, [1, 260, 200]);
+      down(el, [2, 340, 200]);
+      await move([1, 320, 140], [2, 320, 300]);
+      expect(last()).toMatchObject({ x: 320, y: 220, width: 200, height: 100, rotation: 0 });
+      await up([1, 320, 140], [2, 320, 300]);
+      const locked = await mount([{ ...A, locked: true }], "a");
+      down(locked.el, [1, 260, 200]);
+      down(locked.el, [2, 340, 200]);
+      await move([1, 200, 200], [2, 400, 200]);
+      await up([1, 200, 200], [2, 400, 200]);
+      expect(locked.types()).toEqual([]);
+    });
+
+    it("do not make the item smaller than the smallest size", async () => {
+      const { el, last } = await mount([A], "a");
+      down(el, [1, 210, 200]);
+      down(el, [2, 390, 200]);
+      await move([1, 299, 200], [2, 301, 200]);
+      expect(last()).toMatchObject({ width: 16, height: 8 });
+      await up([1, 299, 200], [2, 301, 200]);
+    });
+
+    it("take a move over and leave a move behind, without a jump and with one change", async () => {
+      const { el, log, types, last } = await mount([A, FAR], "a");
+      down(el, [1, 280, 200]);
+      await move([1, 310, 210]);
+      await move([1, 313, 217]);
+      expect(last()).toMatchObject({ type: "move", x: 333, y: 217 });
+      const steps = log.length;
+      down(el, [2, 353, 217]);
+      await frames();
+      expect(log).toHaveLength(steps);
+      await move([2, 393, 217]);
+      expect(last()).toMatchObject({ type: "pinch", x: 353, y: 217, width: 400, height: 200 });
+      await up([1, 313, 217]);
+      expect(types()).not.toContain("change");
+      expect(last()).toMatchObject({ x: 353, y: 217, width: 400 });
+      // The left edge is 3 pixels from a guide after this step: a short way does not snap.
+      await move([2, 397, 217]);
+      expect(last()).toMatchObject({ x: 357, y: 217, width: 400 });
+      await move([2, 453, 260]);
+      expect(last()).toMatchObject({ type: "pinch", x: 413, y: 250, width: 400 }); // the middle of the picture
+      await up([2, 453, 260]);
+      expect(types().filter((t) => t === "change")).toHaveLength(1);
+    });
+
+    it("a finger on a grip counts as on the item", async () => {
+      const { el, last } = await mount([A], "a");
+      finger(partOf(el, RIGHT_BOTTOM)!, "pointerdown", [1, 400, 250]);
+      await move([1, 420, 260]);
+      expect(last()).toMatchObject({ type: "resize", handle: "bottom-right", width: 220 });
+      down(el, [2, 220, 160]);
+      await move([1, 440, 270], [2, 200, 150]);
+      expect(last()).toMatchObject({ type: "pinch", handle: undefined, width: 264 });
+      await up([1, 440, 270], [2, 200, 150]);
+    });
+
+    it.each(["Escape", "pointercancel"])("%s puts the item back without a change", async (how) => {
+      const { el, types, last } = await mount([A], "a");
+      down(el, [1, 280, 200]);
+      await move([1, 320, 200]);
+      down(el, [2, 360, 200]);
+      await move([2, 460, 260]);
+      if (how === "Escape") escape(); else finger(window, "pointercancel", [2, 460, 260]);
+      await frames();
+      expect(last()).toMatchObject({ x: 300, y: 200, width: 200, height: 100, rotation: 0 });
+      const steps = types().length;
+      await move([1, 200, 200]);
+      await up([1, 200, 200], [2, 460, 260]);
+      expect(types()).toHaveLength(steps);
+      expect(types()).not.toContain("change");
+      // The next touch counts again.
+      down(el, [1, 280, 200]);
+      down(el, [2, 320, 200]);
+      await move([2, 360, 200]);
+      expect(last()).toMatchObject({ width: 400 });
+      await up([1, 280, 200], [2, 360, 200]);
+      expect(types().at(-1)).toBe("change");
+    });
+
+    it("one of them can be beside the item on the stage, and then the page does not zoom", async () => {
+      const stage = document.createElement("bk-stage"), { el, last, types } = await mount([A], "a");
+      stage.ratio = "2/1";
+      el.parentElement!.style.width = "600px";
+      el.parentElement!.append(stage);
+      el.slot = "overlay";
+      stage.append(el);
+      await settled(stage);
+      await frames();
+      const touch = (target: Element, type: string) => { const e = new Event(type, { bubbles: true, composed: true, cancelable: true }); target.dispatchEvent(e); return e.defaultPrevented; };
+      // The first one is on the empty area of the stage, left of the picture.
+      const beside = { pointerType: "touch", pointerId: 1, isPrimary: true }, box = el.getBoundingClientRect(), y = box.top + 100;
+      expect(box.left).toBeGreaterThan(40);
+      fire(stage, "pointerdown", { clientX: box.left - 20, clientY: y }, beside);
+      expect(touch(stage, "touchstart")).toBe(false);
+      const item = partOf(el, ".item")!;
+      fire(item, "pointerdown", { clientX: box.left + 150, clientY: y }, { ...beside, pointerId: 2, isPrimary: false });
+      expect(touch(item, "touchstart")).toBe(true);
+      fire(window, "pointermove", { clientX: box.left + 235, clientY: y }, { ...beside, pointerId: 2, isPrimary: false });
+      await frames();
+      expect(touch(stage, "touchmove")).toBe(true);
+      expect(last()).toMatchObject({ type: "pinch", width: 300, height: 150 });
+      fire(window, "pointerup", { clientX: box.left - 20, clientY: y }, beside);
+      fire(window, "pointerup", { clientX: box.left + 235, clientY: y }, { ...beside, pointerId: 2, isPrimary: false });
+      await frames();
+      expect(types().at(-1)).toBe("change");
+      expect(touch(stage, "touchmove")).toBe(false);
+    });
+
+    it("both beside the item belong to the page", async () => {
+      const { el, types } = await mount([A, FAR], "a");
+      down(el, [1, 540, 350]);
+      down(el, [2, 580, 350]);
+      await move([1, 500, 350], [2, 620, 350]);
+      await up([1, 500, 350], [2, 620, 350]);
+      expect(types()).toEqual([]);
+    });
   });
 });

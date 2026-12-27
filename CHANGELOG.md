@@ -2,6 +2,19 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.53
+
+### Changes that need a line in the app
+
+- `bk-transform`: `type` in `input` and `change` has a new value, `pinch`, for two fingers. Such a change has no `handle`, and place, size and rotation can all
+  be different. An app that saves the box as it is needs no change. An app that calculates its own values from `type` or `handle`, for example the size of
+  the letters of a text, treats `pinch` as a corner, but takes `x` and `y` of the event as the centre.
+
+### New
+
+- `bk-transform`: two fingers on the chosen item move, resize and turn it together, also when its grips are outside the screen. One finger can be beside the
+  item, anywhere on the `bk-stage`. A small turn during a pinch does not tilt the item. The page does not zoom or scroll during it.
+
 ## 0.7.52
 
 ### New
