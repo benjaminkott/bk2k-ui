@@ -2,6 +2,24 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.51
+
+### New
+
+- `bk-sequence-clip`: `pictures` fills a clip with pictures, for example of a film or a wave of sound. One address repeats, several spread over the
+  length. While an edge moves, each picture stays at its time. The name has a plate on them (`--bk-sequence-clip-plate-*`).
+- `bk-sequence`: new clips come from outside. `incoming` tells what a drag brings, a tile of the app or files. A dashed place shows where the items land,
+  and the event `insert` asks the app to add the clips. It has each place and the time under the pointer. `pickUpItems()` does the same with the
+  keyboard or a tap, and `insertItems()` at once.
+- `bk-sequence`: with `new-tracks`, a drop between two tracks, above the first or below the last one asks for a new track. `insert` and `move` then have
+  `newTrack`, and the app renders the track.
+- `bk-sequence`: with `gather`, clips side by side that are narrower than `--bk-sequence-gather` show as one group with their number. A click selects
+  them, a drag moves them, and a double click or Enter zooms in on them.
+
+### Smaller things
+
+- `bk-sequence`: a zoom with many clips is faster. With 53 clips, a frame needs 3 ms instead of up to 36 ms.
+
 ## 0.7.50
 
 ### New
