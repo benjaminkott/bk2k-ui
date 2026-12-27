@@ -1627,7 +1627,8 @@ A tool that fills the window: a picture in the middle, tools around it, the time
 ```
 ```css
 .editor-page { --bk-pane-padding: 0; --bk-width-page: 100%; }
-.editor { display: flex; gap: var(--bk-space-2); flex: 1; min-block-size: 0; }
+.editor { display: flex; flex: 1; min-block-size: 0; }
+.editor > bk-nav { flex: none; margin: var(--bk-space-2); }
 .editor > bk-split { flex: 1; min-inline-size: 0; }
 ```
 

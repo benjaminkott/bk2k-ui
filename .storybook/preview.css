@@ -298,7 +298,8 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 /* Editor pattern: the rail beside the split, over the height of the window. */
 .demo-contents { display: contents; }
 .demo-editor-page { --bk-pane-padding: 0; --bk-width-page: 100%; }
-.demo-editor { display: flex; gap: var(--bk-space-2); flex: 1; min-block-size: 0; }
+.demo-editor { display: flex; flex: 1; min-block-size: 0; }
+.demo-editor > bk-nav { flex: none; margin: var(--bk-space-2); }
 .demo-editor-picture { --bk-pane-padding: var(--bk-space-4); }
 .demo-editor > bk-split { flex: 1; min-inline-size: 0; }
 .demo-stage-room { padding-inline-end: var(--bk-space-24, var(--bk-space-16)); }
