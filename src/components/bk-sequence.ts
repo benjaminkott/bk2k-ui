@@ -10,6 +10,7 @@ import { EventDrag, arrowStep } from "../internal/event-move.js";
 import { handleMenu, handleMenuStyles, openHandleMenu, type HandleAction } from "../internal/handle-menu.js";
 import { setHostVars } from "../internal/host-vars.js";
 import { moveRoom, nextTarget, placeOn, snapTo, tidy, trimRoom, type Room, type Stretch, type Target } from "../internal/sequence-edit.js";
+import { SequenceInsert, type Arranged, type SequenceNewItem, type SequenceNewTrack, type SequencePlace } from "../internal/sequence-insert.js";
 import { countedRate, decimals, roundToStep, rulerTicks, spokenTime } from "../internal/sequence-time.js";
 import { keptLength } from "../internal/resolve-length.js";
 import { lightDom, resizeObserver } from "../internal/server.js";
@@ -30,6 +31,8 @@ import "#bk/i18n/parts/en/components/bk-sequence.js";
 import "#bk/i18n/parts/de/components/bk-sequence.js";
 import "#bk/i18n/parts/load/components/bk-sequence.js";
 // end of texts
+
+export type { SequenceNewItem, SequenceNewTrack, SequencePlace };
 
 /** A moment or a part of the time, for example a beat or a chapter. The clips snap to it. */
 export interface SequenceMark {
@@ -70,6 +73,29 @@ export interface SequenceClipChange {
 /** The detail of `move`: all clips of one drop. */
 export interface SequenceMoveDetail {
   clips: SequenceClipChange[];
+  /** With `new-tracks`: the clips go to a new track there. `track` of each clip is then the old one. */
+  newTrack?: SequenceNewTrack;
+}
+
+/** The detail of `insert`: the place of each new item. */
+export interface SequenceInsertDetail {
+  items: SequencePlace[];
+  /** The time under the pointer. The place can be another one: the nearest free one. */
+  time: number;
+  /** With `new-tracks`: the items without a `track` go to a new track there. */
+  newTrack?: SequenceNewTrack;
+  /** What the user dropped, with the files. Read it before the event ends. Undefined for the keyboard and `insertItems()`. */
+  transfer?: DataTransfer;
+}
+
+/** Where `insertItems()` puts new items. */
+export interface SequenceInsertPlace {
+  /** The time (default: the position). */
+  to?: number;
+  /** The `value` of the track. Without it, the first track that accepts the items. */
+  track?: string;
+  /** With `new-tracks`: a new track before the track with this `value`, or after the last one (`null`). */
+  before?: string | null;
 }
 
 /** The detail of `trim`: the edge, and all clips of one change. On a `ripple` track, `shifted` has the clips after it with their new times. */
@@ -128,6 +154,14 @@ interface Gesture {
   broken?: boolean;
 }
 
+/** Time without a `dragover` after which a drag from outside is gone (a browser fires one at least every 550 ms). */
+const STALE_MS = 1000;
+/** The element with the focus, also inside a shadow root. */
+const deepActive = () => {
+  let el = document.activeElement as HTMLElement | null;
+  while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement as HTMLElement;
+  return el ?? undefined;
+};
 /** The factor of one press of + or −. */
 const ZOOM_STEP = 1.25;
 /** The share of the view before the position when the view follows it to a new page. */
@@ -188,6 +222,16 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
  * - **Snapping**: near a target, the nearer end of a dragged clip or the dragged edge goes to it, and a line shows it. Targets are the position (not while the
  *   app plays), the start and the end of the sequence, the `marks`, and the edges of all clips that do not change. Between two steps, the clip goes to the
  *   nearest step. Alt switches it off while the user holds the key, and `snap="off"` always. The keyboard goes to a target only with Ctrl.
+ * - **New clips from outside**: the user drags something into the sequence, for example a tile of a list, or files from the computer. The browser hides the data during the
+ *   drag, so `incoming` tells what comes: the app gets the `DataTransfer` and returns a `kind` for each item, and its `length` and `label` when it knows them. An empty array
+ *   refuses the drag. At the drop, `incoming` runs once more: only then it can read names. A dashed place shows where the items land: on the track under the pointer,
+ *   or on the nearest one that accepts the `kind`, at the nearest free time. It snaps as a clip. Several items follow each other. They can end after the
+ *   `duration`. The `insert` event has the places, and the app adds the clips.
+ * - **New clips without a drag**: `pickUpItems()` does the same for a button of the app. The arrow keys choose the place and Enter inserts, or the user taps a
+ *   place on a track. `insertItems()` inserts at once.
+ * - **New tracks**: with `new-tracks`, a drop between two tracks, above the first or below the last one asks for a new track. A line shows it. `insert` and
+ *   `move` then have `newTrack`, and the app makes the track. An item that no track accepts gets a new one too. Moves need clips of one track, and an app that
+ *   sets the times itself (not `uncontrolled`).
  * - **Marks**: `marks` shows beats and chapters as lines behind the clips. Marks with a label have a row in the ruler. Marks without a label that are too near
  *   to each other for the zoom do not show, but the clips snap to them.
  * - **Keyboard**: Enter picks up the selected clips. The arrow keys move or trim them, and Enter again fires one `move` or one `trim`. One
@@ -203,7 +247,8 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
  * i18n keys: `sequence` (the name without `label`), `sequencePosition`, `sequenceFrames`, `sequenceTracks`, `sequenceClipTimes`, `sequenceClip` (a clip
  * without a label), `sequenceClipHint`, `sequencePickedUp`, `sequenceTarget`, `sequenceStopsAt`, `sequenceStopsStart`, `sequenceStopsEnd`, `sequenceStopsShortest`,
  * `sequenceStopsMaterial`, `sequenceStopsLimit`, `sequenceClipHintEnd`, `sequencePickedUpEnd`, `sequenceOnlyEnd`, `sequenceNoTarget`, `sequenceEdgeStart`, `sequenceEdgeEnd`, `sequenceStepEarlier`, `sequenceStepLater`, `sequenceSecondEarlier`, `sequenceSecondLater`,
- * `sequenceToPosition`, `sequenceAt`, `sequenceOnTrack`, `sequenceNoTrack`, `sequenceMovedTrack`, `sequenceFinishFirst`, `sequenceMoved`, `sequenceTrimmed`, `sequenceStays`, `sequenceCancelled`, `sequenceInterrupted`.
+ * `sequenceToPosition`, `sequenceAt`, `sequenceOnTrack`, `sequenceNoTrack`, `sequenceMovedTrack`, `sequenceFinishFirst`, `sequenceMoved`, `sequenceTrimmed`, `sequenceStays`, `sequenceCancelled`, `sequenceInterrupted`,
+ * `sequenceInsertHere`, `sequenceInsert`, `sequenceInsertPickedUp`, `sequenceInserted`, `sequenceInsertedNew`, `sequenceInsertCancelled`, `sequenceMovedNew`, `sequenceNewTrack`, `sequenceNewTrackAbove`, `sequenceNewTrackBelow`, `sequenceNoPlace`.
  *
  * @slot - The `<bk-sequence-track>`s. Other content also has the time axis, for example a `<bk-audio-waveform>` of the same duration.
  * @csspart scroller - The area that scrolls.
@@ -215,6 +260,7 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @csspart mark-line - The line of a mark behind the clips.
  * @csspart frame - The frame that the user draws to select clips.
  * @csspart snap-line - The line at the target where a clip snaps.
+ * @csspart new-track - The line where a new track belongs.
  * @csspart times - The proposed times in the ruler, while the user moves or trims a clip.
  * @cssprop --bk-sequence-second - Width of one second with `zoom="1"` (default --bk-space-12).
  * @cssprop --bk-sequence-ruler-height - Height of the ruler (default --bk-control-md).
@@ -227,6 +273,7 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @cssprop --bk-sequence-snap - Distance to a target where a clip snaps (default --bk-space-2).
  * @cssprop --bk-sequence-snap-line - Colour of the line at this target (default --bk-text).
  * @cssprop --bk-sequence-frame - Colour of the frame that selects clips (default --bk-accent-solid).
+ * @cssprop --bk-sequence-new-track - Colour of the line where a new track belongs (default --bk-accent-solid).
  * @cssprop --bk-sequence-marks-height - Height of the row of the marks with a label (default --bk-space-5).
  * @cssprop --bk-sequence-head-width - Width of the heads of the tracks (default --bk-width-sm).
  * @cssprop --bk-sequence-head-narrow - Width of the heads in a sequence narrower than --bk-breakpoint-sm (default --bk-space-12).
@@ -235,6 +282,7 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @fires {CustomEvent<SequenceSelectDetail>} select - The user changes the selection. `detail` is `{ values, clip }`. Bubbles and is cancelable: cancel it to keep the selection.
  * @fires {CustomEvent<SequenceMoveDetail>} move - The user drops clips at another time. `detail` is `{ clips: [{ clip, start, end, track, oldStart, oldEnd, oldTrack }] }`: one event for all clips of the drop. Bubbles and is cancelable: with `uncontrolled`, cancel it to keep the times.
  * @fires {CustomEvent<SequenceTrimDetail>} trim - The user moved one edge of clips. `detail` is `{ edge, clips }`, with the `clips` of `move`, and `shifted` on a `ripple` track. Bubbles and is cancelable, as `move`.
+ * @fires {CustomEvent<SequenceInsertDetail>} insert - The user puts new items into the sequence. `detail` is `{ items: [{ item, start, end, track }], time, newTrack, transfer }`: one event for all items. The app adds the clips. Bubbles and is cancelable: cancel it to refuse the items.
  * @fires {CustomEvent<SequencePreview | null>} preview - The proposed times during a change, at most once per frame. `detail` is `{ type, clips, shifted }`, and `null` at its end. Bubbles.
  * @fires {CustomEvent<SequenceView>} viewchange - The user changed the zoom or the visible part (at most once per frame). `detail` is `{ zoom, from, to }`. A change by the app fires nothing. Bubbles.
  *
@@ -260,6 +308,11 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @keyboard Alt + ←, Alt + → - Picked up: trim the start by one `step`.
  * @keyboard Ctrl + ←, Ctrl + → - Picked up: the next target of snapping. With Shift: for the end. With Alt: for the start.
  * @keyboard Escape, Tab - Picked up: put the clips back.
+ * @keyboard ←, →, PageDown, PageUp - After `pickUpItems()`: another time, one step or one second away. A place that is taken is left out.
+ * @keyboard Ctrl + ←, Ctrl + → - After `pickUpItems()`: the next target of snapping.
+ * @keyboard ↑, ↓ - After `pickUpItems()`: the next track that takes the items, or a new one between two tracks.
+ * @keyboard Enter - After `pickUpItems()`: insert the items.
+ * @keyboard Escape, Tab - After `pickUpItems()`: insert nothing.
  * @keyboard Escape - While the user drags the position or clips: put them back.
  * @a11y A `group` with the name `label`. The handle of the position is a `slider`; its value text is the time in words, or the text of `format`, and the label of a mark at this time. The ruler is hidden from assistive technology. While the app plays, a focused slider does not tell each new time. The tracks are a `grid` with several selectable cells and one tab stop for the clips; the controls in the heads are tab stops too. A live region announces the pick-up, each new time, what stops the clips, and the result.
  * @tag bk-sequence
@@ -280,6 +333,8 @@ export class BkSequence extends LitElement {
     selecting: { type: Boolean, reflect: true },
     marks: { attribute: false },
     snap: {},
+    incoming: { attribute: false },
+    newTracks: { type: Boolean, reflect: true, attribute: "new-tracks" },
     uncontrolled: { type: Boolean, reflect: true },
     label: {},
   };
@@ -310,6 +365,10 @@ export class BkSequence extends LitElement {
   declare marks: readonly SequenceMark[];
   /** `off`: a dragged clip does not snap. Default: `on`. */
   declare snap: "on" | "off";
+  /** Tells what a drag from outside brings. An empty array refuses it. Without this function, the sequence takes no drag from outside. */
+  declare incoming: ((transfer: DataTransfer) => readonly SequenceNewItem[]) | undefined;
+  /** The user can ask for a new track: with a drop between two tracks, above the first or below the last one. */
+  declare newTracks: boolean;
   /** The element sets the times of the clips itself, for static markup. Without it, the app sets them on `move`. */
   declare uncontrolled: boolean;
   /** Name for assistive technology. */
@@ -360,6 +419,7 @@ export class BkSequence extends LitElement {
     this.selecting = false;
     this.marks = [];
     this.snap = "on";
+    this.newTracks = false;
     this.uncontrolled = false;
     this.label = "";
   }
@@ -420,6 +480,12 @@ export class BkSequence extends LitElement {
     }
     /* The target where a clip snaps: above the position, so it shows there too. */
     .snap { position: absolute; z-index: 3; inset-block: var(--_bk-sequence-ruler) 0; inset-inline-start: var(--_bk-sequence-at, 0px); inline-size: var(--bk-space-0); margin-inline-start: calc(var(--bk-space-0) / -2); background: var(--bk-sequence-snap-line, var(--bk-text)); pointer-events: none; }
+    /* The gap for a new track: a line over the whole width, thick where the clips go. */
+    .new-track { position: absolute; z-index: 3; inset-inline: var(--_bk-sequence-head, 0px) 0; inset-block-start: calc(var(--_bk-sequence-top, 0px) - var(--bk-space-0) / 2); block-size: var(--bk-space-0); background: var(--bk-sequence-new-track, var(--bk-accent-solid)); pointer-events: none; }
+    .new-track::after { content: ""; position: absolute; inset-block: calc(-1 * var(--bk-space-0)); inset-inline-start: calc(var(--_bk-sequence-at, 0px) - var(--_bk-sequence-head, 0px)); inline-size: var(--_bk-sequence-span, 0px); border-radius: var(--bk-radius-xs); background: inherit; }
+    .new-track:not(.shown) { display: none; }
+    /* It takes the keys while new items are picked up. Its focus shows at their place. */
+    .holder { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; outline: none; }
     .frame {
       position: absolute; z-index: 3; inset-inline-start: var(--_bk-sequence-at, 0px); inset-block-start: var(--_bk-sequence-top, 0px); inline-size: var(--_bk-sequence-span, 0px); block-size: var(--_bk-sequence-high, 0px); pointer-events: none;
       border: var(--bk-border-width) solid var(--bk-sequence-frame, var(--bk-accent-solid)); background: color-mix(in oklch, var(--bk-sequence-frame, var(--bk-accent-solid)) 12%, transparent);
@@ -447,7 +513,7 @@ export class BkSequence extends LitElement {
     .probe.narrow { inline-size: var(--bk-sequence-head-narrow, var(--bk-space-12)); }
     .probe.reach { inline-size: var(--bk-sequence-snap, var(--bk-space-2)); }
     .probes { position: absolute; inline-size: 0; block-size: 0; overflow: hidden; }
-    @media (forced-colors: active) { .position, .knob, .handle::after { background: Highlight; } .snap, .line { background: CanvasText; } path { stroke: CanvasText; } }
+    @media (forced-colors: active) { .position, .knob, .handle::after { background: Highlight; } .snap, .line, .new-track { background: CanvasText; } path { stroke: CanvasText; } }
   `];
 
   /** The position, in units. The app can set it on each frame: the element moves the position without a render. */
@@ -505,6 +571,7 @@ export class BkSequence extends LitElement {
 
   /** Stops what the user does now. The clips go back to their times, a frame goes away, and no `move`, `trim` or `select` fires. */
   cancel() {
+    if (this.inserting.by) this.stopInsert(true);
     if (this.framing.busy) this.framing.cancel();
     if (this.drag.busy) this.drag.cancel();
     else this.finish(false);
@@ -521,6 +588,44 @@ export class BkSequence extends LitElement {
    * event are those of the keyboard. True when an edge moved and the app accepted it.
    */
   trimSelection(edge: "start" | "end", step: SequenceStep): boolean { return this.change(edge, step); }
+
+  /**
+   * Puts new items at the nearest free place, as a drop does, and fires `insert`. Without a place in the options, they go to the position, on the first track
+   * that accepts them. True when they have a place and the app accepted the event.
+   */
+  insertItems(items: readonly SequenceNewItem[], { to = this.time, track, before }: SequenceInsertPlace = {}): boolean {
+    this.cancel();
+    this.syncTracks();
+    this.inserting.start(items, "keys");
+    const row = track ?? before, index = row === undefined ? this.inserting.firstStop() : row === null ? this.tracks.length : this.tracks.findIndex((t) => t.value === row);
+    const place = index === -1 ? undefined : this.inserting.arrange(items, track === undefined && before !== undefined ? index - 0.5 : index, to);
+    this.inserting.end();
+    return !!place && this.insert(place, to);
+  }
+
+  /**
+   * Picks up new items for a button of the app, for example "Add to the film" at a tile. The place shows at the position. The arrow keys move it and Enter inserts, or
+   * the user taps a place on a track. The focus is in the sequence until then, and goes back. False when no track accepts the items.
+   */
+  pickUpItems(items: readonly SequenceNewItem[]): boolean {
+    this.cancel();
+    this.syncTracks();
+    const { inserting } = this;
+    inserting.start(items, "keys");
+    inserting.point(inserting.firstStop(), this.time, true);
+    if (!inserting.place) {
+      inserting.end();
+      announce(this.i18n.t("sequenceNoPlace"), { source: this });
+      return false;
+    }
+    this.opener = deepActive();
+    this.requestUpdate();
+    this.performUpdate();
+    this.$(".holder")?.focus({ preventScroll: true });
+    this.showPlace();
+    announce(`${this.i18n.t("sequenceInsertPickedUp", this.itemsText(items))} ${this.placeText(inserting.place)}`, { source: this });
+    return true;
+  }
 
   private change(part: Gesture["part"], { by = 0, to, track }: SequenceMoveStep, clip?: BkSequenceClip) {
     this.cancel();
@@ -573,6 +678,12 @@ export class BkSequence extends LitElement {
   /** A track or a clip calls it when it changes. The sequence then gives all of them their state, once. @internal */
   itemChanged() {
     this.requestUpdate();
+  }
+
+  /** The tracks as they are now, also before the next update. */
+  private syncTracks() {
+    if (this.isUpdatePending) this.performUpdate();
+    this.tracks = this.findTracks();
   }
 
   private $<T extends HTMLElement>(selector: string) { return this.renderRoot?.querySelector<T>(selector) ?? null; }
@@ -653,6 +764,7 @@ export class BkSequence extends LitElement {
       "--_bk-sequence-marks": this.marks.some((m) => m.label) ? "var(--bk-sequence-marks-height, var(--bk-space-5))" : "" });
     this.syncItems();
     this.checkGesture();
+    this.inserting.refresh();
     this.applyScroll();
     if (changed.has("playing") && this.playing && this.follow) this.keepInView();
     this.move(true);
@@ -876,6 +988,12 @@ export class BkSequence extends LitElement {
   private onClick(e: MouseEvent) {
     const clip = this.clipOf(e), edge = this.edgeOf(e);
     this.aim = undefined;
+    if (this.inserting.by === "keys") {
+      // A tap on a track is the place of the items that are picked up.
+      this.inserting.point(this.rowAt(e.clientY, { box: this.$(".scroller")!.getBoundingClientRect(), y: e.clientY }, this.newTracks), this.timeOf(this.viewX(e.clientX)));
+      this.commitInsert();
+      return;
+    }
     if (clip && edge && !this.selecting && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
       this.take(clip);
       this.menuFor = { clip, edge: edge.dataset.edge as "start" | "end" };
@@ -907,6 +1025,7 @@ export class BkSequence extends LitElement {
   /** A press on a clip. It becomes a drag after a short movement of the mouse, or after a long press of a finger. */
   private onTracksPointerdown(e: PointerEvent) {
     const clip = this.clipOf(e);
+    if (this.inserting.by === "keys") { e.preventDefault(); return; } // the click is the place
     this.cancel(); // clips that the keyboard picked up
     if (!clip && e.pointerType !== "touch" && (e.composedPath()[0] as Element).classList?.contains("lane")) {
       const add = e.shiftKey || e.ctrlKey || e.metaKey || this.selecting;
@@ -965,7 +1084,8 @@ export class BkSequence extends LitElement {
     const left = this.left;
     if (speed) this.scrollView(left + speed);
     if (this.left !== left) { this.paint(g); this.viewChanged(); }
-    const rows = g.part === "clip" ? this.rowAt(clientY) - this.rowOf(g.lead) : 0;
+    const pressed = this.pressed!, gaps = this.canOpen(g) && Math.abs(clientY - pressed.y) > this.reach;
+    const rows = g.part === "clip" ? this.rowAt(clientY, pressed, gaps) - this.rowOf(g.lead) : 0;
     const old = g.part === "end" ? g.lead.end : g.lead.start, by = this.timeOf(at) - grab - old;
     // A clip between two steps goes to a step when it moves, not at the first px.
     const wanted = roundToStep(by, this.smallest) ? roundToStep(old + by, this.smallest) - old : 0;
@@ -986,14 +1106,20 @@ export class BkSequence extends LitElement {
     if (speed) scroller.scrollTop += speed;
   }
 
-  /** The track at a vertical place of the window, and near the top or the bottom the content scrolls. Above and below the tracks, it is the first or the last one. */
-  private rowAt(clientY: number) {
-    this.scrollRows(clientY, this.pressed!);
+  /**
+   * The track at a vertical place of the window, and near the top or the bottom the content scrolls. Above and below the tracks, it is the first or the last one.
+   * With `gaps`, a half is the gap before a track (`0.5`: between the first and the second one).
+   */
+  private rowAt(clientY: number, from: { box: DOMRect; y: number }, gaps = false) {
+    this.scrollRows(clientY, from);
     const boxes = this.tracks.map((track) => track.getBoundingClientRect());
     const inside = (i: number) => clientY >= boxes[i].top && clientY < boxes[i].bottom, rows = [...boxes.keys()];
     // A pinned track is above the others.
     const row = rows.find((i) => this.tracks[i].pinned && inside(i)) ?? rows.find(inside);
-    return row ?? (clientY < boxes[0].top ? 0 : rows.length - 1);
+    if (row === undefined) return !boxes.length || clientY < boxes[0].top ? (gaps ? -0.5 : 0) : rows.length - (gaps ? 0.5 : 1);
+    if (!gaps) return row;
+    const { top, bottom } = boxes[row], near = Math.min(this.reach, (bottom - top) / 4);
+    return clientY - top < near ? row - 0.5 : bottom - clientY <= near ? row + 0.5 : row;
   }
 
   /** Alt is down: the clip does not snap. */
@@ -1177,9 +1303,15 @@ export class BkSequence extends LitElement {
     return !!track && (clip.parentElement === track || (!track.locked && !track.ripple && !!clip.kind && track.accept.split(/\s+/).includes(clip.kind)));
   }
 
+  /** Whether the clips can go to a new track: all of them are on one track, and the app renders the result. */
+  private canOpen(g: Gesture) {
+    return this.newTracks && !this.uncontrolled && g.part === "clip" && g.clips.every((c) => c.track === g.clips[0].track);
+  }
+
   /** The distance nearest to `by` that the clips can have `rows` tracks away. Undefined when they cannot go there. */
   private placed(g: Gesture, by: number, rows: number): number | undefined {
     if (!rows) return tidy(clamp(by, g.room.min, g.room.max));
+    if (rows % 1) return this.canOpen(g) ? placeOn(g.clips.map((c) => c.clip), () => [], by, this.duration, Infinity) : undefined;
     const goal = new Map(g.clips.map(({ clip }) => [clip, this.tracks[this.rowOf(clip) + rows]]));
     if ([...goal].some(([clip, track]) => !this.takes(track, clip))) return undefined;
     const taken = new Map([...new Set(goal.values())].map((track) => [track, track.overlapping ? [] : track.clips]));
@@ -1228,26 +1360,33 @@ export class BkSequence extends LitElement {
     this.shown = g;
     this.stretch(g);
     const changes = this.changes(g);
-    const boxes = new Map(g.rows ? this.tracks.map((t) => [t, t.getBoundingClientRect()]) : []);
-    const targets = new Set(g.rows ? changes.map((c) => c.track) : []), away = new Map(g.rows ? changes.map((c) => [c.oldTrack, c.track]) : []);
+    const across = g.rows && g.rows % 1 === 0;
+    const boxes = new Map(across ? this.tracks.map((t) => [t, t.getBoundingClientRect()]) : []);
+    const targets = new Set(across ? changes.map((c) => c.track) : []), away = new Map(across ? changes.map((c) => [c.oldTrack, c.track]) : []);
     for (const { clip, start, end, track, oldTrack } of changes) {
       const from = boxes.get(oldTrack), to = boxes.get(track);
       clip.setSequencePreview({ start, end, inRow: !!g.pushed, ...(from && to && { down: to.top - from.top, below: from.bottom - to.bottom }) });
     }
     for (const { clip, start, end } of this.shifted(g).shifted ?? []) clip.setSequencePreview({ start, end, inRow: true });
-    if (g.rows) setHostVars(this, { "--_bk-sequence-cut": `${this.left - this.inset}px` });
+    if (across) setHostVars(this, { "--_bk-sequence-cut": `${this.left - this.inset}px` });
     for (const track of this.tracks) track.setSequenceDrag({ target: targets.has(track), away: away.get(track)?.pinned ? "over" : away.has(track) ? "beside" : undefined });
     const { start, end } = this.leadOf(g, changes);
+    this.showGap(g.rows % 1 ? this.rowOf(g.lead) + g.rows : undefined, Math.min(...changes.map((c) => c.start)), Math.max(...changes.map((c) => c.end)));
     this.writeTimes(g, `${this.write(start, this.smallest)} – ${this.write(end, this.smallest)}`);
   }
 
   /** Writes a text into the ruler at the clip that changes. */
   private writeTimes(g: Gesture, text: string) {
-    const { start, end } = this.leadOf(g, this.changes(g)), times = this.$(".times")!;
+    const { start, end } = this.leadOf(g, this.changes(g));
+    this.writeTimesAt(text, g.part === "end" ? end : start);
+  }
+
+  private writeTimesAt(text: string, time: number) {
+    const times = this.$(".times")!;
     times.textContent = text;
     // The text stays in view with a clip that is longer than the view.
     const last = this.left + this.view - (text.length + 2) * this.digit;
-    times.style.setProperty("--_bk-sequence-at", `${Math.max(this.left + this.head, Math.min(this.x(g.part === "end" ? end : start), last))}px`);
+    times.style.setProperty("--_bk-sequence-at", `${Math.max(this.left + this.head, Math.min(this.x(time), last))}px`);
   }
 
   /** The app changed something during a gesture: other clips give new limits. A change of the clips themselves ends the gesture. */
@@ -1273,7 +1412,7 @@ export class BkSequence extends LitElement {
   private nameOf(clip: BkSequenceClip) { return clip.label || this.i18n.t("sequenceClip"); }
 
   /** Announces a gesture: the clip that leads it, the number of clips, and times (default: those of the data). */
-  private tell(g: Gesture, key: "sequencePickedUp" | "sequencePickedUpEnd" | "sequenceMoved" | "sequenceMovedTrack" | "sequenceTrimmed" | "sequenceStays" | "sequenceCancelled" | "sequenceInterrupted", changes?: SequenceClipChange[]) {
+  private tell(g: Gesture, key: "sequencePickedUp" | "sequencePickedUpEnd" | "sequenceMoved" | "sequenceMovedTrack" | "sequenceMovedNew" | "sequenceTrimmed" | "sequenceStays" | "sequenceCancelled" | "sequenceInterrupted", changes?: SequenceClipChange[]) {
     const { start, end, track } = changes ? this.leadOf(g, changes) : g.clips.find((c) => c.clip === g.lead)!;
     announce(this.i18n.t(key, { count: g.clips.length, item: this.nameOf(g.lead), from: this.inWords(start), to: this.inWords(end), track: track.label }), { source: this });
   }
@@ -1290,7 +1429,8 @@ export class BkSequence extends LitElement {
     if (g.part === (by < 0 ? "end" : "start")) return this.i18n.t("sequenceStopsShortest");
     if (by < 0 ? g.room.spentBefore : g.room.spentAfter) return this.i18n.t("sequenceStopsMaterial");
     let clip = by < 0 ? g.room.before : g.room.after;
-    if (g.rows) {
+    if (g.rows % 1) clip = undefined;
+    else if (g.rows) {
       const moving = new Set(g.clips.map((c) => c.clip));
       clip = this.changes(g).flatMap(({ track, start, end }) => track.clips.filter((c) => !moving.has(c) && Math.abs(by < 0 ? c.end - start : c.start - end) < 1e-9))[0];
     }
@@ -1342,16 +1482,199 @@ export class BkSequence extends LitElement {
 
   /** Moves the clips to the next track up or down that takes them. */
   private changeRow(g: Gesture, way: number) {
-    const from = this.rowOf(g.lead);
-    let rows = g.rows + way;
-    while (this.tracks[from + rows] && this.placed(g, g.delta, rows) === undefined) rows += way;
-    if (!this.tracks[from + rows]) { announce(this.i18n.t("sequenceNoTrack"), { source: this }); return; }
+    const from = this.rowOf(g.lead), gaps = this.canOpen(g), stride = gaps ? way / 2 : way, edge = gaps ? 0.5 : 0;
+    const inside = (row: number) => row >= -edge && row <= this.tracks.length - 1 + edge;
+    let rows = g.rows + stride;
+    while (inside(from + rows) && this.placed(g, g.delta, rows) === undefined) rows += stride;
+    if (!inside(from + rows)) { announce(this.i18n.t("sequenceNoTrack"), { source: this }); return; }
     this.propose(g.delta, rows);
     this.showSnap();
     const { start, end, track } = this.leadOf(g, this.changes(g));
     this.show(g.lead, { start, end }, track);
     this.paint(g);
-    announce(this.i18n.t("sequenceOnTrack", { track: track.label, from: this.inWords(start), to: this.inWords(end) }), { source: this });
+    announce(rows % 1 ? `${this.gapText(from + rows)} ${this.i18n.t("sequenceTarget", { from: this.inWords(start), to: this.inWords(end) })}`
+      : this.i18n.t("sequenceOnTrack", { track: track.label, from: this.inWords(start), to: this.inWords(end) }), { source: this });
+  }
+
+  /** The gap for a new track, as the `newTrack` of an event. */
+  private newTrackAt(gap: number): SequenceNewTrack { return { before: this.tracks[gap + 0.5] ?? null }; }
+
+  /** The gap in words: "New track above Words." */
+  private gapText(gap: number) {
+    const { before } = this.newTrackAt(gap), last = this.tracks.at(-1);
+    return before ? this.i18n.t("sequenceNewTrackAbove", { track: before.label }) : last ? this.i18n.t("sequenceNewTrackBelow", { track: last.label }) : this.i18n.t("sequenceNewTrack");
+  }
+
+  /** Shows the line of a gap, or hides it. */
+  private showGap(gap?: number, start = 0, end = 0) {
+    const line = this.$(".new-track")!;
+    line.classList.toggle("shown", gap !== undefined);
+    if (gap === undefined) return;
+    const above = this.tracks[gap - 0.5], below = this.tracks[gap + 0.5];
+    const y = above ? above.getBoundingClientRect().bottom : below ? below.getBoundingClientRect().top : this.$(".ruler")!.getBoundingClientRect().bottom;
+    const x = this.x(start);
+    for (const [name, value] of Object.entries({ top: y - this.$(".content")!.getBoundingClientRect().top, at: x, span: this.x(end) - x })) line.style.setProperty(`--_bk-sequence-${name}`, `${value}px`);
+  }
+
+  /** New items from outside: a drag of the browser, or a pick-up. */
+  private readonly inserting = new SequenceInsert({
+    tracks: () => this.tracks, newTracks: () => this.newTracks, step: () => this.smallest, second: () => this.perSecond, rtl: () => this.rtl,
+    reach: () => (this.snap === "off" || !(this.unit > 0) ? 0 : this.reach / this.unit),
+    targets: () => [...(this.playing ? [] : [{ time: this.time }]), ...this.targets()],
+    show: (place, items, held) => this.paintInsert(place, items, held),
+  });
+  /** What had the focus before a pick-up. */
+  private opener: HTMLElement | undefined;
+  /** The drag over the sequence: where it came in, and where it is. */
+  private over: { box: DOMRect; at: number; y: number; x: number; clientY: number; free: boolean; raf: number; seen: number } | undefined;
+
+  private paintInsert(place: Arranged | undefined, items: readonly SequenceNewItem[], held: boolean) {
+    if (!this.hasUpdated) return;
+    const label = (item: SequenceNewItem) => item.label || this.i18n.t("sequenceInsertHere");
+    for (const track of this.tracks) {
+      const places = (place?.places ?? []).filter((p) => p.track === track).map(({ item, start, end }) => ({ label: label(item), start, end: end ?? start + 5 * this.perSecond, held }));
+      track.setSequenceDrag?.({ places, target: !!places.length });
+    }
+    this.$(".scroller")!.classList.toggle("refused", !place && !!items.length);
+    this.showGap(place?.gap, place?.start, place?.end);
+    this.showSnap(place?.target);
+    if (!place) {
+      this.$(".times")!.textContent = "";
+      if (this.stretched) { this.stretched = 0; this.requestUpdate(); }
+      return;
+    }
+    const known = place.places.every((p) => p.end !== undefined);
+    this.writeTimesAt(known ? `${this.write(place.start, this.smallest)} – ${this.write(place.end, this.smallest)}` : this.write(place.start, this.smallest), place.start);
+    // The place can be after the duration: the axis has room for it.
+    if (place.end > Math.max(this.duration, this.stretched) && this.unit > 0) {
+      this.stretched = place.end + this.view / this.unit / 2;
+      this.requestUpdate();
+    }
+  }
+
+  private itemsText(items: readonly SequenceNewItem[]) { return { count: items.length, item: items[0]?.label || this.i18n.t("sequenceClip") }; }
+
+  /** The place of the first item in words. */
+  private placeText({ places: [{ track, start, end }], gap }: Arranged) {
+    const times = { from: this.inWords(start), to: this.inWords(end ?? start) };
+    return track ? this.i18n.t("sequenceOnTrack", { track: track.label, ...times }) : `${this.gapText(gap!)} ${this.i18n.t("sequenceTarget", times)}`;
+  }
+
+  /** Asks the app to add the items. */
+  private insert(place: Arranged, time: number, transfer?: DataTransfer) {
+    const items = place.places, { track, start } = items[0];
+    if (!emitDetail<SequenceInsertDetail>(this, "insert", { items, time, ...(place.gap !== undefined && { newTrack: this.newTrackAt(place.gap) }), ...(transfer && { transfer }) }, true)) return false;
+    announce(this.i18n.t(track ? "sequenceInserted" : "sequenceInsertedNew", { ...this.itemsText(items.map((p) => p.item)), from: this.inWords(start), track: track?.label ?? "" }), { source: this });
+    return true;
+  }
+
+  private commitInsert(transfer?: DataTransfer) {
+    const { place, time, by } = this.inserting;
+    if (place) this.insert(place, by === "keys" ? place.start : time, transfer);
+    this.stopInsert(!place);
+  }
+
+  /** Ends a drag from outside or a pick-up. */
+  private stopInsert(cancelled: boolean) {
+    const { by, items } = this.inserting, { opener } = this;
+    if (!by) return;
+    if (this.over) cancelAnimationFrame(this.over.raf);
+    this.over = this.opener = undefined;
+    const focused = !!this.$(".holder:focus");
+    this.inserting.end();
+    this.requestUpdate();
+    if (by !== "keys") return;
+    if (cancelled) announce(this.i18n.t("sequenceInsertCancelled", this.itemsText(items)), { source: this });
+    if (focused && opener?.isConnected) opener.focus({ preventScroll: true });
+  }
+
+  private onHolderKeydown(e: KeyboardEvent) {
+    const { inserting } = this, result = inserting.key(e);
+    if (!result) {
+      if (!e.ctrlKey && !e.metaKey && !e.altKey) this.zoomKey(e);
+      return;
+    }
+    if (e.key !== "Tab") e.preventDefault();
+    e.stopPropagation();
+    if (result === "insert") this.commitInsert();
+    else if (result === "cancel") this.stopInsert(true);
+    else if (result === "stuck") announce(this.i18n.t(e.key.startsWith("Page") || !["ArrowUp", "ArrowDown"].includes(e.key) ? "sequenceNoPlace" : "sequenceNoTrack"), { source: this });
+    else {
+      this.showPlace();
+      announce(result === "row" ? this.placeText(inserting.place!) : this.i18n.t("sequenceTarget", { from: this.inWords(inserting.place!.start), to: this.inWords(inserting.place!.end) }), { source: this });
+    }
+  }
+
+  /** Scrolls to the place of the picked-up items. */
+  private showPlace() {
+    const { place } = this.inserting;
+    if (!place) return;
+    if (this.isUpdatePending) this.performUpdate(); // the longer axis
+    const from = this.x(place.start) - this.inset - this.head, to = this.x(place.end) + this.inset - this.view, left = this.left;
+    if (from < this.left || to - from > 0) this.scrollView(from);
+    else if (to > this.left) this.scrollView(to);
+    place.places[0].track?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (this.left !== left) this.viewChanged();
+  }
+
+  /** What a drag brings. The app does not know every drag. */
+  private bring(e: DragEvent) { return (this.incoming && e.dataTransfer && this.duration >= 0 && this.unit > 0 && this.incoming(e.dataTransfer)) || []; }
+
+  private onDragover(e: DragEvent) {
+    if (!this.over) {
+      const items = this.bring(e);
+      if (!items.length) return;
+      this.cancel();
+      const box = this.$(".scroller")!.getBoundingClientRect();
+      this.inserting.start(items, "drag");
+      this.over = { box, at: 0, x: e.clientX, y: e.clientY, clientY: e.clientY, free: false, raf: 0, seen: 0 };
+      this.over.at = this.overAt();
+      window.addEventListener("dragend", this.leave, { once: true, capture: true });
+      const loop = () => {
+        if (!this.over) return;
+        // A drag that left through a frame or ended by Escape sends nothing more.
+        if (performance.now() - this.over.seen > STALE_MS) { this.stopInsert(true); return; }
+        this.moveOver();
+        this.over.raf = requestAnimationFrame(loop);
+      };
+      this.over.raf = requestAnimationFrame(loop);
+    }
+    Object.assign(this.over, { x: e.clientX, clientY: e.clientY, free: e.altKey, seen: performance.now() });
+    if (e.type === "dragenter") this.moveOver();
+    e.preventDefault();
+    const allowed = e.dataTransfer!.effectAllowed;
+    e.dataTransfer!.dropEffect = !this.inserting.place ? "none" : /copy|all|uninitialized/i.test(allowed) ? "copy" : /move/i.test(allowed) ? "move" : "link";
+  }
+
+  private overAt() { const { box, x } = this.over!; return this.rtl ? box.right - x : x - box.left; }
+
+  /** One frame of a drag from outside. The content scrolls near an edge, to the side where the user drags. */
+  private moveOver() {
+    const over = this.over!, at = this.overAt(), left = this.left;
+    const speed = at > over.at ? edgeSpeed(this.view - at) : at < over.at ? -edgeSpeed(at - this.head) : 0;
+    if (speed) this.scrollView(left + speed);
+    if (this.left !== left) this.viewChanged();
+    this.inserting.point(this.rowAt(over.clientY, over, this.newTracks), this.timeOf(Math.max(at, this.head)), over.free);
+  }
+
+  private onDragleave(e: DragEvent) {
+    if (!this.over) return;
+    const { left, right, top, bottom } = this.over.box;
+    // The event also fires between two elements inside.
+    if (e.clientX <= left || e.clientX >= right || e.clientY <= top || e.clientY >= bottom) this.stopInsert(true);
+  }
+
+  private leave = () => { if (this.over) this.stopInsert(true); };
+
+  private onDrop(e: DragEvent) {
+    if (!this.over) return;
+    e.preventDefault();
+    Object.assign(this.over, { x: e.clientX, clientY: e.clientY });
+    // Only now the names and the number of files are known for sure.
+    const items = this.bring(e);
+    if (items.length) this.inserting.items = items;
+    this.moveOver();
+    this.commitInsert(e.dataTransfer!);
   }
 
   private onFocusout() {
@@ -1367,12 +1690,13 @@ export class BkSequence extends LitElement {
     this.previewFrame = 0;
     if (!g) return false;
     const clips = this.changes(g), changed = g.delta !== 0 || g.rows !== 0, focused = this.contains(document.activeElement);
+    const opened = g.rows % 1 ? this.newTrackAt(this.rowOf(g.lead) + g.rows) : undefined;
     const accepted = commit && changed && (g.part === "clip"
-      ? emitDetail<SequenceMoveDetail>(this, "move", { clips }, true)
+      ? emitDetail<SequenceMoveDetail>(this, "move", { clips, ...(opened && { newTrack: opened }) }, true)
       : emitDetail<SequenceTrimDetail>(this, "trim", { edge: g.part, clips, ...this.shifted(g) }, true));
     // A pointer that changes nothing says nothing.
     if (g.broken) this.tell(g, "sequenceInterrupted");
-    else if (accepted) this.tell(g, g.rows ? "sequenceMovedTrack" : g.part === "clip" ? "sequenceMoved" : "sequenceTrimmed", clips);
+    else if (accepted) this.tell(g, opened ? "sequenceMovedNew" : g.rows ? "sequenceMovedTrack" : g.part === "clip" ? "sequenceMoved" : "sequenceTrimmed", clips);
     else if (commit ? g.by !== "pointer" || changed : g.by === "keys") this.tell(g, commit ? "sequenceStays" : "sequenceCancelled");
     if (!accepted) {
       this.endPreview();
@@ -1401,6 +1725,7 @@ export class BkSequence extends LitElement {
     for (const { clip } of [...g.clips, ...(g.pushed ?? [])]) clip.setSequencePreview?.(undefined);
     if (this.stretched) { this.stretched = 0; this.requestUpdate(); }
     for (const track of this.tracks) track.setSequenceDrag({});
+    this.showGap();
     this.$(".times")!.textContent = "";
     if (g.told) emitDetail<SequencePreview | null>(this, "preview", null);
   }
@@ -1626,7 +1951,8 @@ export class BkSequence extends LitElement {
 
   render() {
     const ruler = this.ruler(), marks = this.drawnMarks();
-    return html`<div class="scroller" part="scroller" role="group" aria-label=${this.label || this.i18n.t("sequence")} @scroll=${this.onScroll} @wheel=${this.onWheel}
+    const held = this.inserting.by === "keys" ? this.itemsText(this.inserting.items) : undefined;
+    return html`<div class="scroller" part="scroller" role="group" aria-label=${this.label || this.i18n.t("sequence")} @dragenter=${this.onDragover} @dragover=${this.onDragover} @dragleave=${this.onDragleave} @drop=${this.onDrop} @scroll=${this.onScroll} @wheel=${this.onWheel}
       @touchstart=${this.onTouchstart} @touchmove=${this.onTouchmove} @touchend=${this.onTouchend} @touchcancel=${this.onTouchend}>
       <span class="probes" aria-hidden="true"><span class="probe"></span><span class="probe wide"></span><span class="probe narrow"></span><span class="probe reach"></span></span>
       <div class="content">
@@ -1643,8 +1969,10 @@ export class BkSequence extends LitElement {
         @pointerdown=${this.onTracksPointerdown} @click=${this.onClick} @focusin=${this.onFocusin} @focusout=${this.onFocusout} @keydown=${this.onTracksKeydown}><slot @slotchange=${() => this.requestUpdate()}></slot></div>
         <span class="position" part="position"></span>
         <span class="snap covered" part="snap-line"></span>
+        <span class="new-track" part="new-track"></span>
         <span class="frame" part="frame"></span>
       </div>
+      ${held ? html`<div class="holder" role="application" tabindex="-1" aria-label=${this.i18n.t("sequenceInsert", held)} @keydown=${this.onHolderKeydown} @focusout=${() => this.stopInsert(true)}></div>` : nothing}
     </div>${this.edgeMenu()}`;
   }
 }

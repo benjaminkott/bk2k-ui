@@ -4,6 +4,7 @@ import { LocalizeController } from "../i18n.js";
 import { setHostVars } from "../internal/host-vars.js";
 import { lightDom } from "../internal/server.js";
 import { SlotController } from "../internal/slots.js";
+import { styleMap } from "../internal/style-map.js";
 import { base, srOnly, srOnlyRules } from "../internal/styles.js";
 import type { BkSequence } from "./bk-sequence.js";
 import type { BkSequenceClip } from "./bk-sequence-clip.js";
@@ -23,6 +24,8 @@ interface TrackState {
 interface TrackDrag {
   target?: boolean;
   away?: "over" | "beside";
+  /** Where new items from outside go. `held`: the keyboard moves them. */
+  places?: { start: number; end: number; label: string; held: boolean }[];
 }
 
 /**
@@ -53,6 +56,10 @@ interface TrackDrag {
  * @slot actions - Buttons at the end of the head.
  * @csspart head - The head.
  * @csspart lane - The lane of the clips.
+ * @csspart place - The place where a new clip from outside lands.
+ * @cssprop --bk-sequence-track-place-border - Border of this place (default --bk-accent-solid).
+ * @cssprop --bk-sequence-track-place-bg - Background of this place (default --bk-accent-soft).
+ * @cssprop --bk-sequence-track-place-fg - Text colour of this place (default --bk-accent-text).
  * @cssprop --bk-sequence-track-height - Height of the track (default --bk-space-12; sm --bk-control-md, lg --bk-space-16).
  * @cssprop --bk-sequence-track-bg - Background of the head and of a pinned track: clips scroll below them (default --bk-layer-sticky-bg).
  * @cssprop --bk-sequence-track-line - Colour of the line between two tracks (default --bk-line).
@@ -137,6 +144,16 @@ export class BkSequenceTrack extends LitElement {
     .away { z-index: 1; clip-path: inset(-100vmax -100vmax -100vmax var(--_bk-sequence-cut, 0px)); }
     .away:dir(rtl) { clip-path: inset(-100vmax var(--_bk-sequence-cut, 0px) -100vmax -100vmax); }
     .over { z-index: 3; }
+    .place {
+      --_bk-sequence-track-x: round(calc(var(--_bk-sequence-unit, 0px) * var(--_bk-sequence-track-from)), 1px);
+      position: absolute; z-index: 3; inset-block: var(--bk-space-1); inset-inline-start: var(--_bk-sequence-track-x); pointer-events: none; overflow: clip;
+      inline-size: max(calc(round(calc(var(--_bk-sequence-unit, 0px) * var(--_bk-sequence-track-to)), 1px) - var(--_bk-sequence-track-x)), var(--bk-space-0));
+      display: grid; align-items: center; padding-inline: var(--bk-space-2); border: var(--bk-space-0) dashed var(--bk-sequence-track-place-border, var(--bk-accent-solid)); border-radius: var(--bk-radius-sm);
+      background: linear-gradient(var(--bk-sequence-track-place-bg, var(--bk-accent-soft)) 0 0), var(--_bk-sequence-track-surface); color: var(--bk-sequence-track-place-fg, var(--bk-accent-text));
+      font-size: var(--bk-text-xs); line-height: var(--bk-line-height-tight); font-weight: var(--bk-weight-medium);
+    }
+    .place span { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
+    .held { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
   `];
 
   /** The clips of the track, in the order of the time. */
@@ -153,7 +170,7 @@ export class BkSequenceTrack extends LitElement {
 
   /** The sequence shows what a move of clips does to the track. @internal */
   setSequenceDrag(drag: TrackDrag) {
-    if (drag.target === this.drag.target && drag.away === this.drag.away) return;
+    if (drag.target === this.drag.target && drag.away === this.drag.away && JSON.stringify(drag.places ?? []) === JSON.stringify(this.drag.places ?? [])) return;
     this.drag = drag;
     this.requestUpdate();
   }
@@ -175,7 +192,7 @@ export class BkSequenceTrack extends LitElement {
         <span class="name" role="rowheader" title=${this.label || nothing}><slot name="heading">${this.label}</slot>${notes ? html`<span class="sr-only">, ${notes}</span>` : nothing}</span>
         <span class="actions" role=${this.slots.has("actions") && !narrow ? "gridcell" : nothing} ?hidden=${!this.slots.has("actions")}><slot name="actions"></slot></span>
       </div>
-      <div class="lane ${this.drag.target ? "target" : ""} ${this.drag.away ? `away ${this.drag.away}` : ""}" part="lane"><slot @slotchange=${() => this.sequence?.itemChanged?.()}></slot></div>
+      <div class="lane ${this.drag.target ? "target" : ""} ${this.drag.away ? `away ${this.drag.away}` : ""}" part="lane"><slot @slotchange=${() => this.sequence?.itemChanged?.()}></slot>${this.drag.places?.map(({ start, end, label, held }) => html`<div class="place ${held ? "held" : ""}" part="place" aria-hidden="true" style=${styleMap({ "--_bk-sequence-track-from": String(start), "--_bk-sequence-track-to": String(end) })}><span>${label}</span></div>`)}</div>
     </div>`;
   }
 }

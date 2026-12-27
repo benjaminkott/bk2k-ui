@@ -1,16 +1,18 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
-import { html, render } from "lit";
+import { html, nothing, render } from "lit";
 import { createRef, ref } from "lit/directives/ref.js";
 import { photos } from "../stories/photos.js";
 import { demoPeaks } from "../stories/audio.js";
 import type { BkSequenceClip } from "./bk-sequence-clip.js";
-import type { BkSequence, SequenceMark, SequenceMoveDetail, SequencePreview, SequenceSelectDetail, SequenceTrimDetail, SequenceView } from "./bk-sequence.js";
+import type { BkSequence, SequenceInsertDetail, SequenceMark, SequenceMoveDetail, SequenceNewItem, SequencePreview, SequenceSelectDetail, SequenceTrimDetail, SequenceView } from "./bk-sequence.js";
 import type { BkSwitch } from "./bk-switch.js";
 import type { BkZoom } from "./bk-zoom.js";
 import "./bk-audio-waveform.js";
 import "./bk-bar.js";
 import "./bk-button.js";
+import "./bk-grid.js";
 import "./bk-icon.js";
+import "./bk-image-tile.js";
 import "./bk-sequence-clip.js";
 import "./bk-sequence-track.js";
 import "./bk-sequence.js";
@@ -29,7 +31,7 @@ import "./bk-switch.js";
 import "./bk-text.js";
 import "./bk-zoom.js";
 
-type Args = { duration: number; rate: number; currentTime: number; zoom: number; step?: number; minZoom?: number; maxZoom?: number; playing?: boolean; follow?: boolean; selecting?: boolean; uncontrolled?: boolean; snap?: string; format?: unknown; label?: string };
+type Args = { duration: number; rate: number; currentTime: number; zoom: number; step?: number; minZoom?: number; maxZoom?: number; playing?: boolean; follow?: boolean; selecting?: boolean; uncontrolled?: boolean; newTracks?: boolean; incoming?: unknown; snap?: string; format?: unknown; label?: string };
 
 /** Ninety seconds of a sound. */
 const PEAKS = Array.from({ length: 30 }, (_, i) => demoPeaks(60, i + 1)).flat();
@@ -81,7 +83,7 @@ const meta = {
     currentTime: { control: { type: "range", min: 0, max: 20, step: 0.5 } },
     zoom: { control: { type: "range", min: 0.05, max: 4, step: 0.05 } },
     // They change what the user can do, or the name for assistive technology. The other stories show them.
-    step: { control: false }, minZoom: { control: false }, maxZoom: { control: false }, playing: { control: false }, follow: { control: false }, selecting: { control: false }, uncontrolled: { control: false }, snap: { control: false }, format: { control: false }, label: { control: false },
+    step: { control: false }, minZoom: { control: false }, maxZoom: { control: false }, playing: { control: false }, follow: { control: false }, selecting: { control: false }, uncontrolled: { control: false }, snap: { control: false }, incoming: { control: false }, newTracks: { control: false }, format: { control: false }, label: { control: false },
   },
   render: (a) => html`<bk-sequence label="Song" duration=${a.duration} rate=${a.rate} .zoom=${a.zoom} .currentTime=${a.currentTime}></bk-sequence>`,
 } satisfies Meta<Args>;
@@ -336,6 +338,68 @@ export const Pictures: Story = {
         <bk-sequence-clip value="music" label="Music" tone="info" start="0" end="18"><bk-audio-waveform label="Music" size="sm" duration="18" .peaks=${PEAKS.slice(0, 360)}></bk-audio-waveform></bk-sequence-clip>
       </bk-sequence-track>
     </bk-sequence>`;
+  },
+};
+
+/**
+ * Drag a tile or files from your computer onto the tracks. The dashed place shows where they land. Between two tracks, above the first or below the last one, a line shows
+ * the place of a new track (`new-tracks`). A click on a tile picks it up with `pickUpItems()`: choose the place with the arrow keys and Enter, or tap a track.
+ * `incoming` tells the sequence what a drag brings, and the app adds the clips on `insert`.
+ */
+export const NewClips: Story = {
+  render: () => {
+    interface New extends SequenceNewItem { src?: string }
+    interface Data { id: string; kind: string; label: string; clips: { id: string; label: string; start: number; end: number; src?: string }[] }
+    const tiles: New[] = [{ kind: "picture", length: 3, label: "Pool", src: photos.pool.src }, { kind: "picture", length: 6, label: "Harbour", src: photos.boats.src }, { kind: "words", length: 2, label: "Title" }, { kind: "sound", length: 9, label: "Waves" }];
+    const icons: Record<string, string> = { picture: "image", words: "description", sound: "graphic-eq" };
+    const tracks: Data[] = [
+      { id: "words", kind: "words", label: "Words", clips: [{ id: "w1", label: "By the sea", start: 1, end: 4 }] },
+      { id: "pictures", kind: "picture", label: "Pictures", clips: [{ id: "p1", label: "Coast", start: 0, end: 5, src: photos.coast.src }, { id: "p2", label: "Walk", start: 8, end: 12, src: photos.walk.src }] },
+      { id: "sound", kind: "sound", label: "Sound", clips: [] },
+    ];
+    const host = document.createElement("div"), sequence = createRef<BkSequence>();
+    let dragged: New | undefined, made = 0, length = 20;
+    const incoming = (transfer: DataTransfer): SequenceNewItem[] => {
+      if (dragged) return [dragged];
+      return [...transfer.items].filter((i) => i.kind === "file").map((i) => ({ kind: i.type.startsWith("audio/") ? "sound" : "picture", label: i.getAsFile()?.name }));
+    };
+    const place = (newTrack: { before: { value: string } | null } | undefined, kind: string) => {
+      const at = newTrack?.before ? tracks.findIndex((t) => t.id === newTrack.before!.value) : tracks.length;
+      const track: Data = { id: `new-${++made}`, kind, label: `New ${made}`, clips: [] };
+      tracks.splice(at, 0, track);
+      return track;
+    };
+    const insert = ({ detail }: CustomEvent<SequenceInsertDetail>) => {
+      const fresh = new Map<string, Data>();
+      for (const { item, start, end = start + 5, track } of detail.items) {
+        let to = tracks.find((t) => t.id === track?.value) ?? fresh.get(item.kind);
+        if (!to) fresh.set(item.kind, to = place(detail.newTrack, item.kind));
+        to.clips.push({ id: `c-${++made}`, label: item.label ?? "File", start, end, src: (item as New).src });
+        length = Math.max(length, end);
+      }
+      draw();
+    };
+    const move = ({ detail }: CustomEvent<SequenceMoveDetail>) => {
+      const all = detail.clips.map((c) => ({ ...c, data: tracks.flatMap((t) => t.clips).find((d) => d.id === c.clip.value)! }));
+      const to = detail.newTrack && place(detail.newTrack, all[0].clip.kind);
+      for (const { data, start, end, track } of all) {
+        for (const t of tracks) t.clips = t.clips.filter((c) => c !== data);
+        (to ?? tracks.find((t) => t.id === track.value)!).clips.push(Object.assign(data, { start, end }));
+      }
+      draw();
+    };
+    const draw = () => render(html`<bk-stack>
+      <bk-grid min="2xs">${tiles.map((t) => html`<bk-image-tile clickable draggable="true" label=${t.label!} src=${t.src ?? nothing} alt="" ratio="16/9"
+        @dragstart=${(e: DragEvent) => { dragged = t; e.dataTransfer!.setData("text/plain", t.label!); e.dataTransfer!.effectAllowed = "copy"; }} @dragend=${() => { dragged = undefined; }}
+        @click=${() => sequence.value!.pickUpItems([t])}>${t.src ? nothing : html`<bk-icon slot="empty" name=${icons[t.kind]}></bk-icon>`}<span slot="caption">${t.label}</span></bk-image-tile>`)}</bk-grid>
+      <bk-sequence label="Film" duration=${length} current-time="6" new-tracks .incoming=${incoming} @insert=${insert} @move=${move} ${ref(sequence)}>
+        ${tracks.map((t) => html`<bk-sequence-track value=${t.id} label=${t.label} accept=${t.kind}><bk-icon slot="start" name=${icons[t.kind]}></bk-icon>
+          ${t.clips.map((c) => html`<bk-sequence-clip value=${c.id} label=${c.label} kind=${t.kind} start=${c.start} end=${c.end} tone=${t.kind === "sound" ? "info" : "accent"} .pictures=${c.src ? [c.src] : []}></bk-sequence-clip>`)}
+        </bk-sequence-track>`)}
+      </bk-sequence>
+    </bk-stack>`, host);
+    draw();
+    return host;
   },
 };
 
