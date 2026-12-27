@@ -25,6 +25,18 @@ export function toBars(values: ArrayLike<number>, count: number, total = values.
   return bars;
 }
 
+/** Puts `values` into `count` columns, as `toBars` does. Each column shows the average of its part. */
+export function toMeans(values: ArrayLike<number>, count: number): number[] {
+  return Array.from({ length: values.length ? count : 0 }, (_, i) => {
+    const from = Math.floor((i * values.length) / count), to = Math.max(from + 1, Math.floor(((i + 1) * values.length) / count));
+    // A column of one or two values takes its neighbours too: else the average is the peak, and the inner shape hides the outer one.
+    const more = Math.max(0, Math.ceil((6 - (to - from)) / 2));
+    let sum = 0, n = 0;
+    for (let k = Math.max(0, from - more); k < Math.min(values.length, to + more); k++, n++) sum += values[k];
+    return Math.min(sum / n, Math.max(...Array.from({ length: to - from }, (_, k) => values[from + k])));
+  });
+}
+
 const formats = new Map<string, Intl.NumberFormat>();
 function seconds(locale: string, value: number, unitDisplay?: "narrow" | "long") {
   const key = `${locale}|${unitDisplay}`;

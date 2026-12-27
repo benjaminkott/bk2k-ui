@@ -25,6 +25,7 @@ registerTextPart("en", "components/bk-sequence", {
   sequenceInserted: { one: "{item} inserted at {from} on the track {track}.", other: "{count} clips inserted. {item} starts at {from} on the track {track}." },
   sequenceInsertedNew: { one: "{item} inserted at {from} on a new track.", other: "{count} clips inserted. {item} starts at {from} on a new track." },
   sequenceInterrupted: { one: "Cancelled. {item} has changed.", other: "Cancelled. The clips have changed." },
+  sequenceMoments: "Moments: {items}.",
   sequenceMoved: { one: "{item} moved to {from}.", other: "{count} clips moved. {item} starts at {from}." },
   sequenceMovedNew: { one: "{item} moved to {from} on a new track.", other: "{count} clips moved. {item} starts at {from} on a new track." },
   sequenceMovedTrack: { one: "{item} moved to {from} on the track {track}.", other: "{count} clips moved. {item} starts at {from} on the track {track}." },
@@ -54,4 +55,5 @@ registerTextPart("en", "components/bk-sequence", {
   sequenceToPosition: "To the position",
   sequenceTracks: "Tracks",
   sequenceTrimmed: { one: "{item} trimmed. It is from {from} to {to}.", other: "{count} clips trimmed. {item} is from {from} to {to}." },
+  sequenceWithin: "in {item}",
 });

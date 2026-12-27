@@ -8,7 +8,7 @@ import type { BkAudioLevel } from "./bk-audio-level.js";
 import type { BkAudioPlayer } from "./bk-audio-player.js";
 import type { BkAudioRecorder } from "./bk-audio-recorder.js";
 import type { BkAudioWaveform } from "./bk-audio-waveform.js";
-import { audioClock, toBars } from "../internal/audio.js";
+import { audioClock, toBars, toMeans } from "../internal/audio.js";
 import { demoPeaks, demoSound } from "../stories/audio.js";
 import { settled } from "../testing.js";
 
@@ -36,6 +36,12 @@ describe("audio helpers", () => {
     expect(toBars([0.2, 0.8], 4, 4)).toEqual([0.2, 0.8]);
     expect(toBars([], 4)).toEqual([]);
   });
+  it("a column of a wave shows the average of its part, never more than its peak", () => {
+    expect(toMeans([1, 0, 0, 0, 0, 0, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5], 2)).toEqual([1 / 6, 0.5]);
+    const values = [0.1, 0.9, 0.2, 0.8, 0.3, 0.7], means = toMeans(values, 6);
+    expect(means.every((v, i) => v <= values[i])).toBe(true);
+    expect(toMeans([], 4)).toEqual([]);
+  });
   it("a short sound has tenths of a second, a long one minutes", () => {
     expect(audioClock("en", 0.4, 1.4)).toBe("0.4 / 1.4s");
     expect(audioClock("de", 0.4, 1.4)).toContain("0,4 / 1,4");
@@ -45,6 +51,41 @@ describe("audio helpers", () => {
 });
 
 describe("bk-audio-waveform", () => {
+  it("a wave has one column for each px and shows a gap in the sound as a thin line", async () => {
+    // Ten seconds with 100 values each. The sixth second is silent.
+    const peaks = Array.from({ length: 1000 }, (_, i) => (i >= 500 && i < 600 ? 0 : i % 50 < 10 ? 1 : 0.4));
+    const el = await mount<BkAudioWaveform>(`<bk-audio-waveform variant="wave" duration="10"></bk-audio-waveform>`, (w) => { w.peaks = peaks; });
+    const tops = (s: string) => [...$(el, s).getAttribute("d")!.matchAll(/L([\d.]+) (-[\d.]+)/g)].map((m) => [+m[1], -m[2]]);
+    const peak = tops(".peak").slice(0, 400), body = tops(".bars").slice(0, 400);
+    expect(peak).toHaveLength(400);
+    expect(peak.filter(([x]) => x > 201 && x < 239).every(([, y]) => y === 0.01)).toBe(true);
+    expect(peak.filter(([x]) => x < 199).every(([, y]) => y > 0.4)).toBe(true);
+    expect(body.every(([, y], i) => y <= peak[i][1])).toBe(true);
+    // The shape has the size of the plot, and nothing draws a stroke at its scale.
+    const box = $(el, ".peak").getBoundingClientRect(), plot = $(el, ".plot").getBoundingClientRect();
+    expect(box.width).toBeCloseTo(plot.width, 0);
+    expect(box.height).toBeCloseTo(plot.height, 0);
+    el.seekable = true;
+    await settled(el.parentElement!);
+    expect(getComputedStyle($(el, ".bars")).stroke).toBe("none");
+    expect($(el, ".bars").getAttribute("d")).toBeTruthy();
+  });
+
+  it("a wave wider than its values only scales, and new values draw it again", async () => {
+    const el = await mount<BkAudioWaveform>(`<bk-audio-waveform variant="wave" duration="1"></bk-audio-waveform>`, (w) => { w.peaks = [0.2, 1, 0.5]; });
+    const before = $(el, ".peak").getAttribute("d");
+    el.parentElement!.style.width = "800px";
+    await frame(); await frame();
+    expect($(el, ".peak").getAttribute("d")).toBe(before);
+    expect($(el, ".peak").getBoundingClientRect().width).toBeCloseTo(800, 0);
+    el.peaks = [1, 0, 0];
+    await settled(el.parentElement!);
+    expect($(el, ".peak").getAttribute("d")).not.toBe(before);
+    el.variant = "bars";
+    await settled(el.parentElement!);
+    expect(count(el, ".bars")).toBeGreaterThan(50);
+  });
+
   it("draws bars from peaks, also from pairs, and dots without peaks", async () => {
     const el = await mount<BkAudioWaveform>(`<bk-audio-waveform label="Take" duration="2"></bk-audio-waveform>`);
     expect(count(el, ".bars")).toBe(0);

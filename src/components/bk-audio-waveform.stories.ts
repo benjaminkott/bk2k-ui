@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { ref } from "lit/directives/ref.js";
+import { MUSIC, MUSIC_SECONDS } from "../stories/music.js";
 import { demoPeaks, playPeaks } from "../stories/audio.js";
 import type { AudioMark, BkAudioWaveform } from "./bk-audio-waveform.js";
 import "./bk-audio-waveform.js";
@@ -33,6 +34,12 @@ type Story = StoryObj<Args>;
 
 /** The loudness of a sound over the time. The app gives the peaks, and the element draws as many bars as it has room for. */
 export const Playground: Story = {};
+
+/** `bars` is a simple picture for a list or a player. `wave` shows all the detail: the beats, the quiet places and the gaps of a piece of music. */
+export const Variants: Story = {
+  parameters: { width: "xl" },
+  render: () => html`<bk-stack>${(["bars", "wave"] as const).map((variant) => html`<bk-audio-waveform label=${variant} variant=${variant} size="lg" duration=${MUSIC_SECONDS} seekable current-time="9" .peaks=${MUSIC}></bk-audio-waveform>`)}</bk-stack>`,
+};
 
 /** The three heights. */
 export const Sizes: Story = {

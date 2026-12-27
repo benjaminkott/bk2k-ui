@@ -1,7 +1,7 @@
 import { LitElement, css, html, isServer, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
-import { amplitude, spokenSeconds, toBars, type AudioPeak } from "../internal/audio.js";
+import { amplitude, spokenSeconds, toBars, toMeans, type AudioPeak } from "../internal/audio.js";
 import { emit } from "../internal/events.js";
 import { LoadingController } from "../internal/loading.js";
 import { resizeObserver } from "../internal/server.js";
@@ -48,6 +48,9 @@ const SPEAK_EVERY = 0.25;
  *
  * - **Finished**: `peaks` has the loudness, at any resolution. The element draws as many bars as it has room for, and a bar
  *   shows the loudest value of its part. The app calculates the peaks: the element does not read a sound file.
+ * - **Wave**: `variant="wave"` draws a closed shape with one value for each px, as an editor of sound does. The weak outer shape is the loudest
+ *   value and the strong inner shape is the average, so the beats and the quiet places show. Use it where the user finds a place in the sound: a
+ *   cut, a pause. Give it 100 or more values for each second. In a `<bk-sequence-clip>` put it in the slot `media`.
  * - **Live**: with `live`, the app calls `push(level)` for each new value, up to 60 times in a second. The element does not
  *   render for it. Set `rate`, the values in a second. The newest bar is at the end and the older ones move away. With
  *   `duration` the picture fills from the start instead. `samples` gives the values back, for `peaks` after the recording.
@@ -68,6 +71,7 @@ const SPEAK_EVERY = 0.25;
  * @cssprop --bk-audio-waveform-bar - Width of a bar (default three quarters of --bk-space-1; sm --bk-space-0).
  * @cssprop --bk-audio-waveform-gap - Space between two bars (default as wide as a bar).
  * @cssprop --bk-audio-waveform-fg - Colour of the bars (default --bk-text-muted; with `seekable` --bk-line-strong, so the played part stands out).
+ * @cssprop --bk-audio-waveform-peak - Colour of the outer shape of a wave (default the colour of the bars, weak).
  * @cssprop --bk-audio-waveform-empty - Colour of the dots without a sound (default --bk-line-mid).
  * @cssprop --bk-audio-waveform-played - Colour of the played bars and of the position (default --bk-accent-solid).
  * @cssprop --bk-audio-waveform-mark-size - Text size of the labels of the marks (default --bk-text-xs).
@@ -93,6 +97,7 @@ export class BkAudioWaveform extends LitElement {
     loading: { type: Boolean, reflect: true },
     label: {},
     size: { reflect: true, useDefault: true },
+    variant: { reflect: true, useDefault: true },
   };
 
   /** The loudness over the time, at any resolution: amplitudes from 0 to 1, or pairs of the lowest and the highest sample. */
@@ -113,6 +118,8 @@ export class BkAudioWaveform extends LitElement {
   declare label: string;
   /** Height: `sm`, `md` (default) or `lg`. */
   declare size: "sm" | "md" | "lg";
+  /** `bars` (default): a simple picture of the sound. `wave`: a closed shape with all the detail that there is room for. A `live` picture has bars. */
+  declare variant: "bars" | "wave";
 
   private i18n = new LocalizeController(this);
   private loader = new LoadingController(this);
@@ -123,6 +130,8 @@ export class BkAudioWaveform extends LitElement {
   private redraw = false;
   private width = 0;
   private height = 0;
+  /** What the shapes of the wave show now: a zoom only scales them while this stays the same. */
+  private drawn?: { values: number[]; count: number };
   private dragging = false;
   private ro = resizeObserver(([entry]) => {
     const { width, height } = entry.contentRect;
@@ -143,6 +152,7 @@ export class BkAudioWaveform extends LitElement {
     this.loading = false;
     this.label = "";
     this.size = "md";
+    this.variant = "bars";
   }
 
   static styles = [base, css`
@@ -158,6 +168,13 @@ export class BkAudioWaveform extends LitElement {
     .dots { stroke: var(--bk-audio-waveform-empty, var(--bk-line-mid)); }
     .bars { stroke: var(--bk-audio-waveform-fg, var(--bk-text-muted)); }
     :host([seekable]) .bars { stroke: var(--bk-audio-waveform-fg, var(--bk-line-strong)); }
+    /* The wave: its paths have the columns as x and the loudness as y. The browser scales them to the box. */
+    :host([variant="wave"]) .wave path { stroke: none; }
+    :host([variant="wave"][seekable]) .wave { --_bk-audio-waveform-c: var(--bk-line-strong); }
+    .wave .peak { fill: var(--bk-audio-waveform-peak, color-mix(in oklch, var(--bk-audio-waveform-fg, var(--_bk-audio-waveform-c, var(--bk-text-muted))) 45%, transparent)); }
+    .wave .bars { fill: var(--bk-audio-waveform-fg, var(--_bk-audio-waveform-c, var(--bk-text-muted))); }
+    .wave .played path { fill: var(--bk-audio-waveform-played, var(--bk-accent-solid)); }
+    .wave .played .peak { fill: color-mix(in oklch, var(--bk-audio-waveform-played, var(--bk-accent-solid)) 45%, transparent); }
     /* The old end of a live picture fades out. */
     .moves svg { mask: linear-gradient(to right, transparent, currentColor 15%); }
     .played { clip-path: inset(0 calc(100% - var(--_bk-audio-waveform-p, 0%)) 0 0); }
@@ -189,7 +206,7 @@ export class BkAudioWaveform extends LitElement {
     .danger { --_bk-audio-waveform-soft: var(--bk-danger-soft); --_bk-audio-waveform-line: var(--bk-danger-solid); --_bk-audio-waveform-text: var(--bk-danger-text); }
     .attention { --_bk-audio-waveform-soft: var(--bk-attention-soft); --_bk-audio-waveform-line: var(--bk-attention-solid); --_bk-audio-waveform-text: var(--bk-attention-text); }
     @media (forced-colors: active) {
-      .bars { stroke: CanvasText; } .dots { stroke: GrayText; } .played path { stroke: Highlight; } .position { background: Highlight; } .mark { border: var(--bk-border-width) solid CanvasText; }
+      .bars { stroke: CanvasText; } .wave .bars { fill: CanvasText; } .wave .played path { fill: Highlight; } .dots { stroke: GrayText; } .played path { stroke: Highlight; } .position { background: Highlight; } .mark { border: var(--bk-border-width) solid CanvasText; }
     }
   `];
 
@@ -256,6 +273,7 @@ export class BkAudioWaveform extends LitElement {
   }
 
   protected updated(changed: PropertyValues) {
+    if (changed.has("variant") || changed.has("live") || changed.has("seekable")) this.drawn = undefined;
     this.draw();
     this.move(true);
     if (changed.has("marks") || changed.has("duration")) this.placeLabels();
@@ -287,6 +305,8 @@ export class BkAudioWaveform extends LitElement {
     this.redraw = false;
     const plot = this.plot;
     if (!plot || !(this.width > 0)) return;
+    if (this.waves) return this.drawWave(plot);
+    this.drawn = undefined;
     const probe = getComputedStyle(plot.querySelector(".probe")!);
     const bar = Math.max(1, parseFloat(probe.marginInlineStart) || 2);
     const step = bar + Math.max(0, parseFloat(probe.paddingInlineStart) || 0);
@@ -319,6 +339,28 @@ export class BkAudioWaveform extends LitElement {
     }
     plot.querySelector(".dots")!.setAttribute("d", dots);
     for (const p of plot.querySelectorAll(".bars, .played path")) p.setAttribute("d", d);
+  }
+
+  /** A picture of a finished sound as a closed shape. Without a sound, the dots show. */
+  private get waves() { return this.variant === "wave" && !this.live && this.values.length > 0; }
+
+  /** Writes the two shapes of the wave: a column for each px, but never more columns than values. */
+  private drawWave(plot: HTMLElement) {
+    const { values } = this, count = Math.max(1, Math.min(values.length, Math.ceil(this.width)));
+    const paths = (name: string, d: string) => { for (const p of plot.querySelectorAll(name)) p.setAttribute("d", d); };
+    if (this.drawn?.values !== values || this.drawn.count !== count) {
+      this.drawn = { values, count };
+      const shape = (columns: number[]) => {
+        // A line of the wave stays where there is silence: half a hundredth of the height on each side.
+        const y = columns.map((v) => Math.round(Math.max(0.01, v ** 0.8) * 1000) / 1000);
+        const over = y.map((v, i) => `L${i + 0.5} ${-v}`).join(""), under = y.map((v, i) => `L${i + 0.5} ${v}`).reverse().join("");
+        return `M0 ${-y[0]}${over}L${count} ${-y[count - 1]}V${y[count - 1]}${under}L0 ${y[0]}Z`;
+      };
+      paths(".peak", shape(toBars(values, count)));
+      paths(".bars, .played .body", shape(toMeans(values, count)));
+    }
+    const scale = `translateY(${this.height / 2}px) scale(${this.width / count}, ${this.height / 2})`;
+    for (const p of plot.querySelectorAll<SVGPathElement>(".peak, .bars, .played .body")) p.style.transform = scale;
   }
 
   /** Gives each label of a mark a place inside the element, and a line where no other label is. */
@@ -398,15 +440,17 @@ export class BkAudioWaveform extends LitElement {
     const content = html`
       ${marks.map((m) => html`<span class="mark ${m.to === undefined ? "moment" : ""} ${m.tone ?? "accent"}" part="mark" style=${styleMap(this.place(m))}></span>`)}
       <span class="probe"></span>
-      <svg aria-hidden="true"><path class="dots"></path><path class="bars"></path></svg>
-      <svg class="played" aria-hidden="true"><path></path></svg>
+      ${this.waves
+        ? html`<svg aria-hidden="true"><path class="peak"></path><path class="bars"></path></svg><svg class="played" aria-hidden="true"><path class="peak"></path><path class="body"></path></svg>`
+        : html`<svg aria-hidden="true"><path class="dots"></path><path class="bars"></path></svg><svg class="played" aria-hidden="true"><path></path></svg>`}
       ${this.time > 0 ? html`<span class="position" part="position"></span>` : nothing}`;
+    const wave = this.waves ? "wave" : "";
     const busy = this.loader.visible ? "busy" : this.live && !(this.duration > 0) ? "moves" : "";
     return html`${this.seekable
-      ? html`<div class="plot seek ${busy}" part="plot" role="slider" tabindex="0" aria-label=${name} aria-description=${notes || nothing} aria-busy=${this.loading ? "true" : nothing}
+      ? html`<div class="plot seek ${wave} ${busy}" part="plot" role="slider" tabindex="0" aria-label=${name} aria-description=${notes || nothing} aria-busy=${this.loading ? "true" : nothing}
           aria-valuemin="0" aria-valuemax=${this.duration} aria-valuenow=${Math.round(this.time * 100) / 100} aria-valuetext=${this.timeText()}
           @keydown=${this.onKeydown} @pointerdown=${this.onPointerdown}>${content}</div>`
-      : html`<div class="plot ${busy}" part="plot" role="img" aria-label=${about} aria-busy=${this.loading ? "true" : nothing}>${content}</div>`}
+      : html`<div class="plot ${wave} ${busy}" part="plot" role="img" aria-label=${about} aria-busy=${this.loading ? "true" : nothing}>${content}</div>`}
       ${marks.length ? html`<div class="labels" aria-hidden="true">${marks.map((m) => html`<span class="mark-label ${m.tone ?? "accent"}" part="mark-label" style=${styleMap(this.place(m))}>${m.label}</span>`)}</div>` : nothing}`;
   }
 

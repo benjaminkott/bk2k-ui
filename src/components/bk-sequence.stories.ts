@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html, nothing, render } from "lit";
 import { createRef, ref } from "lit/directives/ref.js";
 import { photos } from "../stories/photos.js";
-import { demoPeaks } from "../stories/audio.js";
+import { MUSIC, MUSIC_SECONDS } from "../stories/music.js";
 import type { BkSequenceClip } from "./bk-sequence-clip.js";
 import type { BkSequence, SequenceInsertDetail, SequenceMark, SequenceMoveDetail, SequenceNewItem, SequencePreview, SequenceSelectDetail, SequenceTrimDetail, SequenceView } from "./bk-sequence.js";
 import type { BkSwitch } from "./bk-switch.js";
@@ -33,8 +33,9 @@ import "./bk-zoom.js";
 
 type Args = { duration: number; rate: number; currentTime: number; zoom: number; step?: number; minZoom?: number; maxZoom?: number; playing?: boolean; follow?: boolean; selecting?: boolean; uncontrolled?: boolean; newTracks?: boolean; gather?: boolean; incoming?: unknown; snap?: string; format?: unknown; label?: string };
 
-/** Ninety seconds of a sound. */
-const PEAKS = Array.from({ length: 30 }, (_, i) => demoPeaks(60, i + 1)).flat();
+/** Ninety seconds of music. */
+const SONG = [...MUSIC, ...MUSIC, ...MUSIC];
+const PEAKS_A_SECOND = MUSIC.length / MUSIC_SECONDS;
 
 interface FilmClip { id: string; label: string; start: number; end: number; tone?: BkSequenceClip["tone"]; fadeIn?: number; fadeOut?: number; peaks?: number[]; before?: number; after?: number }
 interface FilmTrack { id: string; label: string; icon: string; size?: "sm" | "md" | "lg"; pinned?: boolean; locked?: boolean; sound?: boolean; clips: FilmClip[] }
@@ -57,7 +58,7 @@ const film = (): FilmTrack[] => {
       { id: "picture-1", label: "Workshop", start: 0, end: 60, tone: "warning", fadeIn: 15 }, { id: "picture-2", label: "Desk by the window", start: 450, end: 540, tone: "warning", fadeIn: 15, fadeOut: 15, before: 30, after: 60 },
     ] },
     { id: "sound", label: "Sound", icon: "graphic-eq", size: "lg", sound: true, clips: [
-      { id: "sound-1", label: "Music", start: 0, end: 780, fadeOut: 60, peaks: PEAKS.slice(0, 780) },
+      { id: "sound-1", label: "Music", start: 0, end: 780, fadeOut: 60, peaks: SONG.slice(0, 26 * PEAKS_A_SECOND) },
     ] },
   ];
 };
@@ -109,7 +110,7 @@ export const Tracks: Story = {
         <bk-button slot="actions" size="sm" variant="ghost" icon=${off.has(t.id) ? "visibility-off" : t.sound ? "volume-up" : "visibility"} label=${`${t.sound ? "Mute" : "Hide"} ${t.label}`} .pressed=${off.has(t.id)} @click=${() => toggle(off, t.id)}></bk-button>
         <bk-button slot="actions" size="sm" variant="ghost" icon=${locked.has(t.id) ? "lock" : "lock-open"} label=${`Lock ${t.label}`} .pressed=${locked.has(t.id)} @click=${() => toggle(locked, t.id)}></bk-button>
         ${t.clips.map((c) => html`<bk-sequence-clip value=${c.id} label=${c.label} start=${c.start} end=${c.end} tone=${c.tone ?? "neutral"} fade-in=${c.fadeIn ?? 0} fade-out=${c.fadeOut ?? 0}>
-          ${c.peaks ? html`<bk-audio-waveform label=${c.label} size="sm" duration=${seconds(c.end - c.start)} .peaks=${c.peaks}></bk-audio-waveform>` : null}
+          ${c.peaks ? html`<bk-audio-waveform slot="media" variant="wave" duration=${seconds(c.end - c.start)} .peaks=${c.peaks}></bk-audio-waveform>` : null}
         </bk-sequence-clip>`)}
       </bk-sequence-track>`)}
     </bk-sequence>`, host);
@@ -204,6 +205,47 @@ export const Snapping: Story = {
       <bk-switch checked @change=${(e: Event) => { sequence.value!.snap = (e.currentTarget as BkSwitch).checked ? "on" : "off"; }}>Snap</bk-switch>
     </bk-stack>`;
   },
+};
+
+/** The loudness of thirteen seconds of real music, ten values in a second: measured, in percent of the loudest moment. */
+
+/** The hits in a film of ten seconds, from the start of their shot. */
+const SHOT_MOMENTS = [[{ at: 24, label: "Lid opens" }, { at: 70, label: "Hand leaves", weak: true }], [{ at: 45, label: "Lid closes" }, { at: 96, label: "Lamp on" }, { at: 110, label: "Lamp swings", weak: true }]];
+
+/**
+ * The shots have `moments`: small lines with a name as the tooltip. Drag a sound near one. The sounds have an `anchor`, their loudest moment, so
+ * they snap with it and not with their ends. The moment then shows larger. Alt switches the snapping off.
+ */
+export const Moments: Story = {
+  render: () => html`<bk-sequence label="Film" duration="300" rate="30" zoom="2" uncontrolled>
+    <bk-sequence-track value="shots" label="Shots" size="lg" ripple>
+      <bk-icon slot="start" name="videocam"></bk-icon>
+      <bk-sequence-clip value="box" label="Box" tone="accent" start="0" end="120" .moments=${SHOT_MOMENTS[0]}></bk-sequence-clip>
+      <bk-sequence-clip value="desk" label="Desk" start="120" end="300" .pictures=${[photos.roomLoft.src]} .moments=${SHOT_MOMENTS[1]}></bk-sequence-clip>
+    </bk-sequence-track>
+    <bk-sequence-track value="sounds" label="Sounds">
+      <bk-icon slot="start" name="graphic-eq"></bk-icon>
+      <bk-sequence-clip value="creak" label="Creak" tone="info" start="30" end="75" anchor="20" .moments=${[{ at: 20, label: "Loudest" }]}></bk-sequence-clip>
+      <bk-sequence-clip value="clack" label="Clack" tone="info" start="180" end="210" anchor="6" .moments=${[{ at: 6, label: "Loudest" }]}></bk-sequence-clip>
+    </bk-sequence-track>
+  </bk-sequence>`,
+};
+
+/**
+ * A clip with `within` is a pause in another clip: the music fades down to silence and up again. Choose a pause: the two upper
+ * ends say where the fade starts and where the sound is back, the two lower ends where the silence starts and ends, and the ring in the middle of a line bends it to
+ * a curve, in both directions. The sound goes and comes back slowly, or at once: the last pause has no fades, and its lower ends are at its corners. Drag the pause to move it: it stays in the music, and the pauses stop each other. Choose the music: its own fades have the same grips.
+ */
+export const Pauses: Story = {
+  render: () => html`<bk-sequence label="Film" duration="960" rate="30" uncontrolled .selection=${["pause-1"]}>
+    <bk-sequence-track value="music" label="Music" size="lg">
+      <bk-icon slot="start" name="graphic-eq"></bk-icon>
+      <bk-sequence-clip value="song" label="Song" tone="info" start="30" end="930" fade-in="15" fade-out="30" fadeable><bk-audio-waveform slot="media" variant="wave" duration=${MUSIC_SECONDS} .peaks=${MUSIC}></bk-audio-waveform></bk-sequence-clip>
+      <bk-sequence-clip value="pause-1" within="song" label="Pause with curves" start="120" end="255" fade-in="45" fade-in-bend="-0.6" fade-out="45" fade-out-bend="-0.6"></bk-sequence-clip>
+      <bk-sequence-clip value="pause-2" within="song" label="Pause with round curves" start="300" end="435" fade-in="45" fade-in-bend="0.7" fade-out="45" fade-out-bend="0.7"></bk-sequence-clip>
+      <bk-sequence-clip value="pause-3" within="song" label="Abrupt pause" start="480" end="540"></bk-sequence-clip>
+    </bk-sequence-track>
+  </bk-sequence>`,
 };
 
 /**
@@ -335,7 +377,7 @@ export const Pictures: Story = {
       <bk-sequence-track value="muted" label="Hidden" muted><bk-sequence-clip value="loft" label="Loft" start="1" end="8" .pictures=${[photos.roomLoft.src]}></bk-sequence-clip></bk-sequence-track>
       <bk-sequence-track value="locked" label="Locked" locked><bk-sequence-clip value="garden" label="Garden" start="1" end="8" .pictures=${[photos.roomGarden.src]}></bk-sequence-clip></bk-sequence-track>
       <bk-sequence-track value="sound" label="Sound" size="lg">
-        <bk-sequence-clip value="music" label="Music" tone="info" start="0" end="18"><bk-audio-waveform label="Music" size="sm" duration="18" .peaks=${PEAKS.slice(0, 360)}></bk-audio-waveform></bk-sequence-clip>
+        <bk-sequence-clip value="music" label="Music" tone="info" start="0" end="18"><bk-audio-waveform slot="media" variant="wave" duration="18" .peaks=${MUSIC.slice(0, 18 * PEAKS_A_SECOND)}></bk-audio-waveform></bk-sequence-clip>
       </bk-sequence-track>
     </bk-sequence>`;
   },
@@ -446,7 +488,7 @@ export const Zoom: Story = {
     return html`<bk-stack>
       <bk-sequence label="Song" duration="90" current-time="6" min-zoom=${min} max-zoom=${max} ${ref(sequence)}
         @viewchange=${(e: CustomEvent<SequenceView>) => show(e.detail.zoom)}>
-        <bk-audio-waveform label="Song" size="lg" duration="90" .peaks=${PEAKS}></bk-audio-waveform>
+        <bk-audio-waveform label="Song" variant="wave" size="lg" duration="90" .peaks=${SONG}></bk-audio-waveform>
       </bk-sequence>
       <bk-bar>
         <bk-zoom slot="end" value="0.5" min="0" max="1" step="0.01" increment="0.1" .toLevel=${(v: number) => min * Math.exp(v * span)} .fromLevel=${(level: number) => Math.log(level / min) / span}

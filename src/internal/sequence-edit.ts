@@ -12,6 +12,10 @@ export interface Stretch {
   /** The clip stays between these times. Without a number there is no limit. */
   earliest?: number;
   latest?: number;
+  /** The clip that this one is in: it stays between its times. */
+  outer?: { start: number; end: number };
+  /** From the first start to the last end of the clips in this one: its edges stop there. */
+  filled?: { start: number; end: number };
 }
 
 /** How far the clips can go, as distances from their times. `before` and `after` are the neighbours that stop them. Without one, the start or the end of the sequence does. */
@@ -33,7 +37,7 @@ const NOISE = 1e-9;
 
 /** Where a clip has to stay. `before` and `after` are its neighbours, unless a limit of the clip is nearer. */
 function bounds<T extends Stretch>(clip: T, others: readonly T[], duration: number) {
-  const { before, after } = neighbours(clip, others), first = Math.max(0, clip.earliest ?? 0), last = Math.min(duration, clip.latest ?? duration);
+  const { before, after } = neighbours(clip, others), first = Math.max(0, clip.earliest ?? 0, clip.outer?.start ?? 0), last = Math.min(duration, clip.latest ?? duration, clip.outer?.end ?? duration);
   const from = Math.max(first, before?.end ?? 0), to = Math.min(last, after?.start ?? duration);
   return { from, to, before: before && before.end >= first ? before : undefined, after: after && after.start <= last ? after : undefined };
 }
@@ -73,7 +77,8 @@ export function moveRoom<T extends Stretch>(moving: readonly T[], rowOf: (clip: 
 /** The room of one edge of clips. A clip keeps the length of at least `step`. The other clips of the change stop it too: their other edge does not move. */
 export function trimRoom<T extends Stretch>(edge: "start" | "end", clips: readonly T[], rowOf: (clip: T) => readonly T[], duration: number, step: number): Room<T> {
   return common(clips, (clip) => {
-    const { from, to, before, after } = bounds(clip, rowOf(clip), duration), shorter = clip.end - clip.start - step;
+    const { from, to, before, after } = bounds(clip, rowOf(clip), duration), { filled } = clip;
+    const shorter = Math.min(clip.end - clip.start - step, !filled ? Infinity : edge === "start" ? filled.start - clip.start : clip.end - filled.end);
     if (edge === "start") {
       const free = from - clip.start, material = -Math.max(0, clip.roomBefore ?? Infinity);
       return material > free ? { min: material, max: shorter, spentBefore: true } : { min: free, max: shorter, before };
