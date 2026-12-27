@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
-import { html } from "lit";
+import { html, render } from "lit";
 import "./bk-chip.js";
 import "./bk-cluster.js";
 import "./bk-icon.js";
@@ -12,9 +12,16 @@ import "./bk-logo.js";
 import "./bk-card.js";
 import "./bk-grid.js";
 import "./bk-item.js";
+import "./bk-panel.js";
+import "./bk-split.js";
 import "./bk-stack.js";
+import "./bk-text.js";
+import "../icons/set/graphic-eq.js";
+import "../icons/set/photo-library.js";
+import "../icons/set/subject.js";
+import type { BkSplit } from "./bk-split.js";
 
-type Args = { label: string; collapsed: boolean; orientation?: string; variant?: string; drawer?: boolean };
+type Args = { label: string; collapsed: boolean; orientation?: string; variant?: string; drawer?: boolean; stacked?: boolean };
 
 const frame = (content: unknown, collapsed = false) =>
   html`<div class=${collapsed ? "demo-fit" : "demo-fw-xs"}>${content}</div>`;
@@ -42,7 +49,7 @@ const meta = {
   subcomponents: { BkNavItem: "bk-nav-item", BkNavGroup: "bk-nav-group", BkNavDivider: "bk-nav-divider" },
   args: { label: "", collapsed: false },
   // `drawer` is set by bk-shell-app while the nav sits in its drawer.
-  argTypes: { orientation: { control: false }, variant: { control: false }, drawer: { control: false } },
+  argTypes: { orientation: { control: false }, variant: { control: false }, drawer: { control: false }, stacked: { control: false } },
   render: (a) => frame(items(a), a.collapsed),
 } satisfies Meta<Args>;
 export default meta;
@@ -102,6 +109,40 @@ export const RailWithoutIcons: Story = {
       <bk-nav-item href="#">évaluation</bk-nav-item>
     </bk-nav>`, true)}
   </bk-cluster>`,
+};
+
+/**
+ * `stacked` puts the label below the icon: a narrow rail for the sections of an editor. Each item names its `panel`. A click opens the panel beside the rail with the
+ * content of the section, and a click on the open one closes it. The panel is a pane of a `bk-split`, so the user can also change its width. Below it, the same
+ * items as a bar for the bottom of a phone.
+ */
+export const Stacked: Story = {
+  render: () => {
+    const sections = [["files", "photo-library", "My media", 0], ["words", "subject", "Text", 0], ["sound", "graphic-eq", "Sound", 2]] as const;
+    const host = document.createElement("div");
+    let open: string | undefined = "files";
+    const pane = () => host.querySelector<HTMLElement>("#section-panel")!, split = () => host.querySelector<BkSplit>("bk-split")!;
+    const choose = (id: string) => { open = open === id ? undefined : id; split().toggle(pane(), !!open); draw(); };
+    // The user can also close the pane with its divider.
+    const resized = () => { const closed = pane().hasAttribute("data-collapsed"); if (closed === !!open) { open = closed ? undefined : "files"; draw(); } };
+    let last = "files";
+    const items = () => sections.map(([id, icon, label, count]) => html`<bk-nav-item icon=${icon} panel="section-panel" ?expanded=${open === id} .count=${count || undefined} @click=${() => choose(id)}>${label}</bk-nav-item>`);
+    const draw = () => {
+      last = open ?? last;
+      render(html`<bk-stack>
+        <div class="demo-rail">
+          <bk-nav stacked label="Sections">${items()}</bk-nav>
+          <bk-split sizes="35 65" @change=${resized}>
+            <bk-panel id="section-panel" data-min="xs" data-collapsible="toggle" heading=${sections.find(([id]) => id === last)![2]}><bk-text muted>The content of the section.</bk-text></bk-panel>
+            <bk-panel heading="Picture"><bk-text muted>The rest of the editor.</bk-text></bk-panel>
+          </bk-split>
+        </div>
+        <div class="demo-w-sm"><bk-nav stacked orientation="horizontal" label="Sections, phone">${items()}</bk-nav></div>
+      </bk-stack>`, host);
+    };
+    draw();
+    return host;
+  },
 };
 
 /** Groups that open and close. */

@@ -50,6 +50,10 @@ import "#bk/i18n/parts/load/components/bk-nav.js";
  * shows the first letter of its label. A nav that can collapse (it is collapsed, or it is in the sidebar of
  * a `<bk-shell-app>`) warns once in the console when items have no icon.
  *
+ * **Stacked.** With `stacked`, each item shows its label below its icon. A vertical nav is then a narrow rail for the sections of an app or an editor, as wide as
+ * `--bk-nav-stacked-width`. A horizontal one is a bar with items of the same width, for example at the bottom of a phone. An item with `panel` opens and closes a panel
+ * beside the rail (story "Stacked"). Use short labels. Put no groups in it.
+ *
  * i18n keys: `mainNavigation` (landmark name when `label` is not set).
  *
  * Landmarks need different names: with two or more navs on a page, set a different `label` on each nav
@@ -126,6 +130,9 @@ import "#bk/i18n/parts/load/components/bk-nav.js";
  * @cssprop --bk-nav-solid-bg - Current item background in the solid variant (default --bk-accent-solid).
  * @cssprop --bk-nav-solid-fg - Current item text colour in the solid variant (default --bk-on-accent).
  * @cssprop --bk-nav-text-fg - Current item text colour in the text variant (default --bk-accent-text).
+ * @cssprop --bk-nav-stacked-width - Width of a vertical nav with `stacked` (default --bk-space-16 + --bk-space-2).
+ * @cssprop --bk-nav-stacked-font-size - Text size of an item with `stacked` (default --bk-text-xs).
+ * @cssprop --bk-nav-stacked-icon-size - Icon size of an item with `stacked` (default --bk-icon-md).
  * @cssprop --bk-nav-flyout-width - Min width of a group's flyout (rail) or dropdown (horizontal) (default --bk-popup-min-width).
  * @cssprop --bk-nav-flyout-bg - Flyout background (default --bk-layer-overlay-bg).
  * @cssprop --bk-nav-flyout-border - Flyout border colour (default --bk-layer-overlay-border).
@@ -145,6 +152,7 @@ export class BkNav extends LitElement {
     orientation: { reflect: true, useDefault: true },
     variant: { reflect: true, useDefault: true },
     collapsed: { type: Boolean },
+    stacked: { type: Boolean, reflect: true },
     drawer: { type: Boolean, attribute: false },
   };
 
@@ -152,6 +160,8 @@ export class BkNav extends LitElement {
   declare label: string;
   /** Icon-only rail. Set by `<bk-shell-app sidebar-collapsed>`; set it yourself when using the nav elsewhere. The nav does not reflect it: CSS selects it with `:state(collapsed)`. */
   declare collapsed: boolean;
+  /** The label of each item is below its icon: a narrow rail, or a bar at the bottom of a phone. */
+  declare stacked: boolean;
   /** `vertical` (default, sidebar) or `horizontal` (a tab row, for example in the header; groups become dropdowns). */
   declare orientation: "vertical" | "horizontal";
   /** Mark of the current item in a horizontal nav: `underline` (default), `pills`, `solid` or `text`. A vertical nav ignores it. */
@@ -166,7 +176,12 @@ export class BkNav extends LitElement {
 
   /** Effective rail: collapsed, vertical and not in a drawer. */
   get rail() {
-    return this.collapsed && !this.horizontal && !this.drawer;
+    return this.collapsed && !this.stackedLook && !this.horizontal && !this.drawer;
+  }
+
+  /** Effective stacked look: in a drawer, the items have their full labels. */
+  get stackedLook() {
+    return this.stacked && !this.drawer;
   }
 
   private i18n = new LocalizeController(this);
@@ -189,6 +204,7 @@ export class BkNav extends LitElement {
     super();
     this.label = "";
     this.collapsed = false;
+    this.stacked = false;
     this.orientation = "vertical";
     this.variant = "underline";
     this.drawer = false;
@@ -208,6 +224,11 @@ export class BkNav extends LitElement {
     :host([orientation="horizontal"]:not(:state(drawer))) .list {
       flex-direction: row; align-items: center; gap: var(--bk-nav-horizontal-gap, var(--bk-space-2));
     }
+    :host([stacked]:not(:state(drawer))) { --_bk-nav-mark-bar: none; --_bk-nav-mark-bg: var(--bk-nav-item-current-bg, var(--bk-current-bg)); }
+    :host([stacked]:not([orientation="horizontal"]):not(:state(drawer))) { inline-size: var(--bk-nav-stacked-width, calc(var(--bk-space-16) + var(--bk-space-2))); }
+    :host([stacked]) .list { gap: var(--bk-nav-gap, var(--bk-space-1)); }
+    :host([stacked][orientation="horizontal"]:not(:state(drawer))) .list { align-items: stretch; }
+    :host([stacked][orientation="horizontal"]:not(:state(drawer))) ::slotted(bk-nav-item) { flex: 1 1 0; min-inline-size: min-content; }
     /* A row wider than its container scrolls sideways. The padding below keeps the underline of the current item in the
        scroll box; the negative margin keeps the height of the row. */
     :host(:state(scrolls)) .list {
@@ -265,7 +286,7 @@ export class BkNav extends LitElement {
   protected updated(changed: PropertyValues) {
     super.updated(changed);
     if (changed.has("orientation") || changed.has("drawer")) this.measure();
-    if (changed.has("collapsed") || changed.has("orientation") || changed.has("drawer")) this.syncLook();
+    if (changed.has("collapsed") || changed.has("stacked") || changed.has("orientation") || changed.has("drawer")) this.syncLook();
     if (changed.has("label")) this.checkName();
     if (changed.has("collapsed")) this.checkIcons();
   }
@@ -311,9 +332,10 @@ export class BkNav extends LitElement {
 
   /** Sets the rail and horizontal state on every item, group and divider (also ones nested in groups, see navLook). */
   private syncLook() {
-    for (const el of this.querySelectorAll<HTMLElement & { collapsed: boolean; horizontal: boolean }>("bk-nav-item, bk-nav-group, bk-nav-divider")) {
+    for (const el of this.querySelectorAll<HTMLElement & { collapsed: boolean; horizontal: boolean; stacked: boolean }>("bk-nav-item, bk-nav-group, bk-nav-divider")) {
       if (el.localName === "bk-nav-divider") Object.assign(el, { horizontal: this.horizontal });
-      else Object.assign(el, navLook(el));
+      else if (el.localName === "bk-nav-item") Object.assign(el, navLook(el));
+      else { const { collapsed, horizontal } = navLook(el); Object.assign(el, { collapsed, horizontal }); }
     }
   }
 

@@ -305,3 +305,7 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 /* Foundations/Layers: the name and the token of each layer; a static backdrop behind the modal panel. */
 .demo-layers-label { display: grid; gap: var(--bk-space-1); }
 .demo-layers-backdrop { padding: var(--bk-space-6); border-radius: var(--bk-radius-xl); background: var(--bk-scrim); }
+
+/* A rail and what is beside it, in the height of a small window. */
+.demo-rail { display: flex; gap: var(--bk-space-2); block-size: 20rem; }
+.demo-rail > bk-split { flex: 1; min-inline-size: 0; }

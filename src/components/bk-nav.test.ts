@@ -1173,3 +1173,58 @@ describe("bk-nav horizontal overflow", () => {
     expect(nav.shadowRoot!.querySelector(".bk-edge")).toBeNull();
   });
 });
+
+describe("bk-nav stacked", () => {
+  const sections = (attrs = "") => `<bk-nav stacked ${attrs}>
+    <bk-nav-item icon="folder" panel="files" expanded>Files</bk-nav-item>
+    <bk-nav-item icon="inbox" panel="files" count="3">Sound</bk-nav-item>
+    <bk-nav-item href="#home" icon="home" current>Home</bk-nav-item></bk-nav><div id="files"></div>`;
+  const parts = (item: Element) => ({ icon: item.shadowRoot!.querySelector(".icon")!.getBoundingClientRect(), label: item.shadowRoot!.querySelector(".label")!.getBoundingClientRect(), box: item.getBoundingClientRect() });
+
+  it("shows each label below its icon, both in the middle, in a narrow nav", async () => {
+    const nav = await mount(sections());
+    expect(nav.getBoundingClientRect().width).toBe(72);
+    for (const item of nav.querySelectorAll("bk-nav-item")) {
+      const { icon, label, box } = parts(item);
+      expect(label.top).toBeGreaterThanOrEqual(icon.bottom);
+      for (const r of [icon, label]) expect(Math.abs((r.left + r.right) / 2 - (box.left + box.right) / 2)).toBeLessThanOrEqual(1);
+    }
+    // A count has no room beside the label: a dot, and the number for assistive technology.
+    const sound = nav.querySelectorAll("bk-nav-item")[1];
+    expect(sound.shadowRoot!.querySelector(".dot")).not.toBeNull();
+    expect(sound.shadowRoot!.querySelector(".end")!.className).toContain("sr-only");
+  });
+
+  it("horizontal: a bar with items of the same width", async () => {
+    const nav = await mount(sections(`orientation="horizontal"`));
+    const widths = [...nav.querySelectorAll("bk-nav-item")].map((i) => Math.round(i.getBoundingClientRect().width));
+    expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
+    const { icon, label } = parts(nav.querySelector("bk-nav-item")!);
+    expect(label.top).toBeGreaterThanOrEqual(icon.bottom);
+  });
+
+  it("an item with `panel` tells whether the panel is open, and names it", async () => {
+    const nav = await mount(sections()), [files, sound, home] = nav.querySelectorAll<BkNavItem>("bk-nav-item");
+    const button = (i: Element) => i.shadowRoot!.querySelector("button")!;
+    expect(button(files).getAttribute("aria-expanded")).toBe("true");
+    expect(button(files).ariaControlsElements).toEqual([document.getElementById("files")]);
+    expect(button(sound).getAttribute("aria-expanded")).toBe("false");
+    expect(link(home).hasAttribute("aria-expanded")).toBe(false);
+    // The open one looks as the current one.
+    const filled = (el: Element) => getComputedStyle(el).backgroundColor !== "rgba(0, 0, 0, 0)";
+    expect([button(files), button(sound), link(home)].map(filled)).toEqual([true, false, true]);
+    files.expanded = false;
+    await files.updateComplete;
+    expect(button(files).getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("without `stacked`, and in a drawer, the label is beside the icon", async () => {
+    const nav = await mount(sections()), beside = () => { const { icon, label } = parts(nav.querySelector("bk-nav-item")!); return label.left >= icon.right; };
+    nav.drawer = true;
+    await settled(nav.parentElement!);
+    expect(beside()).toBe(true);
+    nav.drawer = false; nav.stacked = false;
+    await settled(nav.parentElement!);
+    expect(beside()).toBe(true);
+  });
+});
