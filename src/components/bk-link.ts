@@ -40,7 +40,8 @@ export type { NavigateDetail } from "../internal/link.js";
  *   It uses the colour, the size and the weight of the heading, wraps like the heading and shows the
  *   underline on hover. Put it in the heading: `<bk-text variant="h3" level="3"><bk-link variant="title">`.
  *
- * It uses the font size of the text around it and does not wrap (a `title` link wraps). With `target="_blank"` it
+ * It uses the font size of the text around it and does not wrap (an `inline` link wraps as the text
+ * around it, a `title` link as the heading). With `target="_blank"` it
  * sets `rel="noopener noreferrer"` unless `rel` is set. It also shows the `external` icon after the text, and a screen
  * reader hears "(opens in a new tab)". To hide the icon, set `bk-link::part(new-tab) { display: none }`; the text stays.
  * Keyboard focus shows the focus ring.
@@ -125,6 +126,8 @@ export class BkLink extends LitElement implements AriaForwarding {
     @media (hover: hover) {
       a:hover { ${unsafeCSS(linkHover)} }
     }
+    /* A link in a text wraps as the text around it. */
+    :host([variant="inline"]) { white-space: inherit; }
     :host([variant="inline"]) a { color: var(--bk-link-inline-fg, inherit); text-decoration-color: currentColor; }
     /* A quiet link stands in a list of links: each one is a target of the smallest size (WCAG 2.5.8). */
     :host([variant="quiet"]) a {
@@ -141,12 +144,20 @@ export class BkLink extends LitElement implements AriaForwarding {
     @media (hover: hover) {
       :host([variant="title"]) a:hover { color: var(--bk-link-title-hover-fg, inherit); text-decoration-color: currentColor; }
     }
-    /* A link that opens a new tab: the icon after the text, on the baseline side of the line, without an underline. */
+    /* The icon of a link that opens a new tab: after the text, on the baseline, without an underline. */
     .new-tab {
       display: inline-block; vertical-align: baseline; margin-inline-start: var(--bk-link-new-tab-gap, var(--bk-space-1));
       --bk-icon-size: var(--bk-link-new-tab-size, var(--bk-icon-xs)); color: inherit;
     }
     :host(:dir(rtl)) .new-tab { scale: -1 1; }
+    :host([variant="quiet"]) :is(.tail, .at) { display: contents; }
+    /* A line can break before an inline block. So in a link that wraps, a padding after a word joiner keeps the room, and
+       the icon stands in it: it stays with the last word. The font size of 0 puts the bottom of .at on the baseline. */
+    :host(:is([variant="inline"], [variant="title"])) .tail {
+      padding-inline-start: calc(var(--bk-link-new-tab-gap, var(--bk-space-1)) + var(--bk-link-new-tab-size, var(--bk-icon-xs)));
+    }
+    :host(:is([variant="inline"], [variant="title"])) .at { position: relative; font-size: 0; }
+    :host(:is([variant="inline"], [variant="title"])) .new-tab { position: absolute; inset-inline-end: 0; inset-block-end: 0; margin: 0; }
     a:focus-visible { ${unsafeCSS(linkFocus)} }
     @media (forced-colors: active) { a { color: LinkText; } a:focus-visible { outline-color: Highlight; } }
   `];
@@ -158,7 +169,7 @@ export class BkLink extends LitElement implements AriaForwarding {
       download=${ifDefined(this.download)} aria-haspopup=${ifDefined(f.haspopup ?? undefined)}
       aria-expanded=${ifDefined(f.expanded === null ? undefined : String(f.expanded))}
       .ariaControlsElements=${controlsList(f.controls)} aria-description=${ifDefined(f.description ?? undefined)}><slot></slot>${this.target === "_blank"
-        ? html`<bk-icon class="new-tab" part="new-tab" name="external"></bk-icon><span class="sr-only">${this.i18n.t("opensInNewTab")}</span>`
+        ? html`<span class="tail" part="new-tab" aria-hidden="true"><span class="at">&NoBreak;<bk-icon class="new-tab" name="external"></bk-icon></span></span><span class="sr-only">${this.i18n.t("opensInNewTab")}</span>`
         : nothing}</a>`;
   }
 }

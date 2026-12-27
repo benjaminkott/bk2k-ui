@@ -29,7 +29,7 @@ describe("bk-link", () => {
     const host = await mount(`<p><bk-link href="https://example.com" target="_blank">Source</bk-link> <bk-link href="#b">Same tab</bk-link></p>`);
     const [blank, same] = [...host.querySelectorAll("bk-link")];
     await expect.element(page.getByRole("link", { name: "Source (opens in a new tab)", exact: true })).toBeInTheDocument();
-    const icon = blank.shadowRoot!.querySelector<HTMLElement>("[part=new-tab]")!;
+    const icon = blank.shadowRoot!.querySelector<HTMLElement>(".new-tab")!;
     expect(icon.getAttribute("name")).toBe("external");
     // After the text, on its line, at the size of an extra-small icon.
     const text = document.createRange();
@@ -38,7 +38,7 @@ describe("bk-link", () => {
     expect(i.left).toBeGreaterThan(t.right);
     expect(i.width).toBeGreaterThan(0);
     expect(i.bottom).toBeLessThanOrEqual(a(blank).getBoundingClientRect().bottom + 1);
-    expect(same.shadowRoot!.querySelector("[part=new-tab]")).toBeNull();
+    expect(same.shadowRoot!.querySelector(".new-tab")).toBeNull();
     expect(same.shadowRoot!.querySelector(".sr-only")).toBeNull();
   });
 
@@ -61,6 +61,34 @@ describe("bk-link", () => {
     expect(q.textDecorationColor).toBe("rgba(0, 0, 0, 0)");
     expect(d.color).not.toBe(s.color);
     expect(d.color).not.toBe("rgb(10, 20, 30)");
+  });
+
+  it("an inline link wraps as its text, and the icon of a new tab stays with the last word", async () => {
+    const host = await mount(`<p style="margin: 0"><bk-link variant="inline" href="#" target="_blank"></bk-link></p><bk-link href="#">Two words</bk-link>`);
+    const box = host.querySelector("p")!, [link, other] = host.querySelectorAll<BkLink>("bk-link");
+    expect(getComputedStyle(other).whiteSpace).toBe("nowrap");
+    for (const [text, wrap] of [["a link of several short words in a text", "normal"], ["https://example.com/" + "path-without-a-space".repeat(6), "anywhere"]]) {
+      link.textContent = text;
+      box.style.overflowWrap = wrap;
+      for (let width = 120; width < 200; width++) {
+        box.style.width = `${width}px`;
+        const icon = link.shadowRoot!.querySelector(".new-tab")!.getBoundingClientRect(), range = document.createRange();
+        range.selectNodeContents(link.firstChild!);
+        const rects = [...range.getClientRects()], last = rects.at(-1)!;
+        expect(rects.length, `${text} ${width}`).toBeGreaterThan(1);
+        expect(icon.top < last.bottom && icon.bottom > last.top, `the icon at ${width} px`).toBe(true);
+        expect(box.scrollWidth, `${width} px`).toBeLessThanOrEqual(width);
+      }
+    }
+  });
+
+  it("a hidden icon of a new tab leaves no room", async () => {
+    const host = await mount(`<style>.plain::part(new-tab) { display: none }</style>${["standalone", "inline", "quiet", "title"].map((v) =>
+      `<p><bk-link class="plain" variant="${v}" href="#" target="_blank">Word</bk-link> <bk-link variant="${v}" href="#">Word</bk-link></p>`).join("")}`);
+    for (const p of host.querySelectorAll("p")) {
+      const [hidden, without] = [...p.querySelectorAll("bk-link")].map((l) => a(l).getBoundingClientRect().width);
+      expect(hidden).toBeCloseTo(without, 1);
+    }
   });
 
   it("takes keyboard focus on the inner link and shows the ring", async () => {
