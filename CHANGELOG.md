@@ -2,6 +2,27 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.54
+
+### New
+
+- `bk-audio-waveform`: `variant="wave"` draws a closed shape with all the detail of the sound: the beats, the quiet places and the gaps. Give it 100 or more
+  values for each second.
+- `bk-sequence-clip`: the slot `media` for `<bk-audio-waveform variant="wave">`. The sound fills the clip behind the name, in the colour of the clip.
+- `bk-sequence-clip`: `within` makes a clip a pause in another clip of its track. It shows as a fade down to silence and up again, moves with the outer clip and
+  stays in it. The waveform shows weakly under it. `fade-in` is the length of the way down, `fade-out` the length of the way up. Both can be `0`.
+- `bk-sequence-clip`: `fade-in-bend` and `fade-out-bend` (-1 to 1) bend the lines of the fades to curves.
+- `bk-sequence-clip`: the user changes the fades of a selected pause with grips, and those of another clip with `fadeable`. The clip fires the cancelable `fade`
+  with `{ clip, fadeIn, fadeOut, fadeInBend, fadeOutBend }`. A `trim` of a pause has its new `fadeIn` and `fadeOut`.
+- `fadeGain(t, bend)`: the loudness on the line of a fade. Use it for the sound of the app, so the user hears what the line shows.
+- `bk-sequence-clip`: `.moments` shows small lines at times in the clip, for example the hits of a sound. Other clips snap to them. `anchor` is the time in a
+  clip that snaps when the clip moves, instead of its two ends.
+
+### Fixed
+
+- `bk-link`: an `inline` link wraps as the text around it. A long link in a narrow place went over the edge. The icon of a new tab stays with the last word.
+- `bk-sequence-clip`: two fades that need more than the length of the clip meet and do not cross.
+
 ## 0.7.53
 
 ### Changes that need a line in the app
