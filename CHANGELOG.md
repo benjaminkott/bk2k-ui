@@ -2,6 +2,13 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.50
+
+### Fixed
+
+- `bk-sequence`: `fit()` and `zoomTo()` directly after the first render count the width of the heads. The end of the last clip is in view.
+  An app that waits for some frames before the call can remove this.
+
 ## 0.7.49
 
 ### New

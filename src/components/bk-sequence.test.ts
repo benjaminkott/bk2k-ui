@@ -343,6 +343,21 @@ describe("bk-sequence: tracks and clips", () => {
     expect(clip(el, "e").getBoundingClientRect().right).toBeLessThan(scroller(el).getBoundingClientRect().right);
   });
 
+  it.each(["fit", "zoomTo"] as const)("%s right after the first render leaves room for the heads", async (method) => {
+    const el = await mountFilm(), html = el.outerHTML, wrap = el.parentElement!;
+    for (const wait of [0, 1, 2]) {
+      wrap.innerHTML = html;
+      const next = wrap.querySelector("bk-sequence")!;
+      if (wait) await next.updateComplete;
+      if (wait > 1) await next.updateComplete;
+      if (method === "fit") next.fit(); else next.zoomTo(0, next.duration);
+      await settled(); await frames(3); await settled();
+      const end = clip(next, "e").getBoundingClientRect().right, edge = scroller(next).getBoundingClientRect().right;
+      expect(end, `${wait} updates`).toBeLessThanOrEqual(edge);
+      expect(end, `${wait} updates`).toBeGreaterThan(edge - 80);
+    }
+  });
+
   it("a pinned track stays below the ruler", async () => {
     const el = await mountFilm();
     el.style.blockSize = "120px";

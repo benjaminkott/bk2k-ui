@@ -328,8 +328,8 @@ export class BkSequence extends LitElement {
   private drawn = { from: 0, to: 0 };
   /** The time that keeps its place in the view at the next change of the zoom. `x` counts from the heads. */
   private anchor: { time: number; x: number } | undefined;
-  /** `fit()` ran before the element had a size. */
-  private fitLater = false;
+  /** A call of `fit()` or `zoomTo()` before the element had a size. */
+  private zoomLater: (() => void) | undefined;
   private ro = resizeObserver(() => this.measure());
 
   constructor() {
@@ -453,14 +453,14 @@ export class BkSequence extends LitElement {
 
   /** Shows the whole duration. */
   fit() {
-    if (!(this.view > 0)) { this.fitLater = true; return; }
-    this.fitLater = false;
+    if (!this.readyToZoom(() => this.fit())) return;
     // One px less: the rounded length then never needs a scroll bar.
     this.zoomSpan(0, this.duration, this.view - this.start - this.room - 1);
   }
 
   /** Shows the part between two times as large as possible. */
   zoomTo(from: number, to: number) {
+    if (!this.readyToZoom(() => this.zoomTo(from, to))) return;
     this.zoomSpan(from, to, this.view - this.start - this.inset);
   }
 
@@ -601,7 +601,7 @@ export class BkSequence extends LitElement {
     if (second === this.second && digit === this.digit && inset === this.inset && view === this.view) return;
     Object.assign(this, { second, digit, inset, view });
     this.requestUpdate();
-    if (this.fitLater && view > 0) void this.updateComplete.then(() => this.fit());
+    if (this.zoomLater && view > 0) void this.updateComplete.then(() => this.zoomLater?.());
   }
 
   protected willUpdate(changed: PropertyValues) {
@@ -697,6 +697,14 @@ export class BkSequence extends LitElement {
     const x = this.x(this.time), edge = this.inset;
     if (x - edge < this.left + this.head) this.scrollView(x - edge - this.head);
     else if (x + edge > this.left + this.view) this.scrollView(x + edge - this.view);
+  }
+
+  /** Without a size, the element calls `later` when it has one. With an open update, the widths of the heads and of the ruler can be old. */
+  private readyToZoom(later: () => void) {
+    this.zoomLater = this.view > 0 ? undefined : later;
+    if (this.zoomLater) return false;
+    if (this.isUpdatePending) this.performUpdate();
+    return true;
   }
 
   private zoomSpan(from: number, to: number, width: number) {
