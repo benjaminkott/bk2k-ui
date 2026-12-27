@@ -2,6 +2,23 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.49
+
+### New
+
+- `bk-sequence`: the user moves clips to another track, with the pointer or with the up and down arrows. A `bk-sequence-track` names the kinds of
+  clips that it takes in `accept`, and a `bk-sequence-clip` has a `kind`. Without them, each clip stays on its track. In `move`, `track` is the new track:
+  the app renders the clip there. `moveSelection({ track })` does the same for a button.
+- `bk-sequence-track`: with `overlapping`, clips can lie over each other.
+- `bk-sequence` on a touch screen: two fingers zoom, a clip moves after a long press, and the edges of a selected clip trim it at once.
+- `bk-sequence`: a drag with the mouse from an empty place of a track draws a frame that selects clips. With Ctrl, ⌘ or Shift it adds them.
+  Not measured yet: a sequence with hundreds of clips.
+
+### Fixed
+
+- `bk-sequence`: the large edges of a selected clip no longer cover a short clip beside it.
+- `bk-sequence-clip`: the grip of a clip under the pointer no longer touches its name.
+
 ## 0.7.48
 
 ### New

@@ -73,6 +73,32 @@ export function trimRoom<T extends Stretch>(edge: "start" | "end", clips: readon
   });
 }
 
+/**
+ * The distance nearest to `by` where clips have a place among the clips of other tracks, at most `reach` away. `rowOf` gives the clips of the track where
+ * a clip goes. Undefined without a place.
+ */
+export function placeOn<T extends Stretch>(moving: readonly T[], rowOf: (clip: T) => readonly T[], by: number, duration: number, reach: number): number | undefined {
+  const all = new Set(moving), taken: [number, number][] = [];
+  let min = -Infinity, max = Infinity;
+  for (const clip of moving) {
+    min = Math.max(min, -clip.start);
+    max = Math.min(max, duration - clip.end);
+    for (const other of rowOf(clip)) if (!all.has(other)) taken.push([other.start - clip.end, other.end - clip.start]);
+  }
+  [min, max] = [Math.min(0, min), Math.max(0, max)];
+  const at = Math.min(max, Math.max(min, by));
+  // Distances that are taken by several clips count as one: there is no place between them.
+  let from = -Infinity, to = -Infinity;
+  for (const [a, b] of taken.sort((x, y) => x[0] - y[0])) {
+    if (a < to - NOISE) { to = Math.max(to, b); continue; }
+    if (to > at + NOISE) break;
+    [from, to] = [a, b];
+  }
+  const free = at <= from + NOISE || at >= to - NOISE;
+  const places = (free ? [at] : [from, to]).filter((n) => n >= min - NOISE && n <= max + NOISE && Math.abs(n - at) <= reach);
+  return places.length ? tidy(places.reduce((best, n) => (Math.abs(n - at) < Math.abs(best - at) ? n : best))) : undefined;
+}
+
 /** A time where the edges of clips snap: a mark, an edge of another clip, the position. */
 export interface Target {
   time: number;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { moveRoom, nextTarget, snapTo, trimRoom } from "./sequence-edit.js";
+import { moveRoom, nextTarget, placeOn, snapTo, trimRoom } from "./sequence-edit.js";
 
 const span = (start: number, end: number) => ({ start, end });
 
@@ -61,5 +61,28 @@ describe("targets", () => {
     expect(nextTarget(targets, [4, 7], 3, 1, 0.5)).toMatchObject({ by: 5.5, time: 12.5 });
     expect(nextTarget(targets, [4, 7], 8.5, 1, 0.5)).toBe(undefined);
     expect(nextTarget(targets, [4, 7], 5.5, -1, 0.5)).toMatchObject({ by: 3, time: 10 });
+  });
+});
+
+describe("placeOn", () => {
+  const a = span(1, 3), row = [span(4, 6), span(6, 8), span(11, 12)];
+
+  it("gives the free distance nearest to the wanted one", () => {
+    const place = (by: number, reach = Infinity) => placeOn([a], () => row, by, 20, reach);
+    expect(place(0)).toBe(0);
+    expect(place(1.5)).toBe(1);
+    // Two clips that touch have no place between them.
+    expect(place(4.9)).toBe(7);
+    expect(place(4.9, 2)).toBe(undefined);
+    expect(place(8.4)).toBe(8);
+    expect(place(40)).toBe(17);
+    expect(place(-9)).toBe(-1);
+  });
+
+  it("several clips need a place at the same distance", () => {
+    const b = span(4, 5), rows = new Map([[a, [span(3, 4)]], [b, [span(9, 10), a]]]);
+    expect(placeOn([a, b], (c) => rows.get(c)!, 1, 20, Infinity)).toBe(0);
+    expect(placeOn([a, b], (c) => rows.get(c)!, 2, 20, Infinity)).toBe(3);
+    expect(placeOn([span(0, 20)], () => row, 0, 20, Infinity)).toBe(undefined);
   });
 });

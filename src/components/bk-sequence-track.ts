@@ -19,6 +19,12 @@ interface TrackState {
   top: number | undefined;
 }
 
+/** What happens to a track while the user moves clips: one comes from another track, or one of its own is above another track (`over` a pinned one). */
+interface TrackDrag {
+  target?: boolean;
+  away?: "over" | "beside";
+}
+
 /**
  * One track of a `<bk-sequence>`: a head with the name and the controls, and a lane with `<bk-sequence-clip>`s.
  *
@@ -31,6 +37,8 @@ interface TrackState {
  *
  * - **Hide, mute, lock**: the app puts the buttons in `actions`, changes its data and sets `muted` or `locked`. `muted` shows the
  *   clips weak: the app hides them in the picture or makes them silent. `locked` shows that the user cannot change them.
+ * - **Clips of other tracks**: `accept` names the `kind`s of clips that can come from another track, separated by spaces. Without it, the track keeps
+ *   its own clips and takes no other one. With `overlapping` clips can lie over each other. Without it, they stop at their neighbours.
  * - **Pinned**: a `pinned` track stays below the ruler while the other tracks scroll.
  * - **Narrow**: in a sequence narrower than `--bk-breakpoint-sm`, the head shows only the `start` slot (without it, the name).
  *   The app then gives the controls of a track another place, for example a menu.
@@ -46,6 +54,7 @@ interface TrackState {
  * @cssprop --bk-sequence-track-height - Height of the track (default --bk-space-12; sm --bk-control-md, lg --bk-space-16).
  * @cssprop --bk-sequence-track-bg - Background of the head and of a pinned track: clips scroll below them (default --bk-layer-sticky-bg).
  * @cssprop --bk-sequence-track-line - Colour of the line between two tracks (default --bk-line).
+ * @cssprop --bk-sequence-track-target - Background of the lane while a clip of another track is above it (default --bk-accent-soft).
  * @a11y A `row`. The name is its `rowheader`, with "locked" and "muted". The controls are one cell, and each clip is a cell.
  * @tag bk-sequence-track
  */
@@ -57,6 +66,8 @@ export class BkSequenceTrack extends LitElement {
     muted: { type: Boolean, reflect: true },
     locked: { type: Boolean, reflect: true },
     pinned: { type: Boolean, reflect: true },
+    accept: {},
+    overlapping: { type: Boolean, reflect: true },
   };
 
   /** Identity of the track in the data of the app. */
@@ -71,9 +82,14 @@ export class BkSequenceTrack extends LitElement {
   declare locked: boolean;
   /** The track stays below the ruler while the others scroll. */
   declare pinned: boolean;
+  /** The `kind`s of clips that the user can move here from another track, separated by spaces. */
+  declare accept: string;
+  /** The clips can lie over each other. */
+  declare overlapping: boolean;
 
   private i18n = new LocalizeController(this);
   private slots = new SlotController(this);
+  private drag: TrackDrag = {};
   private state: TrackState = { narrow: false, top: undefined };
 
   constructor() {
@@ -84,6 +100,8 @@ export class BkSequenceTrack extends LitElement {
     this.muted = false;
     this.locked = false;
     this.pinned = false;
+    this.accept = "";
+    this.overlapping = false;
   }
 
   static styles = [base, srOnly, css`
@@ -108,6 +126,11 @@ export class BkSequenceTrack extends LitElement {
     .icon-only .name { ${srOnlyRules} }
     /* The lane starts at the time 0. The clips place themselves in it. */
     .lane { position: relative; isolation: isolate; flex: none; inline-size: var(--_bk-sequence-length, 0px); margin-inline-start: calc(var(--_bk-sequence-start, 0px) - var(--_bk-sequence-head, 0px)); }
+    .target { background: var(--bk-sequence-track-target, var(--bk-accent-soft)); }
+    /* A clip of this lane shows above another track. So the lane is above the heads too, and it ends where they begin. */
+    .away { z-index: 1; clip-path: inset(-100vmax -100vmax -100vmax var(--_bk-sequence-cut, 0px)); }
+    .away:dir(rtl) { clip-path: inset(-100vmax var(--_bk-sequence-cut, 0px) -100vmax -100vmax); }
+    .over { z-index: 3; }
   `];
 
   /** The clips of the track, in the order of the time. */
@@ -119,6 +142,13 @@ export class BkSequenceTrack extends LitElement {
   setSequenceState(state: TrackState) {
     if (state.narrow === this.state.narrow && state.top === this.state.top) return;
     this.state = state;
+    this.requestUpdate();
+  }
+
+  /** The sequence shows what a move of clips does to the track. @internal */
+  setSequenceDrag(drag: TrackDrag) {
+    if (drag.target === this.drag.target && drag.away === this.drag.away) return;
+    this.drag = drag;
     this.requestUpdate();
   }
 
@@ -139,7 +169,7 @@ export class BkSequenceTrack extends LitElement {
         <span class="name" role="rowheader" title=${this.label || nothing}><slot name="heading">${this.label}</slot>${notes ? html`<span class="sr-only">, ${notes}</span>` : nothing}</span>
         <span class="actions" role=${this.slots.has("actions") && !narrow ? "gridcell" : nothing} ?hidden=${!this.slots.has("actions")}><slot name="actions"></slot></span>
       </div>
-      <div class="lane" part="lane"><slot @slotchange=${() => this.sequence?.itemChanged?.()}></slot></div>
+      <div class="lane ${this.drag.target ? "target" : ""} ${this.drag.away ? `away ${this.drag.away}` : ""}" part="lane"><slot @slotchange=${() => this.sequence?.itemChanged?.()}></slot></div>
     </div>`;
   }
 }

@@ -116,7 +116,8 @@ export const Tracks: Story = {
 };
 
 /**
- * `selection` has the values of the selected clips. Click, Ctrl or Shift and click, or use the arrow keys. For a touch screen, the
+ * `selection` has the values of the selected clips. Click, Ctrl or Shift and click, or use the arrow keys. Drag from an empty place
+ * to draw a frame around clips. For a touch screen, the
  * switch sets `selecting`: each tap then adds or removes a clip.
  */
 export const Selection: Story = {
@@ -148,6 +149,8 @@ export const Selection: Story = {
 export const MoveAndTrim: Story = {
   render: () => {
     const tracks = film(), done: (SequenceMoveDetail | SequenceTrimDetail)[] = [], sequence = createRef<BkSequence>();
+    // Each render sets the selection again, so the story keeps what the user selects.
+    let selection: readonly string[] = ["scene-2"];
     const host = document.createElement("div");
     const change = (e: CustomEvent<SequenceMoveDetail | SequenceTrimDetail>) => { applyMove(tracks, e.detail); done.push(e.detail); draw(); };
     const undo = () => {
@@ -157,7 +160,7 @@ export const MoveAndTrim: Story = {
     };
     const el = () => sequence.value!;
     const draw = () => render(html`<bk-stack>
-      <bk-sequence label="Film" duration=${LENGTH} rate="30" current-time="435" .selection=${["scene-2"]} @move=${change} @trim=${change} ${ref(sequence)}>
+      <bk-sequence label="Film" duration=${LENGTH} rate="30" current-time="435" .selection=${selection} @select=${(e: CustomEvent<SequenceSelectDetail>) => { selection = e.detail.values; }} @move=${change} @trim=${change} ${ref(sequence)}>
         ${tracks.map((t) => html`<bk-sequence-track value=${t.id} label=${t.label} size=${t.size ?? "md"} ?pinned=${t.pinned}>
           <bk-icon slot="start" name=${t.icon}></bk-icon>
           ${t.clips.map((c) => html`<bk-sequence-clip value=${c.id} label=${c.label} start=${c.start} end=${c.end} tone=${c.tone ?? "neutral"} .roomBefore=${c.before} .roomAfter=${c.after} ?fixed=${t.sound}></bk-sequence-clip>`)}
@@ -198,6 +201,37 @@ export const Snapping: Story = {
       <bk-switch checked @change=${(e: Event) => { sequence.value!.snap = (e.currentTarget as BkSwitch).checked ? "on" : "off"; }}>Snap</bk-switch>
     </bk-stack>`;
   },
+};
+
+/**
+ * A clip goes to each track that accepts its `kind`: words to both tracks for words, pictures only to "Pictures" and "Overlay". Drag it, or pick it up with
+ * Enter and use the up and down arrows. On "Overlay" clips can lie over each other. The track "Logo" is locked and takes nothing.
+ */
+export const BetweenTracks: Story = {
+  render: () => html`<bk-sequence label="Film" duration="600" rate="30" current-time="240" uncontrolled .selection=${["title"]}>
+    <bk-sequence-track value="words-1" label="Words 1" accept="words">
+      <bk-icon slot="start" name="description"></bk-icon>
+      <bk-sequence-clip value="title" kind="words" label="Title" tone="success" start="30" end="120"></bk-sequence-clip>
+      <bk-sequence-clip value="subtitle" kind="words" label="Subtitle" tone="success" start="180" end="300"></bk-sequence-clip>
+    </bk-sequence-track>
+    <bk-sequence-track value="words-2" label="Words 2" size="sm" accept="words">
+      <bk-icon slot="start" name="description"></bk-icon>
+      <bk-sequence-clip value="note" kind="words" label="Note" tone="success" start="240" end="330"></bk-sequence-clip>
+    </bk-sequence-track>
+    <bk-sequence-track value="pictures" label="Pictures" size="lg" accept="picture">
+      <bk-icon slot="start" name="image"></bk-icon>
+      <bk-sequence-clip value="workshop" kind="picture" label="Workshop" tone="warning" start="0" end="150"></bk-sequence-clip>
+      <bk-sequence-clip value="desk" kind="picture" label="Desk" tone="warning" start="330" end="480"></bk-sequence-clip>
+    </bk-sequence-track>
+    <bk-sequence-track value="overlay" label="Overlay" accept="picture words" overlapping>
+      <bk-icon slot="start" name="image"></bk-icon>
+      <bk-sequence-clip value="frame" kind="picture" label="Frame" tone="info" start="60" end="400"></bk-sequence-clip>
+    </bk-sequence-track>
+    <bk-sequence-track value="logo" label="Logo" accept="picture" locked>
+      <bk-icon slot="start" name="lock"></bk-icon>
+      <bk-sequence-clip value="logo" kind="picture" label="Logo" start="450" end="600"></bk-sequence-clip>
+    </bk-sequence-track>
+  </bk-sequence>`,
 };
 
 /** The three heights of a track, the tones of a clip, a muted and a locked track, and a track without clips. */

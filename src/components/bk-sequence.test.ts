@@ -876,6 +876,17 @@ describe("bk-sequence: trim clips by pointer", () => {
     expect(box.right - edge.left).toBe(8);
   });
 
+  it("the grip is inside the clip and clear of the name, selected or not", async () => {
+    const el = await mountEdit();
+    for (const selection of [[], ["a"]]) {
+      el.selection = selection; await settled();
+      const edge = edgeOf(el, "a", "start"), box = edge.getBoundingClientRect(), grip = getComputedStyle(edge, "::after"), outer = clip(el, "a").getBoundingClientRect().left;
+      const start = box.left + parseFloat(grip.left) - outer, name = clip(el, "a").shadowRoot!.querySelector(".label")!.getBoundingClientRect().left - outer;
+      expect(start).toBe(2);
+      expect(name - (start + parseFloat(grip.width))).toBeGreaterThanOrEqual(4);
+    }
+  });
+
   it("a click on an edge opens a menu with the steps", async () => {
     const el = await mountEdit(`duration="60" step="0.5" current-time="5" uncontrolled`), all = hear(el);
     const open = async () => { await userEvent.click(edgeOf(el, "a", "end")); await expect.poll(() => items()[0]?.checkVisibility()).toBe(true); };
@@ -1039,5 +1050,278 @@ describe("bk-sequence: marks", () => {
     const el = await mountEdit();
     el.marks = Array.from({ length: 600 }, (_, i) => ({ from: i / 10 })); await settled();
     expect(el.shadowRoot!.querySelectorAll(".line").length).toBeLessThan(200);
+  });
+});
+
+/** Four tracks: "x" takes words and pictures, "y" is locked, "z" lets clips lie over each other. */
+const ROWS = `
+  <bk-sequence-track value="w" label="Words" accept="words">
+    <bk-sequence-clip value="a" kind="words" label="Intro" start="1" end="3"></bk-sequence-clip>
+    <bk-sequence-clip value="b" kind="words" label="Title" start="6" end="8"></bk-sequence-clip>
+  </bk-sequence-track>
+  <bk-sequence-track value="x" label="Mixed" size="lg" accept="picture words">
+    <bk-sequence-clip value="c" kind="picture" label="Desk" start="4" end="6"></bk-sequence-clip>
+    <bk-sequence-clip value="d" kind="picture" label="Lamp" start="9" end="10"></bk-sequence-clip>
+  </bk-sequence-track>
+  <bk-sequence-track value="y" label="Locked" accept="words" locked></bk-sequence-track>
+  <bk-sequence-track value="z" label="Loose" accept="words" overlapping>
+    <bk-sequence-clip value="e" kind="sound" label="Noise" start="0" end="9"></bk-sequence-clip>
+  </bk-sequence-track>`;
+async function mountRows(attrs = "") {
+  const el = await mount(`duration="60" step="0.5" snap="off" ${attrs}`, ROWS);
+  el.style.setProperty("--bk-sequence-head-width", "100px");
+  await frames(3); await settled();
+  return el;
+}
+const track = (el: BkSequence, value: string) => el.querySelector<HTMLElement>(`bk-sequence-track[value="${value}"]`)!;
+const middleY = (el: Element) => { const r = el.getBoundingClientRect(); return (r.top + r.bottom) / 2; };
+const to = async (x: number, y: number) => { window.dispatchEvent(new PointerEvent("pointermove", { clientX: x, clientY: y, pointerId: 77 })); await frames(2); };
+async function lift(el: BkSequence, value: string) {
+  const target = cell(el, value), x = middle(target), y = middleY(target);
+  target.dispatchEvent(new PointerEvent("pointerdown", { clientX: x, clientY: y, pointerId: 77, isPrimary: true, button: 0, bubbles: true, composed: true, cancelable: true }));
+  await to(x + 5, y);
+  return x;
+}
+const drop = async (x: number) => { await to(x, lastY); window.dispatchEvent(new PointerEvent("pointerup", { clientX: x, clientY: lastY, pointerId: 77 })); await frames(3); await settled(); };
+let lastY = 0;
+/** Drags a clip over a track. The pointer stays down. */
+async function over(el: BkSequence, value: string, row: string, by: number) {
+  const x = await lift(el, value);
+  lastY = middleY(track(el, row));
+  await to(x + by, lastY);
+  return x + by;
+}
+const places = (all: Heard[]) => all.filter((e) => e.type === "move").map((e) => (e.detail as SequenceMoveDetail).clips.map((c) => [c.clip.value, c.track.value, c.start, c.oldTrack.value]));
+
+describe("bk-sequence: move clips between tracks", () => {
+  it("shows the clip on the track that takes it, and the drop names the track", async () => {
+    const el = await mountRows("uncontrolled"), all = hear(el), before = cell(el, "a").getBoundingClientRect();
+    const x = await over(el, "a", "x", 40), box = cell(el, "a").getBoundingClientRect(), row = track(el, "x").getBoundingClientRect();
+    expect([box.top - row.top, row.bottom - box.bottom, box.left - before.left]).toEqual([4, 5, 40]);
+    const origin = clip(el, "a").shadowRoot!.querySelector(".origin")!.getBoundingClientRect();
+    expect([origin.top, origin.bottom]).toEqual([before.top, before.bottom]);
+    expect(clip(el, "a").parentElement).toBe(track(el, "w"));
+    expect(track(el, "x").shadowRoot!.querySelector(".lane.target")).not.toBe(null);
+    await drop(x);
+    expect(places(all)).toEqual([[["a", "x", 2, "w"]]]);
+    expect(clip(el, "a").parentElement).toBe(track(el, "x"));
+    expect(cell(el, "a").getBoundingClientRect().top).toBe(box.top);
+    expect(el.shadowRoot!.querySelector(".refused")).toBe(null);
+    expect(track(el, "x").shadowRoot!.querySelector(".target")).toBe(null);
+    expect(await spoken()).toBe("Intro moved to 2 seconds on the track Mixed.");
+  });
+
+  it("takes the nearest free place, and stays on the last track without one", async () => {
+    const el = await mountRows(), all = hear(el);
+    await drop(await over(el, "a", "x", 60)); // 2.5: the end lies over "c", which starts at 4
+    expect(places(all)).toEqual([[["a", "x", 2, "w"]]]);
+    all.length = 0;
+    // Between "d" and its neighbours is no place for a clip of two seconds near the pointer.
+    clip(el, "c").end = 9; clip(el, "d").end = 30; await settled();
+    const x = await over(el, "b", "x", 0);
+    expect($(el, ".scroller").classList.contains("refused")).toBe(true);
+    expect(cell(el, "b").getBoundingClientRect().top).toBe(cell(el, "a").getBoundingClientRect().top);
+    await drop(x);
+    expect(places(all)).toEqual([]);
+  });
+
+  it("a locked track and a track that does not accept the kind take nothing, overlapping takes all places", async () => {
+    const el = await mountRows(), all = hear(el);
+    await drop(await over(el, "a", "y", 40));
+    await drop(await over(el, "c", "w", 40));
+    await drop(await over(el, "a", "z", 40));
+    expect(places(all)).toEqual([[["a", "w", 2, "w"]], [["c", "x", 5, "x"]], [["a", "z", 2, "w"]]]);
+  });
+
+  it("clips on an overlapping track do not stop each other", async () => {
+    const el = await mountRows("uncontrolled"), all = hear(el);
+    track(el, "w").toggleAttribute("overlapping", true); await settled();
+    await release((await drag(el, "a", 180)) + 180);
+    await trim(el, "a", "end", 80);
+    expect(places(all)).toEqual([[["a", "w", 5.5, "w"]]]);
+    expect(trims(all)).toEqual([["end", ["a", 5.5, 9.5]]]);
+  });
+
+  it("several clips go together or stay", async () => {
+    const el = await mountRows(), all = hear(el);
+    el.selection = ["a", "b"]; await settled();
+    // One second later both have a place between "c" and "d".
+    await drop(await over(el, "a", "x", 40));
+    expect(places(all)).toEqual([[["a", "x", 2, "w"], ["b", "x", 7, "w"]]]);
+    all.length = 0;
+    el.selection = ["a", "c"]; await settled();
+    // "c" would go to the locked track.
+    await drop(await over(el, "a", "x", 0));
+    expect(places(all)).toEqual([]);
+  });
+
+  it("the arrows up and down go to the next track that takes the clip", async () => {
+    const el = await mountRows("uncontrolled"), all = hear(el);
+    await keys(el, "a", "{Enter}{ArrowDown}");
+    expect(await spoken()).toBe("Track Mixed. 1 second to 3 seconds.");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(await spoken()).toBe("Track Loose. 1 second to 3 seconds.");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(await spoken()).toBe("No other track in this direction takes the clips.");
+    await userEvent.keyboard("{ArrowUp}{PageUp}{ArrowRight}");
+    expect(await spoken()).toBe("Stops at Desk.");
+    await userEvent.keyboard("{Enter}"); await frames(3);
+    expect(places(all)).toEqual([[["a", "x", 2, "w"]]]);
+    expect(document.activeElement).toBe(clip(el, "a"));
+    await userEvent.keyboard("{Enter}{ArrowUp}{Escape}");
+    expect(await spoken()).toBe("Cancelled. Intro stays at 2 seconds to 4 seconds.");
+  });
+
+  it("the focus goes to the new element when the app renders the clip again", async () => {
+    const el = await mountRows();
+    el.addEventListener("move", (e) => {
+      const { clip: old, start, end, track: row } = (e as CustomEvent<SequenceMoveDetail>).detail.clips[0], next = old.cloneNode() as BkSequenceClip;
+      old.remove(); Object.assign(next, { start, end }); row.append(next);
+    });
+    await keys(el, "a", "{Enter}{ArrowDown}{Enter}"); await frames(3);
+    expect(document.activeElement).toBe(clip(el, "a"));
+    expect(clip(el, "a").parentElement).toBe(track(el, "x"));
+  });
+
+  it("moveSelection goes to a track, or changes nothing", async () => {
+    const el = await mountRows("uncontrolled"), all = hear(el);
+    el.selection = ["a"]; await settled();
+    expect(el.moveSelection({ track: "y" })).toBe(false);
+    expect(el.moveSelection({ track: "nowhere" })).toBe(false);
+    expect(el.moveSelection({ track: "y", by: 1 })).toBe(false);
+    expect(el.moveSelection({ track: "x", to: 7 })).toBe(true);
+    expect(places(all)).toEqual([[["a", "x", 7, "w"]]]);
+  });
+
+  it("goes back to its track when the app closes the other one", async () => {
+    const el = await mountRows(), all = hear(el), before = cell(el, "a").getBoundingClientRect().top;
+    const x = await over(el, "a", "x", 0);
+    track(el, "x").toggleAttribute("locked", true); await settled(); await frames(2);
+    expect(cell(el, "a").getBoundingClientRect().top).toBe(before);
+    await drop(x);
+    expect(places(all)).toEqual([]);
+  });
+
+  it("scrolls up and down near the edge", async () => {
+    const el = await mountRows();
+    el.style.blockSize = "160px"; await frames(3); await settled();
+    const box = scroller(el).getBoundingClientRect(), x = await lift(el, "a");
+    await to(x, box.bottom - 6);
+    await expect.poll(() => scroller(el).scrollTop).toBe(scroller(el).scrollHeight - scroller(el).clientHeight);
+    await to(x, box.top + 40);
+    await expect.poll(() => scroller(el).scrollTop).toBe(0);
+    el.cancel();
+  });
+});
+
+describe("bk-sequence: the frame that selects", () => {
+  const lane = (el: BkSequence, value: string) => track(el, value).shadowRoot!.querySelector<HTMLElement>(".lane")!;
+  const at = (el: BkSequence, time: number) => { const r = clip(el, "a").getBoundingClientRect(); return document.documentElement.dir === "rtl" ? r.right - (time - 1) * 40 : r.left + (time - 1) * 40; };
+  async function draw(el: BkSequence, from: [number, string], end: [number, string], init: PointerEventInit = {}) {
+    const x = at(el, from[0]);
+    lane(el, from[1]).dispatchEvent(new PointerEvent("pointerdown", { clientX: x, clientY: middleY(track(el, from[1])), pointerId: 77, isPrimary: true, button: 0, bubbles: true, composed: true, cancelable: true, ...init }));
+    lastY = middleY(track(el, end[1]));
+    await to(x + 5, lastY);
+    await to(at(el, end[0]), lastY);
+  }
+  const selected = (el: BkSequence) => ["a", "b", "c", "d", "e"].filter((v) => cell(el, v).getAttribute("aria-selected") === "true");
+
+  it("selects the clips that it touches, with one event at the release", async () => {
+    for (const dir of ["ltr", "rtl"]) {
+      document.documentElement.dir = dir;
+      const el = await mountRows(), all = hear(el);
+      await draw(el, [3.5, "w"], [7, "x"]);
+      expect(selected(el)).toEqual(["b", "c"]);
+      expect(all).toEqual([]);
+      const frame = $(el, ".frame").getBoundingClientRect();
+      expect(Math.round(frame.width)).toBe(140);
+      expect(Math.round(frame.top)).toBe(Math.round(middleY(track(el, "w"))));
+      await drop(at(el, 7));
+      expect(el.selection).toEqual(["b", "c"]);
+      expect(all.map((e) => (e.detail as SequenceSelectDetail).values)).toEqual([["b", "c"]]);
+      expect(getComputedStyle($(el, ".frame")).display).toBe("none");
+    }
+  });
+
+  it("with Ctrl it adds, Escape keeps the selection, and a finger draws none", async () => {
+    const el = await mountRows(), all = hear(el);
+    el.selection = ["e"]; await settled();
+    await draw(el, [3.5, "w"], [7, "w"], { ctrlKey: true });
+    await drop(at(el, 7));
+    expect(el.selection).toEqual(["b", "e"]);
+    all.length = 0;
+    await draw(el, [3.5, "w"], [0, "w"]);
+    expect(selected(el)).toEqual(["a"]);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true })); await settled();
+    expect(selected(el)).toEqual(["b", "e"]);
+    window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 77 }));
+    await draw(el, [3.5, "w"], [7, "w"], { pointerType: "touch" });
+    expect($(el, ".frame").classList.contains("shown")).toBe(false);
+    expect(all).toEqual([]);
+  });
+});
+
+describe("bk-sequence: touch", () => {
+  const touch = (el: BkSequence, type: string, points: number[]) => {
+    const target = scroller(el), touches = points.map((x, identifier) => new Touch({ identifier, target, clientX: x, clientY: 60 }));
+    const e = new TouchEvent(type, { touches, bubbles: true, cancelable: true });
+    target.dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+
+  it("two fingers zoom at the place between them, and one finger does nothing", async () => {
+    for (const dir of ["ltr", "rtl"]) {
+      document.documentElement.dir = dir;
+      const el = await mountRows(), seen = views(el), x = scroller(el).getBoundingClientRect().left + 320;
+      const time = el.timeAt(x);
+      touch(el, "touchstart", [x]);
+      expect(touch(el, "touchmove", [x + 30])).toBe(false);
+      touch(el, "touchstart", [x - 50, x + 50]);
+      expect(touch(el, "touchmove", [x - 100, x + 100])).toBe(true);
+      await settled(); await frames(2);
+      expect(el.zoom).toBe(2);
+      expect(el.timeAt(x)).toBeCloseTo(time, 1);
+      // The fingers move together: the content goes with them.
+      const way = dir === "ltr" ? 1 : -1;
+      touch(el, "touchmove", [x - 100 - 40 * way, x + 100 - 40 * way]); await settled(); await frames(2);
+      expect(el.timeAt(x)).toBeCloseTo(time + 0.5, 1);
+      expect(seen.at(-1)!.zoom).toBe(2);
+      touch(el, "touchend", [x]);
+      expect(touch(el, "touchmove", [x, x + 9])).toBe(false);
+      expect(el.zoom).toBe(2);
+    }
+  });
+
+  it("a finger moves a clip after a long press, and trims a selected clip at once", async () => {
+    const el = await mountEdit(), all = hear(el);
+    const down = (target: Element) => { const x = middle(target); target.dispatchEvent(new PointerEvent("pointerdown", { clientX: x, clientY: 5, pointerId: 77, pointerType: "touch", isPrimary: true, button: 0, bubbles: true, composed: true, cancelable: true })); return x; };
+    let x = down(cell(el, "a"));
+    await pull(x + 40); await release(x + 40);
+    expect(all).toEqual([]);
+    x = down(cell(el, "a"));
+    await new Promise((done) => setTimeout(done, 350));
+    await pull(x + 40); await release(x + 40);
+    expect(moves(all)).toEqual([[["a", 2, 4, 1, 3]]]);
+    x = down(edgeOf(el, "a", "end"));
+    await pull(x + 5); await pull(x + 40); await release(x + 40);
+    expect(trims(all)).toEqual([["end", ["a", 1, 4]]]);
+  });
+
+  it("the edges of a selected clip leave a short neighbour free", async () => {
+    const el = await mountEdit();
+    const out = async (start: number, end: number) => {
+      Object.assign(clip(el, "b"), { start, end }); await settled();
+      return Math.round(edgeOf(el, "a", "end").getBoundingClientRect().right - clip(el, "a").getBoundingClientRect().right);
+    };
+    el.selection = ["a"]; await settled();
+    // One second is 40 px, and the full size reaches 16 px out of the clip. The hairline between two clips is one px of it.
+    expect(await out(6, 8)).toBe(16);
+    expect(await out(3, 5)).toBe(16);
+    expect(await out(3, 3.4)).toBe(0);
+    expect(await out(3.1, 3.5)).toBe(4);
+    expect(await out(3, 3.8)).toBe(8);
+    el.selection = ["a", "b"]; await settled();
+    expect(await out(3, 5)).toBe(0);
+    expect(await out(3.4, 5)).toBe(8);
   });
 });

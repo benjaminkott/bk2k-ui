@@ -77,10 +77,13 @@ export class EventDrag {
     return !!this.pending;
   }
 
-  /** Watches a press on a movable event. The drag starts after the movement or the long press. */
-  press(e: PointerEvent) {
+  /**
+   * Watches a press on a movable event. The drag starts after the movement or the long press. With `direct`, a finger drags after a short
+   * movement too: for a grip with `touch-action: none`, where a finger does not scroll.
+   */
+  press(e: PointerEvent, direct = false) {
     if (this.pending || e.button !== 0 || !e.isPrimary) return;
-    const touch = e.pointerType === "touch";
+    const touch = e.pointerType === "touch" && !direct;
     this.pending = { x: e.clientX, y: e.clientY, id: e.pointerId, touch, timer: 0 };
     if (touch) this.pending.timer = window.setTimeout(() => this.start(), LONG_PRESS);
     window.addEventListener("pointermove", this.onMove, true);

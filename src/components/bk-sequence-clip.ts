@@ -15,6 +15,17 @@ interface ClipState {
   tabbable: boolean;
   /** How the keyboard changes the clip. Empty for a clip that cannot change. */
   hint: string;
+  /** For a selected clip: the free time before and after it, and the length of the neighbours there. Undefined without a neighbour. */
+  gapBefore?: number;
+  gapAfter?: number;
+  keepBefore?: number;
+  keepAfter?: number;
+}
+
+/** A proposed time, and the place on another track: how far down the clip goes, and how much of its old lane is left below it (px). */
+interface ClipPreview extends Stretch {
+  down?: number;
+  below?: number;
 }
 
 /**
@@ -57,6 +68,7 @@ export class BkSequenceClip extends LitElement {
     label: {},
     start: { type: Number },
     end: { type: Number },
+    kind: { reflect: true, useDefault: true },
     tone: { reflect: true, useDefault: true },
     fixed: { type: Boolean, reflect: true },
     roomBefore: { type: Number, attribute: "room-before" },
@@ -73,6 +85,8 @@ export class BkSequenceClip extends LitElement {
   declare start: number;
   /** The first moment after the clip. */
   declare end: number;
+  /** What the clip is, for example `picture`. It can go to the tracks that `accept` this kind. */
+  declare kind: string;
   /** Colour of the clip: `neutral` (default), `accent`, `info`, `success`, `warning`, `danger` or `attention`. */
   declare tone: "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention";
   /** The user cannot move or trim the clip. */
@@ -88,7 +102,7 @@ export class BkSequenceClip extends LitElement {
 
   private slots = new SlotController(this);
   private state: ClipState = { locked: false, muted: false, times: "", selected: false, tabbable: false, hint: "" };
-  private preview: Stretch | undefined;
+  private preview: ClipPreview | undefined;
 
   constructor() {
     super();
@@ -96,6 +110,7 @@ export class BkSequenceClip extends LitElement {
     this.label = "";
     this.start = 0;
     this.end = 0;
+    this.kind = "";
     this.tone = "neutral";
     this.fixed = false;
     this.fadeIn = 0;
@@ -106,7 +121,8 @@ export class BkSequenceClip extends LitElement {
     /* Both ends are rounded to whole px on their own, so two clips that touch have no gap and no overlap. */
     :host {
       --_bk-sequence-clip-x: round(calc(var(--_bk-sequence-unit, 0px) * var(--_bk-sequence-clip-from, 0)), 1px);
-      display: block; position: absolute; inset-block: var(--bk-space-1); inset-inline-start: var(--_bk-sequence-clip-x);
+      display: block; position: absolute; inset-inline-start: var(--_bk-sequence-clip-x);
+      inset-block: calc(var(--bk-space-1) + var(--_bk-sequence-clip-down, 0px)) calc(var(--bk-space-1) + var(--_bk-sequence-clip-below, 0px));
       /* One hairline less: the line between two clips that touch. */
       inline-size: max(calc(round(calc(var(--_bk-sequence-unit, 0px) * var(--_bk-sequence-clip-to, 0)), 1px) - var(--_bk-sequence-clip-x) - var(--bk-border-width)), var(--bk-space-0));
       --_bk-sequence-clip-soft: var(--bk-neutral-soft); --_bk-sequence-clip-text: var(--bk-neutral-text); --_bk-sequence-clip-solid: var(--bk-neutral-solid);
@@ -134,7 +150,7 @@ export class BkSequenceClip extends LitElement {
     /* The old place of a clip that moves, below the clip. */
     .origin {
       --_bk-sequence-clip-origin: round(calc(var(--_bk-sequence-unit, 0px) * var(--_bk-sequence-clip-old-from, 0)), 1px);
-      position: absolute; z-index: -1; inset-block: 0; inset-inline-start: calc(var(--_bk-sequence-clip-origin) - var(--_bk-sequence-clip-x)); pointer-events: none;
+      position: absolute; z-index: -1; inset-block: calc(-1 * var(--_bk-sequence-clip-down, 0px)) calc(-1 * var(--_bk-sequence-clip-below, 0px)); inset-inline-start: calc(var(--_bk-sequence-clip-origin) - var(--_bk-sequence-clip-x)); pointer-events: none;
       inline-size: max(calc(round(calc(var(--_bk-sequence-unit, 0px) * var(--_bk-sequence-clip-old-to, 0)), 1px) - var(--_bk-sequence-clip-origin) - var(--bk-border-width)), var(--bk-space-0));
       border: var(--bk-border-width) dashed var(--_bk-sequence-clip-solid); border-radius: var(--bk-sequence-clip-radius, var(--bk-radius-sm));
     }
@@ -143,13 +159,20 @@ export class BkSequenceClip extends LitElement {
     .edge { --_bk-sequence-clip-hit: min(var(--bk-space-2), 25%); position: absolute; z-index: 1; inset-block: 0; inline-size: var(--_bk-sequence-clip-hit); cursor: ew-resize; user-select: none; -webkit-tap-highlight-color: transparent; }
     .edge.start { inset-inline-start: 0; }
     .edge.end { inset-inline-end: 0; }
-    .edge.selected { inline-size: max(var(--_bk-sequence-clip-hit), var(--bk-target-min)); }
-    .edge.selected.start { inset-inline-start: calc(var(--_bk-sequence-clip-hit) - max(var(--_bk-sequence-clip-hit), var(--bk-target-min))); }
-    .edge.selected.end { inset-inline-end: calc(var(--_bk-sequence-clip-hit) - max(var(--_bk-sequence-clip-hit), var(--bk-target-min))); }
+    /* A selected clip has edges of the full target size. They leave a neighbour its own target size, or a shorter neighbour whole. */
+    .edge.selected { touch-action: none; inline-size: calc(var(--_bk-sequence-clip-hit) + var(--_bk-sequence-clip-out)); }
+    .edge.selected.start {
+      --_bk-sequence-clip-out: min(max(0px, var(--bk-target-min) - var(--_bk-sequence-clip-hit)), var(--_bk-sequence-unit, 0px) * var(--_bk-sequence-clip-gap-before, 1000000) + max(0px, var(--_bk-sequence-unit, 0px) * var(--_bk-sequence-clip-keep-before, 0) - var(--bk-target-min)));
+      inset-inline-start: calc(-1 * var(--_bk-sequence-clip-out));
+    }
+    .edge.selected.end {
+      --_bk-sequence-clip-out: min(max(0px, var(--bk-target-min) - var(--_bk-sequence-clip-hit)), var(--_bk-sequence-unit, 0px) * var(--_bk-sequence-clip-gap-after, 1000000) + max(0px, var(--_bk-sequence-unit, 0px) * var(--_bk-sequence-clip-keep-after, 0) - var(--bk-target-min)));
+      inset-inline-end: calc(-1 * var(--_bk-sequence-clip-out));
+    }
     /* The grip: a short line inside the edge. */
     .edge::after { content: ""; position: absolute; inset-block: 25%; inline-size: var(--bk-space-0); border-radius: var(--bk-radius-xs); background: currentColor; color: var(--bk-sequence-clip-fg, var(--_bk-sequence-clip-text)); opacity: 0; }
-    .edge.start::after { inset-inline-end: calc(var(--_bk-sequence-clip-hit) - var(--bk-space-1)); }
-    .edge.end::after { inset-inline-start: calc(var(--_bk-sequence-clip-hit) - var(--bk-space-1)); }
+    .edge.start::after { inset-inline-end: var(--bk-space-1); }
+    .edge.end::after { inset-inline-start: var(--bk-space-1); }
     .edge.selected::after { opacity: 1; }
     @media (hover: hover) { .clip:hover ~ .edge::after, .edge:hover::after { opacity: 1; } }
     /* A finger first selects a clip. Its edges then have the full size. */
@@ -187,8 +210,8 @@ export class BkSequenceClip extends LitElement {
   }
 
   /** The sequence shows the clip at a proposed time, or at its own again. @internal */
-  setSequencePreview(preview: Stretch | undefined) {
-    if (preview?.start === this.preview?.start && preview?.end === this.preview?.end) return;
+  setSequencePreview(preview: ClipPreview | undefined) {
+    if ((["start", "end", "down", "below"] as const).every((key) => preview?.[key] === this.preview?.[key])) return;
     this.preview = preview;
     this.requestUpdate();
   }
@@ -196,7 +219,12 @@ export class BkSequenceClip extends LitElement {
   protected updated(changed: PropertyValues) {
     setHostVars(this, {
       "--_bk-sequence-clip-from": String((this.preview ?? this).start || 0), "--_bk-sequence-clip-to": String((this.preview ?? this).end || 0),
-      "--_bk-sequence-clip-old-from": this.preview ? String(this.start) : "", "--_bk-sequence-clip-old-to": this.preview ? String(this.end) : "", "--_bk-sequence-clip-z": this.preview ? "3" : this.state.selected ? "2" : "", "--_bk-sequence-clip-shadow": this.preview ? "var(--bk-layer-overlay-shadow)" : "",
+      "--_bk-sequence-clip-old-from": this.preview ? String(this.start) : "", "--_bk-sequence-clip-old-to": this.preview ? String(this.end) : "", "--_bk-sequence-clip-down": this.preview?.down ? `${this.preview.down}px` : "", "--_bk-sequence-clip-below": this.preview?.below ? `${this.preview.below}px` : "",
+      ...Object.fromEntries((["gap-before", "gap-after", "keep-before", "keep-after"] as const).map((name) => {
+        const value = this.state[name.replace(/-./, (c) => c[1].toUpperCase()) as "gapBefore"];
+        return [`--_bk-sequence-clip-${name}`, value === undefined ? "" : String(value)];
+      })),
+      "--_bk-sequence-clip-z": this.preview ? "3" : this.state.selected ? "2" : "", "--_bk-sequence-clip-shadow": this.preview ? "var(--bk-layer-overlay-shadow)" : "",
       "--_bk-sequence-clip-fade-in": String(this.fadeIn || 0), "--_bk-sequence-clip-fade-out": String(this.fadeOut || 0),
     });
     if (changed.size) this.closest<BkSequence>("bk-sequence")?.itemChanged?.();
