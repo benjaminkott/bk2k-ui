@@ -2,6 +2,23 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.52
+
+### New
+
+- `bk-transform`: a frame with grips over the things in a picture, in the slot `overlay` of a `bk-stage`. The user chooses an item, moves it, changes its
+  size and turns it, with the pointer, a finger or the keys. All numbers are in pixels of the picture. Each item names its grips (`corners`, `sides`,
+  `turn`, `locked`). `input` tells each step and `change` the end, once. The item snaps to the picture and to the other items.
+- `bk-nav`: with `stacked`, the label is below the icon: a narrow rail, or with `orientation="horizontal"` a bar at the bottom of a phone.
+- `bk-nav-item`: `panel` and `expanded` for an item that opens and closes a panel beside the nav.
+- Icons: `format-text`, `format-align-left`, `format-align-center`, `format-align-right`, `ratio-16-9`, `ratio-4-3`, `ratio-1-1`, `ratio-4-5` and
+  `ratio-9-16`.
+- BUILDING.md: the recipe "Editor", with the story `Patterns/Editor`.
+
+### Fixed
+
+- `bk-split`: a closed first pane gives its room to the next one. With `data-collapsible="toggle"` or `float-below`, the next pane was one pixel wide.
+
 ## 0.7.51
 
 ### New
