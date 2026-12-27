@@ -27,4 +27,10 @@ describe("icons.json", () => {
       expect(data.icons, name).toHaveProperty([name]);
     }
   });
+
+  it("contains the icons of an editor of films: text, its alignment and the formats", () => {
+    for (const name of ["format-text", "format-align-left", "format-align-center", "format-align-right", "ratio-16-9", "ratio-4-3", "ratio-1-1", "ratio-4-5", "ratio-9-16"]) {
+      expect(data.icons, name).toHaveProperty([name]);
+    }
+  });
 });

@@ -71,6 +71,26 @@ export const IconOnly: Story = {
   </bk-cluster>`,
 };
 
+/** The icons for an editor of films, slides or posters: the alignment of a text, and the formats of the picture (`ratio-16-9`, `ratio-4-3`, `ratio-1-1`, `ratio-4-5`, `ratio-9-16`). */
+export const AlignmentAndFormats: Story = {
+  name: "Alignment and formats",
+  render: () => html`<bk-stack align="start">
+    <bk-segmented value="center" aria-label="Alignment">
+      <bk-segmented-item value="left" icon="format-align-left" label="Left"></bk-segmented-item>
+      <bk-segmented-item value="center" icon="format-align-center" label="Centre"></bk-segmented-item>
+      <bk-segmented-item value="right" icon="format-align-right" label="Right"></bk-segmented-item>
+    </bk-segmented>
+    <bk-segmented value="16/9" aria-label="Format">
+      <bk-segmented-item value="16/9" icon="ratio-16-9">16:9</bk-segmented-item>
+      <bk-segmented-item value="4/3" icon="ratio-4-3">4:3</bk-segmented-item>
+      <bk-segmented-item value="1" icon="ratio-1-1">1:1</bk-segmented-item>
+      <bk-segmented-item value="4/5" icon="ratio-4-5">4:5</bk-segmented-item>
+      <bk-segmented-item value="9/16" icon="ratio-9-16">9:16</bk-segmented-item>
+    </bk-segmented>
+    <bk-button variant="secondary" icon="format-text">Add text</bk-button>
+  </bk-stack>`,
+};
+
 /** `block` makes the track fill the row. */
 export const Block: Story = { args: { block: true } };
 

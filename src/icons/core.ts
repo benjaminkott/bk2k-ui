@@ -213,6 +213,15 @@ import { icon as i_format_h2 } from "./set/format-h2.js";
 import { icon as i_format_h3 } from "./set/format-h3.js";
 import { icon as i_format_list_bulleted } from "./set/format-list-bulleted.js";
 import { icon as i_format_list_numbered } from "./set/format-list-numbered.js";
+import { icon as i_format_align_left } from "./set/format-align-left.js";
+import { icon as i_format_align_center } from "./set/format-align-center.js";
+import { icon as i_format_align_right } from "./set/format-align-right.js";
+import { icon as i_format_text } from "./set/format-text.js";
+import { icon as i_ratio_16_9 } from "./set/ratio-16-9.js";
+import { icon as i_ratio_4_3 } from "./set/ratio-4-3.js";
+import { icon as i_ratio_1_1 } from "./set/ratio-1-1.js";
+import { icon as i_ratio_4_5 } from "./set/ratio-4-5.js";
+import { icon as i_ratio_9_16 } from "./set/ratio-9-16.js";
 import { icon as i_rotate_left } from "./set/rotate-left.js";
 import { icon as i_rotate_right } from "./set/rotate-right.js";
 import { icon as i_flip } from "./set/flip.js";
@@ -492,6 +501,15 @@ export const coreIcons = {
   "format-h3": i_format_h3,
   "format-list-bulleted": i_format_list_bulleted,
   "format-list-numbered": i_format_list_numbered,
+  "format-align-left": i_format_align_left,
+  "format-align-center": i_format_align_center,
+  "format-align-right": i_format_align_right,
+  "format-text": i_format_text,
+  "ratio-16-9": i_ratio_16_9,
+  "ratio-4-3": i_ratio_4_3,
+  "ratio-1-1": i_ratio_1_1,
+  "ratio-4-5": i_ratio_4_5,
+  "ratio-9-16": i_ratio_9_16,
   "rotate-left": i_rotate_left,
   "rotate-right": i_rotate_right,
   "flip": i_flip,

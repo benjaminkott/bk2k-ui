@@ -69,6 +69,9 @@ const ICONS = {
   // Text formatting: the toolbar of bk-input-rich.
   "format-bold": "format_bold", "format-italic": "format_italic", "format-h2": "format_h2", "format-h3": "format_h3",
   "format-list-bulleted": "format_list_bulleted", "format-list-numbered": "format_list_numbered",
+  "format-align-left": "format_align_left", "format-align-center": "format_align_center", "format-align-right": "format_align_right", "format-text": "title",
+  // The formats of a picture, a film or a page: width to height.
+  "ratio-16-9": "crop_16_9", "ratio-4-3": "crop_7_5", "ratio-1-1": "crop_square", "ratio-4-5": "crop_portrait", "ratio-9-16": "crop_9_16",
   // Image editing: the tools of bk-image-editor.
   "rotate-left": "rotate_left", "rotate-right": "rotate_right", "flip": "flip", "undo": "undo", "redo": "redo", "crop": "crop", "straighten": "straighten",
   "compare": "compare", "center-focus": "filter_center_focus", "crop-rotate": "crop_rotate",
