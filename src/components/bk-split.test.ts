@@ -271,6 +271,27 @@ describe("bk-split toggle()", () => {
   });
 });
 
+describe("bk-split with a closed first pane", () => {
+  const widths = (el: BkSplit) => [...el.children].map((c) => Math.round(c.getBoundingClientRect().width));
+  it("gives its room to the next pane when it opens only through toggle()", async () => {
+    const el = await mount(`<bk-split sizes="30 70"><aside data-collapsible="toggle">Side</aside><main>Main</main></bk-split>`, 1000);
+    el.toggle(el.children[0] as HTMLElement, false);
+    await settle();
+    await expect.poll(() => widths(el)).toEqual([0, 999]);
+    expect(dividers(el)[0].checkVisibility({ visibilityProperty: true })).toBe(false);
+  });
+
+  it("floats at the start, and the panes after it keep the width", async () => {
+    const el = await mount(`<bk-split sizes="25 50 25" float-below="lg"><aside data-collapsible>Side</aside><main>Main</main><aside data-collapsible>Details</aside></bk-split>`, 600);
+    await frame();
+    expect(widths(el)).toEqual([0, 600, 0]);
+    el.toggle(el.children[0] as HTMLElement, true);
+    await frame();
+    expect(widths(el)[0]).toBeGreaterThan(200);
+    expect(widths(el)[1]).toBe(600);
+  });
+});
+
 describe("bk-split float-below", () => {
   it("lets a collapsible end pane float over its neighbour while narrow, closed until opened", async () => {
     const el = await mount(`<bk-split sizes="70 30" float-below="lg"><main>Main</main><aside data-collapsible data-min="sm">Details</aside></bk-split>`, 600);

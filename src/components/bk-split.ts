@@ -421,7 +421,8 @@ export class BkSplit extends LitElement {
     ::slotted([data-floating="start"]) { inset-inline-start: 0; border-inline-end: var(--bk-border-width) solid var(--bk-split-float-border, var(--bk-layer-overlay-border)); }
     /* Closed, it has no track to shrink into: it goes away entirely, whatever display the app gives the pane. */
     ::slotted([data-floating][data-collapsed]) { display: none !important; }
-    .divider[hidden] { display: none; }
+    /* It stays in the grid: without it, the panes after it would move into its track. */
+    .divider[hidden] { display: block !important; visibility: hidden; }
 
     :host([stacked]) .grid {
       grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: auto; block-size: auto;
@@ -750,8 +751,8 @@ export class BkSplit extends LitElement {
 
   private template(fr: number[], track = "var(--_bk-split-track)") {
     const floats = this.floats();
-    // A floating pane and the divider beside it take no track.
-    return fr.map((f, i) => (floats.has(i) ? "0px" : `minmax(0, ${(f * 100).toFixed(4)}fr)`)
+    // A floating pane is not in the grid, so it has no track. The divider beside it keeps an empty one.
+    return fr.map((f, i) => (floats.has(i) ? "" : `minmax(0, ${(f * 100).toFixed(4)}fr)`)
       + (i < fr.length - 1 ? ` ${floats.has(i) || floats.has(i + 1) ? "0px" : track} ` : "")).join("");
   }
 
