@@ -171,6 +171,16 @@ import { icon as i_thumb_down } from "./set/thumb-down.js";
 import { icon as i_thumb_down_fill } from "./set/thumb-down-fill.js";
 import { icon as i_call_split } from "./set/call-split.js";
 import { icon as i_play_arrow_fill } from "./set/play-arrow-fill.js";
+import { icon as i_vertical_align_top } from "./set/vertical-align-top.js";
+import { icon as i_vertical_align_bottom } from "./set/vertical-align-bottom.js";
+import { icon as i_arrows_outward } from "./set/arrows-outward.js";
+import { icon as i_horizontal_align_center } from "./set/horizontal-align-center.js";
+import { icon as i_dock_to_left } from "./set/dock-to-left.js";
+import { icon as i_dock_to_right } from "./set/dock-to-right.js";
+import { icon as i_dock_to_bottom } from "./set/dock-to-bottom.js";
+import { icon as i_dock_to_top } from "./set/dock-to-top.js";
+import { icon as i_splitscreen_landscape } from "./set/splitscreen-landscape.js";
+import { icon as i_splitscreen_portrait } from "./set/splitscreen-portrait.js";
 import { icon as i_shopping_bag } from "./set/shopping-bag.js";
 import { icon as i_shopping_cart } from "./set/shopping-cart.js";
 import { icon as i_local_shipping } from "./set/local-shipping.js";
@@ -440,6 +450,16 @@ export const coreIcons = {
   "thumb-down-fill": i_thumb_down_fill,
   "call-split": i_call_split,
   "play-arrow-fill": i_play_arrow_fill,
+  "vertical-align-top": i_vertical_align_top,
+  "vertical-align-bottom": i_vertical_align_bottom,
+  "arrows-outward": i_arrows_outward,
+  "horizontal-align-center": i_horizontal_align_center,
+  "dock-to-left": i_dock_to_left,
+  "dock-to-right": i_dock_to_right,
+  "dock-to-bottom": i_dock_to_bottom,
+  "dock-to-top": i_dock_to_top,
+  "splitscreen-landscape": i_splitscreen_landscape,
+  "splitscreen-portrait": i_splitscreen_portrait,
   "shopping-bag": i_shopping_bag,
   "shopping-cart": i_shopping_cart,
   "local-shipping": i_local_shipping,

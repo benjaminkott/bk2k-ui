@@ -52,6 +52,8 @@ import "../icons/set/more-vert.js";
 import "../icons/set/refresh.js";
 import "../icons/set/remove.js";
 import "../icons/set/unfold-more.js";
+import "../icons/set/vertical-align-bottom.js";
+import "../icons/set/vertical-align-top.js";
 import "../icons/set/visibility-off.js";
 // end of icons
 
@@ -2766,10 +2768,10 @@ export class BkTable extends LitElement {
     const go = (to: number) => () => this.requestMove(row, at, to, rows.length);
     const t = this.i18n.t.bind(this.i18n);
     return [
-      { key: "up", label: t("sortableMoveUp"), disabled: at <= 0, run: go(at - 1) },
-      { key: "down", label: t("sortableMoveDown"), disabled: at >= rows.length - 1, run: go(at + 1) },
-      { key: "top", label: t("sortableMoveTop"), disabled: at <= 0, divider: true, run: go(0) },
-      { key: "bottom", label: t("sortableMoveBottom"), disabled: at >= rows.length - 1, run: go(rows.length - 1) },
+      { key: "up", icon: "arrow-up", label: t("sortableMoveUp"), disabled: at <= 0, run: go(at - 1) },
+      { key: "down", icon: "arrow-down", label: t("sortableMoveDown"), disabled: at >= rows.length - 1, run: go(at + 1) },
+      { key: "top", icon: "vertical-align-top", label: t("sortableMoveTop"), disabled: at <= 0, divider: true, run: go(0) },
+      { key: "bottom", icon: "vertical-align-bottom", label: t("sortableMoveBottom"), disabled: at >= rows.length - 1, run: go(rows.length - 1) },
     ];
   }
 

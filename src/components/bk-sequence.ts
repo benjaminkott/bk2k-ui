@@ -18,6 +18,13 @@ import { styleMap } from "../internal/style-map.js";
 import { base } from "../internal/styles.js";
 import type { BkSequenceClip } from "./bk-sequence-clip.js";
 import type { BkSequenceTrack } from "./bk-sequence-track.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/chevron-left.js";
+import "../icons/set/chevron-right.js";
+import "../icons/set/horizontal-align-center.js";
+import "../icons/set/keyboard-double-arrow-left.js";
+import "../icons/set/keyboard-double-arrow-right.js";
+// end of icons
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-sequence.js";
 import "#bk/i18n/parts/de/components/bk-sequence.js";
@@ -1129,11 +1136,14 @@ export class BkSequence extends LitElement {
     if (!clip.isConnected || !this.canMove(clip)) return nothing;
     const { min, max } = this.roomOf(this.withClip(clip), edge), step = this.smallest, second = this.perSecond;
     const to = roundToStep(this.time, step), away = to - clip[edge];
-    const by = (key: string, label: string, distance: number): HandleAction => ({ key, label, disabled: distance < 0 ? min >= 0 : max <= 0, run: () => this.change(edge, { by: distance }, clip) });
+    const [earlier, later, muchEarlier, muchLater] = this.rtl
+      ? ["chevron-right", "chevron-left", "keyboard-double-arrow-right", "keyboard-double-arrow-left"]
+      : ["chevron-left", "chevron-right", "keyboard-double-arrow-left", "keyboard-double-arrow-right"];
+    const by = (key: string, icon: string, label: string, distance: number): HandleAction => ({ key, icon, label, disabled: distance < 0 ? min >= 0 : max <= 0, run: () => this.change(edge, { by: distance }, clip) });
     return handleMenu(this.i18n.t(edge === "start" ? "sequenceEdgeStart" : "sequenceEdgeEnd", { item: this.nameOf(clip) }), [
-      by("step-earlier", t("sequenceStepEarlier"), -step), by("step-later", t("sequenceStepLater"), step),
-      by("second-earlier", t("sequenceSecondEarlier"), -second), by("second-later", t("sequenceSecondLater"), second),
-      { key: "position", label: t("sequenceToPosition"), divider: true, disabled: !away || away < min || away > max, run: () => this.change(edge, { to }, clip) },
+      by("step-earlier", earlier, t("sequenceStepEarlier"), -step), by("step-later", later, t("sequenceStepLater"), step),
+      by("second-earlier", muchEarlier, t("sequenceSecondEarlier"), -second), by("second-later", muchLater, t("sequenceSecondLater"), second),
+      { key: "position", icon: "horizontal-align-center", label: t("sequenceToPosition"), divider: true, disabled: !away || away < min || away > max, run: () => this.change(edge, { to }, clip) },
     ]);
   }
 

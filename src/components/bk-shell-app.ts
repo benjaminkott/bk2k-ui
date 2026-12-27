@@ -34,8 +34,11 @@ import "#bk/i18n/parts/load/components/bk-shell-app.js";
 const drawerParts = new LateLoad(lateParts, "bk-drawer");
 import { ownText } from "../internal/own-text.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/arrows-outward.js";
 import "../icons/set/close.js";
+import "../icons/set/horizontal-align-center.js";
 import "../icons/set/menu.js";
+import "../icons/set/restart-alt.js";
 import "../icons/set/search.js";
 import "../icons/set/sidebar-collapse.js";
 import "../icons/set/sidebar-expand.js";
@@ -2309,9 +2312,9 @@ export class BkShellApp extends LitElement {
       if (l && this.setWidth(edge, l.now + dir * 64, l)) this.storeWidth(edge);
     };
     return [
-      { key: "wider", label: this.t("sizeWider"), disabled: !limits || limits.now >= limits.max - 0.5, run: step(1) },
-      { key: "narrower", label: this.t("sizeNarrower"), disabled: !limits || limits.now <= limits.min + 0.5, run: step(-1) },
-      { key: "reset", label: this.t("sizeReset"), divider: true, disabled: this.widthOf(edge) === undefined, run: () => this.resetWidth(edge) },
+      { key: "wider", icon: "arrows-outward", label: this.t("sizeWider"), disabled: !limits || limits.now >= limits.max - 0.5, run: step(1) },
+      { key: "narrower", icon: "horizontal-align-center", label: this.t("sizeNarrower"), disabled: !limits || limits.now <= limits.min + 0.5, run: step(-1) },
+      { key: "reset", icon: "restart-alt", label: this.t("sizeReset"), divider: true, disabled: this.widthOf(edge) === undefined, run: () => this.resetWidth(edge) },
     ];
   }
 

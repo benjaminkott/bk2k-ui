@@ -600,6 +600,7 @@ describe("bk-split floating dismiss and release()", () => {
       await open(el);
       expect(menuOf(el).open).toBe(true);
       expect(menuOf(el).items.map((i) => i.value)).toEqual(["share-0.25", "share-0.5", "share-0.75", "reset"]);
+      expect(menuOf(el).items.map((i) => i.getAttribute("icon"))).toEqual(["dock-to-right", "splitscreen-landscape", "dock-to-left", "restart-alt"]);
       expect(menuOf(el).items[1].hasAttribute("disabled")).toBe(true); // already 50 %
       menuOf(el).items[2].click();
       await settle();

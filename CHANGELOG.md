@@ -15,6 +15,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - `bk-stage`: a frame with a fixed ratio, as large as the free space allows, with layers above it. It fills a `bk-panel` and a `bk-pane`.
 - `bk-transport`: playback buttons and the time for a player that the app has.
 - `formatTimecode()` writes a moment as "1:05.20" or, with frames, as "0:01:05:12".
+- Ten icons of the core set: `arrows-outward`, `horizontal-align-center`, `vertical-align-top`, `vertical-align-bottom`, `dock-to-top`,
+  `dock-to-bottom`, `dock-to-left`, `dock-to-right`, `splitscreen-landscape` and `splitscreen-portrait`.
 - `bk-nav-toc`: `orientation="horizontal"` makes a row of links for a page without a sidebar, below the title of the page. The links
   wrap, so all of them stay visible. On a narrow page the name is above them. The token `--bk-nav-toc-horizontal-indicator` sets the
   underline of the current link.
@@ -23,6 +25,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 These changes are visible in each app that uses the elements. They need no line in the app.
 
+- The menus with the steps that a drag does have an icon for each step: the handle of `bk-sortable` and `bk-table`, the divider of `bk-split`, and
+  the edge of a panel in `bk-shell-app`.
 - `bk-prose`: a table has one frame with round corners, and lines only between its rows.
 - `bk-prose`: the default space above and below a heading grows with its size. A heading at the default size keeps its space.
 - `bk-prose`: two blocks, such as a code block and a table, have more space between them.

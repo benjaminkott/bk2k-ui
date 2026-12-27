@@ -54,6 +54,10 @@ const ICONS = {
   "webhook": "webhook",
   "layers": "layers", "orbit": "orbit", "printer": "print", "save": "save", "save-as": "save_as", "sparkle": "wand_stars", "grid": "grid_view",
   "thumb-up": "thumb_up", "thumb-up-fill": "thumb_up-fill", "thumb-down": "thumb_down", "thumb-down-fill": "thumb_down-fill", "call-split": "call_split", "play-arrow-fill": "play_arrow-fill",
+  // Steps of a menu that does what a drag does (internal/handle-menu.ts): to the first and the last place, wider, narrower, the share of a pane.
+  "vertical-align-top": "vertical_align_top", "vertical-align-bottom": "vertical_align_bottom", "arrows-outward": "arrows_outward", "horizontal-align-center": "horizontal_align_center",
+  "dock-to-left": "dock_to_left", "dock-to-right": "dock_to_right", "dock-to-bottom": "dock_to_bottom", "dock-to-top": "toolbar",
+  "splitscreen-landscape": "splitscreen_landscape", "splitscreen-portrait": "splitscreen_portrait",
   // Commerce: a shop header, a product page, a store locator.
   "shopping-bag": "shopping_bag", "shopping-cart": "shopping_cart", "local-shipping": "local_shipping", "location-on": "location_on",
   "storefront": "storefront", "credit-card": "credit_card", "sell": "sell", "receipt": "receipt_long", "redeem": "redeem",

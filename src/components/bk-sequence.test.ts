@@ -895,6 +895,16 @@ describe("bk-sequence: trim clips by pointer", () => {
     expect(trims(all)[1]).toEqual(["end", ["a", 1, 5.5]]);
   });
 
+  it("each step has an icon, and the arrows follow the writing direction", async () => {
+    for (const [dir, back, on] of [["ltr", "left", "right"], ["rtl", "right", "left"]]) {
+      document.documentElement.dir = dir;
+      const el = await mountEdit(), icons = () => [...el.shadowRoot!.querySelectorAll("bk-menu-item")].map((i) => i.getAttribute("icon"));
+      await userEvent.click(edgeOf(el, "a", "end")); await expect.poll(() => icons().length).toBe(5);
+      expect(icons()).toEqual([`chevron-${back}`, `chevron-${on}`, `keyboard-double-arrow-${back}`, `keyboard-double-arrow-${on}`, "horizontal-align-center"]);
+      await userEvent.keyboard("{Escape}");
+    }
+  });
+
   it("the text about an unfinished change is in the ruler too", async () => {
     const el = await mountEdit();
     await keys(el, "a", "{Enter}{PageUp}{Shift>}{ArrowRight}{/Shift}");

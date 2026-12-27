@@ -12,7 +12,13 @@ import "./bk-menu-item.js";
 import { adoptLightStyles } from "../internal/light-styles.js";
 import { base, srOnly } from "../internal/styles.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/arrow-back.js";
+import "../icons/set/arrow-down.js";
+import "../icons/set/arrow-forward.js";
+import "../icons/set/arrow-up.js";
 import "../icons/set/keyboard.js";
+import "../icons/set/vertical-align-bottom.js";
+import "../icons/set/vertical-align-top.js";
 // end of icons
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-sortable.js";
@@ -617,21 +623,21 @@ export class BkSortable extends LitElement {
       return at !== null && at !== from;
     };
     const t = (key: "sortableMoveUp" | "sortableMoveDown" | "sortableMoveTop" | "sortableMoveBottom") => this.i18n.t(key);
-    const own = (key: string, label: string, to: number, dir: number): HandleAction => ({
-      key, label, disabled: !can(to, dir), run: () => this.moveItem(item, this, to, dir),
+    const own = (key: string, icon: string, label: string, to: number, dir: number): HandleAction => ({
+      key, icon, label, disabled: !can(to, dir), run: () => this.moveItem(item, this, to, dir),
     });
     const actions = [
-      own("up", t("sortableMoveUp"), from - 1, -1),
-      own("down", t("sortableMoveDown"), from + 1, 1),
-      own("top", t("sortableMoveTop"), 0, 1),
-      own("bottom", t("sortableMoveBottom"), last, -1),
+      own("up", "arrow-up", t("sortableMoveUp"), from - 1, -1),
+      own("down", "arrow-down", t("sortableMoveDown"), from + 1, 1),
+      own("top", "vertical-align-top", t("sortableMoveTop"), 0, 1),
+      own("bottom", "vertical-align-bottom", t("sortableMoveBottom"), last, -1),
     ];
     const others = this.peers().filter((l) => l !== this);
     others.forEach((list, k) => {
       const name = list.label || this.i18n.t("sortableListN", { n: this.peers().indexOf(list) + 1 });
       const end = list.items.length;
       actions.push({
-        key: `list-${k}`, label: this.i18n.t("sortableMoveToList", { list: name }), divider: k === 0,
+        key: `list-${k}`, icon: this.matches(":dir(rtl)") ? "arrow-back" : "arrow-forward", label: this.i18n.t("sortableMoveToList", { list: name }), divider: k === 0,
         disabled: list.nearestAllowed(probe, end, -1) === null, run: () => this.moveItem(item, list, end, -1),
       });
     });

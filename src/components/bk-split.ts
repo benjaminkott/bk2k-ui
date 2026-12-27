@@ -15,8 +15,19 @@ import { base, grip } from "../internal/styles.js";
 import "./bk-button.js";
 import { mutationObserver, resizeObserver, lightDom } from "../internal/server.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/arrows-outward.js";
 import "../icons/set/chevron-left.js";
+import "../icons/set/dock-to-bottom.js";
+import "../icons/set/dock-to-left.js";
+import "../icons/set/dock-to-right.js";
+import "../icons/set/dock-to-top.js";
 import "../icons/set/grid.js";
+import "../icons/set/horizontal-align-center.js";
+import "../icons/set/restart-alt.js";
+import "../icons/set/splitscreen-landscape.js";
+import "../icons/set/splitscreen-portrait.js";
+import "../icons/set/unfold-less.js";
+import "../icons/set/unfold-more.js";
 // end of icons
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-split.js";
@@ -1134,17 +1145,22 @@ export class BkSplit extends LitElement {
     const { pair, lo, hi } = this.pairBounds(i);
     const percent = new Intl.NumberFormat(this.i18n.locale, { style: "percent", maximumFractionDigits: 0 });
     const eps = 1e-4;
-    const actions: HandleAction[] = [0.25, 0.5, 0.75].map((p) => ({
-      key: `share-${p}`, label: percent.format(p),
+    const vertical = this.axis === "vertical";
+    // The icon shows the two panes with the divider at its new place.
+    const icons = vertical ? ["dock-to-top", "splitscreen-portrait", "dock-to-bottom"] : ["dock-to-right", "splitscreen-landscape", "dock-to-left"];
+    if (!vertical && this.matches(":dir(rtl)")) icons.reverse();
+    const actions: HandleAction[] = [0.25, 0.5, 0.75].map((p, k) => ({
+      key: `share-${p}`, icon: icons[k], label: percent.format(p),
       disabled: pair * p < lo - eps || pair * p > hi + eps || Math.abs(this.fr[i] - pair * p) < eps,
       run: () => this.setShare(i, p),
     }));
     const k = [i, i + 1].find((x) => this.collapsible(x));
     if (k !== undefined) {
       const collapsed = [i, i + 1].some((x) => this.collapsible(x) && this.fr[x] === 0);
-      actions.push({ key: "collapse", label: this.i18n.t(collapsed ? "sizeRestore" : "sizeCollapse"), run: () => this.toggleAt(i) });
+      const icon = collapsed ? (vertical ? "unfold-more" : "arrows-outward") : vertical ? "unfold-less" : "horizontal-align-center";
+      actions.push({ key: "collapse", icon, label: this.i18n.t(collapsed ? "sizeRestore" : "sizeCollapse"), run: () => this.toggleAt(i) });
     }
-    actions.push({ key: "reset", label: this.i18n.t("sizeReset"), divider: true, disabled: same(this.fr, this.fit(this.defaults)), run: () => this.resetSizes() });
+    actions.push({ key: "reset", icon: "restart-alt", label: this.i18n.t("sizeReset"), divider: true, disabled: same(this.fr, this.fit(this.defaults)), run: () => this.resetSizes() });
     return actions;
   }
 

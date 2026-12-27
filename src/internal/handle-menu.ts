@@ -10,6 +10,8 @@ const menuParts = new LateLoad(lateParts, "bk-menu-context", "bk-menu-item", "bk
 export interface HandleAction {
   key: string;
   label: string;
+  /** The name of a core icon. The host imports it (`make icons`). In right-to-left text the host gives the mirrored arrow. */
+  icon: string;
   /** The step does not apply (the item is first, the pane is at its limit). */
   disabled?: boolean;
   /** A divider stands before the entry. */
@@ -33,7 +35,7 @@ export function handleMenu(name: string, actions: HandleAction[]) {
   };
   void loadHandleMenu();
   return html`<bk-menu-context class="handle-menu" label=${name} @select=${choose}>${actions.map((a) =>
-    html`${a.divider ? html`<bk-menu-divider></bk-menu-divider>` : nothing}<bk-menu-item value=${a.key} ?disabled=${a.disabled}>${a.label}</bk-menu-item>`)}</bk-menu-context>`;
+    html`${a.divider ? html`<bk-menu-divider></bk-menu-divider>` : nothing}<bk-menu-item value=${a.key} icon=${a.icon} ?disabled=${a.disabled}>${a.label}</bk-menu-item>`)}</bk-menu-context>`;
 }
 
 /** Styles of the menu element: it takes no room; its panel opens in the top layer. */
