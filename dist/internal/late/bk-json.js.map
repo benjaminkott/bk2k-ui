@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../../src/internal/late/bk-json.ts"],
+  "sourcesContent": ["import type { LateParts } from \"../late.js\";\n\n/** The formatted Markdown of an open text in bk-json. */\nexport const lateParts: LateParts = {\n  \"bk-prose\": () => import(\"../../components/bk-prose.js\"),\n};\n"],
+  "mappings": "AAGO,MAAM,YAAuB;EAClC,YAAY,MAAM,OAAO,8BAA8B;;",
+  "names": []
+}
