@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Makes the logo and icon files of a project from one mark, by the scheme of the demo logos. LOGOS.md tells how to
 // draw a mark. Run it from any folder: node <repository>/scripts/logo-set.mjs <mark.svg> --name <name> --hue <0-360>
-// --out <folder> [--second <0-360>] [--ground solid|light|bright|deep] [--force]
+// --out <folder> [--second <0-360>] [--ground solid|light|bright|deep] [--on-light <colours>] [--on-dark <colours>] [--force]
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -11,12 +11,10 @@ import * as fontkit from "fontkit";
 import { chromium } from "playwright";
 import { GROUNDS, OPACITIES, TILE } from "../src/stories/demo-logos/scheme.ts";
 
-/** The mark is larger on the icons for a browser tab (16 and 32 px): at the scale of the tile its folds are lost. */
-const TAB_SCALE = 0.82;
 /** The radius of the safe circle of a maskable icon, on the grid of 24. */
 const SAFE_RADIUS = 9.6;
 const LAYERS = ["light", "shadow", "dark"];
-const USAGE = "Usage: logo-set.mjs <mark.svg> --name <name> --hue <0-360> --out <folder> [--second <0-360>] [--ground solid|light|bright|deep] [--force]";
+const USAGE = "Usage: logo-set.mjs <mark.svg> --name <name> --hue <0-360> --out <folder> [--second <0-360>] [--ground solid|light|bright|deep] [--on-light <light,shadow,dark>] [--on-dark <light,shadow,dark>] [--force]";
 
 class InputError extends Error {}
 const fail = (message) => { throw new InputError(message); };
@@ -26,7 +24,7 @@ function readOptions() {
   try {
     parsed = parseArgs({
       allowPositionals: true,
-      options: { name: { type: "string" }, hue: { type: "string" }, second: { type: "string" }, ground: { type: "string", default: "solid" }, out: { type: "string" }, force: { type: "boolean", default: false } },
+      options: { name: { type: "string" }, hue: { type: "string" }, second: { type: "string" }, ground: { type: "string", default: "solid" }, out: { type: "string" }, "on-light": { type: "string" }, "on-dark": { type: "string" }, force: { type: "boolean", default: false } },
     });
   } catch (error) {
     fail(`${error.message}\n${USAGE}`);
@@ -41,8 +39,14 @@ function readOptions() {
     if (!value.trim() || !(number >= 0 && number <= 360)) fail(`--${option} must be a number from 0 to 360, not "${value}".`);
     return number;
   };
+  const shades = (option) => {
+    if (values[option] === undefined) return undefined;
+    const list = values[option].split(",").map((colour) => colour.trim());
+    if (list.length !== 3 || list.some((colour) => !/^#[0-9a-f]{6}$/i.test(colour))) fail(`--${option} must be three hex colours for light, shadow and dark, for example "#ffb98f,#f2793a,#b8481a".`);
+    return { light: list[0], fold: list[1], dark: list[2] };
+  };
   if (!Object.hasOwn(GROUNDS, values.ground)) fail(`--ground must be ${Object.keys(GROUNDS).join(", ")}, not "${values.ground}".`);
-  return { input: positionals[0], name: values.name.trim(), hue: hue("hue"), second: hue("second"), ground: values.ground, out: values.out, force: values.force };
+  return { input: positionals[0], name: values.name.trim(), hue: hue("hue"), second: hue("second"), ground: values.ground, onLight: shades("on-light"), onDark: shades("on-dark"), out: values.out, force: values.force };
 }
 
 /** Reads the three paths of the mark and the distance of its farthest point from the centre of the grid. */
@@ -146,17 +150,24 @@ function outlines(text, size, x, baseline) {
   return { data: data.replace(/-?\d+\.\d+/g, (number) => String(Number(Number(number).toFixed(2)))), end: at - tracking, capHeight };
 }
 
-/** The icon and the name side by side. The capital letters stand in the middle of the icon. */
-function wordmarks(paths, colours, name) {
+/** The mark in the colours for a light page. On a dark page it changes to the colours for that page. */
+function themed(paths, onLight, onDark) {
+  const rules = (colours) => `.a{fill:${colours.light}}.b{fill:${colours.fold}}.c{fill:${colours.dark}}`;
+  const style = `<style>${rules(onLight)}@media (prefers-color-scheme:dark){${rules(onDark)}}</style>`;
+  return svg("0 0 24 24", `${style}${planes(paths, { light: 'class="a"', shadow: 'class="b"', dark: 'class="c"' })}`);
+}
+
+/** The mark and the name side by side. The capital letters stand in the middle of the mark. */
+function wordmarks(paths, onLight, onDark, name) {
   const size = 16;
   const left = 32;
   const { capHeight } = outlines("H", size, 0, 0);
   const baseline = round(12 + capHeight / 2);
   const { data, end } = outlines(name, size, left, baseline);
   const width = Math.ceil(end + 1);
-  return Object.fromEntries([["light", "#1b1b1f"], ["dark", "#f4f4f6"]].map(([theme, ink]) => [
+  return Object.fromEntries([["light", "#1b1b1f", onLight], ["dark", "#f4f4f6", onDark]].map(([theme, ink, colours]) => [
     `wordmark-${theme}.svg`,
-    svg(`0 0 ${width} 24`, `<title>${escape(name)}</title>${tile(paths, colours)}<path fill="${ink}" d="${data}"/>`, ` width="${width * 2}" height="48"`),
+    svg(`0 0 ${width} 24`, `<title>${escape(name)}</title>${filled(paths, colours)}<path fill="${ink}" d="${data}"/>`, ` width="${width * 2}" height="48"`),
   ]));
 }
 
@@ -212,18 +223,23 @@ async function main() {
     const page = await browser.newPage();
     const { paths, radius } = await readMark(page, options.input);
     const colours = await readColours(page, options.hue, options.second);
-    const own = colours[options.ground];
+    // The ground `light` gives the shades for a light page, the ground `deep` for a dark page.
+    const onLight = options.onLight ?? colours.light;
+    const onDark = options.onDark ?? colours.deep;
+    // Colours of the project replace the shades of the scheme on the tile that fits them.
+    const own = { ...colours[options.ground], ...(options.ground === "light" ? options.onLight : options.ground === "deep" ? options.onDark : undefined) };
     const icon = svg("0 0 24 24", tile(paths, own));
-    const tab = svg("0 0 24 24", tile(paths, own, TAB_SCALE));
+    const logo = themed(paths, onLight, onDark);
     const [half, most, full] = OPACITIES.map((opacity) => `fill="currentColor" fill-opacity="${opacity}"`);
     const files = {
-      "logo.svg": icon,
-      "favicon.svg": tab,
+      // The logo has no box. Only the app icons have the tile.
+      "logo.svg": logo,
+      "favicon.svg": logo,
+      "app-icon.svg": icon,
       "mark.svg": svg("0 0 24 24", planes(paths, { light: half, shadow: most, dark: full })),
-      // The ground `light` gives the shades for a light page, the ground `deep` for a dark page.
-      "mark-light.svg": svg("0 0 24 24", filled(paths, colours.light)),
-      "mark-dark.svg": svg("0 0 24 24", filled(paths, colours.deep)),
-      ...wordmarks(paths, own, options.name),
+      "mark-light.svg": svg("0 0 24 24", filled(paths, onLight)),
+      "mark-dark.svg": svg("0 0 24 24", filled(paths, onDark)),
+      ...wordmarks(paths, onLight, onDark, options.name),
       "favicon.ico": null,
       "apple-touch-icon.png": null,
       "icon-192.png": null,
@@ -235,7 +251,7 @@ async function main() {
     if (taken.length && !options.force) fail(`${options.out} has these files already: ${taken.join(", ")}. Add --force to overwrite them.`);
 
     const images = [];
-    for (const size of [16, 32, 48]) images.push({ size, data: await png(page, tab, size) });
+    for (const size of [16, 32, 48]) images.push({ size, data: await png(page, files["mark-light.svg"], size) });
     files["favicon.ico"] = ico(images);
     files["apple-touch-icon.png"] = await png(page, svg("0 0 24 24", tile(paths, own, TILE.scale, 0)), 180);
     files["icon-192.png"] = await png(page, icon, 192);

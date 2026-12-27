@@ -3,6 +3,9 @@
 A project can make its logo and its icons by the scheme of the demo logos (`Examples/Demo Logos` in Storybook). You
 draw one mark. `scripts/logo-set.mjs` makes the files. This file and the script are not in the npm package.
 
+The logo is the free-standing mark, without a box. Only the app icons have a tile behind the mark. Show the mark without
+a box in a header, in a README and in a proposal for a logo. The marks of the demo logos on their tiles are app icons.
+
 ## Draw the mark
 
 - Draw on a grid of 24. Make the longer side of the mark about 21, and put it in the middle.
@@ -44,6 +47,10 @@ Keep tracing tools outside of this repository.
   - `bright`: a bright tile with a dark mark, for yellow and green hues.
   - `deep`: a dark tile with a luminous mark.
 
+- `--on-light` and `--on-dark` replace the shades of the scheme with your own colours: three hex colours for `light`,
+  `shadow` and `dark`, with commas between them. The mark uses the first set on a light page and the second set on a dark
+  page. The tile `light` uses the first set, and the tile `deep` uses the second set.
+
 ## Make the files
 
 ```sh
@@ -57,8 +64,9 @@ file without `--force`.
 
 | File | Where it goes |
 |---|---|
-| `logo.svg` | The top of the repository. |
+| `logo.svg` | The top of the repository. It changes its colours on a dark page. |
 | `favicon.svg`, `favicon.ico`, `apple-touch-icon.png` | The root of the site. |
+| `app-icon.svg` | A list of apps. It has the tile. |
 | `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` | The root of the site, for the web manifest. |
 | `icons.html` | Nowhere. Copy its `<link>` lines and its `icons` block from it. |
 | `mark.svg` | Inline SVG in the app. It has the colour of the text. |
@@ -79,5 +87,5 @@ A README on GitHub can select the wordmark by the theme of the reader:
 Look at these files at real size, on a light and on a dark background:
 
 - 16 px: `favicon.ico`. You can still identify the mark.
-- 32 px: `favicon.svg`. The three layers are visible.
+- 32 px: `favicon.svg`. The three layers are visible, also in a browser with a dark theme.
 - 180 px: `apple-touch-icon.png`. The mark is in the middle, and the shapes have no gaps.

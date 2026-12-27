@@ -30,12 +30,14 @@ test("writes the set with hex colours and outlines", () => {
   const out = join(folder, "set");
   execFileSync(process.execPath, [script, good, ...options(out), "--second", "85"]);
   assert.deepEqual(readdirSync(out).sort(), [
-    "apple-touch-icon.png", "favicon.ico", "favicon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "icons.html",
+    "app-icon.svg", "apple-touch-icon.png", "favicon.ico", "favicon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "icons.html",
     "logo.svg", "mark-dark.svg", "mark-light.svg", "mark.svg", "wordmark-dark.svg", "wordmark-light.svg",
   ]);
   const read = (file) => readFileSync(join(out, file), "utf8");
   for (const file of readdirSync(out).filter((name) => name.endsWith(".svg"))) assert.doesNotMatch(read(file), /oklch|<text/, file);
-  assert.match(read("logo.svg"), /rx="5.5" fill="#[0-9a-f]{6}"/);
+  assert.match(read("app-icon.svg"), /<rect [^>]*rx="5.5" fill="#[0-9a-f]{6}"/);
+  for (const file of readdirSync(out).filter((name) => name.endsWith(".svg") && name !== "app-icon.svg")) assert.doesNotMatch(read(file), /<rect/, `${file} has no box`);
+  assert.match(read("logo.svg"), /prefers-color-scheme:dark/);
   assert.match(read("mark.svg"), /fill="currentColor" fill-opacity="0.5"/);
   assert.match(read("wordmark-light.svg"), /<title>Paylark &#60;&#38;&#62; Ö<\/title>/);
   for (const [file, size] of [["apple-touch-icon.png", 180], ["icon-192.png", 192], ["icon-512.png", 512], ["icon-maskable-512.png", 512]]) {
@@ -45,6 +47,18 @@ test("writes the set with hex colours and outlines", () => {
   }
   const ico = readFileSync(join(out, "favicon.ico"));
   assert.deepEqual([0, 1, 2].map((i) => ico[6 + 16 * i]), [16, 32, 48]);
+});
+
+test("uses the colours of the project", () => {
+  const out = join(folder, "own");
+  const onLight = ["#ffb98f", "#f2793a", "#b8481a"];
+  const onDark = ["#ffd0b0", "#ff9a62", "#e0652b"];
+  const made = run(good, ...options(out), "--ground", "deep", "--on-light", onLight.join(","), "--on-dark", onDark.join(","));
+  assert.equal(made.status, 0, made.stderr);
+  const has = (file, colours, expected) => colours.forEach((colour) => assert.equal(readFileSync(join(out, file), "utf8").includes(colour), expected, `${file} ${colour}`));
+  for (const file of ["mark-light.svg", "wordmark-light.svg"]) { has(file, onLight, true); has(file, onDark, false); }
+  for (const file of ["mark-dark.svg", "wordmark-dark.svg", "app-icon.svg"]) { has(file, onDark, true); has(file, onLight, false); }
+  has("logo.svg", [...onLight, ...onDark], true);
 });
 
 test("keeps existing files without --force", () => {
@@ -73,6 +87,7 @@ test("stops with a message for a wrong input", () => {
     [[good, "--hue", "255", "--out", out], /--name is missing/],
     [[good, "--name", "x", "--hue", "400", "--out", out], /--hue must be/],
     [[good, ...options(out), "--ground", "dim"], /--ground must be/],
+    [[good, ...options(out), "--on-light", "#fff,#000"], /--on-light must be/],
     [[good, "--name", "漢", "--hue", "1", "--out", out], /no glyph/],
   ];
   for (const [args, message] of cases) {
