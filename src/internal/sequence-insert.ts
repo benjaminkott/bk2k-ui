@@ -15,6 +15,8 @@ export interface SequenceNewItem {
   length?: number;
   /** Its name. */
   label?: string;
+  /** The time from its start that snaps, for example the loudest moment of a sound. Without it, its two ends snap. Of several items, the first one counts. */
+  anchor?: number;
 }
 
 /** Where a new item goes. */
@@ -132,7 +134,7 @@ export class SequenceInsert {
     const all = [...rows.values()], blocks = all.map((r) => r.block), clipsOf = new Map(all.map(({ block, track }) => [block, !track || track.overlapping ? [] : track.clips]));
     const at = (by: number) => placeOn<Stretch>(blocks, (block) => clipsOf.get(block)!, by, Infinity, Infinity)!;
     const step = this.host.step(), reach = snap ? this.host.reach() : 0;
-    const hit = reach ? snapTo(this.host.targets(), [0, all[0].block.end], time, reach, { min: 0, max: Infinity }, step) : undefined;
+    const hit = reach ? snapTo(this.host.targets(), this.edges(0, all[0].block.end), time, reach, { min: 0, max: Infinity }, step) : undefined;
     const snaps = !!hit && same(at(hit.by), hit.by), start = snaps ? hit.by : at(Math.max(0, roundToStep(time, step)));
     const places = all.flatMap(({ track, items: row }) => {
       let next = start;
@@ -174,7 +176,7 @@ export class SequenceInsert {
     if (mod) {
       // The next target that is free.
       for (let at = 0, i = 0; i < 1000; i++) {
-        const hit = nextTarget(this.host.targets(), [start, end], at, way, this.host.step());
+        const hit = nextTarget(this.host.targets(), this.edges(start, end), at, way, this.host.step());
         if (!hit) break;
         at = hit.by;
         if (start + at >= 0 && same(this.arrange(this.items, this.stop, start + at)?.start ?? NaN, start + at)) { time = start + at; break; }
@@ -195,6 +197,12 @@ export class SequenceInsert {
       return true;
     }
     return false;
+  }
+
+  /** The times that snap, for a block that starts at `start`. The first item is at the start of its block. */
+  private edges(start: number, end: number) {
+    const { anchor } = this.items[0] ?? {};
+    return anchor !== undefined && Number.isFinite(anchor) ? [tidy(start + roundToStep(anchor, this.host.step()))] : [start, end];
   }
 
   /** The first stop for the items: a track that takes the first one, else a gap below all. */

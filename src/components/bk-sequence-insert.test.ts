@@ -157,6 +157,21 @@ describe("bk-sequence: new clips from outside", () => {
     expect(spots(inserts[0])).toEqual([["A", 8, 9, "film"], ["S", 8, 12, "sound"], ["B", 9, undefined, "film"]]);
   });
 
+  it("an item with an `anchor` snaps with it, by drag and by keyboard", async () => {
+    const { el, inserts } = await film(`step="0.1"`, [{ kind: "sound", length: 2, label: "Clack", anchor: 0.5 }]);
+    el.querySelector<BkSequenceClip>("[value=a]")!.moments = [{ at: 1.5, label: "Lid closes" }];
+    await settled();
+    // The anchor is at 1.6, near the moment at 1.5. Alt switches the snapping off.
+    await drag(el, "dragover", at(el, 1.1, "sound"));
+    await drag(el, "drop", at(el, 1.1, "sound"));
+    await drag(el, "dragover", at(el, 1.1, "sound"), { altKey: true });
+    await drag(el, "drop", at(el, 1.1, "sound"), { altKey: true });
+    el.pickUpItems(items);
+    await userEvent.keyboard("{Control>}{ArrowLeft}{/Control}{Enter}");
+    // From the position at 10, the anchor goes back to it from 10.5.
+    expect(inserts.map((d) => d.items[0].start)).toEqual([1, 1.1, 9.5]);
+  });
+
   it("an empty answer or no `incoming` leaves the drag to the page", async () => {
     const { el } = await film("", []);
     expect((await drag(el, "dragover", at(el, 4, "film"))).defaultPrevented).toBe(false);

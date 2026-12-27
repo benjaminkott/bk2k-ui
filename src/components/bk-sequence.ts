@@ -231,7 +231,7 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
  *   app plays), the start and the end of the sequence, the `marks`, and the `moments` and the edges of all clips that do not change. A clip with an `anchor` snaps with that time instead of its ends. Between two steps, the clip goes to the
  *   nearest step. Alt switches it off while the user holds the key, and `snap="off"` always. The keyboard goes to a target only with Ctrl.
  * - **New clips from outside**: the user drags something into the sequence, for example a tile of a list, or files from the computer. The browser hides the data during the
- *   drag, so `incoming` tells what comes: the app gets the `DataTransfer` and returns a `kind` for each item, and its `length` and `label` when it knows them. An empty array
+ *   drag, so `incoming` tells what comes: the app gets the `DataTransfer` and returns a `kind` for each item, and its `length`, `label` and `anchor` when it knows them. An empty array
  *   refuses the drag. At the drop, `incoming` runs once more: only then it can read names. A dashed place shows where the items land: on the track under the pointer,
  *   or on the nearest one that accepts the `kind`, at the nearest free time. It snaps as a clip. Several items follow each other. They can end after the
  *   `duration`. The `insert` event has the places, and the app adds the clips.

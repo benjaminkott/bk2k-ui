@@ -207,10 +207,11 @@ export const Snapping: Story = {
   },
 };
 
-/** The loudness of thirteen seconds of real music, ten values in a second: measured, in percent of the loudest moment. */
-
 /** The hits in a film of ten seconds, from the start of their shot. */
 const SHOT_MOMENTS = [[{ at: 24, label: "Lid opens" }, { at: 70, label: "Hand leaves", weak: true }], [{ at: 45, label: "Lid closes" }, { at: 96, label: "Lamp on" }, { at: 110, label: "Lamp swings", weak: true }]];
+
+/** A short noise: quiet, then its loudest value at `at`, then it fades. */
+const hit = (count: number, at: number) => Array.from({ length: count }, (_, i) => (i < at ? 0.06 : Math.exp((at - i) / (count / 9))));
 
 /**
  * The shots have `moments`: small lines with a name as the tooltip. Drag a sound near one. The sounds have an `anchor`, their loudest moment, so
@@ -225,8 +226,9 @@ export const Moments: Story = {
     </bk-sequence-track>
     <bk-sequence-track value="sounds" label="Sounds">
       <bk-icon slot="start" name="graphic-eq"></bk-icon>
-      <bk-sequence-clip value="creak" label="Creak" tone="info" start="30" end="75" anchor="20" .moments=${[{ at: 20, label: "Loudest" }]}></bk-sequence-clip>
-      <bk-sequence-clip value="clack" label="Clack" tone="info" start="180" end="210" anchor="6" .moments=${[{ at: 6, label: "Loudest" }]}></bk-sequence-clip>
+      <bk-sequence-clip value="creak" label="Creak" tone="info" start="30" end="75" anchor="20" .moments=${[{ at: 20, label: "Loudest" }]}><bk-audio-waveform slot="media" variant="wave" duration="1.5" .peaks=${hit(150, 67)}></bk-audio-waveform></bk-sequence-clip>
+      <bk-sequence-clip value="clack" label="Clack" tone="info" start="180" end="210" anchor="6" .moments=${[{ at: 6, label: "Loudest" }]}><bk-audio-waveform slot="media" variant="wave" duration="1" .peaks=${hit(100, 20)}></bk-audio-waveform></bk-sequence-clip>
+      <bk-sequence-clip value="tick" label="Tick" tone="info" start="240" end="248" anchor="2"><bk-audio-waveform slot="media" variant="wave" duration="0.27" .peaks=${hit(27, 7)}></bk-audio-waveform></bk-sequence-clip>
     </bk-sequence-track>
   </bk-sequence>`,
 };

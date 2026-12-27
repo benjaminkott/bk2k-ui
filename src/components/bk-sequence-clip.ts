@@ -94,7 +94,8 @@ interface ClipPreview extends Stretch {
  * - **Content**: the default slot is below the name and fills the rest of the clip, for example a `<bk-audio-waveform>` in a track with
  *   `size="lg"`. It is decoration: the name says what the clip is.
  * - **Sound**: `<bk-audio-waveform slot="media" variant="wave">` fills the clip behind the name, over the full height and in the colour of the clip. The
- *   user sees the beats and the quiet places. It stays visible, but weak, under a pause.
+ *   user sees the beats and the quiet places. It stays visible, but weak, under a pause and under the name. While the user trims the clip, the wave keeps its
+ *   scale and its time. A clip narrower than `--bk-space-12` shows no name.
  * - **Pictures**: `pictures` fills the clip behind the name. One address repeats over the length. Several addresses, for example stills of a recording,
  *   spread over the length, and a narrow clip leaves some out. They have the height of the clip and the ratio of the first picture. The name has a
  *   plate on them. A clip narrower than `--bk-space-12` shows no name.
@@ -344,10 +345,18 @@ export class BkSequenceClip extends LitElement {
     .bar { position: sticky; inset-inline-start: calc(var(--_bk-sequence-head, 0px) + var(--bk-space-0)); z-index: 1; align-self: flex-start; max-inline-size: 100%; display: flex; align-items: center; gap: var(--bk-space-1); padding-inline: var(--bk-space-2); --bk-icon-size: var(--bk-text-xs); }
     .label { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--bk-weight-medium); }
     .content { flex: 1; min-block-size: 0; overflow: clip; display: flex; flex-direction: column; justify-content: center; }
-    /* The sound fills the clip behind the name. The name has the colour of the clip behind it. */
-    ::slotted([slot="media"]) { position: absolute; inset: 0; --bk-audio-waveform-height: 100%; --bk-audio-waveform-fg: var(--_bk-sequence-clip-solid); pointer-events: none; }
+    /* The sound fills the clip behind the name. */
+    /* While an edge moves, the sound keeps its old length and its old time. The clip is three hairlines wider than the box of its content: two borders, and the line to the next clip. */
+    ::slotted([slot="media"]) {
+      --_bk-sequence-clip-frame: calc(3 * var(--bk-border-width));
+      position: absolute; inset-block: 0; inset-inline: calc((100% + var(--_bk-sequence-clip-frame)) * var(--_bk-sequence-clip-media-at, 0)) auto; min-inline-size: 0;
+      inline-size: calc((100% + var(--_bk-sequence-clip-frame)) * var(--_bk-sequence-clip-media-span, 1) - var(--_bk-sequence-clip-frame));
+      --bk-audio-waveform-height: 100%; --bk-audio-waveform-fg: var(--_bk-sequence-clip-solid); pointer-events: none;
+    }
     .sounding { justify-content: flex-start; }
-    .sounding .bar { margin: var(--bk-space-0); padding: var(--bk-space-0) var(--bk-space-1); border-radius: var(--bk-radius-xs); background: linear-gradient(var(--_bk-sequence-clip-soft) 0 0), var(--_bk-sequence-track-surface); max-inline-size: calc(100% - 2 * var(--bk-space-0)); }
+    .sounding .bar { margin: var(--bk-space-0); padding: var(--bk-space-0) var(--bk-space-1); max-inline-size: calc(100% - 2 * var(--bk-space-0)); }
+    /* The plate has the colour of the clip. The sound shows through weakly: the name of a short sound can cover its loudest place. With less than 80%, the text has too little contrast on the wave. */
+    .sounding .bar::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: var(--bk-radius-xs); background: linear-gradient(var(--_bk-sequence-clip-soft) 0 0), var(--_bk-sequence-track-surface); opacity: 0.8; }
     .muted ::slotted([slot="media"]) { opacity: var(--bk-disabled-opacity); }
     .pictures { position: absolute; inset: 0; display: flex; overflow: clip; }
     /* The ring of a selected clip stays free. */
@@ -472,9 +481,9 @@ export class BkSequenceClip extends LitElement {
   }
 
   private watched: Element | null = null;
-  /** Follows the size of the pictures, or of a group. Another clip measures nothing. */
+  /** Follows the size of the pictures, or of a group or a clip with a sound. Another clip measures nothing. */
   private watch() {
-    const box = this.isConnected ? this.renderRoot.querySelector(".pictures") ?? (this.state.group ? this.renderRoot.querySelector(".clip") : null) : null;
+    const box = this.isConnected ? this.renderRoot.querySelector(".pictures") ?? (this.state.group || this.slots.has("media") ? this.renderRoot.querySelector(".clip") : null) : null;
     if (box === this.watched) return;
     this.ro.disconnect();
     this.watched = box;
@@ -545,6 +554,13 @@ export class BkSequenceClip extends LitElement {
       ...Object.fromEntries((["soft", "text", "solid"] as const).map((name) => [`--_bk-sequence-clip-${name}`, this.state.nested ? `var(--bk-${this.state.nested}-${name})` : ""])),
     });
     if (changed.size) this.closest<BkSequence>("bk-sequence")?.itemChanged?.();
+  }
+
+  /** The place of the sound in the clip while the user trims it, as parts of the length that shows. */
+  private mediaBox() {
+    const { preview } = this, length = this.end - this.start, now = preview ? preview.end - preview.start : 0;
+    if (!preview || !(now > 0) || Math.abs(now - length) < 1e-9) return {};
+    return { "--_bk-sequence-clip-media-at": part((this.start - preview.start) / now), "--_bk-sequence-clip-media-span": part(length / now) };
   }
 
   private row() {
@@ -683,7 +699,7 @@ export class BkSequenceClip extends LitElement {
     const { locked, muted, times, selected, tabbable, ripple, hint, group, partly, nested } = this.state, label = group ? this.state.groupLabel ?? "" : this.label;
     return html`<div class="clip ${muted ? "muted" : ""} ${locked ? "locked" : ""} ${locked || ripple || this.fixed ? "" : "movable"} ${selected ? "selected" : ""} ${this.slots.has("") && !group ? "filled" : ""} ${this.shownPictures.length ? "pictured" : ""} ${this.slots.has("media") && !group ? "sounding" : ""} ${this.slim ? "slim" : ""} ${group ? "group" : ""} ${partly ? "partly" : ""} ${nested ? "nested" : ""}" part="base" role="gridcell" tabindex=${tabbable ? "0" : "-1"} aria-selected=${selected ? "true" : "false"} data-bk-leaves-space title=${label || nothing}
         aria-label=${[label, times].filter(Boolean).join(", ") || nothing} aria-description=${hint || nothing} aria-readonly=${locked || this.fixed ? "true" : nothing}>
-      ${this.row()}<slot name="media" ?hidden=${!!group}></slot>${group ? html`<span class="count" part="count" aria-hidden="true">${group.clips.length}</span>` : nothing}${this.slopes()}
+      ${this.row()}<slot name="media" ?hidden=${!!group} style=${styleMap(this.mediaBox())}></slot>${group ? html`<span class="count" part="count" aria-hidden="true">${group.clips.length}</span>` : nothing}${this.slopes()}
       <span class="bar"><slot name="start"></slot><span class="label" part="label">${label}</span><slot name="end"></slot></span>
       <div class="content" part="content" aria-hidden="true" ?hidden=${!this.slots.has("") || !!group}><slot></slot></div>
       ${this.grips()}

@@ -250,6 +250,56 @@ describe("bk-sequence: a sound in a clip", () => {
     const silence = getComputedStyle(clip(el, "p").shadowRoot!.querySelector(".silence")!).fill;
     expect(silence).toMatch(/\/ 0\.\d+\)$/);
   });
+
+  const sound = async (el: BkSequence, value: string) => {
+    const wave = Object.assign(document.createElement("bk-audio-waveform") as BkAudioWaveform, { slot: "media", variant: "wave", duration: 3, peaks: Array.from({ length: 300 }, (_, i) => (i > 40 && i < 80 ? 1 : 0.1)) });
+    clip(el, value).append(wave);
+    await settled(el);
+    return () => { const r = wave.getBoundingClientRect(); return [r.left, r.right].map((x) => Math.round(x * 10) / 10); };
+  };
+
+  it("the wave keeps its scale and its time while the user trims an edge", async () => {
+    for (const dir of ["ltr", "rtl"]) {
+      document.documentElement.dir = dir;
+      const el = await music(), box = await sound(el, "n"), before = box();
+      for (const edge of ["start", "end"] as const) for (const dx of [20, -20]) {
+        const x = await dragEdge(el, "n", edge, dx);
+        expect(cell(el, "n").getBoundingClientRect().width).not.toBe(before[1] - before[0]);
+        expect(box().map((v, i) => Math.abs(v - before[i]) <= 0.2)).toEqual([true, true]);
+        window.dispatchEvent(new PointerEvent("pointercancel", { clientX: x + dx, clientY: 5, pointerId: 77 }));
+        await settled();
+      }
+    }
+  });
+
+  it("a short sound shows its whole wave and no name, and a name lets the wave through", async () => {
+    const el = await music(), box = await sound(el, "n"), song = clip(el, "n"), bar = () => song.shadowRoot!.querySelector<HTMLElement>(".bar")!;
+    expect(getComputedStyle(bar()).display).toBe("flex");
+    // The name is readable over the full wave, in each tone and theme.
+    const canvas = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!, opacity = Number(getComputedStyle(bar(), "::before").opacity);
+    const paint = (colour: string, alpha = 1) => { canvas.globalAlpha = alpha; canvas.fillStyle = colour; canvas.fillRect(0, 0, 1, 1); return [...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+    const light = (rgb: number[]) => rgb.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+    expect(opacity).toBeLessThan(1);
+    for (const theme of ["light", "dark"]) {
+      document.documentElement.dataset.theme = theme;
+      for (const tone of ["neutral", "accent", "info", "success", "warning", "danger", "attention"] as const) {
+        song.tone = tone;
+        await settled(el);
+        const colour = (name: string) => { const i = document.createElement("i"); i.style.color = `var(--_bk-sequence-${name})`; bar().append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
+        paint(colour("track-surface"));
+        const plate = `rgb(${paint(colour("clip-soft"))})`;
+        paint(colour("clip-solid"));
+        const [low, high] = [light(paint(plate, opacity)), light(paint(colour("clip-text")))].sort((a, b) => a - b);
+        expect((high + 0.05) / (low + 0.05), `${theme} ${tone}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+    delete document.documentElement.dataset.theme;
+    song.end = 16;
+    await settled(el);
+    await expect.poll(() => getComputedStyle(bar()).display).toBe("none");
+    expect(box()[1] - box()[0]).toBe(cell(el, "n").clientWidth);
+    expect(cell(el, "n").getAttribute("aria-label")).toContain("Next");
+  });
 });
 
 describe("bk-sequence: fades", () => {

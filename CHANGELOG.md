@@ -2,6 +2,19 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.55
+
+### New
+
+- `bk-sequence`: a new item (`incoming`, `pickUpItems()`) can have an `anchor`, the time from its start that snaps. A sound that the user drags in
+  snaps with its loudest moment. An app with its own snapping for new items can remove it.
+
+### Fixed
+
+- `bk-sequence-clip`: the wave in the slot `media` keeps its scale while the user trims the clip. The edge cuts it off.
+- `bk-sequence-clip`: the wave shows weakly through the name. The name of a short sound does not hide its loudest place.
+- `bk-sequence-clip`: a very short sound shows its whole wave, not only the first part, and no name when the clip is narrower than `--bk-space-12`.
+
 ## 0.7.54
 
 ### New
