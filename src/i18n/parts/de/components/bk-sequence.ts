@@ -16,6 +16,8 @@ registerTextPart("de", "components/bk-sequence", {
   sequenceEdgeStart: "Anfang von {item}",
   sequenceFinishFirst: "Schließen Sie diese Änderung zuerst mit der Eingabetaste ab.",
   sequenceFrames: { one: "{count} Bild", other: "{count} Bilder" },
+  sequenceGroup: { one: "{count} Clip", other: "{count} Clips" },
+  sequenceGroupHint: "Drücken Sie die Eingabetaste, um hineinzuzoomen.",
   sequenceInsert: { one: "Platz für {item}", other: "Platz für {count} Clips" },
   sequenceInsertCancelled: { one: "Abgebrochen. {item} ist nicht eingefügt.", other: "Abgebrochen. Die {count} Clips sind nicht eingefügt." },
   sequenceInsertHere: "Hier einfügen",

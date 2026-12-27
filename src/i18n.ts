@@ -294,6 +294,8 @@ export const en = {
   sequenceNewTrackAbove: "New track above {track}.",
   sequenceNewTrackBelow: "New track below {track}.",
   sequenceNoPlace: "No place in this direction.",
+  sequenceGroup: { one: "{count} clip", other: "{count} clips" },
+  sequenceGroupHint: "Press Enter to zoom in.",
   recorder: "Recorder",
   recordStart: "Record",
   recordAgain: "Record again",

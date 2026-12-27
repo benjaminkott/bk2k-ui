@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { setHostVars } from "../internal/host-vars.js";
+import type { ClipGroup } from "../internal/sequence-groups.js";
 import type { Stretch } from "../internal/sequence-edit.js";
 import { cssUrl, pictureRuns } from "../internal/picture-row.js";
 import { keptLength } from "../internal/resolve-length.js";
@@ -9,6 +10,9 @@ import { SlotController } from "../internal/slots.js";
 import { styleMap } from "../internal/style-map.js";
 import { base } from "../internal/styles.js";
 import type { BkSequence } from "./bk-sequence.js";
+
+/** A number for CSS. An exponent (1e-7) is no number there in a product with a percentage in every browser. */
+const part = (n: number) => (Number.isFinite(n) ? String(Number(n.toFixed(9))) : "0");
 
 /** What the sequence tells a clip: the state of its track, and its times in words. */
 interface ClipState {
@@ -19,6 +23,8 @@ interface ClipState {
   tabbable: boolean;
   /** The clips of the track follow each other: only the end can change. */
   ripple: boolean;
+  /** The width of the lane, in units: the place of the clip is a part of it. */
+  basis: number;
   /** How the keyboard changes the clip. Empty for a clip that cannot change. */
   hint: string;
   /** For a selected clip: the free time before and after it, and the length of the neighbours there. Undefined without a neighbour. */
@@ -26,12 +32,20 @@ interface ClipState {
   gapAfter?: number;
   keepBefore?: number;
   keepAfter?: number;
+  /** The clip shows a group of narrow clips: its name, and how much of it is selected. */
+  group?: ClipGroup;
+  groupLabel?: string;
+  partly?: boolean;
+  /** The clip is in the group of another clip and does not show. */
+  gathered?: boolean;
 }
 
 /** A proposed time, and the place on another track: how far down the clip goes, and how much of its old lane is left below it (px). */
 interface ClipPreview extends Stretch {
   down?: number;
   below?: number;
+  /** Px for one unit. */
+  unit?: number;
   /** A clip of a `ripple` track: no outline at the old place and no shadow, because the clips stay side by side. */
   inRow?: boolean;
 }
@@ -57,6 +71,7 @@ interface ClipPreview extends Stretch {
  * - **Limits**: `earliest` and `latest` keep a clip in a part of the time, for example in its shot. It cannot move or trim past them, also on another
  *   track. A line shows where it stops.
  * - **Name**: it stays in view while the clip is longer than the view.
+ * - **Groups**: in a sequence with `gather`, the first of several narrow clips side by side shows all of them, with their number and their pictures. The others are hidden.
  * - **Colour**: `tone`, or a class of the app with the tokens `--bk-sequence-clip-*` for its kinds of clips.
  *
  * @slot - Content below the name: pictures, a waveform.
@@ -66,6 +81,7 @@ interface ClipPreview extends Stretch {
  * @csspart origin - The outline at the old time while the user moves or trims the clip.
  * @csspart edge - The grip at the start and at the end, to trim the clip.
  * @csspart label - The name.
+ * @csspart count - The number of clips in a narrow group.
  * @csspart content - The box of the content.
  * @csspart pictures - The row of the `pictures`.
  * @cssprop --bk-sequence-clip-bg - Background (default the soft colour of `tone`).
@@ -125,8 +141,9 @@ export class BkSequenceClip extends LitElement {
   /** Length of the fade at the end, shown as a ramp. */
   declare fadeOut: number;
 
+  private internals = this.attachInternals();
   private slots = new SlotController(this);
-  private state: ClipState = { locked: false, muted: false, times: "", selected: false, tabbable: false, ripple: false, hint: "" };
+  private state: ClipState = { locked: false, muted: false, times: "", selected: false, tabbable: false, ripple: false, basis: 1, hint: "" };
   private preview: ClipPreview | undefined;
   /** The box of the pictures, px. */
   private box = { width: 0, height: 0 };
@@ -150,13 +167,16 @@ export class BkSequenceClip extends LitElement {
   }
 
   static styles = [base, css`
-    /* Both ends are rounded to whole px on their own, so two clips that touch have no gap and no overlap. */
+    /*
+     * The place is a part of the lane. So a zoom changes only the width of the lanes: an inherited variable with the zoom makes the browser compute the
+     * styles of all parts of all clips again, on each frame. Both ends are rounded to whole px on their own, so two clips that touch have no gap and no overlap.
+     */
     :host {
-      --_bk-sequence-clip-x: round(calc(var(--_bk-sequence-unit, 0px) * var(--_bk-sequence-clip-from, 0)), 1px);
+      --_bk-sequence-clip-x: round(calc(100% * var(--_bk-sequence-clip-from, 0)), 1px);
       display: block; position: absolute; inset-inline-start: var(--_bk-sequence-clip-x);
       inset-block: calc(var(--bk-space-1) + var(--_bk-sequence-clip-down, 0px)) calc(var(--bk-space-1) + var(--_bk-sequence-clip-below, 0px));
       /* One hairline less: the line between two clips that touch. */
-      inline-size: max(calc(round(calc(var(--_bk-sequence-unit, 0px) * var(--_bk-sequence-clip-to, 0)), 1px) - var(--_bk-sequence-clip-x) - var(--bk-border-width)), var(--bk-space-0));
+      inline-size: max(calc(round(calc(100% * var(--_bk-sequence-clip-to, 0)), 1px) - var(--_bk-sequence-clip-x) - var(--bk-border-width)), var(--bk-space-0));
       --_bk-sequence-clip-soft: var(--bk-neutral-soft); --_bk-sequence-clip-text: var(--bk-neutral-text); --_bk-sequence-clip-solid: var(--bk-neutral-solid);
     }
     :host([tone="accent"]) { --_bk-sequence-clip-soft: var(--bk-accent-soft); --_bk-sequence-clip-text: var(--bk-accent-text); --_bk-sequence-clip-solid: var(--bk-accent-solid); }
@@ -175,15 +195,15 @@ export class BkSequenceClip extends LitElement {
     @media (hover: hover) { .clip:hover { border-color: var(--_bk-sequence-clip-solid); } }
     /* The ring of a selected clip has the colour of the text: it differs from every tone. */
     .clip.selected { border-color: var(--bk-sequence-clip-selected, var(--bk-text)); border-style: solid; box-shadow: inset 0 0 0 var(--bk-border-width) var(--bk-sequence-clip-selected, var(--bk-text)); }
+    :host(:state(gathered)) { display: none; }
     /* The surface of the track below the soft colour: the lines of the marks do not run through the name. */
     :host { background: var(--_bk-sequence-track-surface); z-index: var(--_bk-sequence-clip-z, auto); border-radius: var(--bk-sequence-clip-radius, var(--bk-radius-sm)); box-shadow: var(--_bk-sequence-clip-shadow, none); }
     :host(:focus-within) { z-index: var(--_bk-sequence-clip-z, 1); }
     .movable { cursor: var(--_bk-sequence-cursor, grab); }
     /* The old place of a clip that moves, below the clip. */
     .origin {
-      --_bk-sequence-clip-origin: round(calc(var(--_bk-sequence-unit, 0px) * var(--_bk-sequence-clip-old-from, 0)), 1px);
-      position: absolute; z-index: -1; inset-block: calc(-1 * var(--_bk-sequence-clip-down, 0px)) calc(-1 * var(--_bk-sequence-clip-below, 0px)); inset-inline-start: calc(var(--_bk-sequence-clip-origin) - var(--_bk-sequence-clip-x)); pointer-events: none;
-      inline-size: max(calc(round(calc(var(--_bk-sequence-unit, 0px) * var(--_bk-sequence-clip-old-to, 0)), 1px) - var(--_bk-sequence-clip-origin) - var(--bk-border-width)), var(--bk-space-0));
+      position: absolute; z-index: -1; inset-block: calc(-1 * var(--_bk-sequence-clip-down, 0px)) calc(-1 * var(--_bk-sequence-clip-below, 0px)); inset-inline-start: var(--_bk-sequence-clip-old-x, 0px); pointer-events: none;
+      inline-size: max(calc(var(--_bk-sequence-clip-old-w, 0px) - var(--bk-border-width)), var(--bk-space-0));
       border: var(--bk-border-width) dashed var(--_bk-sequence-clip-solid); border-radius: var(--bk-sequence-clip-radius, var(--bk-radius-sm));
     }
     .clip:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
@@ -194,11 +214,11 @@ export class BkSequenceClip extends LitElement {
     /* A selected clip has edges of the full target size. They leave a neighbour its own target size, or a shorter neighbour whole. */
     .edge.selected { touch-action: none; inline-size: calc(var(--_bk-sequence-clip-hit) + var(--_bk-sequence-clip-out)); }
     .edge.selected.start {
-      --_bk-sequence-clip-out: min(max(0px, var(--bk-target-min) - var(--_bk-sequence-clip-hit)), var(--_bk-sequence-unit, 0px) * var(--_bk-sequence-clip-gap-before, 1000000) + max(0px, var(--_bk-sequence-unit, 0px) * var(--_bk-sequence-clip-keep-before, 0) - var(--bk-target-min)));
+      --_bk-sequence-clip-out: min(max(0px, var(--bk-target-min) - var(--_bk-sequence-clip-hit)), 100% * var(--_bk-sequence-clip-gap-before, 1000) + max(0px, 100% * var(--_bk-sequence-clip-keep-before, 0) - var(--bk-target-min)));
       inset-inline-start: calc(-1 * var(--_bk-sequence-clip-out));
     }
     .edge.selected.end {
-      --_bk-sequence-clip-out: min(max(0px, var(--bk-target-min) - var(--_bk-sequence-clip-hit)), var(--_bk-sequence-unit, 0px) * var(--_bk-sequence-clip-gap-after, 1000000) + max(0px, var(--_bk-sequence-unit, 0px) * var(--_bk-sequence-clip-keep-after, 0) - var(--bk-target-min)));
+      --_bk-sequence-clip-out: min(max(0px, var(--bk-target-min) - var(--_bk-sequence-clip-hit)), 100% * var(--_bk-sequence-clip-gap-after, 1000) + max(0px, 100% * var(--_bk-sequence-clip-keep-after, 0) - var(--bk-target-min)));
       inset-inline-end: calc(-1 * var(--_bk-sequence-clip-out));
     }
     /* The grip: a short line inside the edge. */
@@ -222,9 +242,10 @@ export class BkSequenceClip extends LitElement {
     .pictures { position: absolute; inset: 0; display: flex; overflow: clip; }
     /* The ring of a selected clip stays free. */
     .selected .pictures { inset: var(--bk-border-width); }
-    .run { flex: none; inline-size: calc(var(--_bk-sequence-clip-times) * var(--_bk-sequence-clip-tile)); background: var(--_bk-sequence-clip-picture) 0 0 / var(--_bk-sequence-clip-tile) 100% repeat-x; }
+    /* The row sets the picture and the px on each run, without a variable: the browser would resolve the address again on each frame of a zoom. */
+    .run { flex: none; background-repeat: repeat-x; }
     /* A clip narrower than its picture shows the middle of it. */
-    .run.cut { inline-size: 100%; background-position-x: 50%; }
+    .run.cut { background-position-x: 50%; }
     :host(:dir(rtl)) .run:not(.cut) { background-position-x: 100%; }
     .muted .pictures { opacity: var(--bk-disabled-opacity); }
     .locked .pictures::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(135deg, transparent 0 var(--bk-space-1-5), color-mix(in oklch, var(--bk-media-control-bg) 60%, transparent) var(--bk-space-1-5) var(--bk-space-3)); }
@@ -235,8 +256,16 @@ export class BkSequenceClip extends LitElement {
     }
     .pictured:not(.filled) { justify-content: flex-start; }
     .slim .bar { display: none; }
+    /* A group looks like a pile: a second line inside its edge. */
+    .group::after { content: ""; position: absolute; inset: var(--bk-space-0); border: var(--bk-border-width) solid var(--_bk-sequence-clip-edge); border-radius: inherit; pointer-events: none; }
+    .group.pictured::after { border-color: var(--bk-sequence-clip-plate-fg, var(--bk-on-media)); }
+    .count { display: none; }
+    .slim .count { position: relative; align-self: center; display: block; padding-inline: var(--bk-space-1); border-radius: var(--bk-radius-xs); font-weight: var(--bk-weight-semibold); font-variant-numeric: tabular-nums; }
+    .pictured .count { background: var(--bk-sequence-clip-plate-bg, var(--bk-media-control-bg)); color: var(--bk-sequence-clip-plate-fg, var(--bk-on-media)); }
+    .slim.group { justify-content: center; }
+    .partly { border-color: var(--bk-sequence-clip-selected, var(--bk-text)); }
     .pictured ~ .edge::after { color: var(--bk-sequence-clip-plate-fg, var(--bk-on-media)); box-shadow: 0 0 0 var(--bk-border-width) var(--bk-sequence-clip-plate-bg, var(--bk-media-control-bg)); }
-    .fade { position: absolute; inset-block: 0; inline-size: round(calc(var(--_bk-sequence-unit, 0px) * var(--_bk-sequence-clip-fade)), 1px); background: color-mix(in oklch, var(--_bk-sequence-clip-solid) 30%, transparent); }
+    .fade { position: absolute; inset-block: 0; inline-size: round(calc(100% * var(--_bk-sequence-clip-fade)), 1px); background: color-mix(in oklch, var(--_bk-sequence-clip-solid) 30%, transparent); }
     .in { --_bk-sequence-clip-fade: var(--_bk-sequence-clip-fade-in); inset-inline-start: 0; clip-path: polygon(0 0, 100% 0, 0 100%); }
     .out { --_bk-sequence-clip-fade: var(--_bk-sequence-clip-fade-out); inset-inline-end: 0; clip-path: polygon(0 0, 100% 0, 100% 100%); }
     :host(:dir(rtl)) .fade { scale: -1 1; }
@@ -253,14 +282,15 @@ export class BkSequenceClip extends LitElement {
 
   /** The sequence gives the clip its state. @internal */
   setSequenceState(state: ClipState) {
-    if ((Object.keys(state) as (keyof ClipState)[]).every((key) => state[key] === this.state[key])) return;
+    if (([...Object.keys(state), "group", "gathered"] as (keyof ClipState)[]).every((key) => state[key] === this.state[key])) return;
     this.state = state;
+    if (state.gathered) this.internals.states.add("gathered"); else this.internals.states.delete("gathered");
     this.requestUpdate();
   }
 
   /** The sequence shows the clip at a proposed time, or at its own again. @internal */
   setSequencePreview(preview: ClipPreview | undefined) {
-    if ((["start", "end", "down", "below", "inRow"] as const).every((key) => preview?.[key] === this.preview?.[key])) return;
+    if ((["start", "end", "down", "below", "inRow", "unit"] as const).every((key) => preview?.[key] === this.preview?.[key])) return;
     this.preview = preview;
     this.requestUpdate();
   }
@@ -273,13 +303,28 @@ export class BkSequenceClip extends LitElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     this.ro.disconnect();
+    this.watched = null;
   }
 
-  /** Follows the size of the pictures. A clip without pictures measures nothing. */
+  private watched: Element | null = null;
+  /** Follows the size of the pictures, or of a group. Another clip measures nothing. */
   private watch() {
-    const row = this.renderRoot.querySelector(".pictures");
+    const box = this.isConnected ? this.renderRoot.querySelector(".pictures") ?? (this.state.group ? this.renderRoot.querySelector(".clip") : null) : null;
+    if (box === this.watched) return;
     this.ro.disconnect();
-    if (row) this.ro.observe(row);
+    this.watched = box;
+    if (box) this.ro.observe(box);
+    else if (this.slim) { this.slim = false; this.requestUpdate(); }
+  }
+
+  /** The pictures and the times that show: those of the clip, or of its group. */
+  private get shownPictures() { return this.state.group?.pictures ?? this.pictures; }
+  private get span(): Stretch {
+    const { group } = this.state, { preview } = this;
+    if (!group) return preview ?? this;
+    // A group moves as a whole.
+    const by = preview ? preview.start - this.start : 0;
+    return { start: group.start + by, end: group.end + by };
   }
 
   private measure({ width, height }: { width: number; height: number }) {
@@ -294,6 +339,7 @@ export class BkSequenceClip extends LitElement {
   private get tile() { return Math.max(1, Math.round(this.box.height * (this.ratio || 16 / 9))); }
 
   private runs() {
+    if (this.state.group) return pictureRuns(this.shownPictures.length, this.box.width / this.tile);
     const { start, end } = this.preview ?? this, length = this.end - this.start, part = (time: number) => (length > 0 ? (time - this.start) / length : 0);
     return pictureRuns(this.pictures.length, this.box.width / this.tile, part(start), length > 0 ? part(end) : 1);
   }
@@ -301,50 +347,56 @@ export class BkSequenceClip extends LitElement {
   /** What the row shows, as a text to compare. */
   private shape() { return `${this.tile} ${this.runs().map(({ index, times }) => `${index}x${times}`).join()}`; }
 
+  /** The picture that gave the ratio. */
+  private first: string | undefined;
   /** The ratio of the first picture. */
   private async readRatio() {
-    const [src] = this.pictures, image = new Image();
+    const [src] = this.shownPictures, image = new Image();
     image.src = src;
     try { await image.decode(); } catch { return; }
-    if (this.pictures[0] !== src || !image.naturalHeight) return;
+    if (this.shownPictures[0] !== src || !image.naturalHeight) return;
     this.ratio = image.naturalWidth / image.naturalHeight;
     this.requestUpdate();
   }
 
   protected updated(changed: PropertyValues) {
-    if (changed.has("pictures")) {
-      const old = changed.get("pictures") as readonly string[] | undefined;
-      if (!old?.length !== !this.pictures.length || !this.hasUpdated) this.watch();
-      if (this.pictures.length && old?.[0] !== this.pictures[0]) void this.readRatio();
+    this.watch();
+    const [first] = this.shownPictures;
+    if (first !== this.first) {
+      this.first = first;
+      if (first) void this.readRatio();
     }
+    const { start, end } = this.span, { group, basis } = this.state, old = group ?? this, unit = this.preview?.unit ?? 0, length = end - start || 1;
+    const x = (time: number) => Math.round(time * unit);
     const lifted = this.preview && !this.preview.inRow;
     setHostVars(this, {
-      "--_bk-sequence-clip-from": String((this.preview ?? this).start || 0), "--_bk-sequence-clip-to": String((this.preview ?? this).end || 0),
-      "--_bk-sequence-clip-old-from": this.preview ? String(this.start) : "", "--_bk-sequence-clip-old-to": this.preview ? String(this.end) : "", "--_bk-sequence-clip-down": this.preview?.down ? `${this.preview.down}px` : "", "--_bk-sequence-clip-below": this.preview?.below ? `${this.preview.below}px` : "",
+      "--_bk-sequence-clip-from": part(start / basis), "--_bk-sequence-clip-to": part(end / basis),
+      "--_bk-sequence-clip-old-x": unit ? `${x(old.start) - x(start)}px` : "", "--_bk-sequence-clip-old-w": unit ? `${x(old.end) - x(old.start)}px` : "", "--_bk-sequence-clip-down": this.preview?.down ? `${this.preview.down}px` : "", "--_bk-sequence-clip-below": this.preview?.below ? `${this.preview.below}px` : "",
       ...Object.fromEntries((["gap-before", "gap-after", "keep-before", "keep-after"] as const).map((name) => {
         const value = this.state[name.replace(/-./, (c) => c[1].toUpperCase()) as "gapBefore"];
-        return [`--_bk-sequence-clip-${name}`, value === undefined ? "" : String(value)];
+        return [`--_bk-sequence-clip-${name}`, value === undefined ? "" : part(value / length)];
       })),
       "--_bk-sequence-clip-z": lifted ? "3" : this.state.selected ? "2" : "", "--_bk-sequence-clip-shadow": lifted ? "var(--bk-layer-overlay-shadow)" : "",
-      "--_bk-sequence-clip-fade-in": String(this.fadeIn || 0), "--_bk-sequence-clip-fade-out": String(this.fadeOut || 0),
+      "--_bk-sequence-clip-fade-in": part(this.fadeIn / length), "--_bk-sequence-clip-fade-out": part(this.fadeOut / length),
     });
     if (changed.size) this.closest<BkSequence>("bk-sequence")?.itemChanged?.();
   }
 
   private row() {
-    if (!this.pictures.length) return nothing;
+    const pictures = this.shownPictures;
+    if (!pictures.length) return nothing;
     const cut = this.box.width < this.tile;
-    return html`<div class="pictures" part="pictures" aria-hidden="true" style=${styleMap({ "--_bk-sequence-clip-tile": `${this.tile}px` })}>${this.runs().map(({ index, times }) => html`<span class="run ${cut ? "cut" : ""}" style=${styleMap({ "--_bk-sequence-clip-times": String(times), "--_bk-sequence-clip-picture": cssUrl(this.pictures[index]) })}></span>`)}</div>`;
+    return html`<div class="pictures" part="pictures" aria-hidden="true">${this.runs().map(({ index, times }) => html`<span class="run ${cut ? "cut" : ""}" style=${styleMap({ inlineSize: cut ? "100%" : `${times * this.tile}px`, backgroundImage: cssUrl(pictures[index]), backgroundSize: `${this.tile}px 100%` })}></span>`)}</div>`;
   }
 
   render() {
-    const { locked, muted, times, selected, tabbable, ripple, hint } = this.state;
-    return html`<div class="clip ${muted ? "muted" : ""} ${locked ? "locked" : ""} ${locked || ripple || this.fixed ? "" : "movable"} ${selected ? "selected" : ""} ${this.slots.has("") ? "filled" : ""} ${this.pictures.length ? `pictured ${this.slim ? "slim" : ""}` : ""}" part="base" role="gridcell" tabindex=${tabbable ? "0" : "-1"} aria-selected=${selected ? "true" : "false"} data-bk-leaves-space title=${this.label || nothing}
-        aria-label=${[this.label, times].filter(Boolean).join(", ") || nothing} aria-description=${hint || nothing} aria-readonly=${locked || this.fixed ? "true" : nothing}>
-      ${this.row()}${this.fadeIn > 0 ? html`<span class="fade in"></span>` : nothing}${this.fadeOut > 0 ? html`<span class="fade out"></span>` : nothing}
-      <span class="bar"><slot name="start"></slot><span class="label" part="label">${this.label}</span><slot name="end"></slot></span>
-      <div class="content" part="content" aria-hidden="true" ?hidden=${!this.slots.has("")}><slot></slot></div>
-    </div>${this.preview && !this.preview.inRow ? html`<span class="origin" part="origin"></span>` : nothing}${locked || this.fixed ? nothing : (ripple ? ["end"] : ["start", "end"]).map((edge) => html`<span class="edge ${edge} ${selected ? "selected" : ""}" part="edge" data-edge=${edge} aria-hidden="true"></span>`)}`;
+    const { locked, muted, times, selected, tabbable, ripple, hint, group, partly } = this.state, label = group ? this.state.groupLabel ?? "" : this.label;
+    return html`<div class="clip ${muted ? "muted" : ""} ${locked ? "locked" : ""} ${locked || ripple || this.fixed ? "" : "movable"} ${selected ? "selected" : ""} ${this.slots.has("") && !group ? "filled" : ""} ${this.shownPictures.length ? "pictured" : ""} ${this.slim ? "slim" : ""} ${group ? "group" : ""} ${partly ? "partly" : ""}" part="base" role="gridcell" tabindex=${tabbable ? "0" : "-1"} aria-selected=${selected ? "true" : "false"} data-bk-leaves-space title=${label || nothing}
+        aria-label=${[label, times].filter(Boolean).join(", ") || nothing} aria-description=${hint || nothing} aria-readonly=${locked || this.fixed ? "true" : nothing}>
+      ${this.row()}${group ? html`<span class="count" part="count" aria-hidden="true">${group.clips.length}</span>` : nothing}${this.fadeIn > 0 && !group ? html`<span class="fade in"></span>` : nothing}${this.fadeOut > 0 && !group ? html`<span class="fade out"></span>` : nothing}
+      <span class="bar"><slot name="start"></slot><span class="label" part="label">${label}</span><slot name="end"></slot></span>
+      <div class="content" part="content" aria-hidden="true" ?hidden=${!this.slots.has("") || !!group}><slot></slot></div>
+    </div>${this.preview && !this.preview.inRow ? html`<span class="origin" part="origin"></span>` : nothing}${locked || this.fixed || group ? nothing : (ripple ? ["end"] : ["start", "end"]).map((edge) => html`<span class="edge ${edge} ${selected ? "selected" : ""}" part="edge" data-edge=${edge} aria-hidden="true"></span>`)}`;
   }
 }
 

@@ -31,7 +31,7 @@ import "./bk-switch.js";
 import "./bk-text.js";
 import "./bk-zoom.js";
 
-type Args = { duration: number; rate: number; currentTime: number; zoom: number; step?: number; minZoom?: number; maxZoom?: number; playing?: boolean; follow?: boolean; selecting?: boolean; uncontrolled?: boolean; newTracks?: boolean; incoming?: unknown; snap?: string; format?: unknown; label?: string };
+type Args = { duration: number; rate: number; currentTime: number; zoom: number; step?: number; minZoom?: number; maxZoom?: number; playing?: boolean; follow?: boolean; selecting?: boolean; uncontrolled?: boolean; newTracks?: boolean; gather?: boolean; incoming?: unknown; snap?: string; format?: unknown; label?: string };
 
 /** Ninety seconds of a sound. */
 const PEAKS = Array.from({ length: 30 }, (_, i) => demoPeaks(60, i + 1)).flat();
@@ -83,7 +83,7 @@ const meta = {
     currentTime: { control: { type: "range", min: 0, max: 20, step: 0.5 } },
     zoom: { control: { type: "range", min: 0.05, max: 4, step: 0.05 } },
     // They change what the user can do, or the name for assistive technology. The other stories show them.
-    step: { control: false }, minZoom: { control: false }, maxZoom: { control: false }, playing: { control: false }, follow: { control: false }, selecting: { control: false }, uncontrolled: { control: false }, snap: { control: false }, incoming: { control: false }, newTracks: { control: false }, format: { control: false }, label: { control: false },
+    step: { control: false }, minZoom: { control: false }, maxZoom: { control: false }, playing: { control: false }, follow: { control: false }, selecting: { control: false }, uncontrolled: { control: false }, snap: { control: false }, incoming: { control: false }, newTracks: { control: false }, gather: { control: false }, format: { control: false }, label: { control: false },
   },
   render: (a) => html`<bk-sequence label="Song" duration=${a.duration} rate=${a.rate} .zoom=${a.zoom} .currentTime=${a.currentTime}></bk-sequence>`,
 } satisfies Meta<Args>;
@@ -400,6 +400,29 @@ export const NewClips: Story = {
     </bk-stack>`, host);
     draw();
     return host;
+  },
+};
+
+/**
+ * A film of 30 seconds with 40 pictures of a few frames. With `gather`, narrow clips side by side show as one group with their number. A click selects the group, and a
+ * double click or Enter zooms in until the clips are single again.
+ */
+export const Groups: Story = {
+  render: () => {
+    const all = Object.values(photos).map((p) => p.src), sequence = createRef<BkSequence>();
+    const burst = (id: string, from: number, count: number, length: number) => Array.from({ length: count }, (_, i) => ({ id: `${id}-${i}`, label: `Picture ${i + 1}`, start: from + i * length, end: from + (i + 1) * length, src: all[i % all.length] }));
+    const pictures = [
+      [...burst("a", 0, 14, 6), { id: "walk", label: "Walk", start: 84, end: 300, src: photos.walk.src }, ...burst("b", 300, 12, 8), { id: "pool", label: "Pool", start: 420, end: 640, src: photos.pool.src }],
+      [...burst("c", 120, 8, 5), ...burst("d", 700, 6, 6), { id: "sauna", label: "Sauna", start: 760, end: 860, src: photos.sauna.src }],
+    ];
+    const words = [0, 1, 2].map((row) => Array.from({ length: row === 1 ? 4 : 3 }, (_, i) => ({ id: `w-${row}-${i}`, label: ["By the sea", "Early light", "Low tide", "Warm inside"][i], start: 40 + row * 60 + i * 210, end: 170 + row * 60 + i * 210 })));
+    return html`<bk-stack>
+      <bk-sequence label="Film" duration="900" rate="30" current-time="250" gather uncontrolled ${ref(sequence)}>
+        ${words.map((row, i) => html`<bk-sequence-track value=${`words-${i}`} label=${`Words ${i + 1}`} size="sm" accept="words">${row.map((c) => html`<bk-sequence-clip value=${c.id} label=${c.label} kind="words" tone="accent" start=${c.start} end=${c.end}></bk-sequence-clip>`)}</bk-sequence-track>`)}
+        ${pictures.map((row, i) => html`<bk-sequence-track value=${`pictures-${i}`} label=${`Pictures ${i + 1}`} accept="picture">${row.map((c) => html`<bk-sequence-clip value=${c.id} label=${c.label} kind="picture" start=${c.start} end=${c.end} .pictures=${[c.src]}></bk-sequence-clip>`)}</bk-sequence-track>`)}
+      </bk-sequence>
+      <bk-bar><bk-button slot="end" size="sm" @click=${() => sequence.value!.fit()}>Fit</bk-button></bk-bar>
+    </bk-stack>`;
   },
 };
 

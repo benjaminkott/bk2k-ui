@@ -239,6 +239,8 @@ export const de: Messages = {
   sequenceNewTrackAbove: "Neue Spur über {track}.",
   sequenceNewTrackBelow: "Neue Spur unter {track}.",
   sequenceNoPlace: "Kein Platz in dieser Richtung.",
+  sequenceGroup: { one: "{count} Clip", other: "{count} Clips" },
+  sequenceGroupHint: "Drücken Sie die Eingabetaste, um hineinzuzoomen.",
   recorder: "Aufnahme",
   recordStart: "Aufnehmen",
   recordAgain: "Noch einmal aufnehmen",

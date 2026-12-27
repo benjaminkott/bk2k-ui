@@ -16,6 +16,8 @@ registerTextPart("en", "components/bk-sequence", {
   sequenceEdgeStart: "Start of {item}",
   sequenceFinishFirst: "Press Enter to finish this change first.",
   sequenceFrames: { one: "{count} frame", other: "{count} frames" },
+  sequenceGroup: { one: "{count} clip", other: "{count} clips" },
+  sequenceGroupHint: "Press Enter to zoom in.",
   sequenceInsert: { one: "Place for {item}", other: "Place for {count} clips" },
   sequenceInsertCancelled: { one: "Cancelled. {item} is not inserted.", other: "Cancelled. The {count} clips are not inserted." },
   sequenceInsertHere: "Add here",

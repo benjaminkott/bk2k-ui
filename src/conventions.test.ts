@@ -155,7 +155,7 @@ describe("styling conventions", () => {
     // and one in markup that the code builds as a string. `style=${styleMap(…)}` with the `styleMap` of
     // internal/style-map.ts is allowed: it sets each property through the CSSOM. Lit's `styleMap` writes the attribute on
     // the first render.
-    const all = import.meta.glob(["./**/*.ts", "!./**/*.test.ts", "!./**/*.stories.ts", "!./stories/**", "!./**/*.d.ts"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+    const all = import.meta.glob(["./**/*.ts", "!./**/*.test.ts", "!./**/test-utils.ts", "!./**/*.stories.ts", "!./stories/**", "!./**/*.d.ts"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
     const bad = Object.entries(all).flatMap(([file, src]) => {
       const code = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
       const lit = file === "./internal/style-map.ts" ? [] : [...code.matchAll(/import \{[^}]*\bstyleMap\b[^}]*\} from "lit\/directives\/style-map\.js"/g)];

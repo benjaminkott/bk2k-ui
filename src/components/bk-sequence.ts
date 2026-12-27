@@ -10,6 +10,7 @@ import { EventDrag, arrowStep } from "../internal/event-move.js";
 import { handleMenu, handleMenuStyles, openHandleMenu, type HandleAction } from "../internal/handle-menu.js";
 import { setHostVars } from "../internal/host-vars.js";
 import { moveRoom, nextTarget, placeOn, snapTo, tidy, trimRoom, type Room, type Stretch, type Target } from "../internal/sequence-edit.js";
+import { gatherClips, sameGroup, type ClipGroup } from "../internal/sequence-groups.js";
 import { SequenceInsert, type Arranged, type SequenceNewItem, type SequenceNewTrack, type SequencePlace } from "../internal/sequence-insert.js";
 import { countedRate, decimals, roundToStep, rulerTicks, spokenTime } from "../internal/sequence-time.js";
 import { keptLength } from "../internal/resolve-length.js";
@@ -162,6 +163,8 @@ const deepActive = () => {
   while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement as HTMLElement;
   return el ?? undefined;
 };
+/** The state of a clip that is hidden in a group. */
+const HIDDEN_CLIP = { gathered: true, locked: false, muted: false, times: "", tabbable: false, ripple: false, hint: "" };
 /** The factor of one press of + or −. */
 const ZOOM_STEP = 1.25;
 /** The share of the view before the position when the view follows it to a new page. */
@@ -232,6 +235,8 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
  * - **New tracks**: with `new-tracks`, a drop between two tracks, above the first or below the last one asks for a new track. A line shows it. `insert` and
  *   `move` then have `newTrack`, and the app makes the track. An item that no track accepts gets a new one too. Moves need clips of one track, and an app that
  *   sets the times itself (not `uncontrolled`).
+ * - **Groups**: with `gather`, clips side by side that are narrower than `--bk-sequence-gather` show as one group with their number. A click selects all of them, and a drag
+ *   moves them. A double click or Enter zooms in until they are single clips again.
  * - **Marks**: `marks` shows beats and chapters as lines behind the clips. Marks with a label have a row in the ruler. Marks without a label that are too near
  *   to each other for the zoom do not show, but the clips snap to them.
  * - **Keyboard**: Enter picks up the selected clips. The arrow keys move or trim them, and Enter again fires one `move` or one `trim`. One
@@ -248,7 +253,7 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
  * without a label), `sequenceClipHint`, `sequencePickedUp`, `sequenceTarget`, `sequenceStopsAt`, `sequenceStopsStart`, `sequenceStopsEnd`, `sequenceStopsShortest`,
  * `sequenceStopsMaterial`, `sequenceStopsLimit`, `sequenceClipHintEnd`, `sequencePickedUpEnd`, `sequenceOnlyEnd`, `sequenceNoTarget`, `sequenceEdgeStart`, `sequenceEdgeEnd`, `sequenceStepEarlier`, `sequenceStepLater`, `sequenceSecondEarlier`, `sequenceSecondLater`,
  * `sequenceToPosition`, `sequenceAt`, `sequenceOnTrack`, `sequenceNoTrack`, `sequenceMovedTrack`, `sequenceFinishFirst`, `sequenceMoved`, `sequenceTrimmed`, `sequenceStays`, `sequenceCancelled`, `sequenceInterrupted`,
- * `sequenceInsertHere`, `sequenceInsert`, `sequenceInsertPickedUp`, `sequenceInserted`, `sequenceInsertedNew`, `sequenceInsertCancelled`, `sequenceMovedNew`, `sequenceNewTrack`, `sequenceNewTrackAbove`, `sequenceNewTrackBelow`, `sequenceNoPlace`.
+ * `sequenceInsertHere`, `sequenceInsert`, `sequenceInsertPickedUp`, `sequenceInserted`, `sequenceInsertedNew`, `sequenceInsertCancelled`, `sequenceMovedNew`, `sequenceNewTrack`, `sequenceNewTrackAbove`, `sequenceNewTrackBelow`, `sequenceNoPlace`, `sequenceGroup`, `sequenceGroupHint`.
  *
  * @slot - The `<bk-sequence-track>`s. Other content also has the time axis, for example a `<bk-audio-waveform>` of the same duration.
  * @csspart scroller - The area that scrolls.
@@ -270,6 +275,7 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @cssprop --bk-sequence-position - Colour of the position (default --bk-accent-solid).
  * @cssprop --bk-sequence-times-bg - Background of the times in the ruler while the user moves or trims a clip (default --bk-text).
  * @cssprop --bk-sequence-times-fg - Text colour of these times (default --bk-surface).
+ * @cssprop --bk-sequence-gather - With `gather`: a clip narrower than this goes into a group (default --bk-target-min).
  * @cssprop --bk-sequence-snap - Distance to a target where a clip snaps (default --bk-space-2).
  * @cssprop --bk-sequence-snap-line - Colour of the line at this target (default --bk-text).
  * @cssprop --bk-sequence-frame - Colour of the frame that selects clips (default --bk-accent-solid).
@@ -301,6 +307,7 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @keyboard Shift + Space - On a clip: add it to the selection or remove it.
  * @keyboard Ctrl + A, Meta + A - On a clip: select all clips.
  * @keyboard Enter - On a clip: pick up the selected clips. Again: finish the change.
+ * @keyboard Enter - On a group: zoom in until its clips are single again.
  * @keyboard ←, → - Picked up: move the clips by one `step`.
  * @keyboard ↑, ↓ - Picked up: move the clips to the next track that takes them.
  * @keyboard PageDown, PageUp - Picked up: move the clips one second back or forward. With Shift or Alt: trim them.
@@ -333,6 +340,7 @@ export class BkSequence extends LitElement {
     selecting: { type: Boolean, reflect: true },
     marks: { attribute: false },
     snap: {},
+    gather: { type: Boolean, reflect: true },
     incoming: { attribute: false },
     newTracks: { type: Boolean, reflect: true, attribute: "new-tracks" },
     uncontrolled: { type: Boolean, reflect: true },
@@ -365,6 +373,8 @@ export class BkSequence extends LitElement {
   declare marks: readonly SequenceMark[];
   /** `off`: a dragged clip does not snap. Default: `on`. */
   declare snap: "on" | "off";
+  /** Narrow clips side by side show as one group with their number. */
+  declare gather: boolean;
   /** Tells what a drag from outside brings. An empty array refuses it. Without this function, the sequence takes no drag from outside. */
   declare incoming: ((transfer: DataTransfer) => readonly SequenceNewItem[]) | undefined;
   /** The user can ask for a new track: with a drop between two tracks, above the first or below the last one. */
@@ -390,6 +400,8 @@ export class BkSequence extends LitElement {
   private heads = { wide: 0, narrow: 0 };
   /** The distance where a clip snaps, px. */
   private reach = 8;
+  /** The width below which a clip goes into a group, px. */
+  private least = 24;
   /** Width of the view, px. */
   private view = 0;
   /** Distance of the view from the start of the content, px. */
@@ -419,6 +431,7 @@ export class BkSequence extends LitElement {
     this.selecting = false;
     this.marks = [];
     this.snap = "on";
+    this.gather = false;
     this.newTracks = false;
     this.uncontrolled = false;
     this.label = "";
@@ -430,7 +443,7 @@ export class BkSequence extends LitElement {
     .scroller { position: relative; display: grid; flex: 1 1 auto; min-block-size: 0; overflow: auto; overscroll-behavior-inline: contain; touch-action: pan-x pan-y;
       /* The focus scrolls a clip out from below the ruler, the pinned tracks and the heads. */
       scroll-padding-inline: var(--_bk-sequence-start, 0px) var(--bk-space-3); scroll-padding-block-start: calc(var(--_bk-sequence-ruler) + var(--_bk-sequence-pinned, 0px)); }
-    .content { position: relative; isolation: isolate; inline-size: max(100%, var(--_bk-sequence-width, 0px)); }
+    .content { position: relative; isolation: isolate; min-inline-size: 100%; }
     .ruler {
       position: sticky; inset-block-start: 0; z-index: 4; block-size: var(--_bk-sequence-ruler); cursor: pointer; touch-action: none; user-select: none;
       background: var(--bk-sequence-ruler-bg, var(--bk-layer-sticky-bg)); color: var(--bk-sequence-ruler-fg, var(--bk-text-muted));
@@ -512,6 +525,7 @@ export class BkSequence extends LitElement {
     .probe.wide { inline-size: var(--bk-sequence-head-width, var(--bk-width-sm)); }
     .probe.narrow { inline-size: var(--bk-sequence-head-narrow, var(--bk-space-12)); }
     .probe.reach { inline-size: var(--bk-sequence-snap, var(--bk-space-2)); }
+    .probe.gather { inline-size: var(--bk-sequence-gather, var(--bk-target-min)); }
     .probes { position: absolute; inline-size: 0; block-size: 0; overflow: hidden; }
     @media (forced-colors: active) { .position, .knob, .handle::after { background: Highlight; } .snap, .line, .new-track { background: CanvasText; } path { stroke: CanvasText; } }
   `];
@@ -556,13 +570,13 @@ export class BkSequence extends LitElement {
     if (clip) this.show(clip);
   }
 
-  private show(clip: BkSequenceClip, { start, end }: Stretch = clip, track = clip.parentElement as BkSequenceTrack) {
+  private show(clip: BkSequenceClip, { start, end }: Stretch = this.groupOf(clip) ?? clip, track = clip.parentElement as BkSequenceTrack) {
     const scroller = this.$(".scroller")!;
     const from = this.x(start) - this.inset - this.head, to = this.x(end) + this.inset - this.view;
     // A clip longer than the view shows its start.
     if (from < this.left || to - from > 0) this.scrollView(from);
     else if (to > this.left) this.scrollView(to);
-    const box = (track === clip.parentElement ? clip : track).getBoundingClientRect(), area = scroller.getBoundingClientRect();
+    const box = (track === clip.parentElement && !this.groupOf(clip) ? clip : track).getBoundingClientRect(), area = scroller.getBoundingClientRect();
     const top = this.$(".ruler")!.getBoundingClientRect().bottom + this.pinnedHeight;
     if (track?.pinned) return;
     if (box.top < top) scroller.scrollTop -= top - box.top;
@@ -671,6 +685,38 @@ export class BkSequence extends LitElement {
   private origin: BkSequenceClip | undefined;
   /** The time that ↑ and ↓ keep on their way through the tracks. */
   private aim: number | undefined;
+  /** The group of each clip that is in one. */
+  private groups = new Map<BkSequenceClip, ClipGroup<BkSequenceClip>>();
+  private groupOf(clip: BkSequenceClip) { return this.groups.get(clip); }
+  /** The clip that shows a clip: itself, or the first one of its group. */
+  private shownFor(clip: BkSequenceClip) { return this.groupOf(clip)?.clips[0] ?? clip; }
+  /** The clips that a clip shows: itself, or its group. */
+  private membersOf(clip: BkSequenceClip) { return this.groupOf(clip)?.clips ?? [clip]; }
+  private spanOf(clip: BkSequenceClip): Stretch { return this.groupOf(clip) ?? clip; }
+  /** The clips of a track without those that are hidden in a group. */
+  private shownClips(track: BkSequenceTrack) { return track.clips.filter((c) => this.shownFor(c) === c); }
+
+  /** Finds the groups at this zoom. A group that did not change stays the same object. */
+  private findGroups() {
+    const before = this.groups;
+    this.groups = new Map();
+    if (!this.gather || !(this.unit > 0)) return;
+    for (const track of this.tracks) for (const group of gatherClips(track.clips ?? [], this.least / this.unit, this.least / 4 / this.unit)) {
+      const old = before.get(group.clips[0]), kept = old && sameGroup(old, group) ? old : group;
+      for (const clip of kept.clips) this.groups.set(clip, kept);
+    }
+  }
+
+  /** Zooms in so that the clips of a group are single again, and shows the first ones. */
+  private open(group: ClipGroup<BkSequenceClip>) {
+    const shortest = Math.min(...group.clips.map((c) => c.end - c.start).filter((length) => length > 0)), room = this.view - this.start - this.inset;
+    // One px more than the limit: the lengths have the noise of a double.
+    const zoom = Math.max((room * this.perSecond) / ((group.end - group.start) * this.second), ((this.least + 1) * this.perSecond) / (shortest * this.second));
+    if (!Number.isFinite(zoom) || !(room > 0)) return;
+    this.zoomTo(group.start, group.start + (room * this.perSecond) / (zoom * this.second));
+    this.viewChanged();
+  }
+
   /** All clips, from the first track to the last, each in the order of the time. */
   private allClips() { return this.tracks.flatMap((track) => track.clips ?? []); }
   private findTracks() { return ([...(lightDom(this)?.children ?? [])] as HTMLElement[]).filter((el): el is BkSequenceTrack => el.localName === "bk-sequence-track"); }
@@ -693,6 +739,8 @@ export class BkSequence extends LitElement {
   private get length() { return Math.max(0, Math.round(Math.max(this.duration, this.stretched) * this.unit)) || 0; }
   /** The end of the axis while clips of a `ripple` track need more than the duration. 0 without such a change. */
   private stretched = 0;
+  /** The width of the lanes in units. The places of the clips are parts of it. */
+  private get basis() { return this.duration > 0 ? this.duration : 1000; }
   /** Width of the content: the space before the time 0, the axis, and room for the last text of the ruler. */
   private get width() { return this.start + this.length + this.room; }
   /** The place of the time 0 in the content: after the heads and a small space, px. */
@@ -725,6 +773,8 @@ export class BkSequence extends LitElement {
     const second = read(style.width, this.second), digit = read(style.height, this.digit), inset = read(style.marginInlineStart, this.inset), view = scroller.clientWidth;
     const width = (name: string) => read(getComputedStyle(this.$(`.probe.${name}`)!).width, 0), wide = width("wide"), narrow = width("narrow");
     this.reach = width("reach");
+    const least = width("gather");
+    if (least !== this.least) { this.least = least; this.requestUpdate(); }
     if (wide !== this.heads.wide || narrow !== this.heads.narrow) { this.heads = { wide, narrow }; this.requestUpdate(); }
     if (second === this.second && digit === this.digit && inset === this.inset && view === this.view) return;
     Object.assign(this, { second, digit, inset, view });
@@ -760,7 +810,10 @@ export class BkSequence extends LitElement {
   }
 
   protected updated(changed: PropertyValues) {
-    setHostVars(this, { "--_bk-sequence-width": `${this.width}px`, "--_bk-sequence-length": `${this.length}px`, "--_bk-sequence-start": `${this.start}px`, "--_bk-sequence-head": `${this.head}px`, "--_bk-sequence-unit": `${this.unit}px`,
+    // Nothing with the zoom is an inherited variable, except for other content than tracks: see the place of a clip.
+    this.$(".content")!.style.inlineSize = `${this.width}px`;
+    const others = [...(lightDom(this)?.children ?? [])].some((el) => el.localName !== "bk-sequence-track" && !el.slot);
+    setHostVars(this, { "--_bk-sequence-length": others ? `${this.length}px` : "", "--_bk-sequence-start": `${this.start}px`, "--_bk-sequence-head": `${this.head}px`,
       "--_bk-sequence-marks": this.marks.some((m) => m.label) ? "var(--bk-sequence-marks-height, var(--bk-space-5))" : "" });
     this.syncItems();
     this.checkGesture();
@@ -773,23 +826,45 @@ export class BkSequence extends LitElement {
   /** Gives the tracks and the clips what depends on the whole: the place of a pinned track, the times in words. */
   private syncItems() {
     let top = 0;
+    this.findGroups();
     const clips = this.allClips(), selected = new Set(this.framed ?? this.selection);
     // One tab stop: the clip that had the focus last, else the first selected one, else the first.
     if (!this.active || !clips.includes(this.active)) this.active = clips.find((c) => selected.has(c.value)) ?? clips[0];
+    // The clip with the focus goes into a group: the group takes the focus.
+    if (this.active && this.groupOf(this.active)) {
+      const shown = this.shownFor(this.active);
+      if (shown !== this.active && this.active.matches(":focus-within")) shown.focus({ preventScroll: true });
+      this.active = shown;
+    }
     for (const track of this.tracks) {
       if (!track.setSequenceState) continue; // not defined yet: it calls `itemChanged` when it is
+      track.setSequenceLane(this.basis * this.unit);
       track.setSequenceState({ narrow: this.narrow, top: track.pinned ? top : undefined });
       if (track.pinned) top += track.offsetHeight;
       const row = track.clips;
-      for (const [i, clip] of row.entries()) clip.setSequenceState?.({
+      for (const [i, clip] of row.entries()) {
+        const group = this.groupOf(clip);
+        if (group && group.clips[0] !== clip) { clip.setSequenceState?.({ ...HIDDEN_CLIP, basis: this.basis, selected: selected.has(clip.value) }); continue; }
+        if (group) {
+          const count = group.clips.length, chosen = group.clips.filter((c) => selected.has(c.value)).length;
+          clip.setSequenceState?.({
+            group, groupLabel: this.i18n.t("sequenceGroup", { count }), locked: track.locked, muted: track.muted, selected: chosen === count, partly: chosen > 0 && chosen < count, tabbable: clip === this.active, ripple: track.ripple, basis: this.basis,
+            hint: this.i18n.t("sequenceGroupHint"), times: this.timesText(group),
+          });
+          continue;
+        }
+        clip.setSequenceState?.({
         ...(selected.has(clip.value) && this.besides(clip, row[i - 1], row[i + 1], selected)),
-        locked: track.locked, muted: track.muted, selected: selected.has(clip.value), tabbable: clip === this.active, ripple: track.ripple, hint: this.canMove(clip) ? this.i18n.t(track.ripple ? "sequenceClipHintEnd" : "sequenceClipHint") : "",
-        times: this.i18n.t("sequenceClipTimes", { from: this.inWords(clip.start), to: this.inWords(clip.end), length: this.inWords(clip.end - clip.start) }),
-      });
+        locked: track.locked, muted: track.muted, selected: selected.has(clip.value), tabbable: clip === this.active, ripple: track.ripple, basis: this.basis, hint: this.canMove(clip) ? this.i18n.t(track.ripple ? "sequenceClipHintEnd" : "sequenceClipHint") : "",
+        times: this.timesText(clip),
+        });
+      }
     }
     this.pinnedHeight = top;
     setHostVars(this, { "--_bk-sequence-pinned": `${top}px` });
   }
+
+  private timesText({ start, end }: Stretch) { return this.i18n.t("sequenceClipTimes", { from: this.inWords(start), to: this.inWords(end), length: this.inWords(end - start) }); }
 
   /** The time beside a selected clip. Two selected neighbours share it. */
   private besides(clip: BkSequenceClip, before: BkSequenceClip | undefined, after: BkSequenceClip | undefined, selected: ReadonlySet<string>) {
@@ -960,14 +1035,17 @@ export class BkSequence extends LitElement {
 
   /** Asks the app for a new selection, and sets it unless the app cancels the event. */
   private choose(clips: BkSequenceClip[], clip?: BkSequenceClip) {
-    const values = clips.map((c) => c.value);
+    // A group is selected as a whole.
+    const values = [...new Set(clips.flatMap((c) => this.membersOf(c)))].map((c) => c.value);
     if (values.length === this.selection.length && values.every((v) => this.selection.includes(v))) return;
     if (emitDetail<SequenceSelectDetail>(this, "select", { values, clip }, true)) this.selection = values;
   }
 
   private toggle(clip: BkSequenceClip) {
     this.origin = clip;
-    this.choose(this.allClips().filter((c) => (c === clip) !== this.selection.includes(c.value)), clip);
+    const members = new Set(this.membersOf(clip)), on = [...members].every((c) => this.selection.includes(c.value));
+    const values = this.allClips().filter((c) => (members.has(c) ? !on : this.selection.includes(c.value))).map((c) => c.value);
+    if (emitDetail<SequenceSelectDetail>(this, "select", { values, clip }, true)) this.selection = values;
   }
 
   /** Selects from the origin to a clip: every clip that touches the time of both, on their tracks and the tracks between. */
@@ -976,7 +1054,7 @@ export class BkSequence extends LitElement {
     this.origin = origin;
     const row = (c: BkSequenceClip) => this.tracks.indexOf(c.parentElement as BkSequenceTrack);
     const first = Math.min(row(origin), row(clip)), last = Math.max(row(origin), row(clip));
-    const from = Math.min(origin.start, clip.start), to = Math.max(origin.end, clip.end);
+    const a = this.spanOf(origin), b = this.spanOf(clip), from = Math.min(a.start, b.start), to = Math.max(a.end, b.end);
     this.choose(this.tracks.slice(first, last + 1).flatMap((track) => track.clips.filter((c) => c === clip || c === origin || (c.start < to && c.end > from))), clip);
   }
 
@@ -1009,6 +1087,11 @@ export class BkSequence extends LitElement {
     if (e.shiftKey) this.extend(clip);
     else if (e.ctrlKey || e.metaKey || this.selecting) this.toggle(clip);
     else { this.origin = clip; this.choose([clip], clip); }
+  }
+
+  private onDblclick(e: MouseEvent) {
+    const clip = this.clipOf(e), group = clip && this.groupOf(clip);
+    if (group && !this.selecting && !e.shiftKey && !e.ctrlKey && !e.metaKey) this.open(group);
   }
 
   private canMove(clip: BkSequenceClip) {
@@ -1056,7 +1139,7 @@ export class BkSequence extends LitElement {
 
   /** Selects a clip that is not selected, before a change of it. */
   private take(clip: BkSequenceClip) {
-    if (this.selection.includes(clip.value)) return;
+    if (this.membersOf(clip).every((c) => this.selection.includes(c.value))) return;
     this.origin = clip;
     if (this.selecting) this.toggle(clip);
     else this.choose([clip], clip);
@@ -1176,7 +1259,7 @@ export class BkSequence extends LitElement {
       const row = track.getBoundingClientRect();
       return row.top - content.top < bottom && row.bottom - content.top > top ? track.clips.filter((c) => c.start < end && c.end > start) : [];
     });
-    const values = new Set([...from.keep, ...touched.map((c) => c.value)]);
+    const values = new Set([...from.keep, ...touched.flatMap((c) => this.membersOf(c)).map((c) => c.value)]);
     if (this.framed?.length === values.size && this.framed.every((v) => values.has(v))) return;
     this.framed = [...values];
     this.requestUpdate();
@@ -1365,7 +1448,7 @@ export class BkSequence extends LitElement {
     const targets = new Set(across ? changes.map((c) => c.track) : []), away = new Map(across ? changes.map((c) => [c.oldTrack, c.track]) : []);
     for (const { clip, start, end, track, oldTrack } of changes) {
       const from = boxes.get(oldTrack), to = boxes.get(track);
-      clip.setSequencePreview({ start, end, inRow: !!g.pushed, ...(from && to && { down: to.top - from.top, below: from.bottom - to.bottom }) });
+      clip.setSequencePreview({ start, end, unit: this.unit, inRow: !!g.pushed, ...(from && to && { down: to.top - from.top, below: from.bottom - to.bottom }) });
     }
     for (const { clip, start, end } of this.shifted(g).shifted ?? []) clip.setSequencePreview({ start, end, inRow: true });
     if (across) setHostVars(this, { "--_bk-sequence-cut": `${this.left - this.inset}px` });
@@ -1532,7 +1615,7 @@ export class BkSequence extends LitElement {
     if (!this.hasUpdated) return;
     const label = (item: SequenceNewItem) => item.label || this.i18n.t("sequenceInsertHere");
     for (const track of this.tracks) {
-      const places = (place?.places ?? []).filter((p) => p.track === track).map(({ item, start, end }) => ({ label: label(item), start, end: end ?? start + 5 * this.perSecond, held }));
+      const places = (place?.places ?? []).filter((p) => p.track === track).map(({ item, start, end }) => ({ label: label(item), start: start / this.basis, end: (end ?? start + 5 * this.perSecond) / this.basis, held }));
       track.setSequenceDrag?.({ places, target: !!places.length });
     }
     this.$(".scroller")!.classList.toggle("refused", !place && !!items.length);
@@ -1784,6 +1867,12 @@ export class BkSequence extends LitElement {
     const mod = e.ctrlKey || e.metaKey;
     // A control of the app in the clip keeps its keys.
     if (e.altKey || e.target !== clip) return;
+    const group = this.groupOf(clip);
+    if (e.key === "Enter" && !mod && !e.shiftKey && group) {
+      e.preventDefault();
+      if (!e.repeat) this.open(group);
+      return;
+    }
     if (e.key === "Enter" && !mod && !e.shiftKey && this.canMove(clip)) {
       e.preventDefault();
       if (!e.repeat) this.pickUp(clip);
@@ -1800,7 +1889,7 @@ export class BkSequence extends LitElement {
       this.toggle(clip);
       return;
     }
-    const track = clip.parentElement as BkSequenceTrack, row = track.clips, all = this.allClips(), at = row.indexOf(clip);
+    const track = clip.parentElement as BkSequenceTrack, row = this.shownClips(track), all = this.tracks.flatMap((t) => this.shownClips(t)), at = row.indexOf(clip);
     let next: BkSequenceClip | undefined, aim: number | undefined;
     if (forward) next = row[at + 1];
     else if (back) {
@@ -1813,9 +1902,10 @@ export class BkSequence extends LitElement {
     } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       const down = e.key === "ArrowDown", index = this.tracks.indexOf(track);
       const others = down ? this.tracks.slice(index + 1) : this.tracks.slice(0, index).reverse();
-      const time = aim = this.aim ?? (clip.start + clip.end) / 2;
-      const distance = (c: BkSequenceClip) => (time < c.start ? c.start - time : time >= c.end ? time - c.end + 1e-9 : 0);
-      next = others.find((t) => t.clips.length)?.clips.reduce((best, c) => (distance(c) < distance(best) ? c : best));
+      const time = aim = this.aim ?? (this.spanOf(clip).start + this.spanOf(clip).end) / 2;
+      const distance = (c: BkSequenceClip) => { const { start, end } = this.spanOf(c); return time < start ? start - time : time >= end ? time - end + 1e-9 : 0; };
+      const other = others.find((t) => t.clips.length);
+      next = other && this.shownClips(other).reduce((best, c) => (distance(c) < distance(best) ? c : best));
     } else if (e.key === "Home") next = mod ? all[0] : row[0];
     else if (e.key === "End") next = (mod ? all : row).at(-1);
     else {
@@ -1954,7 +2044,7 @@ export class BkSequence extends LitElement {
     const held = this.inserting.by === "keys" ? this.itemsText(this.inserting.items) : undefined;
     return html`<div class="scroller" part="scroller" role="group" aria-label=${this.label || this.i18n.t("sequence")} @dragenter=${this.onDragover} @dragover=${this.onDragover} @dragleave=${this.onDragleave} @drop=${this.onDrop} @scroll=${this.onScroll} @wheel=${this.onWheel}
       @touchstart=${this.onTouchstart} @touchmove=${this.onTouchmove} @touchend=${this.onTouchend} @touchcancel=${this.onTouchend}>
-      <span class="probes" aria-hidden="true"><span class="probe"></span><span class="probe wide"></span><span class="probe narrow"></span><span class="probe reach"></span></span>
+      <span class="probes" aria-hidden="true"><span class="probe"></span><span class="probe wide"></span><span class="probe narrow"></span><span class="probe reach"></span><span class="probe gather"></span></span>
       <div class="content">
         <div class="ruler" part="ruler" @pointerdown=${this.onPointerdown}>
           <div class="ticks" aria-hidden="true">${ruler}</div>
@@ -1966,7 +2056,7 @@ export class BkSequence extends LitElement {
         </div>
         <div class="lines" aria-hidden="true">${marks.lines}</div>
         <div class="tracks" role=${this.tracks.length ? "grid" : nothing} aria-label=${this.tracks.length ? this.i18n.t("sequenceTracks") : nothing} aria-multiselectable=${this.tracks.length ? "true" : nothing}
-        @pointerdown=${this.onTracksPointerdown} @click=${this.onClick} @focusin=${this.onFocusin} @focusout=${this.onFocusout} @keydown=${this.onTracksKeydown}><slot @slotchange=${() => this.requestUpdate()}></slot></div>
+        @pointerdown=${this.onTracksPointerdown} @click=${this.onClick} @dblclick=${this.onDblclick} @focusin=${this.onFocusin} @focusout=${this.onFocusout} @keydown=${this.onTracksKeydown}><slot @slotchange=${() => this.requestUpdate()}></slot></div>
         <span class="position" part="position"></span>
         <span class="snap covered" part="snap-line"></span>
         <span class="new-track" part="new-track"></span>

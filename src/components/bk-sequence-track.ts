@@ -24,7 +24,7 @@ interface TrackState {
 interface TrackDrag {
   target?: boolean;
   away?: "over" | "beside";
-  /** Where new items from outside go. `held`: the keyboard moves them. */
+  /** Where new items from outside go, as parts of the lane. `held`: the keyboard moves them. */
   places?: { start: number; end: number; label: string; held: boolean }[];
 }
 
@@ -138,16 +138,16 @@ export class BkSequenceTrack extends LitElement {
     /* The icon stands for the name. The name stays for assistive technology. */
     .icon-only .name { ${srOnlyRules} }
     /* The lane starts at the time 0. The clips place themselves in it. */
-    .lane { position: relative; isolation: isolate; flex: none; inline-size: var(--_bk-sequence-length, 0px); margin-inline-start: calc(var(--_bk-sequence-start, 0px) - var(--_bk-sequence-head, 0px)); }
+    .lane { position: relative; isolation: isolate; flex: none; margin-inline-start: calc(var(--_bk-sequence-start, 0px) - var(--_bk-sequence-head, 0px)); }
     .target { background: var(--bk-sequence-track-target, var(--bk-accent-soft)); }
     /* A clip of this lane shows above another track. So the lane is above the heads too, and it ends where they begin. */
     .away { z-index: 1; clip-path: inset(-100vmax -100vmax -100vmax var(--_bk-sequence-cut, 0px)); }
     .away:dir(rtl) { clip-path: inset(-100vmax var(--_bk-sequence-cut, 0px) -100vmax -100vmax); }
     .over { z-index: 3; }
     .place {
-      --_bk-sequence-track-x: round(calc(var(--_bk-sequence-unit, 0px) * var(--_bk-sequence-track-from)), 1px);
+      --_bk-sequence-track-x: round(calc(100% * var(--_bk-sequence-track-from)), 1px);
       position: absolute; z-index: 3; inset-block: var(--bk-space-1); inset-inline-start: var(--_bk-sequence-track-x); pointer-events: none; overflow: clip;
-      inline-size: max(calc(round(calc(var(--_bk-sequence-unit, 0px) * var(--_bk-sequence-track-to)), 1px) - var(--_bk-sequence-track-x)), var(--bk-space-0));
+      inline-size: max(calc(round(calc(100% * var(--_bk-sequence-track-to)), 1px) - var(--_bk-sequence-track-x)), var(--bk-space-0));
       display: grid; align-items: center; padding-inline: var(--bk-space-2); border: var(--bk-space-0) dashed var(--bk-sequence-track-place-border, var(--bk-accent-solid)); border-radius: var(--bk-radius-sm);
       background: linear-gradient(var(--bk-sequence-track-place-bg, var(--bk-accent-soft)) 0 0), var(--_bk-sequence-track-surface); color: var(--bk-sequence-track-place-fg, var(--bk-accent-text));
       font-size: var(--bk-text-xs); line-height: var(--bk-line-height-tight); font-weight: var(--bk-weight-medium);
@@ -159,6 +159,17 @@ export class BkSequenceTrack extends LitElement {
   /** The clips of the track, in the order of the time. */
   get clips(): BkSequenceClip[] {
     return ([...(lightDom(this)?.children ?? [])] as HTMLElement[]).filter((el): el is BkSequenceClip => el.localName === "bk-sequence-clip").sort((a, b) => a.start - b.start || a.end - b.end);
+  }
+
+  private laneWidth = "";
+  /** The width of the lane at this zoom. It changes on each frame of a zoom, so the track does not render. @internal */
+  setSequenceLane(px: number) {
+    this.laneWidth = `${px}px`;
+    this.sizeLane();
+  }
+  private sizeLane() {
+    const lane = this.renderRoot?.querySelector<HTMLElement>(".lane");
+    if (lane && lane.style.inlineSize !== this.laneWidth) lane.style.inlineSize = this.laneWidth;
   }
 
   /** The sequence gives the track its state. @internal */
@@ -178,6 +189,7 @@ export class BkSequenceTrack extends LitElement {
   private get sequence() { return this.parentElement?.localName === "bk-sequence" ? this.parentElement as BkSequence : null; }
 
   protected updated(changed: PropertyValues) {
+    this.sizeLane();
     setHostVars(this, { "--_bk-sequence-track-top": this.state.top === undefined ? "" : `${this.state.top}px` });
     if (changed.size) this.sequence?.itemChanged?.();
   }
