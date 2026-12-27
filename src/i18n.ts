@@ -296,6 +296,11 @@ export const en = {
   sequenceNoPlace: "No place in this direction.",
   sequenceGroup: { one: "{count} clip", other: "{count} clips" },
   sequenceGroupHint: "Press Enter to zoom in.",
+  // transform
+  transform: "Picture",
+  transformHint: "Move with the arrow keys. Change the size with Alt and the arrow keys. Turn with Page Up and Page Down.",
+  transformHintLocked: "Locked.",
+  transformPlace: "{item}: centre at {x}, {y}, {width} by {height} pixels, {angle} degrees.",
   recorder: "Recorder",
   recordStart: "Record",
   recordAgain: "Record again",

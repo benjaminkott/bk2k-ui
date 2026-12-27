@@ -241,6 +241,11 @@ export const de: Messages = {
   sequenceNoPlace: "Kein Platz in dieser Richtung.",
   sequenceGroup: { one: "{count} Clip", other: "{count} Clips" },
   sequenceGroupHint: "Drücken Sie die Eingabetaste, um hineinzuzoomen.",
+  // transform
+  transform: "Bild",
+  transformHint: "Verschieben mit den Pfeiltasten. Größe ändern mit Alt und den Pfeiltasten. Drehen mit Bild auf und Bild ab.",
+  transformHintLocked: "Gesperrt.",
+  transformPlace: "{item}: Mitte bei {x}, {y}, {width} mal {height} Pixel, {angle} Grad.",
   recorder: "Aufnahme",
   recordStart: "Aufnehmen",
   recordAgain: "Noch einmal aufnehmen",

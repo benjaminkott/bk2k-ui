@@ -291,6 +291,12 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 .demo-stage-guides { fill: none; stroke: var(--bk-on-media); pointer-events: none; }
 .demo-stage-guides > * { vector-effect: non-scaling-stroke; }
 
+/* Transform: the picture of the demo app, drawn as SVG. The room around it shows an item outside the picture. */
+.demo-picture { display: block; inline-size: 100%; block-size: 100%; }
+.demo-picture-text { fill: var(--bk-on-media); font-family: sans-serif; font-weight: 600; text-anchor: middle; }
+.demo-picture-shape { fill: var(--bk-success-solid); }
+.demo-stage-room { padding-inline-end: var(--bk-space-24, var(--bk-space-16)); }
+
 /* The FieldStates story: an app styles the user states of a field with CSS only. */
 .demo-user-states:state(user-invalid) { --bk-field-border: var(--bk-danger-solid); }
 .demo-user-states:state(dirty):not(:state(user-invalid)) { --bk-field-border: var(--bk-accent-solid); }

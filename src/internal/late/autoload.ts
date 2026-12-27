@@ -231,6 +231,7 @@ export const lateParts: LateParts = {
   "bk-toast-group": () => import("../../components/bk-toast-group.js"),
   "bk-toolbar": () => import("../../components/bk-toolbar.js"),
   "bk-tooltip": () => import("../../components/bk-tooltip.js"),
+  "bk-transform": () => import("../../components/bk-transform.js"),
   "bk-transport": () => import("../../components/bk-transport.js"),
   "bk-tree": () => import("../../components/bk-tree.js"),
   "bk-tree-item": () => import("../../components/bk-tree-item.js"),
