@@ -1599,6 +1599,43 @@ Rules:
 - A folder without files shows a dashed `bk-empty-state` that names both ways to upload.
 - `Move` opens a `bk-dialog` with a `bk-folder-browser`. The app sets `path` and `folders` in the `navigate` event.
 
+### Editor
+
+A tool that fills the window: a picture in the middle, tools around it, the time below. Story `Patterns/Editor`.
+
+```html
+<bk-shell-app>
+  <bk-brand slot="header">…</bk-brand>
+  <bk-button slot="header-end" variant="solid" tone="accent">Export</bk-button>
+  <bk-pane class="editor-page"><div class="editor">
+    <bk-nav stacked label="Sections">
+      <bk-nav-item icon="photo-library" panel="library" expanded>My media</bk-nav-item>
+    </bk-nav>
+    <bk-split orientation="vertical" sizes="70 30" persist-key="editor-time">
+      <bk-split sizes="24 54 22" float-below="md" data-min="sm" persist-key="editor-panes">
+        <bk-panel id="library" heading="My media" data-min="sm" data-max="lg" data-keep-size data-collapsible="toggle">…</bk-panel>
+        <bk-pane data-min="sm"><bk-stage>
+          <canvas width="1920" height="1080"></canvas>
+          <bk-transform slot="overlay" width="1920" height="1080" label="Picture"></bk-transform>
+        </bk-stage></bk-pane>
+        <bk-panel heading="Title" data-min="sm" data-max="lg" data-keep-size data-collapsible>…</bk-panel>
+      </bk-split>
+      <bk-pane data-min="2xs" data-keep-size><bk-sequence label="Film" duration="20">…</bk-sequence></bk-pane>
+    </bk-split>
+  </div></bk-pane>
+</bk-shell-app>
+```
+```css
+.editor-page { --bk-pane-padding: 0; --bk-width-page: 100%; }
+.editor { display: flex; gap: var(--bk-space-2); flex: 1; min-block-size: 0; }
+.editor > bk-split { flex: 1; min-inline-size: 0; }
+```
+
+- On `click` of a rail item, set `expanded` and call `split.toggle(library, open)`. On `change` and `resize` of the split, read `data-collapsed` of the panel: the user can
+  also close it with its divider, and it closes when the window becomes narrow.
+- `data-keep-size` keeps the side panes and the time. A larger window gives its room to the picture.
+- One value in the app is the choice: set it as `value` of `bk-transform` and in `selection` of `bk-sequence`.
+
 ### Call
 
 **Job:** the user talks to several people, controls the call and writes in the chat.
