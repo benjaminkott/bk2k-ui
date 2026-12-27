@@ -1,0 +1,255 @@
+import { html, nothing } from "lit";
+import { styleMap } from "../internal/style-map.js";
+import { LocalizeController } from "../i18n.js";
+import { define } from "../internal/define.js";
+import { emit } from "../internal/events.js";
+import { describedBy, fieldTemplate } from "../internal/field.js";
+import { FormControl } from "../internal/form-control.js";
+import { snapToStep, stepFormat } from "../internal/number.js";
+import { followPointer, inputTemplate, keyValue, marksConverter, marksTemplate, resolveMarks, sliderStyles, thumbTemplate, ticksTemplate, trackScale, valueTemplate, widestValues } from "../internal/slider.js";
+import { SlotController } from "../internal/slots.js";
+import { base, controlIcon, fieldStyles, fieldWidth } from "../internal/styles.js";
+import "./bk-input-number.js";
+class BkInputSlider extends FormControl {
+  static properties = {
+    ...FormControl.properties,
+    value: { type: Number },
+    min: { type: Number },
+    max: { type: Number },
+    step: { type: Number },
+    label: {},
+    hint: {},
+    size: { reflect: true, useDefault: true },
+    showValue: { type: Boolean, attribute: "show-value", reflect: true },
+    editable: { type: Boolean, reflect: true },
+    inputPosition: { attribute: "input-position", reflect: true, useDefault: true },
+    orientation: { reflect: true, useDefault: true },
+    formatOptions: { attribute: false },
+    valueFormatter: { attribute: false },
+    marks: { converter: marksConverter },
+    origin: { type: Number },
+    dragging: { state: true }
+  };
+  /** Initial value, restored on form reset. Defaults to the `value` attribute. */
+  defaultValue;
+  i18n = new LocalizeController(this);
+  slots = new SlotController(this);
+  constructor() {
+    super();
+    this.value = Number.NaN;
+    this.min = 0;
+    this.max = 100;
+    this.step = 1;
+    this.label = "";
+    this.hint = "";
+    this.size = "md";
+    this.showValue = false;
+    this.editable = false;
+    this.inputPosition = "end";
+    this.orientation = "horizontal";
+    this.dragging = false;
+  }
+  connectedCallback() {
+    super.connectedCallback();
+    if (this.defaultValue === void 0 && this.hasAttribute("value"))
+      this.defaultValue = Number(this.getAttribute("value"));
+  }
+  static styles = [base, fieldStyles, fieldWidth, controlIcon, sliderStyles];
+  get lo() {
+    return Math.min(this.min, this.max);
+  }
+  get hi() {
+    return Math.max(this.min, this.max);
+  }
+  sanitize(v) {
+    if (typeof v === "string" && v.trim() !== "")
+      v = Number(v);
+    if (!Number.isFinite(v))
+      v = this.lo + (this.hi - this.lo) / 2;
+    return snapToStep(v, this.min, this.max, this.step);
+  }
+  willUpdate(changed) {
+    super.willUpdate(changed);
+    if (changed.has("value") || changed.has("min") || changed.has("max") || changed.has("step")) {
+      const v = this.sanitize(this.value);
+      if (!Object.is(v, this.value))
+        this.value = v;
+    }
+  }
+  get control() {
+    return this.renderRoot?.querySelector(".thumb") ?? null;
+  }
+  computeValidity() {
+    return { flags: {}, message: "" };
+  }
+  formValue() {
+    return String(this.value);
+  }
+  resetValue() {
+    this.value = this.defaultValue ?? Number.NaN;
+  }
+  restoreValue(state) {
+    this.value = Number(state);
+  }
+  /** The value as a number (same as `value`, like the native range input). */
+  get valueAsNumber() {
+    return this.value;
+  }
+  set valueAsNumber(v) {
+    this.value = v;
+  }
+  /** Moves the value up by `n` steps, like the native stepUp(); fires no events. */
+  stepUp(n = 1) {
+    this.value = this.sanitize(this.value + n * (this.step || 1));
+  }
+  /** Moves the value down by `n` steps, like the native stepDown(); fires no events. */
+  stepDown(n = 1) {
+    this.value = this.sanitize(this.value - n * (this.step || 1));
+  }
+  focus(options) {
+    this.control?.focus(options);
+  }
+  blur() {
+    this.control?.blur();
+  }
+  /** The value formatted for the locale: the printed value and `aria-valuetext`. */
+  get valueText() {
+    return this.formatter()(this.value);
+  }
+  /** The text of a value: `valueFormatter`, else `Intl.NumberFormat` with `formatOptions` or the precision of `step`. */
+  formatter() {
+    if (this.valueFormatter)
+      return this.valueFormatter;
+    const f = new Intl.NumberFormat(this.i18n.locale, this.formatOptions ?? stepFormat(this.step));
+    return (v) => f.format(v);
+  }
+  /** The longest text that the printed value can show: it sets the width of the value. */
+  widestText() {
+    const f = this.formatter();
+    return f(widestValues(this.lo, this.hi, this.step, f)[0]);
+  }
+  /** Sets a new value from user input; fires `input` when it changed. */
+  setFromUser(v) {
+    const next = this.sanitize(v);
+    if (next === this.value)
+      return false;
+    this.value = next;
+    emit(this, "input");
+    return true;
+  }
+  onKeydown(e) {
+    if (this.isDisabled || this.dragging)
+      return;
+    const next = keyValue(e.key, this.value, { min: this.lo, max: this.hi, lo: this.lo, hi: this.hi, step: this.step, rtl: this.orientation !== "vertical" && this.matches(":dir(rtl)") });
+    if (next === void 0)
+      return;
+    e.preventDefault();
+    if (this.setFromUser(next))
+      emit(this, "change");
+  }
+  onPointerdown(e) {
+    if (e.button !== 0 || this.isDisabled || this.dragging)
+      return;
+    const track = e.currentTarget;
+    e.preventDefault();
+    this.control?.focus({ preventScroll: true });
+    const valueAt = trackScale(track, this.lo, this.hi, this.matches(":dir(rtl)"), this.orientation === "vertical");
+    const before = this.value;
+    this.dragging = true;
+    this.setFromUser(valueAt(e.clientX, e.clientY));
+    followPointer(e, track, (x, y) => this.setFromUser(valueAt(x, y)), (cancelled) => {
+      this.dragging = false;
+      if (cancelled) {
+        if (this.value !== before) {
+          this.value = before;
+          emit(this, "input");
+        }
+      } else if (this.value !== before)
+        emit(this, "change");
+    });
+  }
+  /** A valid number typed or stepped in the field of `editable`. */
+  onFieldInput(n) {
+    if (!this.isDisabled)
+      this.setFromUser(n);
+  }
+  /** A commit in the field of `editable` (blur, Enter, a step). */
+  onFieldChange() {
+    if (!this.isDisabled)
+      emit(this, "change");
+  }
+  updated(changed) {
+    super.updated(changed);
+    if (changed.has("label") || changed.has("externalLabel") || changed.has("hint") || changed.has("validationText"))
+      this.renderRoot.querySelector(".input")?.requestUpdate();
+  }
+  /** The filled part of the track: from the start, or between `origin` and the value. */
+  fillStyle(pos, span) {
+    if (this.origin === void 0 || !(span > 0))
+      return { "--_bk-slider-from": "0", "--_bk-slider-from-at": "0px", "--_bk-slider-to": String(pos) };
+    const o = Math.min(1, Math.max(0, (this.origin - this.lo) / span));
+    return { "--_bk-slider-from": String(Math.min(o, pos)), "--_bk-slider-to": String(Math.max(o, pos)) };
+  }
+  render() {
+    const span = this.hi - this.lo;
+    const pos = span > 0 ? (this.value - this.lo) / span : 0;
+    const text = this.valueText;
+    const disabled = this.isDisabled;
+    const field = this.editable ? inputTemplate({
+      part: "input",
+      value: this.value,
+      min: this.lo,
+      max: this.hi,
+      step: this.step,
+      size: this.size,
+      disabled,
+      label: this.label || this.forwardedName,
+      formatOptions: this.formatOptions,
+      form: this.form,
+      description: [this.fieldHintText(this.hint), this.validationText].filter(Boolean).join(" "),
+      onInput: (n) => this.onFieldInput(n),
+      onChange: () => this.onFieldChange()
+    }) : nothing;
+    const before = this.inputPosition === "start";
+    const marks = resolveMarks(this.marks, this.lo, this.hi, this.step, this.formatter());
+    return fieldTemplate({
+      label: this.label,
+      hint: this.fieldHint(this.hint),
+      error: this.validationText,
+      labelFor: "thumb",
+      control: html`<div class="row ${marks.length ? "marked" : ""}" part="control" style=${styleMap(this.fillStyle(pos, span))}>
+        ${before ? field : nothing}
+        <slot name="start" ?hidden=${!this.slots.has("start")}></slot>
+        <div class="track" part="track" @pointerdown=${this.onPointerdown}>
+          <div class="rail"><div class="fill" part="fill"></div>${ticksTemplate(marks, this.lo, this.hi)}</div>
+          ${thumbTemplate({
+        id: "thumb",
+        part: "thumb",
+        pos,
+        value: this.value,
+        min: this.lo,
+        max: this.hi,
+        text,
+        disabled,
+        dragging: this.dragging,
+        labelledby: this.label ? "label" : void 0,
+        label: this.forwardedName,
+        describedby: describedBy(this.fieldHint(this.hint), this.validationText),
+        vertical: this.orientation === "vertical",
+        bubble: !this.showValue && !this.editable,
+        onKeydown: (e) => this.onKeydown(e)
+      })}
+          ${marksTemplate(marks, this.lo, this.hi, [this.lo, this.value])}
+        </div>
+        <slot name="end" ?hidden=${!this.slots.has("end")}></slot>
+        ${before ? nothing : field}
+        ${this.showValue && !this.editable ? valueTemplate(text, this.widestText(), disabled) : nothing}
+      </div>`
+    });
+  }
+}
+define("bk-input-slider", BkInputSlider);
+export {
+  BkInputSlider
+};
+//# sourceMappingURL=bk-input-slider.js.map
