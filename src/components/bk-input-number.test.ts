@@ -357,6 +357,36 @@ describe("bk-input-number fixes", () => {
     expect(input(el).value).toBe("1.234.567,8912");
   });
 
+  it("shows the value that the app set while the user typed and restored the old number", async () => {
+    const el = await mount(`<bk-input-number value="5"></bk-input-number>`);
+    const log = record(el);
+    input(el).focus();
+    await userEvent.keyboard("{End}7{Backspace}");
+    el.value = "9";
+    await el.updateComplete;
+    expect(input(el).value).toBe("5");
+    input(el).blur();
+    await el.updateComplete;
+    expect(el.value).toBe("9");
+    expect(input(el).value).toBe("9");
+    expect(log).toEqual(["input:57", "input:5"]);
+    // The editing is over: a later value shows at once.
+    el.value = "12";
+    await el.updateComplete;
+    expect(input(el).value).toBe("12");
+  });
+
+  it("typed text that the user leaves fires change once", async () => {
+    const el = await mount(`<bk-input-number value="5"></bk-input-number>`);
+    const log = record(el);
+    input(el).focus();
+    await userEvent.keyboard("{End}7");
+    input(el).blur();
+    await el.updateComplete;
+    expect(input(el).value).toBe("57");
+    expect(log).toEqual(["input:57", "change:57"]);
+  });
+
   it("typed text above max fires no input while the value stays at max", async () => {
     const el = await mount(`<bk-input-number value="10" min="0" max="10"></bk-input-number>`);
     const log = record(el);

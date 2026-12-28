@@ -145,6 +145,8 @@ export class BkInputNumber extends TextField {
   private editing = false;
   /** The value at the last commit, so `change` only fires for a real change. */
   private committed = "";
+  /** The value after the last typed character. Another value while the user types comes from the app. */
+  private typed = "";
 
   constructor() {
     super();
@@ -386,7 +388,20 @@ export class BkInputNumber extends TextField {
     const n = this.parse(this.text);
     if (!this.text.trim()) this.value = "";
     else if (!Number.isNaN(n)) this.value = String(Math.min(this.hi, Math.max(this.lo, n)));
+    this.typed = this.value;
     if (this.value !== before) emit(this, "input");
+  }
+
+  /**
+   * The browser sends no native change when the user restores the old text. The editing ends here then. A value that the
+   * app set meanwhile stays, and the field shows it.
+   */
+  private onBlur() {
+    if (!this.editing) return;
+    if (this.value === this.typed) return this.commitText(true);
+    this.editing = false;
+    this.text = this.valueText;
+    this.committed = this.value;
   }
 
   private onChange(e: Event) {
@@ -459,7 +474,7 @@ export class BkInputNumber extends TextField {
           aria-valuemin=${ifDefined(this.min)} aria-valuemax=${ifDefined(this.max)}
           aria-invalid=${this.showInvalid ? "true" : "false"} aria-describedby=${ifDefined(desc)} aria-label=${ifDefined(ariaLabel)}
           aria-description=${ifDefined(this.getAttribute("aria-description") || undefined)}
-          @input=${this.onInput} @change=${this.onChange} @keydown=${this.onKeydown} />
+          @input=${this.onInput} @change=${this.onChange} @blur=${this.onBlur} @keydown=${this.onKeydown} />
         ${this.renderSuffix()}
         ${this.renderClear()}
         ${this.renderEnd()}
