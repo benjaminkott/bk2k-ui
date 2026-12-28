@@ -314,6 +314,41 @@ describe("bk-input-inline with a slotted control", () => {
     expect(control(el).value).toBe("closed");
   });
 
+  it("an empty multiline field opens as wide as the line", async () => {
+    const el = await mount(`<div style="inline-size: 300px"><bk-input-inline label="Note"><bk-input-text slot="edit" aria-label="Note" multiline autogrow rows="2"></bk-input-text></bk-input-inline></div>`);
+    await open(el);
+    expect(el.getBoundingClientRect().width).toBe(300);
+    expect(control(el).getBoundingClientRect().width).toBeGreaterThan(200);
+    el.cancel();
+    await settled(el.shadowRoot!);
+    expect(el.getBoundingClientRect().width).toBeLessThan(200);
+  });
+
+  it("a multiline field saves on Ctrl+Enter or Meta+Enter, and the check names the keys", async () => {
+    const el = await mount(`<bk-input-inline label="Note" value="One"><bk-input-text slot="edit" aria-label="Note" multiline></bk-input-text></bk-input-inline>`);
+    const saved: string[] = [];
+    el.addEventListener("save", (e) => saved.push((e as CustomEvent<InputInlineSaveDetail>).detail.value));
+    const label = (of: BkInputInline) => $<HTMLElement & { label: string }>(of, ".save-button").label;
+    await open(el);
+    expect(label(el)).toMatch(/^Save \((Ctrl\+Enter|⌘.*)\)$/);
+    await userEvent.keyboard("{Enter}Two");
+    expect(el.editing).toBe(true);
+    const first = control(el).value;
+    expect(first).toContain("\n");
+    await userEvent.keyboard("{Control>}{Enter}{/Control}");
+    await settled(el.shadowRoot!);
+    expect(el.editing).toBe(false);
+    await open(el);
+    await userEvent.keyboard("!");
+    const second = control(el).value;
+    await userEvent.keyboard("{Meta>}{Enter}{/Meta}");
+    await settled(el.shadowRoot!);
+    expect(saved).toEqual([first, second]);
+    const line = await mount(`<bk-input-inline label="Name" value="Alex"></bk-input-inline>`);
+    await open(line);
+    expect(label(line)).toBe("Save (Enter)");
+  });
+
   it("a cancel button gives the pointer a way out, and Enter in a one-line text control saves", async () => {
     const el = await mount(`<bk-input-inline label="Name" value="Alex"><bk-input-text slot="edit" aria-label="Name"></bk-input-text></bk-input-inline>`);
     await open(el);

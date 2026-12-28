@@ -76,7 +76,7 @@ export interface InputInlineSaveDetail {
  * `value` stays the saved value as a string. The control opens with it, `save` reads the `value` of the control,
  * cancel puts the saved value back into it. The control checks its own validity (`reportValidity()`) before
  * `save` fires; `done(message)` shows a message under it as it does for text. Enter saves in a one-line
- * text control, Esc cancels (a control that handles Esc itself, such as an open select list, receives it first).
+ * text control, Ctrl+Enter (⌘+Enter on a Mac) in a multiline field, and Esc cancels (a control that handles Esc itself, such as an open select list, receives it first).
  * A cancel button next to the check lets a pointer user cancel. Give the control its own `label`
  * (it is not shown as a label row inside the edit view, so use `aria-label`) and, if it has one, remove
  * its hint. The control stays in the form: it submits the saved value while closed.
@@ -104,6 +104,7 @@ export interface InputInlineSaveDetail {
  * @tag bk-input-inline
  * @keyboard Enter, Space - On the edit button: open the field.
  * @keyboard Enter - In the field: save. A multiline field and a list in the `edit` slot keep their own Enter.
+ * @keyboard Ctrl+Enter, ⌘+Enter - In a multiline field: save.
  * @keyboard Tab, Shift+Tab - Out of the element: save and move the focus on. Inside it, Tab reaches the check first.
  * @keyboard Escape - Cancel and show the old value. A dialog around the field stays open.
  * @a11y The read view is text with an edit button that names what it edits. The open field receives the focus and names the Escape key in its description. After save or cancel the focus returns to the edit button. An error is an alert.
@@ -142,6 +143,7 @@ export class BkInputInline extends LitElement {
   private declare error: string;
 
   private i18n = new LocalizeController(this);
+  private internals = this.attachInternals();
   private restoreFocus = false;
   private customDisplay = false;
   private customEdit = false;
@@ -206,6 +208,8 @@ export class BkInputInline extends LitElement {
     @media (hover: hover) { :host(:hover) .pencil { opacity: 1; } }
     @media (hover: none) { .pencil { opacity: 1; } }
 
+    /* A field of several lines has no width of its own when it is empty: it takes the line. */
+    :host(:state(multiline)) { inline-size: 100%; }
     .edit { position: relative; display: inline-flex; min-width: 0; }
     .display { display: inline-flex; align-items: center; min-width: 0; cursor: text; }
     :host([disabled-reason]) .display { cursor: default; }
@@ -297,6 +301,12 @@ export class BkInputInline extends LitElement {
     return this.querySelector?.<HTMLElement & { value: string; disabled?: boolean; reportValidity?: () => boolean }>(":scope > [slot='edit']");
   }
 
+  /** The slotted control is a field of several lines, where Enter makes a new line. */
+  private get multiline() {
+    const c = this.control as (HTMLElement & { multiline?: boolean }) | null | undefined;
+    return !!c && (c.localName === "textarea" || c.localName === "bk-input-rich" || !!c.multiline || c.hasAttribute("multiline"));
+  }
+
   /** Puts the saved value into the slotted control. */
   private syncControl() {
     const c = this.control;
@@ -307,6 +317,8 @@ export class BkInputInline extends LitElement {
     if (changed.has("editing") && !this.editing) this.busy = false;
     this.customDisplay = !!lightDom(this)?.querySelector(":scope > [slot='display']");
     this.customEdit = !!this.control;
+    if (this.editing && this.customEdit && this.multiline) this.internals.states.add("multiline");
+    else this.internals.states.delete("multiline");
     // A control with a value and no `value` on the field: the control's value is the saved one.
     if (!this.adopted && this.customEdit) {
       this.adopted = true;
@@ -391,13 +403,19 @@ export class BkInputInline extends LitElement {
     }
   }
 
-  /** Enter and Esc in an `edit` control. A one-line text control saves on Enter before it submits a form; any other control keeps its own Enter and Esc (list picks, open lists) and receives them first. */
+  /** Enter and Esc in an `edit` control. A one-line text control saves on Enter before it submits a form. A multiline one saves on Ctrl+Enter or ⌘+Enter. Any other control keeps its own Enter and Esc (list picks, open lists) and receives them first. */
   private onControlKey = (e: KeyboardEvent, phase: "capture" | "bubble") => {
     if (e.isComposing) return;
     const target = e.composedPath()[0] as HTMLElement | undefined;
     const field = e.composedPath().find((n) => n instanceof HTMLElement && ["BK-INPUT-TEXT", "BK-INPUT-NUMBER", "INPUT"].includes(n.tagName)) as (HTMLElement & { multiline?: boolean }) | undefined;
     const oneLine = !!field && !field.multiline && target?.tagName !== "TEXTAREA";
-    if (e.key === "Enter" && (phase === "capture") === oneLine && !e.defaultPrevented && !e.shiftKey && target?.tagName !== "TEXTAREA" && !target?.closest?.("bk-button, button")) {
+    if (e.key === "Enter" && this.multiline) {
+      // The field keeps Enter for a new line.
+      if (phase !== "capture" || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      e.stopPropagation();
+      this.save();
+    } else if (e.key === "Enter" && (phase === "capture") === oneLine && !e.defaultPrevented && !e.shiftKey && target?.tagName !== "TEXTAREA" && !target?.closest?.("bk-button, button")) {
       e.preventDefault();
       this.save();
     } else if (e.key === "Escape" && phase === "bubble" && !e.defaultPrevented) {
@@ -417,7 +435,7 @@ export class BkInputInline extends LitElement {
 
   /** The check, in the place of the pencil: the line keeps its length. */
   private renderSave() {
-    const label = shortcutHint(this.i18n.t("save"), "Enter", { locale: this.i18n.locale });
+    const label = shortcutHint(this.i18n.t("save"), this.customEdit && this.multiline ? "Mod+Enter" : "Enter", { locale: this.i18n.locale });
     return html`<span class="pencil" @keydown=${{ handleEvent: (e: KeyboardEvent) => this.onKeydown(e), capture: true }}><bk-button variant="ghost" class="save-button" part="save-button" icon="check" size=${this.controlSize}
       label=${label} ?loading=${this.busy} @click=${() => this.save()}></bk-button></span>`;
   }
