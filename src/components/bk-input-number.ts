@@ -146,7 +146,7 @@ export class BkInputNumber extends TextField {
   /** The value at the last commit, so `change` only fires for a real change. */
   private committed = "";
   /** The value after the last typed character. Another value while the user types comes from the app. */
-  private typed = "";
+  private lastInput = "";
 
   constructor() {
     super();
@@ -388,7 +388,7 @@ export class BkInputNumber extends TextField {
     const n = this.parse(this.text);
     if (!this.text.trim()) this.value = "";
     else if (!Number.isNaN(n)) this.value = String(Math.min(this.hi, Math.max(this.lo, n)));
-    this.typed = this.value;
+    this.lastInput = this.value;
     if (this.value !== before) emit(this, "input");
   }
 
@@ -398,7 +398,7 @@ export class BkInputNumber extends TextField {
    */
   private onBlur() {
     if (!this.editing) return;
-    if (this.value === this.typed) return this.commitText(true);
+    if (this.value === this.lastInput) return this.commitText(true);
     this.editing = false;
     this.text = this.valueText;
     this.committed = this.value;
