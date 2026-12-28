@@ -2,6 +2,14 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.58
+
+### Fixed
+
+- `bk-sequence-gap`: a low track does not cut the button.
+- `bk-sequence`: on a `shifting` track, the pointer pulls the start of a clip back past the start of the lane, and on at the side of the window. So all the
+  material of a clip at the time 0 is in reach.
+
 ## 0.7.57
 
 ### New

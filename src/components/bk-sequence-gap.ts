@@ -61,12 +61,12 @@ export class BkSequenceGap extends LitElement {
   }
 
   static styles = [base, css`
-    /* Below the clips and the places of the lane. */
+    /* Below the clips and the places of the lane. The gap has the height of the track, so a low track does not cut the button. The background has the height of the clips. */
     :host {
       --_bk-sequence-gap-x: round(calc(100% * var(--_bk-sequence-gap-from, 0)), 1px);
-      display: grid; place-items: center; overflow: clip; container-type: inline-size; position: absolute; z-index: -1; inset-block: var(--bk-space-1); inset-inline-start: var(--_bk-sequence-gap-x);
+      display: grid; grid-template-rows: 100%; place-items: center; overflow: clip; container-type: inline-size; position: absolute; z-index: -1; inset-block: 0; padding-block: var(--bk-space-1); inset-inline-start: var(--_bk-sequence-gap-x);
       inline-size: max(calc(round(calc(100% * var(--_bk-sequence-gap-to, 0)), 1px) - var(--_bk-sequence-gap-x) - var(--bk-border-width)), 0px);
-      background: var(--bk-sequence-gap-bg, none);
+      background: var(--bk-sequence-gap-bg, none) content-box;
     }
     /* The focus ring is outside the button. */
     :host(:focus-within) { overflow: visible; }

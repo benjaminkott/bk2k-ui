@@ -1181,7 +1181,7 @@ export class BkSequence extends LitElement {
       e.preventDefault();
       clip.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
     }
-    this.pressed = { clip, part: (edge?.dataset.edge as "start" | "end" | undefined) ?? "clip", grab: 0, at: 0, y: e.clientY, box: this.$(".scroller")!.getBoundingClientRect() };
+    this.pressed = { clip, part: (edge?.dataset.edge as "start" | "end" | undefined) ?? "clip", grab: 0, at: 0, pulled: 0, y: e.clientY, box: this.$(".scroller")!.getBoundingClientRect() };
     this.free = e.altKey;
     this.drag.press(e, clip.selected && !!edge);
   }
@@ -1216,15 +1216,19 @@ export class BkSequence extends LitElement {
   private moveDrag(clientX: number, clientY: number) {
     const g = this.gesture;
     if (!g) return;
-    const { at: from, grab } = this.pressed!, at = clamp(this.dragAt(clientX), this.head, this.view);
+    const { at: from, grab } = this.pressed!, raw = this.dragAt(clientX), at = clamp(raw, this.head, this.view);
+    // A start that shifts others stays in its place, while the pointer pulls the content out. So the lane does not limit the pointer and does not scroll back.
+    const pulls = g.part === "start" && raw < from && this.pushes(g.lead, g.part);
+    // At the side of the window the pointer cannot go on, but the content does.
+    if (pulls && g.delta > g.room.min) this.pressed!.pulled += edgeSpeed(2 * (this.rtl ? window.innerWidth - clientX : clientX));
     // Near an edge the content scrolls, but only to the side where the user drags, and only while the clips can go on.
-    const speed = at > from && g.delta < g.room.max ? edgeSpeed(this.view - at) : at < from && g.delta > g.room.min ? -edgeSpeed(at - this.head) : 0;
+    const speed = at > from && g.delta < g.room.max ? edgeSpeed(this.view - at) : at < from && !pulls && g.delta > g.room.min ? -edgeSpeed(at - this.head) : 0;
     const left = this.left;
     if (speed) this.scrollView(left + speed);
     if (this.left !== left) { this.paint(g); this.viewChanged(); }
     const pressed = this.pressed!, gaps = this.canOpen(g) && Math.abs(clientY - pressed.y) > this.reach;
     const rows = g.part === "clip" ? this.rowAt(clientY, pressed, gaps) - this.rowOf(g.lead) : 0;
-    const old = g.part === "end" ? g.lead.end : g.lead.start, by = this.timeOf(at) - grab - old;
+    const old = g.part === "end" ? g.lead.end : g.lead.start, by = this.timeOf(pulls ? raw : at) - this.pressed!.pulled / this.unit - grab - old;
     // A clip between two steps goes to a step when it moves, not at the first px.
     const wanted = roundToStep(by, this.smallest) ? roundToStep(old + by, this.smallest) - old : 0;
     const taken = this.placed(g, wanted, rows) !== undefined, row = taken ? rows : g.rows;
@@ -1364,7 +1368,7 @@ export class BkSequence extends LitElement {
   }
 
   private readonly drag = new EventDrag({ dragStart: (x) => this.startDrag(x), dragMove: (x, y) => this.moveDrag(x, y), dragEnd: (commit) => this.endDrag(commit) }, () => []);
-  private pressed: { clip: BkSequenceClip; part: Gesture["part"]; grab: number; at: number; y: number; box: DOMRect } | undefined;
+  private pressed: { clip: BkSequenceClip; part: Gesture["part"]; grab: number; at: number; /** How far the start went on at the side of the window (px). */ pulled: number; y: number; box: DOMRect } | undefined;
   private gesture: Gesture | undefined;
   /** The gesture that the clips still show, until the app has rendered its result. */
   private shown: Gesture | undefined;

@@ -31,9 +31,21 @@ describe("bk-sequence-gap", () => {
       const el = await mountPart(GAPS, ATTRS), box = gapAt(el).getBoundingClientRect(), a = clip(el, "a").getBoundingClientRect(), b = clip(el, "b").getBoundingClientRect();
       const [before, after] = dir === "ltr" ? [box.left - a.right, b.left - box.right] : [a.left - box.right, box.left - b.right];
       expect([before, after]).toEqual([1, 1]); // the hairline between two clips
-      expect(box.height).toBe(a.height);
+      expect(box.height).toBe(gapAt(el).parentElement!.shadowRoot!.querySelector(".lane")!.clientHeight);
       expect(Math.abs(middle(gapAt(el).querySelector("button")!) - middle(gapAt(el)))).toBeLessThanOrEqual(0.5);
     }
+  });
+
+  it("a low track does not cut the button, and the background has the height of the clips", async () => {
+    const el = await mountPart(GAPS, ATTRS), gap = gapAt(el), button = gap.querySelector("button")!;
+    gap.parentElement!.style.setProperty("--bk-sequence-track-height", "28px");
+    button.style.cssText = "box-sizing: border-box; block-size: 24px"; await frames(2);
+    const box = button.getBoundingClientRect(), outer = gap.getBoundingClientRect(), one = clip(el, "a").getBoundingClientRect();
+    expect([box.height, one.height]).toEqual([24, 19]);
+    expect(box.top).toBeGreaterThanOrEqual(outer.top);
+    expect(box.bottom).toBeLessThanOrEqual(outer.bottom);
+    const style = getComputedStyle(gap);
+    expect([style.backgroundClip, outer.top + parseFloat(style.paddingTop), outer.bottom - parseFloat(style.paddingBottom)]).toEqual(["content-box", one.top, one.bottom]);
   });
 
   it("the button shows under the pointer, with the focus, and always when marked", async () => {
@@ -122,6 +134,23 @@ describe("bk-sequence: a shifting track", () => {
     // Longer: the clip before it does not stop it, the material does.
     await trim(el, "b", "start", -200);
     expect(times(el)).toEqual([[1, 4], [6, 14], [10, 12], [14, 18]]);
+  });
+
+  it("the pointer pulls a start at the time 0 back over the head, and on at the side of the window", async () => {
+    for (const dir of ["ltr", "rtl"]) {
+      document.documentElement.dir = dir;
+      const el = await mountPart(SHIFT, ATTRS), all = hear(el), way = dir === "ltr" ? -1 : 1, side = dir === "ltr" ? 2 : window.innerWidth - 2;
+      Object.assign(clip(el, "a"), { start: 0, roomBefore: 30 }); await settled();
+      if (dir === "rtl") el.parentElement!.style.marginInlineStart = "0";
+      let x = await dragEdge(el, "a", "start", 60 * way); // the lane has no room there
+      await release(x + 60 * way);
+      expect(trims(all)).toEqual([["start", ["a", 0, 7]]]);
+      x = await dragEdge(el, "a", "start", 60 * way);
+      for (let i = 0; i < 60; i++) await pull(side);
+      await release(side);
+      // All the material, much more than the way of the pointer.
+      expect(trims(all)[1]).toEqual(["start", ["a", 0, 34]]);
+    }
   });
 
   it("the sound and the pictures of the clip go with its start", async () => {
