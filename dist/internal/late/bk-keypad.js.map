@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../../src/internal/late/bk-keypad.ts"],
+  "sourcesContent": ["import type { LateParts } from \"../late.js\";\n\n/** The elements that only an `editable` keypad uses. */\nexport const lateParts: LateParts = {\n  \"bk-button\": () => import(\"../../components/bk-button.js\"),\n  \"bk-sortable\": () => import(\"../../components/bk-sortable.js\"),\n};\n"],
+  "mappings": "AAGO,MAAM,YAAuB;EAClC,aAAa,MAAM,OAAO,+BAA+B;EACzD,eAAe,MAAM,OAAO,iCAAiC;;",
+  "names": []
+}
