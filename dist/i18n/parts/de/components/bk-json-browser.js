@@ -1,0 +1,33 @@
+import { registerTextPart } from "../../../../i18n.js";
+registerTextPart("de", "components/bk-json-browser", {
+  content: "Inhalt",
+  copied: "Kopiert",
+  copy: "Kopieren",
+  jsonCharacters: { by: "n", one: "{count} Zeichen", other: "{count} Zeichen" },
+  jsonCollapseAll: "Alles zuklappen",
+  jsonCopyAll: "Alles kopieren",
+  jsonCopyPath: "Pfad kopieren",
+  jsonCopyValue: "Wert kopieren",
+  jsonEntries: { by: "n", one: "{count} Eintrag", other: "{count} Eintr\xE4ge" },
+  jsonExpandAll: "Alles aufklappen",
+  jsonInvalid: "Kein g\xFCltiges JSON",
+  jsonItems: { by: "n", one: "{count} Element", other: "{count} Elemente" },
+  jsonMatchOf: "{index} von {count}",
+  jsonMatches: { by: "n", "=0": "Keine Treffer", one: "{count} Treffer", other: "{count} Treffer" },
+  jsonNextMatch: "N\xE4chster Treffer",
+  jsonOnlyMatches: "Nur Treffer anzeigen",
+  jsonPreviousMatch: "Vorheriger Treffer",
+  jsonSearch: "Schl\xFCssel und Werte durchsuchen",
+  jsonSelected: "Ausgew\xE4hlter Wert",
+  jsonShowMore: "{count} weitere anzeigen",
+  jsonValueView: "Ansicht des Werts",
+  jsonView: "Ansicht",
+  jsonViewFormatted: "Formatiert",
+  jsonViewRaw: "Quelltext",
+  jsonViewTable: "Tabelle",
+  jsonViewText: "Text",
+  jsonViewTree: "Baum",
+  more: "Mehr",
+  table: "Tabelle"
+});
+//# sourceMappingURL=bk-json-browser.js.map

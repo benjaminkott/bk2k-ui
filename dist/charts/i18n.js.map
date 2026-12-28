@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../src/charts/i18n.ts"],
+  "sourcesContent": ["/**\n * Built-in texts of the chart components. The keys (`chart*`, `stat*`) live in the global catalog\n * (src/i18n.ts), so registerTranslations() overrides them like any other text.\n */\nimport { translate, type MessageKey } from \"../i18n.js\";\n// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)\nimport \"#bk/i18n/parts/en/charts/i18n.js\";\nimport \"#bk/i18n/parts/de/charts/i18n.js\";\nimport \"#bk/i18n/parts/load/charts/i18n.js\";\n// end of texts\n\nexport type ChartMessageKey = Extract<MessageKey, `chart${string}` | `stat${string}`>;\n\n/** Translates a chart text for `locale`, filling {placeholders}. */\nexport function chartT(locale: string, key: ChartMessageKey, params: Record<string, string | number> = {}): string {\n  return translate(locale, key, params);\n}\n"],
+  "mappings": "AAIA,SAAS,iBAAkC;AAE3C,OAAO;AACP,OAAO;AACP,OAAO;AAMD,SAAU,OAAO,QAAgB,KAAsB,SAA0C,CAAA,GAAE;AACvG,SAAO,UAAU,QAAQ,KAAK,MAAM;AACtC;",
+  "names": []
+}
