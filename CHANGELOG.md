@@ -2,6 +2,23 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.56
+
+### New
+
+- `bk-sequence-clip`: `replaceable`. A new item (`incoming`, `pickUpItems()`) above the middle of such a clip of its `kind` replaces it: `bk-sequence` fires the
+  cancelable `replace` with `{ item, clip, transfer }`. The app gives the clip its new content.
+- `bk-sequence-gap`: a place for one button of the app between two clips, for example to close the gap. The button shows under the pointer and with the focus, and
+  with `marked` always. An app that puts such a button over the sequence itself can remove it.
+- `bk-sequence-track`: with `shifting`, a trim of a clip shifts all clips after it, and a longer clip does not stop at the next one. The clips still move, unlike with
+  `ripple`. `trim` and `preview` have these clips in `shifted`. A trim of the start keeps `start`: the new length tells what the user cut.
+
+### Fixed
+
+- `bk-input-number`: the field shows the value of the app again after the user leaves it, also when the app corrects the value during the typing.
+- `bk-input-slider`, `bk-input-slider-range`: a finger that scrolls the page over a slider does not change its value.
+- `bk-input-inline`: a multiline field takes the full width while the user edits it, and Ctrl+Enter (⌘+Enter on a Mac) saves.
+
 ## 0.7.55
 
 ### New
