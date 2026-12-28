@@ -193,6 +193,7 @@ export const lateParts: LateParts = {
   "bk-select-tree": () => import("../../components/bk-select-tree.js"),
   "bk-sequence": () => import("../../components/bk-sequence.js"),
   "bk-sequence-clip": () => import("../../components/bk-sequence-clip.js"),
+  "bk-sequence-gap": () => import("../../components/bk-sequence-gap.js"),
   "bk-sequence-track": () => import("../../components/bk-sequence-track.js"),
   "bk-shell-app": () => import("../../components/bk-shell-app.js"),
   "bk-shell-centered": () => import("../../components/bk-shell-centered.js"),

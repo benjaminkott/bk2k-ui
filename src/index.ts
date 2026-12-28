@@ -105,6 +105,7 @@ export * from "./components/bk-audio-waveform.js";
 export * from "./components/bk-sequence.js";
 export * from "./components/bk-sequence-track.js";
 export * from "./components/bk-sequence-clip.js";
+export * from "./components/bk-sequence-gap.js";
 export * from "./components/bk-testimonial.js";
 export * from "./components/bk-image-crop.js";
 export * from "./components/bk-image-editor.js";

@@ -82,7 +82,9 @@ interface ClipPreview extends Stretch {
   below?: number;
   /** Px for one unit. */
   unit?: number;
-  /** A clip of a `ripple` track: no outline at the old place and no shadow, because the clips stay side by side. */
+  /** How far the content goes with a trim of the start that keeps the start in its place (a `shifting` track). */
+  slip?: number;
+  /** A clip that stays beside its neighbours, on a `ripple` or `shifting` track: no outline at the old place and no shadow. */
   inRow?: boolean;
 }
 
@@ -481,7 +483,7 @@ export class BkSequenceClip extends LitElement {
 
   /** The sequence shows the clip at a proposed time, or at its own again. @internal */
   setSequencePreview(preview: ClipPreview | undefined) {
-    if ((["start", "end", "down", "below", "inRow", "unit"] as const).every((key) => preview?.[key] === this.preview?.[key])) return;
+    if ((["start", "end", "down", "below", "inRow", "unit", "slip"] as const).every((key) => preview?.[key] === this.preview?.[key])) return;
     this.preview = preview;
     this.requestUpdate();
   }
@@ -529,6 +531,8 @@ export class BkSequenceClip extends LitElement {
 
   /** The pictures and the times that show: those of the clip, or of its group. */
   private get shownPictures() { return this.state.group?.pictures ?? this.pictures; }
+  /** The time where the content starts while the user trims the clip. */
+  private get origin() { return this.start + (this.preview?.slip ?? 0); }
   private get span(): Stretch {
     const { group } = this.state, { preview } = this;
     if (!group) return preview ?? this;
@@ -550,7 +554,7 @@ export class BkSequenceClip extends LitElement {
 
   private runs() {
     if (this.state.group) return pictureRuns(this.shownPictures.length, this.box.width / this.tile);
-    const { start, end } = this.preview ?? this, length = this.end - this.start, part = (time: number) => (length > 0 ? (time - this.start) / length : 0);
+    const { start, end } = this.preview ?? this, length = this.end - this.start, part = (time: number) => (length > 0 ? (time - this.origin) / length : 0);
     return pictureRuns(this.pictures.length, this.box.width / this.tile, part(start), length > 0 ? part(end) : 1);
   }
 
@@ -596,7 +600,7 @@ export class BkSequenceClip extends LitElement {
   private mediaBox() {
     const { preview } = this, length = this.end - this.start, now = preview ? preview.end - preview.start : 0;
     if (!preview || !(now > 0) || Math.abs(now - length) < 1e-9) return {};
-    return { "--_bk-sequence-clip-media-at": part((this.start - preview.start) / now), "--_bk-sequence-clip-media-span": part(length / now) };
+    return { "--_bk-sequence-clip-media-at": part((this.origin - preview.start) / now), "--_bk-sequence-clip-media-span": part(length / now) };
   }
 
   private row() {
@@ -726,8 +730,8 @@ export class BkSequenceClip extends LitElement {
   private lines() {
     const { preview } = this, length = this.end - this.start;
     if (!this.moments.length || this.state.group || !(length > 0)) return nothing;
-    const span = preview && Math.abs(preview.end - preview.start - length) > 1e-9 ? preview : this;
-    const shown = this.moments.map((moment) => ({ ...moment, place: (this.start + moment.at - span.start) / (span.end - span.start) })).filter(({ place }) => place >= 0 && place <= 1);
+    const span = preview && Math.abs(preview.end - preview.start - length) > 1e-9 ? preview : this, from = span === this ? this.start : this.origin;
+    const shown = this.moments.map((moment) => ({ ...moment, place: (from + moment.at - span.start) / (span.end - span.start) })).filter(({ place }) => place >= 0 && place <= 1);
     return html`<span class="moments" aria-hidden="true">${shown.map(({ at, label, weak, place }) => html`<span class="moment ${weak ? "weak" : ""} ${at === this.hit ? "hit" : ""}" part="moment" title=${label || nothing} style=${styleMap({ "--_bk-sequence-clip-at": part(place) })}></span>`)}</span>`;
   }
 

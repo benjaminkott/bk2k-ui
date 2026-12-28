@@ -5,6 +5,7 @@ import { photos } from "../stories/photos.js";
 import { MUSIC, MUSIC_SECONDS } from "../stories/music.js";
 import type { BkSequenceClip } from "./bk-sequence-clip.js";
 import type { BkSequence, SequenceInsertDetail, SequenceMark, SequenceMoveDetail, SequenceNewItem, SequenceReplaceDetail, SequencePreview, SequenceSelectDetail, SequenceTrimDetail, SequenceView } from "./bk-sequence.js";
+import "./bk-sequence-gap.js";
 import type { BkSwitch } from "./bk-switch.js";
 import type { BkZoom } from "./bk-zoom.js";
 import "./bk-audio-waveform.js";
@@ -77,7 +78,7 @@ const seconds = (frames: number) => frames / 30;
 const meta = {
   title: "Display/Sequence",
   component: "bk-sequence",
-  subcomponents: { BkSequenceTrack: "bk-sequence-track", BkSequenceClip: "bk-sequence-clip" },
+  subcomponents: { BkSequenceTrack: "bk-sequence-track", BkSequenceClip: "bk-sequence-clip", BkSequenceGap: "bk-sequence-gap" },
   args: { duration: 90, rate: 1, currentTime: 4.5, zoom: 1 },
   argTypes: {
     rate: { control: "inline-radio", options: [1, 25, 30] },
@@ -446,6 +447,48 @@ export const NewClips: Story = {
           ${t.clips.map((c) => html`<bk-sequence-clip value=${c.id} label=${c.label} kind=${t.kind} start=${c.start} end=${c.end} replaceable tone=${t.kind === "sound" ? "info" : "accent"} .pictures=${c.src ? [c.src] : []}></bk-sequence-clip>`)}
         </bk-sequence-track>`)}
       </bk-sequence>
+    </bk-stack>`, host);
+    draw();
+    return host;
+  },
+};
+
+/**
+ * Each gap has a `bk-sequence-gap` with a button that closes it. The button shows under the pointer and with the focus. The gap in the film is `marked`, because the picture is
+ * black there: its button always shows. The tracks have `shifting`: drag an edge of a clip, and the clips after it shift. The switch turns it off.
+ */
+export const Gaps: Story = {
+  render: () => {
+    interface Item { id: string; label: string; start: number; end: number; src?: string }
+    const tracks: { id: string; label: string; tone: BkSequenceClip["tone"]; clips: Item[] }[] = [
+      { id: "words", label: "Words", tone: "accent", clips: [{ id: "w1", label: "By the sea", start: 0, end: 3 }, { id: "w2", label: "Early light", start: 5, end: 8 }, { id: "w3", label: "Low tide", start: 8.4, end: 12 }] },
+      { id: "film", label: "Film", tone: "neutral", clips: [{ id: "p1", label: "Coast", start: 0, end: 4, src: photos.coast.src }, { id: "p2", label: "Walk", start: 6, end: 10, src: photos.walk.src }, { id: "p3", label: "Pool", start: 10, end: 14, src: photos.pool.src }] },
+    ];
+    const host = document.createElement("div"), sequence = createRef<BkSequence>();
+    let shifting = true;
+    const take = ({ detail }: CustomEvent<SequenceMoveDetail | SequenceTrimDetail>) => {
+      for (const { clip, start, end } of [...detail.clips, ...(("shifted" in detail && detail.shifted) || [])]) Object.assign(tracks.flatMap((t) => t.clips).find((c) => c.id === clip.value)!, { start, end });
+      draw();
+    };
+    const close = (clips: Item[], { start, end }: { start: number; end: number }) => {
+      const next = clips.find((c) => c.start === end)!;
+      for (const c of clips) if (c.start >= end) Object.assign(c, { start: c.start - (end - start), end: c.end - (end - start) });
+      draw();
+      // The button is gone: the focus goes to the clip after the gap.
+      sequence.value!.querySelector<BkSequenceClip>(`bk-sequence-clip[value="${next.id}"]`)!.focus();
+    };
+    const gaps = (clips: Item[]) => {
+      const row = [...clips].sort((a, b) => a.start - b.start);
+      return row.map((c, i) => ({ start: row[i - 1]?.end ?? 0, end: c.start })).filter(({ start, end }) => end > start);
+    };
+    const draw = () => render(html`<bk-stack>
+      <bk-sequence label="Film" duration="18" current-time="1" step="0.1" @move=${take} @trim=${take} ${ref(sequence)}>
+        ${tracks.map(({ id, label, tone, clips }) => html`<bk-sequence-track value=${id} label=${label} ?shifting=${shifting}>
+          ${clips.map((c) => html`<bk-sequence-clip value=${c.id} label=${c.label} tone=${tone} start=${c.start} end=${c.end} .pictures=${c.src ? [c.src] : []}></bk-sequence-clip>`)}
+          ${gaps(clips).map((gap) => html`<bk-sequence-gap start=${gap.start} end=${gap.end} ?marked=${id === "film"}><bk-button size="sm" icon="compress" label="Close gap" @click=${() => close(clips, gap)}></bk-button></bk-sequence-gap>`)}
+        </bk-sequence-track>`)}
+      </bk-sequence>
+      <bk-switch ?checked=${shifting} @change=${(e: Event) => { shifting = (e.currentTarget as BkSwitch).checked; draw(); }}>Shift the clips after a trim</bk-switch>
     </bk-stack>`, host);
     draw();
     return host;

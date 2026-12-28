@@ -110,7 +110,8 @@ export interface SequenceInsertPlace {
   before?: string | null;
 }
 
-/** The detail of `trim`: the edge, and all clips of one change. On a `ripple` track, `shifted` has the clips after it with their new times. */
+/** The detail of `trim`: the edge, and all clips of one change. On a `ripple` or `shifting` track, `shifted` has the clips after it with their new times.
+ * On a `shifting` track, a trim of the start keeps `start`: the change of the length is what the user cut from the start of the content, or added there. */
 export interface SequenceTrimDetail {
   edge: "start" | "end";
   clips: SequenceClipChange[];
@@ -151,7 +152,7 @@ interface Gesture {
   part: "clip" | "start" | "end";
   lead: BkSequenceClip;
   clips: Held[];
-  /** On a `ripple` track: the clips that shift with the end. Undefined on another track. */
+  /** On a `ripple` or `shifting` track: the clips that shift with the edge. Undefined for another change. */
   pushed: Held[] | undefined;
   room: Room<BkSequenceClip>;
   /** The distance of all clips, in units. */
@@ -235,6 +236,8 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
  * - **Limits and ripple**: `earliest` and `latest` of a clip limit a move and a trim. On a track with `ripple`, a new end of a clip shifts all clips after it:
  *   `trim` and `preview` then have them in `shifted`. While the user drags, the axis gets longer than the `duration`. The app sets the new `duration`, and shifts
  *   the clips of other tracks that belong to these clips.
+ * - **Trim that shifts**: on a track with `shifting`, both edges of a clip shift the clips after it, and the clips still move as on any track. `trim` and `preview` have them in `shifted`.
+ *   A trim of the start keeps the `start` of the clip, and its new length tells what the user cut.
  * - **Snapping**: near a target, the nearer end of a dragged clip or the dragged edge goes to it, and a line shows it. Targets are the position (not while the
  *   app plays), the start and the end of the sequence, the `marks`, and the `moments` and the edges of all clips that do not change. A clip with an `anchor` snaps with that time instead of its ends. Between two steps, the clip goes to the
  *   nearest step. Alt switches it off while the user holds the key, and `snap="off"` always. The keyboard goes to a target only with Ctrl.
@@ -252,6 +255,7 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
  *   sets the times itself (not `uncontrolled`).
  * - **Groups**: with `gather`, clips side by side that are narrower than `--bk-sequence-gather` show as one group with their number. A click selects all of them, and a drag
  *   moves them. A double click or Enter zooms in until they are single clips again.
+ * - **Gaps**: a `<bk-sequence-gap>` between two clips has a button of the app. It shows under the pointer and with the focus, and with `marked` always.
  * - **Marks**: `marks` shows beats and chapters as lines behind the clips. Marks with a label have a row in the ruler. Marks without a label that are too near
  *   to each other for the zoom do not show, but the clips snap to them.
  * - **Keyboard**: Enter picks up the selected clips. The arrow keys move or trim them, and Enter again fires one `move` or one `trim`. One
@@ -302,7 +306,7 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @fires {Event} seeked - The user releases the position, or moved it with a key. It does not bubble.
  * @fires {CustomEvent<SequenceSelectDetail>} select - The user changes the selection. `detail` is `{ values, clip }`. Bubbles and is cancelable: cancel it to keep the selection.
  * @fires {CustomEvent<SequenceMoveDetail>} move - The user drops clips at another time. `detail` is `{ clips: [{ clip, start, end, track, oldStart, oldEnd, oldTrack }] }`: one event for all clips of the drop. Bubbles and is cancelable: with `uncontrolled`, cancel it to keep the times.
- * @fires {CustomEvent<SequenceTrimDetail>} trim - The user moved one edge of clips. `detail` is `{ edge, clips }`, with the `clips` of `move`, and `shifted` on a `ripple` track. Bubbles and is cancelable, as `move`.
+ * @fires {CustomEvent<SequenceTrimDetail>} trim - The user moved one edge of clips. `detail` is `{ edge, clips }`, with the `clips` of `move`, and `shifted` on a `ripple` or `shifting` track. Bubbles and is cancelable, as `move`.
  * @fires {CustomEvent<SequenceInsertDetail>} insert - The user puts new items into the sequence. `detail` is `{ items: [{ item, start, end, track }], time, newTrack, transfer }`: one event for all items. The app adds the clips. Bubbles and is cancelable: cancel it to refuse the items.
  * @fires {CustomEvent<SequenceReplaceDetail>} replace - The user puts one new item onto a `replaceable` clip. `detail` is `{ item, clip, transfer }`. The app changes the clip. Bubbles and is cancelable: cancel it to refuse the item.
  * @fires {CustomEvent<SequencePreview | null>} preview - The proposed times during a change, at most once per frame. `detail` is `{ type, clips, shifted }`, and `null` at its end. Bubbles.
@@ -755,7 +759,7 @@ export class BkSequence extends LitElement {
   private get perSecond() { return this.rate > 0 ? this.rate : 1; }
   private get smallest() { return this.step && this.step > 0 ? this.step : this.perSecond > 1 ? 1 : 0.01; }
   private get length() { return Math.max(0, Math.round(Math.max(this.duration, this.stretched) * this.unit)) || 0; }
-  /** The end of the axis while clips of a `ripple` track need more than the duration. 0 without such a change. */
+  /** The end of the axis while clips that shift need more than the duration. 0 without such a change. */
   private stretched = 0;
   /** The width of the lanes in units. The places of the clips are parts of it. */
   private get basis() { return this.duration > 0 ? this.duration : 1000; }
@@ -859,6 +863,7 @@ export class BkSequence extends LitElement {
       track.setSequenceLane(this.basis * this.unit);
       track.setSequenceState({ narrow: this.narrow, top: track.pinned ? top : undefined });
       if (track.pinned) top += track.offsetHeight;
+      for (const gap of track.gaps) gap.setSequenceState?.({ basis: this.basis });
       const row = track.clips;
       for (const clip of row) {
         const group = this.groupOf(clip);
@@ -1089,6 +1094,17 @@ export class BkSequence extends LitElement {
     this.choose(this.tracks.slice(first, last + 1).flatMap((track) => track.clips.filter((c) => c === clip || c === origin || (c.start < to && c.end > from))), clip);
   }
 
+  /** An empty place of a lane, also in a gap beside its button. */
+  private isEmpty(e: Event) {
+    const el = e.composedPath()[0] as Element;
+    return el.localName === "bk-sequence-gap" || !!el.classList?.contains("lane");
+  }
+
+  /** The buttons in the gaps hide while clips move. */
+  private hideGaps(busy: boolean) {
+    for (const track of this.tracks) for (const gap of track.gaps ?? []) gap.setSequenceState?.({ busy });
+  }
+
   /** The edge of a clip under the pointer. */
   private edgeOf(e: Event) {
     return e.composedPath().find((el): el is HTMLElement => el instanceof HTMLElement && !!el.dataset.edge && el.matches(".edge"));
@@ -1112,7 +1128,7 @@ export class BkSequence extends LitElement {
     }
     if (!clip) {
       // An empty place of a lane clears the selection.
-      if ((e.composedPath()[0] as Element).classList?.contains("lane") && !this.selecting && !e.shiftKey && !e.ctrlKey && !e.metaKey) this.choose([]);
+      if (this.isEmpty(e) && !this.selecting && !e.shiftKey && !e.ctrlKey && !e.metaKey) this.choose([]);
       return;
     }
     if (e.shiftKey) this.extend(clip);
@@ -1137,12 +1153,17 @@ export class BkSequence extends LitElement {
   /** A part of a clip moves in it, also on a `ripple` track. */
   private ripples(clip: BkSequenceClip) { return !!(clip.parentElement as BkSequenceTrack | null)?.ripple && !clip.outer; }
 
+  /** A new length of the clip shifts the clips after it. */
+  private pushes(clip: BkSequenceClip, part: Gesture["part"]) {
+    return part !== "clip" && !clip.outer && (this.ripples(clip) || !!(clip.parentElement as BkSequenceTrack | null)?.shifting);
+  }
+
   /** A press on a clip. It becomes a drag after a short movement of the mouse, or after a long press of a finger. */
   private onTracksPointerdown(e: PointerEvent) {
     const clip = this.clipOf(e);
     if (this.inserting.by === "keys") { e.preventDefault(); return; } // the click is the place
     this.cancel(); // clips that the keyboard picked up
-    if (!clip && e.pointerType !== "touch" && (e.composedPath()[0] as Element).classList?.contains("lane")) {
+    if (!clip && e.pointerType !== "touch" && this.isEmpty(e)) {
       const add = e.shiftKey || e.ctrlKey || e.metaKey || this.selecting;
       this.frameFrom = { time: 0, at: 0, y: e.clientY, top: 0, box: this.$(".scroller")!.getBoundingClientRect(), keep: add ? this.selection : [] };
       this.framing.press(e);
@@ -1351,13 +1372,17 @@ export class BkSequence extends LitElement {
   /**
    * The clips of a change that starts at a clip: the selection with this clip in it, else the clip alone. Clips that cannot move stay. On a `ripple` track
    * a change has one clip. A clip that moves takes its parts with it. A trim changes a clip or its parts, not both.
+   * On a `shifting` track a trim changes one clip: this one, else the first of the selection.
    */
   private withClip(clip: BkSequenceClip, part: Gesture["part"]) {
     const alone = this.ripples(clip) || !this.selection.includes(clip.value);
     const clips = new Set(alone ? [clip] : this.allClips().filter((c) => c === clip || (this.selection.includes(c.value) && this.canMove(c) && !this.ripples(c))));
     if (part === "clip") for (const c of [...clips]) for (const one of c.parts) clips.add(one);
     if (part !== "clip" && clip.outer) clips.delete(clip.outer);
-    return part === "clip" ? [...clips] : [...clips].filter((c) => c === clip || !c.outer || !clips.has(c.outer));
+    if (part === "clip") return [...clips];
+    const trimmed = [...clips].filter((c) => c === clip || !c.outer || !clips.has(c.outer));
+    const first = (track: Element | null) => (clip.parentElement === track ? clip : trimmed.find((c) => c.parentElement === track)!);
+    return trimmed.filter((c) => { const one = first(c.parentElement); return c === one || (!this.pushes(one, part) && !this.pushes(c, part)); });
   }
 
   /** The clips of a change without the parts that go with their outer clip. */
@@ -1366,12 +1391,18 @@ export class BkSequence extends LitElement {
   /** The clips that can stop a clip on a track: the parts of one clip stop each other, and the other clips do not see them. */
   private stoppers(track: BkSequenceTrack, outer?: BkSequenceClip) { return track.overlapping && !outer ? [] : track.clips.filter((c) => c.outer === outer); }
 
-  /** The clips after a clip of a `ripple` track. */
-  private followers(clip: BkSequenceClip): Held[] | undefined {
-    if (!this.ripples(clip)) return undefined;
-    const row = (clip.parentElement as BkSequenceTrack).clips;
-    return row.slice(row.indexOf(clip) + 1).filter((c) => c.outer !== clip).map((c) => this.hold(c));
+  /** The clips that shift with an edge: those after a clip on a `ripple` or `shifting` track. With the start, the parts of the clip go with its content. */
+  private followers(clips: readonly BkSequenceClip[], part: Gesture["part"]): Held[] | undefined {
+    const pushing = clips.filter((c) => this.pushes(c, part));
+    if (!pushing.length) return undefined;
+    return pushing.flatMap((clip) => {
+      const row = (clip.parentElement as BkSequenceTrack).clips;
+      return row.filter((c) => c !== clip && (c.outer === clip ? part === "start" : this.ripples(clip) ? row.indexOf(c) > row.indexOf(clip) : (c.outer ?? c).start >= clip.end - 1e-9)).map((c) => this.hold(c));
+    });
   }
+
+  /** How much longer the clips get whose length shifts others. A start that goes back makes a clip longer. */
+  private growth(g: Gesture) { return g.part === "start" ? -g.delta : g.delta; }
 
   private hold(clip: BkSequenceClip): Held { return { clip, track: clip.parentElement as BkSequenceTrack, start: clip.start, end: clip.end }; }
 
@@ -1414,14 +1445,15 @@ export class BkSequence extends LitElement {
   private roomOf(all: BkSequenceClip[], part: Gesture["part"]) {
     const clips = this.leaders(all);
     if (this.ripples(clips[0])) return trimRoom("end", clips, () => [], Infinity, this.smallest);
+    const pushes = (clip: BkSequenceClip) => this.pushes(clip, part);
     const rows = new Map(clips.map((clip) => [clip, this.stoppers(clip.parentElement as BkSequenceTrack, clip.outer)]));
     const rowOf = (clip: BkSequenceClip) => rows.get(clip) ?? [];
-    return part === "clip" ? moveRoom(clips, rowOf, this.duration) : trimRoom(part, clips, rowOf, this.duration, this.smallest);
+    return part === "clip" ? moveRoom(clips, rowOf, this.duration) : trimRoom(part, clips, rowOf, this.duration, this.smallest, pushes);
   }
 
   private begin(lead: BkSequenceClip, by: Gesture["by"], part: Gesture["part"] = "clip") {
     this.endPreview();
-    const clips = this.withClip(lead, part), pushed = this.followers(lead);
+    const clips = this.withClip(lead, part), pushed = this.followers(clips, part);
     this.gesture = { by, part, lead, room: this.roomOf(clips, part), targets: by === "app" ? [] : this.targetsFor(clips, pushed), delta: 0, rows: 0, told: false, clips: clips.map((clip) => this.hold(clip)), pushed };
   }
 
@@ -1467,20 +1499,20 @@ export class BkSequence extends LitElement {
 
   private changes(g: Gesture): SequenceClipChange[] {
     return g.clips.map(({ clip, track, start, end }) => {
-      const now = { start: g.part === "end" ? start : tidy(start + g.delta), end: g.part === "start" ? end : tidy(end + g.delta) };
+      const now = this.pushes(clip, g.part) ? { start, end: tidy(end + this.growth(g)) } : { start: g.part === "end" ? start : tidy(start + g.delta), end: g.part === "start" ? end : tidy(end + g.delta) };
       return { clip, ...now, track: this.tracks[this.tracks.indexOf(track) + g.rows] ?? track, oldStart: start, oldEnd: end, oldTrack: track, ...(g.part !== "clip" && clip.outer && clip.trimmedFades(now)) };
     });
   }
 
-  /** The clips that shift with the end, for the detail of an event. Nothing on a track without `ripple`. */
+  /** The clips that shift with the edge, for the detail of an event. Nothing for another change. */
   private shifted(g: Gesture): { shifted?: SequenceClipChange[] } {
-    return g.pushed ? { shifted: g.pushed.map(({ clip, track, start, end }) => ({ clip, start: tidy(start + g.delta), end: tidy(end + g.delta), track, oldStart: start, oldEnd: end, oldTrack: track })) } : {};
+    return g.pushed ? { shifted: g.pushed.map(({ clip, track, start, end }) => ({ clip, start: tidy(start + this.growth(g)), end: tidy(end + this.growth(g)), track, oldStart: start, oldEnd: end, oldTrack: track })) } : {};
   }
 
   /** The axis has room for the clips that shift, and one view more: the content can scroll on during the drag. */
   private stretch(g: Gesture) {
     if (!g.pushed || !(this.unit > 0)) return;
-    const end = this.duration + Math.max(0, g.delta), view = this.view / this.unit;
+    const end = this.duration + Math.max(0, this.growth(g)), view = this.view / this.unit;
     if (this.stretched >= end + view / 2) return;
     this.stretched = end + view;
     this.requestUpdate();
@@ -1491,6 +1523,7 @@ export class BkSequence extends LitElement {
   /** Shows the clips and the times at the proposed place. The sequence does not render. */
   private paint(g: Gesture) {
     this.shown = g;
+    this.hideGaps(true);
     this.stretch(g);
     const changes = this.changes(g);
     const across = g.rows && g.rows % 1 === 0;
@@ -1498,7 +1531,7 @@ export class BkSequence extends LitElement {
     const targets = new Set(across ? changes.map((c) => c.track) : []), away = new Map(across ? changes.map((c) => [c.oldTrack, c.track]) : []);
     for (const { clip, start, end, track, oldTrack } of changes) {
       const from = boxes.get(oldTrack), to = boxes.get(track);
-      clip.setSequencePreview({ start, end, unit: this.unit, inRow: !!g.pushed, ...(from && to && { down: to.top - from.top, below: from.bottom - to.bottom }) });
+      clip.setSequencePreview({ start, end, unit: this.unit, inRow: this.pushes(clip, g.part), ...(g.part === "start" && this.pushes(clip, g.part) && { slip: this.growth(g) }), ...(from && to && { down: to.top - from.top, below: from.bottom - to.bottom }) });
     }
     for (const { clip, start, end } of this.shifted(g).shifted ?? []) clip.setSequencePreview({ start, end, inRow: true });
     if (across) setHostVars(this, { "--_bk-sequence-cut": `${this.left - this.inset}px` });
@@ -1535,7 +1568,7 @@ export class BkSequence extends LitElement {
     }
     const clips = g.clips.map((c) => c.clip);
     g.room = this.roomOf(clips, g.part);
-    const pushed = this.followers(g.lead), still = new Set(pushed?.map((c) => c.clip));
+    const pushed = this.followers(clips, g.part), still = new Set(pushed?.map((c) => c.clip));
     for (const { clip } of g.pushed ?? []) if (!still.has(clip)) clip.setSequencePreview?.(undefined);
     g.pushed = pushed;
     if (g.by !== "app") g.targets = this.targetsFor(clips, pushed);
@@ -1554,8 +1587,9 @@ export class BkSequence extends LitElement {
   /** The limit of a clip (`earliest`, `latest`) where the clips are, on the side where they go. */
   private limitAt(g: Gesture, by: number) {
     if (!by || g.part === (by < 0 ? "end" : "start")) return undefined;
+    const pushes = (clip: BkSequenceClip) => this.pushes(clip, g.part);
     const leaders = this.leaders(g.clips.map((c) => c.clip));
-    const limits = this.changes(g).filter((c) => leaders.includes(c.clip)).flatMap(({ clip, start, end }) => (by < 0 ? [[clip.earliest, start], [clip.outer?.start, start]] : [[clip.latest, end], [clip.outer?.end, end]]));
+    const limits = this.changes(g).filter((c) => leaders.includes(c.clip)).flatMap(({ clip, start, end }) => (pushes(clip) ? [[clip.latest, end]] : by < 0 ? [[clip.earliest, start], [clip.outer?.start, start]] : [[clip.latest, end], [clip.outer?.end, end]]));
     return limits.find(([limit, at]) => limit !== undefined && limit > 0 && (g.pushed || limit < this.duration) && Math.abs(limit - at!) < 1e-9)?.[0];
   }
 
@@ -1605,8 +1639,9 @@ export class BkSequence extends LitElement {
       if (g.delta) { refuse(this.i18n.t("sequenceFinishFirst")); return; }
       g.part = part;
       // A trim leaves the parts of the clip where they are.
-      for (const { clip } of g.clips) clip.setSequencePreview(undefined);
+      for (const { clip } of [...g.clips, ...(g.pushed ?? [])]) clip.setSequencePreview(undefined);
       g.clips = this.withClip(g.lead, part).map((clip) => this.hold(clip));
+      g.pushed = this.followers(g.clips.map((c) => c.clip), part);
       g.targets = this.targetsFor(g.clips.map((c) => c.clip), g.pushed);
       g.room = this.roomOf(g.clips.map((c) => c.clip), part);
     }
@@ -1676,6 +1711,7 @@ export class BkSequence extends LitElement {
 
   private paintInsert(place: Arranged | undefined, items: readonly SequenceNewItem[], held: boolean) {
     if (!this.hasUpdated) return;
+    this.hideGaps(!!items.length);
     const label = (item: SequenceNewItem) => item.label || this.i18n.t("sequenceInsertHere");
     if (this.replaced !== place?.clip) this.replaced?.setSequenceTarget?.(undefined);
     this.replaced = place?.clip;
@@ -1882,6 +1918,7 @@ export class BkSequence extends LitElement {
     if (!g) return;
     for (const { clip } of [...g.clips, ...(g.pushed ?? [])]) clip.setSequencePreview?.(undefined);
     if (this.stretched) { this.stretched = 0; this.requestUpdate(); }
+    this.hideGaps(false);
     for (const track of this.tracks) track.setSequenceDrag({});
     this.showGap();
     this.$(".times")!.textContent = "";

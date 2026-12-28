@@ -74,10 +74,15 @@ export function moveRoom<T extends Stretch>(moving: readonly T[], rowOf: (clip: 
   });
 }
 
-/** The room of one edge of clips. A clip keeps the length of at least `step`. The other clips of the change stop it too: their other edge does not move. */
-export function trimRoom<T extends Stretch>(edge: "start" | "end", clips: readonly T[], rowOf: (clip: T) => readonly T[], duration: number, step: number): Room<T> {
+/** The room of one edge of clips. A clip keeps the length of at least `step`. The other clips of the change stop it too: their other edge does not move.
+ * A clip that `shifts` moves the clips after it: no neighbour and no end of the sequence stops it. It keeps its start with both edges. */
+export function trimRoom<T extends Stretch>(edge: "start" | "end", clips: readonly T[], rowOf: (clip: T) => readonly T[], duration: number, step: number, shifts: (clip: T) => boolean = () => false): Room<T> {
   return common(clips, (clip) => {
-    const { from, to, before, after } = bounds(clip, rowOf(clip), duration), { filled } = clip;
+    if (edge === "start" && shifts(clip)) {
+      const { latest, filled } = clip, material = Math.max(0, clip.roomBefore ?? Infinity), free = (latest ?? Infinity) - clip.end;
+      return { min: -Math.min(material, free), max: Math.min(clip.end - clip.start - step, filled ? filled.start - clip.start : Infinity), spentBefore: material < free };
+    }
+    const { from, to, before, after } = bounds(clip, shifts(clip) ? [] : rowOf(clip), shifts(clip) ? Infinity : duration), { filled } = clip;
     const shorter = Math.min(clip.end - clip.start - step, !filled ? Infinity : edge === "start" ? filled.start - clip.start : clip.end - filled.end);
     if (edge === "start") {
       const free = from - clip.start, material = -Math.max(0, clip.roomBefore ?? Infinity);

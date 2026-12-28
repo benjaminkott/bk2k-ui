@@ -8,6 +8,7 @@ import { styleMap } from "../internal/style-map.js";
 import { base, srOnly, srOnlyRules } from "../internal/styles.js";
 import type { BkSequence } from "./bk-sequence.js";
 import type { BkSequenceClip } from "./bk-sequence-clip.js";
+import type { BkSequenceGap } from "./bk-sequence-gap.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-sequence-track.js";
 import "#bk/i18n/parts/de/components/bk-sequence-track.js";
@@ -44,13 +45,16 @@ interface TrackDrag {
  *   its own clips and takes no other one. With `overlapping` clips can lie over each other. Without it, they stop at their neighbours.
  * - **Ripple**: with `ripple` the clips follow each other, as the shots of a film. The user changes only the end of a clip, one clip at a time, and all clips
  *   after it shift by the same length. The end does not stop at the next clip or at the `duration`. No clip moves, and no clip of another track comes here.
+ * - **Shifting**: with `shifting` a trim leaves no gap and does not stop at the next clip: all clips after the clip shift by the change of its length. A trim of the
+ *   start keeps the clip in its place and cuts its content there. Unlike with `ripple`, the clips still move, also to other tracks. A trim changes one clip of the track.
+ * - **Gaps**: a `<bk-sequence-gap>` between two clips has a button of the app, for example to close the gap.
  * - **Pinned**: a `pinned` track stays below the ruler while the other tracks scroll.
  * - **Narrow**: in a sequence narrower than `--bk-breakpoint-sm`, the head shows only the `start` slot (without it, the name).
  *   The app then gives the controls of a track another place, for example a menu.
  *
  * i18n keys: `sequenceLocked`, `sequenceMuted`.
  *
- * @slot - The `<bk-sequence-clip>`s, in any order.
+ * @slot - The `<bk-sequence-clip>`s and the `<bk-sequence-gap>`s, in any order.
  * @slot start - An icon before the name.
  * @slot heading - Rich content instead of `label`, for example a `<bk-input-inline>` to rename the track.
  * @slot actions - Buttons at the end of the head.
@@ -78,6 +82,7 @@ export class BkSequenceTrack extends LitElement {
     accept: {},
     overlapping: { type: Boolean, reflect: true },
     ripple: { type: Boolean, reflect: true },
+    shifting: { type: Boolean, reflect: true },
   };
 
   /** Identity of the track in the data of the app. */
@@ -99,6 +104,9 @@ export class BkSequenceTrack extends LitElement {
   /** The clips follow each other: a new end of one shifts all clips after it. */
   declare ripple: boolean;
 
+  /** A new length of a clip shifts all clips after it. The clips still move. */
+  declare shifting: boolean;
+
   private i18n = new LocalizeController(this);
   private slots = new SlotController(this);
   private drag: TrackDrag = {};
@@ -115,6 +123,7 @@ export class BkSequenceTrack extends LitElement {
     this.accept = "";
     this.overlapping = false;
     this.ripple = false;
+    this.shifting = false;
   }
 
   static styles = [base, srOnly, css`
@@ -159,6 +168,11 @@ export class BkSequenceTrack extends LitElement {
   /** The clips of the track, in the order of the time. */
   get clips(): BkSequenceClip[] {
     return ([...(lightDom(this)?.children ?? [])] as HTMLElement[]).filter((el): el is BkSequenceClip => el.localName === "bk-sequence-clip").sort((a, b) => a.start - b.start || a.end - b.end);
+  }
+
+  /** The gaps with a button of the app. @internal */
+  get gaps(): BkSequenceGap[] {
+    return ([...(lightDom(this)?.children ?? [])] as HTMLElement[]).filter((el): el is BkSequenceGap => el.localName === "bk-sequence-gap");
   }
 
   private laneWidth = "";
