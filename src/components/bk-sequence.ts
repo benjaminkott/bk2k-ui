@@ -132,6 +132,8 @@ export interface SequenceMoveStep extends SequenceStep {
 /** The detail of `preview`: what the user does now. */
 export interface SequencePreview {
   type: "move" | "trim";
+  /** The edge that the user trims. Undefined for a move. */
+  edge?: "start" | "end";
   clips: SequenceClipChange[];
   shifted?: SequenceClipChange[];
 }
@@ -309,7 +311,7 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @fires {CustomEvent<SequenceTrimDetail>} trim - The user moved one edge of clips. `detail` is `{ edge, clips }`, with the `clips` of `move`, and `shifted` on a `ripple` or `shifting` track. Bubbles and is cancelable, as `move`.
  * @fires {CustomEvent<SequenceInsertDetail>} insert - The user puts new items into the sequence. `detail` is `{ items: [{ item, start, end, track }], time, newTrack, transfer }`: one event for all items. The app adds the clips. Bubbles and is cancelable: cancel it to refuse the items.
  * @fires {CustomEvent<SequenceReplaceDetail>} replace - The user puts one new item onto a `replaceable` clip. `detail` is `{ item, clip, transfer }`. The app changes the clip. Bubbles and is cancelable: cancel it to refuse the item.
- * @fires {CustomEvent<SequencePreview | null>} preview - The proposed times during a change, at most once per frame. `detail` is `{ type, clips, shifted }`, and `null` at its end. Bubbles.
+ * @fires {CustomEvent<SequencePreview | null>} preview - The proposed times during a change, at most once per frame. `detail` is `{ type, edge, clips, shifted }`, with the `edge` of a trim, and `null` at its end. Bubbles.
  * @fires {CustomEvent<SequenceView>} viewchange - The user changed the zoom or the visible part (at most once per frame). `detail` is `{ zoom, from, to }`. A change by the app fires nothing. Bubbles.
  *
  * @keyboard ←, → - On the position: one `step` back or forward. The arrows follow the writing direction.
@@ -1492,7 +1494,7 @@ export class BkSequence extends LitElement {
     this.previewFrame ||= requestAnimationFrame(() => {
       this.previewFrame = 0;
       g.told = true;
-      emitDetail<SequencePreview | null>(this, "preview", { type: g.part === "clip" ? "move" : "trim", clips: this.changes(g), ...this.shifted(g) });
+      emitDetail<SequencePreview | null>(this, "preview", { ...(g.part === "clip" ? { type: "move" } : { type: "trim", edge: g.part }), clips: this.changes(g), ...this.shifted(g) });
     });
     return true;
   }

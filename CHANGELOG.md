@@ -2,6 +2,12 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.57
+
+### New
+
+- `bk-sequence`: `preview` has the `edge` of a trim (`"start"` or `"end"`). On a `shifting` track the times alone do not tell it.
+
 ## 0.7.56
 
 ### New

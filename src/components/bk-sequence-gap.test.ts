@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import { frames, settled } from "../testing.js";
-import type { BkSequence, SequenceTrimDetail } from "./bk-sequence.js";
+import type { BkSequence, SequencePreview, SequenceTrimDetail } from "./bk-sequence.js";
 import { $, clip, dragEdge, hear, keys, left, middle, middleY, mountPart, moves, pull, release, shiftedOf, spoken, stopLine, to, trim, trims } from "../internal/sequence/test-utils.js";
 import "./bk-sequence-clip.js";
 import "./bk-sequence-gap.js";
@@ -182,6 +182,24 @@ describe("bk-sequence: a shifting track", () => {
     expect(trims(all)).toEqual([["end", ["a", 1, 4.5]], ["start", ["a", 1, 3.5]]]);
     expect(shiftedOf(all, "trim").map((s) => s!.map((c) => c[1]))).toEqual([[6.5, 8.5, 12.5], [5.5, 7.5, 11.5]]);
     expect(moves(all)).toEqual([[["a", 1.5, 4.5, 1, 4]]]);
+  });
+
+  it("preview names the edge, for the pointer and the keyboard, and none for a move", async () => {
+    const el = await mountPart(SHIFT, ATTRS), all = hear(el);
+    const last = () => { const { type, edge } = all.filter((e) => e.type === "preview" && e.detail).at(-1)!.detail as SequencePreview; return [type, edge]; };
+    for (const [edge, by] of [["start", 20], ["end", -20]] as const) {
+      const x = await dragEdge(el, "b", edge, by);
+      expect(last()).toEqual(["trim", edge]);
+      await release(x + by);
+    }
+    for (const [key, edge] of [["Alt", "start"], ["Shift", "end"]]) {
+      await keys(el, "a", `{Enter}{${key}>}{ArrowRight}{/${key}}`); await frames(2);
+      expect(last()).toEqual(["trim", edge]);
+      await userEvent.keyboard("{Escape}"); await frames(2);
+    }
+    await keys(el, "a", "{Enter}{ArrowRight}"); await frames(2);
+    expect(last()).toEqual(["move", undefined]);
+    await userEvent.keyboard("{Escape}");
   });
 
   it("a trim of a pause shifts nothing", async () => {
