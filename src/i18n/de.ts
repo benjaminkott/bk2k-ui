@@ -247,6 +247,10 @@ export const de: Messages = {
   sequenceNewTrackAbove: "Neue Spur über {track}.",
   sequenceNewTrackBelow: "Neue Spur unter {track}.",
   sequenceNoPlace: "Kein Platz in dieser Richtung.",
+  sequenceReplaceHint: "Wählen Sie mit Umschalt und den Pfeiltasten einen Clip zum Ersetzen.",
+  sequenceReplaceHere: "Drücken Sie die Eingabetaste, um {item} zu ersetzen, {from} bis {to}.",
+  sequenceReplaceNone: "Kein Clip zum Ersetzen in dieser Richtung.",
+  sequenceReplaced: "{by} ersetzt {item}.",
   sequenceGroup: { one: "{count} Clip", other: "{count} Clips" },
   sequenceGroupHint: "Drücken Sie die Eingabetaste, um hineinzuzoomen.",
   // transform

@@ -2,6 +2,7 @@
  * Things from outside that the user puts into a `bk-sequence`: a drag of the browser (a tile, files) or a pick-up by the keyboard. It finds the
  * place and tells the sequence what to show.
  */
+import type { BkSequenceClip } from "../components/bk-sequence-clip.js";
 import type { BkSequenceTrack } from "../components/bk-sequence-track.js";
 import { arrowStep } from "./event-move.js";
 import { nextTarget, placeOn, snapTo, tidy, type Stretch, type Target } from "./sequence-edit.js";
@@ -43,6 +44,8 @@ export interface Arranged {
   gap: number | undefined;
   /** The target where an end snaps. */
   target?: number;
+  /** The item replaces this clip. The times are those of the clip. */
+  clip?: BkSequenceClip;
 }
 
 /** What the sequence gives and does. */
@@ -55,6 +58,10 @@ export interface InsertHost {
   /** The distance where an end snaps, in units. 0 without snapping. */
   reach(): number;
   targets(): Target[];
+  /** The part at each end of a clip where a new item goes beside the clip, in units. */
+  border(): number;
+  /** The clip shows on its own, not in a group of narrow clips. */
+  single(clip: BkSequenceClip): boolean;
   rtl(): boolean;
   show(place: Arranged | undefined, items: readonly SequenceNewItem[], held: boolean): void;
 }
@@ -86,12 +93,52 @@ export class SequenceInsert {
     this.host.show(undefined, [], false);
   }
 
-  /** The user points at a time and at a track or a gap. */
-  point(stop: number, time: number, free = false) {
+  /** The user points at a time and at a track or a gap. `over`: also at a clip that the item can replace. */
+  point(stop: number, time: number, free = false, over = false) {
     this.stop = stop;
     this.time = Math.max(0, roundToStep(time, this.host.step()));
-    this.place = this.arrange(this.items, stop, time, !free);
+    this.place = (over ? this.under(stop, time) : undefined) ?? this.arrange(this.items, stop, time, !free);
     this.paint();
+  }
+
+  /** Whether the item can replace a clip. Several items replace nothing. */
+  private fits(clip: BkSequenceClip, track: BkSequenceTrack) {
+    const kind = this.items.length === 1 ? this.items[0].kind : "";
+    return !!kind && clip.replaceable && !track.locked && this.host.single(clip) && (clip.kind ? clip.kind === kind : track.accept.split(/\s+/).includes(kind));
+  }
+
+  /** The clips of a track that the item can replace. */
+  private fitting(track: BkSequenceTrack | undefined) { return track ? track.clips.filter((clip) => this.fits(clip, track)) : []; }
+
+  /** A track has a clip that the item can replace. */
+  get replaces() { return this.host.tracks().some((track) => this.fitting(track).length > 0); }
+
+  /** The place of a clip that the item replaces. */
+  private instead(clip: BkSequenceClip, track: BkSequenceTrack): Arranged {
+    const { start, end } = clip;
+    return { places: [{ item: this.items[0], start, end, track }], start, end, gap: undefined, clip };
+  }
+
+  /** The clip under the pointer, if the item can replace it. Of clips that lie over each other, the shortest one. */
+  private under(stop: number, time: number) {
+    const track = this.host.tracks()[stop], border = this.host.border();
+    const hit = this.fitting(track).filter(({ start, end }) => {
+      const near = Math.min(border, (end - start) / 4);
+      return time >= start + near && time <= end - near;
+    });
+    return hit.length ? this.instead(hit.reduce((best, c) => (c.end - c.start < best.end - best.start ? c : best)), track) : undefined;
+  }
+
+  /** Goes to the next clip that the item can replace. */
+  private toClip(way: number) {
+    const track = this.host.tracks()[this.stop], all = this.fitting(track), { clip, start } = this.place!;
+    const now = clip ? all.indexOf(clip) : -1;
+    const next = now >= 0 ? all[now + way] : way > 0 ? all.find((c) => c.start >= start) : all.findLast((c) => c.start < start);
+    if (!next) return false;
+    this.time = next.start;
+    this.place = this.instead(next, track);
+    this.paint();
+    return true;
   }
 
   /** The app changed the tracks or the clips. */
@@ -99,7 +146,8 @@ export class SequenceInsert {
     if (!this.by) return;
     const last = this.host.tracks().length - 0.5;
     this.stop = Math.min(this.stop, last);
-    this.place = this.arrange(this.items, this.stop, this.place?.start ?? this.time);
+    const clip = this.place?.clip, track = this.host.tracks().find((t) => !!clip && t.clips.includes(clip));
+    this.place = clip && track && this.fits(clip, track) ? this.instead(clip, track) : this.arrange(this.items, this.stop, this.place?.start ?? this.time);
     this.paint();
   }
 
@@ -161,17 +209,18 @@ export class SequenceInsert {
   }
 
   /**
-   * A key while the items are picked up. `moved`: the place is new, `row`: on another track, `stuck`: no further place there, `insert` and `cancel`
-   * end the pick-up. Undefined for a key without a meaning here.
+   * A key while the items are picked up. `moved`: the place is new, `row`: on another track, `stuck`: no further place there, `clip`: at a clip that the
+   * item replaces, `none`: no such clip there, `insert` and `cancel` end the pick-up. Undefined for a key without a meaning here.
    */
-  key(e: KeyboardEvent): "moved" | "row" | "stuck" | "insert" | "cancel" | undefined {
+  key(e: KeyboardEvent): "moved" | "row" | "stuck" | "clip" | "none" | "insert" | "cancel" | undefined {
     if (e.key === "Escape" || e.key === "Tab") return "cancel";
     if (e.key === "Enter") return e.repeat ? "stuck" : "insert";
     const arrow = arrowStep(e, this.host.rtl()), mod = e.ctrlKey || e.metaKey;
     if (arrow?.y) return this.row(arrow.y) ? "row" : "stuck";
+    if (arrow?.x && e.shiftKey && !mod && this.place) return this.toClip(arrow.x) ? "clip" : "none";
     const by = arrow ? arrow.x * this.host.step() : e.key === "PageUp" ? this.host.second() : e.key === "PageDown" ? -this.host.second() : 0;
     if (!by || !this.place) return undefined;
-    const way = by < 0 ? -1 : 1, { start, end } = this.place;
+    const way = by < 0 ? -1 : 1, { start, clip } = this.place, end = clip ? tidy(start + this.lengthOf(this.items[0])) : this.place.end;
     let time: number | undefined;
     if (mod) {
       // The next target that is free.

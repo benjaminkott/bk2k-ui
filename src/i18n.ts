@@ -302,6 +302,10 @@ export const en = {
   sequenceNewTrackAbove: "New track above {track}.",
   sequenceNewTrackBelow: "New track below {track}.",
   sequenceNoPlace: "No place in this direction.",
+  sequenceReplaceHint: "Choose a clip to replace with Shift and the arrow keys.",
+  sequenceReplaceHere: "Press Enter to replace {item}, {from} to {to}.",
+  sequenceReplaceNone: "No clip to replace in this direction.",
+  sequenceReplaced: "{by} replaces {item}.",
   sequenceGroup: { one: "{count} clip", other: "{count} clips" },
   sequenceGroupHint: "Press Enter to zoom in.",
   // transform

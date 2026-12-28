@@ -4,7 +4,7 @@ import { createRef, ref } from "lit/directives/ref.js";
 import { photos } from "../stories/photos.js";
 import { MUSIC, MUSIC_SECONDS } from "../stories/music.js";
 import type { BkSequenceClip } from "./bk-sequence-clip.js";
-import type { BkSequence, SequenceInsertDetail, SequenceMark, SequenceMoveDetail, SequenceNewItem, SequencePreview, SequenceSelectDetail, SequenceTrimDetail, SequenceView } from "./bk-sequence.js";
+import type { BkSequence, SequenceInsertDetail, SequenceMark, SequenceMoveDetail, SequenceNewItem, SequenceReplaceDetail, SequencePreview, SequenceSelectDetail, SequenceTrimDetail, SequenceView } from "./bk-sequence.js";
 import type { BkSwitch } from "./bk-switch.js";
 import type { BkZoom } from "./bk-zoom.js";
 import "./bk-audio-waveform.js";
@@ -388,7 +388,8 @@ export const Pictures: Story = {
 /**
  * Drag a tile or files from your computer onto the tracks. The dashed place shows where they land. Between two tracks, above the first or below the last one, a line shows
  * the place of a new track (`new-tracks`). A click on a tile picks it up with `pickUpItems()`: choose the place with the arrow keys and Enter, or tap a track.
- * `incoming` tells the sequence what a drag brings, and the app adds the clips on `insert`.
+ * `incoming` tells the sequence what a drag brings, and the app adds the clips on `insert`. The clips are `replaceable`: drop a tile onto the middle of a clip of its kind to
+ * replace it. With the keyboard, Shift and the arrow keys go to these clips.
  */
 export const NewClips: Story = {
   render: () => {
@@ -423,6 +424,10 @@ export const NewClips: Story = {
       }
       draw();
     };
+    const replace = ({ detail: { item, clip } }: CustomEvent<SequenceReplaceDetail>) => {
+      Object.assign(tracks.flatMap((t) => t.clips).find((d) => d.id === clip.value)!, { label: item.label ?? "File", src: (item as New).src });
+      draw();
+    };
     const move = ({ detail }: CustomEvent<SequenceMoveDetail>) => {
       const all = detail.clips.map((c) => ({ ...c, data: tracks.flatMap((t) => t.clips).find((d) => d.id === c.clip.value)! }));
       const to = detail.newTrack && place(detail.newTrack, all[0].clip.kind);
@@ -436,9 +441,9 @@ export const NewClips: Story = {
       <bk-grid min="2xs">${tiles.map((t) => html`<bk-image-tile clickable draggable="true" label=${t.label!} src=${t.src ?? nothing} alt="" ratio="16/9"
         @dragstart=${(e: DragEvent) => { dragged = t; e.dataTransfer!.setData("text/plain", t.label!); e.dataTransfer!.effectAllowed = "copy"; }} @dragend=${() => { dragged = undefined; }}
         @click=${() => sequence.value!.pickUpItems([t])}>${t.src ? nothing : html`<bk-icon slot="empty" name=${icons[t.kind]}></bk-icon>`}<span slot="caption">${t.label}</span></bk-image-tile>`)}</bk-grid>
-      <bk-sequence label="Film" duration=${length} current-time="6" new-tracks .incoming=${incoming} @insert=${insert} @move=${move} ${ref(sequence)}>
+      <bk-sequence label="Film" duration=${length} current-time="6" new-tracks .incoming=${incoming} @insert=${insert} @replace=${replace} @move=${move} ${ref(sequence)}>
         ${tracks.map((t) => html`<bk-sequence-track value=${t.id} label=${t.label} accept=${t.kind}><bk-icon slot="start" name=${icons[t.kind]}></bk-icon>
-          ${t.clips.map((c) => html`<bk-sequence-clip value=${c.id} label=${c.label} kind=${t.kind} start=${c.start} end=${c.end} tone=${t.kind === "sound" ? "info" : "accent"} .pictures=${c.src ? [c.src] : []}></bk-sequence-clip>`)}
+          ${t.clips.map((c) => html`<bk-sequence-clip value=${c.id} label=${c.label} kind=${t.kind} start=${c.start} end=${c.end} replaceable tone=${t.kind === "sound" ? "info" : "accent"} .pictures=${c.src ? [c.src] : []}></bk-sequence-clip>`)}
         </bk-sequence-track>`)}
       </bk-sequence>
     </bk-stack>`, host);

@@ -15,6 +15,10 @@ import { styleMap } from "../internal/style-map.js";
 import { base } from "../internal/styles.js";
 import { LocalizeController } from "../i18n.js";
 import type { BkSequence } from "./bk-sequence.js";
+import "./bk-icon.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/swap-horiz.js";
+// end of icons
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-sequence-clip.js";
 import "#bk/i18n/parts/de/components/bk-sequence-clip.js";
@@ -114,6 +118,7 @@ interface ClipPreview extends Stretch {
  * - **Anchor**: with `anchor`, a clip that moves snaps with this time in it, not with its ends: the loudest moment of a sound goes to the moment in the picture.
  * - **Limits**: `earliest` and `latest` keep a clip in a part of the time, for example in its shot. It cannot move or trim past them, also on another
  *   track. A line shows where it stops.
+ * - **Replace**: with `replaceable`, the user can drop one new item of the same `kind` onto the clip. The clip shows that the item replaces it, and the sequence fires `replace`.
  * - **Name**: it stays in view while the clip is longer than the view.
  * - **Groups**: in a sequence with `gather`, the first of several narrow clips side by side shows all of them, with their number and their pictures. The others are hidden.
  * - **Colour**: `tone`, or a class of the app with the tokens `--bk-sequence-clip-*` for its kinds of clips.
@@ -131,6 +136,7 @@ interface ClipPreview extends Stretch {
  * @csspart moment - The line of one of the `moments`.
  * @csspart curve - The line of a pause, or of the fades of a `fadeable` clip.
  * @csspart fade - A grip of a fade.
+ * @csspart replace - The mark above the clip while a new item is there that replaces it.
  * @csspart pictures - The row of the `pictures`.
  * @cssprop --bk-sequence-clip-bg - Background (default the soft colour of `tone`).
  * @cssprop --bk-sequence-clip-fg - Text colour (default the text colour of `tone`).
@@ -140,6 +146,9 @@ interface ClipPreview extends Stretch {
  * @cssprop --bk-sequence-clip-plate-bg - Background of the name on `pictures` (default --bk-media-control-bg).
  * @cssprop --bk-sequence-clip-plate-fg - Text colour of the name on `pictures` (default --bk-on-media).
  * @cssprop --bk-sequence-clip-radius - Corner radius (default --bk-radius-sm).
+ * @cssprop --bk-sequence-clip-replace-border - Border of the mark of a clip that a new item replaces (default --bk-accent-solid).
+ * @cssprop --bk-sequence-clip-replace-bg - Background of the name of the new item there (default --bk-accent-solid).
+ * @cssprop --bk-sequence-clip-replace-fg - Text colour of this name (default --bk-on-accent).
  * @fires {CustomEvent<SequenceFadeDetail>} fade - The user changed a fade with its grip. `detail` is `{ clip, fadeIn, fadeOut, fadeInBend, fadeOutBend }`. Set them in your data (a sequence with `uncontrolled` sets them itself). Cancelable, bubbles, composed.
  * @keyboard Tab - In a selected clip with fades: to its grips.
  * @keyboard ←, →, PageUp, PageDown, Home, End - On a grip of a length: one step, ten steps, no fade, or the longest one.
@@ -169,6 +178,7 @@ export class BkSequenceClip extends LitElement {
     fadeInBend: { type: Number, attribute: "fade-in-bend" },
     fadeOutBend: { type: Number, attribute: "fade-out-bend" },
     fadeable: { type: Boolean, reflect: true },
+    replaceable: { type: Boolean, reflect: true },
   };
 
   /** Identity of the clip in the data of the app. */
@@ -211,6 +221,8 @@ export class BkSequenceClip extends LitElement {
   declare fadeOutBend: number;
   /** The user can change the fades of the selected clip. A pause does not need it. */
   declare fadeable: boolean;
+  /** The user can drop a new item of the same `kind` onto the clip to replace it. */
+  declare replaceable: boolean;
 
   private internals = this.attachInternals();
   private i18n = new LocalizeController(this);
@@ -241,6 +253,7 @@ export class BkSequenceClip extends LitElement {
     this.fadeInBend = 0;
     this.fadeOutBend = 0;
     this.fadeable = false;
+    this.replaceable = false;
   }
 
   static styles = [base, css`
@@ -414,7 +427,20 @@ export class BkSequenceClip extends LitElement {
     /* On a short line the ring leaves the ends their own room. */
     .slope .grip.bend { inline-size: min(var(--_bk-sequence-clip-reach), 60%); inset-inline-start: calc(50% - min(var(--_bk-sequence-clip-reach), 60%) / 2); }
     @container (inline-size < 1.25rem) { .slope .grip { display: none; } }
-    @media (forced-colors: active) { .clip { border-color: CanvasText; } .origin { border-color: CanvasText; } .edge::after, .moment::after { background: CanvasText !important; } .curve { stroke: CanvasText; } .nested.selected .curve { stroke: Highlight; } .clip.selected { border-color: Highlight; box-shadow: inset 0 0 0 var(--bk-border-width) Highlight; } .ramp { fill: GrayText; } .grip::after { background: CanvasText; } }
+    /* A new item replaces the clip: a veil above its content, and the name of the item instead of its own. */
+    .replace {
+      position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; overflow: clip; pointer-events: none; container-type: inline-size; border-radius: var(--bk-sequence-clip-radius, var(--bk-radius-sm));
+      border: var(--bk-space-0) solid var(--bk-sequence-clip-replace-border, var(--bk-accent-solid)); background: color-mix(in oklch, var(--_bk-sequence-track-surface) 45%, transparent);
+    }
+    .replace.held { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    .replacing .bar, .replacing .count { visibility: hidden; }
+    .with {
+      display: flex; align-items: center; gap: var(--bk-space-1); min-inline-size: 0; max-inline-size: 100%; padding: var(--bk-space-0) var(--bk-space-1-5); border-radius: var(--bk-radius-xs); --bk-icon-size: var(--bk-text-sm);
+      background: var(--bk-sequence-clip-replace-bg, var(--bk-accent-solid)); color: var(--bk-sequence-clip-replace-fg, var(--bk-on-accent)); font-size: var(--bk-text-xs); line-height: var(--bk-line-height-tight); font-weight: var(--bk-weight-medium);
+    }
+    .with span { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    @container (inline-size < 4rem) { .with { padding-inline: var(--bk-space-0); } .with span { display: none; } }
+    @media (forced-colors: active) { .replace { border-color: Highlight; } .clip { border-color: CanvasText; } .origin { border-color: CanvasText; } .edge::after, .moment::after { background: CanvasText !important; } .curve { stroke: CanvasText; } .nested.selected .curve { stroke: Highlight; } .clip.selected { border-color: Highlight; box-shadow: inset 0 0 0 var(--bk-border-width) Highlight; } .ramp { fill: GrayText; } .grip::after { background: CanvasText; } }
   `];
 
   /** The clip is in the `selection` of the sequence. */
@@ -467,6 +493,15 @@ export class BkSequenceClip extends LitElement {
     const hit = time === undefined ? undefined : this.moments.find(({ at }) => Math.abs(this.start + at - time) < 1e-6)?.at;
     if (hit === this.hit) return;
     this.hit = hit;
+    this.requestUpdate();
+  }
+
+  /** A new item that replaces the clip: its name, and `held` when the keyboard moves it. */
+  private incoming: { label: string; held: boolean } | undefined;
+  /** The sequence tells that a new item is above the clip. @internal */
+  setSequenceTarget(incoming: { label: string; held: boolean } | undefined) {
+    if (incoming?.label === this.incoming?.label && incoming?.held === this.incoming?.held) return;
+    this.incoming = incoming;
     this.requestUpdate();
   }
 
@@ -698,13 +733,13 @@ export class BkSequenceClip extends LitElement {
 
   render() {
     const { locked, muted, times, selected, tabbable, ripple, hint, group, partly, nested } = this.state, label = group ? this.state.groupLabel ?? "" : this.label;
-    return html`<div class="clip ${muted ? "muted" : ""} ${locked ? "locked" : ""} ${locked || ripple || this.fixed ? "" : "movable"} ${selected ? "selected" : ""} ${this.slots.has("") && !group ? "filled" : ""} ${this.shownPictures.length ? "pictured" : ""} ${this.slots.has("media") && !group ? "sounding" : ""} ${this.slim ? "slim" : ""} ${group ? "group" : ""} ${partly ? "partly" : ""} ${nested ? "nested" : ""}" part="base" role="gridcell" tabindex=${tabbable ? "0" : "-1"} aria-selected=${selected ? "true" : "false"} data-bk-leaves-space title=${label || nothing}
+    return html`<div class="clip ${muted ? "muted" : ""} ${locked ? "locked" : ""} ${locked || ripple || this.fixed ? "" : "movable"} ${selected ? "selected" : ""} ${this.slots.has("") && !group ? "filled" : ""} ${this.shownPictures.length ? "pictured" : ""} ${this.slots.has("media") && !group ? "sounding" : ""} ${this.slim ? "slim" : ""} ${group ? "group" : ""} ${partly ? "partly" : ""} ${nested ? "nested" : ""} ${this.incoming ? "replacing" : ""}" part="base" role="gridcell" tabindex=${tabbable ? "0" : "-1"} aria-selected=${selected ? "true" : "false"} data-bk-leaves-space title=${label || nothing}
         aria-label=${[label, times].filter(Boolean).join(", ") || nothing} aria-description=${hint || nothing} aria-readonly=${locked || this.fixed ? "true" : nothing}>
       ${this.row()}<slot name="media" ?hidden=${!!group} style=${styleMap(this.mediaBox())}></slot>${group ? html`<span class="count" part="count" aria-hidden="true">${group.clips.length}</span>` : nothing}${this.slopes()}
       <span class="bar"><slot name="start"></slot><span class="label" part="label">${label}</span><slot name="end"></slot></span>
       <div class="content" part="content" aria-hidden="true" ?hidden=${!this.slots.has("") || !!group}><slot></slot></div>
       ${this.grips()}
-    </div>${this.lines()}${this.preview && !this.preview.inRow && !nested ? html`<span class="origin" part="origin"></span>` : nothing}${locked || this.fixed || group ? nothing : (ripple ? ["end"] : ["start", "end"]).map((edge) => html`<span class="edge ${edge} ${selected ? "selected" : ""}" part="edge" data-edge=${edge} aria-hidden="true"></span>`)}`;
+    </div>${this.lines()}${this.preview && !this.preview.inRow && !nested ? html`<span class="origin" part="origin"></span>` : nothing}${locked || this.fixed || group ? nothing : (ripple ? ["end"] : ["start", "end"]).map((edge) => html`<span class="edge ${edge} ${selected ? "selected" : ""}" part="edge" data-edge=${edge} aria-hidden="true"></span>`)}${this.incoming ? html`<span class="replace ${this.incoming.held ? "held" : ""}" part="replace" aria-hidden="true"><span class="with"><bk-icon name="swap-horiz"></bk-icon>${this.incoming.label ? html`<span>${this.incoming.label}</span>` : nothing}</span></span>` : nothing}`;
   }
 }
 

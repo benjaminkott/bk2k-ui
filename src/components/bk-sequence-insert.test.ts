@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import { frames, settled } from "../testing.js";
-import type { BkSequence, SequenceInsertDetail, SequenceMoveDetail, SequenceNewItem } from "./bk-sequence.js";
+import type { BkSequence, SequenceInsertDetail, SequenceMoveDetail, SequenceNewItem, SequenceReplaceDetail } from "./bk-sequence.js";
 import type { BkSequenceClip } from "./bk-sequence-clip.js";
 import "./bk-sequence-clip.js";
 import "./bk-sequence-track.js";
@@ -273,6 +273,92 @@ describe("bk-sequence: new clips from outside", () => {
     await userEvent.click(lane, { position: { x: clientX - box.left, y: clientY - box.top } });
     await settled();
     expect(spots(inserts[1])).toEqual([[undefined, 9, 11, "film"]]);
+  });
+
+  describe("onto a clip", () => {
+    const OPEN = TRACKS.replaceAll(`kind="picture"`, `kind="picture" replaceable`);
+    async function open(attrs = "", brought?: SequenceNewItem[], tracks = OPEN) {
+      const { el, inserts } = await film(attrs, brought, tracks), replaced: SequenceReplaceDetail[] = [];
+      el.addEventListener("replace", (e) => replaced.push((e as CustomEvent<SequenceReplaceDetail>).detail));
+      return { el, inserts, replaced };
+    }
+    const mark = (el: BkSequence, value: string) => el.querySelector(`bk-sequence-clip[value=${value}]`)!.shadowRoot!.querySelector(".replace");
+
+    it("the middle of a clip marks the clip, and the drop fires `replace`", async () => {
+      const { el, inserts, replaced } = await open(), transfer = new DataTransfer();
+      await drag(el, "dragover", at(el, 6.5, "film"));
+      expect(mark(el, "b")!.textContent).toContain("Pool");
+      expect(place(el, "film")).toEqual([]);
+      await drag(el, "drop", at(el, 6.5, "film"), { dataTransfer: transfer });
+      expect(replaced.map((d) => [d.item.label, d.clip.value, d.transfer === transfer])).toEqual([["Pool", "b", true]]);
+      expect(inserts).toEqual([]);
+      expect(mark(el, "b")).toBe(null);
+    });
+
+    it("near its ends and beside it, the item goes to a place, and a drag that leaves takes the mark away", async () => {
+      const { el, inserts, replaced } = await open();
+      await drag(el, "dragover", at(el, 6.5, "film"));
+      await drag(el, "dragover", at(el, 5.2, "film"));
+      expect(mark(el, "b")).toBe(null);
+      expect(place(el, "film").length).toBe(1);
+      await drag(el, "drop", at(el, 5.2, "film"));
+      expect(spots(inserts[0])).toEqual([["Pool", 3, 5, "film"]]);
+      await drag(el, "dragover", at(el, 6.5, "film"));
+      await drag(el, "dragleave", { clientX: 0, clientY: 0 });
+      expect(mark(el, "b")).toBe(null);
+      expect(replaced).toEqual([]);
+    });
+
+    it("only one item of the kind of the clip replaces it, on a track that is not locked", async () => {
+      const { el, inserts, replaced } = await open();
+      const drop = async (time: number, value: string) => { await drag(el, "dragover", at(el, time, value)); await drag(el, "drop", at(el, time, value)); };
+      items = [{ kind: "picture", length: 1 }, { kind: "picture", length: 1 }];
+      await drop(6.5, "film");
+      items = [{ kind: "sound", length: 1 }];
+      await drop(6.5, "film");
+      // Not `replaceable`.
+      items = [{ kind: "words", length: 1 }];
+      await drop(1, "words");
+      expect(inserts.length).toBe(3);
+      el.querySelector("bk-sequence-track[value=film]")!.toggleAttribute("locked", true);
+      await settled();
+      items = [{ kind: "picture", length: 1 }];
+      await drop(6.5, "film");
+      expect(replaced).toEqual([]);
+    });
+
+    it("a clip without a `kind` takes what its track accepts, and `cancel` refuses the item", async () => {
+      const { el, replaced } = await open("", undefined, OPEN.replaceAll(`kind="picture"`, ""));
+      el.addEventListener("replace", (e) => e.preventDefault());
+      await drag(el, "dragover", at(el, 1.5, "film"));
+      await drag(el, "drop", at(el, 1.5, "film"));
+      expect(replaced.map((d) => d.clip.value)).toEqual(["a"]);
+      expect(mark(el, "a")).toBe(null);
+    });
+
+    it("the keyboard goes to the clips with Shift and the arrow keys, and back to a place without it", async () => {
+      const { el, inserts, replaced } = await open(`step="1"`);
+      const item = { kind: "picture", length: 2, label: "Pool" };
+      el.pickUpItems([item]);
+      await userEvent.keyboard("{Shift>}{ArrowLeft}{/Shift}");
+      expect(mark(el, "b")!.classList.contains("held")).toBe(true);
+      await userEvent.keyboard("{Shift>}{ArrowLeft}{ArrowLeft}{/Shift}");
+      expect([mark(el, "a") !== null, mark(el, "b")]).toEqual([true, null]);
+      await userEvent.keyboard("{Enter}");
+      expect(replaced.map((d) => [d.clip.value, d.transfer])).toEqual([["a", undefined]]);
+      el.pickUpItems([item]);
+      await userEvent.keyboard("{Shift>}{ArrowLeft}{/Shift}{ArrowLeft}{Enter}");
+      expect(inserts.map(spots)).toEqual([[["Pool", 3, 5, "film"]]]);
+      expect(mark(el, "b")).toBe(null);
+    });
+
+    it("after a pick-up, a tap on the clip replaces it", async () => {
+      const { el, inserts, replaced } = await open(`step="1"`);
+      el.pickUpItems([{ kind: "picture", length: 2 }]);
+      await userEvent.click(el.querySelector("bk-sequence-clip[value=b]")!);
+      expect(replaced.map((d) => d.clip.value)).toEqual(["b"]);
+      expect(inserts).toEqual([]);
+    });
   });
 
   it("`insertItems()` inserts at the position, at a time, on a track or on a new one", async () => {
