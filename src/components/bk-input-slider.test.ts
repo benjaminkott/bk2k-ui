@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { userEvent } from "vitest/browser";
+import { cdp, userEvent } from "vitest/browser";
 import "./bk-input-slider.js";
 import type { BkInputSlider } from "./bk-input-slider.js";
 
@@ -28,6 +28,17 @@ function pointer(el: BkInputSlider, type: string, fraction: number) {
   const clientX = box.left + knob / 2 + fraction * (box.width - knob);
   const target = type === "pointerdown" ? track(el) : window;
   target.dispatchEvent(new PointerEvent(type, { pointerId: 9, button: 0, clientX, clientY: box.top + box.height / 2, bubbles: true, composed: true }));
+}
+
+/** A finger at a fraction of the track, `dy` px below its middle. */
+function finger(el: BkInputSlider, type: string, fraction: number, dy = 0) {
+  const box = track(el).getBoundingClientRect();
+  const knob = el.shadowRoot!.querySelector<HTMLElement>(".knob")!.offsetWidth;
+  const target = type === "pointerdown" ? track(el) : window;
+  target.dispatchEvent(new PointerEvent(type, {
+    pointerId: 9, pointerType: "touch", button: 0, bubbles: true, composed: true,
+    clientX: box.left + knob / 2 + fraction * (box.width - knob), clientY: box.top + box.height / 2 + dy,
+  }));
 }
 
 afterEach(() => {
@@ -145,6 +156,82 @@ describe("bk-input-slider", () => {
     pointer(el, "pointermove", 0.3);
     expect(el.value).toBe(10);
     expect(log).toEqual(["input:80", "input:10"]);
+  });
+
+  it("touch: a finger that scrolls the page changes no value", async () => {
+    const el = await mount(`<bk-input-slider aria-label="n" min="0" max="100" value="50"></bk-input-slider>`);
+    const log = record(el);
+    expect(getComputedStyle(track(el)).touchAction).toBe("pan-y");
+    finger(el, "pointerdown", 0.1);
+    finger(el, "pointermove", 0.1, -8);
+    finger(el, "pointercancel", 0.1, -8);
+    // Where nothing scrolls, the browser sends no pointercancel.
+    finger(el, "pointerdown", 0.1);
+    finger(el, "pointermove", 0.1, -60);
+    finger(el, "pointerup", 0.1, -60);
+    expect(el.value).toBe(50);
+    expect(log).toEqual([]);
+  });
+
+  it("touch: a tap sets the value, a move along the track drags it", async () => {
+    const el = await mount(`<bk-input-slider aria-label="n" min="0" max="100" step="25" value="50"></bk-input-slider>`);
+    const log = record(el);
+    finger(el, "pointerdown", 0.25);
+    expect(log).toEqual([]);
+    finger(el, "pointerup", 0.25);
+    expect(log).toEqual(["input:25", "change:25"]);
+    expect(el.shadowRoot!.activeElement).toBe(thumb(el));
+    log.length = 0;
+    finger(el, "pointerdown", 0.25);
+    finger(el, "pointermove", 0.75);
+    finger(el, "pointerup", 0.75);
+    expect(log).toEqual(["input:75", "change:75"]);
+  });
+
+  it("pointercancel during a drag restores the value from before it, without change", async () => {
+    const el = await mount(`<bk-input-slider aria-label="n" min="0" max="100" step="25" value="50"></bk-input-slider>`);
+    const log = record(el);
+    finger(el, "pointerdown", 0.5);
+    finger(el, "pointermove", 1);
+    finger(el, "pointercancel", 1);
+    expect(el.value).toBe(50);
+    expect(log).toEqual(["input:100", "input:50"]);
+  });
+
+  it("vertical: a finger drags up and down, and scrolls sideways", async () => {
+    const el = await mount(`<bk-input-slider aria-label="n" orientation="vertical" min="0" max="100" value="50"></bk-input-slider>`);
+    expect(getComputedStyle(track(el)).touchAction).toBe("pan-x");
+    const box = track(el).getBoundingClientRect();
+    const at = (type: string, dx: number, dy: number) => (type === "pointerdown" ? track(el) : window).dispatchEvent(new PointerEvent(type, {
+      pointerId: 9, pointerType: "touch", button: 0, bubbles: true, composed: true, clientX: box.left + box.width / 2 + dx, clientY: box.top + box.height * 0.6 + dy,
+    }));
+    at("pointerdown", 0, 0); at("pointermove", 40, 0); at("pointerup", 40, 0);
+    expect(el.value).toBe(50);
+    at("pointerdown", 0, 0); at("pointermove", 0, -30); at("pointerup", 0, -30);
+    expect(el.value).toBeGreaterThan(50);
+  });
+
+  it("a real swipe up over the track scrolls the page and keeps the value", async () => {
+    const el = await mount(`<div style="block-size: 200px"></div><bk-input-slider aria-label="n" min="0" max="100" value="50"></bk-input-slider><div style="block-size: 3000px"></div>`);
+    const log = record(el);
+    const session = cdp() as unknown as { send(method: string, params: object): Promise<unknown> };
+    // The test page is a frame in the page of the runner, which can be scaled.
+    const frame = window.frameElement!.getBoundingClientRect();
+    const scale = frame.width / window.innerWidth;
+    const box = track(el).getBoundingClientRect();
+    const x = frame.left + (box.left + box.width * 0.2) * scale;
+    const y = frame.top + (box.top + box.height / 2) * scale;
+    const send = (type: string, dy = 0) => session.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y: y + dy * scale }] });
+    let pressed = 0;
+    track(el).addEventListener("pointerdown", () => pressed++);
+    await send("touchStart");
+    for (const dy of [-10, -30, -60, -100, -140]) await send("touchMove", dy);
+    await send("touchEnd");
+    await expect.poll(() => window.scrollY).toBeGreaterThan(50);
+    expect(pressed).toBe(1);
+    expect(el.value).toBe(50);
+    expect(log).toEqual([]);
+    window.scrollTo(0, 0);
   });
 
   it("disabled: no keyboard or pointer changes, out of the tab order", async () => {

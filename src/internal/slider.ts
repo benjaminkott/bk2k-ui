@@ -40,7 +40,7 @@ export const sliderStyles = css`
   slot[hidden] { display: none; }
   /* The track area is as high as the row, so the whole row takes the pointer. Its inline padding keeps the thumb inside. */
   .track {
-    position: relative; flex: 1; min-width: 0; align-self: stretch; cursor: pointer; touch-action: none;
+    position: relative; flex: 1; min-width: 0; align-self: stretch; cursor: pointer; touch-action: pan-y;
     -webkit-tap-highlight-color: transparent; user-select: none;
   }
   /*
@@ -151,7 +151,7 @@ export const sliderStyles = css`
   :host([orientation="vertical"]) .row {
     flex-direction: column-reverse; min-height: 0; block-size: var(--bk-input-slider-length, calc(4 * var(--_bk-slider-h)));
   }
-  :host([orientation="vertical"]) .track { flex: 1; min-height: 0; align-self: center; inline-size: var(--_bk-slider-h); }
+  :host([orientation="vertical"]) .track { touch-action: pan-x; flex: 1; min-height: 0; align-self: center; inline-size: var(--_bk-slider-h); }
   :host([orientation="vertical"]) .rail {
     inset-inline: auto; inset-block: 0; left: 50%; translate: -50% 0;
     width: var(--_bk-slider-track-h); height: auto;
@@ -232,7 +232,8 @@ export function trackScale(track: HTMLElement, lo: number, hi: number, rtl: bool
 
 /**
  * Follows a pointer pressed on `track` until the user releases it: `move` gets each clientX (and clientY,
- * for 2D areas), `end` runs once, with `cancelled` true when Escape stopped the drag.
+ * for 2D areas), `end` runs once. `cancelled` is true when Escape stopped the drag, or when the browser took the pointer
+ * (`pointercancel`: a finger scrolls the page).
  */
 export function followPointer(e: PointerEvent, track: HTMLElement, move: (x: number, y: number) => void, end: (cancelled: boolean) => void) {
   let captured = true;
@@ -252,12 +253,13 @@ export function followPointer(e: PointerEvent, track: HTMLElement, move: (x: num
     done = true;
     target.removeEventListener("pointermove", onMove);
     target.removeEventListener("pointerup", up);
-    target.removeEventListener("pointercancel", up);
+    target.removeEventListener("pointercancel", cancel);
     track.removeEventListener("lostpointercapture", up);
     window.removeEventListener("keydown", key, true);
     end(cancelled);
   };
   const up = () => finish(false);
+  const cancel = () => finish(true);
   const key = (ev: KeyboardEvent) => {
     if (ev.key !== "Escape") return;
     ev.preventDefault();
@@ -267,9 +269,52 @@ export function followPointer(e: PointerEvent, track: HTMLElement, move: (x: num
   };
   target.addEventListener("pointermove", onMove, { passive: true });
   target.addEventListener("pointerup", up, { passive: true });
-  target.addEventListener("pointercancel", up, { passive: true });
+  target.addEventListener("pointercancel", cancel, { passive: true });
   if (captured) track.addEventListener("lostpointercapture", up, { once: true });
   window.addEventListener("keydown", key, true);
+}
+
+/** How far a finger moves along the track before it drags, and how far it can move and still tap, in px. */
+const TOUCH = { drag: 4, tap: 10 };
+/** The tracks that a pointer holds now. */
+const held = new WeakSet<HTMLElement>();
+
+/**
+ * Follows a pointer on the track of a slider. A mouse or a pen starts at once. A finger can also start to scroll the page:
+ * it starts when it moves along the track, or when it taps. `start` gets the place of the press, `move` each later place.
+ * `end` runs only after `start`.
+ */
+export function pressTrack(e: PointerEvent, track: HTMLElement, vertical: boolean, on: {
+  start: (x: number, y: number) => void; move: (x: number, y: number) => void; end: (cancelled: boolean) => void;
+}) {
+  if (held.has(track)) return;
+  held.add(track);
+  const { clientX, clientY } = e;
+  let started = false;
+  let tap = true;
+  const start = () => {
+    started = true;
+    on.start(clientX, clientY);
+  };
+  if (e.pointerType !== "touch") start();
+  followPointer(e, track, (x, y) => {
+    if (!started) {
+      const dx = Math.abs(x - clientX);
+      const dy = Math.abs(y - clientY);
+      const [along, across] = vertical ? [dy, dx] : [dx, dy];
+      if (Math.max(along, across) > TOUCH.tap) tap = false;
+      if (along < TOUCH.drag || along <= across) return;
+      start();
+    }
+    on.move(x, y);
+  }, (cancelled) => {
+    held.delete(track);
+    if (!started) {
+      if (cancelled || !tap) return;
+      start();
+    }
+    on.end(cancelled);
+  });
 }
 
 /** One thumb: `role="slider"` with value, bounds, text and name; the knob sits inside. */

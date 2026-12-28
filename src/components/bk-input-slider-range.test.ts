@@ -33,6 +33,17 @@ function pointer(el: BkInputSliderRange, type: string, fraction: number) {
   target.dispatchEvent(new PointerEvent(type, { pointerId: 9, button: 0, clientX, clientY: box.top + box.height / 2, bubbles: true, composed: true }));
 }
 
+/** A finger at a fraction of the track, `dy` px below its middle. */
+function finger(el: BkInputSliderRange, type: string, fraction: number, dy = 0) {
+  const box = track(el).getBoundingClientRect();
+  const knob = el.shadowRoot!.querySelector<HTMLElement>(".knob")!.offsetWidth;
+  const target = type === "pointerdown" ? track(el) : window;
+  target.dispatchEvent(new PointerEvent(type, {
+    pointerId: 9, pointerType: "touch", button: 0, bubbles: true, composed: true,
+    clientX: box.left + knob / 2 + fraction * (box.width - knob), clientY: box.top + box.height / 2 + dy,
+  }));
+}
+
 afterEach(() => {
   document.body.innerHTML = "";
 });
@@ -114,6 +125,24 @@ describe("bk-input-slider-range", () => {
     expect([el.startValue, el.endValue]).toEqual([5, 90]);
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); // restores
     expect([el.startValue, el.endValue]).toEqual([5, 20]);
+  });
+
+  it("touch: a scroll changes no value, a tap moves the nearest thumb, pointercancel restores both", async () => {
+    const el = await mount(`<bk-input-slider-range min="0" max="100" step="10" start-value="20" end-value="80"></bk-input-slider-range>`);
+    const log: string[] = [];
+    for (const type of ["input", "change"]) el.addEventListener(type, () => log.push(`${type}:${el.startValue}-${el.endValue}`));
+    finger(el, "pointerdown", 0.6);
+    finger(el, "pointermove", 0.6, -8);
+    finger(el, "pointercancel", 0.6, -8);
+    expect(log).toEqual([]);
+    finger(el, "pointerdown", 0.7);
+    finger(el, "pointerup", 0.7);
+    expect(log).toEqual(["input:20-70", "change:20-70"]);
+    log.length = 0;
+    finger(el, "pointerdown", 0.7);
+    finger(el, "pointermove", 0.9);
+    finger(el, "pointercancel", 0.9);
+    expect(log).toEqual(["input:20-90", "input:20-70"]);
   });
 
   it("submits two entries under its name, resets to the attributes, restores state", async () => {

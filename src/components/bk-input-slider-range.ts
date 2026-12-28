@@ -6,7 +6,7 @@ import { emit } from "../internal/events.js";
 import { describedBy, fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
 import { snapToStep, stepFormat } from "../internal/number.js";
-import { followPointer, inputTemplate, keyValue, marksConverter, marksTemplate, resolveMarks, sliderStyles, thumbTemplate, ticksTemplate, trackScale, valueTemplate, widestValues, type SliderMark } from "../internal/slider.js";
+import { inputTemplate, keyValue, marksConverter, marksTemplate, pressTrack, resolveMarks, sliderStyles, thumbTemplate, ticksTemplate, trackScale, valueTemplate, widestValues, type SliderMark } from "../internal/slider.js";
 import { SlotController } from "../internal/slots.js";
 import { base, controlIcon, fieldStyles, fieldWidth } from "../internal/styles.js";
 import "./bk-input-number.js";
@@ -339,25 +339,30 @@ export class BkInputSliderRange extends FormControl {
     };
     // A tie (both thumbs equally near, the press between them): the first move picks the thumb in its direction.
     let which = this.nearest(at);
-    take(which ?? "start");
-    if (which) this.setFromUser(which, at);
-    followPointer(e, track, (x) => {
-      const v = valueAt(x);
-      if (!which) {
-        if (v === at) return;
-        which = v < at ? "start" : "end";
-        take(which);
-      }
-      this.setFromUser(which, v);
-    }, (cancelled) => {
-      this.dragging = "";
-      const moved = this.startValue !== before[0] || this.endValue !== before[1];
-      if (cancelled) {
-        if (moved) {
-          [this.startValue, this.endValue] = before;
-          emit(this, "input");
+    pressTrack(e, track, false, {
+      start: () => {
+        take(which ?? "start");
+        if (which) this.setFromUser(which, at);
+      },
+      move: (x) => {
+        const v = valueAt(x);
+        if (!which) {
+          if (v === at) return;
+          which = v < at ? "start" : "end";
+          take(which);
         }
-      } else if (moved) emit(this, "change");
+        this.setFromUser(which, v);
+      },
+      end: (cancelled) => {
+        this.dragging = "";
+        const moved = this.startValue !== before[0] || this.endValue !== before[1];
+        if (cancelled) {
+          if (moved) {
+            [this.startValue, this.endValue] = before;
+            emit(this, "input");
+          }
+        } else if (moved) emit(this, "change");
+      },
     });
   }
 

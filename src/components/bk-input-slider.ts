@@ -6,7 +6,7 @@ import { emit } from "../internal/events.js";
 import { describedBy, fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
 import { snapToStep, stepFormat } from "../internal/number.js";
-import { followPointer, inputTemplate, keyValue, marksConverter, marksTemplate, resolveMarks, sliderStyles, thumbTemplate, ticksTemplate, trackScale, valueTemplate, widestValues, type SliderMark } from "../internal/slider.js";
+import { inputTemplate, keyValue, marksConverter, marksTemplate, pressTrack, resolveMarks, sliderStyles, thumbTemplate, ticksTemplate, trackScale, valueTemplate, widestValues, type SliderMark } from "../internal/slider.js";
 import { SlotController } from "../internal/slots.js";
 import { base, controlIcon, fieldStyles, fieldWidth } from "../internal/styles.js";
 import "./bk-input-number.js";
@@ -42,6 +42,9 @@ import "./bk-input-number.js";
  * commit (blur or Enter). The field uses `min`, `max`, `step`, `size` and `formatOptions` from the
  * slider (so a unit of `formatOptions` shows in the field too), the label as its name and the hint as its description. The slider stays one form value.
  * It fires `input` and `change` for both ways of editing. The events of the field stay inside.
+ *
+ * On touch, a finger that moves along the track drags the value, and a tap sets it. A finger that moves across the track
+ * scrolls the page and changes nothing.
  *
  * `orientation="vertical"` turns the slider upright: `min` is at the bottom and `max` is at the
  * top. The `start` slot is under the track and the `end` slot is above it. The writing direction
@@ -293,19 +296,26 @@ export class BkInputSlider extends FormControl {
     if (e.button !== 0 || this.isDisabled || this.dragging) return;
     const track = e.currentTarget as HTMLElement;
     e.preventDefault(); // no text selection
-    this.control?.focus({ preventScroll: true });
-    const valueAt = trackScale(track, this.lo, this.hi, this.matches(":dir(rtl)"), this.orientation === "vertical");
+    const vertical = this.orientation === "vertical";
+    const valueAt = trackScale(track, this.lo, this.hi, this.matches(":dir(rtl)"), vertical);
     const before = this.value;
-    this.dragging = true;
-    this.setFromUser(valueAt(e.clientX, e.clientY));
-    followPointer(e, track, (x, y) => this.setFromUser(valueAt(x, y)), (cancelled) => {
-      this.dragging = false;
-      if (cancelled) {
-        if (this.value !== before) {
-          this.value = before;
-          emit(this, "input");
-        }
-      } else if (this.value !== before) emit(this, "change");
+    const move = (x: number, y: number) => this.setFromUser(valueAt(x, y));
+    pressTrack(e, track, vertical, {
+      start: (x, y) => {
+        this.control?.focus({ preventScroll: true });
+        this.dragging = true;
+        move(x, y);
+      },
+      move,
+      end: (cancelled) => {
+        this.dragging = false;
+        if (cancelled) {
+          if (this.value !== before) {
+            this.value = before;
+            emit(this, "input");
+          }
+        } else if (this.value !== before) emit(this, "change");
+      },
     });
   }
 
