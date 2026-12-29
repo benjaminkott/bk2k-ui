@@ -5,7 +5,7 @@ import "./bk-model-viewer.js";
 import "./model-viewer-three.js";
 import "./bk-dialog.js";
 import type { BkDialog } from "./bk-dialog.js";
-import type { BkModelViewer } from "./bk-model-viewer.js";
+import type { BkModelViewer, ModelViewerScene } from "./bk-model-viewer.js";
 
 // The test reads the private state of the viewer: the renderer and the scene are not part of the API.
 type Internals = {
@@ -266,6 +266,57 @@ describe("bk-model-viewer", () => {
     expect(x(el).state).toBe("ready");
     expect(load).not.toHaveBeenCalled();
     load.mockRestore();
+  });
+
+  it("gives an overlay the scene, again with a new model and a new canvas, and null after its removal", async () => {
+    const el = await mount(`<bk-model-viewer src="${DEMO_BRACKET}"></bk-model-viewer>`);
+    const seen: (ModelViewerScene | null)[] = [];
+    let frames = 0;
+    const remove = el.addOverlay({ update: (scene) => seen.push(scene), draw: () => { frames++; } });
+    await until(() => x(el).state === "ready" && frames > 0);
+    expect(seen).toHaveLength(1);
+    expect(seen[0]!.model).toBe(x(el).model);
+    expect(seen[0]!.canvas).toBe(part(el, "view")!.querySelector("canvas"));
+    const cube = new (seen[0]!.THREE.Object3D)();
+    seen[0]!.layer.add(cube);
+
+    // An overlay that comes later gets the scene at once.
+    const late: (ModelViewerScene | null)[] = [];
+    el.addOverlay({ update: (scene) => late.push(scene) })();
+    expect(late.map((scene) => scene?.model)).toEqual([x(el).model, undefined]);
+
+    // Another model: first none, then the new one. The objects of the overlay stay in the layer.
+    el.src = DEMO_STAND;
+    await until(() => seen.length === 3);
+    expect(seen[1]).toBeNull();
+    expect(seen[2]!.model).toBe(x(el).model);
+    expect(seen[2]!.model).not.toBe(seen[0]!.model);
+    expect(seen[2]!.layer.children).toContain(cube);
+
+    // Outside the screen the viewer frees its canvas. The overlay gets the same model with the new one.
+    el.parentElement!.style.marginBlockStart = "400vh";
+    await until(() => !x(el).renderer);
+    expect(seen).toHaveLength(3);
+    el.parentElement!.style.marginBlockStart = "";
+    await until(() => !!x(el).renderer);
+    expect(seen).toHaveLength(4);
+    expect(seen[3]!.model).toBe(seen[2]!.model);
+    expect(seen[3]!.canvas).not.toBe(seen[2]!.canvas);
+
+    remove();
+    expect(seen[4]).toBeNull();
+    remove();
+    expect(seen).toHaveLength(5);
+  });
+
+  it("takes the scene back from an overlay when it leaves the page", async () => {
+    const el = await mount(`<bk-model-viewer src="${DEMO_BRACKET}"></bk-model-viewer>`);
+    await until(() => x(el).state === "ready");
+    const seen: (ModelViewerScene | null)[] = [];
+    el.addOverlay({ update: (scene) => seen.push(scene) });
+    el.remove();
+    expect(seen).toHaveLength(2);
+    expect(seen[1]).toBeNull();
   });
 
   it("follows the theme: the clear colour changes with data-theme", async () => {

@@ -2,6 +2,13 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.59
+
+### New
+
+- `bk-model-viewer`: `addOverlay({ update, draw })` lets an app draw in the view, for example a tool that measures the model. The overlay gets the camera, the
+  canvas, the model, a group for its own objects and the three.js module of the viewer.
+
 ## 0.7.58
 
 ### Fixed

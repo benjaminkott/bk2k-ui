@@ -752,6 +752,11 @@ that the library uses to build and test.
 The library reads 3MF files itself. It does not load the 3MF loader of three. It reads a file in short
 slices, so a large file of a slicer does not block the page.
 
+An app can draw in the view with `viewer.addOverlay(overlay)`, for example to measure the model. The viewer calls
+`overlay.update(scene)` when it shows a model and with each new model or canvas. `scene` contains `THREE`, `camera`, `canvas`,
+`model`, `layer` (the group for the objects of the overlay) and `requestRender()`. Without a model, `scene` is `null`. The viewer
+calls `overlay.draw()` before each frame. `addOverlay()` returns a function that removes the overlay.
+
 If the page cannot load three, the viewer shows "Cannot show 3D models on this page." The console names the
 missing package once.
 

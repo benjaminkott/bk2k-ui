@@ -53,6 +53,29 @@ export interface ModelViewerChangeDetail {
   index: number;
 }
 
+/** What the viewer gives to an overlay. Z points up, and one unit is one unit of the file (a millimetre). */
+export interface ModelViewerScene {
+  /** The three.js module of the viewer. An overlay uses this one, so the page loads three only once. */
+  THREE: typeof Three;
+  camera: Three.PerspectiveCamera;
+  /** The canvas that receives the pointer. The viewer makes a new canvas when it returns to the screen. */
+  canvas: HTMLCanvasElement;
+  /** The model on the bed. An overlay reads it and does not change it. */
+  model: Three.Object3D;
+  /** The group for the objects of overlays. An overlay removes and frees its own objects. */
+  layer: Three.Group;
+  /** Draws a new frame. The viewer draws only when something changes. */
+  requestRender(): void;
+}
+
+/** A drawing or a tool of the app in the view (`addOverlay()`). */
+export interface ModelViewerOverlay {
+  /** The viewer shows another model or has a new canvas. `null`: it shows no model, or the app removed the overlay. */
+  update(scene: ModelViewerScene | null): void;
+  /** Runs before each frame. */
+  draw?(): void;
+}
+
 type ViewState = "empty" | "loading" | "ready" | "error" | "unavailable";
 
 /** The angle of one key press or one turn button (15°). */
@@ -214,6 +237,8 @@ function limitTexture(THREE: typeof Three, texture: Three.Texture) {
  *   shows a message and a button that loads it again.
  * - The viewer draws only when something changes. It frees the renderer, the geometries and the
  *   materials when it leaves the page, and the old model when `src` changes.
+ * - `addOverlay()` lets an app draw in the view, for example a tool that measures the model. The viewer gives the overlay its
+ *   camera, its canvas and the model, and tells it when they change.
  * - A viewer outside the screen for a second (scrolled away, in a closed tab or dialog) frees its WebGL context. It keeps the
  *   model and the view, and makes a new context when it comes back. So a page can have many viewers: a browser
  *   gives a page only about 16 contexts.
@@ -316,6 +341,9 @@ export class BkModelViewer extends LitElement {
   private partMaterial?: Three.MeshLambertMaterial;
   /** The sun, in a group that turns with the camera. */
   private lights?: Three.Group;
+  /** The objects of the overlays. */
+  private layer?: Three.Group;
+  private overlays = new Set<ModelViewerOverlay>();
   private frame = 0;
   /** Counts the loads: only the last one shows its model. */
   private ticket = 0;
@@ -510,6 +538,8 @@ export class BkModelViewer extends LitElement {
     const lights = new THREE.Group().add(sun);
     scene.add(lights);
     this.lights = lights;
+    this.layer = new THREE.Group();
+    scene.add(this.layer);
     // The controls connect to the canvas of each new renderer (attach).
     const controls = new OrbitControls(camera);
     controls.enableDamping = !this.motion?.matches;
@@ -550,6 +580,7 @@ export class BkModelViewer extends LitElement {
     this.controls!.connect(renderer.domElement);
     this.resize();
     this.applyColours();
+    if (this.model) this.updateOverlays();
     return true;
   }
 
@@ -662,6 +693,37 @@ export class BkModelViewer extends LitElement {
     controls.saveState();
     this.applyColours();
     this.resize();
+    this.updateOverlays();
+  }
+
+  // ---- the overlays ----
+
+  /**
+   * Adds a drawing or a tool of the app to the view. The overlay gets the scene at once when the viewer shows a model, and again with each new
+   * model or canvas. Returns a function that removes the overlay.
+   */
+  addOverlay(overlay: ModelViewerOverlay): () => void {
+    this.overlays.add(overlay);
+    const lent = this.lent();
+    if (lent) overlay.update(lent);
+    this.requestRender();
+    return () => {
+      if (!this.overlays.delete(overlay)) return;
+      overlay.update(null);
+      this.requestRender();
+    };
+  }
+
+  /** What an overlay gets: nothing without a model or a canvas. */
+  private lent(): ModelViewerScene | null {
+    const { kit, camera, renderer, model, layer, requestRender } = this;
+    return kit && camera && renderer && model && layer ? { THREE: kit.THREE, camera, canvas: renderer.domElement, model, layer, requestRender } : null;
+  }
+
+  private updateOverlays() {
+    const lent = this.lent();
+    // Without a canvas an overlay keeps what it has: the next canvas comes with attach().
+    if (lent || !this.model) for (const overlay of [...this.overlays]) overlay.update(lent);
   }
 
   /** Reads the colours of the tokens through the probe and sets them on the scene. */
@@ -704,6 +766,7 @@ export class BkModelViewer extends LitElement {
     this.controls?.update();
     const { x, y } = this.camera.position, target = this.controls?.target;
     if (this.lights && target) this.lights.rotation.z = Math.atan2(y - target.y, x - target.x) - Math.atan2(VIEW.y, VIEW.x);
+    for (const overlay of this.overlays) overlay.draw?.();
     this.renderer.render(this.scene, this.camera);
   };
 
@@ -712,11 +775,13 @@ export class BkModelViewer extends LitElement {
   };
 
   private clearModel() {
+    const had = !!this.model;
     if (this.model) { this.scene?.remove(this.model); dispose(this.model); }
     if (this.grid) { this.scene?.remove(this.grid); dispose(this.grid); }
     this.model = undefined;
     this.grid = undefined;
     this.partMaterial = undefined;
+    if (had) this.updateOverlays();
     this.requestRender();
   }
 
@@ -728,7 +793,7 @@ export class BkModelViewer extends LitElement {
     this.clearModel();
     this.release();
     this.controls?.removeEventListener("change", this.requestRender);
-    this.scene = this.camera = this.controls = this.lights = undefined;
+    this.scene = this.camera = this.controls = this.lights = this.layer = undefined;
     this.shown = "";
     if (this.state === "loading") this.state = "empty";
   }
