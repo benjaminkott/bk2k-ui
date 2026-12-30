@@ -2,6 +2,13 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.63
+
+### Fixed
+
+- `bk-sequence`: a trim that shifts the clips after it is lighter with many clips. Clips that stay far from the view stay left out, a new place of a clip
+  does not make the browser compute the styles of its content again, and the begin of the trim gives no clip a new state.
+
 ## 0.7.62
 
 ### Fixed

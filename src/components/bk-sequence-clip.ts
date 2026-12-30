@@ -1,4 +1,4 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { LitElement, css, html, isServer, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
 import { setHostVars } from "../internal/host-vars.js";
@@ -77,6 +77,11 @@ interface ClipState {
   nested?: string;
   /** The clip is in the group of another clip and does not show. */
   gathered?: boolean;
+}
+
+// Only the host reads its place. Without the inheritance, a new place does not make the browser compute the styles of the content again.
+if (!isServer) for (const name of ["from", "to", "x"]) {
+  try { CSS.registerProperty({ name: `--_bk-sequence-clip-${name}`, syntax: "*", inherits: false }); } catch { /* A second copy of the library registered it. */ }
 }
 
 /** A proposed time, and the place on another track: how far down the clip goes, and how much of its old lane is left below it (px). */
@@ -501,8 +506,12 @@ export class BkSequenceClip extends LitElement {
   setSequencePreview(preview: ClipPreview | undefined) {
     if ((["start", "end", "down", "below", "inRow", "unit", "slip"] as const).every((key) => preview?.[key] === this.preview?.[key])) return;
     this.preview = preview;
-    this.showNear();
     this.requestUpdate();
+  }
+  /** The time where the clip shows during a change. A clip that the user moves shows at two places, or on another track: it is never far from the view. @internal */
+  get previewSpan(): Stretch | undefined {
+    const { preview } = this;
+    return preview && (preview.inRow && !this.state.group ? preview : { start: -Infinity, end: Infinity });
   }
 
   private near = false;
@@ -510,11 +519,7 @@ export class BkSequenceClip extends LitElement {
   setSequenceNear(near: boolean) {
     if (near === this.near) return;
     this.near = near;
-    this.showNear();
-  }
-  /** A clip that moves shows at another place than its own. */
-  private showNear() {
-    if (this.near || this.preview) this.internals.states.add("near"); else this.internals.states.delete("near");
+    if (near) this.internals.states.add("near"); else this.internals.states.delete("near");
   }
 
   /** The time where something snaps now. A moment there shows larger. */

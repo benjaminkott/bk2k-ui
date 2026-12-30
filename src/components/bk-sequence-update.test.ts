@@ -1,7 +1,7 @@
 // A part of the tests of bk-sequence: an update touches only what the change needs.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { settled } from "../testing.js";
-import { cell, clip, mountPart } from "../internal/sequence/test-utils.js";
+import { cell, clip, dragEdge, mountPart, release } from "../internal/sequence/test-utils.js";
 import { BkSequenceClip } from "./bk-sequence-clip.js";
 import "./bk-sequence-gap.js";
 import "./bk-sequence-track.js";
@@ -73,6 +73,19 @@ describe("bk-sequence: updates", () => {
     expect(cell(el, "a").tabIndex).toBe(0);
   });
 
+  it("the parts of a clip do not inherit its place", async () => {
+    const el = await mount(), name = "--_bk-sequence-clip-x";
+    expect(getComputedStyle(clip(el, "b")).getPropertyValue(name)).not.toBe("");
+    expect(getComputedStyle(cell(el, "b")).getPropertyValue(name)).toBe("");
+  });
+
+  it("the focus moves the tab stop to a clip of another row", async () => {
+    const el = await mount();
+    clip(el, "c").focus();
+    await settled();
+    expect([cell(el, "t").tabIndex, cell(el, "c").tabIndex]).toEqual([-1, 0]);
+  });
+
   it("another format of the time changes the words of all clips", async () => {
     const el = await mount();
     el.format = (time) => `${time} beats`;
@@ -132,12 +145,21 @@ describe("bk-sequence: clips far from the view", () => {
     expect(skips(clip(el, "c39"))).toBe(false);
   });
 
-  it("a clip that moves into the view from far away is whole", async () => {
-    const el = await long(), far = clip(el, "c39");
-    far.setSequencePreview({ start: 2, end: 10 });
-    expect(skips(far)).toBe(false);
-    far.setSequencePreview(undefined);
-    expect(skips(far)).toBe(true);
+  it("the clips that a trim shifts are whole where they show in the view", async () => {
+    const el = await long(), all = () => [...el.querySelectorAll("bk-sequence-clip")].filter((c) => !skips(c)).map((c) => c.value);
+    track(el, "one").toggleAttribute("shifting", true);
+    el.selection = ["c0"];
+    await settled();
+    const before = all(), values = synced(), scroll = vi.spyOn(Element.prototype, "scrollLeft", "get");
+    const x = await dragEdge(el, "c0", "end", 200);
+    // They go out of the view, and the clips far from it stay left out.
+    expect(all().length).toBeLessThan(before.length);
+    expect(all()).toContain("c0");
+    expect(skips(clip(el, "c39"))).toBe(true);
+    // The begin of the trim gives no clip a state, and reads no layout.
+    expect([values, scroll.mock.calls.length]).toEqual([[], 0]);
+    await release(x + 200);
+    expect(all()).toEqual(before);
   });
 });
 

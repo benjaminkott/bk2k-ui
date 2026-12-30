@@ -455,7 +455,7 @@ export class BkSequence extends LitElement {
       changed ||= height !== this.heights.get(track);
       this.heights.set(track, height);
     }
-    if (changed) super.requestUpdate();
+    if (changed) this.renderView();
   });
 
   constructor() {
@@ -781,6 +781,9 @@ export class BkSequence extends LitElement {
     super.requestUpdate(...args);
   }
 
+  /** Renders the view again. The tracks and the clips keep their state. */
+  private renderView() { super.requestUpdate(); }
+
   /** A track calls it when it changes, or when one of its clips or gaps does. The next update gives this track and its clips their state. @internal */
   itemChanged(track: Element | null, own = false) {
     this.staleRows.add(track);
@@ -935,7 +938,7 @@ export class BkSequence extends LitElement {
     const from = (left - view - start) / unit, to = (left + 2 * view - start) / unit;
     for (const track of this.tracks) for (const item of track.children as Iterable<BkSequenceClip | BkSequenceGap>) {
       if (!item.setSequenceNear) continue;
-      const span = item.localName === "bk-sequence-clip" ? this.spanOf(item as BkSequenceClip) : item;
+      const clip = item.localName === "bk-sequence-clip" ? item as BkSequenceClip : undefined, span = clip ? clip.previewSpan ?? this.spanOf(clip) : item;
       item.setSequenceNear(all || (span.end >= from && span.start <= to));
     }
   }
@@ -1034,7 +1037,7 @@ export class BkSequence extends LitElement {
 
   /** Renders the ruler again when the view leaves the rendered part. */
   private redraw() {
-    if ((this.left < this.drawn.from && this.drawn.from > 0) || (this.left + this.view > this.drawn.to && this.drawn.to < this.width)) super.requestUpdate();
+    if ((this.left < this.drawn.from && this.drawn.from > 0) || (this.left + this.view > this.drawn.to && this.drawn.to < this.width)) this.renderView();
   }
 
   /** Scrolls the position into the view, when it is outside or at the edge. */
@@ -1240,7 +1243,7 @@ export class BkSequence extends LitElement {
     if (clip && edge && !this.selecting && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
       this.take(clip);
       this.menuFor = { clip, edge: edge.dataset.edge as "start" | "end" };
-      this.requestUpdate();
+      this.renderView();
       void openHandleMenu(this, edge);
       return;
     }
@@ -1637,7 +1640,7 @@ export class BkSequence extends LitElement {
     const end = this.duration + Math.max(0, this.growth(g)), view = this.view / this.unit;
     if (this.stretched >= end + view / 2) return;
     this.stretched = end + view;
-    this.requestUpdate();
+    this.renderView();
   }
 
   private leadOf(g: Gesture, changes: SequenceClipChange[]) { return changes.find((c) => c.clip === g.lead)!; }
@@ -1656,6 +1659,7 @@ export class BkSequence extends LitElement {
       clip.setSequencePreview({ start, end, unit: this.unit, inRow: this.pushes(clip, g.part), ...(g.part === "start" && this.pushes(clip, g.part) && { slip: this.growth(g) }), ...(from && to && { down: to.top - from.top, below: from.bottom - to.bottom }) });
     }
     for (const { clip, start, end } of this.shifted(g).shifted ?? []) clip.setSequencePreview({ start, end, inRow: true });
+    this.syncNear();
     if (across) setHostVars(this, { "--_bk-sequence-cut": `${this.left - this.inset}px` });
     for (const track of this.tracks) track.setSequenceDrag({ target: targets.has(track), away: away.get(track)?.pinned ? "over" : away.has(track) ? "beside" : undefined });
     const { start, end } = this.leadOf(g, changes);
@@ -1847,7 +1851,7 @@ export class BkSequence extends LitElement {
     this.showSnap(place?.target);
     if (!place) {
       this.$(".times")!.textContent = "";
-      if (this.stretched) { this.stretched = 0; this.requestUpdate(); }
+      if (this.stretched) { this.stretched = 0; this.renderView(); }
       return;
     }
     const known = place.places.every((p) => p.end !== undefined);
@@ -1855,7 +1859,7 @@ export class BkSequence extends LitElement {
     // The place can be after the duration: the axis has room for it.
     if (place.end > Math.max(this.duration, this.stretched) && this.unit > 0) {
       this.stretched = place.end + this.view / this.unit / 2;
-      this.requestUpdate();
+      this.renderView();
     }
   }
 
@@ -2039,7 +2043,8 @@ export class BkSequence extends LitElement {
     this.shown = undefined;
     if (!g) return;
     for (const { clip } of [...g.clips, ...(g.pushed ?? [])]) clip.setSequencePreview?.(undefined);
-    if (this.stretched) { this.stretched = 0; this.requestUpdate(); }
+    this.syncNear();
+    if (this.stretched) { this.stretched = 0; this.renderView(); }
     this.hideGaps(false);
     for (const track of this.tracks) track.setSequenceDrag({});
     this.showGap();
@@ -2071,8 +2076,9 @@ export class BkSequence extends LitElement {
     const clip = this.clipOf(e);
     this.aim = undefined;
     if (!clip || clip === this.active) return;
+    for (const one of [this.active, clip]) if (one) this.staleRows.add(one.parentElement);
     this.active = clip;
-    this.requestUpdate();
+    this.renderView();
   }
 
   /** The controls in the head of a track, in their order. */
