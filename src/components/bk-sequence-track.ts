@@ -213,7 +213,7 @@ export class BkSequenceTrack extends LitElement {
   protected updated(changed: PropertyValues) {
     this.sizeLane();
     setHostVars(this, { "--_bk-sequence-track-top": this.state.top === undefined ? "" : `${this.state.top}px` });
-    if (changed.size) this.sequence?.itemChanged?.();
+    if (changed.size) this.sequence?.itemChanged?.(this, true);
   }
 
   render() {
@@ -226,7 +226,7 @@ export class BkSequenceTrack extends LitElement {
         <span class="name" role="rowheader" aria-label=${this.label && this.slots.has("heading") ? [this.label, notes].filter(Boolean).join(", ") : nothing} title=${this.label || nothing}><slot name="heading">${this.label}</slot>${notes ? html`<span class="sr-only">, ${notes}</span>` : nothing}</span>
         <span class="actions" role=${this.slots.has("actions") && !narrow ? "gridcell" : nothing} ?hidden=${!this.slots.has("actions")}><slot name="actions"></slot></span>
       </div>
-      <div class="lane ${this.drag.target ? "target" : ""} ${this.drag.away ? `away ${this.drag.away}` : ""}" part="lane"><slot @slotchange=${() => this.sequence?.itemChanged?.()}></slot>${this.drag.places?.map(({ start, end, label, held }) => html`<div class="place ${held ? "held" : ""}" part="place" aria-hidden="true" style=${styleMap({ "--_bk-sequence-track-from": String(start), "--_bk-sequence-track-to": String(end) })}><span>${label}</span></div>`)}</div>
+      <div class="lane ${this.drag.target ? "target" : ""} ${this.drag.away ? `away ${this.drag.away}` : ""}" part="lane"><slot @slotchange=${() => this.sequence?.itemChanged?.(this)}></slot>${this.drag.places?.map(({ start, end, label, held }) => html`<div class="place ${held ? "held" : ""}" part="place" aria-hidden="true" style=${styleMap({ "--_bk-sequence-track-from": String(start), "--_bk-sequence-track-to": String(end) })}><span>${label}</span></div>`)}</div>
     </div>`;
   }
 }

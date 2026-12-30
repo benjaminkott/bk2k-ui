@@ -170,6 +170,10 @@ interface Gesture {
   broken?: boolean;
 }
 
+/** The properties that change only the view: the clips keep their state. */
+const VIEW_ONLY = /^(zoom|marks|playing|follow)$/;
+/** The properties that change the words of a time. */
+const WORDS = ["format", "rate", "step"] as const;
 /** Time without a `dragover` after which a drag from outside is gone (a browser fires one at least every 550 ms). */
 const STALE_MS = 1000;
 /** The element with the focus, also inside a shadow root. */
@@ -441,6 +445,18 @@ export class BkSequence extends LitElement {
   /** A call of `fit()` or `zoomTo()` before the element had a size. */
   private zoomLater: (() => void) | undefined;
   private ro = resizeObserver(() => this.measure());
+  /** The heights of the pinned tracks, px. The observer keeps them, so an update does not read the layout. */
+  private heights = new Map<BkSequenceTrack, number>();
+  private heightRo = resizeObserver((entries) => {
+    let changed = false;
+    for (const track of entries.map((e) => e.target as BkSequenceTrack)) {
+      if (!this.heights.has(track)) { this.heightRo.unobserve(track); continue; }
+      const height = track.offsetHeight;
+      changed ||= height !== this.heights.get(track);
+      this.heights.set(track, height);
+    }
+    if (changed) super.requestUpdate();
+  });
 
   constructor() {
     super();
@@ -694,6 +710,9 @@ export class BkSequence extends LitElement {
     this.cancel();
     this.endPreview();
     this.ro.disconnect();
+    this.heightRo.disconnect();
+    this.heights.clear();
+    this.scrolled = NaN;
     cancelAnimationFrame(this.frame);
     cancelAnimationFrame(this.viewFrame);
     this.frame = this.viewFrame = 0;
@@ -724,12 +743,15 @@ export class BkSequence extends LitElement {
   private findGroups() {
     const before = this.groups;
     this.groups = new Map();
-    if (!this.gather || !(this.unit > 0)) return;
-    for (const track of this.tracks) for (const group of gatherClips((track.clips ?? []).filter((c) => !c.outer), this.least / this.unit, this.least / 4 / this.unit)) {
-      const old = before.get(group.clips[0]), kept = old && sameGroup(old, group) ? old : group;
-      // The parts of a clip in a group are hidden with it.
-      for (const clip of kept.clips) for (const one of [clip, ...(clip.parts ?? [])]) this.groups.set(one, kept);
+    if (this.gather && this.unit > 0) for (const track of this.tracks) {
+      const row = track.clips ?? [], nested = row.some((c) => c.within);
+      for (const group of gatherClips(nested ? row.filter((c) => !c.outer) : row, this.least / this.unit, this.least / 4 / this.unit)) {
+        const old = before.get(group.clips[0]), kept = old && sameGroup(old, group) ? old : group;
+        // The parts of a clip in a group are hidden with it.
+        for (const clip of kept.clips) for (const one of [clip, ...(nested ? clip.parts ?? [] : [])]) this.groups.set(one, kept);
+      }
     }
+    for (const clip of new Set([...before.keys(), ...this.groups.keys()])) if (before.get(clip) !== this.groups.get(clip)) this.staleRows.add(clip.parentElement);
   }
 
   /** Zooms in so that the clips of a group are single again, and shows the first ones. */
@@ -746,9 +768,24 @@ export class BkSequence extends LitElement {
   private allClips() { return this.tracks.flatMap((track) => track.clips ?? []); }
   private findTracks() { return ([...(lightDom(this)?.children ?? [])] as HTMLElement[]).filter((el): el is BkSequenceTrack => el.localName === "bk-sequence-track"); }
 
-  /** A track or a clip calls it when it changes. The sequence then gives all of them their state, once. @internal */
-  itemChanged() {
-    this.requestUpdate();
+  /** The next update gives each track and each clip its state. */
+  private staleAll = true;
+  /** The tracks whose clips get their state in the next update. */
+  private staleRows = new Set<Element | null>();
+  /** The words of the times of each clip. */
+  private words = new WeakMap<BkSequenceClip, Stretch & { text: string }>();
+
+  /** An update without a property can have each reason, for example another language. */
+  requestUpdate(...args: Parameters<LitElement["requestUpdate"]>) {
+    if (args[0] === undefined) this.staleAll = true;
+    super.requestUpdate(...args);
+  }
+
+  /** A track calls it when it changes, or when one of its clips or gaps does. The next update gives this track and its clips their state. @internal */
+  itemChanged(track: Element | null, own = false) {
+    this.staleRows.add(track);
+    if (own) this.heights.delete(track as BkSequenceTrack);
+    super.requestUpdate();
   }
 
   /** The tracks as they are now, also before the next update. */
@@ -840,56 +877,102 @@ export class BkSequence extends LitElement {
     const others = [...(lightDom(this)?.children ?? [])].some((el) => el.localName !== "bk-sequence-track" && !el.slot);
     setHostVars(this, { "--_bk-sequence-length": others ? `${this.length}px` : "", "--_bk-sequence-start": `${this.start}px`, "--_bk-sequence-head": `${this.head}px`,
       "--_bk-sequence-marks": this.marks.some((m) => m.label) ? "var(--bk-sequence-marks-height, calc(var(--bk-space-5) + 15 * (var(--bk-text-px) - 1px)))" : "" });
+    const unknown = this.staleAll;
+    if (unknown || WORDS.some((name) => changed.has(name))) this.words = new WeakMap();
+    this.staleAll ||= [...changed.keys()].some((name) => !VIEW_ONLY.test(String(name)));
     this.syncItems();
     this.checkGesture();
     this.inserting.refresh();
-    this.applyScroll();
+    // The scroll place comes after the other styles: it needs the layout, and the frame then has no second one.
+    this.placePosition();
+    if (unknown || changed.has("duration") || !(Math.abs(this.scrolled - this.left) < 1)) this.applyScroll();
     if (changed.has("playing") && this.playing && this.follow) this.keepInView();
     this.move(true);
   }
 
-  /** Gives the tracks and the clips what depends on the whole: the place of a pinned track, the times in words. */
+  /** Gives the tracks and the clips what depends on the whole: the place of a pinned track, the times in words. Clips get it only in the rows that need it. */
   private syncItems() {
-    let top = 0;
     this.findGroups();
-    const clips = this.allClips(), selected = new Set(this.framed ?? this.selection);
+    const selected = new Set(this.framed ?? this.selection), before = this.active;
     // One tab stop: the clip that had the focus last, else the first selected one, else the first.
-    if (!this.active || !clips.includes(this.active)) this.active = clips.find((c) => selected.has(c.value)) ?? clips[0];
+    if (!this.active || !this.tracks.includes(this.active.parentElement as BkSequenceTrack)) {
+      const clips = this.allClips();
+      this.active = clips.find((c) => selected.has(c.value)) ?? clips[0];
+    }
     // The clip with the focus goes into a group: the group takes the focus.
     if (this.active && this.groupOf(this.active)) {
       const shown = this.shownFor(this.active);
       if (shown !== this.active && this.active.matches(":focus-within")) shown.focus({ preventScroll: true });
       this.active = shown;
     }
-    for (const track of this.tracks) {
-      if (!track.setSequenceState) continue; // not defined yet: it calls `itemChanged` when it is
+    if (this.active !== before) for (const clip of [before, this.active]) if (clip) this.staleRows.add(clip.parentElement);
+    const all = this.staleAll, rows = this.staleRows;
+    this.staleAll = false;
+    this.staleRows = new Set();
+    // A track that is not defined yet calls `itemChanged` when it is.
+    const tracks = this.tracks.filter((track) => track.setSequenceState);
+    this.readHeights(tracks.filter((track) => track.pinned));
+    const hints = { move: this.i18n.t("sequenceClipHint"), end: this.i18n.t("sequenceClipHintEnd") };
+    let top = 0;
+    for (const track of tracks) {
       track.setSequenceLane(this.basis * this.unit);
       track.setSequenceState({ narrow: this.narrow, top: track.pinned ? top : undefined });
-      if (track.pinned) top += track.offsetHeight;
-      for (const gap of track.gaps) gap.setSequenceState?.({ basis: this.basis });
-      const row = track.clips;
-      for (const clip of row) {
-        const group = this.groupOf(clip);
-        if (group && group.clips[0] !== clip) { clip.setSequenceState?.({ ...HIDDEN_CLIP, basis: this.basis, selected: selected.has(clip.value) }); continue; }
-        if (group) {
-          const count = group.clips.length, chosen = group.clips.filter((c) => selected.has(c.value)).length;
-          clip.setSequenceState?.({
-            group, groupLabel: this.i18n.t("sequenceGroup", { count }), locked: track.locked, muted: track.muted || track.invisible, selected: chosen === count, partly: chosen > 0 && chosen < count, tabbable: clip === this.active, ripple: track.ripple, basis: this.basis,
-            hint: this.i18n.t("sequenceGroupHint"), times: this.timesText(group),
-          });
-          continue;
-        }
-        const { outer } = clip, peers = row.filter((c) => c.outer === outer), i = peers.indexOf(clip), ripple = this.ripples(clip);
-        clip.setSequenceState?.({
-          ...(selected.has(clip.value) && this.besides(clip, peers[i - 1], peers[i + 1], selected, outer ? [] : track.gaps)),
-          locked: track.locked, muted: track.muted || track.invisible, selected: selected.has(clip.value), tabbable: clip === this.active, ripple, nested: outer?.tone, basis: this.basis,
-          hint: [this.canMove(clip) ? this.i18n.t(ripple ? "sequenceClipHintEnd" : "sequenceClipHint") : "", this.momentsText(clip)].filter(Boolean).join(" "),
-          times: [outer ? this.i18n.t("sequenceWithin", { item: this.nameOf(outer) }) : "", this.timesText(clip)].filter(Boolean).join(", "),
-        });
-      }
+      if (track.pinned) top += this.heights.get(track)!;
+      if (all || rows.has(track)) this.syncRow(track, selected, hints);
     }
     this.pinnedHeight = top;
     setHostVars(this, { "--_bk-sequence-pinned": `${top}px` });
+  }
+
+  /** Reads the height of a new pinned track, before the sequence writes. */
+  private readHeights(pinned: BkSequenceTrack[]) {
+    for (const track of this.heights.keys()) if (!pinned.includes(track)) { this.heights.delete(track); this.heightRo.unobserve(track); }
+    for (const track of pinned) if (!this.heights.has(track)) { this.heights.set(track, track.offsetHeight); this.heightRo.observe(track); }
+  }
+
+  private syncRow(track: BkSequenceTrack, selected: ReadonlySet<string>, hints: { move: string; end: string }) {
+    const { clips: row, gaps, locked, ripple } = track, { basis } = this, muted = track.muted || track.invisible;
+    for (const gap of gaps) gap.setSequenceState?.({ basis });
+    // The clips that contain others: the first one of a value, in the order of the page.
+    const containers = new Map<string, BkSequenceClip>();
+    if (row.some((c) => c.within)) for (const clip of track.children as Iterable<BkSequenceClip>) if (clip.localName === "bk-sequence-clip" && !clip.within && !containers.has(clip.value)) containers.set(clip.value, clip);
+    const outerOf = (clip: BkSequenceClip) => (clip.within ? containers.get(clip.within) : undefined);
+    // The neighbours of a clip have the same container.
+    const before = new Map<BkSequenceClip, BkSequenceClip>(), after = new Map<BkSequenceClip, BkSequenceClip>(), last = new Map<BkSequenceClip | undefined, BkSequenceClip>();
+    for (const clip of row) {
+      const outer = outerOf(clip), peer = last.get(outer);
+      if (peer) { before.set(clip, peer); after.set(peer, clip); }
+      last.set(outer, clip);
+    }
+    for (const clip of row) {
+      if (!clip.setSequenceState) continue; // not defined yet
+      const group = this.groupOf(clip);
+      if (group && group.clips[0] !== clip) { clip.setSequenceState({ ...HIDDEN_CLIP, basis, selected: selected.has(clip.value) }); continue; }
+      if (group) {
+        const count = group.clips.length, chosen = group.clips.filter((c) => selected.has(c.value)).length;
+        clip.setSequenceState({
+          group, groupLabel: this.i18n.t("sequenceGroup", { count }), locked, muted, selected: chosen === count, partly: chosen > 0 && chosen < count, tabbable: clip === this.active, ripple, basis,
+          hint: this.i18n.t("sequenceGroupHint"), times: this.timesText(group),
+        });
+        continue;
+      }
+      const outer = outerOf(clip), follows = ripple && !outer;
+      clip.setSequenceState({
+        ...(selected.has(clip.value) && this.besides(clip, before.get(clip), after.get(clip), selected, outer ? [] : gaps)),
+        locked, muted, selected: selected.has(clip.value), tabbable: clip === this.active, ripple: follows, nested: outer?.tone, basis,
+        hint: [this.canMove(clip) ? (follows ? hints.end : hints.move) : "", this.momentsText(clip)].filter(Boolean).join(" "),
+        times: [outer ? this.i18n.t("sequenceWithin", { item: this.nameOf(outer) }) : "", this.timesOf(clip)].filter(Boolean).join(", "),
+      });
+    }
+  }
+
+  /** The times of a clip in words. They stay until the clip has other times. */
+  private timesOf(clip: BkSequenceClip) {
+    const { start, end } = clip, known = this.words.get(clip);
+    if (known && known.start === start && known.end === end) return known.text;
+    const text = this.timesText(clip);
+    this.words.set(clip, { start, end, text });
+    return text;
   }
 
   private timesText({ start, end }: Stretch) { return this.i18n.t("sequenceClipTimes", { from: this.inWords(start), to: this.inWords(end), length: this.inWords(end - start) }); }
@@ -910,12 +993,16 @@ export class BkSequence extends LitElement {
     return { gapBefore: a?.gap, keepBefore: a?.keep, buttonBefore: a?.button, gapAfter: b?.gap, keepAfter: b?.keep, buttonAfter: b?.button };
   }
 
+  /** The scroll place of the view as the element knows it, px. */
+  private scrolled = NaN;
   /** Writes the scroll place. The scroll event that follows finds nothing new, so it does not count as a scroll of the user. */
   private applyScroll() {
     const scroller = this.$(".scroller");
-    if (!scroller || Math.abs(Math.abs(scroller.scrollLeft) - this.left) < 1) return;
+    if (!scroller) return;
+    this.scrolled = Math.abs(scroller.scrollLeft);
+    if (Math.abs(this.scrolled - this.left) < 1) return;
     scroller.scrollLeft = this.rtl ? -this.left : this.left;
-    this.left = Math.abs(scroller.scrollLeft);
+    this.left = this.scrolled = Math.abs(scroller.scrollLeft);
   }
 
   /** Scrolls to a place of the content (px). */
@@ -930,7 +1017,7 @@ export class BkSequence extends LitElement {
 
   /** Renders the ruler again when the view leaves the rendered part. */
   private redraw() {
-    if ((this.left < this.drawn.from && this.drawn.from > 0) || (this.left + this.view > this.drawn.to && this.drawn.to < this.width)) this.requestUpdate();
+    if ((this.left < this.drawn.from && this.drawn.from > 0) || (this.left + this.view > this.drawn.to && this.drawn.to < this.width)) super.requestUpdate();
   }
 
   /** Scrolls the position into the view, when it is outside or at the edge. */
@@ -976,13 +1063,21 @@ export class BkSequence extends LitElement {
   }
 
   private shownX = 0;
+  private placedX: number | undefined;
+  /** Writes the place of the position, when it is another one. */
+  private placePosition() {
+    const x = this.x(this.time);
+    if (x === this.placedX) return;
+    this.placedX = x;
+    for (const el of [this.$(".handle")!, this.$(".position")!]) el.style.setProperty("--_bk-sequence-x", `${x}px`);
+  }
   /** Moves the position. Nothing renders. */
   private move(now = false) {
-    const x = this.x(this.time), before = this.shownX;
-    this.shownX = x;
-    const handle = this.$(".handle");
+    const before = this.shownX, handle = this.$(".handle");
+    this.shownX = this.x(this.time);
     if (!handle) return;
-    for (const el of [handle, this.$(".position")!]) el.style.setProperty("--_bk-sequence-x", `${x}px`);
+    const x = this.shownX;
+    this.placePosition();
     this.cover();
     if (this.playing && this.follow && !this.dragging && this.view > 0) {
       const inView = (at: number) => at >= this.left + this.head && at <= this.left + this.view;
@@ -2096,7 +2191,7 @@ export class BkSequence extends LitElement {
   }
 
   private onScroll() {
-    const left = Math.abs(this.$(".scroller")!.scrollLeft);
+    const left = this.scrolled = Math.abs(this.$(".scroller")!.scrollLeft);
     // The element scrolled itself, or the scroll is vertical.
     if (Math.abs(left - this.left) < 1) return;
     this.left = left;

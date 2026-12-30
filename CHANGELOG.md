@@ -12,6 +12,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 - `bk-select`, `bk-combobox`: `highlight` fires after the update of the field. A listener can change the field without the Lit warning "scheduled an update
   after an update completed".
+- `bk-sequence`: faster with many clips. A zoom gives no clip a new state, a clip that changes updates only its own track, and an update reads the layout
+  at most once. A `format` function whose result changes without a new function needs `requestUpdate()`.
 
 ## 0.7.60
 

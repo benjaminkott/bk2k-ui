@@ -608,7 +608,7 @@ export class BkSequenceClip extends LitElement {
       "--_bk-sequence-clip-z": this.state.nested ? (lifted ? "4" : "3") : lifted ? "3" : this.state.selected ? "2" : "", "--_bk-sequence-clip-shadow": lifted && !this.state.nested ? "var(--bk-layer-overlay-shadow)" : "",
       ...Object.fromEntries((["soft", "text", "solid"] as const).map((name) => [`--_bk-sequence-clip-${name}`, this.state.nested ? `var(--bk-${this.state.nested}-${name})` : ""])),
     });
-    if (changed.size) this.closest<BkSequence>("bk-sequence")?.itemChanged?.();
+    if (changed.size) this.closest<BkSequence>("bk-sequence")?.itemChanged?.(this.parentElement);
   }
 
   /** The place of the sound in the clip while the user trims it, as parts of the length that shows. */

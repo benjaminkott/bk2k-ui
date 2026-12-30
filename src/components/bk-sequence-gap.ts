@@ -90,7 +90,7 @@ export class BkSequenceGap extends LitElement {
   protected updated(changed: PropertyValues) {
     const { basis } = this.state;
     setHostVars(this, { "--_bk-sequence-gap-from": part(this.start / basis), "--_bk-sequence-gap-to": part(this.end / basis) });
-    if (changed.size) this.closest<BkSequence>("bk-sequence")?.itemChanged?.();
+    if (changed.size) this.closest<BkSequence>("bk-sequence")?.itemChanged?.(this.parentElement);
   }
 
   render() {
