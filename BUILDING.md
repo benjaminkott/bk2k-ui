@@ -559,6 +559,83 @@ Rules:
 - Put `Save` once, at the end of the page header or in the footer of the card. Do not put it in
   both.
 
+### Form with live preview
+
+**Job:** the user changes values and sees the result at once: a label, a badge, a poster.
+**Story:** `Patterns/Live Preview`.
+
+```html
+<bk-shell-app nav-placement="bottom">
+  …
+  <bk-stack>
+    <bk-page-header heading="Edit label"></bk-page-header>
+    <bk-grid ratio="2:3" min="md" align="start" reversed>
+      <div data-sticky="always">
+        <bk-surface padding="lg">…preview…</bk-surface>
+      </div>
+      <bk-stack>
+        <bk-card heading="Content" level="2">…fields…</bk-card>
+        <bk-card heading="Size" level="2">…fields…</bk-card>
+      </bk-stack>
+    </bk-grid>
+    <bk-bar sticky>
+      <bk-alert variant="soft" tone="success" live>
+        <bk-status-dot slot="icon" tone="success"></bk-status-dot>Office printer connected
+      </bk-alert>
+      <bk-button slot="end" variant="solid" tone="accent">Print label</bk-button>
+    </bk-bar>
+  </bk-stack>
+</bk-shell-app>
+```
+
+Rules:
+- The document scrolls. Do not put the fields or the preview into a scroll area, and do not use `bk-columns` or `bk-pane` here.
+- The preview is first in the markup and `reversed` puts it at the end on a wide screen. So the reading order is the
+  order on a phone: the preview, then the fields.
+- `data-sticky="always"` is on a plain element, and the surface is in it. The grid gives the element the background of the
+  page, so no field shows between the header and the preview.
+- Keep the preview low on a phone, at most a third of the screen. When it leaves less room than `--bk-grid-sticky-room`, it
+  scrolls with the fields.
+- The main action is a `bk-bar sticky`, last in the same `bk-stack` as the grid. It stays above the bottom navigation, and it stands
+  below the last field at the end. Do not repeat the action in the page header.
+- For an own sticky element use `--bk-shell-app-sticky-top` and `--bk-shell-app-sticky-bottom`. Do not calculate with the
+  heights of the header or of the bottom navigation.
+
+### Connection to a device
+
+**Job:** the user connects a device (a printer, a scale, a sensor) and sees at any time whether it is there.
+**Story:** `Patterns/Device Connection`.
+
+```html
+<bk-alert variant="soft" tone="warning" live>
+  <bk-status-dot slot="icon" tone="warning"></bk-status-dot>No printer connected
+  <bk-button slot="actions" size="sm">Connect</bk-button>
+</bk-alert>
+
+<bk-dialog heading="Connect your printer" description="You do this once for each visit." style="--bk-dialog-height: 24rem">
+  <bk-icon-tile slot="start" icon="printer"></bk-icon-tile>
+  <bk-steps variant="guide" label="How to connect">…</bk-steps>
+  <bk-button slot="footer" variant="solid" tone="accent">Search for the printer</bk-button>
+</bk-dialog>
+```
+
+| State | Row | Dialog | Actions |
+|---|---|---|---|
+| Not connected | `warning`, "Connect" | what to do, as `bk-steps variant="guide"` | Search |
+| Choosing in the list of the browser | `info`, `pulse` on the dot | where the list is and what to select | Cancel |
+| Connecting | `info`, `pulse` on the dot | the name, a `bk-spinner` | Cancel |
+| Connected | `success` | the name and the battery | Disconnect, Done |
+| No answer | `danger`, "Try again" | the checks, as `bk-steps variant="guide"` | Choose another, Try again |
+| Unsupported browser | `neutral`, "Details" | which browser can do it | Close |
+
+Rules:
+- One dialog shows all states. Set `--bk-dialog-height`, so the dialog and its buttons stay in place when the state changes.
+- The `heading` and the `description` of the dialog say the state. The row announces it, also while the dialog is open.
+- When the state changes, the button with the focus goes away. Move the focus to the first action of the new state.
+- The browser opens its list only in the click of the user. Call it in the handler of the button, not after a request.
+- When the user closes the dialog during "Choosing" or "Connecting", cancel the connection.
+- The text says the state. The colour of the dot and of the row only repeats it.
+
 ### Scheduling
 
 **Job:** the user books a time, sets a length of time, or sets the opening hours of a week.
@@ -1765,7 +1842,8 @@ Rules:
   variety.
 - A backdrop (`--bk-page-section-backdrop`, drawn with `--bk-backdrop-line|tint|veil`) gives a band a calm
   texture or tint. Use it on one or two bands of a page, not on each band. The hero takes a raster or a
-  photo, not a gradient. Put an image of the app behind `--bk-backdrop-veil`: the band keeps the colour of the page.
+  photo, not a gradient. Dots behind all pages go into `--bk-app-bg` (USAGE.md, "Backdrops"); then the bands have no
+  pattern of their own. Put an image of the app behind `--bk-backdrop-veil`: the band keeps the colour of the page.
 - One `variant="solid" tone="accent"` button in each region of a view.
 - Sections that belong together share one background. Change the background where the topic
   changes, not on every section: a page has few, calm changes.

@@ -1,6 +1,8 @@
-import { LitElement, css, html } from "lit";
+import { LitElement, css, html, type PropertyValues } from "lit";
 import { layoutItems } from "../internal/styles.js";
 import { define } from "../internal/define.js";
+import { FocusClear } from "../internal/focus-clear.js";
+import { trackKeyboardInset } from "../internal/viewport.js";
 import { SlotController } from "../internal/slots.js";
 import { mutationObserver, resizeObserver } from "../internal/server.js";
 
@@ -47,6 +49,22 @@ import { mutationObserver, resizeObserver } from "../internal/server.js";
  * </bk-bar>
  * ```
  *
+ * **Sticky.** `sticky` keeps the bar at the bottom of the visible area while its parent is there: the main action of a long
+ * form. Put the bar last in the parent, in the same `<bk-stack>` as the fields. The bar stands above the status bar and the
+ * bottom bar of `<bk-shell-app>` and above the on-screen keyboard. At the end of its parent it stands in the flow, so it
+ * covers nothing for good. It has the background of the page or of its container, with a line at its top. A field that gets
+ * the focus under the bar scrolls out from under it. For the actions of a selection use `<bk-action-bar sticky>`.
+ *
+ * ```html
+ * <bk-stack>
+ *   <bk-grid>…fields…</bk-grid>
+ *   <bk-bar sticky>
+ *     <bk-text muted>3 labels</bk-text>
+ *     <bk-button slot="end" variant="solid" tone="accent">Print</bk-button>
+ *   </bk-bar>
+ * </bk-stack>
+ * ```
+ *
  * @slot - Start content. With a `start` slot, it fills the space between `start` and `end`.
  * @slot start - Leading content that keeps its own width, before the default content.
  * @slot end - Trailing content, at the end.
@@ -55,11 +73,22 @@ import { mutationObserver, resizeObserver } from "../internal/server.js";
  * @csspart end - Wrapper of the trailing content.
  * @cssprop --bk-bar-gap - Gap between items and between start and end (default --bk-space-cluster).
  * @cssprop --bk-bar-start-min - Narrowest width of the start before the end wraps below it (default --bk-measure-min).
+ * @cssprop --bk-bar-sticky-bg - Background of a `sticky` bar (default --bk-ground, the background of the page or of the container).
+ * @cssprop --bk-bar-sticky-border - Line at the top of a `sticky` bar (default 1px solid --bk-line).
+ * @cssprop --bk-bar-sticky-padding - Space above and below the content of a `sticky` bar (default --bk-space-3).
  *
  * @tag bk-bar
  */
 export class BkBar extends LitElement {
+  static properties = { sticky: { type: Boolean, reflect: true } };
+
+  /** Stays at the bottom of the visible area while its parent is there, above the bottom bars of `<bk-shell-app>`. */
+  declare sticky: boolean;
+
   private slots = new SlotController(this);
+  /** A field in the parent of a `sticky` bar that gets the focus under the bar scrolls out from under it. */
+  private clearFocus = new FocusClear(() => ({ element: this, edge: "bottom", gap: parseFloat(getComputedStyle(this).paddingTop) || 0 }));
+  private untrack?: () => void;
   /** Elements that gave way (the bar set `hidden` on them). */
   private gaveWay = new Set<HTMLElement>();
   private sizes = resizeObserver(() => this.scheduleFit());
@@ -119,13 +148,35 @@ export class BkBar extends LitElement {
     this.fitComplete = undefined;
   }
 
+  constructor() {
+    super();
+    this.sticky = false;
+  }
+
   connectedCallback() {
     super.connectedCallback();
+    this.stick();
     this.sizes.observe(this);
     this.content.observe(this, { childList: true, characterData: true, subtree: true, attributes: true,
       attributeFilter: ["data-bar-priority", "data-bar-uncut", "slot", "hidden"] });
     document.fonts?.addEventListener("loadingdone", this.onFonts);
     this.scheduleFit();
+  }
+
+  protected updated(changed: PropertyValues) {
+    super.updated(changed);
+    if (changed.has("sticky")) this.stick();
+  }
+
+  /** While it is sticky, the bar watches the focus in its parent and the on-screen keyboard. */
+  private stick() {
+    const on = this.sticky && this.isConnected;
+    if (on) this.untrack ??= trackKeyboardInset();
+    else {
+      this.untrack?.();
+      this.untrack = undefined;
+    }
+    this.clearFocus.observe(on ? this.parentElement : null);
   }
 
   protected firstUpdated() {
@@ -135,6 +186,7 @@ export class BkBar extends LitElement {
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    this.stick();
     this.sizes.disconnect();
     this.observed.clear();
     this.content.disconnect();
@@ -223,6 +275,18 @@ export class BkBar extends LitElement {
       max-block-size: max-content;
     }
     :host([hidden]) { display: none; }
+    /* The safe area is inside the bar: its background goes to the edge of the screen. Above the bars of the shell, they have it. */
+    :host([sticky]) {
+      --_bk-bar-pad: var(--bk-bar-sticky-padding, var(--bk-space-3));
+      position: sticky; z-index: calc(var(--bk-z-sticky) - 1);
+      inset-block-end: calc(var(--bk-keyboard-inset) + var(--bk-shell-app-sticky-bottom, 0px));
+      padding-block: var(--_bk-bar-pad) max(var(--_bk-bar-pad), calc(var(--_bk-bar-pad) + var(--bk-safe-bottom) - var(--bk-shell-app-sticky-bottom, 0px)));
+      background: var(--bk-bar-sticky-bg, var(--bk-ground)); /* The shadow of a card reaches over the edge of the column: a shadow in the colour of the ground covers it and takes no space. */
+      --_bk-bar-side: var(--bk-bar-sticky-bg, var(--bk-ground));
+      box-shadow: calc(-1 * var(--bk-space-1)) 0 var(--_bk-bar-side), var(--bk-space-1) 0 var(--_bk-bar-side);
+      border-block-start: var(--bk-bar-sticky-border, var(--bk-border-width) solid var(--bk-line));
+    }
+    @media (forced-colors: active) { :host([sticky]) { border-block-start-color: CanvasText; } }
     .lead { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: inherit; min-width: 0; }
     .lead[hidden] { display: none; }
     .start, .end { display: flex; flex-wrap: wrap; align-items: center; gap: inherit; min-width: 0; }

@@ -4,6 +4,7 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import "./bk-grid.js";
 import "./bk-stack.js";
 import "./bk-surface.js";
+import "./bk-input-text.js";
 import "./bk-feature.js";
 import "./bk-icon-tile.js";
 import "./bk-card.js";
@@ -84,6 +85,19 @@ export const Sticky: StoryObj<Args> = {
   render: () => html`<bk-grid ratio="2:3" align="start" min="sm">
     <bk-surface data-sticky layer="sunken" padding="lg" radius="md" class="demo-center">Inputs</bk-surface>
     <bk-stack>${[1, 2, 3, 4, 5, 6, 7, 8].map(box)}</bk-stack>
+  </bk-grid>`,
+};
+
+/**
+ * `data-sticky="always"` keeps an item in view also in one column: the live preview of a form. It is first in the markup, and
+ * `reversed` puts it at the end on a wide screen. On a narrow screen it sticks above the fields. Scroll the page.
+ */
+export const StickyPreview: StoryObj<Args> = {
+  name: "Sticky preview",
+  argTypes: { min: { control: false }, cols: { control: false }, align: { control: false } },
+  render: () => html`<bk-grid ratio="2:3" align="start" min="sm" reversed>
+    <div data-sticky="always"><bk-surface layer="sunken" padding="lg" radius="md" class="demo-center">Preview</bk-surface></div>
+    <bk-stack>${Array.from({ length: 16 }, (_, i) => i + 1).map((n) => html`<bk-input-text label=${`Line ${n}`}></bk-input-text>`)}</bk-stack>
   </bk-grid>`,
 };
 

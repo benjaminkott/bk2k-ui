@@ -33,6 +33,16 @@ const TONE_KEYS = { neutral: "alertInfo", accent: "alertInfo", info: "alertInfo"
  * `variant="soft"` tints the whole box in the tone (background and border). Use it for a message that must stand out from the content around it (an error in a conversation).
  * The default box is the raised layer; there the tone shows in the icon.
  *
+ * A status row (the connection to a device, a sync) is a soft alert with a `<bk-status-dot>` in the `icon` slot, one line of
+ * text and one small button in `actions`. With `live` a screen reader hears each new state.
+ *
+ * ```html
+ * <bk-alert variant="soft" tone="warning" live>
+ *   <bk-status-dot slot="icon" tone="warning"></bk-status-dot>No printer connected
+ *   <bk-button slot="actions" size="sm">Connect</bk-button>
+ * </bk-alert>
+ * ```
+ *
  * `variant="inline"` draws no box: the icon and the text show in the tone, in the line of the content.
  * It is the short status next to a button after an action ("Saved.", "Cannot save."). Add `live` when the app sets the text at runtime: the alert then announces it.
  * For a result that must not move the layout, use `toast()`.
@@ -53,7 +63,7 @@ const TONE_KEYS = { neutral: "alertInfo", accent: "alertInfo", info: "alertInfo"
  * @tag bk-alert
  * @slot - Message.
  * @slot heading - Rich heading instead of `heading`.
- * @slot icon - Custom icon.
+ * @slot icon - Custom icon, or a `<bk-status-dot>`: it is in the middle of the first line.
  * @slot actions - Buttons or links.
  * @csspart base - The box.
  * @csspart icon - The icon.

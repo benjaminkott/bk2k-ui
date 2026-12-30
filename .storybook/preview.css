@@ -11,6 +11,8 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
  * ------------------------------------------------------------------------------------------- */
 
 /* Width caps (max-inline-size): the story or an inner block. */
+/* The dots of "Backdrops" in USAGE.md behind all pages of an app. An app sets the token on :root. */
+.demo-dots { --bk-app-bg: radial-gradient(circle, var(--bk-backdrop-line) 1px, transparent 1px) 0 0 / 1.5rem 1.5rem, var(--bk-bg); }
 /*
  * Space of demos about a screen size (parameters.stage, src/stories/stage.ts). On the canvas the
  * document scrolls, as on a real screen. In a docs page a stage gets a height and scrolls itself, or

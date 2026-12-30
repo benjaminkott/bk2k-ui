@@ -1,10 +1,12 @@
-import { LitElement, css, html } from "lit";
+import { LitElement, css, html, nothing } from "lit";
 import { layoutItems } from "../internal/styles.js";
 import { define } from "../internal/define.js";
 import { styleMap } from "../internal/style-map.js";
 import { setHostVars } from "../internal/host-vars.js";
 import { isWidthStep } from "../internal/resolve-length.js";
 import { lightDom, mutationObserver, resizeObserver } from "../internal/server.js";
+import { FocusClear } from "../internal/focus-clear.js";
+import { scrollPort } from "../internal/scroll.js";
 import { LayoutController } from "../internal/layout.js";
 
 /** The minimum of the `min` attribute: a step of the width scale, `none`, or the token and the default of the content. */
@@ -68,7 +70,22 @@ function gridMin(min: string | undefined): string {
  *
  * `data-sticky` keeps an item in view while the page scrolls beside it: the inputs of a calculator next to a long
  * column of results. It sticks below the header of `<bk-shell-app>`. In one column (the items stack) it scrolls with
- * the others, so it never covers them.
+ * the others, so it never covers them. An item that is higher than the visible area scrolls until its end shows, and
+ * sticks there.
+ *
+ * `data-sticky="always"` keeps the item in view also in one column: the live preview of a form. Put it first in the
+ * markup, so it is above the fields on a narrow screen, and set `reversed`, so it is at the end on a wide one. There it
+ * sticks directly below the header, on the background of the page, and the fields scroll behind it. A field that gets
+ * the focus under it scrolls out from under it. When it would leave the fields less room than `--bk-grid-sticky-room`
+ * (a high preview, a phone in landscape, the on-screen keyboard), it scrolls with them. The grid gives the item its
+ * background, so use a plain element and put a surface in it.
+ *
+ * ```html
+ * <bk-grid ratio="2:3" min="md" align="start" reversed>
+ *   <div data-sticky="always"><bk-surface>…preview…</bk-surface></div>
+ *   <bk-stack>…fields…</bk-stack>
+ * </bk-grid>
+ * ```
  *
  * The gap is the only space between the items. The grid sets the block margins of its items to 0, so an item that has its own
  * offset from its neighbours in a column (a `<bk-feature>`) stays on the line of its row.
@@ -90,6 +107,9 @@ function gridMin(min: string | undefined): string {
  * @cssprop --bk-grid-radius - Corners of the frame with `variant="divided"` (default --bk-radius-container, else --bk-radius-lg).
  * @cssprop --bk-grid-bg - Background of the frame with `variant="divided"` (default --bk-layer-base-bg).
  * @cssprop --bk-grid-sticky-top - Space above an item with `data-sticky` while it sticks (default --bk-space-4).
+ * @cssprop --bk-grid-sticky-bg - Background of an item with `data-sticky="always"` in one column (default --bk-ground, the background of the page or of the container).
+ * @cssprop --bk-grid-sticky-padding - Space above and below the content of an item with `data-sticky="always"` in one column (default --bk-space-2).
+ * @cssprop --bk-grid-sticky-room - Smallest visible height that an item with `data-sticky="always"` leaves for the other items in one column (default 3 × --bk-control-lg). With less room it does not stick.
  *
  * @tag bk-grid
  */
@@ -236,7 +256,30 @@ export class BkGrid extends LitElement {
     /* A sticky item stays in view beside a long neighbour; stacked in one column it scrolls with the others. */
     :host(:not(:state(one-column))) ::slotted([data-sticky]) {
       position: sticky; align-self: start;
-      inset-block-start: calc(var(--bk-shell-app-sticky-top, 0px) + var(--bk-grid-sticky-top, var(--bk-space-4)));
+      /* An item higher than the visible area sticks at its end (measureSticky), so all of it can be seen. */
+      inset-block-start: min(calc(var(--bk-shell-app-sticky-top, 0px) + var(--bk-grid-sticky-top, var(--bk-space-4))), var(--_bk-grid-end, 100vh));
+    }
+    slot { --_bk-grid-e1: var(--_bk-grid-own-e1); --_bk-grid-e2: var(--_bk-grid-own-e2); --_bk-grid-e3: var(--_bk-grid-own-e3); --_bk-grid-e4: var(--_bk-grid-own-e4); }
+    ::slotted([data-sticky]:nth-child(1)) { --_bk-grid-end: var(--_bk-grid-e1); }
+    ::slotted([data-sticky]:nth-child(2)) { --_bk-grid-end: var(--_bk-grid-e2); }
+    ::slotted([data-sticky]:nth-child(3)) { --_bk-grid-end: var(--_bk-grid-e3); }
+    ::slotted([data-sticky]:nth-child(4)) { --_bk-grid-end: var(--_bk-grid-e4); }
+    /* Always: in one column the item has a background, and its own space instead of a gap to the header. So nothing shows between the two. */
+    :host(:state(one-column)) ::slotted([data-sticky="always"]) {
+      padding-block: var(--bk-grid-sticky-padding, var(--bk-space-2)); background: var(--bk-grid-sticky-bg, var(--bk-ground));
+    }
+    :host(:state(one-column):state(sticky-room)) ::slotted([data-sticky="always"]) {
+      /* The shadow of a card and the ring of a field reach over the edge of the column. A shadow in the colour of the
+         ground covers them, and it takes no space. A pattern is not a colour: then there is no cover beside the item. */
+      --_bk-grid-side: var(--bk-grid-sticky-bg, var(--bk-ground));
+      box-shadow: calc(-1 * var(--bk-space-1)) 0 var(--_bk-grid-side), var(--bk-space-1) 0 var(--_bk-grid-side);
+      position: sticky; z-index: calc(var(--bk-z-sticky) - 1); inset-block-start: var(--bk-shell-app-sticky-top, 0px);
+    }
+    /* Tokens as px for measureSticky: the header (margin), the space below a sticky item (height), the room for the other items (width). */
+    .sticky-probe {
+      position: fixed; inset: 0 auto auto 0; visibility: hidden; pointer-events: none; margin-block-start: var(--bk-shell-app-sticky-top, 0px);
+      block-size: calc(var(--bk-shell-app-sticky-bottom, 0px) + var(--bk-keyboard-inset, 0px));
+      inline-size: var(--bk-grid-sticky-room, calc(3 * var(--bk-control-lg)));
     }
   `];
 
@@ -247,12 +290,22 @@ export class BkGrid extends LitElement {
   private observed = new Set<Element>();
   private content = mutationObserver(() => this.requestUpdate());
   private waiting = new Set<string>();
+  /** The ends of the sticky items 1 to 4: the offset from the top at which the end of the item is at the end of the visible area. */
+  private ends: Record<string, string> = {};
+  private hasSticky = false;
+  private watchesWindow = false;
+  /** In one column an item with data-sticky="always" covers the fields that scroll behind it. */
+  private clearFocus = new FocusClear(() => {
+    const item = this.internals.states.has("one-column") && this.internals.states.has("sticky-room")
+      ? this.querySelector(':scope > [data-sticky="always"]') : null;
+    return item && { element: item, edge: "top", gap: parseFloat(getComputedStyle(item).paddingBottom) || 0 };
+  });
 
   connectedCallback() {
     super.connectedCallback();
     this.sizes.observe(this);
     this.content.observe(this, { childList: true, subtree: true, characterData: true, attributes: true,
-      attributeFilter: ["label-position", "hidden", "slot", "data-span", "data-rows", "heading", "description", "padding", "align", "media-position"] });
+      attributeFilter: ["label-position", "hidden", "slot", "data-span", "data-rows", "data-sticky", "heading", "description", "padding", "align", "media-position"] });
     this.requestUpdate();
   }
 
@@ -261,6 +314,35 @@ export class BkGrid extends LitElement {
     this.sizes.disconnect();
     this.observed.clear();
     this.content.disconnect();
+    this.watchWindow(false);
+  }
+
+  /** The height of the window counts only for sticky items. */
+  private watchWindow(on: boolean) {
+    this.clearFocus.observe(on ? this : null);
+    if (on === this.watchesWindow) return;
+    this.watchesWindow = on;
+    window[on ? "addEventListener" : "removeEventListener"]("resize", this.layout.request);
+  }
+
+  /** Whether a sticky item leaves room for the others in one column, and the offsets that show the ends of the items. Reads the layout. */
+  private measureSticky(items: HTMLElement[]) {
+    const probe = this.renderRoot.querySelector<HTMLElement>(".sticky-probe");
+    const sticky = items.filter((el) => el.hasAttribute("data-sticky"));
+    const ends: Record<string, string> = {};
+    for (let i = 1; i <= 4; i++) ends[`--_bk-grid-own-e${i}`] = "100vh";
+    if (!probe || !sticky.length) return { ends, room: false };
+    const { scroller } = scrollPort(this);
+    const height = scroller?.clientHeight ?? 0;
+    const header = parseFloat(getComputedStyle(probe).marginTop) || 0;
+    const below = probe.offsetHeight;
+    const all = [...this.children];
+    for (const el of sticky) {
+      const i = all.indexOf(el) + 1;
+      if (i <= 4) ends[`--_bk-grid-own-e${i}`] = `calc(${height - below - el.offsetHeight}px - var(--bk-grid-sticky-top, var(--bk-space-4)))`;
+    }
+    const always = sticky.find((el) => el.dataset.sticky === "always");
+    return { ends, room: !!always && height - header - below - always.offsetHeight >= probe.offsetWidth };
   }
 
   /** Gives the box of the probe the width of the grid before the measurement, so a percentage minimum is right at once. */
@@ -291,6 +373,7 @@ export class BkGrid extends LitElement {
       .filter((el) => !el.hidden && el.getClientRects().length > 0);
     const start = items[0]?.offsetLeft;
     const one = n === 1 || items.length < 2 || items.every((i) => Math.abs(i.offsetLeft - start!) < 1);
+    const { ends, room } = this.measureSticky(items);
     // Column states change the layout too: finish every read before writing them.
     return () => {
       for (const k of [1, 2, 3]) {
@@ -305,6 +388,11 @@ export class BkGrid extends LitElement {
       this.fieldGaps = shared ? Math.ceil(items.length / n) - 1 : 0;
       if (one) this.internals.states.add("one-column");
       else this.internals.states.delete("one-column");
+      this.mark("sticky-room", room);
+      if (Object.keys(ends).some((k) => ends[k] !== this.ends[k])) {
+        this.ends = ends;
+        this.writeVars();
+      }
     };
   }
 
@@ -317,6 +405,7 @@ export class BkGrid extends LitElement {
     const dom = lightDom(this);
     const text = [...(dom?.childNodes ?? [])].some((node) => node.nodeType === 3 && !!node.textContent?.trim());
     const items = [...(dom?.children ?? [])].filter((el) => !el.hasAttribute("hidden") && !(el.getAttribute("slot") ?? ""));
+    this.hasSticky = items.some((el) => el.hasAttribute("data-sticky"));
     const fields = !text && !this.ratio && !this.variant && items.length > 0 && items.every((el) =>
       (el.constructor as typeof HTMLElement & { fieldLayout?: boolean }).fieldLayout
       && el.getAttribute("label-position") !== "start" && !el.hasAttribute("data-span") && !el.hasAttribute("data-rows"));
@@ -353,20 +442,29 @@ export class BkGrid extends LitElement {
     }
   }
 
-  protected updated() {
-    // Private variables in a `:host` rule of the shadow root, not in the `style` attribute (a strict CSP, hydration).
-    // Every variable gets a value, so a nested grid does not inherit the values of its parent.
-    const vars: Record<string, string> = { "--_bk-grid-min": gridMin(this.min), "--_bk-grid-cols": String(this.cols || 1) };
+  /**
+   * Private variables in a `:host` rule of the shadow root, not in the `style` attribute (a strict CSP, hydration).
+   * Every variable gets a value, so a nested grid does not inherit the values of its parent.
+   */
+  private writeVars() {
+    const vars: Record<string, string> = { "--_bk-grid-min": gridMin(this.min), "--_bk-grid-cols": String(this.cols || 1), ...this.ends };
     // Shares relative to the smallest one: that column is `min` wide at least.
     const shares = (this.ratio ?? "").split(/[:\s]+/).map(Number).filter((n) => n > 0);
     const least = Math.min(...shares);
     for (let i = 1; i <= 4; i++) vars[`--_bk-grid-own-s${i}`] = shares[i - 1] ? String(shares[i - 1] / least) : "1";
     setHostVars(this, vars);
+  }
+
+  protected updated() {
+    this.writeVars();
     // A public minimum can change through CSS without resizing the host. A child can disappear
     // through CSS too. Watch their resolved boxes and release children that leave the slot.
     const probe = this.renderRoot.querySelector(".probe");
     const watched = new Set<Element>(this.renderRoot.querySelector("slot")?.assignedElements() ?? []);
+    this.watchWindow(this.isConnected && this.hasSticky);
     if (probe) watched.add(probe);
+    const stickyProbe = this.renderRoot.querySelector(".sticky-probe");
+    if (stickyProbe) watched.add(stickyProbe);
     for (const el of this.observed) if (!watched.has(el)) this.sizes.unobserve(el);
     for (const el of watched) if (!this.observed.has(el)) this.sizes.observe(el);
     this.observed = watched;
@@ -387,7 +485,8 @@ export class BkGrid extends LitElement {
     // The probe resolves the minimum column width as a length in px.
     return html`<slot @slotchange=${this.layout.request}></slot>
       ${Array.from({ length: this.fieldGaps }, (_, i) => html`<span class="field-gap" aria-hidden="true" style=${styleMap({ gridRow: String((i + 1) * 4) })}></span>`)}
-      <span class="probe-box" aria-hidden="true"><span class="probe"></span></span>`;
+      <span class="probe-box" aria-hidden="true"><span class="probe"></span></span>
+      ${this.hasSticky ? html`<span class="sticky-probe" aria-hidden="true"></span>` : nothing}`;
   }
 }
 

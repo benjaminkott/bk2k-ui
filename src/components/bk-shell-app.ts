@@ -348,7 +348,10 @@ const FIT_MS = 500;
  * of a public site is a `nav` and no sidebar.
  *
  * **Sticky offset.** `--bk-shell-app-sticky-top` is the height of the header, for page-level sticky
- * elements (`top: var(--bk-shell-app-sticky-top)`) and `scroll-margin-top`.
+ * elements (`top: var(--bk-shell-app-sticky-top)`) and `scroll-margin-top`. `--bk-shell-app-sticky-bottom` is the
+ * height of the status bar and the bottom bar together (`0px` without them), for an element that sticks above them:
+ * `bottom: calc(var(--bk-shell-app-sticky-bottom, 0px) + var(--bk-keyboard-inset))`. In a workspace the content scrolls
+ * above the bars, so it is `0px` there. `<bk-bar sticky>` and `<bk-action-bar sticky>` use it.
  *
  * Landmarks: header = banner, `<main>`, aside = complementary, footer = contentinfo; navigation
  * landmarks come from `<bk-nav>`. A "Skip to content" link is the first focusable element.
@@ -401,6 +404,7 @@ const FIT_MS = 500;
  * @csspart nav-panel-resize - The drag edge of the navigation panel (the separator).
  * @csspart nav-panel-drawer - The drawer of the navigation panel below the breakpoint (`<dialog>`).
  * @cssprop --bk-shell-app-sticky-top - Output, read-only: height of the header, for sticky content.
+ * @cssprop --bk-shell-app-sticky-bottom - Output, read-only: height of the status bar and the bottom bar together, for sticky content. `0px` without them and in a workspace.
  *
  * Styling: the frame reads the global app tokens from tokens.ts (`--bk-app-bg`,
  * `--bk-app-header-*`, `--bk-app-nav-offset`, `--bk-app-sidebar-*`, `--bk-app-aside-*`,
@@ -1060,7 +1064,8 @@ export class BkShellApp extends LitElement {
     .bn-item {
       --_bk-interactive-hover: var(--bk-app-bottom-nav-hover, var(--bk-hover)); --_bk-interactive-pressed: var(--bk-app-bottom-nav-pressed, var(--bk-pressed)); --_bk-interactive-focus-offset: var(--bk-focus-offset-inset);
       flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--bk-app-bottom-nav-gap, var(--bk-space-0));
-      min-block-size: var(--bk-app-bottom-nav-height, calc(var(--bk-icon-lg) + 1.4 * var(--bk-text-xs) + 2 * var(--bk-space-2)));
+      /* Whole pixels: a bar that sticks above this one (--bk-shell-app-sticky-bottom) then has no gap to it. */
+      min-block-size: round(up, var(--bk-app-bottom-nav-height, calc(var(--bk-icon-lg) + 1.4 * var(--bk-text-xs) + 2 * var(--bk-space-2))), 1px);
       padding: var(--bk-space-1) var(--bk-space-1); border: 0; border-radius: 0; background: transparent; font: inherit; text-decoration: none;
       color: var(--bk-app-bottom-nav-fg, var(--bk-nav-item-fg, var(--bk-text-muted)));
     }
@@ -1082,7 +1087,7 @@ export class BkShellApp extends LitElement {
     :host(:state(workspace)) .sidebar, :host(:state(workspace)) .nav-panel, :host(:state(workspace)) .aside, :host(:state(workspace)) .resize { position: relative; top: 0; height: auto; min-height: 0; }
     :host(:state(workspace)) .content { min-height: 0; overflow: hidden; }
     /* Scroll containers are also containing blocks: absolute content (sr-only text) must not escape them and scroll the page. */
-    :host(:state(workspace)) main { position: relative; padding: 0; min-height: 0; display: flex; flex-direction: column; overflow: auto; }
+    :host(:state(workspace)) main { --bk-shell-app-sticky-bottom: 0px; position: relative; padding: 0; min-height: 0; display: flex; flex-direction: column; overflow: auto; }
     :host(:state(workspace)) .main-inner { max-width: none; margin: 0; flex: 1; min-height: 0; display: flex; flex-direction: column; }
     /* A bk-pane directly in the main content is the page: it fills <main> with the page padding and gap, its content scrolls inside. */
     /* Through the pane's tokens, so a pane may still set its own (a tool view edge to edge: --bk-pane-padding: 0). */
@@ -2413,6 +2418,7 @@ export class BkShellApp extends LitElement {
     const footer = html`<footer class="footer ${edge === "footer" ? "edge" : ""}" part="footer" role="contentinfo" ?hidden=${!this.has("footer")}><div class="footer-inner"><slot name="footer"></slot></div></footer>`;
     const vars = {
       "--_bk-shell-app-nav-row": row, "--_bk-shell-app-top": top, "--_bk-shell-app-bottom": `${this.statusbarHeight + this.bottomNavHeight}px`, "--_bk-shell-app-bottom-nav": `${this.bottomNavHeight}px`, "--bk-shell-app-sticky-top": top,
+      "--bk-shell-app-sticky-bottom": `${this.statusbarHeight + this.bottomNavHeight}px`,
     };
     return html`<div class="shell" style=${styleMap(vars)}>
       <a class="skip" part="skip-link" href="#main" @click=${this.onSkip}>${this.skipLabel || this.t("skipToContent")}</a>

@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { page, userEvent } from "vitest/browser";
 import "./bk-bar.js";
+import "./bk-input-text.js";
+import "./bk-nav.js";
+import "./bk-shell-app.js";
+import "./bk-stack.js";
 import type { BkBar } from "./bk-bar.js";
 import { settled } from "../test-utils.js";
 
@@ -217,5 +222,81 @@ describe("bk-bar dynamic composition", () => {
     await settled();
     expect(log.slice(0, 4)).toEqual(["read 0", "read 1", "hide 0", "hide 1"]);
     for (const bar of bars) expect([...bar.querySelectorAll<HTMLElement>("[data-bar-priority]")].filter((el) => el.hidden).map((el) => el.id)).toEqual(["b"]);
+  });
+});
+
+describe("bk-bar sticky", () => {
+  afterEach(async () => { scrollTo(0, 0); document.documentElement.removeAttribute("style"); await page.viewport(1280, 720); });
+
+  /** A long form in a shell with a bottom navigation and a status bar. */
+  async function form(statusbar = true) {
+    await page.viewport(390, 700);
+    const host = document.createElement("div");
+    host.innerHTML = `<bk-shell-app nav-placement="bottom"><span slot="header">Brand</span>
+      <bk-nav slot="nav"><bk-nav-item href="#a">A</bk-nav-item><bk-nav-item href="#b">B</bk-nav-item></bk-nav>
+      <bk-stack>${Array.from({ length: 20 }, (_, i) => `<bk-input-text label="Line ${i}"></bk-input-text>`).join("")}
+      <bk-bar sticky>Ready<button slot="end">Save</button></bk-bar></bk-stack>${statusbar ? `<span slot="statusbar">Saved</span>` : ""}</bk-shell-app>`;
+    document.body.append(host);
+    await settled();
+    await frame();
+    await settled();
+    await frame();
+    const shell = host.querySelector("bk-shell-app")!.shadowRoot!;
+    return { bar: host.querySelector<BkBar>("bk-bar")!, fields: [...host.querySelectorAll("bk-input-text")], nav: shell.querySelector(".bottom-nav")!, status: shell.querySelector(".statusbar")! };
+  }
+  const box = (el: Element) => el.getBoundingClientRect();
+
+  it("stands on the bottom bars of the shell without a gap, and under the last field at the end", async () => {
+    const { bar, fields, nav, status } = await form();
+    expect(box(nav).height).toBeGreaterThan(0);
+    for (const y of [0, 200, 500]) {
+      scrollTo(0, y);
+      expect(box(bar).bottom).toBe(box(status).top);
+      expect(box(status).bottom).toBe(box(nav).top);
+    }
+    scrollTo(0, 1e6);
+    expect(box(bar).top).toBeGreaterThan(box(fields.at(-1)!).bottom);
+    expect(box(bar).bottom).toBeLessThan(box(status).top);
+  });
+
+  it("without sticky it does not stick, also after a change", async () => {
+    const { bar } = await form(false);
+    bar.sticky = false;
+    await bar.updateComplete;
+    expect(getComputedStyle(bar).position).toBe("static");
+    expect(getComputedStyle(bar).borderTopWidth).toBe("0px");
+  });
+
+  it("has the safe area inside, and only where the shell has no bottom bar", async () => {
+    document.documentElement.style.setProperty("--bk-safe-bottom", "34px");
+    const { bar } = await form(false);
+    expect(getComputedStyle(bar).paddingBottom).toBe("12px");
+    document.body.append(bar);
+    expect(getComputedStyle(bar).paddingBottom).toBe("46px");
+  });
+
+  it("does not cover a field that gets the focus", async () => {
+    const { bar, fields } = await form();
+    fields[0].focus();
+    for (let i = 1; i < 20; i++) {
+      await userEvent.tab();
+      await frame();
+      expect(document.activeElement).toBe(fields[i]);
+      expect(box(fields[i]).bottom, `Line ${i}`).toBeLessThanOrEqual(box(bar).top);
+    }
+  });
+
+  it("goes up with the on-screen keyboard, and the focused field stays in view", async () => {
+    const { bar, fields } = await form();
+    fields[4].focus();
+    await frame();
+    const before = box(bar).bottom;
+    document.documentElement.style.setProperty("--bk-keyboard-inset", "300px");
+    expect(box(bar).bottom).toBe(before - 300);
+    expect(box(fields[4]).bottom).toBeGreaterThan(box(bar).top);
+    window.visualViewport!.dispatchEvent(new Event("resize"));
+    await frame();
+    await frame();
+    expect(box(fields[4]).bottom).toBeLessThanOrEqual(box(bar).top);
   });
 });

@@ -2,7 +2,7 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { emitLifecycle } from "../internal/events.js";
 import { LocalizeController } from "../i18n.js";
-import { revealAbove } from "../internal/scroll.js";
+import { FocusClear } from "../internal/focus-clear.js";
 import { base } from "../internal/styles.js";
 import "./bk-button.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
@@ -98,8 +98,12 @@ export class BkActionBar extends LitElement {
   private last = 0;
   /** The element that had the focus before the bar. */
   private opener: HTMLElement | null = null;
-  /** The parent of a `sticky` bar, observed for the focus of its items. */
-  private area: HTMLElement | null = null;
+  /** An item in the parent of a `sticky` bar that gets the keyboard focus under the bar scrolls out from under it. */
+  private clearFocus = new FocusClear(() => {
+    const bar = this.renderRoot.querySelector(".bar");
+    // The focus ring of the item keeps the padding of the bar as its distance.
+    return this.count > 0 && bar ? { element: this, edge: "bottom", gap: parseFloat(getComputedStyle(bar).paddingTop) || 0 } : null;
+  });
 
   constructor() {
     super();
@@ -115,8 +119,7 @@ export class BkActionBar extends LitElement {
 
   disconnectedCallback() {
     super.disconnectedCallback();
-    this.area?.removeEventListener("focusin", this.onAreaFocus);
-    this.area = null;
+    this.clearFocus.observe(null);
   }
 
   static styles = [base, css`
@@ -130,7 +133,7 @@ export class BkActionBar extends LitElement {
     /* The bar keeps its box at 0: the collection does not move, and the end of the page stays where it is. */
     :host([sticky]) {
       display: block; visibility: hidden; position: sticky; z-index: var(--bk-z-sticky);
-      inset-block-end: calc(var(--bk-action-bar-sticky-offset, var(--bk-space-4)) + var(--bk-safe-bottom) + var(--bk-keyboard-inset) + var(--_bk-shell-app-bottom, 0px));
+      inset-block-end: calc(var(--bk-action-bar-sticky-offset, var(--bk-space-4)) + var(--bk-safe-bottom) + var(--bk-keyboard-inset) + var(--bk-shell-app-sticky-bottom, 0px));
       inline-size: fit-content; margin-inline: auto; align-self: center; justify-self: center;
       transition: opacity var(--bk-duration-fast), visibility var(--bk-duration-fast);
     }
@@ -165,9 +168,7 @@ export class BkActionBar extends LitElement {
   }
 
   private observeArea() {
-    this.area?.removeEventListener("focusin", this.onAreaFocus);
-    this.area = this.sticky && this.isConnected ? this.parentElement : null;
-    this.area?.addEventListener("focusin", this.onAreaFocus);
+    this.clearFocus.observe(this.sticky && this.isConnected ? this.parentElement : null);
   }
 
   private onFocusIn = (e: FocusEvent) => {
@@ -184,22 +185,6 @@ export class BkActionBar extends LitElement {
     await (opener as HTMLElement & { updateComplete?: Promise<unknown> }).updateComplete;
     if (this.count <= 0 && opener.isConnected && this.matches(":focus-within")) opener.focus({ preventScroll: true });
   }
-
-  /** An item that gets the keyboard focus under the bar scrolls out from under it. */
-  private onAreaFocus = (e: FocusEvent) => {
-    const item = e.target;
-    if (this.count <= 0 || !(item instanceof Element) || this.contains(item) || !item.matches(":focus-visible, :focus-within")) return;
-    const focused = e.composedPath()[0];
-    if (!(focused instanceof Element) || !focused.matches(":focus-visible")) return;
-    requestAnimationFrame(() => {
-      if (this.count <= 0 || !this.isConnected || !item.isConnected) return;
-      const bar = this.getBoundingClientRect();
-      const box = item.getBoundingClientRect();
-      // The focus ring of the item keeps the padding of the bar as its distance.
-      const gap = parseFloat(getComputedStyle(this.renderRoot.querySelector(".bar")!).paddingTop) || 0;
-      if (box.bottom > bar.top - gap && box.top < bar.bottom) revealAbove(item, bar.top - gap);
-    });
-  };
 
   private clear() {
     emitLifecycle(this, "close");

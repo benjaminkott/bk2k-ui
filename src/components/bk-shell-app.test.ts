@@ -915,6 +915,25 @@ describe("bk-shell-app modes", () => {
     expect($(s, ".header-inner").getBoundingClientRect().width).toBe(1000);
   });
 
+  it("--bk-shell-app-sticky-bottom is the height of the status bar and the bottom bar, and 0px without them", async () => {
+    const probe = `<div id="probe" style="block-size: var(--bk-shell-app-sticky-bottom)"></div>`;
+    const nav = `<bk-nav slot="nav"><bk-nav-item href="#a">A</bk-nav-item><bk-nav-item href="#b">B</bk-nav-item></bk-nav>`;
+    const height = (s: BkShellApp) => s.querySelector("#probe")!.getBoundingClientRect().height;
+    const bars = await mountMarkup("390px", `<bk-shell-app nav-placement="bottom">${nav}${probe}<span slot="statusbar">Ready</span></bk-shell-app>`);
+    await frames(3);
+    const sum = $(bars, ".statusbar").getBoundingClientRect().height + $(bars, ".bottom-nav").getBoundingClientRect().height;
+    expect(sum).toBeGreaterThan(40);
+    expect(height(bars)).toBe(sum);
+    const plain = await mountMarkup("1200px", `<bk-shell-app nav-placement="bottom">${nav}${probe}</bk-shell-app>`);
+    await frames(3);
+    expect(height(plain)).toBe(0);
+    expect(getComputedStyle(plain.querySelector("#probe")!).getPropertyValue("--bk-shell-app-sticky-bottom").trim()).toBe("0px");
+    // In a workspace the content scrolls above the bars.
+    const work = await mountMarkup("1200px", `<bk-shell-app><bk-split>${probe}<div>b</div></bk-split><span slot="statusbar">Ready</span></bk-shell-app>`);
+    await frames(3);
+    expect(getComputedStyle(work.querySelector("#probe")!).getPropertyValue("--bk-shell-app-sticky-bottom").trim()).toBe("0px");
+  });
+
   it("--bk-app-header-width keeps the header content in that width, in the middle", async () => {
     const s = await mountMarkup("1400px", `<bk-shell-app style="--bk-app-header-width: 1000px"><span slot="header" id="brand">Brand</span><p>x</p></bk-shell-app>`);
     await settled();

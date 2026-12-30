@@ -124,14 +124,14 @@ describe("bk-action-bar sticky", () => {
   });
 
   it("floats at the bottom of a pane, without the room for the bars of the shell", async () => {
-    const { bar } = await selection(`<div style="height: 400px; --_bk-shell-app-bottom: 50px"><bk-pane>${gallery()}</bk-pane></div>`);
+    const { bar } = await selection(`<div style="height: 400px; --bk-shell-app-sticky-bottom: 50px"><bk-pane>${gallery()}</bk-pane></div>`);
     bar.count = 1;
     await done(bar);
     expect(bar.getBoundingClientRect().bottom).toBe(document.querySelector("bk-pane")!.getBoundingClientRect().bottom - 16);
   });
 
   it("stands over the bottom bars of the shell when the page scrolls", async () => {
-    const { bar } = await selection(`<div style="--_bk-shell-app-bottom: 50px">${gallery()}</div>`);
+    const { bar } = await selection(`<div style="--bk-shell-app-sticky-bottom: 50px">${gallery()}</div>`);
     bar.count = 1;
     await done(bar);
     expect(bar.getBoundingClientRect().bottom).toBe(innerHeight - 66);

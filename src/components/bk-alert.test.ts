@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "./bk-alert.js";
+import "./bk-button.js";
+import "./bk-status-dot.js";
 import "./bk-toast.js";
 import type { BkAlert } from "./bk-alert.js";
 
@@ -154,5 +156,19 @@ describe("bk-alert persist-key", () => {
     el.dismiss();
     expect(el.hidden).toBe(false);
     expect(localStorage.getItem("bk:alert:kept")).toBeNull();
+  });
+
+  it("a status row: the dot is in the middle of the line, and the action does not change the height", async () => {
+    const row = (action: string) => `<bk-alert variant="soft" tone="warning" style="width: 380px"><bk-status-dot slot="icon" tone="warning"></bk-status-dot><span>No printer connected</span>${action}</bk-alert>`;
+    const plain = await mount(row(""));
+    const height = plain.getBoundingClientRect().height;
+    const el = await mount(row(`<bk-button slot="actions" size="sm">Connect</bk-button>`));
+    await el.querySelector("bk-button")!.updateComplete;
+    const middle = (e: Element) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; };
+    expect(Math.abs(middle(el.querySelector("bk-status-dot")!) - middle(el.querySelector("span")!))).toBeLessThanOrEqual(1);
+    expect(Math.abs(middle(el.querySelector("bk-button")!) - middle(el.querySelector("span")!))).toBeLessThanOrEqual(1);
+    expect(el.getBoundingClientRect().height).toBe(height);
+    const inner = el.shadowRoot!.querySelector(".box")!.getBoundingClientRect();
+    expect(inner.right - el.querySelector("bk-button")!.getBoundingClientRect().right).toBeLessThanOrEqual(18);
   });
 });

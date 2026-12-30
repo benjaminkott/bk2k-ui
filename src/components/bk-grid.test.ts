@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import "./bk-grid.js";
 import "./bk-stack.js";
+import "./bk-input-text.js";
+import "./bk-shell-app.js";
 import { frames, settled } from "../test-utils.js";
 
 afterEach(() => {
@@ -429,5 +431,84 @@ describe("bk-grid content minimum", () => {
     expect(getComputedStyle(grid("start")).alignItems).toBe("start");
     expect(grid("plain").matches(":state(media-row)")).toBe(false);
     expect(getComputedStyle(grid("plain")).alignItems).not.toBe("center");
+  });
+});
+
+describe("bk-grid data-sticky=always", () => {
+  afterEach(async () => { scrollTo(0, 0); document.documentElement.style.removeProperty("--bk-keyboard-inset"); await page.viewport(1280, 720); });
+
+  /** A form in a shell with a header: the preview is first in the markup. */
+  async function form(width: number, height: number, preview = 120) {
+    await page.viewport(width, height);
+    document.body.innerHTML = `<bk-shell-app><span slot="header">Brand</span><bk-grid ratio="1:1" align="start" reversed style="--bk-grid-min: 250px; --bk-ground: rgb(1, 2, 3)">
+      <div data-sticky="always"><div style="height:${preview}px;outline:1px solid">Preview</div></div>
+      <bk-stack>${Array.from({ length: 24 }, (_, i) => `<bk-input-text label="Line ${i}"></bk-input-text>`).join("")}</bk-stack></bk-grid></bk-shell-app>`;
+    await settled();
+    await frames(3);
+    const item = document.querySelector<HTMLElement>("[data-sticky]")!;
+    const header = document.querySelector("bk-shell-app")!.shadowRoot!.querySelector("header")!;
+    return { item, header, fields: [...document.querySelectorAll("bk-input-text")] };
+  }
+
+  it("in one column it sticks at the header with no strip between them, on an opaque background", async () => {
+    const { item, header, fields } = await form(390, 800);
+    expect(item.getBoundingClientRect().bottom).toBeLessThanOrEqual(fields[0].getBoundingClientRect().top);
+    for (const y of [150, 400, 900]) {
+      scrollTo(0, y);
+      expect(item.getBoundingClientRect().top).toBe(header.getBoundingClientRect().bottom);
+      const { left, top } = item.getBoundingClientRect();
+      for (const dy of [0, 2, 6]) expect(document.elementFromPoint(left + 20, top + dy)).toBe(item);
+    }
+    expect(getComputedStyle(item).backgroundColor).toBe("rgb(1, 2, 3)");
+    expect(getComputedStyle(item).paddingTop).toBe("8px");
+    // The shadow of a card beside the column stays covered too.
+    expect(getComputedStyle(item).boxShadow).toBe("rgb(1, 2, 3) -4px 0px 0px 0px, rgb(1, 2, 3) 4px 0px 0px 0px");
+    // At the end of the grid it goes with the grid, under the header.
+    scrollTo(0, 1e6);
+    expect(item.getBoundingClientRect().bottom).toBeLessThanOrEqual(document.querySelector("bk-grid")!.getBoundingClientRect().bottom);
+  });
+
+  it("does not cover a field that gets the focus", async () => {
+    const { item, fields } = await form(390, 800);
+    fields[20].focus();
+    await frames(3);
+    for (let i = 19; i >= 0; i--) {
+      await userEvent.tab({ shift: true });
+      await frames(3);
+      expect(document.activeElement).toBe(fields[i]);
+      expect(fields[i].getBoundingClientRect().top, `Line ${i}`).toBeGreaterThanOrEqual(item.getBoundingClientRect().bottom);
+      expect(fields[i].getBoundingClientRect().bottom, `Line ${i}`).toBeLessThanOrEqual(innerHeight);
+    }
+  });
+
+  it("scrolls with the fields when it leaves them too little room, and sticks again with room", async () => {
+    const { item } = await form(390, 800, 700);
+    expect(getComputedStyle(item).position).toBe("static");
+    (item.firstElementChild as HTMLElement).style.height = "100px";
+    await expect.poll(() => getComputedStyle(item).position).toBe("sticky");
+    document.documentElement.style.setProperty("--bk-keyboard-inset", "600px");
+    await expect.poll(() => getComputedStyle(item).position).toBe("static");
+    document.documentElement.style.removeProperty("--bk-keyboard-inset");
+    await expect.poll(() => getComputedStyle(item).position).toBe("sticky");
+    await page.viewport(390, 280);
+    await expect.poll(() => getComputedStyle(item).position).toBe("static");
+  });
+
+  it("side by side it is at the end and sticks below the header, without a background", async () => {
+    const { item, header, fields } = await form(1000, 600);
+    expect(item.getBoundingClientRect().left).toBeGreaterThan(fields[0].getBoundingClientRect().right);
+    scrollTo(0, 500);
+    expect(item.getBoundingClientRect().top).toBe(header.getBoundingClientRect().bottom + 16);
+    expect(getComputedStyle(item).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+  });
+
+  it("side by side, an item higher than the visible area shows its end before it sticks", async () => {
+    const { item } = await form(1000, 600, 900);
+    scrollTo(0, 200);
+    const top = item.getBoundingClientRect().top;
+    scrollTo(0, 300);
+    expect(item.getBoundingClientRect().top).toBe(top - 100);
+    scrollTo(0, 800);
+    expect(item.getBoundingClientRect().bottom).toBe(innerHeight - 16);
   });
 });

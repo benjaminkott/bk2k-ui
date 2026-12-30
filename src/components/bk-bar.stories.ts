@@ -59,6 +59,18 @@ export const Start: Story = {
   </bk-bar>`,
 };
 
+/**
+ * `sticky`: the main action of a long form stays at the bottom of the visible area, above the bars of `bk-shell-app`. Scroll the
+ * page: at the end of the form the bar stands under the last field.
+ */
+export const Sticky: Story = {
+  parameters: { width: "md" },
+  render: () => html`<bk-stack>
+    ${Array.from({ length: 14 }, (_, i) => html`<bk-input-text label=${`Line ${i + 1}`}></bk-input-text>`)}
+    <bk-bar sticky><bk-text muted>14 lines</bk-text><bk-button slot="end" variant="solid" tone="accent" icon="check">Save list</bk-button></bk-bar>
+  </bk-stack>`,
+};
+
 const priorityRow = () => html`<bk-bar>
   <span class="demo-text">Add Storybook for the Lit components</span>
   <bk-chip slot="end" tone="info" data-bar-priority="2">Working</bk-chip>

@@ -1,11 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
-import { html } from "lit";
+import { html, nothing, render } from "lit";
 import "./bk-alert.js";
 import "./bk-button.js";
 import "./bk-card.js";
 import "./bk-cluster.js";
 import "./bk-link.js";
 import "./bk-stack.js";
+import "./bk-status-dot.js";
 
 type Args = { tone: string; variant: "plain" | "soft" | "inline"; heading: string; text: string; dismissible: boolean; banner: boolean };
 
@@ -73,6 +74,41 @@ export const Inline: Story = {
     <bk-cluster><bk-button>Save</bk-button><bk-alert variant="inline" tone="danger">Cannot save.</bk-alert></bk-cluster>
     <bk-cluster><bk-button>Publish</bk-button><bk-alert variant="inline" tone="neutral" icon="schedule">Last saved 2 minutes ago.</bk-alert></bk-cluster>
   </bk-stack>`,
+};
+
+const CONNECTION = [
+  { tone: "warning", text: "No printer connected", action: "Connect" },
+  { tone: "info", text: "Connecting to Office printer…", action: "" },
+  { tone: "success", text: "Office printer connected", action: "" },
+  { tone: "danger", text: "Office printer does not answer", action: "Try again" },
+] as const;
+
+/**
+ * A status row: the soft box with a `bk-status-dot` in the `icon` slot, one line of text and one small action. `live` announces
+ * each new state. The row has the same height with and without the action. The last row changes its state on each click.
+ */
+export const StatusRow: Story = {
+  name: "Status row",
+  render: () => {
+    const row = (state: (typeof CONNECTION)[number]) => html`<bk-alert variant="soft" tone=${state.tone}>
+      <bk-status-dot slot="icon" tone=${state.tone} ?pulse=${state.tone === "info"}></bk-status-dot>${state.text}
+      ${state.action ? html`<bk-button slot="actions" size="sm">${state.action}</bk-button>` : nothing}
+    </bk-alert>`;
+    const root = document.createElement("div");
+    let at = 0;
+    const draw = () => {
+      const state = CONNECTION[at % CONNECTION.length];
+      render(html`<bk-stack>
+        ${CONNECTION.map(row)}
+        <bk-alert variant="soft" live tone=${state.tone}>
+          <bk-status-dot slot="icon" tone=${state.tone}></bk-status-dot><span>${state.text}</span>
+          <bk-button slot="actions" size="sm" @click=${() => { at++; draw(); }}>Next state</bk-button>
+        </bk-alert>
+      </bk-stack>`, root);
+    };
+    draw();
+    return root;
+  },
 };
 
 /** The `banner` alert sits flush at the top of a card. */

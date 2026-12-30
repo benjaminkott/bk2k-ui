@@ -97,6 +97,8 @@ export const messageStyles = css`
     flex: none; --bk-icon-size: var(--bk-icon-md);
     margin-block-start: calc((1lh - var(--bk-icon-md)) / 2); color: var(--_bk-msg-icon-color, var(--_bk-message-tone-text));
   }
+  /* A status dot is smaller than an icon: its middle is on the middle of the first line. */
+  ::slotted(bk-status-dot[slot="icon"]) { margin-block-start: round(calc((1lh - var(--bk-status-dot-size, var(--bk-space-2))) / 2), 1px); }
   /* With a heading the first line is the heading's: the icon centres on its line height. */
   .box:has(.heading) .icon { margin-block-start: round(calc((var(--bk-line-height-heading) - var(--bk-icon-md)) / 2), 1px); }
   .content { flex: 1; min-width: 0; }

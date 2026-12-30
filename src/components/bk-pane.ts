@@ -172,7 +172,7 @@ export class BkPane extends LitElement {
     .body {
       position: relative; flex: 1 1 auto; min-height: 0; min-width: 0; overflow: auto; overscroll-behavior: contain;
       /* The content scrolls in the pane, over the bars at the bottom of the shell: a sticky bar in it adds no room for them. */
-      --_bk-shell-app-bottom: 0px;
+      --bk-shell-app-sticky-bottom: 0px;
       display: flex; flex-direction: column;
     }
     /* Content keeps its height and scrolls; fillers bring their own size (block-size: 100%, or flex: 1 from the page's CSS, which wins). */

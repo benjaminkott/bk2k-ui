@@ -32,14 +32,33 @@ export function revealInside(el: Element | null | undefined, stop: Element) {
  * for an element under a sticky bar. The top of the element stays in view.
  */
 export function revealAbove(el: Element, bottom: number) {
+  const { scroller, top } = scrollPort(el);
+  if (!scroller) return;
+  const r = el.getBoundingClientRect();
+  const by = Math.min(r.bottom - bottom, r.top - top);
+  if (by > 0) scroller.scrollTop += by;
+}
+
+/** Scrolls the nearest scrolling ancestor (else the page) so that the top of `el` is below `top` in the viewport. */
+export function revealBelow(el: Element, top: number) {
+  const { scroller } = scrollPort(el);
+  const by = top - el.getBoundingClientRect().top;
+  if (scroller && by > 0) scroller.scrollTop -= by;
+}
+
+/**
+ * The nearest scrolling ancestor of `el` (else the page) and its visible area in the viewport. The scroll padding is not
+ * a part of the area: a sticky header is there.
+ */
+export function scrollPort(el: Element): { scroller: Element | null; top: number; bottom: number } {
   let node = flatParent(el);
   while (node && !(node instanceof HTMLElement && node !== document.body && node !== document.documentElement && scrolls(node))) node = flatParent(node);
   const scroller = node ?? document.scrollingElement;
-  if (!scroller) return;
-  const r = el.getBoundingClientRect();
-  const top = node ? node.getBoundingClientRect().top : 0;
-  const by = Math.min(r.bottom - bottom, r.top - top);
-  if (by > 0) scroller.scrollTop += by;
+  if (!scroller) return { scroller, top: 0, bottom: 0 };
+  const start = node ? node.getBoundingClientRect().top : 0;
+  const style = getComputedStyle(scroller);
+  const px = (v: string) => Number.parseFloat(v) || 0;
+  return { scroller, top: start + px(style.scrollPaddingTop), bottom: start + scroller.clientHeight - px(style.scrollPaddingBottom) };
 }
 
 function flatParent(node: Element): Element | null {
