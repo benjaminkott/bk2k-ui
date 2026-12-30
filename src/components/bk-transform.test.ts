@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { userEvent } from "vitest/browser";
+import { cdp, userEvent } from "vitest/browser";
 import "./bk-stage.js";
 import "./bk-transform.js";
 import type { BkTransform, TransformChange, TransformItem } from "./bk-transform.js";
@@ -431,5 +431,68 @@ describe("bk-transform", () => {
       await up([1, 500, 350], [2, 620, 350]);
       expect(types()).toEqual([]);
     });
+  });
+});
+
+describe("bk-transform invalid items", () => {
+  const BAD: TransformItem = { ...B, value: "bad", label: "Title", invalid: true, x: 700, y: 200 };
+  const itemOf = (el: BkTransform, value: string) => partOf(el, `.item[data-value="${value}"]`)!;
+  const colour = (value: string) => {
+    const probe = document.createElement("span");
+    probe.style.color = value;
+    document.body.append(probe);
+    const { color } = getComputedStyle(probe);
+    probe.remove();
+    return color;
+  };
+
+  it("have a frame in the danger colour, chosen or not, and the grips too", async () => {
+    const { el } = await mount([A, BAD], "a");
+    const danger = colour("var(--bk-danger-solid)"), accent = colour("var(--bk-accent-solid)");
+    expect(danger).not.toBe(accent);
+    expect(getComputedStyle(itemOf(el, "a")).boxShadow).toBe("none");
+    expect(getComputedStyle(itemOf(el, "bad")).boxShadow).toContain(danger);
+    expect(getComputedStyle(partOf(el, ".frame")!).boxShadow).toContain(accent);
+    el.value = "bad";
+    await el.updateComplete;
+    // One frame, not two on one another.
+    expect(getComputedStyle(itemOf(el, "bad")).boxShadow).toBe("none");
+    expect(getComputedStyle(partOf(el, ".frame")!).boxShadow).toContain(danger);
+    expect(getComputedStyle(partOf(el, ".grip")!, "::after").borderTopColor).toBe(danger);
+    el.items = [A, { ...BAD, invalid: false }];
+    await el.updateComplete;
+    expect(getComputedStyle(partOf(el, ".frame")!).boxShadow).toContain(accent);
+  });
+
+  it("outside the picture they keep the dashed line, in the danger colour", async () => {
+    const { el } = await mount([{ ...BAD, x: 1300 }]);
+    const s = getComputedStyle(itemOf(el, "bad"));
+    expect([s.borderTopStyle, s.borderTopColor, s.boxShadow]).toEqual(["dashed", colour("var(--bk-danger-solid)"), "none"]);
+  });
+
+  it("the description says it first, also in German, and the live region says it after a change with the keyboard", async () => {
+    const { el } = await mount([A, BAD], "bad");
+    expect(itemOf(el, "a").getAttribute("aria-description")).toMatch(/^A: centre at/);
+    expect(itemOf(el, "bad").getAttribute("aria-description")).toMatch(/^Title is not valid\. Title: centre at/);
+    itemOf(el, "bad").focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await expect.poll(() => [...document.querySelectorAll("[aria-live], [role=status]")].map((n) => n.textContent).join()).toContain("Title is not valid. Title: centre at 701");
+    document.documentElement.lang = "de";
+    try {
+      await expect.poll(() => itemOf(el, "bad").getAttribute("aria-description")).toMatch(/^Title ist nicht gültig\. /);
+    } finally { document.documentElement.lang = "en"; }
+  });
+
+  it("forced colours: a double line, chosen or not", async () => {
+    const { el } = await mount([A, BAD], "a");
+    const session = cdp();
+    await session.send("Emulation.setEmulatedMedia", { features: [{ name: "forced-colors", value: "active" }] });
+    try {
+      expect(getComputedStyle(itemOf(el, "bad")).outlineStyle).toBe("double");
+      expect(getComputedStyle(partOf(el, ".frame")!).outlineStyle).toBe("solid");
+      el.value = "bad";
+      await el.updateComplete;
+      expect(getComputedStyle(partOf(el, ".frame")!).outlineStyle).toBe("double");
+    } finally { await session.send("Emulation.setEmulatedMedia", { features: [] }); }
   });
 });

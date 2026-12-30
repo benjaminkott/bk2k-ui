@@ -1,10 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
+import type { BkSelect, HighlightDetail } from "./bk-select.js";
 import "./bk-grid.js";
 import "./bk-select.js";
 import "./bk-cluster.js";
 import "./bk-stack.js";
+import "./bk-text.js";
 
 type Args = { collapse?: string; label: string; hint: string; error: string; placeholder?: string; value: string; size: string; required: boolean; disabled: boolean;
   /** Manifest rows without a control (no visible effect in the Playground). */
@@ -67,6 +69,27 @@ export const RichOptions: Story = {
     <option value="editor" data-icon="edit" data-description="Can change content">Editor</option>
     <option value="owner" data-icon="lock" data-description="Only one per project" disabled>Owner</option>
   </bk-select>`,
+};
+
+/**
+ * `highlight` tells which option the pointer or the arrow keys are on, before the user chooses. The app shows
+ * `detail.value ?? select.value`: the text size follows the list, and Escape brings the chosen size back.
+ */
+export const LivePreview: Story = {
+  name: "Live preview",
+  render: () => {
+    const show = (e: Event) => {
+      const select = e.currentTarget as BkSelect;
+      const value = e.type === "highlight" ? (e as CustomEvent<HighlightDetail>).detail.value : undefined;
+      select.parentElement!.querySelector("bk-text")!.setAttribute("variant", value ?? select.value);
+    };
+    return html`<bk-stack>
+      <bk-text variant="h2" level="2">A morning at the harbour</bk-text>
+      <bk-select class="demo-w-sm" label="Text size" value="h2" @highlight=${show} @change=${show}>
+        <option value="h1">Extra large</option><option value="h2">Large</option><option value="h3">Medium</option><option value="body">Normal</option>
+      </bk-select>
+    </bk-stack>`;
+  },
 };
 
 /** `multiple`: the list stays open while you toggle options; the box lists the chosen labels. The form gets one entry per value. */

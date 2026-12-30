@@ -312,6 +312,11 @@ export class BkInputSearch extends ChoiceField {
     return this.expanded && this.visible.length > 0;
   }
 
+  /** A suggestion is a part of the query, not a value of the field: no `highlight` event. */
+  protected get highlighted() {
+    return undefined;
+  }
+
   /** The word at the end of the text: the one the user is typing. */
   private get word() {
     return /\s$/.test(this.text) ? "" : splitWords(this.text).at(-1) ?? "";

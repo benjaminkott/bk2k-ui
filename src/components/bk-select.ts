@@ -17,6 +17,7 @@ import "#bk/i18n/parts/load/components/bk-select.js";
 // end of texts
 
 export type { LoadMoreDetail } from "../internal/virtual.js";
+export type { HighlightDetail } from "../internal/choice-field.js";
 
 /** One option: `value`, `label`, optional `disabled`, `icon`, `description` (second line) and `group`. */
 export type SelectOption = ListboxOption;
@@ -62,6 +63,13 @@ export type SelectValueTemplate = (option: SelectOption) => unknown;
  *
  * `open` shows whether the list is open. Set it to open or close the list from code, as on `<details>`. The select
  * fires `toggle` (a `ToggleEvent`, no bubbling) after the list opened or closed.
+ *
+ * **Live preview**: `highlight` fires when another option is highlighted (pointer, keys, typing), with its value, and once
+ * with `undefined` when the list closes or no option is highlighted. The app shows `detail.value ?? el.value`. The
+ * chosen option, highlighted when the list opens, fires nothing. When the list opens on another option (nothing is chosen),
+ * that option fires. After a choice the order is `highlight` (`undefined`), `input`, `change`, `toggle`, and `value` is
+ * already the new one in the first of them. With `multiple`, the list stays open after a choice and the highlight stays.
+ * The rows that are no option ("Select all") count as no option.
  *
  * Long lists: above 100 options the list renders only the rows in view; the keyboard can move to
  * every option. When the end of the list becomes visible, the select fires a cancelable `loadmore`
@@ -135,6 +143,7 @@ export type SelectValueTemplate = (option: SelectOption) => unknown;
  * @fires {Event} input - When the user chooses a different option, and when the field is cleared.
  * @fires {Event} change - When the user chooses a different option, and when the field is cleared.
  * @fires {CustomEvent<LoadMoreDetail>} loadmore - `CustomEvent<{ count }>` when the end of the list becomes visible. Cancelable. Cancel it when there is nothing more to load.
+ * @fires {CustomEvent<HighlightDetail>} highlight - `CustomEvent<{ value }>` when another option is highlighted in the open list, and once with `value: undefined` when no option is highlighted any more or the list closes. It fires before the `input` and `change` of a choice and before `toggle`. Bubbles, composed.
  * @fires {ToggleEvent} toggle - A `ToggleEvent` (`oldState`/`newState`) after the list opened or closed. Does not bubble.
  */
 export class BkSelect extends ChoiceField {

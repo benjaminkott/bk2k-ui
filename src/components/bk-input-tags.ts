@@ -6,7 +6,7 @@ import { define } from "../internal/define.js";
 import { emit, emitDetail } from "../internal/events.js";
 import { lightDom, mutationObserver } from "../internal/server.js";
 import { ownText } from "../internal/own-text.js";
-import { submitImplicitly } from "../internal/submit.js";
+import { submitOnEnter } from "../internal/submit.js";
 import { pastedTags, TagSeparators, tagFieldStyles } from "../internal/tags.js";
 import { TextField } from "../internal/text-field.js";
 import type { BkChip } from "./bk-chip.js";
@@ -338,8 +338,7 @@ export class BkInputTags extends TextField {
           return;
         }
         // Implicit submission, like a native single-line input.
-        const form = this.internals.form;
-        if (form) setTimeout(() => submitImplicitly(form));
+        submitOnEnter(e, this.internals.form);
         return;
       }
       case "Backspace": {

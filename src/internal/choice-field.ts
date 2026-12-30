@@ -1,6 +1,6 @@
 import { css, html, unsafeCSS, type PropertyValues, type TemplateResult } from "lit";
 import { anchorPopover, popupOffset } from "./anchor.js";
-import { emit } from "./events.js";
+import { emit, emitDetail } from "./events.js";
 import { edgeOption, optionRows, optionStyles, readOptions, renderListEnd, renderOptions, rowOfOption, stepOption, type ListboxOption, type OptionRow, type OptionTemplate } from "./options.js";
 import { popupAsSheet, sheetStyles } from "./sheet.js";
 import { popupMotion, popupSurface } from "./styles.js";
@@ -30,6 +30,7 @@ import "#bk/i18n/parts/load/internal/choice-field.js";
  * - Rows: `renderRows()` renders `rows` with the shared listbox template (options.ts). The rows
  *   live in this shadow root because the focused control points `aria-activedescendant` at them.
  *   Above 100 rows only the rows in view render (`VirtualController`); the active row always does.
+ * - Highlight: `highlight` fires when the value of the highlighted option changes (`tellHighlight()`).
  * - Load more: `loadmore` fires when the end of the list comes into view (`LoadMoreController`);
  *   `loading` shows a skeleton row at the end (`renderListEnd()`) and sets `aria-busy`.
  *
@@ -39,6 +40,11 @@ import "#bk/i18n/parts/load/internal/choice-field.js";
  */
 
 let uid = 0;
+
+/** Detail of the `highlight` event: the value of the highlighted option, `undefined` when no option is highlighted any more. */
+export interface HighlightDetail {
+  value: string | undefined;
+}
 
 /**
  * Styles of a choice field: the text field styles, popup surface and motion, option rows. `prefix`
@@ -134,6 +140,8 @@ export abstract class ChoiceField extends TextField {
   });
   /** The rows of a virtual list (`optionRows`), set in `willUpdate`. */
   private rowLayout: OptionRow[] = [];
+  /** The value of the last `highlight` event. */
+  private toldHighlight: string | undefined;
 
   constructor() {
     super();
@@ -228,6 +236,7 @@ export abstract class ChoiceField extends TextField {
     super.disconnectedCallback();
     this.observer.disconnect();
     this.stopAnchoring();
+    this.tellHighlight(undefined);
   }
 
   /* ---------- form ---------- */
@@ -303,6 +312,8 @@ export abstract class ChoiceField extends TextField {
     this.requestUpdate("values", old);
     this.requestUpdate("value", old[0] ?? "");
     if (next.join("\u0000") === before) return;
+    // A choice ends the highlight before `input` and `change`. With `multiple`, the list stays open and the highlight stays.
+    if (!this.multiple) this.tellHighlight(undefined);
     emit(this, "input");
     emit(this, "change");
   }
@@ -333,6 +344,23 @@ export abstract class ChoiceField extends TextField {
     this.activeIndex = -1;
   }
 
+  /** The highlighted option while the list shows. None for a row that is no option of the list ("Select all"). */
+  protected get highlighted(): ListboxOption | undefined {
+    const row = this.popupShown ? this.rows[this.activeIndex] : undefined;
+    return row?.all ? undefined : row;
+  }
+
+  /**
+   * Fires `highlight` when the value differs from the last one. The highlight that starts on the chosen value (the list
+   * opens there) fires nothing: the app shows this value already.
+   */
+  private tellHighlight(value: string | undefined) {
+    const last = this.toldHighlight;
+    if (value === last || (last === undefined && !this.multiple && value === this.value)) return;
+    this.toldHighlight = value;
+    emitDetail<HighlightDetail>(this, "highlight", { value });
+  }
+
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
     this.frameRows(changed.has("activeIndex") || changed.has("expanded"));
@@ -361,6 +389,7 @@ export abstract class ChoiceField extends TextField {
     if ((changed.has("activeIndex") || changed.has("expanded")) && this.expanded && this.activeIndex >= 0) {
       revealInside(this.renderRoot.querySelector(`#${this.key}-opt-${this.activeIndex}`), this);
     }
+    this.tellHighlight(this.highlighted?.value);
   }
 
   /** Shows the popup under the box (flipping above when there is no room), at least as wide as the box. */
@@ -385,6 +414,8 @@ export abstract class ChoiceField extends TextField {
 
   /** `toggle` of the popup: a light dismiss (outside click) closes a `popover="auto"` without us. */
   protected onPopupToggle = (e: ToggleEvent) => {
+    // After a light dismiss, the highlight ends here, before `toggle`.
+    if (e.newState === "closed") this.tellHighlight(undefined);
     this.popupToggled(e.newState === "open");
     if (e.newState !== "closed") return;
     this.stopAnchoring();

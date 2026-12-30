@@ -48,6 +48,29 @@ export function submitImplicitly(form: HTMLFormElement | null | undefined): void
   if (!disabled(button)) button.click();
 }
 
+/** The Enter keys that wait to submit a form. The value: the field cancelled the default action of the key itself. */
+const waiting = new WeakMap<Event, boolean>();
+
+/**
+ * Enter in a single-line field of the library: implicit submission a task later, after the browser fired `change`. A
+ * container around the field can take the key before (`takeEnter()`). Call it after the field cancelled the key itself.
+ */
+export function submitOnEnter(e: KeyboardEvent, form: HTMLFormElement | null | undefined): void {
+  waiting.set(e, e.defaultPrevented);
+  if (form) setTimeout(() => waiting.has(e) && submitImplicitly(form));
+}
+
+/**
+ * A container takes the Enter key of a field in it, for example `bk-table` to go to the next row: no form submits.
+ * False when the key already has a use: a list picked an option, a handler of the app cancelled it.
+ */
+export function takeEnter(e: KeyboardEvent): boolean {
+  if (e.defaultPrevented && !waiting.get(e)) return false;
+  waiting.delete(e);
+  e.preventDefault();
+  return true;
+}
+
 /** The types of a native `<input>` where Enter is implicit submission. */
 const IMPLICIT = new Set(["text", "search", "url", "tel", "email", "password", "date", "month", "week", "time", "datetime-local", "number"]);
 

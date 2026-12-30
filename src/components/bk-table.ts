@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, render, unsafeCSS, type PropertyValues, type TemplateResult } from "lit";
+import { repeat } from "lit/directives/repeat.js";
 import { styleMap } from "../internal/style-map.js";
 import { scrollEdgeStyles, scrollEdges } from "../internal/scroll-edges.js";
 import { define } from "../internal/define.js";
@@ -6,6 +7,7 @@ import { toDate } from "../format.js";
 import { announce } from "../internal/announcer.js";
 import { LinkController, anchorOf, navigateAnchor, resolveAnchors } from "../internal/link.js";
 import { emitDetail, emitToggle } from "../internal/events.js";
+import { SUBMIT_BUTTON, takeEnter } from "../internal/submit.js";
 import { StateController } from "../internal/state.js";
 import { adoptLightStyles } from "../internal/light-styles.js";
 import { SlotController } from "../internal/slots.js";
@@ -102,6 +104,13 @@ const GENERATED = "[data-bk-select], [data-bk-handle]";
 const FORMATTED = "bk-time, bk-time-relative, bk-number";
 /** Elements in a cell that can receive focus (cell navigation makes them part of the grid). */
 const WIDGETS = "button, a[href], input, select, textarea, bk-checkbox, bk-button, bk-switch, bk-link, bk-select, .bk-table-resize, [tabindex]:not(td, th, tr)";
+/** Native fields in a cell (`navigation="field"`). The others are form-associated custom elements. */
+const NATIVE_FIELDS = "select, textarea, input:not([type='hidden'], [type='button'], [type='submit'], [type='reset'], [type='image'], [type='file'])";
+/** Parts of a field that use Enter themselves: a line break, a list, a button in the box. */
+const OWN_ENTER = "textarea, select, button, a[href], summary, [role='button']";
+/** Whether an element is a field with a value: native, of the library or of the app. Not a button. */
+const isCellField = (el: Element) =>
+  el.matches(NATIVE_FIELDS) || (!!(el.constructor as { formAssociated?: boolean }).formAssociated && !(SUBMIT_BUTTON in el));
 /** Controls in a row with a row link (`a[data-row-link]`) that keep their own click: they stay on top of its hit area. */
 const ROW_ACTIONS = "button, a[href], input, select, textarea, label, summary, [contenteditable], [role='button'], [tabindex]:not(td, th, tr), [data-row-action], bk-button, bk-button-copy, bk-button-share, bk-checkbox, bk-switch, bk-link, bk-select, bk-menu, bk-input-inline, bk-input-rating";
 /** Rows of the own table that contain data or headers (not the rows the element adds). */
@@ -733,6 +742,14 @@ const tableStyles = css`
  * row, `column`: the column key); the app stores the value and renders the row again. Cancel it to keep the old
  * value. The value of a cell is its `data-value`, else its text.
  *
+ * **Fields in the cells.** `navigation="field"` is for a table whose cells always show fields (`<td><bk-input-text aria-label="…">`).
+ * As in a spreadsheet, Enter goes to the same column of the next row and Shift+Enter to the previous one, and the text there is selected.
+ * The table keeps its roles, and Tab goes through all fields. The key passes over a row without a usable field in this column: a hidden row, a group row, a
+ * subtotal, a detail row, a disabled field. At the last (or the first) row, the focus stays. The field fires its `change` in each case, and
+ * Enter submits no form. A field that uses Enter itself keeps it: a field of more than one line, a select, an open list
+ * of a combobox, a button. So does a key that the app cancelled with `preventDefault()`. The rows are those on the screen when the user
+ * presses the key, also in a sorted table. A field is a native one or a form-associated custom element.
+ *
  * **Loading, empty and error.** `busy` marks a table that loads: `aria-busy`, the table announces the shared loading text
  * once. On the first load (no rows yet) the body shows skeleton rows (`skeleton-rows`, default 5); on a reload a veil
  * with a spinner covers the old rows (as `busy` on `bk-card`). A child with `slot="empty"` (a `bk-empty-state`) shows
@@ -908,6 +925,7 @@ const tableStyles = css`
  * @keyboard Home, End - With `navigation="cell"`: the first or last cell of the row (with Ctrl: of the table).
  * @keyboard PageUp, PageDown - With `navigation="cell"`: move by the rows in view.
  * @keyboard Enter, F2 - With `navigation="cell"`: edit the cell, or move into its controls. Enter saves, Escape cancels.
+ * @keyboard Enter, Shift + Enter - With `navigation="field"`: from a field to the field of the same column in the next or the previous row.
  * @a11y A native `<table>`: the element adds behaviour and keeps the roles of the table. A sortable header contains a native button and the sorted column has `aria-sort`. A table that scrolls is a focusable `region` with a name. `navigation="cell"` makes it a `grid` with one stop in the tab order.
  */
 export class BkTable extends LitElement {
@@ -964,8 +982,8 @@ export class BkTable extends LitElement {
   declare sortDir: TableSortDir;
   /** `single` or `multiple`: adds a checkbox column for the rows with `data-key`. Unset: no selection. */
   declare selection: "single" | "multiple" | undefined;
-  /** `cell`: the arrow keys move between the cells (a WAI-ARIA grid) and `td[data-editable]` cells can be edited. Unset: a native table. */
-  declare navigation: "cell" | undefined;
+  /** `cell`: the arrow keys move between the cells (a WAI-ARIA grid) and `td[data-editable]` cells can be edited. `field`: Enter and Shift+Enter move between the fields of a column. Unset: a native table. */
+  declare navigation: "cell" | "field" | undefined;
   /** Gives every header cell a menu button: sort, pin, move, hide and show columns. */
   declare columnMenu: boolean;
   /** Adds a handle to every body row to move it (keyboard, pointer, or the menu of the handle). */
@@ -3074,9 +3092,70 @@ export class BkTable extends LitElement {
     if (cell && cell.closest("bk-table") === this) this.startEdit(cell);
   };
 
+  /* ---- Fields in the cells (`navigation="field"`) ------------------------------------------- */
+
+  /** The fields in a cell that the user can focus now, without a field that contains others (`bk-input-group`). */
+  private cellFields(cell: Element) {
+    return [...cell.querySelectorAll<HTMLElement>("*")].filter((el) => isCellField(el) && el.closest("td, th") === cell
+      && !el.matches(":disabled") && !el.closest("[inert]") && el.checkVisibility() && ![...el.querySelectorAll("*")].some(isCellField));
+  }
+
+  /** The column where a cell starts: a cell before it can span more than one. */
+  private columnAt(cell: HTMLTableCellElement) {
+    return [...cell.parentElement!.children].slice(0, cell.cellIndex).reduce((n, c) => n + (c as HTMLTableCellElement).colSpan, 0);
+  }
+
+  /** The field in a column of a row. `nth`: its place in a cell with more than one field. */
+  private fieldAt(row: HTMLTableRowElement, column: number, nth: number): HTMLElement | undefined {
+    const cell = [...row.cells].find((c) => this.columnAt(c) === column);
+    const fields = cell ? this.cellFields(cell) : [];
+    return fields[Math.min(nth, fields.length - 1)];
+  }
+
+  /** Enter in a field of a cell: to the field above or below. True when the table took the key. */
+  private onFieldEnter(e: KeyboardEvent): boolean {
+    const field = e.target as HTMLElement & { multiline?: boolean };
+    if (this.navigation !== "field" || e.key !== "Enter" || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return false;
+    const cell = field.closest?.("td, th") as HTMLTableCellElement | null | undefined;
+    const row = cell?.parentElement as HTMLTableRowElement | undefined;
+    if (!cell || !row || cell.closest("bk-table") !== this || !isCellField(field) || !this.dataRows.includes(row)) return false;
+    const inner = e.composedPath()[0] as HTMLElement;
+    // A segment of a time field is editable content too, but the field cancels the key itself.
+    if (field.multiline || inner.matches(OWN_ENTER) || (inner.isContentEditable && !e.defaultPrevented)) return false;
+    if (!takeEnter(e)) return false;
+    void this.moveField(field, inner, row, this.columnAt(cell), Math.max(0, this.cellFields(cell).indexOf(field)), e.shiftKey ? -1 : 1);
+    return true;
+  }
+
+  private async moveField(field: HTMLElement, inner: HTMLElement, row: HTMLTableRowElement, column: number, nth: number, step: 1 | -1) {
+    let next: HTMLElement | undefined;
+    if (this.virtual && this.renderRow) {
+      // The field fires its `change` before the window moves: its row can leave the DOM.
+      inner.blur();
+      const heads = this.headRows.length, from = Number(row.dataset.bkIndex), total = this.rows?.length ?? 0;
+      const at = async (i: number) => { const r = await this.rowAt(heads + i); return r ? this.fieldAt(r, column, nth) : undefined; };
+      for (let i = from + step; !next && i >= 0 && i < total; i += step) next = await at(i);
+      next ??= await at(from);
+      await (next as { updateComplete?: Promise<unknown> } | undefined)?.updateComplete;
+    } else {
+      const rows = this.dataRows;
+      for (let i = rows.indexOf(row) + step; !next && rows[i]; i += step) next = this.fieldAt(rows[i], column, nth);
+      // At the end the focus stays. It leaves the field for a moment, so the field fires its `change`.
+      if (!next) {
+        inner.blur();
+        next = field;
+      }
+    }
+    if (!next?.isConnected) return;
+    next.focus();
+    const input = deepActiveElement();
+    if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) input.select();
+  }
+
   /* ---- Keyboard ----------------------------------------------------------------------------- */
 
   private onKeydown = (e: KeyboardEvent) => {
+    if (this.onFieldEnter(e)) return;
     const target = e.target as HTMLElement | null;
     if (e.defaultPrevented || !target?.closest || target.closest("bk-table") !== this) return;
     if (this.editing && target.closest(".bk-table-editor")) {
@@ -3308,7 +3387,12 @@ export class BkTable extends LitElement {
         ? nothing : html`<tr data-detail data-bk-detail=${key!}><td colspan=${cols}>${content}</td></tr>`;
       return itemTemplate(this.renderRow!(r, i), detail);
     };
-    render(html`${before > 0 ? spacer(before) : nothing}${items.slice(v.start, v.end).map((r, j) => item(r, v.start + j))}${after > 0 ? spacer(after) : nothing}`, body);
+    const shown = items.slice(v.start, v.end);
+    const fields = this.navigation === "field";
+    if (fields) this.leaveWindow(v.start, v.end);
+    // A row with fields keeps its elements while the window moves, so the focus and the typed text stay in their row.
+    const rows = fields ? repeat(shown, (_, j) => v.start + j, (r, j) => item(r, v.start + j)) : shown.map((r, j) => item(r, v.start + j));
+    render(html`${before > 0 ? spacer(before) : nothing}${rows}${after > 0 ? spacer(after) : nothing}`, body);
     const h = this.headRows.length;
     let i = v.start;
     for (const row of body.rows) {
@@ -3321,6 +3405,13 @@ export class BkTable extends LitElement {
     this.detailSizes.disconnect();
     for (const row of body.querySelectorAll<HTMLTableRowElement>(":scope > tr[data-bk-detail]")) if (row.cells[0]) this.detailSizes.observe(row.cells[0]);
     this.syncAll();
+  }
+
+  /** A field that has the focus loses it before its row leaves the window: it fires its `change`. */
+  private leaveWindow(start: number, end: number) {
+    const active = (this.getRootNode() as Document | ShadowRoot).activeElement;
+    const i = active && this.contains(active) ? active.closest<HTMLElement>("tr[data-bk-index]")?.dataset.bkIndex : undefined;
+    if (i !== undefined && (Number(i) < start || Number(i) >= end)) (deepActiveElement() as HTMLElement | null)?.blur();
   }
 
   private clearWindow() {

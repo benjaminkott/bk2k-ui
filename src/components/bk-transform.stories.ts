@@ -38,7 +38,7 @@ const draw = (t: Thing) => svg`<g transform=${`translate(${t.x} ${t.y}) rotate($
       : svg`<rect class="demo-picture-shape" width=${t.width} height=${t.height} rx="24"></rect>`}</g>`;
 
 /** The app of the demo: it has the data, draws the picture and answers the events. */
-function scene(start: Thing[], { value = "", width = 1920, height = 1080, snap = "on", label = "Picture" }: Partial<Args> = {}) {
+function scene(start: Thing[], { value = "", width = 1920, height = 1080, snap = "on", label = "Picture", state }: Partial<Args> & { state?: "hover" | "focus" } = {}) {
   let things = start, layer: SVGGElement | undefined;
   const picture = () => svg`<image href=${photos.coast.src} width=${width} height=${height} preserveAspectRatio="xMidYMid slice"></image>${things.map(draw)}`;
   const apply = (e: Event) => {
@@ -58,7 +58,7 @@ function scene(start: Thing[], { value = "", width = 1920, height = 1080, snap =
   };
   return html`<bk-stage ratio=${`${width}/${height}`} label=${label}>
     <svg class="demo-picture" viewBox=${`0 0 ${width} ${height}`} aria-hidden="true"><g ${ref((el) => { if (el) { layer = el as SVGGElement; render(picture(), layer); } })}></g></svg>
-    <bk-transform slot="overlay" label=${label} width=${width} height=${height} value=${value} snap=${snap === "off" ? "off" : nothing} .items=${things} @input=${apply}></bk-transform>
+    <bk-transform slot="overlay" label=${label} width=${width} height=${height} value=${value} snap=${snap === "off" ? "off" : nothing} .items=${things} @input=${apply} data-state=${state ?? nothing} data-state-part=${state ? ".item" : nothing}></bk-transform>
   </bk-stage>`;
 }
 
@@ -115,4 +115,25 @@ export const Tall: Story = {
 export const TwoFingers: Story = {
   parameters: { controls: { disable: true }, width: "xs" },
   render: () => html`<div class="demo-clip">${scene([photo({ x: 540, y: 960, width: 3072, height: 1920 }), badge({ x: 540, y: 1600 })], { width: 1080, height: 1920, value: "photo" })}</div>`,
+};
+
+/**
+ * The states of an item. `invalid` marks an item with a problem: its frame has the danger colour, chosen or not, and its description says it. An `invalid` item
+ * outside the picture keeps its dashed line. The app says the reason beside the picture.
+ */
+export const States: Story = {
+  parameters: { controls: { disable: true }, width: "xl" },
+  render: () => {
+    const shape = (more: Partial<Thing> = {}) => [badge({ x: 960, y: 500, width: 900, height: 500, ...more })];
+    return html`<bk-grid min="sm">
+      ${scene(shape(), { value: "badge", label: "Chosen" })}
+      ${scene(shape({ invalid: true }), { value: "badge", label: "Invalid, chosen" })}
+      ${scene(shape({ invalid: true }), { label: "Invalid, not chosen" })}
+      ${scene([...shape(), photo({ x: 960, y: 1200, width: 600, height: 200, invalid: true })], { label: "Invalid, outside the picture" })}
+      ${scene(shape({ invalid: true, locked: true }), { value: "badge", label: "Invalid, locked" })}
+      ${scene(shape(), { label: "Hover", state: "hover" })}
+      ${scene(shape({ invalid: true }), { label: "Invalid, hover", state: "hover" })}
+      ${scene(shape({ invalid: true }), { value: "badge", label: "Invalid, focus", state: "focus" })}
+    </bk-grid>`;
+  },
 };

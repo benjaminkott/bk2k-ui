@@ -7,7 +7,7 @@ import { emit } from "../internal/events.js";
 import { asciiDigits } from "../internal/date-field.js";
 import { TextField } from "../internal/text-field.js";
 import "./bk-icon.js";
-import { submitImplicitly } from "../internal/submit.js";
+import { submitOnEnter } from "../internal/submit.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-input-time.js";
 import "#bk/i18n/parts/de/components/bk-input-time.js";
@@ -433,8 +433,7 @@ export class BkInputTime extends TextField {
     if (e.key === "Tab" || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === "Enter") {
       e.preventDefault();
-      const form = this.internals.form;
-      if (form) setTimeout(() => submitImplicitly(form));
+      submitOnEnter(e, this.internals.form);
       return;
     }
     const editable = !this.readonly && !this.isDisabled;

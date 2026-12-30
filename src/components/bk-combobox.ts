@@ -10,7 +10,7 @@ import { markMatches } from "../internal/match.js";
 import "./bk-chip.js";
 import "./bk-icon.js";
 import "./bk-spinner.js";
-import { submitImplicitly } from "../internal/submit.js";
+import { submitOnEnter } from "../internal/submit.js";
 import { pastedTags, splitTags, TagSeparators, tagFieldStyles } from "../internal/tags.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/add.js";
@@ -24,6 +24,7 @@ import "#bk/i18n/parts/load/components/bk-combobox.js";
 // end of texts
 
 export type { LoadMoreDetail } from "../internal/virtual.js";
+export type { HighlightDetail } from "../internal/choice-field.js";
 
 export { matchRanges } from "../internal/options.js";
 
@@ -97,6 +98,12 @@ type Row = ComboboxOption & { custom?: boolean };
  *   PageDown jump, Enter picks, Tab picks the highlighted option and moves the focus on, Esc closes and then clears,
  *   Home/End move the caret, Backspace in an empty field removes the last tag. Esc on an open list closes only the
  *   list: a surrounding `<bk-dialog>` stays open.
+ * - **Live preview**: `highlight` fires when another option is highlighted (pointer, keys, typing), with its value, and once
+ *   with `undefined` when the list closes or no option is highlighted. The app shows `detail.value ?? el.value`. The
+ *   chosen option, highlighted when the list opens, fires nothing. When the list opens on another option (nothing is chosen),
+ *   that option fires. After a choice the order is `highlight` (`undefined`), `input`, `change`, `toggle`, and `value` is
+ *   already the new one in the first of them. With `multiple`, the list stays open after a choice and the highlight stays.
+ *   The rows that are no option (the "Add …" row of `allow-custom`) count as no option.
  * - **Forms**: form-associated like a native control: `name`, `value` (with `multiple`: `values`,
  *   one entry per value), `required`, reset, disabled fieldsets, `<label for>`. Fires `input` and
  *   `change` when the value changes (not on every keystroke; the typed text is `query`).
@@ -179,6 +186,7 @@ type Row = ComboboxOption & { custom?: boolean };
  * @fires {Event} change - When the value changes by the user.
  * @fires {CustomEvent<LoadMoreDetail>} loadmore - `CustomEvent<{ count }>` when the end of the list comes into view. Cancelable: cancel it when there is nothing more to load.
  * @fires {CustomEvent<ComboboxAddDetail>} add - Before free text of `allow-custom` becomes a value (Enter, a separator, a paste, the "Add" row, blur). `detail.value` is the text. Cancelable: cancel it to refuse the text; the text stays in the field. It bubbles and is composed.
+ * @fires {CustomEvent<HighlightDetail>} highlight - `CustomEvent<{ value }>` when another option is highlighted in the open list, and once with `value: undefined` when no option is highlighted any more or the list closes. It fires before the `input` and `change` of a choice and before `toggle`. Bubbles, composed.
  * @fires {ToggleEvent} toggle - A `ToggleEvent` (`oldState`/`newState`) after the list opens or closes. Does not bubble.
  */
 export class BkCombobox extends ChoiceField {
@@ -734,8 +742,7 @@ export class BkCombobox extends ChoiceField {
           return;
         }
         // Implicit submission, like a native single-line input.
-        const form = this.internals.form;
-        if (form) setTimeout(() => submitImplicitly(form));
+        submitOnEnter(e, this.internals.form);
         return;
       }
       case "Tab": {
@@ -838,6 +845,12 @@ export class BkCombobox extends ChoiceField {
 
   protected get popupShown() {
     return this.expanded && this.hasContent;
+  }
+
+  /** The "Add …" row is typed text, not an option. */
+  protected get highlighted(): ListboxOption | undefined {
+    const row: Row | undefined = super.highlighted;
+    return row?.custom ? undefined : row;
   }
 
   /* ---------- render ---------- */

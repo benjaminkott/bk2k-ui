@@ -7,7 +7,7 @@ import "./bk-select.js";
 import "../icons/flags/de.js";
 import "../icons/flags/fr.js";
 import "../icons/flags/pl.js";
-import type { BkSelect } from "./bk-select.js";
+import type { BkSelect, HighlightDetail } from "./bk-select.js";
 import { frames } from "../test-utils.js";
 
 // Anchored placement is under test here; the sheet below --bk-sheet-below has its own test.
@@ -566,5 +566,113 @@ describe("bk-select field gaps", () => {
     const box = $(el, "[part=box]").getBoundingClientRect();
     expect(text.right).toBeLessThanOrEqual(box.left);
     expect(Math.abs((text.top + text.bottom) / 2 - (box.top + box.bottom) / 2)).toBeLessThanOrEqual(1);
+  });
+});
+
+describe("bk-select highlight", () => {
+  /** Logs `highlight` with its value and the other events by name; `value` is the value of the field at that time. */
+  function listen(el: BkSelect) {
+    const log: string[] = [];
+    el.addEventListener("highlight", (e) => log.push(`highlight ${(e as CustomEvent<HighlightDetail>).detail.value} (${el.value})`));
+    for (const type of ["input", "change"]) el.addEventListener(type, () => log.push(type));
+    el.addEventListener("toggle", (e) => log.push((e as ToggleEvent).newState));
+    return { log, take: async () => { await el.updateComplete; await frames(2); return log.splice(0); } };
+  }
+  const fonts = `<option value="a">Alpha</option><option value="b">Beta</option><option value="x" disabled>Off</option><option value="c">Gamma</option>`;
+  const press = (keys: string) => userEvent.keyboard(keys);
+
+  it("arrow keys and typing: fires for another option, not for the chosen one on open; Escape ends it once, before toggle", async () => {
+    const el = await mount(`<bk-select label="Font" value="b">${fonts}</bk-select>`);
+    const { take } = listen(el);
+    el.focus();
+    await press("{ArrowDown}");
+    expect(await take()).toEqual(["open"]);
+    await press("{ArrowDown}");
+    expect(await take()).toEqual(["highlight c (b)"]);
+    await press("{ArrowDown}"); // the end of the list
+    el.requestUpdate();
+    expect(await take()).toEqual([]);
+    await press("{ArrowUp}"); // back on the chosen option: the preview follows
+    expect(await take()).toEqual(["highlight b (b)"]);
+    await press("a");
+    expect(await take()).toEqual(["highlight a (b)"]);
+    await press("{Escape}");
+    expect(await take()).toEqual(["highlight undefined (b)", "closed"]);
+    await press("{ArrowDown}{Escape}");
+    expect(await take()).not.toContain("highlight undefined (b)");
+  });
+
+  it("the pointer moves it; a choice ends it before input and change, with the new value", async () => {
+    const el = await mount(`<bk-select label="Font" value="b">${fonts}</bk-select>`);
+    const { take } = listen(el);
+    await userEvent.click($(el, "[role=combobox]"));
+    await take();
+    await userEvent.hover(options(el)[3]);
+    expect(await take()).toEqual(["highlight c (b)"]);
+    await userEvent.click(options(el)[3]);
+    expect(await take()).toEqual(["highlight undefined (c)", "input", "change", "closed"]);
+    // The same option again: no change, but the highlight of the other option still ends.
+    await press("{ArrowDown}");
+    await take();
+    await press("{Home}");
+    await press("{End}");
+    await press("{Enter}");
+    expect(await take()).toEqual(["highlight a (c)", "highlight c (c)", "highlight undefined (c)", "closed"]);
+  });
+
+  it("a light dismiss, a removed element and Tab end it too", async () => {
+    const el = await mount(`<bk-select label="Font" value="a">${fonts}</bk-select>`);
+    const { take } = listen(el);
+    el.focus();
+    await press("{ArrowDown}{ArrowDown}");
+    expect((await take()).sort()).toEqual(["highlight b (a)", "open"]);
+    $(el, "[popover]").hidePopover(); // as the browser does it on a click outside
+    expect(await take()).toEqual(["highlight undefined (a)", "closed"]);
+    await press("{ArrowDown}{ArrowDown}{Tab}");
+    expect((await take()).slice(-4)).toEqual(["highlight undefined (b)", "input", "change", "closed"]);
+    el.focus();
+    await press("{ArrowDown}{ArrowDown}");
+    expect(await take()).toContain("highlight c (b)");
+    el.remove();
+    expect(await take()).toContain("highlight undefined (b)");
+  });
+
+  it("nothing chosen: the option that the list opens on fires; it bubbles, is composed and not cancelable", async () => {
+    const el = await mount(`<bk-select label="Font" placeholder="Choose…">${fonts}</bk-select>`);
+    const seen: Event[] = [];
+    el.parentElement!.addEventListener("highlight", (e) => seen.push(e));
+    el.open = true;
+    await el.updateComplete;
+    expect((seen[0] as CustomEvent<HighlightDetail>).detail).toEqual({ value: "a" });
+    expect([seen.length, seen[0].composed, seen[0].cancelable]).toEqual([1, true, false]);
+  });
+
+  it("multiple with select-all: the row of all gives no value, and a choice keeps the highlight", async () => {
+    const el = await mount(`<bk-select label="Fonts" multiple select-all>${fonts}</bk-select>`);
+    const { take } = listen(el);
+    el.focus();
+    await press("{ArrowDown}");
+    expect(await take()).toEqual(["open"]); // on "Select all"
+    await press("{ArrowDown}");
+    expect(await take()).toEqual(["highlight a ()"]);
+    await press("{Enter}");
+    expect(await take()).toEqual(["input", "change"]);
+    await press("{Home}");
+    expect(await take()).toEqual(["highlight undefined (a)"]);
+  });
+
+  it("a virtual list gives the value of an option far down; options that change under the highlight fire the new value", async () => {
+    const el = await mount(`<bk-select label="Item"></bk-select>`);
+    const many = (prefix: string) => Array.from({ length: 1000 }, (_, i) => ({ value: `${prefix}${i}`, label: `Item ${i}` }));
+    el.options = many("v");
+    el.value = "v0";
+    await el.updateComplete;
+    const { take } = listen(el);
+    el.focus();
+    await press("{ArrowDown}{End}");
+    expect((await take()).sort()).toEqual(["highlight v999 (v0)", "open"]);
+    expect(options(el).length).toBeLessThan(100);
+    el.options = [{ value: "v0", label: "Item 0" }, ...many("w").slice(1)];
+    expect(await take()).toEqual(["highlight w999 (v0)"]);
   });
 });

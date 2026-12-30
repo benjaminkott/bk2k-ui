@@ -10,7 +10,7 @@ import { popupMotion, popupSurface } from "./styles.js";
 import { TextField } from "./text-field.js";
 import "../components/bk-calendar.js";
 import "../components/bk-icon.js";
-import { submitImplicitly } from "./submit.js";
+import { submitOnEnter } from "./submit.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/calendar.js";
 // end of icons
@@ -577,8 +577,7 @@ export abstract class DateField extends TextField {
       return;
     }
     if (e.key !== "Enter" || e.isComposing || e.defaultPrevented) return;
-    const form = this.internals.form;
-    if (form) setTimeout(() => submitImplicitly(form));
+    submitOnEnter(e, this.internals.form);
   }
 
   /* ---------- popup ---------- */

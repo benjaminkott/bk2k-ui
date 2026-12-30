@@ -552,6 +552,10 @@ Rules:
 - Group fields by topic in cards with a heading. A short form needs no card.
 - Use the field for the value: `bk-input-number`, `bk-input-date`, `bk-select`, `bk-switch`. Do not
   use `bk-input-text` for a number or a date.
+- Many equal records that the user types one after the other (labels, positions, readings) are a table with fields in its cells:
+  `bk-table navigation="field"` with `size="sm"` fields, each with an `aria-label`. Enter goes down the column.
+- A select of a look (a font, a text size) can show each option before the user chooses it. Listen to `highlight` of
+  `bk-select` or `bk-combobox`, and show `detail.value ?? select.value`. Do not store the value: only `change` is a choice.
 - Put `Save` once, at the end of the page header or in the footer of the card. Do not put it in
   both.
 
@@ -1636,6 +1640,7 @@ A tool that fills the window: a picture in the middle, tools around it, the time
   also close it with its divider, and it closes when the window becomes narrow.
 - `data-keep-size` keeps the side panes and the time. A larger window gives its room to the picture.
 - One value in the app is the choice: set it as `value` of `bk-transform` and in `selection` of `bk-sequence`.
+- An item with a problem (a text that does not fit) gets `invalid: true` in `items`. Say the reason beside the picture, in the panel of the item.
 
 ### Call
 

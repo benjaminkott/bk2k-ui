@@ -37,6 +37,8 @@ export interface TransformItem {
   turn?: boolean;
   /** The user can choose it, but not change it. */
   locked?: boolean;
+  /** Something is wrong with the item, for example it is too small to print. It has a frame in the danger colour, chosen or not, and its description says it. */
+  invalid?: boolean;
 }
 
 /** The grip that the user drags. The sides are those of the item without its rotation. */
@@ -134,6 +136,8 @@ const sameBox = (a: TransformBox, b: TransformBox) => (["x", "y", "width", "heig
  *   For example, a side of a text changes its width, and the app sets the height that the words need.
  * - **Grips**: `corners` and `sides` of an item say which grips it has. A picture has `corners: "ratio", sides: "none"`, a text `corners: "ratio", sides: "x"`. `handle` in
  *   the event names the grip. Shift switches between a free corner and one that keeps the ratio. A `locked` item has no grips: the user can only choose it.
+ * - **Invalid**: `invalid` marks an item with a problem, for example a text that does not fit. Its frame has the danger colour, also when it is not chosen. The description says
+ *   "Title is not valid.", and the live region says it after a change with the keyboard. The app says the reason, for example with a `<bk-alert>` or the `error` of a field.
  * - **Snapping**: the middle and the edges snap to those of the picture and of the other items, and a line shows it. An angle snaps to each eighth of a turn. Alt switches
  *   it off while the user holds the key, and `snap="off"` always. With Shift, a move stays on one axis, and a turn goes in steps of 15 degrees.
  * - **Touch**: a tap chooses an item. Then one finger moves it, and two fingers move, resize and turn it together. One of the two can be beside the item, anywhere on the `bk-stage`.
@@ -142,7 +146,7 @@ const sameBox = (a: TransformBox, b: TransformBox) => (["x", "y", "width", "heig
  *
  * Put it into the slot `overlay` of a `<bk-stage>`, or over any picture in a positioned box: it fills it.
  *
- * i18n keys: `transform` (the name without `label`), `transformHint`, `transformHintLocked`, `transformPlace`.
+ * i18n keys: `transform` (the name without `label`), `transformHint`, `transformHintLocked`, `transformInvalid`, `transformPlace`.
  *
  * @csspart item - The area of an item.
  * @csspart frame - The frame of the chosen item.
@@ -150,6 +154,7 @@ const sameBox = (a: TransformBox, b: TransformBox) => (["x", "y", "width", "heig
  * @csspart turn - The grip that turns the item.
  * @csspart guide - The line where the item snaps.
  * @cssprop --bk-transform-color - Colour of the frame and of the edge of the grips (default --bk-accent-solid).
+ * @cssprop --bk-transform-invalid-color - Colour of the frame, the grips and the dashed line of an `invalid` item (default --bk-danger-solid).
  * @cssprop --bk-transform-line - Thickness of the frame (default --bk-focus-width).
  * @cssprop --bk-transform-contrast - Colour of the hairline around the frame, for a picture in the colour of the frame (default --bk-media-control-bg).
  * @cssprop --bk-transform-grip-size - Diameter of a grip (default --bk-space-3). The area that takes the pointer is --bk-target-min.
@@ -167,7 +172,7 @@ const sameBox = (a: TransformBox, b: TransformBox) => (["x", "y", "width", "heig
  * @keyboard PageUp, PageDown - Turn the item by one degree, with Shift by 15.
  * @keyboard Enter - Edit the chosen item.
  * @keyboard Escape - During a drag: put the item back.
- * @a11y A `group` with the name `label`. Each item is a toggle button with its name, and its place in the description. A live region tells the new place after a change with the keyboard.
+ * @a11y A `group` with the name `label`. Each item is a toggle button with its name, and its place in the description. The description of an `invalid` item starts with that. A live region tells the new place after a change with the keyboard.
  * @tag bk-transform
  */
 export class BkTransform extends LitElement {
@@ -223,10 +228,16 @@ export class BkTransform extends LitElement {
     .item.chosen { z-index: 1; }
     .frame, .guide { z-index: 2; }
     .locked, .locked.chosen { cursor: default; }
+    .invalid { --_bk-transform-color: var(--bk-transform-invalid-color, var(--bk-danger-solid)); }
     .outside:not(.chosen) { border: var(--bk-border-width) dashed var(--_bk-transform-color); }
+    .invalid.outside:not(.chosen) { border-width: var(--_bk-transform-line); }
     @media (hover: hover) { .item:not(.chosen):hover { box-shadow: 0 0 0 var(--bk-border-width) var(--_bk-transform-color), 0 0 0 calc(2 * var(--bk-border-width)) var(--bk-transform-contrast, var(--bk-media-control-bg)); } }
     .item:focus-visible { outline: var(--bk-focus-ring); outline-offset: calc(var(--bk-focus-offset) + var(--bk-space-0)); }
-    .frame { pointer-events: none; box-shadow: 0 0 0 var(--bk-transform-line, var(--bk-focus-width)) var(--_bk-transform-color), 0 0 0 calc(var(--bk-transform-line, var(--bk-focus-width)) + var(--bk-border-width)) var(--bk-transform-contrast, var(--bk-media-control-bg)); }
+    .frame { pointer-events: none; }
+    /* An invalid item has the frame also when it is not chosen. It is thicker under the pointer. */
+    :host { --_bk-transform-line: var(--bk-transform-line, var(--bk-focus-width)); }
+    @media (hover: hover) { .item.invalid:not(.chosen):hover { --_bk-transform-line: calc(var(--bk-transform-line, var(--bk-focus-width)) + var(--bk-border-width)); } }
+    .frame, .item.invalid:not(.chosen, .outside) { box-shadow: 0 0 0 var(--_bk-transform-line) var(--_bk-transform-color), 0 0 0 calc(var(--_bk-transform-line) + var(--bk-border-width)) var(--bk-transform-contrast, var(--bk-media-control-bg)); }
     /* The hit area has the size of a target, the dot in it is the visible grip. */
     .grip {
       --_bk-transform-hit: max(var(--bk-target-min), var(--bk-transform-grip-size, var(--bk-space-3)));
@@ -250,7 +261,10 @@ export class BkTransform extends LitElement {
     .guide { position: absolute; background: var(--bk-transform-guide, var(--_bk-transform-color)); pointer-events: none; }
     .guide.x { inset-block: 0; left: var(--_bk-transform-at); width: var(--bk-border-width); translate: -50%; }
     .guide.y { inset-inline: 0; top: var(--_bk-transform-at); height: var(--bk-border-width); translate: 0 -50%; }
-    @media (forced-colors: active) { .frame { outline: var(--bk-focus-width) solid Highlight; } .grip::after { background: Canvas; border-color: Highlight; } .guide { background: Highlight; } }
+    @media (forced-colors: active) { .frame { outline: var(--bk-focus-width) solid Highlight; }
+      /* The colours of the user do not tell the danger colour: a double line does. */
+      .frame.invalid, .item.invalid:not(.chosen, .outside, :focus-visible) { outline: calc(3 * var(--bk-border-width) + var(--bk-focus-width)) double CanvasText; }
+      .grip::after { background: Canvas; border-color: Highlight; } .guide { background: Highlight; } }
   `];
 
   /** Ends a drag and puts the item back. */
@@ -663,7 +677,7 @@ export class BkTransform extends LitElement {
     if (!g || this.drag.active || this.pinch) return;
     this.finish(true);
     const item = this.item(g.value);
-    if (item && g.told) announce(this.placeText(item, g.box), { source: this });
+    if (item && g.told) announce(this.invalidText(item) + this.placeText(item, g.box), { source: this });
   }
 
   private placeText(item: TransformItem, box = this.shown(item)) {
@@ -671,6 +685,9 @@ export class BkTransform extends LitElement {
     const [x, y, width, height, angle] = [box.x, box.y, box.width, box.height, box.rotation].map((n) => number.format(n));
     return this.i18n.t("transformPlace", { item: item.label, x, y, width, height, angle });
   }
+
+  /** The sentence that tells a problem first, with a space after it. Empty for a valid item. */
+  private invalidText(item: TransformItem) { return item.invalid ? `${this.i18n.t("transformInvalid", { item: item.label })} ` : ""; }
 
   private isOutside(item: TransformItem) {
     const { left, right, top, bottom } = outerBox(this.shown(item));
@@ -695,7 +712,7 @@ export class BkTransform extends LitElement {
     const room = { below: outer.bottom + away <= this.height, above: outer.top - away >= 0 };
     // During a turn, the grip stays under the pointer.
     if (this.gesture?.type !== "turn") this.turnSide = (flipped ? room.above : room.below) ? "below" : (flipped ? room.below : room.above) ? "above" : small ? "below" : "inside";
-    return html`<div class="frame ${small ? "small" : ""}" part="frame" aria-hidden="true" style=${styleMap(this.place(box))}>
+    return html`<div class="frame ${small ? "small" : ""} ${item.invalid ? "invalid" : ""}" part="frame" aria-hidden="true" style=${styleMap(this.place(box))}>
       ${grips.map(([hx, hy]) => {
         const direction = Math.round((Math.atan2(hy, hx) * 180 / Math.PI + box.rotation) / 45);
         return html`<span class="grip ${hx && hy || fits(hx ? h : w) ? "" : "apart"}" part="grip" data-type="resize" data-hx=${hx} data-hy=${hy} style=${styleMap({ "--_bk-transform-hx": String(hx), "--_bk-transform-hy": String(hy), "--_bk-transform-cursor": CURSORS[((direction % 4) + 4) % 4] })}></span>`;
@@ -708,8 +725,8 @@ export class BkTransform extends LitElement {
     const chosen = this.item(), reached = this.gesture?.reached ?? {}, t = (key: Parameters<LocalizeController["t"]>[0]) => this.i18n.t(key);
     const guide = (axis: "x" | "y", size: number) => (reached[axis] === undefined ? nothing : html`<span class="guide ${axis}" part="guide" style=${styleMap({ "--_bk-transform-at": `${(reached[axis]! / size) * 100}%` })}></span>`);
     return html`<div class="layer" role="group" aria-label=${this.label || t("transform")} @pointerdown=${this.onPointerdown} @click=${this.onClick} @dblclick=${this.onDblclick} @focusin=${this.onFocusin} @focusout=${this.endKeys} @keydown=${this.onKeydown} @keyup=${this.endKeys}>
-      ${this.items.map((item) => html`<div class="item ${item === chosen ? "chosen" : ""} ${item.locked ? "locked" : ""} ${this.isOutside(item) ? "outside" : ""}" part="item" role="button" tabindex="0" data-value=${item.value} aria-label=${item.label || nothing} aria-pressed=${item === chosen ? "true" : "false"}
-        aria-description=${`${this.placeText(item, boxOf(item))} ${t(item.locked ? "transformHintLocked" : "transformHint")}`} style=${styleMap(this.place(this.shown(item)))}></div>`)}
+      ${this.items.map((item) => html`<div class="item ${item === chosen ? "chosen" : ""} ${item.locked ? "locked" : ""} ${item.invalid ? "invalid" : ""} ${this.isOutside(item) ? "outside" : ""}" part="item" role="button" tabindex="0" data-value=${item.value} aria-label=${item.label || nothing} aria-pressed=${item === chosen ? "true" : "false"}
+        aria-description=${`${this.invalidText(item)}${this.placeText(item, boxOf(item))} ${t(item.locked ? "transformHintLocked" : "transformHint")}`} style=${styleMap(this.place(this.shown(item)))}></div>`)}
       ${chosen ? this.frame(chosen) : nothing}${guide("x", this.width)}${guide("y", this.height)}
     </div>`;
   }

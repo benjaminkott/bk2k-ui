@@ -312,6 +312,7 @@ export const en = {
   transform: "Picture",
   transformHint: "Move with the arrow keys. Change the size with Alt and the arrow keys. Turn with Page Up and Page Down.",
   transformHintLocked: "Locked.",
+  transformInvalid: "{item} is not valid.",
   transformPlace: "{item}: centre at {x}, {y}, {width} by {height} pixels, {angle} degrees.",
   recorder: "Recorder",
   recordStart: "Record",

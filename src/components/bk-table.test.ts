@@ -1,10 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cdp, commands } from "vitest/browser";
+import { cdp, commands, userEvent } from "vitest/browser";
 import "./bk-table.js";
 import type { BkTable, TableColumnsDetail, TableEditDetail, TableFilterDetail, TableReorderDetail, TableSelectDetail, TableSortDetail } from "./bk-table.js";
 import "./bk-checkbox.js";
 import "./bk-card.js";
 import "./bk-shell-centered.js";
+import "./bk-combobox.js";
+import "./bk-input-date.js";
+import "./bk-input-duration.js";
+import "./bk-input-number.js";
+import "./bk-input-text.js";
+import "./bk-input-time.js";
+import "./bk-select.js";
 import { settled } from "../testing.js";
 import { setLinkResolver } from "../links.js";
 
@@ -1969,5 +1976,177 @@ describe("bk-table and the styles of the page", () => {
     await vi.waitFor(() => expect(display()).toBe("none"));
     p.remove();
     await vi.waitFor(() => expect(display()).toBe("table-row-group"));
+  });
+});
+
+describe("bk-table field navigation", () => {
+  /** Rows with a text field, a number field and a native field. `attrs` go to the table. */
+  const line = (id: string, attrs = "") => `<tr data-key="${id}"><th scope="row">${id}</th><td><bk-input-text aria-label="Text ${id}" value="text ${id}" ${attrs}></bk-input-text></td>
+    <td><bk-input-number aria-label="Copies ${id}" value="1"></bk-input-number></td><td><input aria-label="Note ${id}" value="note ${id}"></td></tr>`;
+  const grid = (body: string, attrs = `navigation="field"`) => `<bk-table ${attrs}><table><thead><tr><th scope="col">Id</th><th scope="col">Text</th><th scope="col">Copies</th><th scope="col">Note</th></tr></thead><tbody>${body}</tbody></table></bk-table>`;
+  const name = () => document.activeElement?.getAttribute("aria-label");
+  const at = (label: string) => document.querySelector<HTMLElement>(`[aria-label="${label}"]`)!;
+  const press = async (keys: string) => { await userEvent.keyboard(keys); await frame(); };
+  const mounted = async (markup: string) => { const t = await mount(markup); await settled(t); return t; };
+
+  it("Enter and Shift+Enter move in the column, select the text and commit the value", async () => {
+    await mounted(grid(line("a") + line("b") + line("c")));
+    const changes: string[] = [];
+    document.body.addEventListener("change", (e) => changes.push((e.target as Element).getAttribute("aria-label")!));
+    at("Text a").focus();
+    await press("X{Enter}");
+    expect([name(), changes.splice(0)]).toEqual(["Text b", ["Text a"]]);
+    await press("new");
+    expect((at("Text b") as HTMLInputElement).value).toBe("new");
+    await press("{Shift>}{Enter}{/Shift}");
+    expect([name(), changes.splice(0)]).toEqual(["Text a", ["Text b"]]);
+    at("Copies b").focus();
+    await press("7{Enter}");
+    expect([name(), changes.splice(0)]).toEqual(["Copies c", ["Copies b"]]);
+    at("Note a").focus();
+    await press("{Enter}");
+    expect(name()).toBe("Note b");
+    expect(getSelection()!.toString()).toBe("note b");
+  });
+
+  it("at the ends the focus stays, the value is committed, and no form submits", async () => {
+    const t = await mounted(`<form>${grid(line("a") + line("b"))}<button>Save</button></form>`);
+    let submits = 0;
+    const changes: string[] = [];
+    t.closest("form")!.addEventListener("submit", (e) => { e.preventDefault(); submits++; });
+    t.addEventListener("change", (e) => changes.push((e.target as Element).getAttribute("aria-label")!));
+    for (const label of ["Text b", "Copies b", "Note b"]) {
+      at(label).focus();
+      await press("5{Enter}");
+      expect([name(), changes.splice(0)]).toEqual([label, [label]]);
+    }
+    at("Text a").focus();
+    await press("{Shift>}{Enter}{/Shift}");
+    expect(name()).toBe("Text a");
+    await press("{Enter}");
+    await settle();
+    expect([name(), submits]).toEqual(["Text b", 0]);
+    // Without the attribute, Enter submits as before.
+    t.navigation = undefined;
+    await t.updateComplete;
+    await press("{Enter}");
+    await settle();
+    expect([name(), submits]).toEqual(["Text b", 1]);
+  });
+
+  it("passes over hidden, group, detail and subtotal rows, disabled fields, and goes into the next body", async () => {
+    const t = await mounted(grid(`${line("a")}<tr data-group><th colspan="4">Group</th></tr>${line("off", "disabled")}
+      <tr data-expandable data-expanded><th>x</th><td>no field</td><td></td><td></td></tr><tr data-detail><td colspan="4"><input aria-label="Detail"></td></tr></tbody>
+      <tbody data-key="closed" data-expandable><tr><th scope="rowgroup" colspan="4">Closed</th></tr>${line("gone")}</tbody>
+      <tbody>${line("b")}<tr data-subtotal><th colspan="2">Sum</th><td>2</td><td></td></tr>`));
+    at("Text a").focus();
+    await press("{Enter}");
+    expect(name()).toBe("Text b");
+    await press("{Shift>}{Enter}{/Shift}");
+    expect(name()).toBe("Text a");
+    // The number field of the row with the disabled text is free.
+    at("Copies a").focus();
+    await press("{Enter}");
+    expect(name()).toBe("Copies off");
+    expect(at("Text gone").closest("tr")!.hidden).toBe(true);
+    t.expandAll();
+    at("Text a").focus();
+    await press("{Enter}");
+    expect(name()).toBe("Text gone");
+  });
+
+  it("follows the rows on the screen after the app sorted them, and the column across a cell that spans two", async () => {
+    const t = await mounted(grid(`${line("a")}${line("b")}<tr><td colspan="2">wide</td><td><input aria-label="Copies wide"></td><td></td></tr>`));
+    const body = t.querySelector("tbody")!;
+    body.prepend(body.rows[1]);
+    at("Text b").focus();
+    await press("{Enter}");
+    expect(name()).toBe("Text a");
+    at("Copies a").focus();
+    await press("{Enter}");
+    expect(name()).toBe("Copies wide");
+  });
+
+  it("two fields in a cell keep their place", async () => {
+    const cell = (id: string) => `<tr><td><input aria-label="From ${id}"><input aria-label="To ${id}"></td></tr>`;
+    await mounted(grid(cell("a") + cell("b")));
+    at("To a").focus();
+    await press("{Enter}");
+    expect(name()).toBe("To b");
+  });
+
+  it("a multi-line field, a select, an open list, a button, a cancelled key and an IME keep their Enter", async () => {
+    const row = (id: string) => `<tr><td><bk-input-text multiline aria-label="Lines ${id}"></bk-input-text></td><td><textarea aria-label="Area ${id}"></textarea></td>
+      <td><bk-select aria-label="Select ${id}"><option>One</option><option>Two</option></bk-select></td>
+      <td><bk-combobox aria-label="Box ${id}"><option>One</option><option>Two</option></bk-combobox></td><td><button aria-label="Button ${id}">Go</button></td>
+      <td><input aria-label="Plain ${id}"></td></tr>`;
+    const t = await mounted(grid(row("a") + row("b")));
+    at("Lines a").focus();
+    await press("x{Enter}y");
+    expect([name(), (at("Lines a") as HTMLInputElement).value]).toEqual(["Lines a", "x\ny"]);
+    at("Area a").focus();
+    await press("{Enter}");
+    expect([name(), (at("Area a") as HTMLTextAreaElement).value]).toEqual(["Area a", "\n"]);
+    at("Select a").focus();
+    await press("{Enter}{ArrowDown}{Enter}");
+    expect([name(), (at("Select a") as HTMLSelectElement).value]).toEqual(["Select a", "Two"]);
+    at("Box a").focus();
+    await press("{ArrowDown}{ArrowDown}{Enter}");
+    expect([name(), (at("Box a") as HTMLInputElement).value]).toEqual(["Box a", "Two"]);
+    await press("{Enter}"); // the list is closed now
+    expect(name()).toBe("Box b");
+    let clicks = 0;
+    at("Button a").addEventListener("click", () => clicks++);
+    at("Button a").focus();
+    await press("{Enter}");
+    expect([name(), clicks]).toEqual(["Button a", 1]);
+    const plain = at("Plain a");
+    plain.focus();
+    const enter = (init: KeyboardEventInit) => { const e = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, composed: true, cancelable: true, ...init }); plain.dispatchEvent(e); return e.defaultPrevented; };
+    expect([enter({ isComposing: true }), enter({ ctrlKey: true }), name()]).toEqual([false, false, "Plain a"]);
+    const stop = (e: Event) => e.preventDefault();
+    t.querySelector("tbody")!.addEventListener("keydown", stop);
+    enter({});
+    expect(name()).toBe("Plain a");
+    t.querySelector("tbody")!.removeEventListener("keydown", stop);
+    expect([enter({}), name()]).toEqual([true, "Plain b"]);
+  });
+
+  it("time, date and duration fields move too, also in a form", async () => {
+    const row = (id: string) => `<tr><td><bk-input-time aria-label="Time ${id}" value="09:00"></bk-input-time></td><td><bk-input-date aria-label="Date ${id}"></bk-input-date></td><td><bk-input-duration aria-label="Length ${id}" value="PT1H"></bk-input-duration></td></tr>`;
+    const t = await mounted(`<form>${grid(row("a") + row("b"))}</form>`);
+    let submits = 0;
+    t.closest("form")!.addEventListener("submit", (e) => { e.preventDefault(); submits++; });
+    for (const kind of ["Time", "Date", "Length"]) {
+      at(`${kind} a`).focus();
+      await press("{Enter}");
+      await settle();
+      expect(name()).toBe(`${kind} b`);
+    }
+    expect(submits).toBe(0);
+  });
+
+  it("virtual rows: Enter goes down row by row out of the window, and the value of each row is committed", async () => {
+    const t = await mount(`<bk-table virtual navigation="field" style="max-block-size: 300px"><table><thead><tr><th scope="col">Name</th></tr></thead><tbody></tbody></table></bk-table>`);
+    const { html } = await import("lit");
+    const changed: string[] = [];
+    t.rowKey = (r: string) => r;
+    t.renderRow = (r: string) => html`<tr data-key=${r}><td><bk-input-text size="sm" aria-label=${r} .value=${r} @change=${() => changed.push(r)}></bk-input-text></td></tr>`;
+    t.rows = Array.from({ length: 500 }, (_, i) => `Row ${i}`);
+    await t.updateComplete;
+    await frame();
+    await settled(t);
+    at("Row 0").focus();
+    for (let i = 0; i < 40; i++) {
+      await press(i === 3 ? "X{Enter}" : "{Enter}");
+      await expect.poll(name).toBe(`Row ${i + 1}`);
+    }
+    expect(changed).toEqual(["Row 3"]);
+    await press("{Shift>}{Enter}{/Shift}");
+    await expect.poll(name).toBe("Row 39");
+    // A row that the user scrolls away commits its field first.
+    await press("Y");
+    scroller(t).scrollTop = 0;
+    await expect.poll(() => changed).toEqual(["Row 3", "Row 39"]);
   });
 });

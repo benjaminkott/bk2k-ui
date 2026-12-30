@@ -4,7 +4,7 @@ import { live } from "lit/directives/live.js";
 import { announce } from "../internal/announcer.js";
 import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
-import { submitImplicitly } from "../internal/submit.js";
+import { submitOnEnter } from "../internal/submit.js";
 import { TextField } from "../internal/text-field.js";
 import { describeKeys, formatKeys, isApplePlatform, keysOfEvent, modifiersOfEvent, subscribeShortcuts } from "../shortcuts.js";
 import "./bk-icon.js";
@@ -208,7 +208,7 @@ export class BkInputShortcut extends TextField {
       const form = this.internals.form;
       if (!form) return;
       e.preventDefault();
-      if (!e.repeat) setTimeout(() => submitImplicitly(form));
+      if (!e.repeat) submitOnEnter(e, form);
       return;
     }
     e.preventDefault();

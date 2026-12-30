@@ -5,6 +5,7 @@ import type { BkTable, TableFilterDetail, TableReorderDetail, TableSortDetail } 
 import "./bk-alert.js";
 import "./bk-card.js";
 import "./bk-empty-state.js";
+import "./bk-input-number.js";
 import "./bk-input-text.js";
 import "./bk-listbox.js";
 import "./bk-chip.js";
@@ -444,6 +445,23 @@ export const CellNavigation: Story = {
         <tbody ${ref((el) => fill(el))}></tbody></table>
     </bk-table>`;
   },
+};
+
+/**
+ * `navigation="field"` for a table whose cells are fields: Enter goes to the same column of the next row, Shift+Enter to the previous
+ * one, as in a spreadsheet. Tab goes through all fields.
+ */
+export const FieldNavigation: Story = {
+  name: "Field navigation",
+  render: () => html`<bk-table navigation="field" surface>
+    <table><caption>Labels to print</caption>
+      <thead><tr><th scope="col">Box</th><th scope="col">Text</th><th scope="col">Second line</th><th scope="col">Copies</th></tr></thead>
+      <tbody>${[["Salt", "Coarse"], ["Sugar", ""], ["Flour", "Type 550"], ["Rice", ""]].map(([text, line], i) => html`<tr>
+        <th scope="row">${i + 1}</th>
+        <td><bk-input-text size="sm" aria-label=${`Text of label ${i + 1}`} value=${text}></bk-input-text></td>
+        <td><bk-input-text size="sm" aria-label=${`Second line of label ${i + 1}`} value=${line}></bk-input-text></td>
+        <td><bk-input-number size="sm" aria-label=${`Copies of label ${i + 1}`} min="0" max="99" value="1"></bk-input-number></td></tr>`)}</tbody></table>
+  </bk-table>`,
 };
 
 /** `reorderable` adds a handle to every row: Space lifts, ↑/↓ move, Space drops; drag it, or click it for a menu. The app moves the row in `reorder`. */

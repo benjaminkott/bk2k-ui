@@ -3,7 +3,7 @@ import { userEvent } from "vitest/browser";
 import { html } from "lit";
 import "./bk-combobox.js";
 import "../icons/core.js";
-import { matchRanges, type BkCombobox, type ComboboxOption } from "./bk-combobox.js";
+import { matchRanges, type BkCombobox, type ComboboxOption, type HighlightDetail } from "./bk-combobox.js";
 import { frames } from "../test-utils.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
@@ -1103,5 +1103,52 @@ describe("bk-combobox layout=grid", () => {
     el.options = Array.from({ length: 150 }, (_, i) => ({ value: `${i}`, label: `Icon ${i}`, icon: "star" }));
     await type(el, "{ArrowDown}");
     expect(options(el).length).toBe(150);
+  });
+});
+
+describe("bk-combobox highlight", () => {
+  function listen(el: BkCombobox) {
+    const log: string[] = [];
+    el.addEventListener("highlight", (e) => log.push(`highlight ${(e as CustomEvent<HighlightDetail>).detail.value}`));
+    for (const event of ["input", "change"]) el.addEventListener(event, () => log.push(event));
+    el.addEventListener("toggle", (e) => log.push((e as ToggleEvent).newState));
+    return async () => { await el.updateComplete; await frames(2); return log.splice(0); };
+  }
+
+  it("typing highlights the first match; no match, Escape and a choice end it", async () => {
+    const el = await mount(`<bk-combobox label="Fruit">${fruits}</bk-combobox>`);
+    const take = listen(el);
+    input(el).focus();
+    await type(el, "b");
+    expect(await take()).toEqual(["highlight banana", "open"]);
+    await type(el, "x"); // the empty row
+    expect(await take()).toEqual(["highlight undefined"]);
+    await type(el, "{Backspace}{Escape}");
+    expect(await take()).toEqual(["highlight banana", "highlight undefined", "closed"]);
+    await type(el, "{ArrowDown}{ArrowDown}{Enter}");
+    expect((await take()).slice(-4)).toEqual(["highlight undefined", "input", "change", "closed"]);
+    expect(el.value).toBe("creme");
+  });
+
+  it("the Add row of allow-custom gives no value", async () => {
+    const el = await mount(`<bk-combobox label="Fruit" allow-custom>${fruits}</bk-combobox>`);
+    const take = listen(el);
+    input(el).focus();
+    await type(el, "app");
+    await type(el, "{ArrowDown}");
+    expect(await take()).toEqual(["open", "highlight apple"]);
+    await type(el, "{ArrowDown}");
+    expect(active(el)).toContain("app");
+    expect(await take()).toEqual(["highlight undefined"]);
+  });
+
+  it("leaving the field ends it", async () => {
+    const el = await mount(`<bk-combobox label="Fruit">${fruits}</bk-combobox>`);
+    const take = listen(el);
+    input(el).focus();
+    await type(el, "{ArrowDown}");
+    expect(await take()).toEqual(["highlight apple", "open"]);
+    el.blur();
+    expect(await take()).toEqual(["highlight undefined", "closed"]);
   });
 });
