@@ -531,7 +531,7 @@ export class BkVideo extends LitElement {
       <bk-button class="toggle" variant="ghost" size="sm" icon=${this.paused ? "play-arrow-fill" : "pause-fill"}
         label=${this.paused ? this.i18n.t("play") : this.i18n.t("pause")} @click=${this.toggle}></bk-button>
       <span class="time" part="time" aria-hidden="true">${this.clock(this.current)}</span>
-      <div class="seek" part="seek" role="slider" tabindex="0" aria-label=${this.i18n.t("videoSeek")}
+      <div class="seek" part="seek" role="slider" data-bk-uses-space tabindex="0" aria-label=${this.i18n.t("videoSeek")}
         aria-valuemin="0" aria-valuemax=${Math.round(this.duration)} aria-valuenow=${Math.round(this.current)}
         aria-valuetext=${this.i18n.t("videoTime", { current: spoken(this.current), duration: spoken(this.duration) })}
         style=${styleMap({ "--_bk-video-played": pct(this.current), "--_bk-video-loaded": pct(this.loadedTo) })}

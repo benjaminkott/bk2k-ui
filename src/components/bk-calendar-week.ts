@@ -185,10 +185,10 @@ const hourLabel = (locale: string, hour: number) => new Intl.DateTimeFormat(loca
  * @csspart now - The line for the current time.
  * @csspart resize - The lower edge of a movable event: a drag changes the end.
  * @csspart preview - A block that shows the new time of an event during a move.
- * @cssprop --bk-calendar-week-slot-height - Height of one slot, at least 24px of target (default --bk-space-8).
+ * @cssprop --bk-calendar-week-slot-height - Height of one slot, at least 24px of target (default --bk-space-8; it grows with the root font size).
  * @cssprop --bk-calendar-week-day-width - Minimum width of a day column (default 3 × --bk-space-8); the week scrolls sideways below it.
  * @cssprop --bk-calendar-week-time-width - Width of the time column (default --bk-space-16).
- * @cssprop --bk-calendar-week-head-height - Height of the day headings (default --bk-space-12).
+ * @cssprop --bk-calendar-week-head-height - Height of the day headings (default --bk-space-12; it grows with the root font size).
  * @cssprop --bk-calendar-week-max-height - Height after which the grid scrolls (default none).
  * @cssprop --bk-calendar-week-line - Colour of the hour lines (default --bk-line).
  * @cssprop --bk-calendar-week-today-bg - Background of today's column (default --bk-layer-sunken-bg).
@@ -336,9 +336,10 @@ export class BkCalendarWeek extends LitElement {
   static styles = [base, srOnly, css`
     :host {
       display: block; color: var(--bk-text); font-size: var(--bk-type-body);
-      --_bk-calendar-week-slot: var(--bk-calendar-week-slot-height, var(--bk-space-8));
+      /* The heights grow with the text of the user. At the root font size of 16px they are the space steps. */
+      --_bk-calendar-week-slot: var(--bk-calendar-week-slot-height, calc(var(--bk-space-8) + 32 * (var(--bk-text-px) - 1px)));
       --_bk-calendar-week-time-w: var(--bk-calendar-week-time-width, var(--bk-space-16));
-      --_bk-calendar-week-head-h: var(--bk-calendar-week-head-height, var(--bk-space-12));
+      --_bk-calendar-week-head-h: var(--bk-calendar-week-head-height, calc(var(--bk-space-12) + 48 * (var(--bk-text-px) - 1px)));
       --_bk-calendar-week-ev-gap: var(--bk-calendar-event-gap, 0px);
       --_bk-calendar-week-day-w: var(--bk-calendar-week-day-width, calc(3 * var(--bk-space-8)));
       --_bk-calendar-week-line: var(--bk-calendar-week-line, var(--bk-line));

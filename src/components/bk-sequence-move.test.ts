@@ -365,21 +365,69 @@ describe("bk-sequence: touch", () => {
     expect(trims(all)).toEqual([["end", ["a", 1, 4]]]);
   });
 
-  it("the edges of a selected clip leave a short neighbour free", async () => {
+  /** What a press takes there: the clip, and its edge. */
+  const at = (el: BkSequence, x: number) => {
+    const y = middleY(clip(el, "a")), found = document.elementFromPoint(x, y) as HTMLElement | null;
+    return [found?.getAttribute("value") ?? found?.localName, found?.shadowRoot?.elementFromPoint(x, y)?.getAttribute("data-edge") ?? ""];
+  };
+
+  it("each side of a cut takes the edge of its own clip, whichever clip is selected, also right to left", async () => {
+    for (const dir of ["ltr", "rtl"]) for (const selection of [["a"], ["b"], ["a", "b"], []]) {
+      document.documentElement.dir = dir;
+      const el = await mountEdit(), way = dir === "ltr" ? 1 : -1;
+      Object.assign(clip(el, "b"), { start: 3, end: 5 }); el.selection = selection; await settled(); await frames();
+      // The pixel 0 is the first one of the clip "b". The pixel -1 is the hairline between the two clips.
+      const box = clip(el, "b").getBoundingClientRect(), pixel = (n: number) => (way > 0 ? box.left + n : box.right - 1 - n), name = `${dir} ${selection}`;
+      for (const n of [0, 3, 7]) expect(at(el, pixel(n)), `${name}, pixel ${n}`).toEqual(["b", "start"]);
+      for (const n of [-2, -5, -8]) expect(at(el, pixel(n)), `${name}, pixel ${n}`).toEqual(["a", "end"]);
+      if (selection.length) expect(at(el, pixel(-1))[1], `${name}, the hairline`).not.toBe("");
+    }
+  });
+
+  it("an edge of a selected clip takes the free time, and the missing part from its own inside", async () => {
     const el = await mountEdit();
-    const out = async (start: number, end: number) => {
+    const size = async (start: number, end: number) => {
       Object.assign(clip(el, "b"), { start, end }); await settled();
-      return Math.round(edgeOf(el, "a", "end").getBoundingClientRect().right - clip(el, "a").getBoundingClientRect().right);
+      const edge = edgeOf(el, "a", "end").getBoundingClientRect(), right = clip(el, "a").getBoundingClientRect().right;
+      return [Math.round(edge.right - right), Math.round(right - edge.left)];
     };
     el.selection = ["a"]; await settled();
-    // One second is 40 px, and the full size reaches 16 px out of the clip. The hairline between two clips is one px of it.
-    expect(await out(6, 8)).toBe(16);
-    expect(await out(3, 5)).toBe(16);
-    expect(await out(3, 3.4)).toBe(0);
-    expect(await out(3.1, 3.5)).toBe(4);
-    expect(await out(3, 3.8)).toBe(8);
+    // One second is 40 px, and the hairline between two clips is one px of the free time.
+    expect(await size(6, 8)).toEqual([16, 8]);
+    expect(await size(3, 5)).toEqual([1, 23]);
+    expect(await size(3, 3.4)).toEqual([1, 23]);
+    expect(await size(3.1, 3.5)).toEqual([5, 19]);
+    expect(await size(3.4, 5)).toEqual([16, 8]);
     el.selection = ["a", "b"]; await settled();
-    expect(await out(3, 5)).toBe(0);
-    expect(await out(3.4, 5)).toBe(8);
+    expect(await size(3, 5)).toEqual([1, 23]);
+    expect(await size(3.4, 5)).toEqual([9, 15]);
+    // A short clip between two others: a third for each edge, and a third to move it.
+    el.selection = ["a"]; Object.assign(clip(el, "a"), { start: 2.25, end: 3 }); await settled();
+    expect(await size(3, 5)).toEqual([1, 10]);
+  });
+
+  it("on touch the edge reaches over a neighbour, which has no edge there, and leaves it its own target", async () => {
+    const el = await mountEdit();
+    el.selection = ["a"]; Object.assign(clip(el, "b"), { start: 3, end: 5 }); await settled();
+    const rules = clip(el, "a").shadowRoot!.adoptedStyleSheets.flatMap((sheet) => [...sheet.cssRules]).filter((rule): rule is CSSMediaRule => rule instanceof CSSMediaRule && rule.conditionText.includes("coarse"));
+    expect(rules.length).toBeGreaterThan(0);
+    const media = rules.map((rule) => rule.media.mediaText);
+    for (const rule of rules) rule.media.mediaText = "all";
+    try {
+      const size = () => { const edge = edgeOf(el, "a", "end").getBoundingClientRect(), right = clip(el, "a").getBoundingClientRect().right; return [Math.round(edge.right - right), Math.round(right - edge.left)]; };
+      expect(getComputedStyle(edgeOf(el, "b", "start")).display).toBe("none");
+      expect(size()).toEqual([16, 8]);
+      clip(el, "b").end = 3.8; await settled();
+      expect(size()).toEqual([9, 15]);
+    } finally { rules.forEach((rule, i) => { rule.media.mediaText = media[i]; }); }
+  });
+
+  it("the grip of an edge keeps its place at a cut", async () => {
+    const el = await mountEdit(), grip = () => { const edge = edgeOf(el, "a", "end"), box = edge.getBoundingClientRect(); return clip(el, "a").getBoundingClientRect().right - box.left - parseFloat(getComputedStyle(edge, "::after").left) - parseFloat(getComputedStyle(edge, "::after").marginLeft); };
+    el.selection = ["a"]; await settled();
+    const before = grip();
+    Object.assign(clip(el, "b"), { start: 3, end: 5 }); await settled();
+    expect(before).toBe(4);
+    expect(grip()).toBe(4);
   });
 });

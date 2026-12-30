@@ -130,7 +130,7 @@ import "#bk/i18n/parts/load/components/bk-nav.js";
  * @cssprop --bk-nav-solid-bg - Current item background in the solid variant (default --bk-accent-solid).
  * @cssprop --bk-nav-solid-fg - Current item text colour in the solid variant (default --bk-on-accent).
  * @cssprop --bk-nav-text-fg - Current item text colour in the text variant (default --bk-accent-text).
- * @cssprop --bk-nav-stacked-width - Width of a vertical nav with `stacked` (default --bk-space-16 + --bk-space-2).
+ * @cssprop --bk-nav-stacked-width - Width of a vertical nav with `stacked` (default --bk-space-16 + --bk-space-2; it grows with the root font size).
  * @cssprop --bk-nav-stacked-font-size - Text size of an item with `stacked` (default --bk-text-xs).
  * @cssprop --bk-nav-stacked-icon-size - Icon size of an item with `stacked` (default --bk-icon-md).
  * @cssprop --bk-nav-flyout-width - Min width of a group's flyout (rail) or dropdown (horizontal) (default --bk-popup-min-width).
@@ -225,7 +225,7 @@ export class BkNav extends LitElement {
       flex-direction: row; align-items: center; gap: var(--bk-nav-horizontal-gap, var(--bk-space-2));
     }
     :host([stacked]:not(:state(drawer))) { --_bk-nav-mark-bar: none; --_bk-nav-mark-bg: var(--bk-nav-item-current-bg, var(--bk-current-bg)); }
-    :host([stacked]:not([orientation="horizontal"]):not(:state(drawer))) { inline-size: var(--bk-nav-stacked-width, calc(var(--bk-space-16) + var(--bk-space-2))); }
+    :host([stacked]:not([orientation="horizontal"]):not(:state(drawer))) { inline-size: var(--bk-nav-stacked-width, calc(var(--bk-space-16) + var(--bk-space-2) + 48 * (var(--bk-text-px) - 1px))); }
     :host([stacked]) .list { gap: var(--bk-nav-gap, var(--bk-space-1)); }
     :host([stacked][orientation="horizontal"]:not(:state(drawer))) .list { align-items: stretch; }
     :host([stacked][orientation="horizontal"]:not(:state(drawer))) ::slotted(bk-nav-item) { flex: 1 1 0; min-inline-size: min-content; }

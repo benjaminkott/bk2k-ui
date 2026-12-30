@@ -3,6 +3,7 @@ import { userEvent } from "vitest/browser";
 import { isEditableEvent } from "../shortcuts.js";
 import { frames, settled } from "../testing.js";
 import type { BkSequence, SequenceSelectDetail } from "./bk-sequence.js";
+import type { BkSequenceTrack } from "./bk-sequence-track.js";
 import "./bk-menu-context.js";
 import "./bk-menu-item.js";
 import { mount, $, handle, scroller, labels, lineAt, log, views, point, wheel, press, mountFilm, clip, cell, mountEdit, hear, moves, left, drag, pull, release, spoken, trims, keys, edgeOf, dragEdge, trim, places, LIMITS, SHOTS, mountPart, stopLine, shiftedOf } from "../internal/sequence/test-utils.js";
@@ -329,6 +330,31 @@ describe("bk-sequence: tracks and clips", () => {
     expect(top()).toBe(0);
   });
 
+  it("the label names the head of a track, also when it shows only an icon", async () => {
+    const el = await mount(`duration="20"`, `
+      <bk-sequence-track label="Pictures" locked><b slot="start">i</b><span slot="heading"></span></bk-sequence-track>
+      <bk-sequence-track label="Sound"><b slot="heading">Rename</b></bk-sequence-track>
+      <bk-sequence-track label="Words"></bk-sequence-track>
+      <bk-sequence-track><b slot="heading">Marks</b></bk-sequence-track>`);
+    const heads = [...el.querySelectorAll("bk-sequence-track")].map((track) => track.shadowRoot!.querySelector("[role=rowheader]")!);
+    // Without aria-label, the content is the name.
+    expect(heads.map((head) => head.getAttribute("aria-label"))).toEqual(["Pictures, locked", "Sound", null, null]);
+    expect(heads[2].textContent).toContain("Words");
+    el.querySelector("bk-sequence-track")!.muted = true; await settled();
+    expect(heads[0].getAttribute("aria-label")).toBe("Pictures, locked, muted");
+  });
+
+  it("a hidden track says hidden, not muted, and shows its clips weak", async () => {
+    const el = await mountFilm(), track = el.querySelector<BkSequenceTrack>(`[value="words"]`)!, name = () => track.shadowRoot!.querySelector("[role=rowheader]")!.textContent!.trim();
+    track.muted = false; track.locked = false; await settled();
+    expect(cell(el, "d").classList.contains("muted")).toBe(false);
+    track.invisible = true; await settled();
+    expect(name()).toBe("Words, hidden");
+    expect(cell(el, "d").classList.contains("muted")).toBe(true);
+    track.muted = true; await settled();
+    expect(name()).toBe("Words, muted, hidden");
+  });
+
   it("says the names, the times and the states", async () => {
     const el = await mountFilm();
     const words = el.querySelector<HTMLElement>(`[value="words"]`)!.shadowRoot!;
@@ -452,7 +478,8 @@ describe("bk-sequence: focus and selection", () => {
     for (const target of [cell(el, "a"), handle(el)]) for (const init of [{ key: " " }, { key: " ", shiftKey: true }, { key: "ArrowRight" }])
       target.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, composed: true, ...init }));
     document.removeEventListener("keydown", listen);
-    expect(seen).toEqual([false, true, true, false, true, true]);
+    // Shift+Space selects a clip. The position is a slider, and a slider does not use Space.
+    expect(seen).toEqual([false, true, true, false, false, true]);
   });
 
   it("reveal and the arrow keys bring a clip out from below the heads", async () => {

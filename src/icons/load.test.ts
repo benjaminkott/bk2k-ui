@@ -22,6 +22,7 @@ describe("icons that load when a page names them", () => {
     document.body.append(...els);
     await els[1].updateComplete;
     expect(warn.mock.calls.filter((c) => String(c[0]).includes('"no-such-icon"'))).toHaveLength(1);
+    expect((warn.mock.calls.find((c) => String(c[0]).includes('"no-such-icon"'))![1] as Element).localName).toBe("bk-icon");
     expect(els[0].shadowRoot!.querySelector("svg")).toBeNull();
     warn.mockRestore();
     els.forEach((e) => e.remove());

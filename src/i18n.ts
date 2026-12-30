@@ -252,6 +252,7 @@ export const en = {
   sequenceClipTimes: "{from} to {to}, length {length}",
   sequenceLocked: "locked",
   sequenceMuted: "muted",
+  sequenceHidden: "hidden",
   sequenceClip: "Clip",
   sequenceWithin: "in {item}",
   sequenceMoments: "Moments: {items}.",

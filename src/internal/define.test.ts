@@ -20,6 +20,8 @@ describe("the check for undefined elements of the library", () => {
     expect(warnings(warn, "bk-fieldset")).toEqual([
       '@bk2k/ui: <bk-fieldset> is in the page, but no code defines it. Add: import "@bk2k/ui/bk-fieldset.js";',
     ]);
+    // The first element is in the console: a click on it shows it in the page.
+    expect(warn.mock.calls.find((c) => String(c[0]).includes("<bk-fieldset>"))![1]).toBe(document.querySelector("bk-fieldset"));
   });
 
   it("shows no warning for a defined element or for a tag that is not of the library", () => {

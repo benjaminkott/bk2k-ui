@@ -95,7 +95,7 @@ export class BkIcon extends LitElement {
 
   protected willUpdate(changed: PropertyValues) {
     // An icon of the core set that nobody imported loads now; the registry draws it again when it is there.
-    if (changed.has("name") && this.name && !isServer && !getIcon(this.name)) loadIcon(this.name);
+    if (changed.has("name") && this.name && !isServer && !getIcon(this.name)) loadIcon(this.name, this);
     // This code sets the host ARIA (once per change), never during render.
     if (!changed.has("label")) return;
     const i = this.internals;
@@ -125,19 +125,19 @@ const asked = new Set<string>();
 export const lateIcons = new Set<string>();
 
 /**
- * Loads an icon of the core set that no code imported, once. A name without a loader shows a warning, once: a name
+ * Loads an icon of the core set that no code imported, once. A name without a loader shows a warning with the element, once: a name
  * outside the set, or any name in a bundle with the condition `bk-static` (it has no loaders, see icons/load-static.ts).
  */
-function loadIcon(name: string): void {
+function loadIcon(name: string, el: BkIcon): void {
   if (asked.has(name)) return;
   asked.add(name);
   const load = iconLoaders[name];
   if (load) {
     lateIcons.add(name);
-    load().catch(() => console.warn(`<bk-icon>: cannot load the icon "${name}".`));
+    load().catch(() => console.warn(`<bk-icon>: cannot load the icon "${name}".`, el));
     return;
   }
-  console.warn(`<bk-icon>: no code loaded the icon "${name}". For an icon of the core set, add: import "@bk2k/ui/icons/${name}.js"; for another icon, register it with registerIcons().`);
+  console.warn(`<bk-icon>: no code loaded the icon "${name}". For an icon of the core set, add: import "@bk2k/ui/icons/${name}.js"; for another icon, register it with registerIcons().`, el);
 }
 
 /**

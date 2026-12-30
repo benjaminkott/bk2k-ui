@@ -19,6 +19,7 @@ import { followPointer } from "../internal/slider.js";
 import { styleMap } from "../internal/style-map.js";
 import { base } from "../internal/styles.js";
 import type { BkSequenceClip } from "./bk-sequence-clip.js";
+import type { BkSequenceGap } from "./bk-sequence-gap.js";
 import type { BkSequenceTrack } from "./bk-sequence-track.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/chevron-left.js";
@@ -233,7 +234,7 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
  * - **Tracks**: the user drags a clip up or down to a track that accepts its `kind`. It takes the free place that is nearest. Several clips move by the same number
  *   of tracks, and only when each finds a track with a place. Above another track, the clip stays on the last track that takes it. In `move`, `track` is the new
  *   track. The app renders the clip there.
- * - **Trim**: the user drags an edge of a clip. A selected clip takes the same edge of the whole selection with it. An edge stops at a neighbour, at the end
+ * - **Trim**: the user drags an edge of a clip. At a cut, each side takes the edge of its own clip, also beside a selected clip. A selected clip takes the same edge of the whole selection with it. An edge stops at a neighbour, at the end
  *   of the material (`room-before` and `room-after` of the clip) and at a length of one `step`. A click on an edge opens a menu with steps.
  * - **Limits and ripple**: `earliest` and `latest` of a clip limit a move and a trim. On a track with `ripple`, a new end of a clip shifts all clips after it:
  *   `trim` and `preview` then have them in `shifted`. While the user drags, the axis gets longer than the `duration`. The app sets the new `duration`, and shifts
@@ -301,7 +302,7 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @cssprop --bk-sequence-snap-line - Colour of the line at this target (default --bk-text).
  * @cssprop --bk-sequence-frame - Colour of the frame that selects clips (default --bk-accent-solid).
  * @cssprop --bk-sequence-new-track - Colour of the line where a new track belongs (default --bk-accent-solid).
- * @cssprop --bk-sequence-marks-height - Height of the row of the marks with a label (default --bk-space-5).
+ * @cssprop --bk-sequence-marks-height - Height of the row of the marks with a label (default --bk-space-5; it grows with the root font size).
  * @cssprop --bk-sequence-head-width - Width of the heads of the tracks (default --bk-width-sm).
  * @cssprop --bk-sequence-head-narrow - Width of the heads in a sequence narrower than --bk-breakpoint-sm (default --bk-space-12).
  * @fires {Event} seeking - The user moves the position. Read `currentTime`. As on a native media element, it does not bubble.
@@ -838,7 +839,7 @@ export class BkSequence extends LitElement {
     this.$(".content")!.style.inlineSize = `${this.width}px`;
     const others = [...(lightDom(this)?.children ?? [])].some((el) => el.localName !== "bk-sequence-track" && !el.slot);
     setHostVars(this, { "--_bk-sequence-length": others ? `${this.length}px` : "", "--_bk-sequence-start": `${this.start}px`, "--_bk-sequence-head": `${this.head}px`,
-      "--_bk-sequence-marks": this.marks.some((m) => m.label) ? "var(--bk-sequence-marks-height, var(--bk-space-5))" : "" });
+      "--_bk-sequence-marks": this.marks.some((m) => m.label) ? "var(--bk-sequence-marks-height, calc(var(--bk-space-5) + 15 * (var(--bk-text-px) - 1px)))" : "" });
     this.syncItems();
     this.checkGesture();
     this.inserting.refresh();
@@ -873,15 +874,15 @@ export class BkSequence extends LitElement {
         if (group) {
           const count = group.clips.length, chosen = group.clips.filter((c) => selected.has(c.value)).length;
           clip.setSequenceState?.({
-            group, groupLabel: this.i18n.t("sequenceGroup", { count }), locked: track.locked, muted: track.muted, selected: chosen === count, partly: chosen > 0 && chosen < count, tabbable: clip === this.active, ripple: track.ripple, basis: this.basis,
+            group, groupLabel: this.i18n.t("sequenceGroup", { count }), locked: track.locked, muted: track.muted || track.invisible, selected: chosen === count, partly: chosen > 0 && chosen < count, tabbable: clip === this.active, ripple: track.ripple, basis: this.basis,
             hint: this.i18n.t("sequenceGroupHint"), times: this.timesText(group),
           });
           continue;
         }
         const { outer } = clip, peers = row.filter((c) => c.outer === outer), i = peers.indexOf(clip), ripple = this.ripples(clip);
         clip.setSequenceState?.({
-          ...(selected.has(clip.value) && this.besides(clip, peers[i - 1], peers[i + 1], selected)),
-          locked: track.locked, muted: track.muted, selected: selected.has(clip.value), tabbable: clip === this.active, ripple, nested: outer?.tone, basis: this.basis,
+          ...(selected.has(clip.value) && this.besides(clip, peers[i - 1], peers[i + 1], selected, outer ? [] : track.gaps)),
+          locked: track.locked, muted: track.muted || track.invisible, selected: selected.has(clip.value), tabbable: clip === this.active, ripple, nested: outer?.tone, basis: this.basis,
           hint: [this.canMove(clip) ? this.i18n.t(ripple ? "sequenceClipHintEnd" : "sequenceClipHint") : "", this.momentsText(clip)].filter(Boolean).join(" "),
           times: [outer ? this.i18n.t("sequenceWithin", { item: this.nameOf(outer) }) : "", this.timesText(clip)].filter(Boolean).join(", "),
         });
@@ -899,11 +900,14 @@ export class BkSequence extends LitElement {
     return items.length ? this.i18n.t("sequenceMoments", { items: new Intl.ListFormat(this.i18n.locale, { type: "unit" }).format(items) }) : "";
   }
 
-  /** The time beside a selected clip. Two selected neighbours share it. */
-  private besides(clip: BkSequenceClip, before: BkSequenceClip | undefined, after: BkSequenceClip | undefined, selected: ReadonlySet<string>) {
-    const share = (gap: number, other: BkSequenceClip) => (selected.has(other.value) ? [Math.max(0, gap) / 2, 0] : [Math.max(0, gap), other.end - other.start]);
-    const [gapBefore, keepBefore] = before ? share(clip.start - before.end, before) : [], [gapAfter, keepAfter] = after ? share(after.start - clip.end, after) : [];
-    return { gapBefore, keepBefore, gapAfter, keepAfter };
+  /** The time beside a selected clip. Two selected neighbours share it, and so do the two sides of a button in the gap. */
+  private besides(clip: BkSequenceClip, before: BkSequenceClip | undefined, after: BkSequenceClip | undefined, selected: ReadonlySet<string>, gaps: BkSequenceGap[]) {
+    const share = (from: number, to: number, other: BkSequenceClip) => {
+      const free = Math.max(0, to - from), button = gaps.some((gap) => gap.end > from && gap.start < to);
+      return { gap: button || selected.has(other.value) ? free / 2 : free, keep: button || selected.has(other.value) ? 0 : other.end - other.start, button };
+    };
+    const a = before && share(before.end, clip.start, before), b = after && share(clip.end, after.start, after);
+    return { gapBefore: a?.gap, keepBefore: a?.keep, buttonBefore: a?.button, gapAfter: b?.gap, keepAfter: b?.keep, buttonAfter: b?.button };
   }
 
   /** Writes the scroll place. The scroll event that follows finds nothing new, so it does not count as a scroll of the user. */

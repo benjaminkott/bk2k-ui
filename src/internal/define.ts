@@ -64,7 +64,7 @@ function queueCheck() {
 }
 
 /**
- * Shows a warning for each element of the library in `root` that no code defines. It also looks into the open
+ * Shows a warning for each element of the library in `root` that no code defines, with the first such element. It also looks into the open
  * shadow root of each defined element of the library: a part that a component renders but that did not load. There it
  * skips a tag that the component loads late by itself (`lateTags`): the component loads it when its feature is in use.
  * Internal: define() calls it when the browser is idle. Tests call it directly.
@@ -77,7 +77,7 @@ export function reportUndefinedElements(root: Document | ShadowRoot = document):
     if (!customElements.get(tag)) {
       if (warnedTags.has(tag) || (root !== document && lateTags.has(tag))) continue;
       warnedTags.add(tag);
-      console.warn(`@bk2k/ui: <${tag}> is in the page, but no code defines it. Add: import "@bk2k/ui/${tag}.js";`);
+      console.warn(`@bk2k/ui: <${tag}> is in the page, but no code defines it. Add: import "@bk2k/ui/${tag}.js";`, el);
     } else if (el.shadowRoot) reportUndefinedElements(el.shadowRoot);
   }
 }

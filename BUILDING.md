@@ -1892,7 +1892,7 @@ Rules:
 - An app sets its look with custom properties. Avoid CSS rules that only one app has.
 - An app keeps all its `--bk-*` tokens in one bridge file (for example `src/styles/bk.css`).
 - Set few properties. Set the base colours and the knobs: `--bk-bg-light`, `--bk-bg-dark`,
-  `--bk-surface-lift`, `--bk-radius-scale`, `--bk-text-scale`, `--bk-shadow-strength`,
+  `--bk-surface-lift`, `--bk-radius-scale`, `--bk-text-scale`, `--bk-text-px`, `--bk-shadow-strength`,
   `--bk-space-scale`, `--bk-section-scale`, `--bk-page-space` (optional: inner page rhythm), `--bk-type-fluid`, `--bk-control-scale`, `--bk-line-strength`, `--bk-motion`, `--bk-tint`,
   `--bk-control-shadow-strength`, `--bk-line-translucent`, `--bk-accent-light`, `--bk-current-tint`,
   `--bk-canvas-chroma`, `--bk-canvas-vivid`, `--bk-field-fill`, `--bk-glow-strength`, `--bk-gradient`,
@@ -1923,6 +1923,8 @@ Rules:
   `--bk-text-scale: 1.143` (body text 16px) and `--bk-type-fluid: 1` (the display, h1 and h2 sizes grow with the
   width). Then every part in the band follows the ramp: a card, a stat, a field. Do not set single font sizes
   of components for this: the page then has many sizes that do not belong to one ramp.
+- Do not set a font size on `html`: text, controls and icons follow it, because the user sets the text size of the browser
+  there. An app that needs one (`62.5%`) sets `--bk-text-px` on `:root` to the length for 16px (`0.1rem`).
 - Set a weight with a weight token, not with a number: `--bk-weight-{thin,light,regular,medium,semibold,bold,extrabold}`
   (200 to 800). A knob such as `--bk-weight-display` uses `var(--bk-weight-light)`.
 - Do not keep a property that has no effect.

@@ -1,4 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { userEvent } from "vitest/browser";
+import { DEMO_VIDEO } from "./stories/media.js";
+import { settled } from "./testing.js";
+import "./components/bk-button.js";
+import "./components/bk-checkbox.js";
+import "./components/bk-segmented.js";
+import "./components/bk-switch.js";
+import "./components/bk-video.js";
 import "./components/bk-input-text.js";
 import "./components/bk-input-slider.js";
 import "./components/bk-split.js";
@@ -159,7 +167,7 @@ describe("shortcuts: isEditableEvent", () => {
     const input = text.shadowRoot!.querySelector("input")!;
     const thumb = slider.shadowRoot!.querySelector("[role=slider]")!;
     expect(result(input)).toBe(true);
-    expect(result(thumb)).toBe(true);
+    expect(result(thumb)).toBe(false); // a slider does not use Space
     expect(result(document.getElementById("list")!)).toBe(true);
     expect(result(document.getElementById("area")!)).toBe(true);
     expect(result(document.getElementById("button")!)).toBe(false);
@@ -189,11 +197,97 @@ describe("shortcuts: isEditableEvent", () => {
     const radio = document.querySelector("bk-radio")!;
     for (const el of [divider, tab, radio]) {
       expect(result(el, "ArrowLeft")).toBe(true);
-      expect(result(el, " ")).toBe(true);
+      expect(result(el, "Enter")).toBe(true);
       expect(result(el, "/")).toBe(false);
     }
     // A separator that cannot take the focus is only a line.
     expect(result(document.getElementById("line")!, "ArrowLeft")).toBe(false);
+  });
+});
+
+describe("shortcuts: Space and Enter on a control", () => {
+  /** Presses a key for real. Returns whether the shortcut of the app got it, and what isEditableEvent said. */
+  async function pressed(key: string, keys: string) {
+    let app = false, editable: boolean | undefined;
+    const listen = (e: KeyboardEvent) => { editable = isEditableEvent(e); };
+    window.addEventListener("keydown", listen, { capture: true, once: true });
+    const off = [registerShortcuts([{ id: "t-press", keys, label: "Play" }]), onShortcut("t-press", () => { app = true; })];
+    await userEvent.keyboard(key);
+    off.reverse().forEach((run) => run());
+    expect(editable).toBe(!app);
+    return app;
+  }
+  const page = async (content: string) => {
+    document.body.innerHTML = `<button id="before">Before</button>${content}`;
+    await settled();
+    document.getElementById("before")!.focus();
+  };
+  const CONTROLS: [string, string, string][] = [
+    ["bk-segmented", `<bk-segmented label="Size" value="a"><bk-segmented-item value="a">A</bk-segmented-item><bk-segmented-item value="b">B</bk-segmented-item></bk-segmented>`, "bk-segmented-item[value=a]"],
+    ["bk-radio", `<bk-radio-group label="Size" value="a"><bk-radio value="a">A</bk-radio><bk-radio value="b">B</bk-radio></bk-radio-group>`, "bk-radio[value=a]"],
+    ["a native radio", `<input type="radio" name="r" checked id="native">`, "#native"],
+    ["bk-checkbox", `<bk-checkbox label="Loop"></bk-checkbox>`, "bk-checkbox"],
+    ["bk-switch", `<bk-switch label="Loop"></bk-switch>`, "bk-switch"],
+    ["bk-button", `<bk-button>Go</bk-button>`, "bk-button"],
+    ["bk-tabs", `<bk-tabs value="a"><bk-tabs-item value="a">A</bk-tabs-item><bk-tabs-item value="b">B</bk-tabs-item></bk-tabs>`, "bk-tabs-item[value=a]"],
+  ];
+
+  it.each(CONTROLS)("%s: Space goes to the app after a click, and to the control with the keyboard focus", async (_name, content, target) => {
+    await page(content);
+    await userEvent.click(document.querySelector(target)!);
+    expect(await pressed(" ", "Space")).toBe(true);
+    await page(content);
+    await userEvent.tab();
+    expect(await pressed(" ", "Space")).toBe(false);
+  });
+
+  it("with the keyboard focus, Space still checks a box and presses a button, and Enter follows a link", async () => {
+    await page(`<bk-checkbox label="Loop"></bk-checkbox><bk-button>Go</bk-button><a href="#there">There</a>`);
+    let clicks = 0;
+    document.querySelector("bk-button")!.addEventListener("click", () => clicks++);
+    await userEvent.tab(); await pressed(" ", "Space");
+    expect((document.querySelector("bk-checkbox") as HTMLElement & { checked: boolean }).checked).toBe(true);
+    await userEvent.tab(); await pressed(" ", "Space"); await pressed("{Enter}", "Enter");
+    expect(clicks).toBe(2);
+    await userEvent.tab();
+    expect(await pressed("{Enter}", "Enter")).toBe(false);
+  });
+
+  it("a slider and a divider leave Space to the app, with the pointer and with the keyboard, and keep their own keys", async () => {
+    for (const content of [`<bk-input-slider label="Zoom" value="50"></bk-input-slider>`, `<input type="range" id="native">`]) for (const by of ["click", "tab"]) {
+      await page(content);
+      const el = document.body.lastElementChild as HTMLElement;
+      if (by === "click") await userEvent.click(el.shadowRoot?.querySelector("[part=track]") ?? el); else await userEvent.tab();
+      expect(await pressed(" ", "Space"), `${content} ${by}`).toBe(true);
+      for (const [key, keys] of [["{ArrowRight}", "Right"], ["{ArrowUp}", "Up"], ["{Home}", "Home"], ["{End}", "End"], ["{PageUp}", "PageUp"], ["{PageDown}", "PageDown"]]) expect(await pressed(key, keys), `${content} ${by} ${key}`).toBe(false);
+    }
+  });
+
+  it("a radio group keeps the arrow keys after a click", async () => {
+    for (const [, content, target] of CONTROLS.slice(0, 3)) {
+      await page(content);
+      await userEvent.click(document.querySelector(target)!);
+      expect(await pressed("{ArrowRight}", "Right"), target).toBe(false);
+    }
+  });
+
+  it("a second Space after a click goes to the app too, until the keyboard moves the focus", async () => {
+    await page(CONTROLS[0][1] + "<button>After</button>");
+    await userEvent.click(document.querySelector("bk-segmented-item[value=a]")!);
+    expect([await pressed(" ", "Space"), await pressed(" ", "Space")]).toEqual([true, true]);
+    await userEvent.keyboard("{ArrowRight}");
+    expect(await pressed(" ", "Space")).toBe(false);
+    await userEvent.click(document.querySelector("bk-segmented-item[value=a]")!);
+    await userEvent.tab(); await userEvent.tab({ shift: true });
+    expect(await pressed(" ", "Space")).toBe(false);
+  });
+
+  it("the time of bk-video keeps Space: it plays the video", async () => {
+    await page(`<bk-video src="${DEMO_VIDEO}#t=3" label="Film"></bk-video>`);
+    const time = () => document.querySelector("bk-video")!.shadowRoot!.querySelector<HTMLElement>("[role=slider]");
+    await expect.poll(time).not.toBe(null);
+    time()!.focus();
+    expect(await pressed(" ", "Space")).toBe(false);
   });
 });
 

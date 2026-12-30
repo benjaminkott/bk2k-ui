@@ -81,7 +81,7 @@ export const chartTokensCss = String.raw`
     --bk-chart-segment-tall: 28px;     /* tall segmented bar */
     --bk-chart-segment-thin: 8px;      /* thin segmented bar */
     --bk-chart-donut-size: 200px;      /* largest diameter of a donut or pie */
-    --bk-chart-hero-size: calc(48px * var(--bk-text-scale)); /* hero figure (bk-stat size="lg") */
+    --bk-chart-hero-size: calc(48 * var(--bk-text-px) * var(--bk-text-scale)); /* hero figure (bk-stat size="lg") */
     --bk-chart-label-size: var(--bk-text-xs);  /* axis ticks, direct labels */
   }
 

@@ -23,6 +23,7 @@
  * segmented tracks) >= 3:1 against the surface.
  *
  * Beyond colours:
+ *   --bk-text-px               one px of text, controls, rows and icons (calc(1rem / 16)): they follow the root font size
  *   --bk-icon-xs|sm|md|lg|xl   icon sizes, scale with --bk-text-scale like text and controls
  *   --bk-border-width          every hairline; --bk-indicator-width  bars on current tabs and nav items
  *   --bk-row-height            minimum height of selectable rows (menu items, listbox and select options)
@@ -295,6 +296,10 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     --bk-font: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
     --bk-font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     --bk-text-scale: 1;
+    /* One px of the type ramp: 1px at the root font size of 16px. The user sets a larger text in the browser, and the
+       text, the controls, the rows and the icons grow with it. An app whose root font size is not the setting of the
+       user gives the length for 16px here (html { font-size: 62.5% }: 0.1rem). */
+    --bk-text-px: calc(1rem / 16);
 
     /* Line heights and tracking. The sizes and type registers scale: they are in the scope block below. */
     --bk-leading: 1.5;
@@ -357,7 +362,7 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     --bk-target-floor: 24px; /* the WCAG 2.5.8 minimum, also on touch: controls never get smaller, at any --bk-control-scale */
 
     /* Count badges in tabs, segments, nav items and buttons */
-    --bk-count-size: 18px;
+    --bk-count-size: round(calc(18 * var(--bk-text-px)), 1px);
     --bk-count-padding: 5px;
 
     /*
@@ -512,23 +517,23 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
      * them for a subtree, set a knob, or set the token on the element that has data-theme or data-bk-scope:
      * a value from an ancestor does not pass a theme or scope root.
      */
-    --bk-text-2xs: round(calc(11px * var(--bk-text-scale)), 1px);
-    --bk-text-xs: round(calc(12px * var(--bk-text-scale)), 1px);
-    --bk-text-sm: round(calc(13px * var(--bk-text-scale)), 1px);
-    --bk-text-md: round(calc(14px * var(--bk-text-scale)), 1px);
-    --bk-text-lg: round(calc(16px * var(--bk-text-scale)), 1px);
-    --bk-text-xl: round(calc(20px * var(--bk-text-scale)), 1px);
-    --bk-text-2xl: round(calc(24px * var(--bk-text-scale)), 1px);
-    --bk-text-3xl: round(calc(30px * var(--bk-text-scale)), 1px);
+    --bk-text-2xs: round(calc(11 * var(--bk-text-px) * var(--bk-text-scale)), 1px);
+    --bk-text-xs: round(calc(12 * var(--bk-text-px) * var(--bk-text-scale)), 1px);
+    --bk-text-sm: round(calc(13 * var(--bk-text-px) * var(--bk-text-scale)), 1px);
+    --bk-text-md: round(calc(14 * var(--bk-text-px) * var(--bk-text-scale)), 1px);
+    --bk-text-lg: round(calc(16 * var(--bk-text-px) * var(--bk-text-scale)), 1px);
+    --bk-text-xl: round(calc(20 * var(--bk-text-px) * var(--bk-text-scale)), 1px);
+    --bk-text-2xl: round(calc(24 * var(--bk-text-px) * var(--bk-text-scale)), 1px);
+    --bk-text-3xl: round(calc(30 * var(--bk-text-px) * var(--bk-text-scale)), 1px);
 
     /* Type registers: name the role, not the size (headings, lead paragraphs, small print) */
     /*
      * The large headings grow with the width of their container (cqi; the viewport where no container is set)
      * when --bk-type-fluid is 1, up to a cap. With 0 they keep the size of the step.
      */
-    --bk-type-display: round(clamp(calc(40px * var(--bk-text-scale)), calc(40px * var(--bk-text-scale) + var(--bk-type-fluid) * (2cqi - 10px * var(--bk-text-scale))), calc((40px + 12px * var(--bk-type-fluid)) * var(--bk-text-scale))), 1px);
-    --bk-type-h1: round(clamp(calc(30px * var(--bk-text-scale)), calc(30px * var(--bk-text-scale) + var(--bk-type-fluid) * (1.8cqi - 10px * var(--bk-text-scale))), calc((30px + 10px * var(--bk-type-fluid)) * var(--bk-text-scale))), 1px);
-    --bk-type-h2: round(clamp(calc(24px * var(--bk-text-scale)), calc(24px * var(--bk-text-scale) + var(--bk-type-fluid) * (1.5cqi - 8px * var(--bk-text-scale))), calc((24px + 11px * var(--bk-type-fluid)) * var(--bk-text-scale))), 1px);
+    --bk-type-display: round(clamp(calc(40 * var(--bk-text-px) * var(--bk-text-scale)), calc(40 * var(--bk-text-px) * var(--bk-text-scale) + var(--bk-type-fluid) * (2cqi - 10 * var(--bk-text-px) * var(--bk-text-scale))), calc((40 * var(--bk-text-px) + 12 * var(--bk-text-px) * var(--bk-type-fluid)) * var(--bk-text-scale))), 1px);
+    --bk-type-h1: round(clamp(calc(30 * var(--bk-text-px) * var(--bk-text-scale)), calc(30 * var(--bk-text-px) * var(--bk-text-scale) + var(--bk-type-fluid) * (1.8cqi - 10 * var(--bk-text-px) * var(--bk-text-scale))), calc((30 * var(--bk-text-px) + 10 * var(--bk-text-px) * var(--bk-type-fluid)) * var(--bk-text-scale))), 1px);
+    --bk-type-h2: round(clamp(calc(24 * var(--bk-text-px) * var(--bk-text-scale)), calc(24 * var(--bk-text-px) * var(--bk-text-scale) + var(--bk-type-fluid) * (1.5cqi - 8 * var(--bk-text-px) * var(--bk-text-scale))), calc((24 * var(--bk-text-px) + 11 * var(--bk-text-px) * var(--bk-type-fluid)) * var(--bk-text-scale))), 1px);
     --bk-type-h3: var(--bk-text-xl);
     --bk-type-page: var(--bk-text-2xl); /* title of an app page (page header): quieter than a document h1 */
     --bk-type-lead: var(--bk-text-lg);
@@ -546,7 +551,7 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     --bk-line-height-tight: round(up, calc(var(--bk-leading-tight) * 1em), 1px);
     --bk-line-height-heading: round(up, calc(var(--bk-leading-heading) * 1em), 1px);
     --bk-line-height-display: round(up, calc(var(--bk-leading-display) * 1em), 1px);
-    --bk-row-height: calc(32px * var(--bk-text-scale) * var(--bk-control-scale)); /* minimum height of a selectable row at the default size */
+    --bk-row-height: calc(32 * var(--bk-text-px) * var(--bk-text-scale) * var(--bk-control-scale)); /* minimum height of a selectable row at the default size */
     --bk-radius-xs: calc(4px * var(--bk-radius-scale));
     --bk-radius-sm: calc(6px * var(--bk-radius-scale));
     --bk-radius-md: calc(8px * var(--bk-radius-scale));
@@ -554,16 +559,16 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     --bk-radius-xl: calc(16px * var(--bk-radius-scale));
     /* Controls and icons are a whole, even number of pixels at every scale: an icon in the middle of a control then
        sits on whole pixels, and its lines are sharp (19.2px in 33.6px puts every icon on a different half pixel). */
-    --bk-control-sm: max(round(calc(28px * var(--bk-text-scale) * var(--bk-control-scale)), 2px), var(--bk-target-floor));
-    --bk-control-md: max(round(calc(36px * var(--bk-text-scale) * var(--bk-control-scale)), 2px), var(--bk-target-floor));
-    --bk-control-lg: max(round(calc(44px * var(--bk-text-scale) * var(--bk-control-scale)), 2px), var(--bk-target-floor));
+    --bk-control-sm: max(round(calc(28 * var(--bk-text-px) * var(--bk-text-scale) * var(--bk-control-scale)), 2px), var(--bk-target-floor));
+    --bk-control-md: max(round(calc(36 * var(--bk-text-px) * var(--bk-text-scale) * var(--bk-control-scale)), 2px), var(--bk-target-floor));
+    --bk-control-lg: max(round(calc(44 * var(--bk-text-px) * var(--bk-text-scale) * var(--bk-control-scale)), 2px), var(--bk-target-floor));
 
     /* Icons grow with the text scale, like the controls they sit in */
-    --bk-icon-xs: round(calc(12px * var(--bk-text-scale)), 2px);
-    --bk-icon-sm: round(calc(16px * var(--bk-text-scale)), 2px);
-    --bk-icon-md: round(calc(20px * var(--bk-text-scale)), 2px);
-    --bk-icon-lg: round(calc(24px * var(--bk-text-scale)), 2px);
-    --bk-icon-xl: round(calc(32px * var(--bk-text-scale)), 2px);
+    --bk-icon-xs: round(calc(12 * var(--bk-text-px) * var(--bk-text-scale)), 2px);
+    --bk-icon-sm: round(calc(16 * var(--bk-text-px) * var(--bk-text-scale)), 2px);
+    --bk-icon-md: round(calc(20 * var(--bk-text-px) * var(--bk-text-scale)), 2px);
+    --bk-icon-lg: round(calc(24 * var(--bk-text-px) * var(--bk-text-scale)), 2px);
+    --bk-icon-xl: round(calc(32 * var(--bk-text-px) * var(--bk-text-scale)), 2px);
     /* Icons inside controls, per control size: every control of one size shows the same icon size */
     --bk-control-icon-sm: var(--bk-icon-sm);
     --bk-control-icon-md: var(--bk-icon-sm);

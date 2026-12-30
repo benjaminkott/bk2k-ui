@@ -97,7 +97,7 @@ export const Playground: Story = {};
 
 /**
  * A film of 27 seconds. The shots follow each other without a gap on a `pinned` track. The buttons in the heads belong to the
- * app: they change its data, and it sets `muted` and `locked`.
+ * app: they change its data, and it sets `muted` for a sound, `invisible` for a picture, and `locked`.
  */
 export const Tracks: Story = {
   render: () => {
@@ -106,7 +106,7 @@ export const Tracks: Story = {
     const toggle = (set: Set<string>, id: string) => { if (!set.delete(id)) set.add(id); draw(); };
     const change = (e: CustomEvent<SequenceMoveDetail>) => { applyMove(tracks, e.detail); draw(); };
     const draw = () => render(html`<bk-sequence label="Film" duration=${LENGTH} rate="30" current-time="150" @move=${change} @trim=${change}>
-      ${tracks.map((t) => html`<bk-sequence-track value=${t.id} label=${t.label} size=${t.size ?? "md"} ?pinned=${t.pinned} ?muted=${off.has(t.id)} ?locked=${locked.has(t.id)}>
+      ${tracks.map((t) => html`<bk-sequence-track value=${t.id} label=${t.label} size=${t.size ?? "md"} ?pinned=${t.pinned} ?muted=${!!t.sound && off.has(t.id)} ?invisible=${!t.sound && off.has(t.id)} ?locked=${locked.has(t.id)}>
         <bk-icon slot="start" name=${t.icon}></bk-icon>
         <bk-button slot="actions" size="sm" variant="ghost" icon=${off.has(t.id) ? "visibility-off" : t.sound ? "volume-up" : "visibility"} label=${`${t.sound ? "Mute" : "Hide"} ${t.label}`} .pressed=${off.has(t.id)} @click=${() => toggle(off, t.id)}></bk-button>
         <bk-button slot="actions" size="sm" variant="ghost" icon=${locked.has(t.id) ? "lock" : "lock-open"} label=${`Lock ${t.label}`} .pressed=${locked.has(t.id)} @click=${() => toggle(locked, t.id)}></bk-button>
@@ -377,7 +377,7 @@ export const Pictures: Story = {
       <bk-sequence-track value="over" label="Over it" size="sm">
         <bk-sequence-clip value="room" label="Room" start="2" end="6" .pictures=${[photos.roomSea.src]}></bk-sequence-clip>
       </bk-sequence-track>
-      <bk-sequence-track value="muted" label="Hidden" muted><bk-sequence-clip value="loft" label="Loft" start="1" end="8" .pictures=${[photos.roomLoft.src]}></bk-sequence-clip></bk-sequence-track>
+      <bk-sequence-track value="muted" label="Hidden" invisible><bk-sequence-clip value="loft" label="Loft" start="1" end="8" .pictures=${[photos.roomLoft.src]}></bk-sequence-clip></bk-sequence-track>
       <bk-sequence-track value="locked" label="Locked" locked><bk-sequence-clip value="garden" label="Garden" start="1" end="8" .pictures=${[photos.roomGarden.src]}></bk-sequence-clip></bk-sequence-track>
       <bk-sequence-track value="sound" label="Sound" size="lg">
         <bk-sequence-clip value="music" label="Music" tone="info" start="0" end="18"><bk-audio-waveform slot="media" variant="wave" duration="18" .peaks=${MUSIC.slice(0, 18 * PEAKS_A_SECOND)}></bk-audio-waveform></bk-sequence-clip>

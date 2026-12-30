@@ -268,6 +268,9 @@ export const RECORDS_KEYS = "data-bk-records-keys";
  */
 const LEAVES_SPACE = "data-bk-leaves-space";
 
+/** Marks a slider of an element that uses Space on it (the time of `bk-video`: Space plays and pauses). */
+const USES_SPACE = "data-bk-uses-space";
+
 const TEXT_INPUT = /^(text|search|email|url|tel|password|number|date|datetime-local|month|week|time)$/i;
 
 /** The roles of elements that use every key themselves: typing, typeahead, the arrow keys, Space. */
@@ -276,26 +279,64 @@ const KEY_ROLES = new Set(["combobox", "listbox", "option", "searchbox", "spinbu
 /** The roles of elements that use the navigation keys themselves (the arrow keys move a value or the focus). */
 const NAV_ROLES = new Set(["gridcell", "menuitem", "menuitemcheckbox", "menuitemradio", "radio", "separator", "slider", "tab", "treeitem"]);
 
-/** Elements of the library that set their role through ElementInternals (it is not an attribute): radio and treeitem. */
-const NAV_HOSTS = new Set(["bk-radio", "bk-tree-item"]);
+/** The elements of the library that set such a role through ElementInternals (it is not an attribute). */
+const HOST_ROLES: Record<string, string> = { "bk-radio": "radio", "bk-tree-item": "treeitem" };
 
 /** The keys that a navigating element uses: the arrow keys, Home, End, PageUp, PageDown, Space and Enter. */
 const NAV_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown", " ", "Enter"]);
+
+/** The roles of elements that Space changes, but a click does the same. */
+const SPACE_PRESSES = new Set(["button", "checkbox", "radio", "switch", "tab"]);
+
+/** The roles of elements that Enter presses, but a click does the same. */
+const ENTER_PRESSES = new Set(["button", "link"]);
+
+const PRESS_INPUT = /^(button|submit|reset|image|file|color)$/;
+
+/** The role of an element: its attribute, or the role of the native element for those that a key presses or moves. */
+function roleOf(el: HTMLElement): string {
+  const role = el.getAttribute("role") ?? HOST_ROLES[el.localName];
+  if (role) return role;
+  if (el instanceof HTMLInputElement) return el.type === "range" ? "slider" : PRESS_INPUT.test(el.type) ? "button" : el.type; // checkbox, radio
+  if (el instanceof HTMLButtonElement || el.localName === "summary") return "button";
+  return el.matches("a[href], area[href]") ? "link" : "";
+}
+
+/** The last input was the pointer. */
+let pointed = false;
+/** The element that had the focus at the first key after the pointer. The keys of the user stay there until the focus moves. */
+let clicked: EventTarget | undefined;
+
+/** `:focus-visible` cannot tell this: Chromium sets it on a clicked element at the first key, before the event. */
+function noteKey(e: Event) {
+  const target = e.composedPath()[0];
+  if (pointed) clicked = target;
+  else if (clicked !== target) clicked = undefined;
+  pointed = false;
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("pointerdown", () => { pointed = true; }, true);
+  window.addEventListener("keydown", noteKey, true);
+}
+
+/** Whether the keyboard, and not a click, brought the user to the element in focus. */
+const hasKeyboardFocus = (el: HTMLElement) => el !== clicked && el.matches(":focus");
 
 function isEditable(el: EventTarget | undefined, e?: KeyboardEvent): boolean {
   if (!(el instanceof HTMLElement)) return false;
   const key = e?.key;
   if (key === " " && !e!.shiftKey && el.hasAttribute(LEAVES_SPACE)) return false;
-  if (el instanceof HTMLInputElement) {
-    if (TEXT_INPUT.test(el.type || "text")) return true;
-    return el.type === "range" && (key === undefined || NAV_KEYS.has(key));
-  }
+  if (el instanceof HTMLInputElement && TEXT_INPUT.test(el.type || "text")) return true;
   if (el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement || el.isContentEditable) return true;
-  const role = el.getAttribute("role") ?? "";
+  const role = roleOf(el);
   if (KEY_ROLES.has(role)) return true;
+  // The keyboard put the focus there: the key presses the control. After a click of the pointer it has nothing more to do there.
+  if ((key === " " && SPACE_PRESSES.has(role)) || (key === "Enter" && ENTER_PRESSES.has(role))) return hasKeyboardFocus(el);
+  // No slider and no divider uses Space.
+  if (key === " " && (role === "slider" || role === "separator")) return el.hasAttribute(USES_SPACE);
   // A separator uses the keys only when it can take the focus (a divider that resizes).
-  const navigates = NAV_HOSTS.has(el.localName) || (NAV_ROLES.has(role) && (role !== "separator" || el.tabIndex >= 0));
-  return navigates && (key === undefined || NAV_KEYS.has(key));
+  return NAV_ROLES.has(role) && (role !== "separator" || el.tabIndex >= 0) && (key === undefined || NAV_KEYS.has(key));
 }
 
 /**
@@ -303,18 +344,24 @@ function isEditable(el: EventTarget | undefined, e?: KeyboardEvent): boolean {
  * `composedPath()`. So it also finds the input inside a `bk-input-text`, where `e.target` is the host.
  * - Every key: a text field, a select, contenteditable, and the roles combobox, listbox, option, searchbox,
  *   spinbutton and textbox.
- * - The navigation keys (the arrow keys, Home, End, PageUp, PageDown, Space, Enter): a range, a focusable separator (the
- *   divider of `bk-split`), and the roles gridcell, menuitem, radio, slider, tab and treeitem (also `bk-radio` and
- *   `bk-tree-item`).
- * Use it in a `keydown` listener of the app: Space or an arrow key does nothing while the user types or moves a value.
+ * - The arrow keys, Home, End, PageUp, PageDown and Enter: a slider, a focusable separator (the divider of `bk-split`), and the
+ *   roles gridcell, menuitem, radio, tab and treeitem. These elements can be native or of the library.
+ * - Space: a gridcell, a menuitem and a treeitem. A slider and a separator do not use Space.
+ * - Space on a radio, a checkbox, a switch, a tab and a button, and Enter on a button and a link: only when the keyboard brought
+ *   the focus there (Tab, an arrow key). The key then presses the control. After a click with the pointer, the click did this
+ *   already, and the key goes to the app until the focus moves.
+ * Use it in a `keydown` listener of the app: a key does nothing while the user types or moves a value. Call `preventDefault()` on
+ * a key that you use: the page does not scroll, and a button does not take the key too.
  * The shortcuts of `onShortcut` do this check themselves.
  *
  *   document.addEventListener("keydown", (e) => {
- *     if (isEditableEvent(e)) return;
- *     if (e.key === " ") togglePlay();
+ *     if (e.key !== " " || isEditableEvent(e)) return;
+ *     e.preventDefault();
+ *     togglePlay();
  *   });
  */
 export function isEditableEvent(e: Event): boolean {
+  if (e.type === "keydown") noteKey(e);
   return isEditable(e.composedPath()[0], e as KeyboardEvent);
 }
 

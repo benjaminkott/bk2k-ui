@@ -61,11 +61,14 @@ interface ClipState {
   basis: number;
   /** How the keyboard changes the clip. Empty for a clip that cannot change. */
   hint: string;
-  /** For a selected clip: the free time before and after it, and the length of the neighbours there. Undefined without a neighbour. */
+  /** For a selected clip: the time before and after it that its edges can use, and the length of the neighbours there. Undefined without a neighbour. */
   gapBefore?: number;
   gapAfter?: number;
   keepBefore?: number;
   keepAfter?: number;
+  /** A button of the app is in the gap there: the edge has the time up to the middle of the button. */
+  buttonBefore?: boolean;
+  buttonAfter?: boolean;
   /** The clip shows a group of narrow clips: its name, and how much of it is selected. */
   group?: ClipGroup;
   groupLabel?: string;
@@ -307,8 +310,7 @@ export class BkSequenceClip extends LitElement {
     /* The grips are the upper ends of the line. */
     .nested ~ .edge::after { inset-block: calc(var(--bk-space-1-5) / -2) auto; block-size: var(--bk-space-1-5); inline-size: var(--bk-space-1-5); color: var(--_bk-sequence-clip-solid); }
     .nested.selected ~ .edge::after { color: var(--bk-sequence-clip-selected, var(--bk-text)); }
-    .nested ~ .edge.start::after { inset-inline-end: calc(var(--bk-space-2) - var(--bk-space-1-5) / 2); }
-    .nested ~ .edge.end::after { inset-inline-start: calc(var(--bk-space-2) - var(--bk-space-1-5) / 2); }
+    .nested ~ .edge::after { margin-inline: calc(var(--bk-space-2) - var(--bk-space-1-5) / 2); }
     .nested.muted :is(.shade, .curve) { opacity: var(--bk-disabled-opacity); }
     /* The moments are beside .clip: their places count from its outer edge, as the place of the clip does. The clip is one hairline shorter than its time. */
     .moments { position: absolute; inset: 0; pointer-events: none; }
@@ -332,20 +334,32 @@ export class BkSequenceClip extends LitElement {
     .edge { --_bk-sequence-clip-hit: min(var(--bk-space-2), 25%); position: absolute; z-index: 1; inset-block: 0; inline-size: var(--_bk-sequence-clip-hit); cursor: ew-resize; user-select: none; -webkit-tap-highlight-color: transparent; }
     .edge.start { inset-inline-start: 0; }
     .edge.end { inset-inline-end: 0; }
-    /* A selected clip has edges of the full target size. They leave a neighbour its own target size, or a shorter neighbour whole. */
-    .edge.selected { touch-action: none; inline-size: calc(var(--_bk-sequence-clip-hit) + var(--_bk-sequence-clip-out)); }
+    /*
+     * A selected clip has edges of the full target size. Outside, an edge takes only the free time: a neighbour that touches the clip, or that is near, keeps
+     * its own edge. The clip gives the missing part from its inside, up to a third of its length. The hairline between two clips belongs to the selected one.
+     * In a gap with a button of the app, the two edges leave the place of the button free.
+     */
+    .edge.selected {
+      --_bk-sequence-clip-in: max(var(--_bk-sequence-clip-hit), min(var(--bk-target-min) - var(--_bk-sequence-clip-out), 100% / 3));
+      touch-action: none; inline-size: calc(var(--_bk-sequence-clip-in) + var(--_bk-sequence-clip-out));
+    }
     .edge.selected.start {
-      --_bk-sequence-clip-out: min(max(0px, var(--bk-target-min) - var(--_bk-sequence-clip-hit)), 100% * var(--_bk-sequence-clip-gap-before, 1000) + max(0px, 100% * var(--_bk-sequence-clip-keep-before, 0) - var(--bk-target-min)));
-      inset-inline-start: calc(-1 * var(--_bk-sequence-clip-out));
+      --_bk-sequence-clip-out: max(0px, min(var(--bk-target-min) - var(--_bk-sequence-clip-hit), var(--bk-border-width) + 100% * var(--_bk-sequence-clip-gap-before, 1000) + var(--_bk-sequence-clip-over, 0px) - var(--_bk-sequence-clip-button-before, 0px)));
+      inset-inline-start: calc(-1 * var(--_bk-sequence-clip-out)); padding-inline-end: calc(var(--_bk-sequence-clip-in) - var(--_bk-sequence-clip-hit));
     }
     .edge.selected.end {
-      --_bk-sequence-clip-out: min(max(0px, var(--bk-target-min) - var(--_bk-sequence-clip-hit)), 100% * var(--_bk-sequence-clip-gap-after, 1000) + max(0px, 100% * var(--_bk-sequence-clip-keep-after, 0) - var(--bk-target-min)));
-      inset-inline-end: calc(-1 * var(--_bk-sequence-clip-out));
+      --_bk-sequence-clip-out: max(0px, min(var(--bk-target-min) - var(--_bk-sequence-clip-hit), var(--bk-border-width) + 100% * var(--_bk-sequence-clip-gap-after, 1000) + var(--_bk-sequence-clip-over, 0px) - var(--_bk-sequence-clip-button-after, 0px)));
+      inset-inline-end: calc(-1 * var(--_bk-sequence-clip-out)); padding-inline-start: calc(var(--_bk-sequence-clip-in) - var(--_bk-sequence-clip-hit));
     }
-    /* The grip: a short line inside the edge. */
-    .edge::after { content: ""; position: absolute; inset-block: 25%; inline-size: var(--bk-space-0); border-radius: var(--bk-radius-xs); background: currentColor; color: var(--bk-sequence-clip-fg, var(--_bk-sequence-clip-text)); opacity: 0; }
-    .edge.start::after { inset-inline-end: var(--bk-space-1); }
-    .edge.end::after { inset-inline-start: var(--bk-space-1); }
+    /* A finger finds no edge on a neighbour that is not selected. So the edge can reach over it, and leaves it its own target size, or a shorter one whole. */
+    @media (pointer: coarse) {
+      .edge.selected.start { --_bk-sequence-clip-over: max(0px, 100% * var(--_bk-sequence-clip-keep-before, 0) - var(--bk-target-min)); }
+      .edge.selected.end { --_bk-sequence-clip-over: max(0px, 100% * var(--_bk-sequence-clip-keep-after, 0) - var(--bk-target-min)); }
+    }
+    /* The grip: a short line inside the edge. It has its static position in the row, so the inner part of a large edge does not move it. */
+    .edge { display: flex; }
+    .edge.start { justify-content: flex-end; }
+    .edge::after { content: ""; position: absolute; inset-block: 25%; margin-inline: var(--bk-space-1); inline-size: var(--bk-space-0); border-radius: var(--bk-radius-xs); background: currentColor; color: var(--bk-sequence-clip-fg, var(--_bk-sequence-clip-text)); opacity: 0; }
     .edge.selected::after { opacity: 1; }
     @media (hover: hover) { .clip:hover ~ .edge::after, .edge:hover::after { opacity: 1; } }
     /* A finger first selects a clip. Its edges then have the full size. */
@@ -590,6 +604,7 @@ export class BkSequenceClip extends LitElement {
         const value = this.state[name.replace(/-./, (c) => c[1].toUpperCase()) as "gapBefore"];
         return [`--_bk-sequence-clip-${name}`, value === undefined ? "" : part(value / length)];
       })),
+      "--_bk-sequence-clip-button-before": this.state.buttonBefore ? "calc(var(--bk-control-sm) / 2 + var(--bk-border-width))" : "", "--_bk-sequence-clip-button-after": this.state.buttonAfter ? "calc(var(--bk-control-sm) / 2 + var(--bk-border-width))" : "",
       "--_bk-sequence-clip-z": this.state.nested ? (lifted ? "4" : "3") : lifted ? "3" : this.state.selected ? "2" : "", "--_bk-sequence-clip-shadow": lifted && !this.state.nested ? "var(--bk-layer-overlay-shadow)" : "",
       ...Object.fromEntries((["soft", "text", "solid"] as const).map((name) => [`--_bk-sequence-clip-${name}`, this.state.nested ? `var(--bk-${this.state.nested}-${name})` : ""])),
     });

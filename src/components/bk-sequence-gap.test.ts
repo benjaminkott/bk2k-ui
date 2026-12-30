@@ -90,6 +90,18 @@ describe("bk-sequence-gap", () => {
     expect(el.selection).toEqual([]);
   });
 
+  it("the edges of the selected clips beside a gap leave its button free", async () => {
+    const el = await mountPart(GAPS, ATTRS), gap = gapAt(el), button = gap.querySelector("button")!;
+    button.style.cssText = "inline-size: 28px; block-size: 28px; padding: 0; overflow: hidden";
+    clip(el, "a").end = gap.start = 7; await settled(); // 40 px
+    for (const selection of [["a"], ["b"], ["a", "b"]]) {
+      el.selection = selection; await settled(); await frames();
+      const box = button.getBoundingClientRect();
+      expect(box.width).toBe(28);
+      for (const x of [box.left + 1, box.right - 1]) expect(document.elementFromPoint(x, middleY(button)), selection.join()).toBe(button);
+    }
+  });
+
   it("hides the button while clips move", async () => {
     const el = await mountPart(GAPS, ATTRS);
     gapAt(el).marked = true; await settled();

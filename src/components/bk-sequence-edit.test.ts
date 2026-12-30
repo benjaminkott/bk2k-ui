@@ -213,7 +213,7 @@ describe("bk-sequence: trim clips by pointer", () => {
     for (const selection of [[], ["a"]]) {
       el.selection = selection; await settled();
       const edge = edgeOf(el, "a", "start"), box = edge.getBoundingClientRect(), grip = getComputedStyle(edge, "::after"), outer = clip(el, "a").getBoundingClientRect().left;
-      const start = box.left + parseFloat(grip.left) - outer, name = clip(el, "a").shadowRoot!.querySelector(".label")!.getBoundingClientRect().left - outer;
+      const start = box.left + parseFloat(grip.left) + parseFloat(grip.marginLeft) - outer, name = clip(el, "a").shadowRoot!.querySelector(".label")!.getBoundingClientRect().left - outer;
       expect(start).toBe(2);
       expect(name - (start + parseFloat(grip.width))).toBeGreaterThanOrEqual(4);
     }

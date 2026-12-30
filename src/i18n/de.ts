@@ -197,6 +197,7 @@ export const de: Messages = {
   sequenceClipTimes: "{from} bis {to}, Länge {length}",
   sequenceLocked: "gesperrt",
   sequenceMuted: "stumm",
+  sequenceHidden: "ausgeblendet",
   sequenceClip: "Clip",
   sequenceWithin: "in {item}",
   sequenceMoments: "Momente: {items}.",

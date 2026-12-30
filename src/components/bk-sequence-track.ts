@@ -39,8 +39,11 @@ interface TrackDrag {
  * </bk-sequence-track>
  * ```
  *
- * - **Hide, mute, lock**: the app puts the buttons in `actions`, changes its data and sets `muted` or `locked`. `muted` shows the
- *   clips weak: the app hides them in the picture or makes them silent. `locked` shows that the user cannot change them.
+ * - **Name**: always set `label`. It is the name for assistive technology, also when `heading` shows other content. For a head that shows only the
+ *   icon in `start`, put an empty element into `heading`.
+ * - **Hide, mute, lock**: the app puts the buttons in `actions`, changes its data and sets `muted` (it makes the clips silent), `invisible` (it hides
+ *   them in the picture) or `locked` (the user cannot change them). `muted` and `invisible` show the clips weak. Assistive technology reads "muted",
+ *   "hidden" and "locked" with the name.
  * - **Clips of other tracks**: `accept` names the `kind`s of clips that can come from another track, separated by spaces. Without it, the track keeps
  *   its own clips and takes no other one. With `overlapping` clips can lie over each other. Without it, they stop at their neighbours.
  * - **Ripple**: with `ripple` the clips follow each other, as the shots of a film. The user changes only the end of a clip, one clip at a time, and all clips
@@ -52,11 +55,11 @@ interface TrackDrag {
  * - **Narrow**: in a sequence narrower than `--bk-breakpoint-sm`, the head shows only the `start` slot (without it, the name).
  *   The app then gives the controls of a track another place, for example a menu.
  *
- * i18n keys: `sequenceLocked`, `sequenceMuted`.
+ * i18n keys: `sequenceLocked`, `sequenceMuted`, `sequenceHidden`.
  *
  * @slot - The `<bk-sequence-clip>`s and the `<bk-sequence-gap>`s, in any order.
  * @slot start - An icon before the name.
- * @slot heading - Rich content instead of `label`, for example a `<bk-input-inline>` to rename the track.
+ * @slot heading - Rich content that shows instead of `label`, for example a `<bk-input-inline>` to rename the track. The name for assistive technology stays the `label`.
  * @slot actions - Buttons at the end of the head.
  * @csspart head - The head.
  * @csspart lane - The lane of the clips.
@@ -64,11 +67,11 @@ interface TrackDrag {
  * @cssprop --bk-sequence-track-place-border - Border of this place (default --bk-accent-solid).
  * @cssprop --bk-sequence-track-place-bg - Background of this place (default --bk-accent-soft).
  * @cssprop --bk-sequence-track-place-fg - Text colour of this place (default --bk-accent-text).
- * @cssprop --bk-sequence-track-height - Height of the track (default --bk-space-12; sm --bk-control-md, lg --bk-space-16).
+ * @cssprop --bk-sequence-track-height - Height of the track (default --bk-space-12; sm --bk-control-md, lg --bk-space-16; it grows with the root font size).
  * @cssprop --bk-sequence-track-bg - Background of the head and of a pinned track: clips scroll below them (default --bk-layer-sticky-bg).
  * @cssprop --bk-sequence-track-line - Colour of the line between two tracks (default --bk-line).
  * @cssprop --bk-sequence-track-target - Background of the lane while a clip of another track is above it (default --bk-accent-soft).
- * @a11y A `row`. The name is its `rowheader`, with "locked" and "muted". The controls are one cell, and each clip is a cell.
+ * @a11y A `row`. The `label` is the name of its `rowheader`, with "locked", "muted" and "hidden". Without a `label`, the content of `heading` is the name. The controls are one cell, and each clip is a cell.
  * @tag bk-sequence-track
  */
 export class BkSequenceTrack extends LitElement {
@@ -77,6 +80,7 @@ export class BkSequenceTrack extends LitElement {
     label: {},
     size: { reflect: true, useDefault: true },
     muted: { type: Boolean, reflect: true },
+    invisible: { type: Boolean, reflect: true },
     locked: { type: Boolean, reflect: true },
     pinned: { type: Boolean, reflect: true },
     accept: {},
@@ -87,12 +91,14 @@ export class BkSequenceTrack extends LitElement {
 
   /** Identity of the track in the data of the app. */
   declare value: string;
-  /** Name of the track. */
+  /** Name of the track. Assistive technology reads it also when `heading` shows other content. */
   declare label: string;
   /** Height: `sm`, `md` (default) or `lg`. */
   declare size: "sm" | "md" | "lg";
-  /** The app hides the clips in the picture, or makes them silent. */
+  /** The app makes the clips silent. */
   declare muted: boolean;
+  /** The app hides the clips in the picture. */
+  declare invisible: boolean;
   /** The user cannot change the clips. */
   declare locked: boolean;
   /** The track stays below the ruler while the others scroll. */
@@ -118,6 +124,7 @@ export class BkSequenceTrack extends LitElement {
     this.label = "";
     this.size = "md";
     this.muted = false;
+    this.invisible = false;
     this.locked = false;
     this.pinned = false;
     this.accept = "";
@@ -127,9 +134,10 @@ export class BkSequenceTrack extends LitElement {
   }
 
   static styles = [base, srOnly, css`
-    :host { display: block; --_bk-sequence-track-h: var(--bk-sequence-track-height, var(--bk-space-12)); --_bk-sequence-track-surface: var(--bk-sequence-track-bg, var(--bk-layer-sticky-bg)); }
+    /* The height grows with the text of the user: 36px is the height of a control. At the root font size of 16px it is the space step. */
+    :host { display: block; --_bk-sequence-track-h: var(--bk-sequence-track-height, calc(var(--bk-space-12) + 36 * (var(--bk-text-px) - 1px))); --_bk-sequence-track-surface: var(--bk-sequence-track-bg, var(--bk-layer-sticky-bg)); }
     :host([size="sm"]) { --_bk-sequence-track-h: var(--bk-sequence-track-height, var(--bk-control-md)); }
-    :host([size="lg"]) { --_bk-sequence-track-h: var(--bk-sequence-track-height, var(--bk-space-16)); }
+    :host([size="lg"]) { --_bk-sequence-track-h: var(--bk-sequence-track-height, calc(var(--bk-space-16) + 36 * (var(--bk-text-px) - 1px))); }
     :host([pinned]) { position: sticky; z-index: 2; inset-block-start: calc(var(--_bk-sequence-ruler, 0px) + var(--_bk-sequence-track-top, 0px)); background: var(--_bk-sequence-track-surface); }
     .row { display: flex; block-size: var(--_bk-sequence-track-h); border-block-end: var(--bk-border-width) solid var(--bk-sequence-track-line, var(--bk-line)); }
     .head {
@@ -211,11 +219,11 @@ export class BkSequenceTrack extends LitElement {
   render() {
     const t = (key: Parameters<LocalizeController["t"]>[0]) => this.i18n.t(key);
     const { narrow } = this.state, icon = this.slots.has("start");
-    const notes = [this.locked ? t("sequenceLocked") : "", this.muted ? t("sequenceMuted") : ""].filter(Boolean).join(", ");
+    const notes = [this.locked ? t("sequenceLocked") : "", this.muted ? t("sequenceMuted") : "", this.invisible ? t("sequenceHidden") : ""].filter(Boolean).join(", ");
     return html`<div class="row" role="row">
       <div class="head ${narrow ? "narrow" : ""} ${narrow && icon ? "icon-only" : ""}" part="head">
         <span class="start" ?hidden=${!icon} aria-hidden="true"><slot name="start"></slot></span>
-        <span class="name" role="rowheader" title=${this.label || nothing}><slot name="heading">${this.label}</slot>${notes ? html`<span class="sr-only">, ${notes}</span>` : nothing}</span>
+        <span class="name" role="rowheader" aria-label=${this.label && this.slots.has("heading") ? [this.label, notes].filter(Boolean).join(", ") : nothing} title=${this.label || nothing}><slot name="heading">${this.label}</slot>${notes ? html`<span class="sr-only">, ${notes}</span>` : nothing}</span>
         <span class="actions" role=${this.slots.has("actions") && !narrow ? "gridcell" : nothing} ?hidden=${!this.slots.has("actions")}><slot name="actions"></slot></span>
       </div>
       <div class="lane ${this.drag.target ? "target" : ""} ${this.drag.away ? `away ${this.drag.away}` : ""}" part="lane"><slot @slotchange=${() => this.sequence?.itemChanged?.()}></slot>${this.drag.places?.map(({ start, end, label, held }) => html`<div class="place ${held ? "held" : ""}" part="place" aria-hidden="true" style=${styleMap({ "--_bk-sequence-track-from": String(start), "--_bk-sequence-track-to": String(end) })}><span>${label}</span></div>`)}</div>
