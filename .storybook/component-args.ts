@@ -108,9 +108,9 @@ function controlFor(typeText: string) {
  * Keys with nothing to see when set in a story: they only matter across reloads (`persistKey`), to
  * a form (`name`, `value`, `htmlFor`, the reset defaults `defaultValue`/`defaultChecked`), are results rather
  * than settings (`returnValue`, and `invalid`, which validation sets and clears), or accessible names
- * that override a built-in text (`closeLabel`).
+ * that override a built-in text (`closeLabel`), or an id of another element (`resultsId`).
  */
-const INVISIBLE = /^(persistKey|scrollKey|storageKey|name|value|form|htmlFor|returnValue|invalid)$|^default[A-Z]|.Label$/;
+const INVISIBLE = /^(persistKey|scrollKey|storageKey|name|value|form|htmlFor|resultsId|returnValue|invalid)$|^default[A-Z]|.Label$/;
 
 /**
  * The order of the properties in the table: what the element says, how it looks, its state; then

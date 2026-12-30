@@ -126,15 +126,19 @@ const scan = (page) => page.evaluate(() => {
   const codeLine = (el) => el.getRootNode().host?.localName === "bk-code-diff" && el.classList.contains("line");
   const surfaces = all.filter((el) => visible(el) && !skipped(el) && !FRAMES.includes(el.localName) && !codeLine(el) && !CONTROLS.includes(el.getRootNode().host?.localName))
     .filter((el) => { const s = getComputedStyle(el); return (tinted(s) || framed(s)) && el.getBoundingClientRect().height > CONTROL; });
+  // A sticky strip in the colour of the ground behind it (bk-bar sticky) has no visible edge at its sides: its content lines up with the page.
+  const groundOf = (el) => { for (let e = parentOf(el); e; e = parentOf(e)) { const s = getComputedStyle(e); if (tinted(s)) return s.backgroundColor; } return ""; };
+  const onGround = (el, s) => s.position === "sticky" && px(s.borderLeftWidth) + px(s.borderRightWidth) === 0 && s.backgroundImage === "none" && s.backgroundColor === groundOf(el);
   for (const el of surfaces) {
     const box = el.getBoundingClientRect();
     const s = getComputedStyle(el);
+    const sides = !onGround(el, s);
     // Text that scrolls past the edge is cut, not too close: only lines fully inside the box count.
     const inner = { top: box.top + px(s.borderTopWidth), bottom: box.bottom - px(s.borderBottomWidth), left: box.left + px(s.borderLeftWidth), right: box.right - px(s.borderRightWidth) };
     for (const [node, r] of textRects(el)) {
       if (cut(node, r, el) || scrolls(node, el)) continue;
       if (r.top < inner.top - 0.5 || r.bottom > inner.bottom + 0.5 || r.left < inner.left - 0.5 || r.right > inner.right + 0.5) continue;
-      const gaps = { top: r.top - inner.top, bottom: inner.bottom - r.bottom, start: r.left - inner.left, end: inner.right - r.right };
+      const gaps = { top: r.top - inner.top, bottom: inner.bottom - r.bottom, ...(sides && { start: r.left - inner.left, end: inner.right - r.right }) };
       const [side, gap] = Object.entries(gaps).sort((x, y) => x[1] - y[1])[0];
       if (gap < INSET) { found.add(`text "${node.textContent.trim().slice(0, 16)}" ${gap.toFixed(0)}px from the ${side} edge of ${name(el)}`); break; }
     }
