@@ -2,6 +2,48 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.60
+
+### Changes that need a line in the app
+
+- Text, controls, rows and icons follow the font size of the browser (the root font size). At 16px every size is as before. An app that sets its own
+  `font-size` on `html` gives the length of one px on `:root`: with `html { font-size: 62.5% }` it is `--bk-text-px: 0.1rem`. `--bk-text-px: 1px`
+  keeps the fixed sizes.
+- `bk-sequence-track`: `invisible` marks a hidden picture track ("hidden"). `muted` means silent only. An app that set `muted` on a hidden picture track
+  sets `invisible`.
+- `isEditableEvent()` and `onShortcut()`: after a click on a button, a radio, a checkbox, a switch or a tab, Space goes to the app, and so does Enter on
+  a button or a link. With the keyboard focus the key stays with the control. Space on a slider goes to the app. A listener of the app calls
+  `preventDefault()` on a key that it uses.
+- `transition()`: the content of `<bk-shell-app transitions>` cross-fades now. The browser ignored the name before, and the change was immediate.
+
+### New
+
+- `transition(update, { from, to })`: one element, for example a picture, moves and grows to its place on the new page. The promise has `finished` for the
+  end of the animation.
+- `bk-radio-group`: `hide-control` shows the choice of a card with a strong frame and without the circle. With `activation="manual"` the arrow keys only
+  move the focus, and Enter, Space or a click chooses.
+- `bk-input-text`, `bk-input-search`: `results` has the id of the element with the results. The arrow keys move from the field into the results and back.
+  `--bk-field-icon-size` sets the size of the icon. BUILDING.md has the recipe "Start search" for a large search field.
+- `bk-select`, `bk-combobox`: the event `highlight` has the value of the highlighted option, for a live preview. The value is `undefined` when the highlight
+  ends, before `change`.
+- `bk-grid`: `data-sticky="always"` keeps an item in view also in one column, directly below the header. BUILDING.md has the recipe "Form with live preview".
+- `bk-bar`: `sticky` keeps a bar with the main action at the bottom of the visible area, above the bottom bars of the shell.
+- `bk-shell-app`: `--bk-shell-app-sticky-bottom` is the height of the bars of the shell at the bottom, 0px without bars.
+- `bk-table`: with `navigation="field"`, Enter and Shift+Enter go to the same column of the next and the previous row.
+- `bk-transform`: an item with `invalid` has a frame in the danger colour, and its description says it.
+- BUILDING.md: the recipe "Connection to a device", and a dot pattern behind all pages with `--bk-app-bg`.
+
+### Fixed
+
+- `bk-sequence-clip`: each side of a cut grabs its own clip, also when the neighbour is selected. The edges do not cover the button of a gap.
+- `bk-sequence-track`: `label` names the row, also when `heading` shows an icon only.
+- `bk-card`: `focus()` focuses the link of the card.
+- `bk-grid`: the end of a sticky item that is higher than the visible area can be reached.
+- `transition()`: an `update` that waits for the `updateComplete` of a `bk-grid` does not stop the transition for some seconds.
+- `bk-alert`: a status dot in the slot `icon` is in the middle of the first line.
+- `bk-input-search`: the clear button has the same distance from the edge as in `bk-input-text`.
+- The console warnings about an unknown icon and an undefined element pass the element.
+
 ## 0.7.59
 
 ### New
