@@ -389,7 +389,8 @@ export abstract class ChoiceField extends TextField {
     if ((changed.has("activeIndex") || changed.has("expanded")) && this.expanded && this.activeIndex >= 0) {
       revealInside(this.renderRoot.querySelector(`#${this.key}-opt-${this.activeIndex}`), this);
     }
-    this.tellHighlight(this.highlighted?.value);
+    // After the update: a listener of the app can change this field at once, and Lit warns about a change in an update.
+    queueMicrotask(() => this.isConnected && this.tellHighlight(this.highlighted?.value));
   }
 
   /** Shows the popup under the box (flipping above when there is no room), at least as wide as the box. */

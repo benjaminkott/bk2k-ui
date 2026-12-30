@@ -2,6 +2,17 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.61
+
+### New
+
+- `@bk2k/ui/transition.js` is an entry for `transition()`. An app that imports it from there does not load the whole library.
+
+### Fixed
+
+- `bk-select`, `bk-combobox`: `highlight` fires after the update of the field. A listener can change the field without the Lit warning "scheduled an update
+  after an update completed".
+
 ## 0.7.60
 
 ### Changes that need a line in the app

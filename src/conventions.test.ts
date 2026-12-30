@@ -262,6 +262,16 @@ describe("story conventions", () => {
   });
 });
 
+describe("package.json exports", () => {
+  it("each module in src has an entry, so an app does not load the whole library for it", async () => {
+    const pkg = (await import("../package.json")).default as { exports: Record<string, unknown> };
+    // Without an entry on purpose: index (the entry "."), the script `auto` (loaded by its path) and the helpers of the tests.
+    const all = Object.keys(import.meta.glob(["./*.ts", "!./*.test.ts", "!./*.d.ts", "!./index.ts", "!./auto.ts", "!./test-*.ts"]));
+    expect(all).toContain("./transition.ts");
+    expect(all.filter((file) => !(file.replace(/\.ts$/, ".js") in pkg.exports))).toEqual([]);
+  });
+});
+
 describe("package.json sideEffects", () => {
   // A bundler drops a module that `sideEffects` does not list when an app imports it only for its effect
   // (`import "@bk2k/ui/icons/home.js"`). Every module that does something at load must match an entry.

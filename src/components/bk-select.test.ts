@@ -581,6 +581,25 @@ describe("bk-select highlight", () => {
   const fonts = `<option value="a">Alpha</option><option value="b">Beta</option><option value="x" disabled>Off</option><option value="c">Gamma</option>`;
   const press = (keys: string) => userEvent.keyboard(keys);
 
+  it("a listener can change the field at once: no update in an update", async () => {
+    const el = await mount(`<bk-select label="Font" value="b">${fonts}</bk-select>`);
+    const warnings: string[] = [];
+    const warn = console.warn;
+    console.warn = (...args: unknown[]) => { warnings.push(args.join(" ")); };
+    try {
+      el.addEventListener("highlight", (e) => { el.label = `Font ${(e as CustomEvent<HighlightDetail>).detail.value}`; });
+      el.focus();
+      await press("{ArrowDown}");
+      await el.updateComplete;
+      await press("{ArrowDown}");
+      await frames(2);
+      expect(el.label).toBe("Font c");
+      expect(warnings.filter((w) => w.includes("change-in-update") || w.includes("scheduled an update"))).toEqual([]);
+    } finally {
+      console.warn = warn;
+    }
+  });
+
   it("arrow keys and typing: fires for another option, not for the chosen one on open; Escape ends it once, before toggle", async () => {
     const el = await mount(`<bk-select label="Font" value="b">${fonts}</bk-select>`);
     const { take } = listen(el);

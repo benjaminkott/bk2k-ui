@@ -3,7 +3,7 @@
  * the navigation and the other regions stand still. It uses the View Transitions API.
  *
  * ```ts
- * import { transition } from "@bk2k/ui";
+ * import { transition } from "@bk2k/ui/transition.js";
  * await transition(() => router.go("/orders/42"));
  * ```
  *

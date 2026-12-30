@@ -112,6 +112,10 @@
       "types": "./dist/appearance.d.ts",
       "default": "./dist/appearance.js"
     },
+    "./transition.js": {
+      "types": "./dist/transition.d.ts",
+      "default": "./dist/transition.js"
+    },
     "./shortcuts.js": {
       "types": "./dist/shortcuts.d.ts",
       "default": "./dist/shortcuts.js"

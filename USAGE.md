@@ -1479,7 +1479,7 @@ elements are for HTML, the functions for texts that code writes. Storybook has b
 
 ## Page transitions
 
-`transition(update, { from, to })` from `@bk2k/ui` changes the page with a cross-fade of the content of a
+`transition(update, { from, to })` from `@bk2k/ui/transition.js` changes the page with a cross-fade of the content of a
 `<bk-shell-app transitions>`. The regions of the shell stand still.
 
 ```ts
