@@ -872,6 +872,8 @@ export class BkSequence extends LitElement {
   }
 
   protected updated(changed: PropertyValues) {
+    // The only read of the layout comes before all writes.
+    this.readHeights();
     // Nothing with the zoom is an inherited variable, except for other content than tracks: see the place of a clip.
     this.$(".content")!.style.inlineSize = `${this.width}px`;
     const others = [...(lightDom(this)?.children ?? [])].some((el) => el.localName !== "bk-sequence-track" && !el.slot);
@@ -883,9 +885,12 @@ export class BkSequence extends LitElement {
     this.syncItems();
     this.checkGesture();
     this.inserting.refresh();
+    this.syncNear();
     // The scroll place comes after the other styles: it needs the layout, and the frame then has no second one.
     this.placePosition();
-    if (unknown || changed.has("duration") || !(Math.abs(this.scrolled - this.left) < 1)) this.applyScroll();
+    // At the start of the content there is nothing to correct.
+    const moved = !(Math.abs(this.scrolled - this.left) < 1);
+    if (moved || (this.left > 0 && (unknown || changed.has("duration")))) this.applyScroll();
     if (changed.has("playing") && this.playing && this.follow) this.keepInView();
     this.move(true);
   }
@@ -911,7 +916,6 @@ export class BkSequence extends LitElement {
     this.staleRows = new Set();
     // A track that is not defined yet calls `itemChanged` when it is.
     const tracks = this.tracks.filter((track) => track.setSequenceState);
-    this.readHeights(tracks.filter((track) => track.pinned));
     const hints = { move: this.i18n.t("sequenceClipHint"), end: this.i18n.t("sequenceClipHintEnd") };
     let top = 0;
     for (const track of tracks) {
@@ -924,8 +928,21 @@ export class BkSequence extends LitElement {
     setHostVars(this, { "--_bk-sequence-pinned": `${top}px` });
   }
 
+  /** Tells the clips and the gaps which of them are in the view, or at most one view beside it. `redraw` starts an update before the view leaves this part. */
+  private syncNear() {
+    const { unit, view, left, start } = this, all = !(this.duration > 0) || !(unit > 0);
+    if (!(view > 0)) return;
+    const from = (left - view - start) / unit, to = (left + 2 * view - start) / unit;
+    for (const track of this.tracks) for (const item of track.children as Iterable<BkSequenceClip | BkSequenceGap>) {
+      if (!item.setSequenceNear) continue;
+      const span = item.localName === "bk-sequence-clip" ? this.spanOf(item as BkSequenceClip) : item;
+      item.setSequenceNear(all || (span.end >= from && span.start <= to));
+    }
+  }
+
   /** Reads the height of a new pinned track, before the sequence writes. */
-  private readHeights(pinned: BkSequenceTrack[]) {
+  private readHeights() {
+    const pinned = this.tracks.filter((track) => typeof track.setSequenceState === "function" && track.pinned);
     for (const track of this.heights.keys()) if (!pinned.includes(track)) { this.heights.delete(track); this.heightRo.unobserve(track); }
     for (const track of pinned) if (!this.heights.has(track)) { this.heights.set(track, track.offsetHeight); this.heightRo.observe(track); }
   }
@@ -994,7 +1011,7 @@ export class BkSequence extends LitElement {
   }
 
   /** The scroll place of the view as the element knows it, px. */
-  private scrolled = NaN;
+  private scrolled = 0;
   /** Writes the scroll place. The scroll event that follows finds nothing new, so it does not count as a scroll of the user. */
   private applyScroll() {
     const scroller = this.$(".scroller");

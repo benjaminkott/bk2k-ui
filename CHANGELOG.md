@@ -2,6 +2,13 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.62
+
+### Fixed
+
+- `bk-sequence`: opens faster with many clips. The browser leaves out the styles, the layout and the paint of the clips and the gaps that are more than one
+  view away (`content-visibility`). They keep their name and their role, and they take the focus.
+
 ## 0.7.61
 
 ### New

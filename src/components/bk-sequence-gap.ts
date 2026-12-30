@@ -68,6 +68,8 @@ export class BkSequenceGap extends LitElement {
       inline-size: max(calc(round(calc(100% * var(--_bk-sequence-gap-to, 0)), 1px) - var(--_bk-sequence-gap-x) - var(--bk-border-width)), 0px);
       background: var(--bk-sequence-gap-bg, none) content-box;
     }
+    /* Far from the view, the browser leaves out the content: see the clip. */
+    :host(:not(:state(near))) { content-visibility: auto; }
     /* The focus ring is outside the button. */
     :host(:focus-within) { overflow: visible; }
     .content { display: flex; pointer-events: none; opacity: 0; }
@@ -85,6 +87,14 @@ export class BkSequenceGap extends LitElement {
     if (next.basis === this.state.basis && next.busy === this.state.busy) return;
     this.state = next;
     this.requestUpdate();
+  }
+
+  private near = false;
+  /** The sequence tells whether the gap is in the view or near it. Nothing renders. @internal */
+  setSequenceNear(near: boolean) {
+    if (near === this.near) return;
+    this.near = near;
+    if (near) this.internals.states.add("near"); else this.internals.states.delete("near");
   }
 
   protected updated(changed: PropertyValues) {

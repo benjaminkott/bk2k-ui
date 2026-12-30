@@ -291,6 +291,8 @@ export class BkSequenceClip extends LitElement {
     /* The ring of a selected clip has the colour of the text: it differs from every tone. */
     .clip.selected { border-color: var(--bk-sequence-clip-selected, var(--bk-text)); border-style: solid; box-shadow: inset 0 0 0 var(--bk-border-width) var(--bk-sequence-clip-selected, var(--bk-text)); }
     :host(:state(gathered)) { display: none; }
+    /* Far from the view, the browser leaves out the styles, the layout and the paint of the content. The clip stays in the accessibility tree, and it can take the focus. Near the view, nothing cuts the edges, the focus ring and the shadow. */
+    :host(:not(:state(near))) { content-visibility: auto; }
     /* The surface of the track below the soft colour: the lines of the marks do not run through the name. */
     :host { background: var(--_bk-sequence-track-surface); z-index: var(--_bk-sequence-clip-z, auto); border-radius: var(--bk-sequence-clip-radius, var(--bk-radius-sm)); box-shadow: var(--_bk-sequence-clip-shadow, none); }
     :host(:focus-within) { z-index: var(--_bk-sequence-clip-z, 1); }
@@ -499,7 +501,20 @@ export class BkSequenceClip extends LitElement {
   setSequencePreview(preview: ClipPreview | undefined) {
     if ((["start", "end", "down", "below", "inRow", "unit", "slip"] as const).every((key) => preview?.[key] === this.preview?.[key])) return;
     this.preview = preview;
+    this.showNear();
     this.requestUpdate();
+  }
+
+  private near = false;
+  /** The sequence tells whether the clip is in the view or near it. Nothing renders. @internal */
+  setSequenceNear(near: boolean) {
+    if (near === this.near) return;
+    this.near = near;
+    this.showNear();
+  }
+  /** A clip that moves shows at another place than its own. */
+  private showNear() {
+    if (this.near || this.preview) this.internals.states.add("near"); else this.internals.states.delete("near");
   }
 
   /** The time where something snaps now. A moment there shows larger. */

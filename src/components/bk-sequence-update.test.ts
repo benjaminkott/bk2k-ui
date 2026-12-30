@@ -105,5 +105,41 @@ describe("bk-sequence: updates", () => {
   });
 });
 
+describe("bk-sequence: clips far from the view", () => {
+  const LONG = `<bk-sequence-track value="one" label="One">
+    ${Array.from({ length: 40 }, (_, i) => `<bk-sequence-clip value="c${i}" label="Clip ${i}" start="${i * 10}" end="${i * 10 + 8}"></bk-sequence-clip><bk-sequence-gap start="${i * 10 + 8}" end="${i * 10 + 10}"></bk-sequence-gap>`).join("")}</bk-sequence-track>`;
+  const long = async () => { const el = await mountPart(LONG, `duration="400" step="0.5"`); await frames(); return el; };
+  const skips = (el: Element) => getComputedStyle(el).contentVisibility === "auto";
+
+  it("the browser leaves out their content, and nothing cuts a clip in the view", async () => {
+    const el = await long(), gaps = [...el.querySelectorAll("bk-sequence-gap")];
+    expect([skips(clip(el, "c0")), skips(gaps[0]), skips(clip(el, "c39")), skips(gaps[39])]).toEqual([false, false, true, true]);
+  });
+
+  it("a scroll brings them back", async () => {
+    const el = await long(), scroller = el.shadowRoot!.querySelector(".scroller")!;
+    scroller.scrollLeft = scroller.scrollWidth;
+    await frames();
+    expect([skips(clip(el, "c0")), skips(clip(el, "c39"))]).toEqual([true, false]);
+  });
+
+  it("they have a name and take the focus", async () => {
+    const el = await long(), far = cell(el, "c39");
+    expect(far.ariaLabel).toContain("Clip 39");
+    clip(el, "c39").focus();
+    await frames();
+    expect(clip(el, "c39").matches(":focus-within")).toBe(true);
+    expect(skips(clip(el, "c39"))).toBe(false);
+  });
+
+  it("a clip that moves into the view from far away is whole", async () => {
+    const el = await long(), far = clip(el, "c39");
+    far.setSequencePreview({ start: 2, end: 10 });
+    expect(skips(far)).toBe(false);
+    far.setSequencePreview(undefined);
+    expect(skips(far)).toBe(true);
+  });
+});
+
 /** The place directly below the ruler. */
 const top0 = (el: HTMLElement) => el.shadowRoot!.querySelector<HTMLElement>(".ruler")!.offsetHeight;
