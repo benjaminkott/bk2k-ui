@@ -172,6 +172,8 @@ interface Gesture {
 
 /** The properties that change only the view: the clips keep their state. */
 const VIEW_ONLY = /^(zoom|marks|playing|follow)$/;
+/** The views on each side that a scroll takes in one go. The browser itself lays out what is less than about 1.5 views away, clip by clip, and an update comes after at most one view. */
+const NEAR_SCROLL = 2.75;
 /** The properties that change the words of a time. */
 const WORDS = ["format", "rate", "step"] as const;
 /** Time without a `dragover` after which a drag from outside is gone (a browser fires one at least every 550 ms). */
@@ -522,9 +524,12 @@ export class BkSequence extends LitElement {
       background: var(--bk-sequence-times-bg, var(--bk-text)); color: var(--bk-sequence-times-fg, var(--bk-surface)); font-weight: var(--bk-weight-medium); unicode-bidi: plaintext;
     }
     .times:empty { display: none; }
-    .moving { cursor: grabbing; --_bk-sequence-cursor: grabbing; }
-    .refused { cursor: not-allowed; --_bk-sequence-cursor: not-allowed; }
-    .trimming { cursor: ew-resize; --_bk-sequence-cursor: ew-resize; }
+    /* The cursor of a drag. It is on an own layer above all clips: a cursor that the clips inherit makes the browser compute all their styles again. */
+    .cursor { position: absolute; inset: 0; z-index: 5; display: none; }
+    :is(.moving, .trimming) .cursor { display: block; }
+    .moving .cursor { cursor: grabbing; }
+    .trimming .cursor { cursor: ew-resize; }
+    .refused .cursor { cursor: not-allowed; }
     .handle, .position { position: absolute; inset-inline-start: 0; translate: var(--_bk-sequence-x, 0px); }
     :host(:dir(rtl)) :is(.handle, .position) { translate: calc(-1 * var(--_bk-sequence-x, 0px)); }
     .position {
@@ -931,11 +936,14 @@ export class BkSequence extends LitElement {
     setHostVars(this, { "--_bk-sequence-pinned": `${top}px` });
   }
 
-  /** Tells the clips and the gaps which of them are in the view, or at most one view beside it. `redraw` starts an update before the view leaves this part. */
+  /** The update comes from a scroll. */
+  private scrolls = false;
+  /** Tells the clips and the gaps which of them are in the view, or at most one view beside it. A scroll takes more of them in one go. `redraw` starts an update before the view leaves this part. */
   private syncNear() {
     const { unit, view, left, start } = this, all = !(this.duration > 0) || !(unit > 0);
     if (!(view > 0)) return;
-    const from = (left - view - start) / unit, to = (left + 2 * view - start) / unit;
+    const beside = view * (this.scrolls ? NEAR_SCROLL : 1), from = (left - beside - start) / unit, to = (left + view + beside - start) / unit;
+    this.scrolls = false;
     for (const track of this.tracks) for (const item of track.children as Iterable<BkSequenceClip | BkSequenceGap>) {
       if (!item.setSequenceNear) continue;
       const clip = item.localName === "bk-sequence-clip" ? item as BkSequenceClip : undefined, span = clip ? clip.previewSpan ?? this.spanOf(clip) : item;
@@ -1037,7 +1045,7 @@ export class BkSequence extends LitElement {
 
   /** Renders the ruler again when the view leaves the rendered part. */
   private redraw() {
-    if ((this.left < this.drawn.from && this.drawn.from > 0) || (this.left + this.view > this.drawn.to && this.drawn.to < this.width)) this.renderView();
+    if ((this.left < this.drawn.from && this.drawn.from > 0) || (this.left + this.view > this.drawn.to && this.drawn.to < this.width)) { this.scrolls = true; this.renderView(); }
   }
 
   /** Scrolls the position into the view, when it is outside or at the edge. */
@@ -2301,6 +2309,7 @@ export class BkSequence extends LitElement {
         <span class="snap covered" part="snap-line"></span>
         <span class="new-track" part="new-track"></span>
         <span class="frame" part="frame"></span>
+        <span class="cursor"></span>
       </div>
       ${held ? html`<div class="holder" role="application" tabindex="-1" aria-label=${this.i18n.t("sequenceInsert", held)} @keydown=${this.onHolderKeydown} @focusout=${() => this.stopInsert(true)}></div>` : nothing}
     </div>${this.edgeMenu()}`;

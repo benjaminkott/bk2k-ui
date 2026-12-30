@@ -321,15 +321,15 @@ export class BkSequenceClip extends LitElement {
     .nested.muted :is(.shade, .curve) { opacity: var(--bk-disabled-opacity); }
     /* The moments are beside .clip: their places count from its outer edge, as the place of the clip does. The clip is one hairline shorter than its time. */
     .moments { position: absolute; inset: 0; pointer-events: none; }
-    .moment { position: absolute; inset-block-end: 0; inset-inline-start: round(calc((100% + var(--bk-border-width)) * var(--_bk-sequence-clip-at)), 1px); inline-size: var(--bk-space-1-5); margin-inline-start: calc(var(--bk-space-1-5) / -2); block-size: 100%; pointer-events: auto; cursor: var(--_bk-sequence-cursor, inherit); }
-    .movable ~ .moments .moment { cursor: var(--_bk-sequence-cursor, grab); }
+    .moment { position: absolute; inset-block-end: 0; inset-inline-start: round(calc((100% + var(--bk-border-width)) * var(--_bk-sequence-clip-at)), 1px); inline-size: var(--bk-space-1-5); margin-inline-start: calc(var(--bk-space-1-5) / -2); block-size: 100%; pointer-events: auto; cursor: inherit; }
+    .movable ~ .moments .moment { cursor: grab; }
     .moment::after { content: ""; position: absolute; inset-block-end: 0; inset-inline-start: calc((100% - var(--bk-space-0)) / 2); inline-size: var(--bk-space-0); block-size: round(25%, 1px); background: var(--bk-sequence-clip-moment, var(--bk-sequence-clip-fg, var(--_bk-sequence-clip-text))); }
     /* Short lines: they end below the name of a clip without content. */
     .moment.weak::after { block-size: round(12%, 1px); }
     .moment.hit::after { block-size: 100%; }
     .pictured ~ .moments .moment::after { background: var(--bk-sequence-clip-moment, var(--bk-sequence-clip-plate-fg, var(--bk-on-media))); box-shadow: 0 0 0 var(--bk-border-width) var(--bk-sequence-clip-plate-bg, var(--bk-media-control-bg)); }
     .muted ~ .moments { opacity: var(--bk-disabled-opacity); }
-    .movable { cursor: var(--_bk-sequence-cursor, grab); }
+    .movable { cursor: grab; }
     /* The old place of a clip that moves, below the clip. */
     .origin {
       position: absolute; z-index: -1; inset-block: calc(-1 * var(--_bk-sequence-clip-down, 0px)) calc(-1 * var(--_bk-sequence-clip-below, 0px)); inset-inline-start: var(--_bk-sequence-clip-old-x, 0px); pointer-events: none;

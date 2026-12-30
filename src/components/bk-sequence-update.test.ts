@@ -1,7 +1,7 @@
 // A part of the tests of bk-sequence: an update touches only what the change needs.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { settled } from "../testing.js";
-import { cell, clip, dragEdge, mountPart, release } from "../internal/sequence/test-utils.js";
+import { cell, clip, drag, dragEdge, mountPart, release } from "../internal/sequence/test-utils.js";
 import { BkSequenceClip } from "./bk-sequence-clip.js";
 import "./bk-sequence-gap.js";
 import "./bk-sequence-track.js";
@@ -73,6 +73,20 @@ describe("bk-sequence: updates", () => {
     expect(cell(el, "a").tabIndex).toBe(0);
   });
 
+  it("a drag shows its cursor above the clips, and the clips keep their styles", async () => {
+    const el = await mount(), layer = el.shadowRoot!.querySelector(".cursor")!, cursor = () => { const r = clip(el, "a").getBoundingClientRect(), at = el.shadowRoot!.elementFromPoint(r.left + r.width / 2, r.top + 4); return at === layer ? getComputedStyle(at).cursor : "none"; };
+    expect(cursor()).toBe("none");
+    const x = await drag(el, "t", 20);
+    expect(cursor()).toBe("grabbing");
+    expect(getComputedStyle(cell(el, "a")).cursor).toBe("grab");
+    await release(x + 20);
+    expect(cursor()).toBe("none");
+    const y = await dragEdge(el, "t", "end", 20);
+    expect(cursor()).toBe("ew-resize");
+    await release(y + 20);
+    expect(cursor()).toBe("none");
+  });
+
   it("the parts of a clip do not inherit its place", async () => {
     const el = await mount(), name = "--_bk-sequence-clip-x";
     expect(getComputedStyle(clip(el, "b")).getPropertyValue(name)).not.toBe("");
@@ -134,6 +148,18 @@ describe("bk-sequence: clips far from the view", () => {
     scroller.scrollLeft = scroller.scrollWidth;
     await frames();
     expect([skips(clip(el, "c0")), skips(clip(el, "c39"))]).toEqual([true, false]);
+  });
+
+  it("a scroll takes the clips beside the view in one go", async () => {
+    const el = await long(), scroller = el.shadowRoot!.querySelector(".scroller")!, whole = () => [...el.querySelectorAll("bk-sequence-clip")].filter((c) => !skips(c)).length;
+    const before = whole();
+    // The view leaves the drawn part, which is one view on each side.
+    scroller.scrollLeft = scroller.clientWidth * 1.2;
+    await frames();
+    const { left, right, width } = scroller.getBoundingClientRect();
+    const near = [...el.querySelectorAll("bk-sequence-clip")].filter((c) => { const r = c.getBoundingClientRect(); return r.right > left - 1.5 * width && r.left < right + 1.5 * width; });
+    expect(near.filter(skips)).toEqual([]);
+    expect(whole()).toBeGreaterThan(before);
   });
 
   it("they have a name and take the focus", async () => {

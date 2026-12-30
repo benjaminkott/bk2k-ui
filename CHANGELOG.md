@@ -8,6 +8,9 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 - `bk-sequence`: a trim that shifts the clips after it is lighter with many clips. Clips that stay far from the view stay left out, a new place of a clip
   does not make the browser compute the styles of its content again, and the begin of the trim gives no clip a new state.
+- `bk-sequence`: the cursor of a drag is on its own layer. The begin and the end of a drag no longer compute the styles of all clips. During a drag the clips
+  below the pointer show no hover.
+- `bk-sequence`: a scroll lays out the clips beside the view in one go, not one by one.
 
 ## 0.7.62
 
