@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../../src/internal/late/clipboard.ts"],
+  "sourcesContent": ["import type { LateParts } from \"../late.js\";\n\n/** The dialog of a copy by hand (`copyByHand()` in clipboard.ts). The condition `bk-static` replaces this module with static.ts. */\nexport const lateParts: LateParts = {\n  \"bk-dialog\": () => import(\"../../components/bk-dialog.js\"),\n  \"bk-input-text\": () => import(\"../../components/bk-input-text.js\"),\n  \"bk-button\": () => import(\"../../components/bk-button.js\"),\n};\n"],
+  "mappings": "AAGO,MAAM,YAAuB;EAClC,aAAa,MAAM,OAAO,+BAA+B;EACzD,iBAAiB,MAAM,OAAO,mCAAmC;EACjE,aAAa,MAAM,OAAO,+BAA+B;;",
+  "names": []
+}
