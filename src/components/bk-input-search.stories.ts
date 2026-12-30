@@ -6,6 +6,8 @@ import type { SearchDetail, SearchQualifier } from "./bk-input-search.js";
 import "./bk-input-search.js";
 import "./bk-button.js";
 import "./bk-grid.js";
+import "./bk-item.js";
+import "./bk-item-group.js";
 import "./bk-stack.js";
 
 type Args = { label: string; hint: string; error: string; value: string; placeholder: string; size: string; required: boolean; disabled: boolean };
@@ -41,6 +43,19 @@ export const AsyncValues: Story = {
       await new Promise((r) => setTimeout(r, 400));
       return ["Alex Rivera", "Sam Lee", "Jo Park"].filter((n) => n.toLowerCase().includes(query.toLowerCase()));
     }} @search=${found}></bk-input-search>`,
+};
+
+/** The one large search of a start page: `size="lg"` with tokens. `results` names a list: ↓ goes to its first row, ↑ in the first row goes back. Alt + ↓ opens the suggestions. */
+export const LargeSearch: Story = {
+  name: "Large search",
+  parameters: { width: "lg" },
+  render: () => html`<bk-stack>
+    <bk-input-search size="lg" clearable aria-label="Search" placeholder="Search…" value="status:open invoice" results="large-search-results" .qualifiers=${qualifiers}
+      style="--bk-field-height-lg: 4.25rem; --bk-field-padding-lg: var(--bk-space-5); --bk-field-radius: var(--bk-radius-full); --bk-field-icon-size: var(--bk-icon-lg); --bk-input-search-font-size: var(--bk-text-xl)"></bk-input-search>
+    <bk-item-group id="large-search-results" label="Results">
+      ${["Invoice 1042", "Invoice 1043", "Invoice 1051"].map((name) => html`<bk-item href="#" description="Open, due in 12 days">${name}</bk-item>`)}
+    </bk-item-group>
+  </bk-stack>`,
 };
 
 /** Hover, focus, an error and a disabled field. */

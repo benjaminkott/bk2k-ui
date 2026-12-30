@@ -60,6 +60,14 @@ export const WithError: Story = { name: "With error", args: { value: "x", error:
 /** `type="search"` with an icon makes a search field. */
 export const Search: Story = { args: { label: "", hint: "", type: "search", icon: "search", placeholder: "Search projects…" } };
 
+/** The one large search of a start page: `size="lg"` with tokens for the height, the shape, the text and the icon. See `Patterns/Start Search` for the results and the arrow keys. */
+export const LargeSearch: Story = {
+  name: "Large search",
+  parameters: { width: "lg" },
+  render: () => html`<bk-input-text type="search" size="lg" clearable aria-label="Search projects" placeholder="Search projects…" value="Website"
+    style="--bk-field-height-lg: 4.25rem; --bk-field-padding-lg: var(--bk-space-5); --bk-field-radius: var(--bk-radius-full); --bk-field-icon-size: var(--bk-icon-lg); --bk-input-font-size: var(--bk-text-xl)"></bk-input-text>`,
+};
+
 /** `mono` shows the value in the monospace font: codes, keys, IDs. */
 export const Mono: Story = {
   render: () => html`<bk-stack class="demo-w-sm">

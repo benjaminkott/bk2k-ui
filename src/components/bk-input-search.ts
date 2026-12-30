@@ -5,6 +5,7 @@ import { ChoiceField, choiceFieldStyles } from "../internal/choice-field.js";
 import { define } from "../internal/define.js";
 import { emit, emitDetail } from "../internal/events.js";
 import { edgeOption, matchesText, type ListboxOption } from "../internal/options.js";
+import { ResultsKeys } from "../internal/results-keys.js";
 import "./bk-chip.js";
 import "./bk-icon.js";
 import "./bk-spinner.js";
@@ -98,10 +99,22 @@ const VALUE = "v:";
  * - **Backspace** in an empty field turns the last token back into text that the user can edit.
  * - The field announces the number of filters (i18n `searchFilters`).
  *
+ * **A search as the start page.** The field takes its size from tokens: `size="lg"` with `--bk-field-height-lg`,
+ * `--bk-field-padding-lg`, `--bk-field-radius`, `--bk-field-icon-size` and `--bk-input-search-font-size`. `results` names
+ * the results by their `id`: ↓ in the field moves the focus to the first result, and ↑ in the first row of the results
+ * moves it back. Results are the radios of a `<bk-radio-group>`, links (a `<bk-card href>`, a `<bk-item href>`, an `<a>`),
+ * the rows of a selectable `<bk-item-group>` and elements with `tabindex="0"`. Between links and rows the arrow keys
+ * move as in a grid. The results are in the same document or shadow root as the field.
+ *
+ * While the suggestions show, ↓ moves in them. With `results`, Alt + ↓ opens the suggestions.
+ *
  * i18n keys: `searchFilters`, `removeItem`, `clear`, `searchQualifiers`, `searchSuggestions`, `valueRequired`.
  * `clear-label` overrides the text for one instance.
  *
  * @keyboard ↓, ↑ - Open the suggestions and move down or up.
+ * @keyboard ↓ - With `results`, while no suggestions show: move the focus to the first result.
+ * @keyboard ↑ - In the first row of the results: move the focus back to the field.
+ * @keyboard Alt + ↓ - Open the suggestions, also with `results`.
  * @keyboard Enter - Choose the highlighted suggestion. Without a highlighted suggestion, make tokens and search.
  * @keyboard Escape - Close the suggestions.
  * @keyboard Backspace - In an empty field, turn the last token into text.
@@ -144,6 +157,7 @@ export class BkInputSearch extends ChoiceField {
     qualifiers: { attribute: false },
     enterKeyHint: { attribute: "enterkeyhint" },
     suggest: { attribute: false },
+    resultsId: { attribute: "results" },
     tokens: { state: true },
     text: { state: true },
     results: { state: true },
@@ -155,6 +169,8 @@ export class BkInputSearch extends ChoiceField {
   declare qualifiers: SearchQualifier[];
   /** Async values after the colon, see `SearchSuggest`. */
   declare suggest: SearchSuggest | undefined;
+  /** The `id` of the element with the results of a search: ↓ moves the focus from the field to the first result, ↑ in the first row moves it back. */
+  declare resultsId: string | undefined;
   private declare tokens: SearchClause[];
   /** Content of the text field. */
   private declare text: string;
@@ -169,6 +185,7 @@ export class BkInputSearch extends ChoiceField {
   private timer?: ReturnType<typeof setTimeout>;
   private controller?: AbortController;
   private asked = "";
+  private resultsKeys = new ResultsKeys(this);
 
   constructor() {
     super();
@@ -183,6 +200,8 @@ export class BkInputSearch extends ChoiceField {
     :host { --_bk-text-field-font-size: var(--bk-input-search-font-size); }
     .box { cursor: text; padding-inline-end: var(--bk-field-padding-md, var(--bk-space-3)); }
     :host([size="sm"]) .box { padding-inline-end: var(--bk-field-padding-sm, var(--bk-space-2)); }
+    /* The clear button is as far from the end of the box as from its top, as in bk-input-text. */
+    :host .box:has(.action) { padding-inline-end: var(--_bk-control-box-inset); }
     .values { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-input-search-token-gap, var(--bk-space-1)); }
     .box.has-tokens { padding-block: var(--bk-space-1); }
     :host([size="sm"]) .box.has-tokens { padding-block: var(--bk-space-0); }
@@ -198,7 +217,7 @@ export class BkInputSearch extends ChoiceField {
       --_bk-search-line: calc(var(--bk-field-height-lg, var(--bk-control-lg)) - 2 * var(--bk-space-1) - 2 * var(--bk-field-border-width, var(--bk-border-width)));
     }
     .box.has-tokens bk-icon.lead, .box.has-tokens ::slotted(bk-icon[slot="start"]) {
-      align-self: flex-start; margin-block-start: calc((var(--_bk-search-line) - var(--_bk-control-icon)) / 2);
+      align-self: flex-start; margin-block-start: calc((var(--_bk-search-line) - var(--bk-field-icon-size, var(--_bk-control-icon))) / 2);
     }
     .tokens { display: contents; }
     bk-chip { max-width: 100%; }
@@ -481,6 +500,8 @@ export class BkInputSearch extends ChoiceField {
 
   private onKeydown(e: KeyboardEvent) {
     if (!this.changeable || e.isComposing) return;
+    // The suggestions come first. Without them, ↓ goes to the results.
+    if (!this.popupShown && this.resultsKeys.enter(e)) return;
     switch (e.key) {
       case "ArrowDown":
       case "ArrowUp":

@@ -24,7 +24,7 @@ export type { NavigateDetail } from "../internal/link.js";
  * With `href` the whole card is a link. A link covers the card, so a click anywhere opens it. The name of the
  * link is `label`, else the heading, else the text of the card. Buttons can still be on the card. The header
  * `actions`, the `footer`, the media overlays and the body elements with `data-card-control` (a scrolling list,
- * a form) are above the link and work on their own. Tab moves the focus to the link first. For a plain title,
+ * a form) are above the link and work on their own. Tab and `focus()` move the focus to the link first. For a plain title,
  * set `heading` (and `level`). The `header` slot takes rich markup instead.
  * `description` adds a muted line directly under the heading, like the description of a chart or a
  * `bk-panel`. The `header` slot replaces the heading and the description.
@@ -481,6 +481,13 @@ export class BkCard extends LitElement {
     super.disconnectedCallback();
     this.sizes.disconnect();
     this.observed = null;
+  }
+
+  /** Moves the focus to the link of a card with `href`. A card without `href` takes no focus, unless the app gives it a `tabindex`. */
+  focus(options?: FocusOptions) {
+    const link = this.renderRoot?.querySelector<HTMLElement>(".cover");
+    if (link) link.focus(options);
+    else super.focus(options);
   }
 
   private onSelect(e: Event) {

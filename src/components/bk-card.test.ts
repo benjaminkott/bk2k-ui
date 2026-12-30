@@ -16,6 +16,19 @@ const part = (el: BkCard, name: string) => el.shadowRoot!.querySelector(`[part="
 const img = `<img slot="media" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='100'/%3E">`;
 
 describe("bk-card", () => {
+  it("focus() goes to the link of a card with href; without href only a tabindex takes the focus", async () => {
+    const el = await mount<BkCard>(`<bk-card href="#a" heading="Plan"></bk-card>`, "bk-card");
+    el.focus();
+    expect(document.activeElement).toBe(el);
+    expect(el.shadowRoot!.activeElement).toBe(part(el, "link"));
+    const plain = await mount<BkCard>(`<bk-card heading="Plan"></bk-card>`, "bk-card");
+    plain.focus();
+    expect(document.activeElement).not.toBe(plain);
+    plain.tabIndex = -1;
+    plain.focus();
+    expect(document.activeElement).toBe(plain);
+  });
+
   it("padding none frees the body only: the heading and the footer keep the padding of the card", async () => {
     const el = await mount<BkCard>(`<bk-card padding="none" heading="All years"><div class="t">Table</div><span slot="footer">Sum</span></bk-card>`, "bk-card");
     const card = el.getBoundingClientRect();

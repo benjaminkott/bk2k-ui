@@ -678,7 +678,10 @@ Rules:
   radio group: Tab enters it once, and the arrow keys move through the free slots. Mark a taken slot `disabled`.
   Do not use buttons or chips for a choice that the form submits.
 - A choice of pictures is the same group with a picture in the `media` slot of each `bk-radio` (or `bk-checkbox`, for more
-  than one). Do not build it from links or cards: a screen reader then does not hear a choice.
+  than one). Do not build it from links or cards: a screen reader then does not hear a choice. With `hide-control` the
+  frame shows the choice, and no circle covers the picture. Small dense tiles need tokens only (`Forms/Radio`, "Dense tiles").
+- When the choice opens the next step at once, set `activation="manual"` and listen to `click`. The arrow keys then do
+  not leave the step.
 - A length of time is a `bk-input-duration` (`PT1H30M`). A time of day is a `bk-input-time` (`09:30`). Do not use
   two number fields for hours and minutes.
 - In opening hours, each weekday is a `bk-switch` (open or closed) and one or more ranges of two `bk-input-time`s.
@@ -1457,6 +1460,37 @@ Rules:
 
 Mistakes that agents made:
 - Each app built its own section element with an eyebrow, a heading and an intro, with its own sizes and spaces.
+
+### Start search
+
+**Job:** the user types what they need, sees it at once and opens it.
+**Story:** `Patterns/Start Search`.
+
+```html
+<bk-input-text class="start-search" type="search" size="lg" clearable aria-label="Find a picture" results="pictures"></bk-input-text>
+<bk-text variant="small" muted role="status">12 pictures</bk-text>
+<div id="pictures">
+  <bk-radio-group aria-label="Pictures" variant="card" orientation="horizontal" hide-control activation="manual">
+    <bk-radio value="7" aria-label="Boats in a harbour"><img slot="media" src="boats.webp" alt=""></bk-radio>…
+  </bk-radio-group>
+</div>
+```
+
+```css
+.start-search {
+  --bk-field-height-lg: 4.25rem; --bk-field-padding-lg: var(--bk-space-5); --bk-field-radius: var(--bk-radius-full);
+  --bk-field-icon-size: var(--bk-icon-lg); --bk-input-font-size: var(--bk-text-xl); /* bk-input-search: --bk-input-search-font-size */
+}
+```
+
+Rules:
+- The size is a set of tokens in the bridge file, not a size step: an app has one such field. All other fields keep `sm`, `md` and `lg`.
+- `results` contains the `id` of the element around the results. The element stays in the page while the results change.
+  ↓ goes to the first result, ↑ in the first row goes back. Do not write key handlers for this.
+- Results that open a page with an address are links: `bk-card href` or `bk-item href`. The arrow keys move between them.
+  Results that lead to the next step in the same place are a `bk-radio-group` with `activation="manual"`. Listen to `click`.
+- A result that grows into the next page uses `transition()` with `from` and `to` (USAGE.md, "Page transitions").
+- Say the number of results in a `role="status"` line. The user of a screen reader stays in the field.
 
 ### Board
 

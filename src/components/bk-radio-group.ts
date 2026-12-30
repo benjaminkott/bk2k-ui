@@ -56,9 +56,25 @@ import "#bk/i18n/parts/load/components/bk-radio-group.js";
  * </bk-radio-group>
  * ```
  *
- * **A guide that moves on after the choice.** `change` does not fire for the radio that is already checked, and it fires for each
- * arrow key. Listen to `click` on the group instead. As on a native radio, a press of the pointer and Space fire it, also on the
- * checked radio. The arrow keys do not fire it. `value` is then already the new one. The label and a disabled radio also get clicks:
+ * `hide-control` removes the circle from the cards, where it covers a part of a picture. The frame then shows the choice by
+ * its width. For small dense tiles, set a small `--bk-radio-group-card-min-width` and small gaps. The picture fills the
+ * card without a padding. A drawing that needs air around it has its own padding.
+ *
+ * ```html
+ * <bk-radio-group class="tiles" aria-label="Pattern" variant="card" orientation="horizontal" hide-control>
+ *   <bk-radio value="sand" aria-label="Sand"><img slot="media" src="sand.webp" alt=""></bk-radio>…
+ * </bk-radio-group>
+ * ```
+ *
+ * ```css
+ * .tiles { --bk-radio-media-ratio: 1; --bk-radio-group-card-min-width: var(--bk-space-16);
+ *   --bk-radio-group-gap: var(--bk-space-2); --bk-radio-group-gap-inline: var(--bk-space-2); }
+ * ```
+ *
+ * **A guide that moves on after the choice.** Set `activation="manual"`: the arrow keys then move the focus only, and Enter,
+ * Space or a click checks the radio. `change` does not fire for the radio that is already checked. Listen to `click` on the
+ * group instead. As on a native radio, a press of the pointer and Space fire it, and here Enter too, also on the checked
+ * radio. The arrow keys do not fire it. `value` is then already the new one. The label and a disabled radio also get clicks:
  *
  * ```js
  * group.addEventListener("click", (event) => {
@@ -86,8 +102,10 @@ import "#bk/i18n/parts/load/components/bk-radio-group.js";
  * @keyboard Tab - Move the focus into the group, to the checked radio (or the first one), and out of it.
  * @keyboard ←, →, ↑, ↓ - Move to the previous or next radio and check it (wrapping, skipping disabled ones). ← and → follow the writing direction.
  * @keyboard ↑, ↓ - In a grid of cards with pictures: move to the radio above or below and check it.
+ * @keyboard ←, →, ↑, ↓ - With `activation="manual"`: move the focus only. The choice stays.
  * @keyboard Space - Check the focused radio. It fires `click`, also on the checked radio.
- * @a11y WAI-ARIA APG radio group: the host is a `radiogroup`, each `<bk-radio>` a `radio`. Name it with `label`, an outer `<label for>` or `aria-label`. In a `readonly` group the arrow keys move the focus and the choice stays.
+ * @keyboard Enter - With `activation="manual"`: the same as Space.
+ * @a11y WAI-ARIA APG radio group: the host is a `radiogroup`, each `<bk-radio>` a `radio`. Name it with `label`, an outer `<label for>` or `aria-label`. In a `readonly` group the arrow keys move the focus and the choice stays. With `activation="manual"` a screen reader says the name of the focused radio and "not checked" while the arrow keys move, and "checked" after Enter or Space. When the focus leaves the group, Tab enters it again at the checked radio. With `hide-control` the role and the state stay, also where the frame is the only visible mark.
  */
 export class BkRadioGroup extends FormControl {
   static properties = {
@@ -101,6 +119,8 @@ export class BkRadioGroup extends FormControl {
     size: { reflect: true, useDefault: true },
     variant: { reflect: true, useDefault: true },
     readonly: { type: Boolean, reflect: true },
+    activation: { reflect: true, useDefault: true },
+    hideControl: { type: Boolean, attribute: "hide-control", reflect: true },
   };
 
   /** Value of the checked radio; empty when none is checked. */
@@ -121,6 +141,10 @@ export class BkRadioGroup extends FormControl {
   declare variant: "default" | "card";
   /** Shows the choice at full strength but accepts no new choice: the answer is already given (`aria-readonly`). */
   declare readonly: boolean;
+  /** `automatic` (default): the arrow keys check the radio. `manual`: the arrow keys move the focus only, and Enter, Space or a click checks. */
+  declare activation: "automatic" | "manual";
+  /** With `variant="card"`: the cards have no radio circle. The width of the frame shows the choice. */
+  declare hideControl: boolean;
 
   /** Initial value, restored on form reset. Defaults to the `value` attribute or a checked radio. */
   defaultValue = "";
@@ -141,8 +165,11 @@ export class BkRadioGroup extends FormControl {
     this.size = "md";
     this.variant = "default";
     this.readonly = false;
+    this.activation = "automatic";
+    this.hideControl = false;
     this.addEventListener("click", this.onClick);
     this.addEventListener("keydown", this.onKeydown);
+    this.addEventListener("focusout", this.onFocusout);
   }
 
   connectedCallback() {
@@ -242,14 +269,25 @@ export class BkRadioGroup extends FormControl {
     for (const el of this.renderRoot.querySelectorAll(".label, .hint, .error")) el.setAttribute("aria-hidden", "true");
     const disabled = this.isDisabled;
     const selected = this.selected;
-    const entry = selected && !selected.disabled ? selected : this.radios.find((r) => !r.disabled);
+    // Where the arrow keys move the focus only, the focused radio is the Tab stop until the focus leaves the group.
+    const focused = this.focusOnly ? this.radios.find((r) => !r.disabled && r.matches(":focus")) : undefined;
+    const entry = focused ?? (selected && !selected.disabled ? selected : this.radios.find((r) => !r.disabled));
     const invalid = this.invalid || !!this.error;
     for (const r of this.radios) {
       r.checked = r === selected;
       r.tabIndex = !disabled && r === entry ? 0 : -1;
-      r.setGroupState({ card: (r.variant || this.variant) === "card", invalid, groupDisabled: disabled, size: this.size, readonly: this.readonly });
+      r.setGroupState({ card: (r.variant || this.variant) === "card", invalid, groupDisabled: disabled, size: this.size, readonly: this.readonly, hideControl: this.hideControl });
     }
   }
+
+  /** The arrow keys move the focus without a choice. */
+  private get focusOnly() {
+    return this.readonly || this.activation === "manual";
+  }
+
+  private onFocusout = (e: FocusEvent) => {
+    if (this.focusOnly && !this.contains(e.relatedTarget as Node | null)) this.requestUpdate();
+  };
 
   private radioFrom(e: Event) {
     const r = (e.target as Element | null)?.closest?.("bk-radio");
@@ -280,7 +318,8 @@ export class BkRadioGroup extends FormControl {
   private onKeydown = (e: KeyboardEvent) => {
     const r = this.radioFrom(e);
     if (!r || e.target !== r || this.isDisabled) return;
-    if (e.key === " ") {
+    const enter = e.key === "Enter" && this.activation === "manual" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey;
+    if (e.key === " " || enter) {
       e.preventDefault();
       // As on a native radio: Space is a click, also on the checked radio.
       r.click();
@@ -298,8 +337,8 @@ export class BkRadioGroup extends FormControl {
     const target = (grid && gridStep(enabled, r, e.key, rtl)) || enabled[(at + dir + enabled.length) % enabled.length];
     for (const x of this.radios) x.tabIndex = x === target ? 0 : -1;
     target.focus();
-    // Read-only: the arrows move the focus (to read the options), the choice stays.
-    this.pick(target);
+    // Read-only or manual: the arrows move the focus (to read the options), the choice stays.
+    if (!this.focusOnly) this.pick(target);
   };
 
   render() {

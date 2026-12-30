@@ -9,6 +9,7 @@ import { emit, emitDetail } from "../internal/events.js";
 import { LateLoad } from "../internal/late.js";
 import { LoadingController } from "../internal/loading.js";
 import { maskCaret, maskFormat, maskIsNumeric, maskLength, maskRaw } from "../internal/mask.js";
+import { ResultsKeys } from "../internal/results-keys.js";
 import { TextField } from "../internal/text-field.js";
 import { ariaKeyShortcuts, getShortcut, onShortcut, registerShortcuts, subscribeShortcuts } from "../shortcuts.js";
 import "./bk-icon.js";
@@ -124,6 +125,13 @@ const warned = new Set<string>();
  *   on the first line. In a narrow field the waveform gives its room to the text. `bk-composer` has the same option.
  *   `<bk-input-text multiline autogrow rows="1" dictation="ready" label="Your answer">`.
  *
+ * **A search as the start page.** The field takes its size from tokens: `size="lg"` with `--bk-field-height-lg`,
+ * `--bk-field-padding-lg`, `--bk-field-radius`, `--bk-field-icon-size` and `--bk-input-font-size`. `results` names
+ * the results by their `id`: ↓ in the field moves the focus to the first result, and ↑ in the first row of the results
+ * moves it back. Results are the radios of a `<bk-radio-group>`, links (a `<bk-card href>`, a `<bk-item href>`, an `<a>`),
+ * the rows of a selectable `<bk-item-group>` and elements with `tabindex="0"`. Between links and rows the arrow keys
+ * move as in a grid. The results are in the same document or shadow root as the field.
+ *
  * @slot start - Leading content inside the box, for example a `<bk-icon>`.
  * @slot end - Trailing content inside the box, for example a `<bk-button variant="ghost">`. With `multiline`, a `<bk-button>` or `<bk-button-copy>` is on the first line and has the size of the buttons of the field.
  * @csspart field - Wrapper of label, box and hint.
@@ -163,7 +171,7 @@ const warned = new Set<string>();
  * @cssprop --bk-input-counter-warning-color - Colour of the counter from 90 % of `maxlength` (default --bk-warning-text).
  * @cssprop --bk-input-counter-limit-color - Colour of the counter at or over `maxlength` (default --bk-danger-text).
  * @cssprop --bk-field-width - Inline size of every form field (`bk-input-*`, `bk-select*`, `bk-combobox`), at most the width of the container (default: the automatic width). The field resets it for the fields inside it.
- * @cssprop --bk-field-* - Shared field tokens of every text box: bg (default --bk-surface), fg, border, border-hover (default --bk-line-hover), border-focus (default: unchanged), focus-ring (default --bk-focus-ring), radius, border-width, height-{sm|md|lg} (default --bk-control-*), padding-*, gap-inline, placeholder, disabled-bg (default --bk-layer-sunken-bg), label-*, required-color, hint-color, error-color, affix-color (default --bk-text-muted), button-{size|fg|hover-bg|pressed-bg|radius} (the clear button), multiline-radius (corners with `multiline`; default the field radius, at most --bk-radius-lg).
+ * @cssprop --bk-field-* - Shared field tokens of every text box: bg (default --bk-surface), fg, border, border-hover (default --bk-line-hover), border-focus (default: unchanged), focus-ring (default --bk-focus-ring), radius, border-width, height-{sm|md|lg} (default --bk-control-*), padding-*, gap-inline, placeholder, disabled-bg (default --bk-layer-sunken-bg), label-*, required-color, hint-color, error-color, icon-size (the leading icon and the icons of the buttons; default from `size`: --bk-control-icon-*), affix-color (default --bk-text-muted), button-{size|fg|hover-bg|pressed-bg|radius} (the clear button), multiline-radius (corners with `multiline`; default the field radius, at most --bk-radius-lg).
  * @cssprop --bk-field-label-width - Width of the label column with `label-position="start"` (default --bk-measure-min). A long label wraps.
  * @cssprop --bk-field-label-gap - Gap between the label column and the control with `label-position="start"` (default --bk-space-3).
  * @fires {Event} input - On every edit.
@@ -172,6 +180,8 @@ const warned = new Set<string>();
  *
  * @keyboard Enter - Commit the edit (fires `change`). In a form, submit the form.
  * @keyboard Escape - Clear a `type="search"` field.
+ * @keyboard ↓ - With `results`: move the focus to the first result.
+ * @keyboard ↑ - In the first row of the results: move the focus back to the field.
  * @a11y A native `<input>` or `<textarea>` with its `<label>`. Hint, error, prefix, suffix and the character count are in the description. The field announces the characters left once at 90 % and once at the limit. The clear button is not in the tab order. The reveal toggle of a password is in the tab order (`aria-pressed`). The dictation button is in the tab order. Its name says what a press does ("Dictate", "Stop dictation"), and it is `aria-busy` while the app waits for the microphone or for the last words. The field announces "Recording" when the recording starts. The waveform is decoration.
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control uses it as its description.
@@ -195,6 +205,7 @@ export class BkInputText extends TextField {
     mask: {},
     enterKeyHint: { attribute: "enterkeyhint" },
     shortcut: {},
+    resultsId: { attribute: "results" },
     autofocus: { type: Boolean },
     revealLabel: { attribute: "reveal-label" },
     counter: { type: Boolean, reflect: true },
@@ -249,6 +260,8 @@ export class BkInputText extends TextField {
    * so a screen reader says the keys. Show the keys with `<bk-kbd slot="end" shortcut="…">`.
    */
   declare shortcut: string | undefined;
+  /** The `id` of the element with the results of a search: ↓ moves the focus from the field to the first result, ↑ in the first row moves it back. */
+  declare resultsId: string | undefined;
   /** Input mask, see the class description: `9` digit, `a` letter, `*` any character, the rest is fixed text. */
   declare mask: string | undefined;
   /** Focuses the field when it connects. */
@@ -511,6 +524,7 @@ export class BkInputText extends TextField {
   }
 
   private counterState = new CounterState();
+  private resultsKeys = new ResultsKeys(this);
 
   /** The pulse line of the dictation button shows after `--bk-loading-delay` and stays for `--bk-loading-min`. */
   private dictationLoader = new LoadingController(this);
@@ -628,6 +642,7 @@ export class BkInputText extends TextField {
 
   /** Enter submits the form, like a native single-line input (implicit submission). Escape clears a search field. */
   private onKeydown(e: KeyboardEvent) {
+    if (this.resultsKeys.enter(e)) return;
     if (e.key === "Escape" && this.type === "search" && this.value && !this.readonly && !e.isComposing && !e.defaultPrevented) {
       // Handled here so every browser does the same; an empty field lets Escape through (closes a dialog).
       e.preventDefault();

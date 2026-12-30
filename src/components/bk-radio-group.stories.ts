@@ -11,20 +11,23 @@ import "./bk-swatch.js";
 import "./bk-text.js";
 import { photos } from "../stories/photos.js";
 
-type Args = { label: string; hint: string; error: string; value: string; orientation: string; size: string; variant: string; required: boolean; disabled: boolean };
+type Args = { label: string; hint: string; error: string; value: string; orientation: string; size: string; variant: string; activation: string; hideControl?: boolean; required: boolean; disabled: boolean };
 
 const meta = {
   title: "Forms/Radio",
   component: "bk-radio-group",
   subcomponents: { BkRadio: "bk-radio" },
-  args: { label: "Notifications", hint: "", error: "", value: "mentions", orientation: "vertical", size: "md", variant: "default", required: false, disabled: false },
+  args: { label: "Notifications", hint: "", error: "", value: "mentions", orientation: "vertical", size: "md", variant: "default", activation: "automatic", required: false, disabled: false },
   argTypes: {
     orientation: { control: "inline-radio", options: ["vertical", "horizontal"] },
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
     variant: { control: "inline-radio", options: ["default", "card"] },
+    // Shows with the arrow keys only.
+    activation: { control: false },
+    hideControl: { control: false },
   },
   render: (a) => html`<bk-radio-group name="notify" label=${a.label} hint=${a.hint} error=${a.error} value=${a.value}
-      orientation=${a.orientation} size=${a.size} variant=${a.variant} ?required=${a.required} ?disabled=${a.disabled}>
+      orientation=${a.orientation} size=${a.size} variant=${a.variant} activation=${a.activation} ?required=${a.required} ?disabled=${a.disabled}>
     <bk-radio value="all">All activity</bk-radio>
     <bk-radio value="mentions">Mentions only</bk-radio>
     <bk-radio value="none">Nothing</bk-radio>
@@ -105,7 +108,6 @@ const ROOMS = [
 /**
  * A choice of pictures: the `media` slot puts any content at the top of a card. With `orientation="horizontal"` the cards are a
  * grid. ← and → move to the next picture, ↑ and ↓ move by a row. `--bk-radio-media-ratio` gives all pictures one ratio.
- * A guide that moves on after the choice listens to `click`: it also fires on the checked card, and not for the arrow keys.
  */
 export const Pictures: Story = {
   parameters: { width: "lg" },
@@ -121,6 +123,40 @@ export const PicturesOnly: Story = {
   render: () => html`<bk-radio-group name="cover" label="Cover" variant="card" orientation="horizontal" value="walk" style="--bk-radio-media-ratio: 1; --bk-radio-group-card-min-width: var(--bk-width-2xs)">
     ${(["walk", "boats", "ceramics", "dining", "sauna", "texture"] as const).map((id) => html`<bk-radio value=${id} aria-label=${photos[id].alt}><img slot="media" src=${photos[id].src} alt=""></bk-radio>`)}
   </bk-radio-group>`,
+};
+
+/** Dense tiles: `hide-control` removes the circle, and the width of the frame shows the choice. A small column, small gaps and one ratio come from tokens. The picture fills the card. */
+export const DenseTiles: Story = {
+  name: "Dense tiles",
+  parameters: { width: "md" },
+  render: () => html`<bk-radio-group name="tile" label="Cover" variant="card" orientation="horizontal" hide-control value="boats"
+    style="--bk-radio-media-ratio: 1; --bk-radio-group-card-min-width: var(--bk-space-16); --bk-radio-group-gap: var(--bk-space-2); --bk-radio-group-gap-inline: var(--bk-space-2)">
+    ${Object.entries(photos).map(([id, photo]) => html`<bk-radio value=${id} aria-label=${photo.alt}><img slot="media" src=${photo.src} alt=""></bk-radio>`)}
+  </bk-radio-group>`,
+};
+
+/**
+ * `activation="manual"`: the choice leads to the next step, so the arrow keys move the focus only. Enter, Space or a click
+ * chooses. The group fires `click` for each choice, also for the card that is already chosen.
+ */
+export const ManualActivation: Story = {
+  name: "Manual activation",
+  parameters: { width: "lg" },
+  render: () => {
+    let count = 0;
+    return html`<bk-stack>
+      <bk-radio-group name="step" label="Which room?" variant="card" orientation="horizontal" activation="manual" hide-control value="garden" style="--bk-radio-media-ratio: 4 / 3"
+        @click=${(e: Event) => {
+          const group = e.currentTarget as HTMLElement & { value: string };
+          if (!(e.target as Element).closest("bk-radio:not([disabled])")) return;
+          const room = ROOMS.find((r) => r.value === group.value)!;
+          group.parentElement!.querySelector("output")!.textContent = `Choice ${++count}: ${room.name}. The next step opens.`;
+        }}>
+        ${ROOMS.slice(0, 3).map((r) => html`<bk-radio value=${r.value} description=${r.text}><img slot="media" src=${r.photo.src} alt="">${r.name}</bk-radio>`)}
+      </bk-radio-group>
+      <bk-text variant="small" muted><output>No choice yet.</output></bk-text>
+    </bk-stack>`;
+  },
 };
 
 const SLOTS = ["09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "13:00", "13:30", "14:00", "14:30", "15:00", "15:30"];
@@ -180,6 +216,11 @@ export const States: Story = {
     ${PICTURE_STATES.map(({ name, state, checked, disabled }) => html`<bk-radio-group aria-label=${name} variant="card" value=${checked ? "a" : ""} style="--bk-radio-media-ratio: 2">
       <bk-radio value="a" ?disabled=${disabled} data-state=${state ?? nothing}><img slot="media" src=${photos.coast.src} alt="">${name}</bk-radio>
     </bk-radio-group>`)}
+    ${PICTURE_STATES.map(({ name, state, checked, disabled }) => html`<bk-radio-group aria-label="${name}, no circle" variant="card" hide-control value=${checked ? "a" : ""} style="--bk-radio-media-ratio: 2">
+      <bk-radio value="a" ?disabled=${disabled} data-state=${state ?? nothing}><img slot="media" src=${photos.coast.src} alt="">${name}, no circle</bk-radio>
+    </bk-radio-group>`)}
+    <bk-radio-group aria-label="Card, no circle" variant="card" hide-control><bk-radio value="a" description="Second line">Card, no circle</bk-radio></bk-radio-group>
+    <bk-radio-group aria-label="Card, no circle, checked" variant="card" hide-control value="a"><bk-radio value="a" description="Second line">Card, no circle, checked</bk-radio></bk-radio-group>
   </bk-grid>`,
 };
 

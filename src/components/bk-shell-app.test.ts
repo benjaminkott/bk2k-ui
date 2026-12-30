@@ -5,6 +5,7 @@ import { deepActiveElement } from "../internal/anchor.js";
 import "../icons/core.js";
 import { tokensCss } from "../tokens.js";
 import "./bk-shell-app.js";
+import { transition } from "../transition.js";
 import "./bk-shell-sites.js";
 import "./bk-page-section.js";
 import "./bk-brand.js";
@@ -1496,11 +1497,19 @@ describe("bk-shell-app header search, snap title, transitions and safe areas", (
     window.scrollTo(0, 0);
   });
 
-  it("transitions names the content region for view transitions", async () => {
-    const s = await mountMarkup("1200px", `<bk-shell-app transitions><span slot="header">Brand</span><p>Content</p></bk-shell-app>`);
-    expect(getComputedStyle($(s, "main")).viewTransitionName).toBe("bk-content");
+  it("transitions names the content region while transition() runs", async () => {
+    const s = await mountMarkup("1200px", `<bk-shell-app transitions><p>Page</p></bk-shell-app>`);
+    const name = () => getComputedStyle($(s, "main")).viewTransitionName;
+    expect(name()).toBe("none");
+    const change = transition(() => undefined);
+    await change;
+    expect(name()).toBe("bk-content");
+    await change.finished;
+    expect(name()).toBe("none");
     const plain = await mount("1200px");
+    const next = transition(() => undefined);
     expect(getComputedStyle($(plain, "main")).viewTransitionName).toBe("none");
+    await next.finished;
   });
 
   it("the safe-area tokens pad the header and the status bar", async () => {

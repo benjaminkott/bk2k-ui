@@ -316,9 +316,10 @@ const FIT_MS = 500;
  * the shell then shows its heading in the header, after the brand, with a fade (no fade with reduced motion).
  * The shell reserves space for it, so nothing moves. Part `title`.
  *
- * **Page transitions.** With `transitions` the content region has `view-transition-name: bk-content`. Call
- * `transition(() => …)` (exported by the package) around the change of page: the content cross-fades and the shell
- * does not move. Without the View Transitions API, or with reduced motion, the change is immediate.
+ * **Page transitions.** Set `transitions` and call `transition(() => …)` (exported by the package) around the change of
+ * page: the content cross-fades and the shell does not move. With `{ from, to }` one element, for example a picture,
+ * moves from its place on the old page to its place on the new one. It stays below the regions of the shell. The shell
+ * is in the document, not in a shadow root. Without the View Transitions API, or with reduced motion, the change is immediate.
  *
  * **Safe areas.** The header, sidebar, aside, status bar, footer and bottom bar avoid the notch, the rounded
  * corners and the home bar of a phone through `--bk-safe-top|bottom|start|end` (set `viewport-fit=cover` in the viewport
@@ -1012,7 +1013,8 @@ export class BkShellApp extends LitElement {
     .body.no-header { padding-block-start: var(--bk-safe-top); }
     .body.no-sidebar main { padding-inline-start: max(var(--_bk-shell-app-main-inline-start), var(--bk-safe-start)); }
     .content.edge { padding-block-end: var(--bk-safe-bottom); }
-    :host([transitions]) main { view-transition-name: bk-content; }
+    /* transition() gives the regions their names: the browser takes no name from the styles of a shadow root. */
+    :host([transitions]) main { isolation: isolate; }
     /* The page's own stack separates page parts (header, toolbar, cards) as components; stacks inside it keep the flow. */
     :host(:not(:state(workspace))) .main-inner ::slotted(bk-stack) { gap: var(--_bk-shell-app-page-gap); }
     /* A page of sections: each section runs edge to edge and holds its content in its width, with the

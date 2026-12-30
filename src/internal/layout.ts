@@ -1,11 +1,22 @@
 import { isServer, type ReactiveController, type ReactiveControllerHost } from "lit";
 
 const pending = new Set<LayoutController>();
-let frame = 0;
+let queued = false;
+
+/**
+ * Runs the flush before the next paint. While a view transition waits for the new page, the browser runs no frames. An
+ * update that waits for `updateComplete` there would stop until the browser cancels the transition, so a task runs the flush.
+ */
+function queueFlush() {
+  queued = true;
+  const changesPage = CSS.supports("selector(:active-view-transition)") && document.documentElement.matches(":active-view-transition");
+  if (changesPage) setTimeout(flush);
+  else requestAnimationFrame(flush);
+}
 
 /** Read every queued layout before any component writes its measured state. */
 function flush() {
-  frame = 0;
+  queued = false;
   const jobs = [...pending];
   pending.clear();
   const writes = jobs.map((job) => job.measure());
@@ -33,7 +44,7 @@ export class LayoutController implements ReactiveController {
       this.reject = reject;
     });
     pending.add(this);
-    if (!frame) frame = requestAnimationFrame(flush);
+    if (!queued) queueFlush();
   };
 
   /** Called by the shared queue, never by a component. */

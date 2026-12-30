@@ -351,4 +351,83 @@ describe("bk-radio-group choices", () => {
     r[3].click();
     expect(seen).toEqual(["a", "a", "d"]);
   });
+
+  describe("activation=manual", () => {
+    it("the arrow keys move the focus only; Enter, Space and a click choose, also the checked radio", async () => {
+      const el = await mount<BkRadioGroup>(group(`value="a" activation="manual"`));
+      const r = radios(el);
+      const seen: string[] = [];
+      el.addEventListener("click", () => seen.push(`click:${el.value}`));
+      el.addEventListener("change", () => seen.push(`change:${el.value}`));
+      r[0].focus();
+      await key(el, r[0], "ArrowDown");
+      expect(document.activeElement).toBe(r[1]);
+      expect(el.value).toBe("a");
+      expect(internals(r[1]).ariaChecked).toBe("false");
+      expect(seen).toEqual([]);
+      await key(el, r[1], "Enter");
+      expect(el.value).toBe("b");
+      await key(el, r[1], "Enter");
+      await key(el, r[1], "ArrowDown"); // skips the disabled radio
+      await key(el, r[3], " ");
+      r[3].click();
+      expect(seen).toEqual(["change:b", "click:b", "click:b", "change:d", "click:d", "click:d"]);
+    });
+
+    it("the focused radio is the Tab stop until the focus leaves the group", async () => {
+      const el = await mount<BkRadioGroup>(group(`value="a" activation="manual"`));
+      const r = radios(el);
+      r[0].focus();
+      await key(el, r[0], "ArrowDown");
+      el.requestUpdate();
+      await el.updateComplete;
+      expect(r.map((x) => x.tabIndex)).toEqual([-1, 0, -1, -1]);
+      r[1].blur();
+      await el.updateComplete;
+      expect(r.map((x) => x.tabIndex)).toEqual([0, -1, -1, -1]);
+    });
+
+    it("Enter does nothing in the automatic mode, and an Enter with a modifier key is for the app", async () => {
+      const el = await mount<BkRadioGroup>(group(`value="a"`));
+      await key(el, radios(el)[1], "Enter");
+      expect(el.value).toBe("a");
+      el.activation = "manual";
+      radios(el)[1].dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true, cancelable: true }));
+      expect(el.value).toBe("a");
+    });
+  });
+
+  describe("hide-control", () => {
+    const pic = `<img slot="media" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'/%3E">`;
+    const shown = (r: BkRadio) => getComputedStyle(r.shadowRoot!.querySelector("[part=control]")!).display !== "none";
+    const line = (r: BkRadio) => { const s = getComputedStyle(r.shadowRoot!.querySelector(".base")!, "::after"); return s.content === "none" ? 0 : parseFloat(s.borderTopWidth); };
+
+    it("a card has no circle, and its frame shows the choice by its width without a change of size", async () => {
+      const el = await mount<BkRadioGroup>(`<bk-radio-group variant="card" hide-control value="a"><bk-radio value="a">A</bk-radio><bk-radio value="b">B</bk-radio></bk-radio-group>`);
+      const [a, b] = radios(el);
+      expect([shown(a), shown(b)]).toEqual([false, false]);
+      expect([line(a), line(b)]).toEqual([2, 0]);
+      expect(a.offsetHeight).toBe(b.offsetHeight);
+    });
+
+    it("a tile with only a picture is filled by it, with concentric corners", async () => {
+      const el = await mount<BkRadioGroup>(`<bk-radio-group variant="card" orientation="horizontal" hide-control value="a"
+        style="width: 200px; --bk-radio-media-ratio: 1; --bk-radio-group-card-min-width: 48px; --bk-radio-group-gap-inline: 8px; --bk-radio-card-radius: 10px">
+        ${["a", "b", "c"].map((v) => `<bk-radio value="${v}" aria-label="${v}">${pic}</bk-radio>`).join("")}</bk-radio-group>`);
+      await settle();
+      await Promise.all(radios(el).map((x) => x.updateComplete));
+      const [a] = radios(el);
+      const img = a.querySelector("img")!.getBoundingClientRect();
+      const card = a.getBoundingClientRect();
+      expect([img.left - card.left, img.top - card.top, card.right - img.right, card.bottom - img.bottom].map(Math.round)).toEqual([1, 1, 1, 1]);
+      expect(getComputedStyle(a.shadowRoot!.querySelector("[part=media]")!).borderEndEndRadius).toBe("9px");
+      expect(getComputedStyle(a.shadowRoot!.querySelector(".base")!, "::after").borderTopLeftRadius).toBe("9px");
+      expect(line(a)).toBe(2);
+    });
+
+    it("a radio that is not a card keeps its circle", async () => {
+      const el = await mount<BkRadioGroup>(`<bk-radio-group hide-control value="a"><bk-radio value="a">A</bk-radio></bk-radio-group>`);
+      expect(shown(radios(el)[0])).toBe(true);
+    });
+  });
 });

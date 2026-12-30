@@ -18,6 +18,9 @@ import { checkboxSize } from "../internal/toggle-control.js";
  * then in the corner of the picture. A card can also be only a picture: name it with `aria-label` on the option, or with the `alt`
  * of the image. Under a text, an image that only repeats it has `alt=""`.
  *
+ * With `hide-control` on the group a card has no radio circle. Its frame shows the choice: the chosen card has a frame of
+ * three lines, the others have one line. The frame has the radius of the card inside too, so the corners stay concentric.
+ *
  * ```html
  * <bk-radio-group name="access" label="General access" variant="card" value="restricted">
  *   <bk-radio value="restricted" description="Only the people below can open it.">
@@ -34,7 +37,7 @@ import { checkboxSize } from "../internal/toggle-control.js";
  * @slot end - Trailing content, for example a price or a chip.
  * @slot media - The picture of a card, at its top from edge to edge.
  * @csspart base - The row (the card box with `variant="card"`).
- * @csspart control - The radio circle.
+ * @csspart control - The radio circle. A card of a group with `hide-control` does not show it.
  * @csspart media - The wrapper of the picture of a card.
  * @csspart label - The label.
  * @csspart description - The second line.
@@ -103,10 +106,11 @@ export class BkRadio extends LitElement {
   }
 
   /** The group calls this method and passes the look and the state down. */
-  setGroupState(o: { card: boolean; invalid: boolean; groupDisabled: boolean; size: string; readonly?: boolean }) {
+  setGroupState(o: { card: boolean; invalid: boolean; groupDisabled: boolean; size: string; readonly?: boolean; hideControl?: boolean }) {
     const s = this.internals.states;
     o.readonly ? s.add("readonly") : s.delete("readonly");
     o.card ? s.add("card") : s.delete("card");
+    o.card && o.hideControl ? s.add("frame") : s.delete("frame");
     this.showMedia();
     o.invalid ? s.add("invalid") : s.delete("invalid");
     o.groupDisabled ? s.add("disabled") : s.delete("disabled");
@@ -208,6 +212,14 @@ export class BkRadio extends LitElement {
       border-color: var(--bk-radio-card-selected-border, var(--bk-accent-solid));
     }
     :host(:state(card):state(invalid)) .base { border-color: var(--bk-danger-solid); }
+    /* Without the circle (hide-control) the frame shows the choice by its width, not by its colour alone. The lines are
+       inside the border, so the content does not move. */
+    :host(:state(frame)) .control { display: none; }
+    :host(:state(card):state(frame)[checked]) .base::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      border: calc(2 * var(--bk-border-width)) solid var(--bk-radio-card-selected-border, var(--bk-accent-solid));
+      border-radius: max(0px, calc(var(--bk-radio-card-radius, var(--bk-radius-container, var(--bk-radius-lg))) - var(--bk-border-width)));
+    }
     /* The card is the focused part: the ring goes around it, not around the circle. */
     :host(:state(card):focus-visible) .control { outline: none; }
     :host(:state(card):focus-visible) .base { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
@@ -217,7 +229,7 @@ export class BkRadio extends LitElement {
       :host([checked]) .control { forced-color-adjust: none; background: Highlight; border-color: Highlight; }
       :host([checked]) .control::after { background: HighlightText; }
       :host(:state(card)) .base { border-color: CanvasText; }
-      :host(:state(card)[checked]) .base { border-color: Highlight; }
+      :host(:state(card)[checked]) .base, :host(:state(card):state(frame)[checked]) .base::after { border-color: Highlight; }
     }
   `, choiceMediaStyles];
 
