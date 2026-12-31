@@ -1,5 +1,6 @@
 import { css, html, type PropertyValues } from "lit";
 import { live } from "lit/directives/live.js";
+import { dataChanged } from "../internal/same-data.js";
 import { define } from "../internal/define.js";
 import { LocalizeController, localeOf, translate } from "../i18n.js";
 import { emit } from "../internal/events.js";
@@ -80,7 +81,7 @@ export class BkCheckboxGroup extends FormControl {
   static properties = {
     ...FormControl.properties,
     optional: { type: Boolean, reflect: true },
-    value: { attribute: false },
+    value: { attribute: false, hasChanged: dataChanged },
     label: {},
     hint: {},
     error: {},

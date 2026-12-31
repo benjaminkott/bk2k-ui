@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { LayoutController } from "../internal/layout.js";
 import { setTriggerAria } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
 import { isWidthStep, widthStep } from "../internal/resolve-length.js";
@@ -433,10 +434,9 @@ export class BkPanel extends LitElement {
     const body = this.scroller!;
     this.overflow.observe(body);
     this.overflow.observe(body.firstElementChild!);
-    this.checkFill();
+    this.fill.request();
   }
 
-  /** A filler (split, columns, pane, or a child with flex: 1) fills the body edge to edge: no padding, no gutter. */
   /** Reads the last visible control of the `actions`, and watches the attributes that change it. */
   private checkEnd = () => {
     const slot = this.renderRoot.querySelector<HTMLSlotElement>('slot[name="actions"]');
@@ -447,12 +447,13 @@ export class BkPanel extends LitElement {
     this.ghostEnd = !!last && endsInGhost(last);
   };
 
-  private checkFill = () => {
+  /** A filler (split, columns, pane, or a child with flex: 1) fills the body edge to edge: no padding, no gutter. */
+  private fill = new LayoutController(this, () => {
     const slot = this.renderRoot.querySelector<HTMLSlotElement>(".content slot");
     const children = slot?.assignedElements() ?? [];
     const fills = children.some((el) => FILLING.has(el.localName) || Number.parseFloat(getComputedStyle(el).flexGrow) > 0);
-    fills ? this.internals.states.add("fills") : this.internals.states.delete("fills");
-  };
+    return () => { fills ? this.internals.states.add("fills") : this.internals.states.delete("fills"); };
+  });
 
   protected updated(changed: PropertyValues<this>) {
     const toggle = this.renderRoot.querySelector(".toggle");
@@ -661,7 +662,7 @@ export class BkPanel extends LitElement {
       </div>
       <div class="toolbar" part="toolbar" ?inert=${this.busyState.inert} ?hidden=${!f.has("toolbar")}><slot name="toolbar"></slot></div>
       <div class="body" part="body" ?inert=${this.busyState.inert} role=${region ? "region" : nothing} tabindex=${scrolls ? "0" : nothing}
-          aria-label=${region ? this.heading : nothing}><div class="content"><slot @slotchange=${this.checkFill}></slot></div></div>
+          aria-label=${region ? this.heading : nothing}><div class="content"><slot @slotchange=${this.fill.request}></slot></div></div>
       <div class="footer" part="footer" ?inert=${this.busyState.inert} ?hidden=${!f.has("footer")}><slot name="footer"></slot></div>
       ${this.busyState.veil()}
     </div>`;

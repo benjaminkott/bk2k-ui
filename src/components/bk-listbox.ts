@@ -1,5 +1,6 @@
 import { css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
+import { dataChanged, sameData } from "../internal/same-data.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { emit } from "../internal/events.js";
@@ -10,7 +11,7 @@ import { base, fieldStyles } from "../internal/styles.js";
 import { Typeahead } from "../internal/typeahead.js";
 import { LoadMoreController, VirtualController } from "../internal/virtual.js";
 import "./bk-icon.js";
-import { revealInside } from "../internal/scroll.js";
+import { revealInside, revealSoon } from "../internal/scroll.js";
 import { mutationObserver } from "../internal/server.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-listbox.js";
@@ -132,7 +133,7 @@ export class BkListbox extends FormControl {
     value: { noAccessor: true },
     values: { attribute: false, noAccessor: true },
     multiple: { type: Boolean, reflect: true },
-    options: { attribute: false },
+    options: { attribute: false, hasChanged: dataChanged },
     label: {},
     hint: {},
     error: {},
@@ -141,7 +142,7 @@ export class BkListbox extends FormControl {
     selectAllLabel: { attribute: "select-all-label" },
     loading: { type: Boolean, reflect: true },
     renderOption: { attribute: false },
-    childOptions: { state: true },
+    childOptions: { state: true, hasChanged: dataChanged },
     activeIndex: { state: true },
     hasFocus: { state: true },
   };
@@ -239,7 +240,9 @@ export class BkListbox extends FormControl {
   set values(v: string[]) {
     const old = this.values;
     const list = [...new Set((v ?? []).map(String))];
-    this.selection = this.multiple ? list : list.slice(0, 1);
+    const next = this.multiple ? list : list.slice(0, 1);
+    if (this.hasUpdated && sameData(next, this.selection)) return;
+    this.selection = next;
     this.requestUpdate("values", old);
   }
 
@@ -387,7 +390,10 @@ export class BkListbox extends FormControl {
   protected updated(changed: PropertyValues) {
     super.updated(changed);
     if ((changed.has("activeIndex") || changed.has("hasFocus")) && this.activeIndex >= 0 && this.hasFocus) {
-      revealInside(this.renderRoot.querySelector(`#${this.key}-opt-${this.activeIndex}`), this);
+      const row = () => this.renderRoot.querySelector(`#${this.key}-opt-${this.activeIndex}`);
+      // A window of rows follows the scroll position: a scroll in the next frame could come after the row is gone again.
+      if (this.virtual.active) revealInside(row(), this);
+      else revealSoon(this, row);
     }
   }
 

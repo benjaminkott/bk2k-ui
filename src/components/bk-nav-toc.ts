@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { LayoutController } from "../internal/layout.js";
 import { styleMap } from "../internal/style-map.js";
 import { repeat } from "lit/directives/repeat.js";
 import { LocalizeController } from "../i18n.js";
@@ -255,13 +256,15 @@ export class BkNavToc extends LitElement {
     this.spy?.disconnect();
     if (typeof IntersectionObserver === "undefined") return;
     // The upper part of the viewport counts: a heading marks its section from the moment it reaches the top third.
-    this.spy = new IntersectionObserver(() => this.pick(), { rootMargin: "0px 0px -66% 0px", threshold: [0, 1] });
+    this.spy = new IntersectionObserver(() => this.pick()(), { rootMargin: "0px 0px -66% 0px", threshold: [0, 1] });
     for (const e of entries) this.spy.observe(e.heading);
-    this.pick();
+    this.place.request();
   }
 
   /** The last heading at or above the line at a third of the viewport; before the first heading, the first entry. */
-  private pick() {
+  private place = new LayoutController(this, () => this.pick());
+
+  private pick(): () => void {
     const order = this.entries.map((e) => e.heading);
     const line = window.innerHeight * 0.34;
     let heading = order[0];
@@ -270,7 +273,7 @@ export class BkNavToc extends LitElement {
       else break;
     }
     const id = heading?.id ?? "";
-    if (id !== this.current) this.current = id;
+    return () => { if (id !== this.current) this.current = id; };
   }
 
   private onClick(e: MouseEvent, entry: TocEntry) {

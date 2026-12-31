@@ -1,6 +1,7 @@
 import { css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { live } from "lit/directives/live.js";
+import { dataChanged } from "../internal/same-data.js";
 import { styleMap } from "../internal/style-map.js";
 import { LocalizeController } from "../i18n.js";
 import { anchorPopover, popupOffset } from "../internal/anchor.js";
@@ -259,7 +260,7 @@ export class BkComposer extends FormControl {
     sendLabel: { attribute: "send-label" },
     stopLabel: { attribute: "stop-label" },
     dictation: { reflect: true },
-    levels: { attribute: false },
+    levels: { attribute: false, hasChanged: dataChanged },
     dictateLabel: { attribute: "dictate-label" },
     dictateStopLabel: { attribute: "dictate-stop-label" },
     autofocus: { type: Boolean },

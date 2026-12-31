@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { LayoutController } from "../internal/layout.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { BusyController, busyStyles } from "../internal/busy.js";
@@ -110,6 +111,7 @@ export class BkPane extends LitElement {
   private declare fills: boolean;
   /** A child with `flex: 1` fills too: only the browser can tell (the computed style). */
   private flexFills = false;
+  private edge = false;
   private declare scrolling: boolean;
 
   private i18n = new LocalizeController(this);
@@ -226,14 +228,26 @@ export class BkPane extends LitElement {
     if (this.isConnected && !this.observed.length) this.observe();
   }
 
+  private onSlotChange = () => {
+    this.observe();
+    // The names of the children decide on the regions too (willUpdate).
+    const { edge, height } = this.shape();
+    if (edge !== this.edge || height !== this.fills) this.requestUpdate();
+  };
+
+  /** What the content does: `edge` runs edge to edge, `height` takes the height of the pane. */
+  private shape() {
+    const children = [...(lightDom(this)?.children ?? [])].filter((el) => !el.slot);
+    const edge = this.flexFills || children.some((el) => FILLING.has(el.localName));
+    return { edge, height: edge || children.some((el) => HEIGHT.has(el.localName)) };
+  }
+
   private observe() {
     const body = this.renderRoot.querySelector(".body");
     const slot = this.renderRoot.querySelector<HTMLSlotElement>("slot.main");
     if (!body || !slot) return;
     const children = slot.assignedElements();
-    // A filler (split, columns, pane, or a child with flex: 1) runs edge to edge: no content width.
-    this.flexFills = children.some((el) => !FILLING.has(el.localName) && Number.parseFloat(getComputedStyle(el).flexGrow) > 0);
-    this.requestUpdate();
+    this.fill.request();
     // A custom element gets its own styles (flex: 1 in :host) when its module defines it. That can be after this check.
     for (const el of children) {
       const tag = el.localName;
@@ -251,6 +265,17 @@ export class BkPane extends LitElement {
     this.observed = next;
   }
 
+  /** A filler (split, columns, pane, or a child with flex: 1) runs edge to edge: no content width. */
+  private fill = new LayoutController(this, () => {
+    const children = this.renderRoot.querySelector<HTMLSlotElement>("slot.main")?.assignedElements() ?? [];
+    const fills = children.some((el) => !FILLING.has(el.localName) && Number.parseFloat(getComputedStyle(el).flexGrow) > 0);
+    return () => {
+      if (fills === this.flexFills) return;
+      this.flexFills = fills;
+      this.requestUpdate();
+    };
+  });
+
   private measure() {
     const body = this.renderRoot.querySelector(".body");
     const scrolling = !!body && body.scrollHeight > body.clientHeight + 1;
@@ -263,9 +288,8 @@ export class BkPane extends LitElement {
    */
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
-    const children = [...(lightDom(this)?.children ?? [])].filter((el) => !el.slot);
-    const edge = this.flexFills || children.some((el) => FILLING.has(el.localName));
-    const height = edge || children.some((el) => HEIGHT.has(el.localName));
+    const { edge, height } = this.shape();
+    this.edge = edge;
     if (height !== this.fills) this.fills = height;
     edge ? this.internals.states.add("fills") : this.internals.states.delete("fills");
   }
@@ -275,7 +299,7 @@ export class BkPane extends LitElement {
     const all = !this.fills;
     const top = html`<div class="region top" part="header" ?inert=${this.busyState.inert} ?hidden=${!s.has("header")}><div class="header"><slot name="header"></slot></div></div>`;
     const bottom = html`<div class="region bottom" part="footer" ?inert=${this.busyState.inert} ?hidden=${!s.has("footer")}><div class="footer"><slot name="footer"></slot></div></div>`;
-    const content = html`<slot class="main" @slotchange=${this.observe}></slot>`;
+    const content = html`<slot class="main" @slotchange=${this.onSlotChange}></slot>`;
     return html`${all ? nothing : top}
       <section class="body ${all ? "all" : ""}" part="body" ?inert=${this.busyState.inert} tabindex=${this.scrolling ? "0" : nothing}
         aria-label=${this.scrolling ? this.label || this.i18n.t("content") : nothing}>${all ? html`${top}<div class="content">${content}</div>${bottom}` : content}</section>

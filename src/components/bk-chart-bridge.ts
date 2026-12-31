@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, svg, type PropertyValues } from "lit";
+import { dataChanged } from "../internal/same-data.js";
 import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
@@ -88,7 +89,7 @@ interface Column {
  */
 export class BkChartBridge extends LitElement {
   static properties = {
-    data: { attribute: false },
+    data: { attribute: false, hasChanged: dataChanged },
     variant: { reflect: true, useDefault: true },
     heading: {},
     level: { type: Number },

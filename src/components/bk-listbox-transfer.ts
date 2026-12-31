@@ -1,6 +1,7 @@
 import { css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { LocalizeController } from "../i18n.js";
+import { dataChanged } from "../internal/same-data.js";
 import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
 import { describedBy, fieldTemplate } from "../internal/field.js";
@@ -98,7 +99,7 @@ export class BkListboxTransfer extends FormControl {
     ...FormControl.properties,
     optional: { type: Boolean, reflect: true },
     values: { attribute: false, noAccessor: true },
-    options: { attribute: false },
+    options: { attribute: false, hasChanged: dataChanged },
     label: {},
     hint: {},
     error: {},
@@ -107,7 +108,7 @@ export class BkListboxTransfer extends FormControl {
     filter: { type: Boolean, reflect: true },
     availableLabel: { attribute: "available-label" },
     chosenLabel: { attribute: "chosen-label" },
-    childOptions: { state: true },
+    childOptions: { state: true, hasChanged: dataChanged },
     queries: { state: true },
     marked: { state: true },
     announcement: { state: true },

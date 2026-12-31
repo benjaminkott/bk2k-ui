@@ -1,4 +1,5 @@
 import { html, nothing, type PropertyValues } from "lit";
+import { dataChanged } from "../internal/same-data.js";
 import { styleMap } from "../internal/style-map.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
@@ -124,7 +125,7 @@ export class BkInputSliderRange extends FormControl {
     size: { reflect: true, useDefault: true },
     showValue: { type: Boolean, attribute: "show-value", reflect: true },
     editable: { type: Boolean, reflect: true },
-    formatOptions: { attribute: false },
+    formatOptions: { attribute: false, hasChanged: dataChanged },
     marks: { converter: marksConverter },
     startLabel: { attribute: "start-label" },
     endLabel: { attribute: "end-label" },

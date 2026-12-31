@@ -1,0 +1,129 @@
+// Measures each story: how it renders, what it does while nothing happens, and what it leaves behind.
+// The numbers are counts (layouts, updates, listeners), not times: they are the same on a slow machine.
+// Usage: node scripts/perf.mjs [--filter=<story-id prefix>] [--shard=1/4] [--workers=<n>] [--json=<file>]
+//   --why     what keeps an element that left the page
+//   --forced  which functions force the styles and the layout before the first frame
+//   --who     which functions ask for a second update at the start
+import { build } from "esbuild";
+import { globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { extname, join, resolve } from "node:path";
+import { chromium } from "playwright";
+import { lockChecks } from "./lock.mjs";
+import { retainers } from "./perf/retainers.mjs";
+
+const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, "").split("=")).map(([k, v]) => [k, v ?? true]));
+await lockChecks("perf", { quick: !!args.filter });
+const OUT = resolve(`.run/perf/${process.pid}`), COPIES = 10;
+mkdirSync(OUT, { recursive: true });
+process.on("exit", () => rmSync(OUT, { recursive: true, force: true }));
+
+// The stories of the components. The examples and the patterns only join the same elements: `--all` measures them too.
+const files = globSync(args.all ? "src/**/*.stories.ts" : "src/components/*.stories.ts").sort();
+await build({
+  stdin: { contents: `import "./scripts/perf/page.ts"; import "./src/icons/core.ts"; import { adoptTokens } from "./src/tokens.ts";\n${files.map((f, i) => `import * as s${i} from "./${f}";`).join("\n")}\nadoptTokens(); __perf.register([${files.map((_, i) => `s${i}`)}]); __perf.ready = true;`, resolveDir: process.cwd(), loader: "ts" },
+  bundle: true, ignoreAnnotations: true, splitting: true, format: "esm", outdir: OUT, entryNames: "main", tsconfig: "tsconfig.json", conditions: ["production"], logLevel: "error",
+  loader: { ".css": "empty", ".glb": "file", ".3mf": "file", ".svg": "file", ".png": "file", ".jpg": "file", ".webp": "file", ".woff2": "file" },
+});
+const css = readFileSync(".storybook/preview.css", "utf8").replace(/@import[^;]+;/g, "");
+const TYPES = { ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };
+const server = createServer((req, res) => {
+  const path = new URL(req.url, "http://x").pathname;
+  if (path === "/") return res.setHeader("content-type", "text/html").end(`<!doctype html><html lang="en" data-theme="light"><meta charset="utf-8"><style>${css}</style><body></body></html>`);
+  try { res.setHeader("content-type", TYPES[extname(path)] ?? "application/octet-stream").end(readFileSync(join(OUT, path))); } catch { res.writeHead(404).end(); }
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const base = `http://127.0.0.1:${server.address().port}/`;
+
+const browser = await chromium.launch({ args: ["--js-flags=--expose-gc"] });
+const open = async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
+  const early = (e) => console.log(`✗ the page: ${e.message.split("\n")[0]}`);
+  page.on("pageerror", early);
+  await page.goto(base);
+  await page.addScriptTag({ url: `${base}main.js`, type: "module" });
+  await page.waitForFunction("window.__perf?.ready", null, { timeout: 20000 });
+  page.off("pageerror", early);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Performance.enable");
+  return { page, cdp, metrics: async () => Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map((m) => [m.name, m.value])), gc: async () => { for (let i = 0; i < 2; i++) await cdp.send("HeapProfiler.collectGarbage"); } };
+};
+/** The last call: it tells where a story does not end. */
+const last = new WeakMap();
+const call = (page, name, ...a) => last.set(page, name) && page.evaluate(([name, a]) => window.__perf[name](...a), [name, a]);
+
+const measure = async ({ page, cdp, metrics, gc }, { id }) => {
+  const errors = [], onError = (e) => errors.push(e.message.split("\n")[0]);
+  page.on("pageerror", onError);
+  try {
+    // Once first: what a module keeps for all its elements is no leak and no cost of each element.
+    await call(page, "mount", id, 1); const first = await call(page, "settle", 120);
+    const again = await call(page, "again"), idle = await call(page, "idle", 150), noise = await call(page, "noise"), elements = await call(page, "elements");
+    await call(page, "clear"); await call(page, "settle", 20);
+    const before = await call(page, "live"), a = await metrics();
+    const ms = await call(page, "mount", id, COPIES), b = await metrics();
+    const settled = await call(page, "settle", 50), c = await metrics();
+    const using = await call(page, "live");
+    await call(page, "open"); await call(page, "forget"); await call(page, "keep"); await call(page, "clear"); await call(page, "settle", 60);
+    const after = await call(page, "live"); await gc();
+    let retained = await call(page, "retained");
+    // A timer that still runs is no leak: look again after it.
+    if (Object.keys(retained).length) { await call(page, "settle", 2500); await gc(); retained = await call(page, "retained"); }
+    if (args.why && Object.keys(retained).length) console.log((await retainers(cdp, Object.keys(retained).slice(0, 3))).map((l) => `  ${id} ${l}`).join("\n"));
+    const left = Object.fromEntries(Object.entries(after.names).map(([k, n]) => [k, n - (before.names[k] ?? 0)]).filter(([, n]) => n > 0));
+    return {
+      id, elements, ms: +(ms / COPIES).toFixed(2), forced: b.LayoutCount - a.LayoutCount, forcedStyles: b.RecalcStyleCount - a.RecalcStyleCount, layouts: c.LayoutCount - b.LayoutCount,
+      updates: first.updates, twice: first.reasons, again: again.updates, againWhy: again.reasons, idle: { updates: idle.updates, frames: idle.frames, timers: idle.timers, why: idle.reasons }, noise: noise.updates, noiseWhy: noise.reasons,
+      listeners: (using.listeners - before.listeners) / COPIES, listenerNames: Object.fromEntries(Object.entries(using.names).map(([k, n]) => [k, (n - (before.names[k] ?? 0)) / COPIES]).filter(([, n]) => n > 0)),
+      left, leftIntervals: after.intervals - before.intervals, retained, errors, settled: settled.updates / COPIES,
+    };
+  } finally { page.off("pageerror", onError); }
+};
+
+/** Which functions force the styles and the layout before the first frame. */
+const forcedBy = async (page, id) => {
+  await call(page, "mount", id, 1); await call(page, "settle", 50); await call(page, "clear"); await call(page, "settle", 20);
+  await browser.startTracing(page, { categories: ["devtools.timeline", "disabled-by-default-devtools.timeline", "disabled-by-default-devtools.timeline.stack", "disabled-by-default-v8.cpu_profiler"] });
+  await call(page, "mount", id, COPIES);
+  const events = JSON.parse((await browser.stopTracing()).toString()).traceEvents, by = new Map();
+  await call(page, "clear");
+  for (const e of events) {
+    const stack = e.args?.beginData?.stackTrace;
+    if (!stack?.length || (e.name !== "Layout" && e.name !== "UpdateLayoutTree")) continue;
+    const key = `${e.name === "Layout" ? "layout" : "styles"} ${stack.slice(0, 5).map((f) => f.functionName || "()").join(" < ")}`, [n, ms] = by.get(key) ?? [0, 0];
+    by.set(key, [n + 1, ms + (e.dur ?? 0) / 1000]);
+  }
+  return [...by].sort((a, b) => b[1][0] - a[1][0]).filter(([, [n]]) => n >= COPIES / 2).slice(0, 8).map(([k, [n, ms]]) => `    ${n}× ${ms.toFixed(1)} ms ${k}`);
+};
+
+const probe = await open();
+let jobs = await call(probe.page, "ids");
+if (args.filter) jobs = jobs.filter((s) => args.filter.split(",").some((f) => s.id.startsWith(f)));
+if (args.shard) { const [i, n] = args.shard.split("/").map(Number); jobs = jobs.filter((_, k) => k % n === i - 1); }
+const results = [], total = jobs.length, queue = [...jobs];
+if (args.forced) { for (const { id } of jobs) { const lines = await forcedBy(probe.page, id); if (lines.length) console.log(`${id}\n${lines.join("\n")}`); } await browser.close(); process.exit(0); }
+if (args.who) {
+  const all = new Map();
+  for (const { id } of jobs) {
+    await call(probe.page, "who"); await call(probe.page, "mount", id, 1); await call(probe.page, "settle", 120);
+    for (const [k, n] of await call(probe.page, "callers")) { const known = all.get(k) ?? [0, id]; all.set(k, [known[0] + n, known[1]]); }
+    await call(probe.page, "clear"); await call(probe.page, "settle", 0);
+  }
+  for (const [k, [n, id]] of [...all].sort((a, b) => b[1][0] - a[1][0]).slice(0, Number(args.who === true ? 60 : args.who))) console.log(`${n} ${k} (${id})`);
+  await browser.close(); process.exit(0);
+}
+let told = Date.now();
+const save = () => { mkdirSync(".run/perf", { recursive: true }); writeFileSync(args.json ?? ".run/perf/results.json", JSON.stringify(results.sort((a, b) => (a.id < b.id ? -1 : 1)), null, 1)); };
+await Promise.all(Array.from({ length: Math.min(Number(args.workers ?? 2), total) }, async (_, k) => {
+  let tab = k ? await open() : probe, used = 0;
+  for (let job; (job = queue.shift());) {
+    const limit = new Promise((_, no) => setTimeout(() => no(new Error("no end after 40 s")), 40000).unref());
+    try { results.push(await Promise.race([measure(tab, job), limit])); used++; } catch (e) { results.push({ id: job.id, failed: `${e.message.split("\n")[0]} (${last.get(tab.page)})` }); used = Infinity; }
+    if (used >= 15) { await tab.page.close().catch(() => {}); tab = await open(); used = 0; }
+    if (Date.now() - told > 30000) { told = Date.now(); save(); console.log(`… ${results.length} of ${total}`); }
+  }
+}));
+await browser.close(); server.close();
+save();
+console.log(`${results.length} stories measured, ${results.filter((r) => r.failed).length} failed`);
+process.exit(0);

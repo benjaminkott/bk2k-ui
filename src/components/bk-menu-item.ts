@@ -3,7 +3,7 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import { define } from "../internal/define.js";
 import { LinkController } from "../internal/link.js";
 import { anchorPopover, popupOffset } from "../internal/anchor.js";
-import { SlotController } from "../internal/slots.js";
+import { SlotController, ChildrenController } from "../internal/slots.js";
 import { base, popupMotion, popupSurface, srOnly } from "../internal/styles.js";
 import { ariaKeyShortcuts, isKeys } from "../shortcuts.js";
 import "./bk-icon.js";
@@ -574,6 +574,9 @@ export class BkMenuItem extends LitElement {
     return !!this.disabledReason || !!this.description || !!lightDom(this)?.querySelector(':scope > [slot="description"]');
   }
 
+  private children$ = new ChildrenController(this);
+  private onSlot = () => { if (this.children$.changed) this.requestUpdate(); };
+
   render() {
     const checkable = this.type === "checkbox" || this.type === "radio";
     const role = this.type === "checkbox" ? "menuitemcheckbox" : this.type === "radio" ? "menuitemradio" : "menuitem";
@@ -590,10 +593,10 @@ export class BkMenuItem extends LitElement {
     const inner = html`
       ${checkable ? html`<bk-icon class="check" part="check" name="check"></bk-icon>` : nothing}
       <span class="preview" part="preview" ?hidden=${!this.tile}><slot name="preview"></slot></span>
-      <span class="start" ?hidden=${!this.icon && !this.hasStart}><slot name="start" @slotchange=${() => this.requestUpdate()}>${this.icon ? html`<bk-icon name=${this.icon}></bk-icon>` : nothing}</slot></span>
+      <span class="start" ?hidden=${!this.icon && !this.hasStart}><slot name="start" @slotchange=${this.onSlot}>${this.icon ? html`<bk-icon name=${this.icon}></bk-icon>` : nothing}</slot></span>
       <span class="text"><span class="label"><slot></slot></span><span class="description" part="description" ?hidden=${!this.hasDescription}>${this.disabledReason
         ? this.disabledReason
-        : html`<slot name="description" @slotchange=${() => this.requestUpdate()}>${this.description}</slot>`}</span></span>
+        : html`<slot name="description" @slotchange=${this.onSlot}>${this.description}</slot>`}</span></span>
       ${this.href && this.target === "_blank" && !this.inactive
         ? html`<bk-icon class="new-tab" part="new-tab" name="external"></bk-icon><span class="sr-only">${this.i18n.t("opensInNewTab")}</span>`
         : nothing}

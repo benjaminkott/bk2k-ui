@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { settled } from "../testing.js";
 import "../components/bk-card.js";
 import "../components/bk-panel.js";
 import "../components/bk-pane.js";
@@ -68,7 +69,7 @@ describe.each(["bk-card", "bk-panel", "bk-pane"])("%s busy", (tag) => {
     inside.focus();
     expect(document.activeElement).toBe(inside);
     el.busy = true;
-    await el.updateComplete;
+    await settled(el);
     expect(veil(el)).not.toBeNull();
     expect(document.activeElement).toBe(el);
     expect(el.shadowRoot!.querySelector(".busy")!.getAttribute("aria-hidden")).toBe("true");

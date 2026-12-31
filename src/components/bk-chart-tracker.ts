@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { dataChanged } from "../internal/same-data.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
@@ -73,7 +74,7 @@ const KEY = { success: "chartStatusSuccess", warning: "chartStatusWarning", dang
  */
 export class BkChartTracker extends LitElement {
   static properties = {
-    data: { attribute: false },
+    data: { attribute: false, hasChanged: dataChanged },
     startLabel: { attribute: "start-label" },
     endLabel: { attribute: "end-label" },
     heading: {},

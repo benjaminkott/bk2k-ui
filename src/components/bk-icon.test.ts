@@ -118,3 +118,14 @@ describe("bk-icon", () => {
     expect(getComputedStyle(svg).fill).toBe("rgb(1, 2, 3)");
   });
 });
+
+it("new icons render only the elements that draw one of them", async () => {
+  document.body.innerHTML = `<bk-icon name="home"></bk-icon><bk-icon name="late-mark"></bk-icon>`;
+  const [home, late] = [...document.querySelectorAll<BkIcon>("bk-icon")];
+  await Promise.all([home.updateComplete, late.updateComplete]);
+  registerIcons({ "late-mark": `<svg viewBox="0 0 24 24"><path d="M0 0h24v24H0z"/></svg>` });
+  expect([home.isUpdatePending, late.isUpdatePending]).toEqual([false, true]);
+  await late.updateComplete;
+  expect(late.shadowRoot!.querySelector("path")).not.toBeNull();
+  document.body.innerHTML = "";
+});

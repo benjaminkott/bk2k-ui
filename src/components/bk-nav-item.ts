@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
+import { ChildrenController } from "../internal/slots.js";
 import { controlsList, type TriggerAria } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
 import { LinkController } from "../internal/link.js";
@@ -551,8 +552,9 @@ export class BkNavItem extends LitElement {
     }
   }
 
+  private children$ = new ChildrenController(this);
   private onLabelSlot = () => {
-    this.requestUpdate();
+    if (this.children$.changed) this.requestUpdate();
     // A new text can be cut where the old one was not; the size of the box does not change.
     this.labelLayout.request();
   };

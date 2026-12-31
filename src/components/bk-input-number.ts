@@ -1,6 +1,7 @@
 import { css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { live } from "lit/directives/live.js";
+import { dataChanged } from "../internal/same-data.js";
 import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
 import { parseNumber, snapToStep, stepDecimals, stepFormat } from "../internal/number.js";
@@ -100,7 +101,7 @@ export class BkInputNumber extends TextField {
     scrub: { type: Boolean, reflect: true },
     steppers: { reflect: true, useDefault: true },
     enterKeyHint: { attribute: "enterkeyhint" },
-    formatOptions: { attribute: false },
+    formatOptions: { attribute: false, hasChanged: dataChanged },
     decreaseLabel: { attribute: "decrease-label" },
     increaseLabel: { attribute: "increase-label" },
     text: { state: true },

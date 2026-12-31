@@ -3,7 +3,7 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import { define } from "../internal/define.js";
 import { LinkController } from "../internal/link.js";
 import { LoadingController } from "../internal/loading.js";
-import { SlotController } from "../internal/slots.js";
+import { SlotController, ChildrenController } from "../internal/slots.js";
 import { LocalizeController } from "../i18n.js";
 import { base, controlIcon, countBadge } from "../internal/styles.js";
 import { controlsList, type AriaForwarding, type TriggerAria } from "../internal/anchor.js";
@@ -418,7 +418,7 @@ export class BkButton extends LitElement implements AriaForwarding, CustomSubmit
 
   /** Used by `<bk-popover>`, `<bk-menu>` and `<bk-tooltip>` (see setTriggerAria). */
   forwardAria(aria: TriggerAria) {
-    const f = this.forwarded;
+    const f = this.forwarded, before = { ...f };
     this.forwarded = {
       haspopup: aria.haspopup === undefined ? f.haspopup : aria.haspopup,
       expanded: aria.expanded === undefined ? f.expanded : aria.expanded,
@@ -426,7 +426,8 @@ export class BkButton extends LitElement implements AriaForwarding, CustomSubmit
       description: aria.description === undefined ? f.description : aria.description,
       hideTitle: aria.hideTitle ?? f.hideTitle,
     };
-    this.requestUpdate();
+    const now = this.forwarded as Record<string, unknown>, was = before as Record<string, unknown>;
+    if (Object.keys(now).some((key) => now[key] !== was[key])) this.requestUpdate();
   }
 
   // Every visual value reads a public --bk-button-* token that falls back to a global token.
@@ -702,20 +703,23 @@ export class BkButton extends LitElement implements AriaForwarding, CustomSubmit
     return !!this.icon || this.slots.has("start");
   }
 
+  private children$ = new ChildrenController(this);
   /** Checks what the default slot contains: text, or only icons and an avatar. A round avatar makes the button round. */
-  private onDefaultSlot(e: Event) {
-    const nodes = (e.target as HTMLSlotElement).assignedNodes({ flatten: true });
+  private readContent() {
+    const nodes = [...(lightDom(this)?.childNodes ?? [])].filter((n) => n.nodeType !== Node.ELEMENT_NODE || !(n as Element).slot)
+      .flatMap((n) => (n instanceof HTMLSlotElement ? n.assignedNodes({ flatten: true }) : [n]));
     const elements = nodes.filter((n): n is Element => n.nodeType === Node.ELEMENT_NODE);
     const text = nodes.some((n) => n.nodeType === Node.TEXT_NODE && !!n.textContent?.trim());
     const visual = !text && elements.length > 0 && elements.every((el) => VISUAL.has(el.localName));
     const avatar = elements.find((el) => el.localName === "bk-avatar");
     const faces = !text && elements.length === 1 && elements[0].localName === "bk-avatar-group";
-    this.internals.states[(visual && avatar && avatar.getAttribute("shape") !== "square") || faces ? "add" : "delete"]("round");
-    if (visual !== this.visualOnly || faces !== this.faces || this.collapsible) {
-      this.visualOnly = visual;
-      this.faces = faces;
-      this.requestUpdate();
-    }
+    this.internals.states?.[(visual && avatar && avatar.getAttribute("shape") !== "square") || faces ? "add" : "delete"]("round");
+    this.visualOnly = visual;
+    this.faces = faces;
+  }
+
+  private onDefaultSlot() {
+    if (this.children$.changed) this.requestUpdate();
   }
 
   protected firstUpdated() {
@@ -744,6 +748,7 @@ export class BkButton extends LitElement implements AriaForwarding, CustomSubmit
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
     if (changed.has("loading")) this.loader.set(this.loading);
+    this.readContent();
     // The state `expanded` follows aria-expanded: from a popup that controls the button, else from the host.
     const f = this.forwarded;
     const open = f.expanded === null ? this.hostExpanded === "true" : f.expanded;

@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing, render, unsafeCSS, type PropertyValues, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
+import { LayoutController } from "../internal/layout.js";
 import { styleMap } from "../internal/style-map.js";
 import { scrollEdgeStyles, scrollEdges } from "../internal/scroll-edges.js";
 import { define } from "../internal/define.js";
@@ -1037,7 +1038,9 @@ export class BkTable extends LitElement {
   private widths = new StateController<Record<string, number>>(this, () => this.persistKey && `table:${this.persistKey}:widths`);
   private columnState = new StateController<ColumnsState>(this, () => this.persistKey && `table:${this.persistKey}:columns`);
   private openRows = new StateController<string[]>(this, () => this.persistKey && `table:${this.persistKey}:expanded`);
-  private sizes = resizeObserver(() => this.measure());
+  private sizes = resizeObserver(() => this.measure()());
+  private layout = new LayoutController(this, () => this.measure());
+  private pins = new LayoutController(this, () => this.readPins());
   private observedTable: Element | null = null;
   /** Re-applies the sort buttons, checkboxes and handles when the app renders the rows again. */
   private heads = mutationObserver(() => this.syncAll());
@@ -1277,18 +1280,19 @@ export class BkTable extends LitElement {
     super.updated(changed);
     if (this.virtual && this.renderRow) this.renderWindow();
     else if (changed.has("virtual") && changed.get("virtual")) this.clearWindow();
-    if (this.isConnected && !this.observedTable) this.observe();
+    const first = this.isConnected && !this.observedTable && this.observe();
     this.resolveRowLinks();
     const all = ["sortable", "sortKey", "sortDir", "selection", "selectedKeys", "expandedKeys", "persistKey", "navigation", "columnMenu", "reorderable",
       "responsive", "busy", "skeletonRows", "virtual", "rows", "renderRow", "renderDetail", "filters", "hiddenColumns"];
-    if (all.some((k) => changed.has(k))) this.syncAll();
+    if (first) { /* observe() did it */ }
+    else if (all.some((k) => changed.has(k))) this.syncAll();
     // An entry that changed elsewhere re-renders without a property change.
     else {
       if (this.persistKey) this.syncColumns();
       // The hidden texts and the names of the controls in the cells follow the language (texts that load late too).
       if (this.table) { this.syncMarks(); this.syncSelection(); this.syncGroups(); this.syncExpand(); this.heads.takeRecords(); }
     }
-    if (changed.has("stickyHeader") || changed.has("stickyFooter") || changed.has("responsive")) this.measure();
+    if (changed.has("stickyHeader") || changed.has("stickyFooter") || changed.has("responsive")) this.layout.request();
   }
 
   /** Sets the resolved `href` on the row links (`a[data-row-link]`). */
@@ -1302,8 +1306,7 @@ export class BkTable extends LitElement {
   private observe() {
     const scroller = this.scroller;
     const table = this.table;
-    if (!scroller) return;
-    if (table === this.observedTable) return;
+    if (!scroller || table === this.observedTable) return false;
     this.sizes.disconnect();
     this.heads.disconnect();
     this.rowLinks.disconnect();
@@ -1315,6 +1318,7 @@ export class BkTable extends LitElement {
     }
     this.observedTable = table;
     this.syncAll();
+    return true;
   }
 
   private syncAll() {
@@ -2393,9 +2397,12 @@ export class BkTable extends LitElement {
         handle.innerHTML = `<span class="bk-grip" aria-hidden="true"></span>`;
         handle.addEventListener("pointerdown", (e) => this.onHandleDown(e, th, handle!));
         th.append(handle);
-        if (!saved) this.setValue(th, th.offsetWidth);
+        if (!saved) this.unread.add(th);
       }
-      if (saved && th.style.inlineSize !== `${saved}px`) this.setWidth(th, saved);
+      if (saved && th.style.inlineSize !== `${saved}px`) {
+        th.style.inlineSize = th.style.minInlineSize = `${saved}px`;
+        this.unread.add(th);
+      }
       if (!th.id) th.id = `bk-table-col-${Math.random().toString(36).slice(2, 9)}`;
       handle.setAttribute("aria-controls", th.id);
       const name = this.i18n.t("tableResizeColumn", { column: this.text(th) });
@@ -2409,7 +2416,10 @@ export class BkTable extends LitElement {
     this.syncPins(head);
   }
 
-  /** Marks the cells of the pinned columns and sets the offset of each from its edge. */
+  /** Column heads with a new handle: `readPins()` writes the width as the value of the handle. */
+  private unread = new Set<HTMLTableCellElement>();
+
+  /** Marks the cells of the pinned columns. `readPins()` sets the offset of each from its edge. */
   private syncPins(head: HTMLTableRowElement) {
     const cells = [...head.cells];
     const visible = (c: HTMLTableCellElement) => !c.hasAttribute("data-bk-hidden");
@@ -2425,33 +2435,47 @@ export class BkTable extends LitElement {
     }
     for (const th of cells) if (!th.hasAttribute("data-pin") && th.hasAttribute("data-pin-edge")) { th.removeAttribute("data-pin-edge"); th.style.removeProperty("--_bk-table-pin"); }
     for (const [list, side] of [[starts, "start"], [ends, "end"]] as const) {
-      let offset = 0;
       list.forEach((th, i) => {
-        const at = th.cellIndex;
+        const at = th.cellIndex, edge = i === list.length - 1;
         for (const row of rows) {
           if (row.cells.length <= at) continue;
           const cell = row.cells[at];
           if (cell.getAttribute("data-pin") !== side) cell.setAttribute("data-pin", side);
-          cell.toggleAttribute("data-pin-edge", i === list.length - 1);
-          cell.style.setProperty("--_bk-table-pin", `${offset}px`);
+          if (cell.hasAttribute("data-pin-edge") !== edge) cell.toggleAttribute("data-pin-edge", edge);
         }
-        offset += th.offsetWidth;
       });
     }
-    this.syncEdges();
+    this.pins.request();
   }
 
-  /** The scroll fades start beside the pinned columns: the cells scroll beneath those, not beneath the edge. */
-  private syncEdges() {
-    const frame = this.renderRoot?.querySelector<HTMLElement>(".frame");
-    const head = this.headRow;
-    if (!frame) return;
-    const width = (side: string) => head ? [...head.cells].filter((c) => c.getAttribute("data-pin") === side).reduce((sum, c) => sum + c.offsetWidth, 0) : 0;
-    for (const [name, side] of [["--_bk-scroll-edges-start", "start"], ["--_bk-scroll-edges-end", "end"]]) {
-      const px = width(side);
-      const value = px ? `${px}px` : "";
-      if (frame.style.getPropertyValue(name) !== value) frame.style.setProperty(name, value);
-    }
+  /** Reads the widths of the pinned columns together, and returns what sets the offsets and the scroll fades. */
+  private readPins(): () => void {
+    const head = this.headRow, frame = this.renderRoot?.querySelector<HTMLElement>(".frame");
+    if (!head || !frame) return () => {};
+    const values = [...this.unread].filter((th) => th.isConnected).map((th) => [th, th.offsetWidth] as const);
+    this.unread.clear();
+    const max = values.length ? this.maxWidth() : 0;
+    const cells = [...head.cells];
+    const pinned = (side: string) => cells.filter((c) => c.getAttribute("data-pin") === side).map((th) => ({ at: th.cellIndex, width: th.offsetWidth }));
+    const sides = [pinned("start"), pinned("end").reverse()];
+    return () => {
+      for (const [th, width] of values) this.setValue(th, width, max);
+      const rows = sides.some((list) => list.length) ? this.columnRows : [];
+      sides.forEach((list, side) => {
+        let offset = 0;
+        for (const { at, width } of list) {
+          const value = `${offset}px`;
+          for (const row of rows) {
+            const style = row.cells[at]?.style;
+            if (style && style.getPropertyValue("--_bk-table-pin") !== value) style.setProperty("--_bk-table-pin", value);
+          }
+          offset += width;
+        }
+        // The scroll fades start beside the pinned columns: the cells scroll beneath those, not beneath the edge.
+        const name = side ? "--_bk-scroll-edges-end" : "--_bk-scroll-edges-start", px = offset ? `${offset}px` : "";
+        if (frame.style.getPropertyValue(name) !== px) frame.style.setProperty(name, px);
+      });
+    };
   }
 
   private onHandleDown(e: PointerEvent, th: HTMLTableCellElement, handle: HTMLElement) {
@@ -3421,24 +3445,31 @@ export class BkTable extends LitElement {
 
   /* ---- Size --------------------------------------------------------------------------------- */
 
-  private measure() {
+  private measure(): () => void {
     const s = this.scroller;
     const scrolling = !!s && (s.scrollWidth > s.clientWidth + 1 || s.scrollHeight > s.clientHeight + 1);
-    if (scrolling !== this.scrolling) this.scrolling = scrolling;
-    // Sideways only: the line at the edge of a pinned column shows while columns pass beneath it.
-    if (s && s.scrollWidth > s.clientWidth + 1) this.internals.states.add("scrolls-inline");
-    else this.internals.states.delete("scrolls-inline");
+    const inline = !!s && s.scrollWidth > s.clientWidth + 1;
     // A sticky head and foot cover rows: the scroll padding keeps a focused cell clear of them (WCAG 2.4.11).
     const thead = lightDom(this)?.querySelector<HTMLElement>(":scope > table > thead");
     const tfoot = lightDom(this)?.querySelector<HTMLElement>(":scope > table > tfoot");
     const pad = this.stickyHeader && thead ? `${thead.offsetHeight}px` : "";
     const padEnd = this.stickyFooter && tfoot ? `${tfoot.offsetHeight}px` : "";
-    if (s && s.style.scrollPaddingBlockStart !== pad) s.style.scrollPaddingBlockStart = pad;
-    if (s && s.style.scrollPaddingBlockEnd !== padEnd) s.style.scrollPaddingBlockEnd = padEnd;
-    this.syncEdges();
     // Cards: the width of the element against the token (a probe resolves it to px).
     const probe = this.renderRoot.querySelector<HTMLElement>(".probe");
     const cards = this.responsive === "cards" && !!probe && this.clientWidth > 0 && this.clientWidth < parseFloat(getComputedStyle(probe).marginInlineStart);
+    const pins = this.readPins();
+    return () => this.applyMeasure({ scrolling, inline, pad, padEnd, cards, pins });
+  }
+
+  private applyMeasure({ scrolling, inline, pad, padEnd, cards, pins }: { scrolling: boolean; inline: boolean; pad: string; padEnd: string; cards: boolean; pins: () => void }) {
+    if (scrolling !== this.scrolling) this.scrolling = scrolling;
+    // Sideways only: the line at the edge of a pinned column shows while columns pass beneath it.
+    if (inline) this.internals.states.add("scrolls-inline");
+    else this.internals.states.delete("scrolls-inline");
+    const s = this.scroller;
+    if (s && s.style.scrollPaddingBlockStart !== pad) s.style.scrollPaddingBlockStart = pad;
+    if (s && s.style.scrollPaddingBlockEnd !== padEnd) s.style.scrollPaddingBlockEnd = padEnd;
+    pins();
     if (cards !== this.cards) {
       if (cards) this.internals.states.add("cards");
       else this.internals.states.delete("cards");
@@ -3447,8 +3478,6 @@ export class BkTable extends LitElement {
       // The select of the card sort loads only when a sortable table shows cards.
       if (cards && this.sortable) void cardSortParts.start();
     }
-    const head = this.headRow;
-    if (head && head.querySelector("[data-pin]")) this.syncPins(head);
     this.syncDetailSpans();
   }
 

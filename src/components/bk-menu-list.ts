@@ -1,4 +1,5 @@
 import { LitElement, css, html } from "lit";
+import { ChildrenController } from "../internal/slots.js";
 import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
 import { LocalizeController } from "../i18n.js";
@@ -133,6 +134,7 @@ export class BkMenuList extends LitElement {
     next?.focus();
   }
 
+  private children$ = new ChildrenController(this);
   static styles = [base, css`
     :host {
       display: grid; gap: var(--bk-menu-list-gap, var(--bk-row-spacing)); min-width: 0;
@@ -285,7 +287,7 @@ export class BkMenuList extends LitElement {
   }
 
   render() {
-    return html`<slot @slotchange=${() => { this.syncTabStop(); this.syncTiles(); this.requestUpdate(); }}></slot>`;
+    return html`<slot @slotchange=${() => { if (this.children$.changed) this.requestUpdate(); }}></slot>`;
   }
 }
 

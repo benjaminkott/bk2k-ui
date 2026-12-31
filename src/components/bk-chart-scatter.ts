@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, svg, type PropertyValues, type TemplateResult } from "lit";
+import { dataChanged } from "../internal/same-data.js";
 import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
@@ -67,7 +68,7 @@ interface Point { i: number; x: number; y: number; size: number | null; group: s
  */
 export class BkChartScatter extends LitElement {
   static properties = {
-    data: { attribute: false },
+    data: { attribute: false, hasChanged: dataChanged },
     x: {},
     y: {},
     size: {},

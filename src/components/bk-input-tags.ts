@@ -1,6 +1,7 @@
 import { css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { live } from "lit/directives/live.js";
+import { sameData } from "../internal/same-data.js";
 import { counterStyles, CounterState, counterTemplate } from "../internal/counter.js";
 import { define } from "../internal/define.js";
 import { emit, emitDetail } from "../internal/events.js";
@@ -187,7 +188,9 @@ export class BkInputTags extends TextField {
 
   set values(v: string[]) {
     const old = this.values;
-    this.own = [...new Set((v ?? []).map(String).filter(Boolean))];
+    const next = [...new Set((v ?? []).map(String).filter(Boolean))];
+    if (this.hasUpdated && sameData(next, this.own)) return;
+    this.own = next;
     this.requestUpdate("values", old);
   }
 

@@ -1,6 +1,7 @@
 import { css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { live } from "lit/directives/live.js";
+import { dataChanged } from "../internal/same-data.js";
 import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
 import { counterStyles, CounterState, counterTemplate } from "../internal/counter.js";
@@ -212,7 +213,7 @@ export class BkInputText extends TextField {
     autogrow: { type: Boolean, reflect: true },
     maxRows: { type: Number, attribute: "max-rows" },
     dictation: { reflect: true },
-    levels: { attribute: false },
+    levels: { attribute: false, hasChanged: dataChanged },
     dictateLabel: { attribute: "dictate-label" },
     dictateStopLabel: { attribute: "dictate-stop-label" },
     revealed: { state: true },

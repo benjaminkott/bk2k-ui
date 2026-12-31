@@ -460,6 +460,8 @@ export class BkSplit extends LitElement {
       return Number.isFinite(n) && n > 0 ? { frac: Math.min(n / 100, 1) } : undefined;
     }
     if (!isWidthStep(v)) return undefined;
+    // Before the first size, a length has no use: the observer reads it with the size.
+    if (!this.width) return { px: 0 };
     this.stepPx[v] ??= widthStep(this, v);
     return { px: this.stepPx[v] };
   }
@@ -553,7 +555,7 @@ export class BkSplit extends LitElement {
     this.applyTemplate();
     this.syncDividers();
     this.syncInert();
-    if (changed.has("stackBelow") || changed.has("floatBelow")) this.readScale();
+    if ((changed.has("stackBelow") || changed.has("floatBelow")) && this.width) this.readScale();
     if (changed.has("stackBelow")) this.updateStacked();
     if (changed.has("show")) this.onShow(changed.get("show") as SplitShow | undefined);
     if (changed.has("orientation")) this.reflectAxis();

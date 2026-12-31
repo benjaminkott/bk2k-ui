@@ -1,4 +1,6 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { ChildrenController } from "../internal/slots.js";
+import { sameData } from "../internal/same-data.js";
 import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
 import { FormControl } from "../internal/form-control.js";
@@ -139,7 +141,9 @@ export class BkChipGroup extends FormControl {
   set values(v: string[]) {
     const old = this.values;
     const list = [...new Set((v ?? []).map(String))];
-    this.selected = this.selection === "multiple" ? list : list.slice(0, 1);
+    const next = this.selection === "multiple" ? list : list.slice(0, 1);
+    if (this.hasUpdated && sameData(next, this.selected)) return;
+    this.selected = next;
     this.requestUpdate("values", old);
   }
 
@@ -266,6 +270,7 @@ export class BkChipGroup extends FormControl {
     super.updated(changed);
   }
 
+  private children$ = new ChildrenController(this);
   /** Sets the role and the state of each chip, and keeps one Tab stop. */
   private syncChips() {
     const chips = this.shown;
@@ -397,7 +402,7 @@ export class BkChipGroup extends FormControl {
 
   render() {
     const less = this.expanded;
-    return html`<div class="chips" part="base"><slot @slotchange=${() => { this.requestUpdate(); this.syncChips(); }}></slot>
+    return html`<div class="chips" part="base"><slot @slotchange=${() => { if (this.children$.changed) this.requestUpdate(); }}></slot>
       ${this.toggleable
         ? html`<bk-button class="more" part="more" variant="ghost" size="sm" @click=${() => { this.expanded = !this.expanded; }}>${less
             ? this.lessLabel || this.i18n.t("chipGroupLess")

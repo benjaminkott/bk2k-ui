@@ -1,5 +1,6 @@
 import { css, html, nothing, type PropertyValues } from "lit";
 import { LocalizeController } from "../i18n.js";
+import { dataChanged } from "../internal/same-data.js";
 import { announce } from "../internal/announcer.js";
 import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
@@ -73,15 +74,15 @@ export class BkListboxSearch extends FormControl {
   static properties = {
     ...FormControl.properties,
     label: {},
-    options: { attribute: false },
-    values: { attribute: false },
+    options: { attribute: false, hasChanged: dataChanged },
+    values: { attribute: false, hasChanged: dataChanged },
     size: { reflect: true, useDefault: true },
     pinSelected: { type: Boolean, reflect: true, attribute: "pin-selected" },
     placeholder: {},
     resetLabel: { attribute: "reset-label" },
     applyLabel: { attribute: "apply-label" },
     query: { state: true },
-    childOptions: { state: true },
+    childOptions: { state: true, hasChanged: dataChanged },
   };
 
   /** Name of the list and of the search field (default: i18n `listSearchLabel`). Also its accessible name. */

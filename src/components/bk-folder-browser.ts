@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { live } from "lit/directives/live.js";
+import { dataChanged } from "../internal/same-data.js";
 import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
 import { LateLoad, lateLoads } from "../internal/late.js";
@@ -178,8 +179,8 @@ const createParts = new LateLoad(lateParts, "bk-input-text", "bk-spinner");
 export class BkFolderBrowser extends LitElement {
   static properties = {
     path: {},
-    folders: { attribute: false },
-    places: { attribute: false },
+    folders: { attribute: false, hasChanged: dataChanged },
+    places: { attribute: false, hasChanged: dataChanged },
     filter: {},
     creatable: { type: Boolean },
     pickable: { type: Boolean },

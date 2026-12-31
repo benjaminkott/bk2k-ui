@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { LocalizeController } from "../i18n.js";
+import { dataChanged } from "../internal/same-data.js";
 import { define } from "../internal/define.js";
 import { emitDetail, emitToggle } from "../internal/events.js";
 import { SlotController } from "../internal/slots.js";
@@ -158,7 +159,7 @@ export function lineDiff(before: string, after: string, context = CONTEXT): Code
  */
 export class BkCodeDiff extends LitElement {
   static properties = {
-    files: { attribute: false },
+    files: { attribute: false, hasChanged: dataChanged },
     collapsed: { type: Boolean, reflect: true },
     chosen: { state: true },
   };

@@ -3,6 +3,7 @@ import { guard } from "lit/directives/guard.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { formatDateTime } from "../format.js";
 import { LocalizeController } from "../i18n.js";
+import { dataChanged } from "../internal/same-data.js";
 import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
 import { unwatchSize, watchSize } from "../internal/layout.js";
@@ -135,7 +136,7 @@ export interface MessageRailSelectDetail {
  */
 export class BkMessageRail extends LitElement {
   static properties = {
-    items: { attribute: false },
+    items: { attribute: false, hasChanged: dataChanged },
     label: {},
     shown: { state: true },
     current: { state: true },

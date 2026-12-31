@@ -1,4 +1,5 @@
 import { LitElement, css, html, type PropertyValues } from "lit";
+import { dataChanged } from "../internal/same-data.js";
 import { announce } from "../internal/announcer.js";
 import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
@@ -45,7 +46,7 @@ const URGENT = 60;
  */
 export class BkTimeCountdown extends LitElement {
   static properties = {
-    to: {},
+    to: { hasChanged: dataChanged },
     from: {},
     format: { reflect: true, useDefault: true },
     silent: { type: Boolean, reflect: true },

@@ -1,4 +1,5 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
+import { readSoon } from "./layout.js";
 import { emitDetail } from "./events.js";
 import { resizeObserver } from "./server.js";
 
@@ -58,6 +59,7 @@ export class VirtualController implements ReactiveController {
   private trackTop = 0;
   private scrollTop = 0;
   private attached: HTMLElement | null = null;
+  private soon: (() => void) | undefined;
   private resize = resizeObserver(() => this.measure(true));
   private readonly threshold: number;
   private readonly overscan: number;
@@ -142,6 +144,8 @@ export class VirtualController implements ReactiveController {
   }
 
   hostDisconnected() {
+    this.soon?.();
+    this.soon = undefined;
     this.detach();
   }
 
@@ -151,7 +155,11 @@ export class VirtualController implements ReactiveController {
       return;
     }
     this.attach();
-    if (!this.measured) this.measure(false, true);
+    // The observer of the scroller measures too, but a track can come later than its scroller.
+    if (!this.measured) this.soon ??= readSoon(() => () => {
+      this.soon = undefined;
+      if (!this.measured) this.measure(false);
+    });
   }
 
   private rowsInView() {
@@ -196,7 +204,7 @@ export class VirtualController implements ReactiveController {
    * Reads the row height (probe), the size of the scroller and where the track starts in it. Runs
    * after the first render and on resize, not while the list scrolls.
    */
-  private measure(fromResize: boolean, inUpdate = false) {
+  private measure(fromResize: boolean) {
     const scroller = this.attached;
     const track = this.options.track();
     if (!scroller || !track) return;
@@ -219,9 +227,7 @@ export class VirtualController implements ReactiveController {
     this.trackTop = track.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - scroller.clientTop;
     this.scrollTop = scroller.scrollTop;
     if (!(this.frame(false) || before !== this.pitch || fromResize)) return;
-    // After the update of the host, not in it: an update that the host requests while it updates warns in development.
-    if (inUpdate) void Promise.resolve().then(() => this.host.requestUpdate());
-    else this.host.requestUpdate();
+    this.host.requestUpdate();
   }
 }
 

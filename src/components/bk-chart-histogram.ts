@@ -1,4 +1,5 @@
 import { LitElement, css, html } from "lit";
+import { dataChanged } from "../internal/same-data.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
@@ -61,7 +62,7 @@ export function binValues(values: readonly number[], count = 10): ChartHistogram
 export class BkChartHistogram extends LitElement {
   static properties = {
     bins: { attribute: false },
-    values: { attribute: false },
+    values: { attribute: false, hasChanged: dataChanged },
     binCount: { attribute: "bin-count", type: Number },
     countLabel: { attribute: "count-label" },
     rangeLabel: { attribute: "range-label" },

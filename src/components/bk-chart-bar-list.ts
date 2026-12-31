@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing } from "lit";
+import { dataChanged } from "../internal/same-data.js";
 import { styleMap } from "../internal/style-map.js";
 import "./bk-icon.js";
 import { define } from "../internal/define.js";
@@ -93,7 +94,7 @@ export interface ChartBarListRow {
  */
 export class BkChartBarList extends LitElement {
   static properties = {
-    data: { attribute: false },
+    data: { attribute: false, hasChanged: dataChanged },
     label: {},
     share: { type: Boolean, reflect: true },
     total: { type: Number },

@@ -1,3 +1,4 @@
+import { readSoon } from "./layout.js";
 import { css, html } from "lit";
 import type { LocalizeController } from "../i18n.js";
 import { announce } from "./announcer.js";
@@ -61,7 +62,11 @@ export function waveformTemplate(levels: readonly number[] | undefined, most?: n
  * the user scrolled up before. Call it when the state changes to `recording`. The caret stays.
  */
 export function showDictationEnd(el: HTMLInputElement | HTMLTextAreaElement | null | undefined) {
-  if (el instanceof HTMLTextAreaElement) el.scrollTop = el.scrollHeight;
+  if (!(el instanceof HTMLTextAreaElement)) return;
+  readSoon(() => {
+    const end = el.scrollHeight;
+    return () => { el.scrollTop = end; };
+  });
 }
 
 /**

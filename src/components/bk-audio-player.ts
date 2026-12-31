@@ -1,4 +1,5 @@
 import { LitElement, css, html, isServer, nothing, type PropertyValues } from "lit";
+import { dataChanged } from "../internal/same-data.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { audioClock, audioLength, type AudioPeak } from "../internal/audio.js";
@@ -66,8 +67,8 @@ export class BkAudioPlayer extends LitElement {
   static properties = {
     src: {},
     label: {},
-    peaks: { attribute: false },
-    marks: { attribute: false },
+    peaks: { attribute: false, hasChanged: dataChanged },
+    marks: { attribute: false, hasChanged: dataChanged },
     duration: { type: Number },
     loading: { type: Boolean, reflect: true },
     size: { reflect: true, useDefault: true },

@@ -55,13 +55,14 @@ describe("LoadingController", () => {
     expect(text(el)).toBe("none");
   });
 
-  it("with both tokens at 0 it follows the state at once", async () => {
+  it("with both tokens at 0 it follows the state in the same frame", async () => {
     document.documentElement.style.setProperty("--bk-loading-delay", "0ms");
     document.documentElement.style.setProperty("--bk-loading-min", "0ms");
     const el = document.createElement("loading-probe") as LoadingProbe;
     document.body.append(el);
     await el.updateComplete;
     el.start();
+    await new Promise(requestAnimationFrame);
     await el.updateComplete;
     expect(text(el)).toBe("spinner");
     el.stop();

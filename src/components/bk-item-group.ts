@@ -1,4 +1,5 @@
 import { css, html, nothing, type PropertyValues } from "lit";
+import { dataChanged } from "../internal/same-data.js";
 import { announce } from "../internal/announcer.js";
 import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
@@ -161,7 +162,7 @@ export class BkItemGroup extends BkSortable {
     selection: { reflect: true },
     hideCheck: { type: Boolean, attribute: "hide-check", reflect: true },
     editing: { type: Boolean, reflect: true },
-    values: { attribute: false },
+    values: { attribute: false, hasChanged: dataChanged },
   };
 
   /** Hairlines between the rows. */

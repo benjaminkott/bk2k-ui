@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { repeat } from "lit/directives/repeat.js";
+import { dataChanged } from "../internal/same-data.js";
 import { define } from "../internal/define.js";
 import { announce } from "../internal/announcer.js";
 import { emit, emitDetail } from "../internal/events.js";
@@ -67,7 +68,7 @@ export type FilterBarRemoveDetail = { key: string };
  */
 export class BkFilterBar extends LitElement {
   static properties = {
-    items: { attribute: false },
+    items: { attribute: false, hasChanged: dataChanged },
     label: {},
     clearLabel: { attribute: "clear-label" },
   };

@@ -1,7 +1,8 @@
 import { afterEach, expect, it } from "vitest";
 import "../components/bk-nav.js";
 import "../components/bk-nav-item.js";
-import { unwatchSize, watchSize } from "./layout.js";
+import { readSoon, unwatchSize, watchSize } from "./layout.js";
+import { resizeObserver } from "./server.js";
 
 const frames = (n = 2) => new Promise<void>((r) => { const step = (i: number) => (i ? requestAnimationFrame(() => step(i - 1)) : r()); step(n); });
 
@@ -53,4 +54,43 @@ it("a nav item that moves in the document still shows the tooltip of a cut label
   nav.style.inlineSize = "90px";
   await frames(4);
   expect(item.shadowRoot!.querySelector("a")!.getAttribute("aria-label")).toBe("A long name of an item");
+});
+
+it("readSoon reads for all before it writes, a cancelled read does not run, and an error does not stop the others", async () => {
+  const log: string[] = [], errors: string[] = [];
+  const onError = (e: ErrorEvent) => { errors.push(e.message); e.preventDefault(); };
+  window.addEventListener("error", onError);
+  const job = (name: string) => () => { log.push(`read ${name}`); return () => { log.push(`write ${name}`); }; };
+  readSoon(job("a"));
+  readSoon(() => { throw new Error("broken"); });
+  const cancel = readSoon(job("b"));
+  readSoon(job("c"));
+  cancel();
+  expect(log).toEqual([]);
+  await frames(1);
+  window.removeEventListener("error", onError);
+  expect(log).toEqual(["read a", "read c", "write a", "write c"]);
+  expect(errors.join()).toContain("broken");
+});
+
+it("resizeObserver: all callbacks of a frame run before the elements render, and an element can have several observers", async () => {
+  const [a, b] = boxes(2);
+  const log: string[] = [];
+  const watch = (name: string) => resizeObserver((entries) => { log.push(`${name} ${entries.length}`); void Promise.resolve().then(() => log.push(`render ${name}`)); });
+  const one = watch("one"), two = watch("two");
+  one.observe(a);
+  one.observe(b);
+  two.observe(b);
+  await frames();
+  expect(log).toEqual(["one 2", "two 1", "render one", "render two"]);
+  log.length = 0;
+  one.unobserve(b);
+  b.style.inlineSize = "50px";
+  await frames();
+  expect(log).toEqual(["two 1", "render two"]);
+  log.length = 0;
+  two.disconnect();
+  b.style.inlineSize = "60px";
+  await frames();
+  expect(log).toEqual([]);
 });

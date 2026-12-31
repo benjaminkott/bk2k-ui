@@ -1,4 +1,5 @@
 import { LitElement, css, html, type PropertyValues } from "lit";
+import { ChildrenController } from "../internal/slots.js";
 import { define } from "../internal/define.js";
 import { setHostVars } from "../internal/host-vars.js";
 import { base } from "../internal/styles.js";
@@ -87,19 +88,20 @@ export class BkSteps extends LitElement {
 
   protected updated(changed: PropertyValues) {
     super.updated(changed);
-    if (changed.has("orientation") || changed.has("variant")) this.refreshSteps();
+    this.refreshSteps();
   }
 
+  private children$ = new ChildrenController(this);
   /** Steps read their number, direction and variant from the list: render them again when one of them changes. */
   private refreshSteps() {
     let count = 0;
-    for (const el of this.children) if (el.localName === "bk-steps-item") { count++; (el as LitElement).requestUpdate(); }
+    for (const el of this.children) if (el.localName === "bk-steps-item") { count++; if ((el as LitElement).hasUpdated) (el as LitElement).requestUpdate(); }
     // The steps of a row read their number: the last one takes at most one share of the row.
     setHostVars(this, { "--_bk-steps-count": String(Math.max(count, 1)) });
   }
 
   render() {
-    return html`<div class="list" part="base"><slot @slotchange=${this.refreshSteps}></slot></div>`;
+    return html`<div class="list" part="base"><slot @slotchange=${() => { if (this.children$.changed) this.requestUpdate(); }}></slot></div>`;
   }
 }
 

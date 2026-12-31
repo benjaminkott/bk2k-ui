@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, svg, type PropertyValues, type TemplateResult } from "lit";
+import { dataChanged } from "../internal/same-data.js";
 import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
@@ -174,8 +175,8 @@ function toTime(v: unknown): number {
  */
 export class BkChartLine extends LitElement {
   static properties = {
-    data: { attribute: false },
-    series: { attribute: false },
+    data: { attribute: false, hasChanged: dataChanged },
+    series: { attribute: false, hasChanged: dataChanged },
     x: {},
     xType: { attribute: "x-type" },
     xLabel: { attribute: "x-label" },
@@ -184,7 +185,7 @@ export class BkChartLine extends LitElement {
     zero: { type: Boolean, reflect: true },
     labels: { type: Boolean, reflect: true },
     seriesLabels: { attribute: "series-labels", reflect: true, useDefault: true },
-    compare: { attribute: false },
+    compare: { attribute: false, hasChanged: dataChanged },
     compareLabel: { attribute: "compare-label" },
     selectable: { type: Boolean, reflect: true },
     summary: {},

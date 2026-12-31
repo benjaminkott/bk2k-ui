@@ -1,3 +1,5 @@
+import { readSoon } from "./layout.js";
+
 /**
  * Scrolls an element into view inside the scroll containers of one component, never the page.
  *
@@ -25,6 +27,20 @@ export function revealInside(el: Element | null | undefined, stop: Element) {
     if (r.left < left) node.scrollLeft -= left - r.left;
     else if (r.right > right) node.scrollLeft += Math.min(r.right - right, r.left - left);
   }
+}
+
+const reveals = new WeakMap<Element, () => void>();
+
+/**
+ * `revealInside()` before the next paint, for a component that calls it in `updated()`: a read there makes the browser
+ * calculate the page once for each component. `find` runs then, after all updates of the frame.
+ */
+export function revealSoon(stop: Element, find: () => Element | null | undefined) {
+  reveals.get(stop)?.();
+  reveals.set(stop, readSoon(() => () => {
+    reveals.delete(stop);
+    if (stop.isConnected) revealInside(find(), stop);
+  }));
 }
 
 /**

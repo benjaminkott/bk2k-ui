@@ -1,5 +1,6 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
 import { isServer } from "lit";
+import { readSoon } from "./layout.js";
 
 /**
  * Turns a state that can be short (a button waits for a save, a region reloads) into a visual that
@@ -22,6 +23,9 @@ export class LoadingController implements ReactiveController {
   visible = false;
   private shownAt = 0;
   private timer = 0;
+  private times: { delay: number; min: number } | undefined;
+  /** Takes this element out of the queue of the next frame. */
+  private leave?: () => void;
 
   constructor(private host: ReactiveControllerHost & HTMLElement) {
     host.addController(this);
@@ -33,22 +37,35 @@ export class LoadingController implements ReactiveController {
     // The server renders the state; the visual waits for the browser.
     if (isServer) { this.active = active; return; }
     this.active = active;
-    clearTimeout(this.timer);
+    this.stop();
     if (active) {
       if (this.visible) return; // still shown from the last run: keep it
-      const { delay } = this.read();
-      if (delay <= 0) this.show(true);
-      else this.timer = window.setTimeout(() => this.show(true), delay);
+      const since = performance.now();
+      // Not now: a read during the render makes the browser compute the styles, once for each element.
+      this.leave = readSoon(() => {
+        this.leave = undefined;
+        this.times = readLoadingTimes(this.host);
+        const rest = this.times.delay - (performance.now() - since);
+        return () => {
+          if (rest <= 0) this.show(true);
+          else this.timer = window.setTimeout(() => this.show(true), rest);
+        };
+      });
     } else if (this.visible) {
-      const { min } = this.read();
-      const rest = min - (performance.now() - this.shownAt);
+      const rest = (this.times?.min ?? 400) - (performance.now() - this.shownAt);
       if (rest <= 0) this.show(false);
       else this.timer = window.setTimeout(() => this.show(false), rest);
     }
   }
 
-  hostDisconnected() {
+  private stop() {
     clearTimeout(this.timer);
+    this.leave?.();
+    this.leave = undefined;
+  }
+
+  hostDisconnected() {
+    this.stop();
     // A re-connected host starts from its real state.
     this.visible = false;
     this.shownAt = 0;
@@ -67,27 +84,33 @@ export class LoadingController implements ReactiveController {
     if (visible) this.shownAt = performance.now();
     this.host.requestUpdate();
   }
-
-  /** The two tokens in ms. A hidden probe resolves them (a token is a custom property: it stays a string until a real property takes it). */
-  private read() {
-    return readLoadingTimes(this.host);
-  }
 }
 
+type Times = { delay: number; min: number };
+
+/** A token that is a plain time (`200ms`, `0.2s`) needs no probe. */
+const plainTime = (text: string) => {
+  const [, n, unit] = /^([\d.]+)(ms|s)?$/.exec(text.trim()) ?? [];
+  return n === undefined || (!unit && Number(n)) ? undefined : Number(n) * (unit === "s" ? 1000 : 1);
+};
+
 /** `--bk-loading-delay` and `--bk-loading-min` of an element, in milliseconds (200 and 400 when the tokens are missing). */
-export function readLoadingTimes(el: HTMLElement): { delay: number; min: number } {
+export function readLoadingTimes(el: HTMLElement): Times {
   if (!el.isConnected) return { delay: 200, min: 400 };
-  const probe = document.createElement("span");
-  probe.style.cssText = "position: absolute; visibility: hidden; pointer-events: none";
-  (el.shadowRoot ?? el).appendChild(probe);
-  const probed = getComputedStyle(probe);
+  const style = getComputedStyle(el);
   const ms = (name: string, fallback: number) => {
-    probe.style.transitionDuration = `var(${name}, ${fallback}ms)`;
-    const raw = probed.transitionDuration.split(",")[0].trim();
-    const n = parseFloat(raw);
-    return Number.isFinite(n) ? (raw.endsWith("ms") ? n : n * 1000) : fallback;
+    const text = style.getPropertyValue(name);
+    return text.trim() ? plainTime(text) ?? probeTime(el, name, fallback) : fallback;
   };
-  const times = { delay: ms("--bk-loading-delay", 200), min: ms("--bk-loading-min", 400) };
+  return { delay: ms("--bk-loading-delay", 200), min: ms("--bk-loading-min", 400) };
+}
+
+/** A hidden probe resolves an expression: a custom property stays a text until a real property takes it. */
+function probeTime(el: HTMLElement, name: string, fallback: number) {
+  const probe = document.createElement("span");
+  probe.style.cssText = `position: absolute; visibility: hidden; pointer-events: none; transition-duration: var(${name}, ${fallback}ms)`;
+  (el.shadowRoot ?? el).appendChild(probe);
+  const raw = getComputedStyle(probe).transitionDuration.split(",")[0].trim(), n = parseFloat(raw);
   probe.remove();
-  return times;
+  return Number.isFinite(n) ? (raw.endsWith("ms") ? n : n * 1000) : fallback;
 }

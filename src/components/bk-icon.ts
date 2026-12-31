@@ -106,7 +106,8 @@ export class BkIcon extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    this.off = onIconsChanged(() => this.requestUpdate());
+    // A new icon changes only the elements that show it.
+    this.off = onIconsChanged(() => { if (getIcon(this.name) !== this.shown) this.requestUpdate(); });
   }
 
   disconnectedCallback() {
@@ -114,7 +115,10 @@ export class BkIcon extends LitElement {
     this.off?.();
   }
 
+  /** The drawing that shows. */
+  private shown: string | undefined;
   render() {
+    this.shown = getIcon(this.name);
     return template(this.name) ?? nothing;
   }
 }

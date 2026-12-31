@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { LocalizeController } from "../i18n.js";
+import { lightDom } from "../internal/server.js";
 import { announce } from "../internal/announcer.js";
 import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
@@ -341,6 +342,7 @@ export class BkCarousel extends LitElement {
 
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
+    if (lightDom(this)) this.count = this.items.length;
     // A wider carousel shows more slides: the index stays within the stops.
     if ((changed.has("perView") || changed.has("count")) && this.count && this.index > this.stops - 1) this.index = this.stops - 1;
     if (changed.has("index") && changed.get("index") !== undefined && this.track && this.items[this.index]) {

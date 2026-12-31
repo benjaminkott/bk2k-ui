@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { settled } from "../testing.js";
 import { userEvent } from "vitest/browser";
 // The icons that the tests name as an app would: the whole set.
 import "../icons/core.js";
@@ -549,7 +550,6 @@ describe("bk-input-text hint slot", () => {
 
   it("puts rich hint content in the description of the input; the attribute still works", async () => {
     const { page } = await import("vitest/browser");
-    const { settled } = await import("../testing.js");
     await mount(`<bk-input-text label="Slug"><span slot="hint">Lowercase letters, digits and hyphens: <code>storage-boxes</code></span></bk-input-text>
       <bk-input-text label="Name" hint="Your full name"></bk-input-text>`);
     await settled();
@@ -558,7 +558,6 @@ describe("bk-input-text hint slot", () => {
   });
 
   it("takes no space without a hint, and hides the hint while an error shows", async () => {
-    const { settled } = await import("../testing.js");
     const host = await mount(`<bk-input-text label="A"></bk-input-text><bk-input-text label="B"><span slot="hint">Rich</span></bk-input-text>`);
     await settled();
     const [a, b] = host.querySelectorAll("bk-input-text");
@@ -584,7 +583,6 @@ describe("bk-input-text label-position", () => {
 
   for (const dir of ["ltr", "rtl"] as const) {
     it(`start puts the label before the box, centred on it in whole pixels (${dir})`, async () => {
-      const { settled } = await import("../testing.js");
       const host = await mount(`<div dir="${dir}" style="width: 480px">
         ${["sm", "md", "lg"].map((size) => `<bk-input-text label="Name" size="${size}" label-position="start" hint="A hint"></bk-input-text>`).join("")}</div>`);
       await settled();
@@ -758,7 +756,7 @@ describe("bk-input-text dictation", () => {
     await el.updateComplete;
     area().scrollTop = 0;
     el.dictation = "recording";
-    await el.updateComplete;
+    await settled(el);
     expect(atEnd()).toBe(true);
     el.value = lines(12);
     await expect.poll(atEnd).toBe(true);
@@ -785,6 +783,7 @@ describe("bk-input-text dictation", () => {
       expect(root(el).activeElement).toBe(dictate(el));
       dictate(el)!.click();
       expect(fired).toBe(0);
+      await settled(el);
       const pulse = dictate(el)!.querySelector("bk-spinner")!;
       expect(pulse.getAttribute("variant")).toBe("pulse");
       expect(customElements.get("bk-spinner")).toBeDefined();

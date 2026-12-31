@@ -1,4 +1,5 @@
 import { css, html, type PropertyValues } from "lit";
+import { ChildrenController } from "../internal/slots.js";
 import { define } from "../internal/define.js";
 import { localeOf, translate } from "../i18n.js";
 import { emit } from "../internal/events.js";
@@ -79,6 +80,7 @@ export class BkButtonGroup extends FormControl {
   private defaults: string[] | undefined;
   /** The buttons that the group disabled. The group enables only these again. */
   private disabledByGroup = new Set<BkButton>();
+  private children$ = new ChildrenController(this);
   private observer = mutationObserver(() => this.requestUpdate());
 
   constructor() {
@@ -284,7 +286,7 @@ export class BkButtonGroup extends FormControl {
   };
 
   render() {
-    return html`<div class="group" part="group" role="group"><slot @slotchange=${() => this.requestUpdate()}></slot></div>`;
+    return html`<div class="group" part="group" role="group"><slot @slotchange=${() => { if (this.children$.changed) this.requestUpdate(); }}></slot></div>`;
   }
 }
 

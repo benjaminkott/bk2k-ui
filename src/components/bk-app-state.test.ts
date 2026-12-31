@@ -231,4 +231,27 @@ describe("state in the URL (persist-scope=url)", () => {
     app.state.set("page", undefined, "url");
     expect(new URLSearchParams(location.search).has("page")).toBe(false);
   });
+
+  it("without an element that uses the state, the page has no listener, and a value that changed meanwhile is read again", async () => {
+    const add = window.addEventListener, remove = window.removeEventListener;
+    const live: string[] = [];
+    window.addEventListener = ((type: string, ...rest: unknown[]) => { live.push(type); return (add as (...a: unknown[]) => void).call(window, type, ...rest); }) as typeof add;
+    window.removeEventListener = ((type: string, ...rest: unknown[]) => { if (live.includes(type)) live.splice(live.indexOf(type), 1); return (remove as (...a: unknown[]) => void).call(window, type, ...rest); }) as typeof remove;
+    try {
+      const host = await mount(`<bk-app-state storage-key="leak">${tabsMarkup}</bk-app-state>`);
+      const app = host.querySelector<BkAppState>("bk-app-state")!;
+      app.state.set("page", 1);
+      expect(live).toContain("storage");
+      app.remove();
+      expect(live.filter((type) => type === "storage" || type === "popstate")).toEqual([]);
+      localStorage.setItem("bk:leak:page", "2");
+      host.append(app);
+      expect(app.state.get("page")).toBe(2);
+      expect(live).toContain("storage");
+      app.remove();
+    } finally {
+      window.addEventListener = add;
+      window.removeEventListener = remove;
+    }
+  });
 });

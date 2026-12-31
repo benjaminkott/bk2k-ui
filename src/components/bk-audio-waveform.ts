@@ -1,4 +1,5 @@
 import { LitElement, css, html, isServer, nothing, type PropertyValues } from "lit";
+import { dataChanged } from "../internal/same-data.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { amplitude, spokenSeconds, toBars, toMeans, type AudioPeak } from "../internal/audio.js";
@@ -87,10 +88,10 @@ const SPEAK_EVERY = 0.25;
  */
 export class BkAudioWaveform extends LitElement {
   static properties = {
-    peaks: { attribute: false },
+    peaks: { attribute: false, hasChanged: dataChanged },
     duration: { type: Number },
     currentTime: { type: Number, attribute: "current-time", noAccessor: true },
-    marks: { attribute: false },
+    marks: { attribute: false, hasChanged: dataChanged },
     live: { type: Boolean, reflect: true },
     rate: { type: Number },
     seekable: { type: Boolean, reflect: true },

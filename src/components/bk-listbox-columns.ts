@@ -1,12 +1,13 @@
 import { css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { LocalizeController } from "../i18n.js";
+import { dataChanged } from "../internal/same-data.js";
 import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
 import { describedBy, fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
 import { optionStyles } from "../internal/options.js";
-import { revealInside } from "../internal/scroll.js";
+import { revealSoon } from "../internal/scroll.js";
 import { base, fieldStyles } from "../internal/styles.js";
 import { Typeahead } from "../internal/typeahead.js";
 import "./bk-icon.js";
@@ -132,7 +133,7 @@ export class BkListboxColumns extends FormControl {
     ...FormControl.properties,
     optional: { type: Boolean, reflect: true },
     value: { noAccessor: true },
-    items: { attribute: false },
+    items: { attribute: false, hasChanged: dataChanged },
     label: {},
     hint: {},
     error: {},
@@ -479,7 +480,7 @@ export class BkListboxColumns extends FormControl {
       const lists = this.lists();
       const level = this.col;
       const i = lists[level]?.findIndex((it) => it.value === this.nav[level]) ?? -1;
-      if (i >= 0) revealInside(this.renderRoot.querySelector(`#${this.rowId(level, i)}`), this);
+      if (i >= 0) revealSoon(this, () => this.renderRoot.querySelector(`#${this.rowId(level, i)}`));
     }
   }
 

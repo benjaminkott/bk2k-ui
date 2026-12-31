@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { LayoutController } from "../internal/layout.js";
 import { styleMap } from "../internal/style-map.js";
 import { repeat } from "lit/directives/repeat.js";
 import { define } from "../internal/define.js";
@@ -449,7 +450,7 @@ export class BkSplitGrid extends LitElement {
       this.fit = fit;
       this.updateComplete.then(() => this.emitSizes("resize"));
     } else this.requestUpdate();
-    this.measure();
+    this.measure()();
   });
 
   /** Height of the grid, measured by its resize observer (the room of the rows). */
@@ -462,14 +463,16 @@ export class BkSplitGrid extends LitElement {
       this.gridHeight = height;
       this.requestUpdate();
     }
-    this.measure();
+    this.measure()();
   });
 
-  private measure() {
+  private scrolls = new LayoutController(this, () => this.measure());
+
+  private measure(): () => void {
     const el = this.renderRoot.querySelector<HTMLElement>(".scroller");
-    if (!el) return;
+    if (!el) return () => {};
     const scrolling = el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
-    if (scrolling !== this.scrolling) this.scrolling = scrolling;
+    return () => { if (scrolling !== this.scrolling) this.scrolling = scrolling; };
   }
 
   protected firstUpdated() {
@@ -509,9 +512,10 @@ export class BkSplitGrid extends LitElement {
   private shownRows = 0;
 
   protected willUpdate(changed: PropertyValues<this>) {
-    if (changed.has("min") || changed.has("minRow") || changed.has("stackBelow")) {
+    // Before the first size, the observer reads the scale.
+    if (this.width > 0 && (changed.has("min") || changed.has("minRow") || changed.has("stackBelow"))) {
       this.readScale();
-      if (this.width > 0) this.fit = Math.max(1, Math.floor((this.width + this.gapPx) / (this.minPx + this.gapPx)));
+      this.fit = Math.max(1, Math.floor((this.width + this.gapPx) / (this.minPx + this.gapPx)));
     }
     const panes = this.panes;
     const zoom = this.zoomedPane;
@@ -548,7 +552,7 @@ export class BkSplitGrid extends LitElement {
     });
     const before = this.lastBoxes;
     this.lastBoxes = null;
-    this.measure();
+    this.scrolls.request();
     if (!before || calm()) return;
     for (const [pane, cell] of cells) {
       if (cell.hidden) continue;
@@ -568,7 +572,7 @@ export class BkSplitGrid extends LitElement {
     }
     // A moving pane's transform changes the overflow: measure again once the motion is over.
     const motion = (this.renderRoot as ShadowRoot).getAnimations();
-    if (motion.length) Promise.all(motion.map((m) => m.finished.catch(() => undefined))).then(() => this.measure());
+    if (motion.length) Promise.all(motion.map((m) => m.finished.catch(() => undefined))).then(this.scrolls.request);
   }
 
   /** The rendered cells with their panes. */

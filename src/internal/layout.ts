@@ -1,6 +1,6 @@
 import { isServer, type ReactiveController, type ReactiveControllerHost } from "lit";
 
-const pending = new Set<LayoutController>();
+const pending = new Set<{ measure(): () => void }>();
 let queued = false;
 
 /**
@@ -22,6 +22,28 @@ function flush() {
   const writes = jobs.map((job) => job.measure());
   for (const write of writes) write();
 }
+
+/**
+ * Runs `read` once before the next paint, together with all other measurements of the frame, and then the function that
+ * it returns. A read of the layout or of a style in `willUpdate`, `firstUpdated` or `updated` makes the browser calculate
+ * the page once for each element. Returns the function that cancels the read.
+ */
+export function readSoon(read: LayoutRead): () => void {
+  if (isServer) return () => {};
+  const job = {
+    measure() {
+      try { return guarded(read()); } catch (error) { reportError(error); return () => {}; }
+    },
+  };
+  pending.add(job);
+  if (!queued) queueFlush();
+  return () => { pending.delete(job); };
+}
+
+/** An error of one component does not stop the measurements of the others. */
+const guarded = (write: () => void) => () => {
+  try { write(); } catch (error) { reportError(error); }
+};
 
 /** Coalesces measurements before paint, with one read phase followed by one write phase. */
 export class LayoutController implements ReactiveController {

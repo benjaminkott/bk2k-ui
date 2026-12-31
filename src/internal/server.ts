@@ -15,7 +15,65 @@ const idle = { observe() {}, unobserve() {}, disconnect() {}, takeRecords: () =>
  * for an observer in a class field: the field exists as soon as the element exists.
  */
 export function resizeObserver(callback: ResizeObserverCallback): ResizeObserver {
-  return isServer ? (idle as unknown as ResizeObserver) : new ResizeObserver(callback);
+  return isServer ? (idle as unknown as ResizeObserver) : new SharedResizeObserver(callback);
+}
+
+/** The observers of each watched element. */
+const watching = new WeakMap<Element, Set<SharedResizeObserver>>();
+let native: ResizeObserver | undefined;
+
+/**
+ * All elements of the library share one native observer. With an observer for each element, the browser renders the
+ * elements between two callbacks, and the next callback that reads the layout makes it calculate the page again. Here all
+ * callbacks of a frame run first, and then the elements render.
+ */
+class SharedResizeObserver implements ResizeObserver {
+  private targets = new Set<Element>();
+  constructor(private callback: ResizeObserverCallback) {}
+
+  observe(target: Element) {
+    if (this.targets.has(target)) return;
+    this.targets.add(target);
+    native ??= new ResizeObserver(deliver);
+    const known = watching.get(target);
+    if (known) {
+      known.add(this);
+      // The browser reports the size of an element that it already watches only after a new start.
+      native.unobserve(target);
+    } else watching.set(target, new Set([this]));
+    native.observe(target);
+  }
+
+  unobserve(target: Element) {
+    if (!this.targets.delete(target)) return;
+    const known = watching.get(target);
+    if (!known?.delete(this) || known.size) return;
+    watching.delete(target);
+    native?.unobserve(target);
+  }
+
+  disconnect() {
+    for (const target of [...this.targets]) this.unobserve(target);
+  }
+
+  /** Called by the shared observer. */
+  run(entries: ResizeObserverEntry[]) {
+    const own = entries.filter((entry) => this.targets.has(entry.target));
+    if (own.length) this.callback(own, this);
+  }
+}
+
+function deliver(entries: ResizeObserverEntry[]) {
+  const jobs = new Map<SharedResizeObserver, ResizeObserverEntry[]>();
+  for (const entry of entries) for (const observer of watching.get(entry.target) ?? []) {
+    const list = jobs.get(observer);
+    if (list) list.push(entry);
+    else jobs.set(observer, [entry]);
+  }
+  for (const [observer, list] of jobs) {
+    // An error of one component does not stop the others.
+    try { observer.run(list); } catch (error) { reportError(error); }
+  }
 }
 
 /**

@@ -49,6 +49,18 @@ export class BkAppState extends LitElement {
 
   static styles = css`:host { display: contents; }`;
 
+  private release?: () => void;
+
+  connectedCallback() {
+    super.connectedCallback();
+    this.release = storeOf(this).hold();
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.release?.();
+  }
+
   /** Read and write entries: `get`, `set`, `update`, `subscribe`. */
   get state(): StateHandle {
     return storeOf(this).handle;

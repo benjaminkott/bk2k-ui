@@ -55,8 +55,12 @@ export class BkCalendarEvent extends LitElement {
     return html``;
   }
 
+  private drawn = false;
+
   /** A changed property (`start`, `end`, `tone`, `disabled`, `fixed`): the calendar draws the event again. */
   protected updated() {
+    // The calendar read this event already: it renders before its children, and it watches for new ones.
+    if (!this.drawn) { this.drawn = true; return; }
     const calendar = this.parentElement;
     if (calendar?.localName === "bk-calendar-week" || calendar?.localName === "bk-calendar-month") (calendar as LitElement).requestUpdate();
   }

@@ -1,6 +1,8 @@
 import { LitElement, css, html, isServer, nothing, type PropertyValues } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import { ifDefined } from "lit/directives/if-defined.js";
+import { dataChanged } from "../internal/same-data.js";
+import { LayoutController } from "../internal/layout.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { emit, emitDetail } from "../internal/events.js";
@@ -10,7 +12,7 @@ import { scrollEdgeStyles, scrollEdges } from "../internal/scroll-edges.js";
 import "./bk-icon.js";
 import "./bk-button.js";
 import "./bk-spinner.js";
-import { revealInside } from "../internal/scroll.js";
+import { revealSoon } from "../internal/scroll.js";
 import { LoadingController } from "../internal/loading.js";
 import { setHostVars } from "../internal/host-vars.js";
 import { SlotController } from "../internal/slots.js";
@@ -248,7 +250,7 @@ export class BkImageViewer extends LitElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 
   static properties = {
-    items: { attribute: false },
+    items: { attribute: false, hasChanged: dataChanged },
     index: { type: Number },
     filmstrip: { type: Boolean, reflect: true },
     loop: { type: Boolean, reflect: true },
@@ -856,15 +858,16 @@ export class BkImageViewer extends LitElement {
       const img = this.image;
       if (img?.complete && img.naturalWidth) {
         if (this.loading || !this.ratio) queueMicrotask(() => this.onImageLoad());
-        else this.placeImage();
+        else this.place.request();
       }
       this.apply(false);
       if (!this.ratio) this.watchSize();
       this.preloadNeighbours();
-      revealInside(this.renderRoot.querySelector('.thumb[aria-current="true"]'), this);
+      revealSoon(this, () => this.renderRoot.querySelector('.thumb[aria-current="true"]'));
       if (this.newPicture) {
         this.newPicture = false;
-        this.renderRoot.querySelector(".details")?.scrollTo({ top: 0, behavior: "instant" });
+        // A new element starts at the top: a scroll would make the browser calculate the layout.
+        if (this.placedOnce) this.renderRoot.querySelector(".details")?.scrollTo({ top: 0, behavior: "instant" });
       }
       this.applyPendingView();
     }
@@ -1206,14 +1209,21 @@ export class BkImageViewer extends LitElement {
       this.ratio = img.naturalWidth / img.naturalHeight;
       this.naturalSize = img.naturalWidth;
     }
-    this.placeImage();
+    this.place.request();
   }
+
+  /** Reads the frame before the next paint, together with the other components, and then fits the image. */
+  private place = new LayoutController(this, () => {
+    this.measure();
+    return () => this.placeImage();
+  });
+  private placedOnce = false;
 
   /** Fits the loaded image into the frame. It does not change reactive state. */
   private placeImage() {
     const src = this.image?.getAttribute("src") ?? "";
+    this.placedOnce = true;
     this.preloaded.add(src);
-    this.measure();
     this.apply(false);
     this.applyPendingView();
     // `load` once for each image that shows, also when the browser had it in its cache.

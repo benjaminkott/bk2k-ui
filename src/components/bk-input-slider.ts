@@ -1,4 +1,5 @@
 import { html, nothing, type PropertyValues } from "lit";
+import { dataChanged } from "../internal/same-data.js";
 import { styleMap } from "../internal/style-map.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
@@ -133,7 +134,7 @@ export class BkInputSlider extends FormControl {
     editable: { type: Boolean, reflect: true },
     inputPosition: { attribute: "input-position", reflect: true, useDefault: true },
     orientation: { reflect: true, useDefault: true },
-    formatOptions: { attribute: false },
+    formatOptions: { attribute: false, hasChanged: dataChanged },
     valueFormatter: { attribute: false },
     marks: { converter: marksConverter },
     origin: { type: Number },

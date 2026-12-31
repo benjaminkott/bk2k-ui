@@ -389,7 +389,8 @@ export class BkMenu extends PopoverBase {
     if (this.focusInPanel()) this.panel?.focus({ preventScroll: true });
   }
 
-  protected firstUpdated() {
+  protected firstUpdated(changed: PropertyValues) {
+    super.firstUpdated(changed);
     const panel = this.panel!;
     panel.addEventListener("pointermove", (e) => this.onPointerMove(e), { passive: true });
     panel.addEventListener("pointerleave", () => this.onPointerLeave(), { passive: true });

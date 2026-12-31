@@ -251,6 +251,8 @@ export class BkTree extends LitElement {
     this.restore();
     this.syncItems();
     this.syncFocus();
+    // What the tree wrote itself is no news.
+    this.observer.takeRecords();
     // The load-more controller counts the items after an update.
     this.requestUpdate();
   });
@@ -301,6 +303,7 @@ export class BkTree extends LitElement {
       this.restore();
       this.syncItems();
       this.syncFocus();
+      this.observer.takeRecords();
     });
   }
 

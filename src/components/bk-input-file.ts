@@ -2,6 +2,7 @@ import { css, html, isServer, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { repeat } from "lit/directives/repeat.js";
 import { LocalizeController } from "../i18n.js";
+import { dataChanged } from "../internal/same-data.js";
 import { define } from "../internal/define.js";
 import { emit, emitDetail } from "../internal/events.js";
 import { formatBytes } from "../format.js";
@@ -245,7 +246,7 @@ export class BkInputFile extends FormControl {
     size: { reflect: true, useDefault: true },
     browseLabel: { attribute: "browse-label" },
     folderLabel: { attribute: "folder-label" },
-    files: { attribute: false },
+    files: { attribute: false, hasChanged: dataChanged },
     dragging: { state: true },
     announcement: { state: true },
     uploads: { state: true },

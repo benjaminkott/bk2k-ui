@@ -5,7 +5,7 @@ import { define } from "../internal/define.js";
 import { emit, emitLifecycle } from "../internal/events.js";
 import { LinkController } from "../internal/link.js";
 import { lightDom } from "../internal/server.js";
-import { SlotController } from "../internal/slots.js";
+import { SlotController, ChildrenController } from "../internal/slots.js";
 import { styleMap } from "../internal/style-map.js";
 import { base } from "../internal/styles.js";
 import type { BkCheckbox } from "./bk-checkbox.js";
@@ -179,6 +179,7 @@ export class BkImageTile extends LitElement {
   /** A ring in the colour of a state. Unset (default): no ring. */
   declare tone: "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention" | undefined;
 
+  private children$ = new ChildrenController(this);
   private slots = new SlotController(this);
   private i18n = new LocalizeController(this);
   private links = new LinkController(this);
@@ -382,7 +383,7 @@ export class BkImageTile extends LitElement {
     const reveal = items.length > 0 && items.every((n) => n.matches('[data-reveal]:not([data-reveal="false"])'));
     return html`<div class="overlay top end ${reveal ? "marks-last" : ""}" ?hidden=${!marks && !actions}>
       <div class="group" part="end" ?hidden=${!marks}><slot name="end"></slot></div>
-      <div class="group actions" part="actions" ?hidden=${!actions}><slot name="actions" @slotchange=${() => this.requestUpdate()}></slot></div>
+      <div class="group actions" part="actions" ?hidden=${!actions}><slot name="actions" @slotchange=${() => { if (this.children$.changed) this.requestUpdate(); }}></slot></div>
     </div>`;
   }
 

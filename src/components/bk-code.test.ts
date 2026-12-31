@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { settled } from "../testing.js";
 import "./bk-code.js";
 import { dedent, type BkCode } from "./bk-code.js";
 
@@ -86,13 +87,16 @@ describe("bk-code", () => {
     const lines = (n: number) => Array.from({ length: n }, (_, i) => `line ${i}`).join("\n");
     const el = await mount<BkCode>(`<bk-code live style="--bk-code-max-height: 80px">${lines(20)}</bk-code>`);
     const pre = el.shadowRoot!.querySelector("pre")!;
+    await settled(el);
     const atEnd = () => pre.scrollHeight - pre.scrollTop - pre.clientHeight < 2;
     expect(pre.scrollHeight).toBeGreaterThan(pre.clientHeight);
     expect(atEnd()).toBe(true);
     expect(pre.tabIndex).toBe(0);
-    el.textContent = lines(40);
-    await settle();
+    // Two texts in one frame: the second one comes before the block scrolled for the first one.
+    el.textContent = lines(30);
     await el.updateComplete;
+    el.textContent = lines(40);
+    await settled(el);
     expect(atEnd()).toBe(true);
     // Scrolled up: new text leaves the reader where they are.
     pre.scrollTop = 0;

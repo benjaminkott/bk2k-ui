@@ -177,10 +177,11 @@ export class BkPreview extends LitElement {
   /** Scales the page to the box: a picture fills the box, a stage is never larger than the viewport. */
   private fit(width: number, height: number) {
     this.box = { width, height };
+    // Before the first size there is nothing to scale.
+    if (width <= 0 || height <= 0) return;
     const screen = this.viewport === "phone" || this.viewport === "tablet" ? this.viewport : "desktop";
     const fallback = { phone: 390, tablet: 768, desktop: 1280 }[screen];
     const viewport = Math.round(resolveLength(this, `var(--bk-preview-viewport-${screen}, ${fallback}px)`, fallback)) || fallback;
-    if (width <= 0 || height <= 0) return;
     const fill = width / viewport;
     const scale = this.interactive || this.facade ? Math.min(1, fill) : fill;
     setHostVars(this, {

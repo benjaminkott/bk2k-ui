@@ -1,3 +1,4 @@
+import { dataChanged } from "../internal/same-data.js";
 import { headingText } from "../internal/heading-text.js";
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
@@ -83,7 +84,7 @@ export class BkTimelineItem extends LitElement {
   static properties = {
     heading: {},
     description: {},
-    time: {},
+    time: { hasChanged: dataChanged },
     timeZone: { attribute: "time-zone" },
     tone: { reflect: true, useDefault: true },
     current: { type: Boolean, reflect: true },

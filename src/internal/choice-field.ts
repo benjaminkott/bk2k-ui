@@ -1,4 +1,5 @@
 import { css, html, unsafeCSS, type PropertyValues, type TemplateResult } from "lit";
+import { dataChanged, sameData } from "./same-data.js";
 import { anchorPopover, popupOffset } from "./anchor.js";
 import { emit, emitDetail } from "./events.js";
 import { edgeOption, optionRows, optionStyles, readOptions, renderListEnd, renderOptions, rowOfOption, stepOption, type ListboxOption, type OptionRow, type OptionTemplate } from "./options.js";
@@ -93,14 +94,14 @@ export abstract class ChoiceField extends TextField {
     ...TextField.properties,
     value: { noAccessor: true },
     values: { attribute: false, noAccessor: true },
-    options: { attribute: false },
+    options: { attribute: false, hasChanged: dataChanged },
     placeholder: {},
     multiple: { type: Boolean, reflect: true },
     loading: { type: Boolean, reflect: true },
     renderOption: { attribute: false },
     expanded: { state: true },
     activeIndex: { state: true },
-    childOptions: { state: true },
+    childOptions: { state: true, hasChanged: dataChanged },
   };
 
   /** Options as data; used when there are no `<option>` children. */
@@ -192,7 +193,9 @@ export abstract class ChoiceField extends TextField {
   set values(v: string[]) {
     const old = this.values;
     const list = [...new Set((v ?? []).map(String))];
-    this.selection = this.multiple ? list : list.slice(0, 1);
+    const next = this.multiple ? list : list.slice(0, 1);
+    if (this.hasUpdated && sameData(next, this.selection)) return;
+    this.selection = next;
     this.requestUpdate("values", old);
     this.requestUpdate("value", old[0] ?? "");
   }

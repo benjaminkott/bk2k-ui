@@ -517,6 +517,7 @@ describe("bk-table columns", () => {
     const t = await mount(wide());
     const th = t.querySelector<HTMLTableCellElement>("th[data-resizable]")!;
     const handle = th.querySelector<HTMLElement>(".bk-table-resize")!;
+    await settled(t);
     expect(handle.getAttribute("aria-valuemin")).toBe("48");
     expect(Number(handle.getAttribute("aria-valuemax"))).toBeGreaterThanOrEqual(Number(handle.getAttribute("aria-valuenow")));
     expect(handle.getAttribute("aria-valuetext")).toBe(`${handle.getAttribute("aria-valuenow")} pixels`);
@@ -1722,6 +1723,7 @@ describe("bk-table surface", () => {
   });
   it("has no surface in card mode", async () => {
     const t = await mount(sticky("300px"));
+    await settled(t);
     expect(t.matches(":state(cards)")).toBe(true);
     const cs = getComputedStyle(t.shadowRoot!.querySelector(".frame")!);
     expect(cs.borderTopStyle).toBe("none");

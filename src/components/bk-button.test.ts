@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { settled } from "../testing.js";
 import { userEvent } from "vitest/browser";
 // The icons that the tests name as an app would: the whole set.
 import "../icons/core.js";
@@ -259,7 +260,7 @@ describe("bk-button: pressed", () => {
     document.documentElement.style.setProperty("--bk-loading-delay", "0ms");
     document.documentElement.style.setProperty("--bk-loading-min", "0ms");
     for (const b of [save, star, send]) b.loading = true;
-    await Promise.all([save, star, send].map((b) => b.updateComplete));
+    await settled(host);
     const opacity = (el: Element) => getComputedStyle(el).opacity;
     expect(opacity(textSlot(save))).toBe("0");
     expect([...save.shadowRoot!.querySelectorAll(".content bk-icon")].map(opacity)).toEqual(["0", "0"]);

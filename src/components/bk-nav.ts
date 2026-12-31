@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { LayoutController } from "../internal/layout.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
@@ -191,7 +192,8 @@ export class BkNav extends LitElement {
   private iconTimer: ReturnType<typeof setTimeout> | undefined;
   /** The nav reported its items without an icon: one warning per nav. */
   private iconsWarned = false;
-  private sizes = resizeObserver(() => this.measure());
+  private sizes = resizeObserver(() => this.measure()());
+  private layout = new LayoutController(this, () => this.measure());
   /** The row scrolls sideways (horizontal and wider than its container). */
   private scrolls = false;
 
@@ -272,10 +274,14 @@ export class BkNav extends LitElement {
   }
 
   /** A horizontal row that is wider than its container scrolls; on the first overflow it shows the current item. */
-  private measure() {
+  private measure(): () => void {
     const list = this.renderRoot.querySelector<HTMLElement>(".list");
     const scrolls = !!list && this.horizontal && list.scrollWidth > list.clientWidth + 1;
-    if (scrolls === this.scrolls) return;
+    if (scrolls === this.scrolls) return () => {};
+    return () => this.setScrolls(scrolls);
+  }
+
+  private setScrolls(scrolls: boolean) {
     this.scrolls = scrolls;
     if (scrolls) this.internals.states.add("scrolls");
     else this.internals.states.delete("scrolls");
@@ -285,7 +291,7 @@ export class BkNav extends LitElement {
 
   protected updated(changed: PropertyValues) {
     super.updated(changed);
-    if (changed.has("orientation") || changed.has("drawer")) this.measure();
+    if (changed.has("orientation") || changed.has("drawer")) this.layout.request();
     if (changed.has("collapsed") || changed.has("stacked") || changed.has("orientation") || changed.has("drawer")) this.syncLook();
     if (changed.has("label")) this.checkName();
     if (changed.has("collapsed")) this.checkIcons();

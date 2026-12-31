@@ -1,5 +1,7 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
+import { lightDom } from "../internal/server.js";
+import { ChildrenController } from "../internal/slots.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
@@ -116,6 +118,7 @@ export class BkAvatarGroup extends LitElement {
   `];
 
   private i18n = new LocalizeController(this);
+  private children$ = new ChildrenController(this);
   private avatars: BkAvatar[] = [];
   /** The group is the content of a button or a link: the "+N" is a count, not a control. Read on connect. */
   private inAction = false;
@@ -123,32 +126,31 @@ export class BkAvatarGroup extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     const inAction = !!this.parentElement?.closest(ACTIONS);
-    if (inAction !== this.inAction) { this.inAction = inAction; this.layout(); }
+    if (inAction !== this.inAction) { this.inAction = inAction; this.requestUpdate(); }
   }
 
   protected willUpdate(changed: PropertyValues) {
-    if (changed.has("max")) this.layout();
+    this.layout();
     if (changed.has("label")) {
       this.internals.role = this.label ? "group" : null;
       this.internals.ariaLabel = this.label || null;
     }
   }
 
-  private onSlot(e: Event) {
-    this.avatars = (e.target as HTMLSlotElement).assignedElements().filter((el): el is BkAvatar => el.localName === "bk-avatar");
-    this.layout();
+  private onSlot() {
+    if (this.children$.changed) this.requestUpdate();
   }
 
   /** Hides the avatars beyond `max` and puts earlier avatars on top. */
   private layout() {
-    const { avatars } = this;
+    const avatars = [...(lightDom(this)?.children ?? [])].filter((el): el is BkAvatar => el.localName === "bk-avatar" && !el.slot);
+    this.avatars = avatars;
     const max = this.max ?? Infinity;
     avatars.forEach((a, i) => a.setGroupPlace?.({ hidden: i >= max, layer: avatars.length - i, inAction: this.inAction }));
     this.hiddenCount = Math.max(0, avatars.length - max);
     // The "+N" takes the size of the avatars.
     // --bk-avatar-size sizes every avatar (a button sets it to fill its height), so it sizes the "+N" too.
     setHostVars(this, { "--_bk-avatar-group-size": `var(--bk-avatar-size, var(--bk-avatar-size-${avatars[0]?.getAttribute("size") || "md"}))` });
-    this.requestUpdate();
   }
 
   render() {

@@ -1720,10 +1720,16 @@ export class BkShellApp extends LitElement {
     return () => this.setState("flat-sidebar", invisible);
   });
 
+  /** The scrollbar of the sidebar and the limits of the dividers, read together before the paint. */
+  private regions = new LayoutController(this, () => {
+    const writes = [this.measureScrollbar(), this.syncResize()];
+    return () => { for (const write of writes) write(); };
+  });
+
   protected updated(changed: PropertyValues) {
     this.flatSidebar.request();
     super.updated(changed);
-    this.measureScrollbar();
+    this.regions.request();
     // Any change after the first render is the user's (or the app's): keep it.
     for (const flag of ["sidebarCollapsed", "asideOpen", "navPanelCollapsed"] as const) {
       if (changed.has(flag) && changed.get(flag) !== undefined && !this.fromState.has(flag)) this.persisted[flag].set(this[flag]);
@@ -1756,7 +1762,6 @@ export class BkShellApp extends LitElement {
       this.has("nav-panel") ? (this.narrow ? { expanded: this.navPanelDrawerOpen, haspopup: "dialog" } : { expanded: !this.navPanelCollapsed, haspopup: null }) : undefined);
     this.syncToggleLook();
     this.syncScrollPadding();
-    this.syncResize();
   }
 
   /** Placed `<bk-button variant="ghost">`s and `<bk-nav-item>`s follow the state like the shell's own toggle. */
@@ -1834,11 +1839,11 @@ export class BkShellApp extends LitElement {
   }
 
   /** The width of the sidebar's kept scroll bar room, which its end padding gives up. */
-  private measureScrollbar() {
+  private measureScrollbar(): () => void {
     const scroll = this.renderRoot.querySelector<HTMLElement>(".sidebar-scroll");
-    if (!scroll || (this.sidebarCollapsed && !this.narrow)) return;
+    if (!scroll || (this.sidebarCollapsed && !this.narrow)) return () => {};
     const width = scroll.offsetWidth - scroll.clientWidth;
-    if (width >= 0 && `${width}px` !== scroll.style.getPropertyValue("--_bk-shell-app-sbw")) scroll.style.setProperty("--_bk-shell-app-sbw", `${width}px`);
+    return () => { if (width >= 0 && `${width}px` !== scroll.style.getPropertyValue("--_bk-shell-app-sbw")) scroll.style.setProperty("--_bk-shell-app-sbw", `${width}px`); };
   }
 
   protected firstUpdated() {
@@ -2389,21 +2394,25 @@ export class BkShellApp extends LitElement {
   }
 
   /** The separators report the width and its limits (px). */
-  private syncResize() {
+  private syncResize(): () => void {
+    const writes: (() => void)[] = [];
     for (const handle of this.renderRoot.querySelectorAll<HTMLElement>(".resize")) {
       const edge = this.edgeOf(handle);
       const width = this.widthOf(edge);
       // While dragging only the width changes: no style or layout reads in the frame loop.
       if (this.dragging === edge && width) {
-        handle.setAttribute("aria-valuenow", String(width));
+        writes.push(() => handle.setAttribute("aria-valuenow", String(width)));
         continue;
       }
       const limits = this.limitsOf(edge);
       if (!limits) continue;
-      handle.setAttribute("aria-valuenow", String(Math.round(limits.now)));
-      handle.setAttribute("aria-valuemin", String(Math.round(limits.min)));
-      handle.setAttribute("aria-valuemax", String(Math.round(Math.min(limits.max, 1e6))));
+      writes.push(() => {
+        handle.setAttribute("aria-valuenow", String(Math.round(limits.now)));
+        handle.setAttribute("aria-valuemin", String(Math.round(limits.min)));
+        handle.setAttribute("aria-valuemax", String(Math.round(Math.min(limits.max, 1e6))));
+      });
     }
+    return () => { for (const write of writes) write(); };
   }
 
   render() {

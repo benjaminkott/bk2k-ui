@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { LayoutController } from "../internal/layout.js";
 import { styleMap } from "../internal/style-map.js";
 import { LocalizeController } from "../i18n.js";
 import { CopyController } from "../internal/clipboard.js";
@@ -360,6 +361,7 @@ export class BkCode extends LitElement {
 
   /** Whether the reader is at the end of a live block (read before new text renders). */
   private atEnd = true;
+  private ending = false;
 
   protected willUpdate(changed: PropertyValues<this>) {
     if (changed.has("html")) {
@@ -372,13 +374,22 @@ export class BkCode extends LitElement {
     this.lines = this.lineNumbers || this.marks.size || this.ansi ? toLines(this.marked ?? [{ cls: [], text: this.text }]) : undefined;
     if (!this.live || !changed.has("text" as keyof BkCode)) return;
     const pre = this.renderRoot?.querySelector("pre");
-    if (pre) this.atEnd = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 2;
+    // A scroll to the end that waits for the frame counts as the end.
+    if (pre && !this.ending) this.atEnd = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 2;
   }
+
+  private toEnd = new LayoutController(this, () => {
+    const pre = this.renderRoot.querySelector("pre"), end = pre?.scrollHeight ?? 0;
+    return () => {
+      this.ending = false;
+      if (pre) pre.scrollTop = end;
+    };
+  });
 
   protected updated(changed: PropertyValues<this>) {
     if (!this.live || !(changed.has("text" as keyof BkCode) || changed.has("live")) || !this.atEnd) return;
-    const pre = this.renderRoot.querySelector("pre");
-    if (pre) pre.scrollTop = pre.scrollHeight;
+    this.ending = true;
+    this.toEnd.request();
   }
 
   /** Copies the code to the clipboard and announces it. A failed copy fires `copyfailed`, then opens the copy by hand (see `copyfailed`). */

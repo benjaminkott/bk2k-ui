@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing } from "lit";
+import { dataChanged } from "../internal/same-data.js";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 import { getShortcuts, subscribeShortcuts, type Shortcut } from "../shortcuts.js";
@@ -35,7 +36,7 @@ import "./bk-kbd.js";
  */
 export class BkKbdShortcuts extends LitElement {
   static properties = {
-    shortcuts: { attribute: false },
+    shortcuts: { attribute: false, hasChanged: dataChanged },
   };
 
   /** Shortcuts to list instead of the registry. */

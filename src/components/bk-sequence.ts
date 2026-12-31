@@ -875,7 +875,7 @@ export class BkSequence extends LitElement {
   }
 
   protected firstUpdated() {
-    this.measure();
+    // The observer measures before the first paint.
     this.observe();
   }
 

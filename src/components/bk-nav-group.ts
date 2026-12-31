@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { LocalizeController } from "../i18n.js";
+import { ChildrenController } from "../internal/slots.js";
 import { anchorPopover, popupOffset } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
 import { LinkController } from "../internal/link.js";
@@ -878,7 +879,8 @@ export class BkNavGroup extends LitElement {
       <div class="items tree" part="items" role="list" aria-labelledby=${labelId} ?hidden=${this.collapsible && !this.open && !this.collapsed}><slot></slot><slot name="panel"></slot></div>`;
   }
 
-  private onSlot = () => this.requestUpdate();
+  private children$ = new ChildrenController(this);
+  private onSlot = () => { if (this.children$.changed) this.requestUpdate(); };
 }
 
 define("bk-nav-group", BkNavGroup);

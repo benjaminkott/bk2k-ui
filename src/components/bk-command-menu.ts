@@ -8,7 +8,7 @@ import { matchRanges, matchesText, optionStyles } from "../internal/options.js";
 import "./bk-icon.js";
 import "./bk-kbd.js";
 import "./bk-spinner.js";
-import { revealInside } from "../internal/scroll.js";
+import { revealSoon } from "../internal/scroll.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/arrow-forward.js";
 import "../icons/set/chevron-right.js";
@@ -389,7 +389,7 @@ export class BkCommandMenu extends LitElement {
 
   protected updated(changed: PropertyValues) {
     if (changed.has("activeIndex") || changed.has("query") || changed.has("results")) {
-      revealInside(this.renderRoot.querySelector(`#${this.key}-opt-${this.activeIndex}`), this);
+      revealSoon(this, () => this.renderRoot.querySelector(`#${this.key}-opt-${this.activeIndex}`));
     }
   }
 

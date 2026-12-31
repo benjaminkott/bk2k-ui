@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, svg, type PropertyValues, type TemplateResult } from "lit";
+import { dataChanged } from "../internal/same-data.js";
 import { styleMap } from "../internal/style-map.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { define } from "../internal/define.js";
@@ -204,8 +205,8 @@ function alignedTicks(start: Ticks, lo: number, hi: number): Ticks | null {
  */
 export class BkChartBar extends LitElement {
   static properties = {
-    data: { attribute: false },
-    series: { attribute: false },
+    data: { attribute: false, hasChanged: dataChanged },
+    series: { attribute: false, hasChanged: dataChanged },
     x: {},
     xLabel: { attribute: "x-label" },
     detail: {},
@@ -215,7 +216,7 @@ export class BkChartBar extends LitElement {
     labels: { type: Boolean, reflect: true },
     seriesLabels: { attribute: "series-labels", reflect: true, useDefault: true },
     contiguous: { type: Boolean, reflect: true },
-    compare: { attribute: false },
+    compare: { attribute: false, hasChanged: dataChanged },
     compareLabel: { attribute: "compare-label" },
     selectable: { type: Boolean, reflect: true },
     href: {},

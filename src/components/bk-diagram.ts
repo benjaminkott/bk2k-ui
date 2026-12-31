@@ -262,21 +262,18 @@ export class BkDiagram extends LitElement {
   /** Reads the styles that change the geometry: the fonts and the semibold weight (a canvas measures in them, in the
       same tokens that draw the text) and the radius and spacing scales. */
   private takeStyles(): void {
-    const probe = (css: string): CSSStyleDeclaration => {
-      const el = document.createElement("span");
-      el.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;${css}`;
-      this.renderRoot.appendChild(el);
-      const cs = getComputedStyle(el);
-      const copy = { inlineSize: cs.inlineSize, blockSize: cs.blockSize, fontFamily: cs.fontFamily, fontWeight: cs.fontWeight } as CSSStyleDeclaration;
-      el.remove();
-      return copy;
-    };
-    const scales = probe("inline-size:calc(var(--bk-radius-scale, 1) * 1000px);block-size:calc(var(--bk-space-scale, 1) * 1000px)");
-    setRadiusScale(parseFloat(scales.inlineSize) / 1000);
-    setSpaceScale(parseFloat(scales.blockSize) / 1000);
-    const mono = probe("font-family:var(--bk-font-mono)").fontFamily;
-    const sans = probe("font-family:var(--bk-font)").fontFamily;
-    const semibold = probe("font-weight:var(--bk-weight-semibold, 600)").fontWeight;
+    // One probe with one part for each font: the browser calculates the styles once. A margin needs no layout.
+    const probe = document.createElement("span"), code = document.createElement("span");
+    probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;font-family:var(--bk-font);font-weight:var(--bk-weight-semibold, 600);
+      margin-inline-start:calc(var(--bk-radius-scale, 1) * 1000px);margin-block-start:calc(var(--bk-space-scale, 1) * 1000px)`;
+    code.style.fontFamily = "var(--bk-font-mono)";
+    probe.append(code);
+    this.renderRoot.appendChild(probe);
+    const style = getComputedStyle(probe);
+    setRadiusScale(parseFloat(style.marginInlineStart) / 1000);
+    setSpaceScale(parseFloat(style.marginBlockStart) / 1000);
+    const sans = style.fontFamily, semibold = style.fontWeight, mono = getComputedStyle(code).fontFamily;
+    probe.remove();
     this.canvasCtx ??= document.createElement("canvas").getContext("2d");
     const ctx = this.canvasCtx;
     setMeasurer(ctx ? (s, size, face, weight) => {

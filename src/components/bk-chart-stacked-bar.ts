@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, svg, type PropertyValues } from "lit";
+import { dataChanged } from "../internal/same-data.js";
 import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
@@ -109,7 +110,7 @@ interface Seg { i: number; x: number; w: number; share: number; part: ChartStack
  */
 export class BkChartStackedBar extends LitElement {
   static properties = {
-    data: { attribute: false },
+    data: { attribute: false, hasChanged: dataChanged },
     variant: { reflect: true, useDefault: true },
     show: { reflect: true, useDefault: true },
     heading: {},

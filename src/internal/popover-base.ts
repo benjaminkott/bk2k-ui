@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
+import { lightDom } from "./server.js";
 import { anchorPopover, containsDeep, deepActiveElement, popupOffset, rendered, setTriggerAria, triggerInactive, type Placement } from "./anchor.js";
 import { hasAutofocus } from "./first-focus.js";
 import { commandOf, installCommandFallback } from "./command.js";
@@ -324,6 +325,21 @@ export class PopoverBase extends LitElement {
     else setTriggerAria(t, { haspopup: this.popupRole, expanded: this.open, controls: content, details: null });
     const panel = this.panel;
     if (panel && "ariaLabelledByElements" in panel) panel.ariaLabelledByElements = this.label ? null : [t];
+  }
+
+  /** The trigger from the light DOM, before the first render: the popover does not render again when its slot reports it. */
+  protected willUpdate(changed: PropertyValues) {
+    super.willUpdate(changed);
+    if (!this.hasUpdated && !this.htmlFor && !this.trigger) this.trigger = lightDom(this)?.querySelector<HTMLElement>(":scope > [slot=trigger]") ?? null;
+  }
+
+  protected firstUpdated(changed: PropertyValues) {
+    super.firstUpdated(changed);
+    const t = this.trigger;
+    if (!t || this.forTarget) return;
+    // A trigger that renders its ARIA state itself gets it before its own first render.
+    if ("forwardAria" in t) this.syncTrigger();
+    else void rendered(t).then(() => this.trigger === t && this.syncTrigger());
   }
 
   private async onTriggerSlot(e: Event) {

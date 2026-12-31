@@ -1,4 +1,5 @@
 import { LitElement, css, html, isServer, nothing, type PropertyValues } from "lit";
+import { dataChanged } from "../internal/same-data.js";
 import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
 import { setHostVars } from "../internal/host-vars.js";
@@ -182,7 +183,7 @@ export class BkSequenceClip extends LitElement {
     within: { reflect: true, useDefault: true },
     anchor: { type: Number },
     moments: { attribute: false },
-    pictures: { attribute: false },
+    pictures: { attribute: false, hasChanged: dataChanged },
     fadeIn: { type: Number, attribute: "fade-in" },
     fadeOut: { type: Number, attribute: "fade-out" },
     fadeInBend: { type: Number, attribute: "fade-in-bend" },

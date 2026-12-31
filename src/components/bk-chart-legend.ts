@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing } from "lit";
+import { dataChanged } from "../internal/same-data.js";
 import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
@@ -79,7 +80,7 @@ export interface ChartLegendChangeDetail {
  */
 export class BkChartLegend extends LitElement {
   static properties = {
-    items: { attribute: false },
+    items: { attribute: false, hasChanged: dataChanged },
     marker: { reflect: true, useDefault: true },
     label: {},
   };

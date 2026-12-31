@@ -174,6 +174,8 @@ export class StateStore {
   private listeners = new Map<string, Set<Listener>>();
   private adapters = new Map<StateScope, StateAdapter>();
   private unwatch = new Map<StateScope, () => void>();
+  /** Who uses the store now. Without a user it does not listen to the page, so the page does not keep an app that left it. */
+  private users = 0;
   private loads = new Set<Promise<void>>();
   /** Read-only view handed to elements. */
   readonly handle: StateHandle;
@@ -222,19 +224,38 @@ export class StateStore {
     let set = this.listeners.get(k);
     if (!set) this.listeners.set(k, (set = new Set()));
     set.add(fn as Listener);
+    const release = this.hold();
     return () => {
+      release();
       set.delete(fn as Listener);
       if (!set.size) this.listeners.delete(k);
     };
   }
 
-  /** Replaces the backend of a scope; an adapter with `load()` fills the store when it resolves (subscribers hear about every loaded entry). */
-  useAdapter(adapter: StateAdapter, scope: StateScope = "local") {
+  /** Follows the changes from elsewhere (another tab, Back) until the returned function runs. */
+  hold(): () => void {
+    if (!this.users++) for (const scope of this.adapters.keys()) this.watch(scope);
+    let held = true;
+    return () => {
+      if (!held) return;
+      held = false;
+      if (--this.users) return;
+      for (const stop of this.unwatch.values()) stop();
+      this.unwatch.clear();
+    };
+  }
+
+  private watch(scope: StateScope) {
     this.unwatch.get(scope)?.();
-    this.adapters.set(scope, adapter);
-    const stop = adapter.watch?.((key, value) => this.external(key, value, scope));
+    const stop = this.users ? this.adapters.get(scope)?.watch?.((key, value) => this.external(key, value, scope)) : undefined;
     if (stop) this.unwatch.set(scope, stop);
     else this.unwatch.delete(scope);
+  }
+
+  /** Replaces the backend of a scope; an adapter with `load()` fills the store when it resolves (subscribers hear about every loaded entry). */
+  useAdapter(adapter: StateAdapter, scope: StateScope = "local") {
+    this.adapters.set(scope, adapter);
+    this.watch(scope);
     // Buffered values belonged to the old backend; the store asks a readable one directly from now on.
     for (const k of [...this.values.keys()]) if (k.startsWith(`${scope}\u0000`)) this.values.delete(k);
     if (!adapter.load) return;

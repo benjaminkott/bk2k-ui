@@ -72,3 +72,19 @@ it("SlotController restores slot state and hidden observers after reconnecting",
   expect(await state()).toBe(false);
   el.remove();
 });
+
+it("SlotController knows the content at the first render, and the fallback content of a slot is no content", async () => {
+  const seen: string[] = [];
+  class FirstProbe extends LitElement {
+    slots = new SlotController(this);
+    render() {
+      seen.push(`${this.slots.has("footer")} ${this.slots.has("empty")}`);
+      return html`<slot name="footer"></slot><slot name="empty"><b>Fallback</b></slot>`;
+    }
+  }
+  customElements.define("first-probe", FirstProbe);
+  document.body.innerHTML = `<first-probe><span slot="footer">Text</span></first-probe>`;
+  await new Promise((r) => setTimeout(r, 20));
+  expect(seen).toEqual(["true false"]);
+  document.body.innerHTML = "";
+});

@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { dataChanged } from "../internal/same-data.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { announce } from "../internal/announcer.js";
@@ -179,7 +180,7 @@ export class BkTransform extends LitElement {
   static properties = {
     width: { type: Number },
     height: { type: Number },
-    items: { attribute: false },
+    items: { attribute: false, hasChanged: dataChanged },
     value: {},
     snap: {},
     label: {},
@@ -204,7 +205,9 @@ export class BkTransform extends LitElement {
   private kept: { value: string; box: TransformBox } | undefined;
   /** Px of the screen for one pixel of the picture. */
   private scale = 0;
-  private ro = resizeObserver(() => this.measure());
+  private ro = resizeObserver(() => { this.sized = true; this.measure(); });
+  /** The observer reported the first size: before that, a measurement in an update is too early. */
+  private sized = false;
 
   constructor() {
     super();
@@ -291,8 +294,8 @@ export class BkTransform extends LitElement {
   }
 
   protected firstUpdated() {
+    // The observer measures before the first paint.
     this.observe();
-    this.measure();
   }
 
   private observe() { this.ro.observe(this.renderRoot.querySelector(".layer")!); }
@@ -316,7 +319,7 @@ export class BkTransform extends LitElement {
   }
 
   protected updated(changed: PropertyValues) {
-    if (changed.has("width")) this.measure();
+    if (changed.has("width") && this.sized) this.measure();
     const item = this.item();
     this.watchFingers(this.isConnected && item && !item.locked ? stageOf(this) ?? this : undefined);
   }
@@ -702,7 +705,7 @@ export class BkTransform extends LitElement {
   private turnSide = "below";
 
   private frame(item: TransformItem) {
-    const box = this.shown(item), { corners = "free", sides = "all", locked } = item, target = keptLength(this, "--bk-target-min", 24);
+    const box = this.shown(item), { corners = "free", sides = "all", locked } = item, target = this.scale > 0 ? keptLength(this, "--bk-target-min", 24) : 24;
     const [w, h] = [box.width * this.scale, box.height * this.scale], small = Math.min(w, h) < 2.5 * target;
     // A side leaves the corners their room. A free corner does the same as a side. Else the side goes further out.
     const fits = (length: number) => corners === "none" || length + (small ? target - 8 : 0) >= 2 * target;

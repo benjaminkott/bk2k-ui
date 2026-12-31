@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { LayoutController } from "../internal/layout.js";
 import { define } from "../internal/define.js";
 import { setHostVars } from "../internal/host-vars.js";
 import { LocalizeController } from "../i18n.js";
@@ -259,7 +260,7 @@ export class BkText extends LitElement {
   /** The segments of a highlighted text: plain strings and matches. */
   private segments: { text: string; mark: boolean }[] | undefined;
   private text = mutationObserver(() => this.requestUpdate());
-  private sizes = resizeObserver(() => this.measure());
+  private sizes = resizeObserver(() => this.measure()());
 
   connectedCallback() {
     super.connectedCallback();
@@ -345,20 +346,21 @@ export class BkText extends LitElement {
     const clamp = this.renderRoot.querySelector<HTMLElement>(".clamp");
     if (clamp && this.expandable && this.overflow === "lines") {
       this.sizes.observe(clamp);
-      this.measure();
+      this.clamp.request();
     } else if (this.cut) this.cut = false;
   }
 
   /** Whether the clamp hides text. The component measures when the box changes size, not while it is open (then the toggle stays). */
-  private measure() {
-    if (this.expanded) return;
+  private measure(): () => void {
+    if (this.expanded) return () => {};
     const clamp = this.renderRoot.querySelector<HTMLElement>(".clamp");
-    if (!clamp) return;
+    if (!clamp) return () => {};
     const cut = clamp.scrollHeight > clamp.clientHeight + 1;
-    if (cut !== this.cut) this.cut = cut;
+    return () => { if (cut !== this.cut) this.cut = cut; };
   }
 
-  private onSlotChange = () => this.measure();
+  private clamp = new LayoutController(this, () => this.measure());
+  private onSlotChange = () => this.clamp.request();
 
   private toggle() {
     this.expanded = !this.expanded;
