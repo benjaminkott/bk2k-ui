@@ -12,7 +12,6 @@ import "./bk-kbd.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-input-shortcut.js";
 import "#bk/i18n/parts/de/components/bk-input-shortcut.js";
-import "#bk/i18n/parts/load/components/bk-input-shortcut.js";
 // end of texts
 
 /** The keys that only change other keys. */

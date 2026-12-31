@@ -11,7 +11,7 @@ import { hasAutofocus } from "../internal/first-focus.js";
 import { StateController } from "../internal/state.js";
 import { base, grip } from "../internal/styles.js";
 import "./bk-button.js";
-import { mutationObserver, resizeObserver, lightDom } from "../internal/server.js";
+import { resizeObserver, lightDom, childrenObserver } from "../internal/server.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/arrows-outward.js";
 import "../icons/set/chevron-left.js";
@@ -30,7 +30,6 @@ import "../icons/set/unfold-more.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-split.js";
 import "#bk/i18n/parts/de/components/bk-split.js";
-import "#bk/i18n/parts/load/components/bk-split.js";
 // end of texts
 
 export type SplitOrientation = "horizontal" | "vertical" | "auto";
@@ -279,9 +278,7 @@ export class BkSplit extends BkElement {
   /** The px sizes of the `data-keep-size` panes in the app state (entry `split:<persist-key>:px`). */
   private storedPx = new StateController<Record<string, (number | null)[]>>(this, () => this.persistKey && `split:${this.persistKey}:px`);
 
-  private mutations = mutationObserver((records) => {
-    if (records.some((r) => r.type === "childList" || (r.target as Element).parentElement === this)) this.requestUpdate();
-  });
+  private mutations = childrenObserver(this, () => this.requestUpdate());
 
   private sizer = resizeObserver(([entry]) => {
     const box = entry.contentRect;

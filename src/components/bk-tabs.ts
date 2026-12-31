@@ -18,7 +18,7 @@ import type { BkMenuItem } from "./bk-menu-item.js";
 import "./bk-button.js";
 import "./bk-icon.js";
 import { LayoutController } from "../internal/layout.js";
-import { mutationObserver, resizeObserver, lightDom } from "../internal/server.js";
+import { resizeObserver, lightDom, childrenObserver } from "../internal/server.js";
 import { styleMap } from "../internal/style-map.js";
 import { scrollEdgeStyles, scrollEdges } from "../internal/scroll-edges.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
@@ -28,7 +28,6 @@ import "../icons/set/more-horiz.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-tabs.js";
 import "#bk/i18n/parts/de/components/bk-tabs.js";
-import "#bk/i18n/parts/load/components/bk-tabs.js";
 // end of texts
 
 /** The "More" menu loads when tabs do not fit in the row (`overflow="menu"`). */
@@ -243,9 +242,7 @@ export class BkTabs extends BkElement {
       else if (typeof v === "string" && this.tabs.some((t, i) => !t.disabled && keyOf(t, i) === v)) this.value = v;
     },
   });
-  private observer = mutationObserver((records) => {
-    if (records.some((r) => r.type === "childList" || (r.target as Element).parentElement === this)) this.requestUpdate();
-  });
+  private observer = childrenObserver(this, () => this.requestUpdate());
 
   constructor() {
     super();

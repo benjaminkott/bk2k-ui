@@ -20,6 +20,9 @@ forces no layout, does nothing while nothing happens, and leaves nothing behind.
 
 ### Faster
 
+- A page in German loads its texts in one file, and the elements render once with them. Before, each element loaded its own small file, each file rendered
+  the page again, and the page showed English first. An example page with 69 elements needed 691 renders, now 72.
+- `bk-stack`, `bk-grid`, `bk-tabs`, `bk-split`, `bk-segmented`, `bk-button-group` and `bk-chip-group` do nothing when something deep in their content changes.
 - Nearly all elements render once at the start. Before, many rendered two or three times: they looked at their slots, children and sizes only after the
   first render.
 - No element reads the layout between the writes of another one. All elements read once before the paint and share one `ResizeObserver`.

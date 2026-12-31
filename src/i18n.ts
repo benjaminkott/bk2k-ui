@@ -1,4 +1,5 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
+import { languageLoaders } from "#bk/i18n/load.js";
 import { isServer } from "lit";
 
 /**
@@ -1026,71 +1027,52 @@ export function registerDefaults(locale: string, messages: Partial<Messages>) {
   catalogs.set(key, { ...messages, ...catalogs.get(key) });
 }
 
-// Texts by element (scripts/text-parts.mjs). Each module of the library imports its English part. For each other
-// language it registers a loader of its part. The first text in a language loads the parts of that language for each
-// module that the page has loaded, and for each module that it loads later. Internal: the generated modules call these.
+// Texts by element (scripts/text-parts.mjs). Each module of the library imports its English part. Another language loads as one
+// catalog (src/i18n/load.ts) with the first element that shows a text in it, and the first render of these elements waits for it.
+// So a page does not show English first, and it renders once. Internal: the generated modules and the base element call these.
 
-/** The parts that are registered, as `<locale>:<module>`. */
-const loadedParts = new Set<string>();
-/** The parts that load now, with their loads. */
-const loadingParts = new Map<string, Promise<unknown>>();
+/** How long a first render waits for its language, ms. After it, the element shows English until the catalog comes. */
+const LANGUAGE_WAIT = 1000;
+/** The languages whose texts are there: a whole catalog, or the parts of each module (the condition `bk-lang-<lang>`). */
+const readyLanguages = new Set<string>();
+/** The catalogs that load now: the load, and what a first render waits for. */
+const loadingLanguages = new Map<string, { load: Promise<unknown>; wait: Promise<unknown> }>();
 
-/**
- * Waits for the texts that load now. Resolves to true when it waited. Internal: `settled()` of testing.ts calls it.
- */
+/** Waits for the texts that load now. Resolves to true when it waited. Internal: `settled()` of testing.ts calls it. */
 export async function textsLoaded(): Promise<boolean> {
-  if (!loadingParts.size) return false;
-  await Promise.all(loadingParts.values());
+  if (!loadingLanguages.size) return false;
+  await Promise.all([...loadingLanguages.values()].map((l) => l.load));
   return true;
 }
-/** The languages whose whole catalog is registered (`@bk2k/ui/i18n/de.js`): their parts do not load. */
-const completeLanguages = new Set<string>();
-/** The languages that a text asked for. */
-const wantedLanguages = new Set<string>();
-/** The loaders of the parts of each module, by language. */
-const partLoaders = new Map<string, Readonly<Record<string, () => Promise<unknown>>>>();
 
 /** Registers the texts of one module in one language (a generated part). A text that the app registered stays. Internal. */
-export function registerTextPart(locale: string, module: string, messages: Partial<Messages>) {
+export function registerTextPart(locale: string, _module: string, messages: Partial<Messages>) {
   registerDefaults(locale, messages);
-  const id = `${locale}:${module}`;
-  loadedParts.add(id);
-  // A part that loaded late: the elements render again in its language.
-  if (loadingParts.delete(id)) notify();
-}
-
-/** Registers the loaders of the parts of one module (a generated module). Internal. */
-export function registerTextLoaders(module: string, loaders: Readonly<Record<string, () => Promise<unknown>>>) {
-  partLoaders.set(module, loaders);
-  for (const lang of wantedLanguages) loadPart(module, lang);
+  readyLanguages.add(locale);
 }
 
 /** Marks the whole catalog of a language as registered (`@bk2k/ui/i18n/<lang>.js`). Internal. */
 export function registerCompleteCatalog(locale: string, messages: Partial<Messages>) {
-  completeLanguages.add(locale.toLowerCase());
-  registerTranslations(locale, messages);
+  readyLanguages.add(locale.toLowerCase());
+  registerDefaults(locale, messages);
+  notify();
 }
 
-function loadPart(module: string, lang: string) {
-  const id = `${lang}:${module}`;
-  if (completeLanguages.has(lang) || loadedParts.has(id) || loadingParts.has(id)) return;
-  const load = partLoaders.get(module)?.[lang];
-  if (!load) return;
-  loadingParts.set(id, load().catch((error: unknown) => {
-    loadingParts.delete(id);
-    console.error(error);
-  }));
+/** Starts the load of the language of `locale`, when its texts are not there. Returns what a first render waits for. */
+function wantLanguage(locale: string): Promise<unknown> | undefined {
+  const lang = locale.toLowerCase().split("-")[0], load = languageLoaders[lang];
+  if (isServer || !load || readyLanguages.has(lang)) return undefined;
+  let running = loadingLanguages.get(lang);
+  if (!running) {
+    const done = load().catch((error: unknown) => console.error(error)).then(() => {
+      readyLanguages.add(lang);
+      loadingLanguages.delete(lang);
+    });
+    running = { load: done, wait: Promise.race([done, new Promise((late) => setTimeout(late, LANGUAGE_WAIT))]) };
+    loadingLanguages.set(lang, running);
+  }
+  return running.wait;
 }
-
-/** Loads the parts of a language for each module that has a loader for it. */
-function wantLanguage(lang: string) {
-  if (wantedLanguages.has(lang) || isServer) return;
-  wantedLanguages.add(lang);
-  for (const module of partLoaders.keys()) loadPart(module, lang);
-}
-
-/** True when a module of the page can load texts in `lang`. */
-const hasLoaders = (lang: string) => [...partLoaders.values()].some((loaders) => lang in loaders);
 
 /** The locale an element renders in: closest [lang] up through shadow hosts, else `<html lang>`, else "en". */
 export function localeOf(el: Element): string {
@@ -1139,10 +1121,10 @@ export const missingTexts = new Set<string>();
 export function translate(locale: string, key: MessageKey, params: Params = {}): string {
   const tag = locale.toLowerCase();
   const lang = tag.split("-")[0];
-  if (lang !== "en") wantLanguage(lang);
+  void wantLanguage(lang);
   // A page in a language that ships as a module, without that module and without loaders (a bundle with the condition
   // `bk-static`): say once which line is missing.
-  if (SHIPPED.has(lang) && !catalogs.has(lang) && !warned.has(lang) && !hasLoaders(lang)) {
+  if (SHIPPED.has(lang) && !catalogs.has(lang) && !warned.has(lang) && !languageLoaders[lang]) {
     warned.add(lang);
     console.warn(`@bk2k/ui: the page is in "${lang}", but its texts are not loaded. Add: import "@bk2k/ui/i18n/${lang}.js";`);
   }
@@ -1179,6 +1161,8 @@ export class LocalizeController implements ReactiveController {
   constructor(host: ReactiveControllerHost & HTMLElement) {
     this.host = host;
     host.addController(this);
+    // The base element asks before its first render (internal/element.ts).
+    (host as { languageLoad?: () => Promise<unknown> | undefined }).languageLoad = () => wantLanguage(this.locale);
   }
 
   hostConnected() {

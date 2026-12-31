@@ -25,7 +25,6 @@ import "../icons/set/group.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-image-compare.js";
 import "#bk/i18n/parts/de/components/bk-image-compare.js";
-import "#bk/i18n/parts/load/components/bk-image-compare.js";
 // end of texts
 
 /** How the component shows the two pictures. */

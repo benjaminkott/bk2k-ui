@@ -22,7 +22,6 @@ import "../icons/set/sidebar-expand.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-panel.js";
 import "#bk/i18n/parts/de/components/bk-panel.js";
-import "#bk/i18n/parts/load/components/bk-panel.js";
 // end of texts
 
 const SKIP = new Set(["TEMPLATE", "SCRIPT", "STYLE"]);

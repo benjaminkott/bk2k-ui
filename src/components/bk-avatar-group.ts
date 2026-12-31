@@ -14,7 +14,6 @@ import { lateParts } from "#bk/internal/late/bk-avatar-group.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-avatar-group.js";
 import "#bk/i18n/parts/de/components/bk-avatar-group.js";
-import "#bk/i18n/parts/load/components/bk-avatar-group.js";
 // end of texts
 
 /** The controls that make a group their content. */

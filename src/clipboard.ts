@@ -8,7 +8,6 @@ import { lateParts } from "#bk/internal/late/clipboard.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/clipboard.js";
 import "#bk/i18n/parts/de/clipboard.js";
-import "#bk/i18n/parts/load/clipboard.js";
 // end of texts
 
 /** The elements of the dialog of `copyByHand()`. They load when the first copy by hand starts. */

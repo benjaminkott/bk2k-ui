@@ -63,8 +63,9 @@ file tells how to change the library itself.
 10. **Every built-in text is translatable and overridable.** No hard-coded user-facing string.
    Add a key to `src/i18n.ts` (English) and to `src/i18n/de.ts` (German, the only German catalog), then run
    `make texts`: it gives each module the texts that it uses in each language (`src/i18n/parts/`, generated; English
-   static, the other languages load late). A new language is a catalog `src/i18n/<lang>.ts` with its entry
-   `#bk/i18n/parts/<lang>/*.js` in the `imports` of package.json (`make texts` names it). Render it with
+   static). A page in another language loads the whole catalog in one request, and the first render waits for it. A new language is a
+   catalog `src/i18n/<lang>.ts` with its line in `src/i18n/load.ts` and its entry `#bk/i18n/parts/<lang>/*.js` in the `imports` of
+   package.json (`make texts` names both). Render it with
    `private i18n = new LocalizeController(this)` → `this.i18n.t("key")`. Offer a per-instance
    attribute (`close-label`, …) for strings that a page can change locally. Format numbers and
    dates with `Intl` in `this.i18n.locale`. A text that depends on a number is a plural message
@@ -129,6 +130,10 @@ story in a browser (on GitHub). When a rule stops you, use the shared module. If
   the objects of the app.
 - **Shared observers.** Make a `ResizeObserver` with `resizeObserver()` and a `MutationObserver` with `mutationObserver()`
   (`internal/server.ts`). An element adds a listener to `window` or `document` only while it needs it.
+- **A container ignores the page inside it.** Watch the children with `childrenObserver()` (`internal/server.ts`). A change deeper in the content
+  renders no container (`src/updates.test.ts`).
+- **A page loads in two rounds at most**: the bundle, then the late parts and the language together. `make perf-load` measures this with Vite and a slow
+  connection.
 - **A gesture touches only what changes.** A move of the pointer, a scroll and a zoom do not render the whole element. Write a
   custom property on the part that moves, or on a state of `ElementInternals`. A chart renders its tooltip with `repaint()`
   and keeps the rest with `keep()` (`charts/frame.ts`). Do not put a value that changes on each frame into a variable that many

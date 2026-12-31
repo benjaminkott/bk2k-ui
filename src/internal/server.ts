@@ -85,6 +85,19 @@ export function mutationObserver(callback: MutationCallback): MutationObserver {
 }
 
 /**
+ * A `mutationObserver()` for the children of `host`: a child that comes or goes, an attribute of a child, a text of the host. A
+ * change deeper in the page does not call it: a container can hold a whole page, and something in it changes all the time.
+ * `depth` 2 also takes the children of the children (the regions of the cards in a grid).
+ */
+export function childrenObserver(host: Element, callback: (records: MutationRecord[]) => void, depth = 1): MutationObserver {
+  const near = (node: Node | null, levels: number): boolean => node === host || (levels > 0 && !!node && near(node.parentNode, levels - 1));
+  return mutationObserver((records) => {
+    const own = records.filter((r) => near(r.target, r.type === "childList" ? depth - 1 : depth));
+    if (own.length) callback(own);
+  });
+}
+
+/**
  * The element, to read its light DOM (`children`, `querySelector`, `textContent`); null during
  * server rendering, where the element has no light DOM.
  */

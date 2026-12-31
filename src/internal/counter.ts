@@ -3,7 +3,6 @@ import type { LocalizeController, MessageKey } from "../i18n.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/internal/counter.js";
 import "#bk/i18n/parts/de/internal/counter.js";
-import "#bk/i18n/parts/load/internal/counter.js";
 // end of texts
 
 /** The share of the limit from which a counter warns. */

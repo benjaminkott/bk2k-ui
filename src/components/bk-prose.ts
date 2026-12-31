@@ -14,7 +14,6 @@ import "./bk-message-citation.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-prose.js";
 import "#bk/i18n/parts/de/components/bk-prose.js";
-import "#bk/i18n/parts/load/components/bk-prose.js";
 // end of texts
 
 /**

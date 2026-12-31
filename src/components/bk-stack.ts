@@ -1,7 +1,7 @@
 import { css, html } from "lit";
 import { BkElement } from "../internal/element.js";
 import { layoutItems } from "../internal/styles.js";
-import { lightDom, mutationObserver } from "../internal/server.js";
+import { lightDom, childrenObserver } from "../internal/server.js";
 import { define } from "../internal/define.js";
 
 /** Standalone surface containers share the component rhythm in a vertical group. */
@@ -33,7 +33,8 @@ export class BkStack extends BkElement {
   declare align: "stretch" | "start" | "center" | "end" | undefined;
 
   private internals = this.attachInternals();
-  private content = mutationObserver(() => this.requestUpdate());
+  /** Only a change of the children themselves counts: a stack can contain the whole page, and something in it changes all the time. */
+  private content = childrenObserver(this, () => this.look());
 
   connectedCallback() {
     super.connectedCallback();
@@ -46,6 +47,11 @@ export class BkStack extends BkElement {
   }
 
   protected willUpdate() {
+    this.look();
+  }
+
+  /** Whether the stack contains only cards, surfaces or panels: they stand further apart. */
+  private look() {
     const items = [...(lightDom(this)?.children ?? [])].filter((el) => !el.hasAttribute("hidden") && !(el.getAttribute("slot") ?? ""));
     const text = [...(lightDom(this)?.childNodes ?? [])].some((node) => node.nodeType === 3 && !!node.textContent?.trim());
     if (!text && items.length > 0 && items.every((el) => CONTAINERS.has(el.localName))) this.internals.states.add("containers");

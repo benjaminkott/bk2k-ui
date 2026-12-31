@@ -32,7 +32,6 @@ import "../icons/set/keyboard-double-arrow-right.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-sequence.js";
 import "#bk/i18n/parts/de/components/bk-sequence.js";
-import "#bk/i18n/parts/load/components/bk-sequence.js";
 // end of texts
 
 export type { SequenceNewItem, SequenceNewTrack, SequencePlace };

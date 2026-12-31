@@ -26,7 +26,6 @@ import "../icons/set/visibility-off.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-input-text.js";
 import "#bk/i18n/parts/de/components/bk-input-text.js";
-import "#bk/i18n/parts/load/components/bk-input-text.js";
 // end of texts
 
 /** The pulse line of the dictation button while it waits. Only a field with `dictation` loads it. */

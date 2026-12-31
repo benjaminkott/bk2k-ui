@@ -24,7 +24,6 @@ import "../icons/set/swap-horiz.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-sequence-clip.js";
 import "#bk/i18n/parts/de/components/bk-sequence-clip.js";
-import "#bk/i18n/parts/load/components/bk-sequence-clip.js";
 // end of texts
 
 /** A number for CSS. An exponent (1e-7) is no number there in a product with a percentage in every browser. */

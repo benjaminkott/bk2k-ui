@@ -5,7 +5,7 @@ import { define } from "../internal/define.js";
 import { styleMap } from "../internal/style-map.js";
 import { setHostVars } from "../internal/host-vars.js";
 import { isWidthStep } from "../internal/resolve-length.js";
-import { lightDom, mutationObserver, resizeObserver } from "../internal/server.js";
+import { lightDom, resizeObserver, childrenObserver } from "../internal/server.js";
 import { FocusClear } from "../internal/focus-clear.js";
 import { scrollPort } from "../internal/scroll.js";
 import { LayoutController } from "../internal/layout.js";
@@ -289,7 +289,7 @@ export class BkGrid extends BkElement {
   private layout = new LayoutController(this, () => this.measureColumns());
   private sizes = resizeObserver((entries) => this.onResize(entries));
   private observed = new Set<Element>();
-  private content = mutationObserver(() => this.requestUpdate());
+  private content = childrenObserver(this, () => this.requestUpdate(), 2);
   private waiting = new Set<string>();
   /** The ends of the sticky items 1 to 4: the offset from the top at which the end of the item is at the end of the visible area. */
   private ends: Record<string, string> = {};

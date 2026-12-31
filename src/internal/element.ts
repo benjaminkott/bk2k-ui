@@ -17,8 +17,12 @@ export class BkElement extends LitElement {
    */
   protected settling?(): unknown;
 
+  /** The load of the texts in the language of the element. `LocalizeController` sets it. */
+  declare languageLoad?: () => Promise<unknown> | undefined;
+
   protected override scheduleUpdate(): void | Promise<unknown> {
-    const wait = this.renderParts?.();
+    const parts = this.renderParts?.(), texts = this.hasUpdated ? undefined : this.languageLoad?.();
+    const wait = parts && texts ? Promise.all([parts, texts]) : parts ?? texts;
     return wait ? wait.then(() => super.scheduleUpdate()) : super.scheduleUpdate();
   }
 

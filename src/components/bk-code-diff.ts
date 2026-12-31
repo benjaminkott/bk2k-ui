@@ -18,7 +18,6 @@ import "../icons/set/update.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-code-diff.js";
 import "#bk/i18n/parts/de/components/bk-code-diff.js";
-import "#bk/i18n/parts/load/components/bk-code-diff.js";
 // end of texts
 
 /** One line of a diff: added, removed, unchanged context, or the gap between two hunks. */

@@ -13,7 +13,6 @@ import type { BkSequenceGap } from "./bk-sequence-gap.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-sequence-track.js";
 import "#bk/i18n/parts/de/components/bk-sequence-track.js";
-import "#bk/i18n/parts/load/components/bk-sequence-track.js";
 // end of texts
 
 /** What the sequence tells a track: a narrow view, and the place of a pinned track below the ruler (px). */

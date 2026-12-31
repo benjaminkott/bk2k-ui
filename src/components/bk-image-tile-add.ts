@@ -14,7 +14,6 @@ import "../icons/set/label.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-image-tile-add.js";
 import "#bk/i18n/parts/de/components/bk-image-tile-add.js";
-import "#bk/i18n/parts/load/components/bk-image-tile-add.js";
 // end of texts
 
 /**

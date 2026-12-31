@@ -40,7 +40,6 @@ import "../icons/set/unfold-more.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-json-browser.js";
 import "#bk/i18n/parts/de/components/bk-json-browser.js";
-import "#bk/i18n/parts/load/components/bk-json-browser.js";
 // end of texts
 
 export type { JsonSelectDetail } from "./bk-json.js";

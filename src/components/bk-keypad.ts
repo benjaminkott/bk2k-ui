@@ -18,7 +18,6 @@ import "../icons/set/edit.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-keypad.js";
 import "#bk/i18n/parts/de/components/bk-keypad.js";
-import "#bk/i18n/parts/load/components/bk-keypad.js";
 // end of texts
 
 const editParts = new LateLoad(lateParts, "bk-button", "bk-sortable");

@@ -2,7 +2,7 @@ import { css, html } from "lit";
 import { BkElement } from "../internal/element.js";
 import { layoutItems } from "../internal/styles.js";
 import { define } from "../internal/define.js";
-import { lightDom, mutationObserver } from "../internal/server.js";
+import { lightDom, childrenObserver } from "../internal/server.js";
 
 /**
  * Horizontal layout: the children are in a row that wraps, with even gaps, from the start. Use it for button groups and chip lists.
@@ -55,9 +55,7 @@ export class BkCluster extends BkElement {
   `];
 
   private internals = this.attachInternals();
-  private content = mutationObserver((records) => {
-    if (records.some((record) => record.target === this || record.target.parentNode === this)) this.requestUpdate();
-  });
+  private content = childrenObserver(this, () => this.requestUpdate());
 
   connectedCallback() {
     super.connectedCallback();

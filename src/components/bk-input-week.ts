@@ -5,7 +5,6 @@ import { addDays, fromUtc, utc, validWeek, weekStartOf, weekValue, type Calendar
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-input-week.js";
 import "#bk/i18n/parts/de/components/bk-input-week.js";
-import "#bk/i18n/parts/load/components/bk-input-week.js";
 // end of texts
 
 export { parseWeek };

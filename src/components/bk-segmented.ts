@@ -7,12 +7,11 @@ import { fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
 import { base, fieldStyles } from "../internal/styles.js";
 import { BkSegmentedItem } from "./bk-segmented-item.js";
-import { mutationObserver, lightDom } from "../internal/server.js";
+import { lightDom, childrenObserver } from "../internal/server.js";
 import { LayoutController, unwatchSize, watchSize } from "../internal/layout.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-segmented.js";
 import "#bk/i18n/parts/de/components/bk-segmented.js";
-import "#bk/i18n/parts/load/components/bk-segmented.js";
 // end of texts
 
 /** Labels whose widths differ by at most this share of the height of a segment (numbers, icons) stay in the middle of a column. */
@@ -117,9 +116,7 @@ export class BkSegmented extends FormControl {
 
   private segments: BkSegmentedItem[] = [];
   private placed = false;
-  private observer = mutationObserver((records) => {
-    if (records.some((r) => r.type === "childList" || (r.target as Element).parentElement === this)) this.requestUpdate();
-  });
+  private observer = childrenObserver(this, () => this.requestUpdate());
   /** Finds the number of columns again in the next frame, after a change of a size. */
   private rows = new LayoutController(this, () => this.readColumns());
   /** The host and the segments, watched for their size. */

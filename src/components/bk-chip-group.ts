@@ -8,12 +8,11 @@ import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
 import { BkChip } from "./bk-chip.js";
 import { setTriggerAria } from "../internal/anchor.js";
-import { lightDom, mutationObserver } from "../internal/server.js";
+import { lightDom, childrenObserver } from "../internal/server.js";
 import "./bk-button.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-chip-group.js";
 import "#bk/i18n/parts/de/components/bk-chip-group.js";
-import "#bk/i18n/parts/load/components/bk-chip-group.js";
 // end of texts
 
 /**
@@ -109,7 +108,7 @@ export class BkChipGroup extends FormControl {
   /** The position of a removed chip. The focus moves to the chip that takes its position. */
   private removedAt = -1;
   private i18n = new LocalizeController(this);
-  private observer = mutationObserver(() => this.onChildren());
+  private observer = childrenObserver(this, () => this.onChildren());
 
   constructor() {
     super();

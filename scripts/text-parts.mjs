@@ -5,12 +5,12 @@
 // - For each module that uses texts, the script writes one part for each language: src/i18n/parts/<lang>/<path>.ts
 //   (<path> is the path of the module in src/, without .ts). A part copies the lines of the keys that the module uses
 //   and registers them with registerTextPart(): a text that the app registered stays.
-// - It also writes src/i18n/parts/load/<path>.ts: a loader (a dynamic import) of the part in each other language. The
-//   first text in a language loads the parts of that language (src/i18n.ts).
+// - A page in another language loads the whole catalog of that language in one request (src/i18n/load.ts), not a part for each
+//   module: many small files come one after the other, and each one renders the page again.
 // - The module imports in a block between two marker comments, after its other imports:
 //   `#bk/i18n/parts/en/*.js`, the English part (the condition `bk-static` replaces it with an empty module: there the
 //   app imports `@bk2k/ui/i18n/en.js`); `#bk/i18n/parts/<lang>/*.js`, the part in that language with the condition
-//   `bk-lang-<lang>`, else an empty module; `#bk/i18n/parts/load/*.js`, the loaders (`bk-static`: an empty module).
+//   `bk-lang-<lang>`, else an empty module.
 //
 // A key counts when it stands as a string in the code ("close", 'close' or `close`), also in a ternary or a map. A
 // template with a fixed prefix (`presence_${status}`) counts every key with that prefix. Only modules that import from
@@ -44,6 +44,8 @@ for (const f of readdirSync("src/i18n")) {
   for (const k of keys) if (!lines.has(k)) throw new Error(`src/i18n/${f} has no line for "${k}"`);
   others.set(m[1], lines);
 }
+// Each language needs its line in src/i18n/load.ts.
+for (const lang of others.keys()) if (!readFileSync("src/i18n/load.ts", "utf8").includes(`  ${lang}: () => import("./${lang}.js"),`)) throw new Error(`src/i18n/load.ts: add ${lang}: () => import("./${lang}.js"),`);
 // Each language needs its entry in the "imports" of package.json: its part with the condition `bk-lang-<lang>`.
 const imports = JSON.parse(readFileSync("package.json", "utf8")).imports;
 for (const lang of others.keys()) {
@@ -81,12 +83,6 @@ const part = (lines, locale, path, list) => {
   const types = ["Params", "PluralMessage"].filter((t) => new RegExp(`\\b${t}\\b`).test(code)).map((t) => `, type ${t}`).join("");
   return `${HEAD}\nimport { registerTextPart${types} } from "#REL#";\n\nregisterTextPart("${locale}", "${path}", {\n${body}\n});\n`;
 };
-/** The loaders of the parts of one module in the other languages. */
-const loaders = (path) => {
-  const rows = [...others.keys()].map((lang) => `  ${lang}: () => import("${relative(dirname(`load/${path}`), `${lang}/${path}`).replace(/\\/g, "/")}.js"),`);
-  return `${HEAD}\nimport { registerTextLoaders } from "#REL#";\n\nregisterTextLoaders("${path}", {\n${rows.join("\n")}\n});\n`;
-};
-
 const wanted = new Map();
 let stale = 0;
 const write = (file, text) => {
@@ -112,10 +108,8 @@ for (const file of files) {
       const rel = relative(dirname(out), "src/i18n.js").replace(/\\/g, "/");
       wanted.set(out, part(lines, locale, path, list).replace("#REL#", rel));
     }
-    const out = join("src/i18n/parts/load", `${path}.ts`);
-    wanted.set(out, loaders(path).replace("#REL#", relative(dirname(out), "src/i18n.js").replace(/\\/g, "/")));
   }
-  const rows = ["en", ...others.keys(), "load"].map((dir) => `import "#bk/i18n/parts/${dir}/${path}.js";\n`).join("");
+  const rows = ["en", ...others.keys()].map((dir) => `import "#bk/i18n/parts/${dir}/${path}.js";\n`).join("");
   const block = list.length ? `${START}\n${rows}${END}\n` : "";
   let next;
   if (text.includes(START)) next = text.replace(BLOCK, block);
@@ -151,4 +145,4 @@ for (const file of existing) {
   else rmSync(file);
 }
 if (check && stale) process.exit(1);
-console.log(check ? "✓ text parts up to date" : `updated ${stale} text files (${wanted.size / (others.size + 2)} modules with texts)`);
+console.log(check ? "✓ text parts up to date" : `updated ${stale} text files (${wanted.size / (others.size + 1)} modules with texts)`);

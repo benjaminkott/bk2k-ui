@@ -28,8 +28,8 @@ import "@bk2k/ui/i18n/de.js";    // the German texts, for an app in German
   for each flag. To draw the flags in the first paint, import the ones that the app shows
   (`import "@bk2k/ui/icons/flags/de.js"`). A flag shows a country, not a language: the app decides which country
   stands for a language (`en` → `gb`), and it always writes the name next to the flag.
-- **German.** A page in German without `@bk2k/ui/i18n/de.js` shows English texts and logs a warning with the line to
-  add. `import "@bk2k/ui"` still contains German.
+- **German.** A page in German loads the German texts by itself. Import `@bk2k/ui/i18n/de.js` to have them in the bundle. With the condition
+  `bk-static`, the import is necessary: without it the page shows English texts and logs a warning with the line to add.
 - **A bundle without code splitting** (one file for each page, for example an embedded web UI on a device with little
   storage, or a single HTML file from `vite-plugin-singlefile`). Such a bundler puts each late load into the file: every icon, the elements of all optional features, and
   the English texts. Build with the condition `bk-static` to remove them:
@@ -56,10 +56,13 @@ import "@bk2k/ui/i18n/de.js";    // the German texts, for an app in German
   - English is not built in. A text that no loaded catalog contains shows its key and logs a warning.
   - The brand marks (`github`, `linux`, …) are not registered. Register the marks that the page uses:
     `registerIcons({ github: brandIcons.github })`, with `brandIcons` from `@bk2k/ui/icons/brands.js`.
-- **Texts by element** (0.7.5). Each element loads only its texts, and a language other than English loads late
-  (see "Translations"). Then a page in German needs no `import "@bk2k/ui/i18n/de.js"`: without it, the first paint is
-  English for a moment. With the condition `bk-lang-de`, each element brings its German texts with its code. Add it
+- **Texts by element** (0.7.5). Each element brings its English texts. A page in another language (`<html lang="de">`) loads the catalog of that
+  language in one request, and the elements show when it is there (after 1 s at most, then in English). To save this request, import
+  `@bk2k/ui/i18n/de.js`. With the condition `bk-lang-de`, each element brings its German texts with its code. Add it
   next to `bk-static`: `--conditions=bk-static,bk-lang-de`. The import of `de.js` still works.
+- **The first screen.** An element loads the parts of an optional feature when the feature is in use, one request after the start. Import the parts that
+  the first screen shows, then they come with the bundle: `bk-checkbox` for `<bk-table selection>` and `<bk-card selectable>`, `bk-chip` for
+  `<bk-combobox multiple>`, `bk-drawer` for a phone.
 - **Pages without a bundler** load `icons.js` and `i18n-de.js` from `dist/standalone/` the same way.
 - **Use 0.6.1 or later.** In 0.6.0 a bundler (Vite, Rollup, webpack) removes the icons of the elements and the German
   texts.
@@ -187,7 +190,7 @@ import "@bk2k/ui";                 // everything
 import "@bk2k/ui/bk-button.js";
 import "@bk2k/ui/bk-dialog.js";
 import "@bk2k/ui/icons/home.js";   // optional: an icon in the first paint (an icon without import loads when shown)
-import "@bk2k/ui/i18n/de.js";      // optional: German from the first paint (else each element loads its German texts)
+import "@bk2k/ui/i18n/de.js";      // optional: the German texts in the bundle (else the page loads them with one more request)
 import { toast } from "@bk2k/ui/bk-toast-group.js";
 import { chooseDialog, confirmDialog, promptDialog } from "@bk2k/ui/confirm.js";
 import { copyByHand, copyText, copyTextOrByHand } from "@bk2k/ui/clipboard.js";
@@ -212,7 +215,7 @@ An app with a bundler that splits code (Vite, Rollup, webpack) can import one lo
 
 ```ts
 import "@bk2k/ui/autoload.js";
-import "@bk2k/ui/i18n/de.js";      // optional: German from the first paint (else each element loads its German texts)
+import "@bk2k/ui/i18n/de.js";      // optional: the German texts in the bundle (else the page loads them with one more request)
 ```
 
 - The bundler makes one chunk for each element. The first load contains the loader and the tokens (about 9 kB after
@@ -1503,10 +1506,9 @@ The library translates every text that a component renders on its own (close and
 announcements, validation messages, calendar and lightbox controls). Each element loads only the texts that it uses:
 
 - English comes with the code of the element. It is the fallback, the first paint and the server render.
-- Each other language of the library (German now) loads late. When the first text in that language renders, each
-  element of the page loads its part, and so does each element that loads later. The element then renders again. A
-  page in English loads no other language.
-- To show a language from the first paint, import its whole catalog (`import "@bk2k/ui/i18n/de.js"`), or bundle with
+- Each other language of the library (German now) loads late, as one file. The first element that shows a text in that language starts the load. The
+  elements show when the texts are there (after 1 s at most, then in English). A page in English loads no other language.
+- To save this request, import the whole catalog (`import "@bk2k/ui/i18n/de.js"`), or bundle with
   the condition `bk-lang-<lang>` (`bk-lang-de`): each element then brings its texts in that language with its code.
 - A bundle with the condition `bk-static` loads nothing late: import the catalog of each language of the app, English
   too (see "Upgrading to 0.6").

@@ -16,7 +16,6 @@ import { breakpointStep, isBreakpointStep, isWidthStep, widthStep } from "../int
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-split-grid.js";
 import "#bk/i18n/parts/de/components/bk-split-grid.js";
-import "#bk/i18n/parts/load/components/bk-split-grid.js";
 // end of texts
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -436,8 +435,8 @@ export class BkSplitGrid extends BkElement {
   private mutations = mutationObserver(() => this.requestUpdate());
 
   private sizer = resizeObserver(([entry]) => {
-    const width = entry.contentRect.width;
-    if (width !== this.width) {
+    const { width } = entry.contentRect, gap = this.gapPx, wider = width !== this.width;
+    if (wider) {
       // The answer of the app to `resize` (other `areas`) renders in the same frame, so it belongs to the new width too.
       cancelAnimationFrame(this.widthFrame);
       this.widthFrame = requestAnimationFrame(() => { this.widthFrame = 0; });
@@ -450,7 +449,7 @@ export class BkSplitGrid extends BkElement {
     if (fit !== this.fit) {
       this.fit = fit;
       this.updateComplete.then(() => this.emitSizes("resize"));
-    } else this.requestUpdate();
+    } else if (wider || gap !== this.gapPx) this.requestUpdate();
     this.measure()();
   });
 

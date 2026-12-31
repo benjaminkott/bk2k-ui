@@ -6,7 +6,6 @@ import { styleMap } from "./style-map.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/internal/dictation.js";
 import "#bk/i18n/parts/de/internal/dictation.js";
-import "#bk/i18n/parts/load/internal/dictation.js";
 // end of texts
 
 // The dictation of a text field (`bk-composer`, `bk-input-text`): the states, the labels of the button, the waveform

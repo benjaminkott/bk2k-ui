@@ -54,3 +54,24 @@ describe("one render at the start", () => {
     expect(group.shadowRoot!.querySelector(".more")!.textContent).toBe("+2");
   });
 });
+
+// A container can hold a whole page, and something in it changes all the time: a clock, a list that loads, a message.
+describe("a change deep in the content renders no container", () => {
+  // Not bk-split-grid: the height of its rows comes from the content.
+  const TAGS = ["stack", "lines", "cluster", "grid", "bar", "surface", "card", "panel", "columns", "pane", "split", "fieldset", "form-row", "scroll", "section", "page-section",
+    "page-hero", "page-footer", "shell-app", "shell-centered", "accordion-item", "disclosure", "tabs", "tabs-panel", "dialog", "drawer", "popover", "item", "item-group", "alert",
+    "toolbar", "action-bar", "feature", "empty-state", "message", "message-list", "tasks-item", "steps-item", "carousel-item", "carousel", "stat-group", "sortable", "chip-group",
+    "button-group", "nav", "stage", "float", "group", "preview", "form-steps", "app-state", "busy"];
+  for (const tag of TAGS.map((t) => `bk-${t}`).filter((t) => customElements.get(t))) it(tag, async () => {
+    document.body.innerHTML = `<${tag}><section><div><div><p>Text</p></div></div></section></${tag}>`;
+    await settled();
+    counts.clear();
+    const deep = document.querySelector("p")!, box = deep.parentElement!;
+    deep.firstChild!.nodeValue = "Other";
+    for (const name of ["hidden", "class", "slot", "value", "disabled", "id", "style"]) deep.setAttribute(name, "");
+    deep.removeAttribute("hidden");
+    box.append(document.createElement("i"), "more");
+    await settled();
+    expect([...counts].map(([el, n]) => `${el.localName} ${n}`)).toEqual([]);
+  });
+});

@@ -18,7 +18,6 @@ import "../icons/set/play-arrow-fill.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-audio-player.js";
 import "#bk/i18n/parts/de/components/bk-audio-player.js";
-import "#bk/i18n/parts/load/components/bk-audio-player.js";
 // end of texts
 
 /** The player that plays now. A player that starts pauses it. */

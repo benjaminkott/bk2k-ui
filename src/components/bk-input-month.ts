@@ -5,7 +5,6 @@ import { daysIn, utc, validMonth, type CalendarSelectDetail } from "./bk-calenda
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-input-month.js";
 import "#bk/i18n/parts/de/components/bk-input-month.js";
-import "#bk/i18n/parts/load/components/bk-input-month.js";
 // end of texts
 
 export { parseMonth };

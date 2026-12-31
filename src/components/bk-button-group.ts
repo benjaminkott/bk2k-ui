@@ -7,11 +7,10 @@ import { FormControl } from "../internal/form-control.js";
 import { base } from "../internal/styles.js";
 import type { BkButton } from "./bk-button.js";
 import "./bk-button.js";
-import { mutationObserver } from "../internal/server.js";
+import { childrenObserver } from "../internal/server.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-button-group.js";
 import "#bk/i18n/parts/de/components/bk-button-group.js";
-import "#bk/i18n/parts/load/components/bk-button-group.js";
 // end of texts
 
 export type ButtonGroupSelection = "none" | "single" | "multiple";
@@ -81,7 +80,7 @@ export class BkButtonGroup extends FormControl {
   /** The buttons that the group disabled. The group enables only these again. */
   private disabledByGroup = new Set<BkButton>();
   private children$ = new ChildrenController(this);
-  private observer = mutationObserver(() => this.requestUpdate());
+  private observer = childrenObserver(this, () => this.requestUpdate());
 
   constructor() {
     super();
