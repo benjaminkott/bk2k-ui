@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { deepActiveElement, focusTarget, rendered, showAnchored, type AriaForwarding, type Placement } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
@@ -62,7 +63,7 @@ const spokenText = (node: Node): string => node instanceof Element
  * @keyboard Escape - Hide the tooltip. A dialog or a menu around it stays open.
  * @a11y The text is the accessible description of the target (`aria-description` on the element that receives the focus), not its name. The tooltip shows on hover and on keyboard focus, stays while the pointer is over it, and Escape hides it. It contains no interactive content.
  */
-export class BkTooltip extends LitElement {
+export class BkTooltip extends BkElement {
   static properties = {
     content: {},
     shortcut: {},

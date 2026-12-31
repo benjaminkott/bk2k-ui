@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing } from "lit";
+import { css, html, nothing } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { SlotController } from "../internal/slots.js";
 import { base } from "../internal/styles.js";
@@ -60,7 +61,7 @@ import "../icons/set/person.js";
  * @a11y A `<figure>` with a `<blockquote>` and a `<figcaption>`: assistive technology reads the quote and then who said it. The quote mark is decoration.
  * @tag bk-testimonial
  */
-export class BkTestimonial extends LitElement {
+export class BkTestimonial extends BkElement {
   static properties = {
     name: { reflect: true, useDefault: true },
     byline: {},

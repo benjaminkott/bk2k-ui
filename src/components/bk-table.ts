@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, render, unsafeCSS, type PropertyValues, type TemplateResult } from "lit";
+import { css, html, nothing, render, unsafeCSS, type PropertyValues, type TemplateResult } from "lit";
+import { BkElement } from "../internal/element.js";
 import { repeat } from "lit/directives/repeat.js";
 import { LayoutController } from "../internal/layout.js";
 import { styleMap } from "../internal/style-map.js";
@@ -929,7 +930,7 @@ const tableStyles = css`
  * @keyboard Enter, Shift + Enter - With `navigation="field"`: from a field to the field of the same column in the next or the previous row.
  * @a11y A native `<table>`: the element adds behaviour and keeps the roles of the table. A sortable header contains a native button and the sorted column has `aria-sort`. A table that scrolls is a focusable `region` with a name. `navigation="cell"` makes it a `grid` with one stop in the tab order.
  */
-export class BkTable extends LitElement {
+export class BkTable extends BkElement {
   static properties = {
     variant: { reflect: true, useDefault: true },
     stickyHeader: { type: Boolean, reflect: true, useDefault: true, attribute: "sticky-header" },
@@ -1225,16 +1226,13 @@ export class BkTable extends LitElement {
    * render with defined elements, and `updateComplete` includes their load. Skeletons and the editors of a cell
    * do not hold the update: the busy state starts at once, and an edit waits for its field itself.
    */
-  protected scheduleUpdate(): void | Promise<unknown> {
-    const wait = this.lateParts();
-    return wait ? wait.then(() => super.scheduleUpdate()) : super.scheduleUpdate();
+  protected override renderParts() {
+    return this.lateParts();
   }
 
   /** `updateComplete` includes the load of the select of the card sort while a sortable table shows cards. */
-  protected async getUpdateComplete() {
-    const result = await super.getUpdateComplete();
+  protected override async settling() {
     if (this.cards && this.sortable) await cardSortParts.start();
-    return result;
   }
 
   private lateParts() {
@@ -1335,7 +1333,7 @@ export class BkTable extends LitElement {
       this.syncSort();
       this.syncTools();
       this.syncColumns();
-      this.syncDetailSpans();
+      this.syncDetailSpans(); // structure-ok: reads the head only for a table with detail rows, once for new rows
       this.syncCards();
       this.syncMarks();
       this.syncRoles();
@@ -3502,7 +3500,7 @@ export class BkTable extends LitElement {
       // The select of the card sort loads only when a sortable table shows cards.
       if (cards && this.sortable) void cardSortParts.start();
     }
-    this.syncDetailSpans();
+    this.syncDetailSpans(); // structure-ok: see syncAll()
   }
 
   private get regionName() {

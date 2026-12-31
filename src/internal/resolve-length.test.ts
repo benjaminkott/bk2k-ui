@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../components/bk-split.js";
-import { currentLength, keptLength } from "./resolve-length.js";
+import { currentLength, currentLengths, keptLength } from "./resolve-length.js";
 
 const frames = (n = 2) => new Promise<void>((r) => { const step = (i: number) => (i ? requestAnimationFrame(() => step(i - 1)) : r()); step(n); });
 
@@ -104,5 +104,19 @@ describe("currentLength", () => {
     expect(currentLength(el, "var(--x, 5px)")).toBe(5);
     el.remove();
     expect(currentLength(el, "var(--x, 5px)", 7)).toBe(7);
+  });
+});
+
+describe("currentLengths", () => {
+  it("reads all tokens with one probe, and the next element with none", () => {
+    const make = () => document.body.appendChild(document.createElement("div"));
+    const a = make(), b = make(), append = vi.spyOn(Node.prototype, "appendChild");
+    for (const el of [a, b]) { el.style.setProperty("--x", "calc(3rem + 7px)"); el.style.setProperty("--y", "calc(1rem + 7px)"); }
+    expect(currentLengths(a, { "--x": 1, "--y": 2, "--none": 3 })).toEqual({ "--x": 55, "--y": 23, "--none": 3 });
+    expect(append).toHaveBeenCalledTimes(1);
+    expect(currentLengths(b, { "--x": 1, "--y": 2 })).toEqual({ "--x": 55, "--y": 23 });
+    expect(append).toHaveBeenCalledTimes(1);
+    append.mockRestore();
+    a.remove(); b.remove();
   });
 });

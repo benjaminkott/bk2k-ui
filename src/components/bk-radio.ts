@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { choiceMediaStyles } from "../internal/choice-media.js";
 import { SlotController } from "../internal/slots.js";
@@ -72,7 +73,7 @@ import { checkboxSize } from "../internal/toggle-control.js";
  * @tag bk-radio
  * @a11y The host is a `radio` and uses its content as its name. `description` is its accessible description. A card with a text hides its picture from assistive technology. A card without a text needs `aria-label` or an image with `alt`. The `<bk-radio-group>` handles the keyboard and the tab order.
  */
-export class BkRadio extends LitElement {
+export class BkRadio extends BkElement {
   static properties = {
     value: { reflect: true, useDefault: true },
     description: {},

@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, svg, type PropertyValues } from "lit";
+import { css, html, nothing, svg, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { dataChanged } from "../internal/same-data.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
@@ -90,7 +91,7 @@ interface Row {
  * @keyboard Escape - Hide the tooltip.
  * @a11y A `figure` that its heading names, described by the summary. The stages are one tab stop of `img` marks in a group; the name of each mark gives the stage, its value and both conversions. A visually hidden table contains the data.
  */
-export class BkChartFunnel extends LitElement {
+export class BkChartFunnel extends BkElement {
   static properties = {
     data: { attribute: false, hasChanged: dataChanged },
     heading: {},

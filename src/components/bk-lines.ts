@@ -1,4 +1,5 @@
-import { LitElement, css, html } from "lit";
+import { css, html } from "lit";
+import { BkElement } from "../internal/element.js";
 import { layoutItems } from "../internal/styles.js";
 import { define } from "../internal/define.js";
 
@@ -22,7 +23,7 @@ import { define } from "../internal/define.js";
  *
  * @tag bk-lines
  */
-export class BkLines extends LitElement {
+export class BkLines extends BkElement {
   static properties = {
     align: { reflect: true },
   };

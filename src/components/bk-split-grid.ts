@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { LayoutController } from "../internal/layout.js";
 import { styleMap } from "../internal/style-map.js";
 import { repeat } from "lit/directives/repeat.js";
@@ -234,7 +235,7 @@ const gapMiddle = (fr: number[], k: number) => at(sum(fr, k + 1), k + 0.5, fr.le
  *
  * @tag bk-split-grid
  */
-export class BkSplitGrid extends LitElement {
+export class BkSplitGrid extends BkElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, slotAssignment: "manual" };
 
   static properties = {
@@ -532,6 +533,7 @@ export class BkSplitGrid extends LitElement {
     }
     // Panes that come, go or change places always move. Another layout of the same panes moves them only at the same width.
     const laidOut = n !== this.shownCols || r !== this.shownRows || changed.has("areas") || changed.has("rows") || changed.has("cols");
+    // structure-ok: the old boxes, from which the panes move.
     if (this.hasUpdated && (moved || (laidOut && !this.widthFrame))) this.lastBoxes = this.boxes();
     this.shown = panes;
     this.shownZoom = zoom;
@@ -556,7 +558,7 @@ export class BkSplitGrid extends LitElement {
     if (!before || calm()) return;
     for (const [pane, cell] of cells) {
       if (cell.hidden) continue;
-      const now = cell.getBoundingClientRect();
+      const now = cell.getBoundingClientRect(); // structure-ok: the panes move from their old boxes, only after a change of the layout
       const was = before.get(pane);
       if (!was) {
         cell.animate([{ opacity: 0, transform: "scale(0.96)" }, { opacity: 1, transform: "none" }], { duration: ENTER_MS, easing: EASE });

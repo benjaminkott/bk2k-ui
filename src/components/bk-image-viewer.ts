@@ -1,8 +1,9 @@
 import { LitElement, css, html, isServer, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { repeat } from "lit/directives/repeat.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { dataChanged } from "../internal/same-data.js";
-import { LayoutController } from "../internal/layout.js";
+import { LayoutController, readSoon } from "../internal/layout.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { emit, emitDetail } from "../internal/events.js";
@@ -246,7 +247,7 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @keyboard 1 - Show the image at its actual size.
  * @a11y The viewer is a focusable `region` with a name (`label`, otherwise the text of the library). A polite live region announces the position ("2 of 5"). Every pointer gesture has a button and a key. Without `loop`, the previous button is off on the first image and the next button on the last (with `pageable`: with `first` and `last`); the region gets the focus of an off button. With `immersive` the keys also work from the other controls of the surrounding dialog, except from fields and widgets that use the key. A zoom key that changes nothing (0 at the fitted size, Minus at the minimum, Plus at the maximum, 1 at the actual size) stays with the page. With `position` and `total` the counter and its live region announce the place in the list of the app. The content of the `details` slot is in a focusable `group` with a name (`details-label`, i18n `details`). It follows the viewer in the tab order, and its keys stay with it.
  */
-export class BkImageViewer extends LitElement {
+export class BkImageViewer extends BkElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 
   static properties = {
@@ -866,10 +867,12 @@ export class BkImageViewer extends LitElement {
       revealSoon(this, () => this.renderRoot.querySelector('.thumb[aria-current="true"]'));
       if (this.newPicture) {
         this.newPicture = false;
-        // A new element starts at the top: a scroll would make the browser calculate the layout.
-        if (this.placedOnce) this.renderRoot.querySelector(".details")?.scrollTo({ top: 0, behavior: "instant" });
+        readSoon(() => {
+          const details = this.renderRoot.querySelector(".details"), at = details?.scrollTop;
+          return () => { if (at) details!.scrollTo({ top: 0, behavior: "instant" }); };
+        });
       }
-      this.applyPendingView();
+      this.applyPendingView(); // structure-ok: only a view that the app set before the image was there
     }
   }
 
@@ -1217,12 +1220,10 @@ export class BkImageViewer extends LitElement {
     this.measure();
     return () => this.placeImage();
   });
-  private placedOnce = false;
 
   /** Fits the loaded image into the frame. It does not change reactive state. */
   private placeImage() {
     const src = this.image?.getAttribute("src") ?? "";
-    this.placedOnce = true;
     this.preloaded.add(src);
     this.apply(false);
     this.applyPendingView();

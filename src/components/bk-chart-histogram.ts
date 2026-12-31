@@ -1,4 +1,5 @@
-import { LitElement, css, html } from "lit";
+import { css, html } from "lit";
+import { BkElement } from "../internal/element.js";
 import { dataChanged } from "../internal/same-data.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
@@ -59,7 +60,7 @@ export function binValues(values: readonly number[], count = 10): ChartHistogram
  * @cssprop --bk-chart-height - Plot height, including the axis labels (default 240px).
  * @cssprop --bk-chart-single - Bar colour (default --bk-accent-solid).
  */
-export class BkChartHistogram extends LitElement {
+export class BkChartHistogram extends BkElement {
   static properties = {
     bins: { attribute: false },
     values: { attribute: false, hasChanged: dataChanged },

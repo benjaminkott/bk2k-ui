@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "./element.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { base, countBadge } from "./styles.js";
 import { LinkController } from "./link.js";
@@ -58,7 +59,7 @@ export const choiceItemStyles = [base, countBadge, css`
  *
  * With `href` the item renders a real link; the current link gets `aria-current="page"`.
  */
-export abstract class ChoiceItem extends LitElement {
+export abstract class ChoiceItem extends BkElement {
   static properties = {
     value: { reflect: true, useDefault: true },
     icon: {},

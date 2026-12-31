@@ -1,6 +1,7 @@
 import { html, render } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import { afterEach, describe, expect, it } from "vitest";
+import { loadHandleMenu } from "../internal/handle-menu.js";
 import "./bk-sortable.js";
 import type { BkSortable, SortableReorderDetail } from "./bk-sortable.js";
 
@@ -516,6 +517,7 @@ describe("bk-sortable", () => {
       pointer(handle, "pointerdown", 10, 10);
       pointer(handle, "pointerup", 10, 10);
       click(handle);
+      await loadHandleMenu();
       await settle();
       await menuOf(el).updateComplete;
       await frame();

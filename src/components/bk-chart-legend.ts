@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing } from "lit";
+import { css, html, nothing } from "lit";
+import { BkElement } from "../internal/element.js";
 import { dataChanged } from "../internal/same-data.js";
 import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
@@ -78,7 +79,7 @@ export interface ChartLegendChangeDetail {
  * @cssprop --bk-chart-legend-off - Swatch colour of a toggle entry that is off (default --bk-line-mid).
  * @cssprop --bk-chart-legend-radius - Corner radius of a toggle entry (default --bk-radius-sm).
  */
-export class BkChartLegend extends LitElement {
+export class BkChartLegend extends BkElement {
   static properties = {
     items: { attribute: false, hasChanged: dataChanged },
     marker: { reflect: true, useDefault: true },

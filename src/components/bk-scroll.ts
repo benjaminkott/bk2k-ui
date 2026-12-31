@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
@@ -36,7 +37,7 @@ import "#bk/i18n/parts/load/components/bk-scroll.js";
  * @tag bk-scroll
  * @a11y While the content overflows, the viewport is a focusable `region` (`label`, i18n `content`), so keyboard users can scroll it. Without overflow it has no role and no Tab stop.
  */
-export class BkScroll extends LitElement {
+export class BkScroll extends BkElement {
   static properties = {
     axis: { reflect: true, useDefault: true },
     label: {},

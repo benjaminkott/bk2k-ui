@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { base, srOnly } from "../internal/styles.js";
@@ -66,7 +67,7 @@ import "#bk/i18n/parts/load/components/bk-delta.js";
  *   "Rank 5, up 7 places from rank 12"), and never the mark. The colour is never the only signal: the
  *   mark and the text show the direction.
  */
-export class BkDelta extends LitElement {
+export class BkDelta extends BkElement {
   static properties = {
     value: { type: Number },
     valueText: { attribute: "value-text" },

@@ -1,4 +1,5 @@
-import { LitElement, css, html } from "lit";
+import { css, html } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { base, groupLabel } from "../internal/styles.js";
 import { ownText } from "../internal/own-text.js";
@@ -33,7 +34,7 @@ import { ownText } from "../internal/own-text.js";
  *
  * @tag bk-menu-label
  */
-export class BkMenuLabel extends LitElement {
+export class BkMenuLabel extends BkElement {
   constructor() {
     super();
     const internals = this.attachInternals();

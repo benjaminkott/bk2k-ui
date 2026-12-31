@@ -26,6 +26,8 @@ forces no layout, does nothing while nothing happens, and leaves nothing behind.
 - `bk-sequence`: a zoom, also with sounds and pictures, needs much less work. A full timeline has a sixth of the browser layers.
 - `bk-audio-waveform`: a new width of a wave costs no script.
 - Charts: the pointer renders only the tooltip and the highlight, not the points, the axes and the table. `bk-chart-line` with many points opens faster.
+- Charts read all their sizes in one step and share them: a new width of a page with charts needs about a fifth of the layouts.
+- `bk-tabs`: a new width renders only when other tabs go into the menu.
 - `bk-table`: a selection changes only its rows. `bk-combobox`, `bk-select`, `bk-listbox`: a search in thousands of options is faster.
 - An element that renders many texts looks up the language once.
 - A popup (tooltip, menu, select, combobox, date field, popover) gets its place from CSS before it shows. It opens with about two thirds of the layouts.
@@ -38,6 +40,7 @@ forces no layout, does nothing while nothing happens, and leaves nothing behind.
 - Leaks: observers, listeners and timers end when their element leaves the page.
 - `bk-listbox`: End in a long list that opened in this moment goes to the last option.
 - A new `lang` on an element shows at the same time as its other changes.
+- A submenu that opened with the keyboard stays open under a pointer that rests.
 
 ## 0.7.63
 

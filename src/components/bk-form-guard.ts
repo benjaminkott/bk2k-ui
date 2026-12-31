@@ -1,4 +1,5 @@
-import { LitElement, css, html, type PropertyValues } from "lit";
+import { css, html, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { LocalizeController, localeOf, translate } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { confirmDialog } from "./confirm.js";
@@ -178,7 +179,7 @@ export function guardUnsaved(form: HTMLFormElement, options: GuardOptions = {}):
  * @slot - The `<form>` to guard (the first form inside).
  * @tag bk-form-guard
  */
-export class BkFormGuard extends LitElement {
+export class BkFormGuard extends BkElement {
   static properties = {
     dirty: { type: Boolean, reflect: true },
     heading: {},

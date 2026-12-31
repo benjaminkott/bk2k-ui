@@ -1,5 +1,6 @@
 import { headingText } from "../internal/heading-text.js";
-import { LitElement, css, html, nothing } from "lit";
+import { css, html, nothing } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { SlotController } from "../internal/slots.js";
 import { base, headingType } from "../internal/styles.js";
@@ -69,7 +70,7 @@ import "./bk-icon-tile.js";
  * @tag bk-feature
  * @a11y The heading is a `heading` of `level` (default 3), also with rich markup in the `heading` slot. The icon tile is decorative. Numbered points are a list: `role="list"` on the layout, `role="listitem"` on each feature.
  */
-export class BkFeature extends LitElement {
+export class BkFeature extends BkElement {
   static properties = {
     heading: {},
     level: { type: Number },

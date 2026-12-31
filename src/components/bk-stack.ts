@@ -1,4 +1,5 @@
-import { LitElement, css, html } from "lit";
+import { css, html } from "lit";
+import { BkElement } from "../internal/element.js";
 import { layoutItems } from "../internal/styles.js";
 import { lightDom, mutationObserver } from "../internal/server.js";
 import { define } from "../internal/define.js";
@@ -23,7 +24,7 @@ const CONTAINERS = new Set(["bk-card", "bk-surface", "bk-panel"]);
  *
  * @tag bk-stack
  */
-export class BkStack extends LitElement {
+export class BkStack extends BkElement {
   static properties = {
     align: { reflect: true },
   };

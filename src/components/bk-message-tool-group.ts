@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing } from "lit";
+import { BkElement } from "../internal/element.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { emitToggle } from "../internal/events.js";
@@ -56,7 +57,7 @@ import "#bk/i18n/parts/load/components/bk-message-tool-group.js";
  * @tag bk-message-tool-group
  * @a11y A `<bk-disclosure>`: the summary is a button with `aria-expanded`. The steps are a `group` that `label` names. The spinner of a running step and the number of failed steps have names for screen readers.
  */
-export class BkMessageToolGroup extends LitElement {
+export class BkMessageToolGroup extends BkElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 
   static properties = {

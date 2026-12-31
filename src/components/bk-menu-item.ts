@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing } from "lit";
+import { BkElement } from "../internal/element.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { define } from "../internal/define.js";
 import { LinkController } from "../internal/link.js";
@@ -150,7 +151,7 @@ function inTriangle(p: Point, a: Point, b: Point, c: Point) {
  * @keyboard ←, Escape - In the submenu: close the submenu and return to its item.
  * @keyboard Delete - On a `removable` item: fire `remove`.
  */
-export class BkMenuItem extends LitElement {
+export class BkMenuItem extends BkElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 
   static properties = {
@@ -349,6 +350,8 @@ export class BkMenuItem extends LitElement {
   }
 
   private onDocumentPointerMove = (e: PointerEvent) => {
+    // The browser also sends a move for a pointer that rests, when the page under it changes. The user did not move.
+    if (e.isTrusted && !e.movementX && !e.movementY) return;
     const p = { x: e.clientX, y: e.clientY };
     if (e.composedPath().includes(this)) {
       // On the row or in the submenu: stay open. The row records where the pointer leaves from.

@@ -1,4 +1,5 @@
-import { LitElement, css, html } from "lit";
+import { css, html } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { base, srOnlyRules, srOnlyShownRules } from "../internal/styles.js";
 
@@ -27,7 +28,7 @@ import { base, srOnlyRules, srOnlyShownRules } from "../internal/styles.js";
  *
  * @tag bk-visually-hidden
  */
-export class BkVisuallyHidden extends LitElement {
+export class BkVisuallyHidden extends BkElement {
   static properties = {
     focusable: { type: Boolean, reflect: true },
   };

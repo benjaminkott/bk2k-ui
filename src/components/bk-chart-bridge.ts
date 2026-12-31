@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, svg, type PropertyValues } from "lit";
+import { css, html, nothing, svg, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { dataChanged } from "../internal/same-data.js";
 import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
@@ -87,7 +88,7 @@ interface Column {
  * @keyboard Escape - Hide the tooltip.
  * @a11y A `figure` that its heading names and its summary describes. The plot is one tab stop. Each column is an `img` with the name "label: change, sum". A table with the category, the change and the sum is always there for screen readers.
  */
-export class BkChartBridge extends LitElement {
+export class BkChartBridge extends BkElement {
   static properties = {
     data: { attribute: false, hasChanged: dataChanged },
     variant: { reflect: true, useDefault: true },

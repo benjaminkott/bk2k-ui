@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing } from "lit";
+import { css, html, nothing } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { base, srOnly } from "../internal/styles.js";
@@ -88,7 +89,7 @@ adoptChartTokens();
  * @cssprop --bk-stat-chip-radius - Pill radius (default --bk-radius-full).
  * @cssprop --bk-stat-chip-padding - Pill padding (default 0 --bk-space-1-5).
  */
-export class BkStat extends LitElement {
+export class BkStat extends BkElement {
   static properties = {
     label: {},
     value: {},

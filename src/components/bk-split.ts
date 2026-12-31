@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
 import { breakpointStep, isBreakpointStep, isWidthStep, widthStep, type WidthStep } from "../internal/resolve-length.js";
@@ -182,7 +183,7 @@ export function parseSizes(value: string | null): number[] {
  * @keyboard Escape - Cancel a drag; close an open floating pane.
  * @a11y WAI-ARIA APG window splitter: each divider is a focusable `separator` with `aria-valuenow` (the size of the pane before it in percent) and `aria-controls`.
  */
-export class BkSplit extends LitElement {
+export class BkSplit extends BkElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, slotAssignment: "manual" };
 
   static properties = {

@@ -1,4 +1,5 @@
-import { LitElement, css, html, isServer, nothing, type PropertyValues } from "lit";
+import { css, html, isServer, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { dataChanged } from "../internal/same-data.js";
 import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
@@ -167,7 +168,7 @@ interface ClipPreview extends Stretch {
  * @a11y A `gridcell` with the name and the times in words, and `aria-selected`. For a clip in another one, the name also has the name of that clip. Its description names the key that picks it up, and the `moments` with a label. In a locked track, or with `fixed`, it is read-only. The keys are those of `bk-sequence`.
  * @tag bk-sequence-clip
  */
-export class BkSequenceClip extends LitElement {
+export class BkSequenceClip extends BkElement {
   static properties = {
     value: { reflect: true, useDefault: true },
     label: {},

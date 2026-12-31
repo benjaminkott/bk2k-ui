@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { LinkController } from "../internal/link.js";
 import { ifDefined } from "lit/directives/if-defined.js";
@@ -138,7 +139,7 @@ const STATE_TEXT: Record<StepsItemState, MessageKey> = {
  * @fires {CustomEvent<NavigateDetail>} navigate - The user makes a plain click on the link (primary button, no modifier key, no other `target`, no `download`). `detail.href` is the resolved address. Bubbles, composed, cancelable: `preventDefault()` stops the browser, and the router of the app handles the navigation.
  * @tag bk-steps-item
  */
-export class BkStepsItem extends LitElement {
+export class BkStepsItem extends BkElement {
   static properties = {
     state: { reflect: true, useDefault: true },
     heading: {},

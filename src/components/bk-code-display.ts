@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { LateLoad } from "../internal/late.js";
@@ -53,7 +54,7 @@ const copyParts = new LateLoad(lateParts, "bk-button-copy");
  * @tag bk-code-display
  * @a11y Screen readers read the code character by character ("1 2 3 4 5 6"), not as a number. With `label` the element is a `group` with that name. The copy button has a name and announces "Copied".
  */
-export class BkCodeDisplay extends LitElement {
+export class BkCodeDisplay extends BkElement {
   static properties = {
     value: {},
     group: { type: Number },
@@ -144,10 +145,8 @@ export class BkCodeDisplay extends LitElement {
   }
 
   /** `updateComplete` includes the load of the copy button while `copyable` is set. */
-  protected async getUpdateComplete() {
-    const result = await super.getUpdateComplete();
+  protected override async settling() {
     if (this.copyable) await copyParts.start();
-    return result;
   }
 
   render() {

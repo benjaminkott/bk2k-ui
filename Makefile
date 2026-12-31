@@ -52,6 +52,7 @@ verify-all: ## verify with the browser checks on all stories
 
 check: ## Typecheck and the generated parts, no tests (seconds; the workflow "Check" runs all tests on GitHub)
 	@$(MAKE) --no-print-directory typecheck
+	@node scripts/structure.mjs
 	@node scripts/icon-imports.mjs --check
 	@node scripts/text-parts.mjs --check
 	@node scripts/element-tags.mjs --check

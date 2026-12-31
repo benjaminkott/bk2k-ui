@@ -1,4 +1,5 @@
-import { LitElement, css, html, type PropertyValues } from "lit";
+import { css, html, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { setHostVars } from "../internal/host-vars.js";
 import { base } from "../internal/styles.js";
@@ -35,7 +36,7 @@ interface GapState {
  * @a11y A `gridcell` of its track. The button is a tab stop of its own, and the track scrolls to it.
  * @tag bk-sequence-gap
  */
-export class BkSequenceGap extends LitElement {
+export class BkSequenceGap extends BkElement {
   static properties = {
     start: { type: Number },
     end: { type: Number },

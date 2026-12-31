@@ -1,4 +1,5 @@
-import { LitElement, css, html, type PropertyValues } from "lit";
+import { css, html, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { scopeRoot } from "../internal/scope.js";
 import { base } from "../internal/styles.js";
@@ -21,7 +22,7 @@ import { paletteVars, palettes, type BaseColors, type PaletteName } from "../pal
  * @cssprop --bk-swatch-palette-width - Width (default --bk-space-16).
  * @cssprop --bk-swatch-palette-radius - Corner radius (default --bk-radius-sm).
  */
-export class BkSwatchPalette extends LitElement {
+export class BkSwatchPalette extends BkElement {
   static properties = {
     palette: { reflect: true },
     colors: { attribute: false },

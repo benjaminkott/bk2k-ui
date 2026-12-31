@@ -1,5 +1,6 @@
 import { isServer } from "lit";
 import { currentLength } from "./resolve-length.js";
+import { resizeObserver } from "./server.js";
 /**
  * Positions a popover element next to an anchor element, and small helpers every overlay shares.
  *
@@ -128,11 +129,14 @@ export function showAnchored(popover: HTMLElement, anchor: Element, options: Anc
   return stop ?? anchorPopover(popover, anchor, options);
 }
 
-/**
- * Makes `popover` at least as wide as `anchor`. Call it before `showAnchored()`.
- */
+/** The width of `anchor` as a CSS length for a size of `popover`. Only the JS fallback reads the layout. */
+export function widthOf(popover: HTMLElement, anchor: Element) {
+  return anchorsWithCss(popover, anchor, {}) ? "anchor-size(width)" : `${anchor.getBoundingClientRect().width}px`;
+}
+
+/** Makes `popover` at least as wide as `anchor`. Call it before `showAnchored()`. */
 export function atLeastAsWide(popover: HTMLElement, anchor: Element) {
-  popover.style.minWidth = anchorsWithCss(popover, anchor, {}) ? "anchor-size(width)" : `${anchor.getBoundingClientRect().width}px`;
+  popover.style.minWidth = widthOf(popover, anchor);
 }
 
 /**
@@ -188,7 +192,7 @@ export function anchorPopover(popover: HTMLElement, anchor: Element, options: An
   const listen = { capture: true, passive: true } as const;
   window.addEventListener("scroll", schedule, listen);
   window.addEventListener("resize", schedule, { passive: true });
-  const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(schedule) : undefined;
+  const ro = typeof ResizeObserver !== "undefined" ? resizeObserver(schedule) : undefined;
   ro?.observe(popover);
   ro?.observe(anchor);
   return () => {

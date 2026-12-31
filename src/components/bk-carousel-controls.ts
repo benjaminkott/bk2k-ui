@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { LocalizeController } from "../i18n.js";
 import { setTriggerAria } from "../internal/anchor.js";
 import { attachControls, carouselOf } from "../internal/carousel-link.js";
@@ -42,7 +43,7 @@ import "#bk/i18n/parts/load/components/bk-carousel-controls.js";
  * @tag bk-carousel-controls
  * @a11y Two buttons, "Previous slide" and "Next slide", with `aria-controls` that refers to the carousel. A button at its end is disabled.
  */
-export class BkCarouselControls extends LitElement {
+export class BkCarouselControls extends BkElement {
   static properties = {
     htmlFor: { attribute: "for" },
     size: { reflect: true, useDefault: true },

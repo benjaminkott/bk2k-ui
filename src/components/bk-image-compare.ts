@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { styleMap } from "../internal/style-map.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { define } from "../internal/define.js";
@@ -157,7 +158,7 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @keyboard ←, →, ↑, ↓ - In a zoomed picture: pan. With `immersive`: from anywhere in the surrounding dialog.
  * @a11y The component is a named `group`. Each picture has its label as its text alternative. The divider is a `slider` with the part of the before picture as its value. With `zoomable` the box of the pictures can have focus and describes its keys. Every gesture has a key and a button. With `immersive` the keys also work from the other controls of the surrounding dialog, except from fields and widgets that use the key. A zoom key that changes nothing stays with the page.
  */
-export class BkImageCompare extends LitElement {
+export class BkImageCompare extends BkElement {
   static properties = {
     beforeSrc: { attribute: "before-src" },
     afterSrc: { attribute: "after-src" },

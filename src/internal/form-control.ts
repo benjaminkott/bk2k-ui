@@ -1,4 +1,5 @@
 import { LitElement, type PropertyValues } from "lit";
+import { BkElement } from "./element.js";
 import { LocalizeController, localeOf, translate } from "../i18n.js";
 import { stepDecimals } from "./number.js";
 import { lightDom } from "./server.js";
@@ -52,7 +53,7 @@ if (typeof HTMLFormElement !== "undefined" && !(HTMLFormElement.prototype.checkV
  * `resetValue()` and `restoreValue()`. Controls without a native element inside (bk-select)
  * override `computeValidity()`.
  */
-export abstract class FormControl extends LitElement {
+export abstract class FormControl extends BkElement {
   static formAssociated = true;
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 

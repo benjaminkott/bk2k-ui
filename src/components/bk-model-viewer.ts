@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { styleMap } from "../internal/style-map.js";
 import type * as Three from "three";
 import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -279,7 +280,7 @@ function limitTexture(THREE: typeof Three, texture: Three.Texture) {
  * @keyboard PageUp, PageDown - The previous or next model (with more than one item).
  * @a11y The view is a focusable `application` with the name of the model and the role description "3D view". A hidden text lists its keys. The status line is a polite live region. Every gesture has a button and a key. The spinner is a status with a name; the message of a model that cannot load is an alert.
  */
-export class BkModelViewer extends LitElement {
+export class BkModelViewer extends BkElement {
   static properties = {
     src: {},
     type: {},
@@ -494,8 +495,8 @@ export class BkModelViewer extends LitElement {
   protected updated(changed: PropertyValues<this>) {
     const item = this.current;
     const key = item.src ? `${item.src}|${typeOf(item)}|${this.attempt}` : "";
-    if (key !== this.shown) void this.load(key);
-    else if (changed.has("color") || changed.has("items") || changed.has("index")) this.applyColours();
+    if (key !== this.shown) void this.load(key); // structure-ok: a new model gets its canvas
+    else if (changed.has("color") || changed.has("items") || changed.has("index")) this.applyColours(); // structure-ok: another colour or model
   }
 
   /** Measures the width of the viewer against the token of the breakpoint, and the size of the view. */

@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { LocalizeController } from "../i18n.js";
 import { CopyController } from "../internal/clipboard.js";
 import { define } from "../internal/define.js";
@@ -99,7 +100,7 @@ export function parseStack(trace: string): ParsedStack {
  * @fires {CustomEvent<CopyFailedDetail>} copyfailed - The copy failed. The event bubbles, is composed and is cancelable. Unless a listener cancels it, a dialog shows the trace for a copy by hand (`copyByHand()`). `detail.error` is the reason, `detail.text` the trace.
  * @a11y After a copy, a polite live region announces "Copied".
  */
-export class BkCodeStack extends LitElement {
+export class BkCodeStack extends BkElement {
   static properties = {
     trace: {},
     error: {},

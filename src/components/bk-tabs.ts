@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { repeat } from "lit/directives/repeat.js";
 import { define } from "../internal/define.js";
@@ -163,7 +164,7 @@ const keyOf = (el: BkTabsItem | BkTabsPanel, i: number) => el.value || String(i)
  * @a11y WAI-ARIA APG tabs: a `tablist` of `tab` elements with a roving `tabindex`; each tab controls its `tabpanel` (`aria-controls`, `aria-labelledby`). Link tabs are a `<nav>` of links with `aria-current="page"`.
  * @tag bk-tabs
  */
-export class BkTabs extends LitElement {
+export class BkTabs extends BkElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, slotAssignment: "manual" };
 
   static properties = {
@@ -442,14 +443,9 @@ export class BkTabs extends LitElement {
   }
 
   /** `updateComplete` includes the load of the "More" menu while tabs do not fit. */
-  protected async getUpdateComplete() {
-    let result: boolean;
-    do {
-      result = await super.getUpdateComplete();
-      await this.automaticLayout.done;
-    } while (this.isUpdatePending);
+  protected override async settling() {
+    await this.automaticLayout.done;
     if (this.overflowed.length) await moreParts.start();
-    return result;
   }
 
   protected updated(changed: PropertyValues) {
@@ -641,7 +637,10 @@ export class BkTabs extends LitElement {
     const same = old && old.room === room && old.more === width(more) + barGap && old.gap === gap && old.widths.size === widths.size
       && [...widths].every(([t, w]) => old.widths.get(t) === w);
     this.sizes = { room, more: width(more) + barGap, gap, widths };
-    if (!same) this.requestUpdate();
+    if (same) return;
+    // Another width mostly hides the same tabs, and then nothing on the screen changes.
+    const hidden = this.overflowFor(), grew = this.overflowed.some((t) => old?.widths.get(t) !== widths.get(t));
+    if (grew || hidden.length !== this.overflowed.length || hidden.some((t, i) => t !== this.overflowed[i])) this.requestUpdate();
   }
 
   /** The tabs that do not fit the row and go into the "More" menu. The selected tab stays in the row. */

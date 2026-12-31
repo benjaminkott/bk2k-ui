@@ -1,4 +1,5 @@
-import { LitElement, css, html } from "lit";
+import { css, html } from "lit";
+import { BkElement } from "../internal/element.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
@@ -38,7 +39,7 @@ import "#bk/i18n/parts/load/components/bk-rating.js";
  * @tag bk-rating
  * @a11y The stars are one image. Its name says the value in words ("Rated 4.8 out of 5"). The element cannot receive focus.
  */
-export class BkRating extends LitElement {
+export class BkRating extends BkElement {
   static properties = {
     value: { type: Number },
     max: { type: Number },

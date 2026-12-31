@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { styleMap } from "../internal/style-map.js";
 import { LocalizeController } from "../i18n.js";
@@ -219,7 +220,7 @@ function lanes(bars: Omit<Bar, "lane">[]): Bar[] {
  * @fires {CustomEvent<CalendarMonthMoveDetail>} move - `CustomEvent<{ event, start, end, oldStart, oldEnd }>` when the user drops an event on other days. It bubbles and is cancelable: with `uncontrolled`, cancel it to keep the event; else the app sets `start` and `end`.
  * @fires {Event} change - The user moved to another month (`value` changed).
  */
-export class BkCalendarMonth extends LitElement {
+export class BkCalendarMonth extends BkElement {
   static properties = {
     value: { noAccessor: true },
     maxEvents: { type: Number, attribute: "max-events" },

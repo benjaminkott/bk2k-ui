@@ -1,5 +1,6 @@
 import { isBreakpointStep, isWidthStep, keptLength } from "../internal/resolve-length.js";
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
 import { LocalizeController, type MessageKey } from "../i18n.js";
@@ -86,7 +87,7 @@ const width = (v: string | undefined) => (isWidthStep(v) ? `var(--bk-width-${v})
  * @tag bk-columns
  * @a11y Each column is a `section`, so a `header` inside it is not the page banner. While a column overflows, it is a focusable region with a name (i18n `options`, `content`, `details`; `start-label`, `main-label` and `end-label` override them).
  */
-export class BkColumns extends LitElement {
+export class BkColumns extends BkElement {
   static properties = {
     startWidth: { attribute: "start-width" },
     endWidth: { attribute: "end-width" },

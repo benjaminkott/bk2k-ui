@@ -1,4 +1,5 @@
 import { LitElement, css, html } from "lit";
+import { BkElement } from "../internal/element.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
@@ -48,7 +49,7 @@ import "#bk/i18n/parts/load/components/bk-image-tile-add.js";
  * @a11y A native button that its text names. The icon is decoration.
  * @tag bk-image-tile-add
  */
-export class BkImageTileAdd extends LitElement {
+export class BkImageTileAdd extends BkElement {
   static shadowRootOptions = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 
   static properties = {

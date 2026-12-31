@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "./element.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { lightDom } from "./server.js";
 import { containsDeep, deepActiveElement, rendered, setTriggerAria, showAnchored, showPopup, triggerInactive, type Placement } from "./anchor.js";
@@ -27,7 +28,7 @@ export type OpenFocus = "content" | "first" | "last" | "panel";
  * to a `trigger` slot, an element given by `for`, or an invoker command button, with a bottom sheet on a
  * narrow screen. It has no tag. Hover cards and selection toolbars belong to `<bk-popover>` only.
  */
-export class PopoverBase extends LitElement {
+export class PopoverBase extends BkElement {
   static properties = {
     open: { type: Boolean, reflect: true },
     placement: { reflect: true, useDefault: true },

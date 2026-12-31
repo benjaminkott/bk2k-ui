@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { LayoutController } from "../internal/layout.js";
 import { setTriggerAria } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
@@ -131,7 +132,7 @@ const FILLING = new Set(["bk-split", "bk-columns", "bk-pane", "bk-split-grid", "
  *
  * @tag bk-panel
  */
-export class BkPanel extends LitElement {
+export class BkPanel extends BkElement {
   static properties = {
     heading: {},
     description: {},
@@ -350,6 +351,7 @@ export class BkPanel extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
+    // structure-ok: only a collapsed panel that moved to another split reads its room.
     this.syncContext();
     if (this.hasUpdated) {
       this.observeBody();
@@ -459,8 +461,9 @@ export class BkPanel extends LitElement {
     const toggle = this.renderRoot.querySelector(".toggle");
     if (toggle) setTriggerAria(toggle, { expanded: !this.collapsed });
     if (changed.has("collapsed")) {
+      // structure-ok: a panel collapses or opens.
       if (this.collapsed) this.syncSplit();
-      else if (changed.get("collapsed") === true) this.syncSplit(true);
+      else if (changed.get("collapsed") === true) this.syncSplit(true); // structure-ok: see above
     }
   }
 

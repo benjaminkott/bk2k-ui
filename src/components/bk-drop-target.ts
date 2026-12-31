@@ -1,4 +1,5 @@
-import { LitElement, css, html } from "lit";
+import { css, html } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 
@@ -82,7 +83,7 @@ const STALE_MS = 1000;
  *
  * @tag bk-drop-target
  */
-export class BkDropTarget extends LitElement {
+export class BkDropTarget extends BkElement {
   static properties = {
     accept: {},
     effect: {},

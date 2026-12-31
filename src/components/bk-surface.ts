@@ -1,4 +1,5 @@
-import { LitElement, css, html, type PropertyValues } from "lit";
+import { css, html, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { base, containerContent } from "../internal/styles.js";
 
@@ -44,7 +45,7 @@ import { base, containerContent } from "../internal/styles.js";
  * @cssprop --bk-surface-selected-border - Border colour of a `selected` surface (default --bk-line-hover).
  * @cssprop --bk-surface-selected-ring - Ring around a `selected` surface, a box-shadow (default --bk-ring-focus).
  */
-export class BkSurface extends LitElement {
+export class BkSurface extends BkElement {
   static properties = {
     layer: { reflect: true, useDefault: true },
     padding: { reflect: true, useDefault: true },

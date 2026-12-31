@@ -391,7 +391,7 @@ export abstract class ChoiceField extends TextField {
     }
     if ((changed.has("activeIndex") || changed.has("expanded")) && this.expanded && this.activeIndex >= 0) {
       const row = () => this.renderRoot.querySelector(`#${this.key}-opt-${this.activeIndex}`);
-      // A window of rows follows the scroll position: a scroll in the next frame could come after the row is gone again.
+      // structure-ok: a window of rows follows the scroll position: a scroll in the next frame could come after the row is gone again.
       if (this.virtual.active) revealInside(row(), this);
       else revealSoon(this, row);
     }

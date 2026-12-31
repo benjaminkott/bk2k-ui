@@ -1,4 +1,5 @@
-import { LitElement, css, html } from "lit";
+import { css, html } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 
@@ -33,7 +34,7 @@ import { base } from "../internal/styles.js";
  *
  * @a11y A `navigation` landmark with the name of its heading. The heading is a `heading` of `level` (default 2).
  */
-export class BkPageFooterColumn extends LitElement {
+export class BkPageFooterColumn extends BkElement {
   static properties = {
     heading: {},
     level: { type: Number, reflect: true, useDefault: true },

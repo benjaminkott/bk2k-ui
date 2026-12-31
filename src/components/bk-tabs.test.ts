@@ -385,6 +385,22 @@ describe("bk-tabs: overflow", () => {
     }
   });
 
+  it("another width with the same hidden tabs renders nothing", async () => {
+    const el = await mount(many("420px"));
+    await settleLayout(el);
+    const before = hiddenValues(el);
+    let renders = 0;
+    const update = (el as unknown as { performUpdate(): void }).performUpdate;
+    (el as unknown as { performUpdate(): void }).performUpdate = function () { renders++; update.call(this); };
+    el.parentElement!.style.width = "422px";
+    await settleLayout(el);
+    expect(hiddenValues(el)).toEqual(before);
+    expect(renders).toBe(0);
+    el.parentElement!.style.width = "900px";
+    await settleLayout(el);
+    expect(hiddenValues(el).length).toBeLessThan(before.length);
+  });
+
   it("arrow keys move along the tabs in the row only", async () => {
     const el = await mount(many("420px"));
     await settleLayout(el);

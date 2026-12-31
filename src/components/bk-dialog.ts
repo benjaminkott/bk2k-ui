@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { deepActiveElement, setTriggerAria, sheetActive } from "../internal/anchor.js";
@@ -177,7 +178,7 @@ export interface DialogCloseDetail {
  * @a11y A native modal `<dialog>` in the top layer: the page behind is inert. It gets its name from `heading`. The first focus is on the dialog itself with `autofocus` on it, else on the `[autofocus]` element, else on the first enabled and visible form field (native or form-associated, also in the open shadow root of a component in the content). An alert dialog (`alert`) is an `alertdialog` and focuses the least destructive action. When the dialog closes, the focus returns to the element that opened it.
  * @tag bk-dialog
  */
-export class BkDialog extends LitElement {
+export class BkDialog extends BkElement {
   static properties = {
     open: { type: Boolean, reflect: true },
     heading: {},
@@ -447,8 +448,11 @@ export class BkDialog extends LitElement {
   /** The start visual's height, for the header's first row (see the styles); it changes with the text size. */
   private readStart = () => {
     const height = this.startEl?.getBoundingClientRect().height ?? 0;
-    return () => this.renderRoot.querySelector<HTMLElement>(".header")?.style.setProperty("--_bk-dialog-start", `${height}px`);
+    return () => this.writeStart(height);
   };
+  private writeStart(height: number) {
+    this.renderRoot.querySelector<HTMLElement>(".header")?.style.setProperty("--_bk-dialog-start", `${height}px`);
+  }
   private startEl?: Element;
 
   /** Watches another start visual. Only this watches: a new observation reports once, so a read that watches again runs in each frame. */
@@ -458,7 +462,7 @@ export class BkDialog extends LitElement {
     if (this.startEl) unwatchSize(this.startEl, this.readStart);
     this.startEl = start;
     if (start) watchSize(start, this.readStart);
-    else this.readStart()();
+    else this.writeStart(0);
   };
 
   connectedCallback() {
@@ -535,6 +539,7 @@ export class BkDialog extends LitElement {
       if (this.nonModal) {
         this.opener = deepActiveElement();
         d.show();
+        // structure-ok: a window with a stored place opens inside the viewport of now.
         this.restoreFloating();
         window.addEventListener("resize", this.onViewport, { passive: true });
       } else {
@@ -582,7 +587,7 @@ export class BkDialog extends LitElement {
     // A rendered component can render further components: a few rounds reach them, and a loop in an app cannot
     // keep the dialog from opening.
     for (let round = 0; round < 10 && this.contentPending(); round++) {
-      await super.getUpdateComplete();
+      await this.renderDone();
       await Promise.all(pendingElements(d).map((el) => el.updateComplete));
     }
     if (run !== this.openRun) return;
@@ -598,10 +603,8 @@ export class BkDialog extends LitElement {
     emitLifecycle(this, "open");
   }
 
-  protected override async getUpdateComplete() {
-    const done = await super.getUpdateComplete();
+  protected override async settling() {
     await this.opening;
-    return done;
   }
 
   /**

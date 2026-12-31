@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { setHostVars } from "../internal/host-vars.js";
@@ -74,7 +75,7 @@ interface TrackDrag {
  * @a11y A `row`. The `label` is the name of its `rowheader`, with "locked", "muted" and "hidden". Without a `label`, the content of `heading` is the name. The controls are one cell, and each clip is a cell.
  * @tag bk-sequence-track
  */
-export class BkSequenceTrack extends LitElement {
+export class BkSequenceTrack extends BkElement {
   static properties = {
     value: { reflect: true, useDefault: true },
     label: {},

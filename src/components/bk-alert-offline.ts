@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing } from "lit";
+import { css, html, nothing } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { OnlineController } from "../internal/online.js";
@@ -37,7 +38,7 @@ import "#bk/i18n/parts/load/components/bk-alert-offline.js";
  * @tag bk-alert-offline
  * @a11y A live alert: a screen reader announces the change of the connection politely. The focus does not move.
  */
-export class BkAlertOffline extends LitElement {
+export class BkAlertOffline extends BkElement {
   static properties = {
     offlineLabel: { attribute: "offline-label" },
     onlineLabel: { attribute: "online-label" },

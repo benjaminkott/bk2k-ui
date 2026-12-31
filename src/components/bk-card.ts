@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { setHostVars } from "../internal/host-vars.js";
 import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
@@ -148,7 +149,7 @@ const selectParts = new LateLoad(lateParts, "bk-checkbox");
  * @fires {CustomEvent<NavigateDetail>} navigate - The user makes a plain click on the link (primary button, no modifier key, no other `target`, no `download`). `detail.href` is the resolved address. The event bubbles, is composed and is cancelable. `preventDefault()` stops the browser, and the router of the app handles the click.
  * @tag bk-card
  */
-export class BkCard extends LitElement {
+export class BkCard extends BkElement {
   static properties = {
     padding: { reflect: true, useDefault: true },
     variant: { reflect: true, useDefault: true },
@@ -494,9 +495,8 @@ export class BkCard extends LitElement {
   }
 
   /** A selectable card renders with its checkbox. */
-  protected scheduleUpdate(): void | Promise<unknown> {
-    const wait = this.selectable ? selectParts.start() : undefined;
-    return wait ? wait.then(() => super.scheduleUpdate()) : super.scheduleUpdate();
+  protected override renderParts() {
+    return this.selectable ? selectParts.start() : undefined;
   }
 
   private onSelect(e: Event) {

@@ -1,5 +1,6 @@
 import { headingText } from "../internal/heading-text.js";
 import { LitElement, css, html, nothing } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { emitToggle } from "../internal/events.js";
 import { SlotController } from "../internal/slots.js";
@@ -67,7 +68,7 @@ import "../icons/set/chevron-down.js";
  *
  * @tag bk-accordion-item
  */
-export class BkAccordionItem extends LitElement {
+export class BkAccordionItem extends BkElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 
   static properties = {

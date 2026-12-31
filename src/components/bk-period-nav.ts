@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing } from "lit";
+import { css, html, nothing } from "lit";
+import { BkElement } from "../internal/element.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
@@ -59,7 +60,7 @@ export type PeriodNavSize = "sm" | "md" | "lg";
  * @fires {CustomEvent<NavigateDetail>} navigate - The user makes a plain click on a link (primary button, no modifier key). `detail.href` is the resolved address. Bubbles, composed, cancelable: `preventDefault()` stops the browser, and the router of the app handles the navigation.
  * @tag bk-period-nav
  */
-export class BkPeriodNav extends LitElement {
+export class BkPeriodNav extends BkElement {
   static properties = {
     previousHref: { attribute: "previous-href" },
     nextHref: { attribute: "next-href" },

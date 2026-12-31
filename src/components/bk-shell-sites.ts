@@ -1,4 +1,5 @@
-import { LitElement, css, html } from "lit";
+import { css, html } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
@@ -47,7 +48,7 @@ import "#bk/i18n/parts/load/components/bk-shell-sites.js";
  * @cssprop --bk-shell-sites-link-padding - Space beside the text of a link (default --bk-space-2).
  * @a11y A `<nav>` landmark with a name (`label`, else "Sites"). The links are native links in the Tab order. The current site has `aria-current="page"`; the component also marks it with weight and colour, not with colour only.
  */
-export class BkShellSites extends LitElement {
+export class BkShellSites extends BkElement {
   static properties = { label: {} };
 
   /** Landmark name (default: i18n `sites`). */

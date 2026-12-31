@@ -492,9 +492,8 @@ export class BkCombobox extends ChoiceField {
   }
 
   /** With `multiple`, the field renders with its chips. */
-  protected scheduleUpdate(): void | Promise<unknown> {
-    const wait = this.multiple ? tagParts.start() : undefined;
-    return wait ? wait.then(() => super.scheduleUpdate()) : super.scheduleUpdate();
+  protected override renderParts() {
+    return this.multiple ? tagParts.start() : undefined;
   }
 
   protected willUpdate(changed: PropertyValues) {

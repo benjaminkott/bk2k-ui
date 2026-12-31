@@ -1,4 +1,5 @@
-import { LitElement, css } from "lit";
+import { css } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 
 /**
@@ -18,7 +19,7 @@ import { define } from "../internal/define.js";
  * @slot - Child `<bk-listbox-item>` elements.
  * @tag bk-listbox-item
  */
-export class BkListboxItem extends LitElement {
+export class BkListboxItem extends BkElement {
   static properties = {
     value: {},
     label: {},

@@ -1,4 +1,5 @@
 import { LitElement, css, html } from "lit";
+import { BkElement } from "../internal/element.js";
 import { LocalizeController } from "../i18n.js";
 import { setTriggerAria, type AriaForwarding, type TriggerAria } from "../internal/anchor.js";
 import { CopyController } from "../internal/clipboard.js";
@@ -66,7 +67,7 @@ export interface ShareDetail {
  * @tag bk-button-share
  * @a11y A `<bk-button>` with its keyboard. An icon button uses `label` as its name. Where the button copies the link, a polite live region announces the new state ("Link copied").
  */
-export class BkButtonShare extends LitElement implements AriaForwarding {
+export class BkButtonShare extends BkElement implements AriaForwarding {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 
   static properties = {

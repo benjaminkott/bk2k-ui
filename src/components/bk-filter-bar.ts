@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { repeat } from "lit/directives/repeat.js";
 import { dataChanged } from "../internal/same-data.js";
 import { define } from "../internal/define.js";
@@ -66,7 +67,7 @@ export type FilterBarRemoveDetail = { key: string };
  * @tag bk-filter-bar
  * @a11y The filters are a `<bk-chip-group>` with the keyboard of that element. A live region announces the number of active filters after a change.
  */
-export class BkFilterBar extends LitElement {
+export class BkFilterBar extends BkElement {
   static properties = {
     items: { attribute: false, hasChanged: dataChanged },
     label: {},

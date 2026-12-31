@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, svg } from "lit";
+import { css, html, nothing, svg } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
@@ -41,7 +42,7 @@ const parseValues = (v: string | null) => (v ?? "").split(/[\s,;]+/).filter(Bool
  *   0 at the bottom (default --bk-chart-area-fill-opacity).
  * @cssprop --bk-chart-line-width - Line width (default 2px).
  */
-export class BkChartSparkline extends LitElement {
+export class BkChartSparkline extends BkElement {
   static properties = {
     values: { converter: { fromAttribute: parseValues, toAttribute: (v: number[]) => v.join(" ") } },
     variant: { reflect: true, useDefault: true },

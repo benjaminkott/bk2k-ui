@@ -34,13 +34,18 @@ const rulers: ResizeObserver | undefined = isServer || typeof ResizeObserver ===
 const shared = new Map<string, number>();
 const SHARED_WORDS = new Set(["calc", "min", "max", "round", "clamp", "up", "down", "nearest", "px", "rem"]);
 
+const rootSize = (el: Element) => getComputedStyle(el.ownerDocument.documentElement).fontSize;
+
 /** The key of a length in `shared`, or `undefined` for one that depends on more than the root font size (`em`, `%`, `cqi`). */
 function sharedKey(el: Element, value: string): string | undefined {
   const [, name, other] = /^var\((--[\w-]+)(?:,([^]*))?\)$/.exec(value.startsWith("--") ? `var(${value})` : value) ?? [];
   if (!name) return undefined;
-  const text = (getComputedStyle(el).getPropertyValue(name) || other || "").trim();
+  return textKey((getComputedStyle(el).getPropertyValue(name) || other || "").trim(), rootSize(el));
+}
+
+function textKey(text: string, fontSize: string): string | undefined {
   if (!text || /[^\w\s.,()*/+-]/.test(text) || (text.match(/[a-z]+/gi) ?? []).some((word) => !SHARED_WORDS.has(word))) return undefined;
-  return `${text}|${getComputedStyle(el.ownerDocument.documentElement).fontSize}`;
+  return `${text}|${fontSize}`;
 }
 
 /** The rulers of this frame. They go into the page together: each new node makes the next read force the styles again. */
@@ -133,6 +138,38 @@ export function currentLength(el: Element, value: string, fallback = 0): number 
   if (Number.isNaN(px)) return fallback;
   if (key !== undefined) shared.set(key, px);
   return px;
+}
+
+/**
+ * Many tokens of an element in px, each with the value that it has when no style sets it. The elements of a page share
+ * the lengths that they know. One probe reads all others, so the browser calculates the styles once and not for each token.
+ */
+export function currentLengths<K extends string>(el: Element, tokens: Record<K, number>): Record<K, number> {
+  const out = { ...tokens };
+  if (isServer || !el.isConnected) return out;
+  const style = getComputedStyle(el), fontSize = rootSize(el), open: { name: K; key?: string; part: HTMLElement }[] = [];
+  for (const name of Object.keys(tokens) as K[]) {
+    const text = style.getPropertyValue(name).trim();
+    if (!text) continue;
+    const key = textKey(text, fontSize), known = key === undefined ? undefined : shared.get(key);
+    if (known !== undefined) { out[name] = known; continue; }
+    const part = el.ownerDocument.createElement("span");
+    part.style.marginLeft = `var(${name})`;
+    open.push({ name, key, part });
+  }
+  if (!open.length) return out;
+  const box = el.ownerDocument.createElement("span");
+  box.style.cssText = "position: absolute; visibility: hidden; pointer-events: none";
+  box.append(...open.map((o) => o.part));
+  (el.shadowRoot ?? el).appendChild(box);
+  for (const { name, key, part } of open) {
+    const px = parseFloat(getComputedStyle(part).marginLeft);
+    if (!Number.isFinite(px)) continue;
+    out[name] = px;
+    if (key !== undefined) shared.set(key, px);
+  }
+  box.remove();
+  return out;
 }
 
 /** A step of the width scale in px (`md` → `--bk-width-md`), resolved in the context of the element. */

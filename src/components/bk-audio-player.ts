@@ -1,4 +1,5 @@
 import { LitElement, css, html, isServer, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { dataChanged } from "../internal/same-data.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
@@ -61,7 +62,7 @@ let playing: BkAudioPlayer | undefined;
  * @a11y A `group` with the name `label`. The button says what it does and to which sound ("Play: Take 3"). The waveform is a `slider` whose value text is the time.
  * @tag bk-audio-player
  */
-export class BkAudioPlayer extends LitElement {
+export class BkAudioPlayer extends BkElement {
   static shadowRootOptions = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 
   static properties = {

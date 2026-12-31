@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { BkElement } from "../internal/element.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { define } from "../internal/define.js";
 import { LinkController } from "../internal/link.js";
@@ -188,7 +189,7 @@ const pressedConverter = {
  * @fires {CustomEvent<NavigateDetail>} navigate - The user makes a plain click on the link (primary button, no modifier key, no other `target`, no `download`). `detail.href` is the resolved address. Bubbles, composed, cancelable: `preventDefault()` stops the browser, and the router of the app handles the navigation.
  * @tag bk-button
  */
-export class BkButton extends LitElement implements AriaForwarding, CustomSubmitButton {
+export class BkButton extends BkElement implements AriaForwarding, CustomSubmitButton {
   static formAssociated = true;
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 

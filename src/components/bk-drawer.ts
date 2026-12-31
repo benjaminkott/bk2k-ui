@@ -248,6 +248,7 @@ export class BkDrawer extends BkDialog {
       return;
     }
     // Each time it opens, the sheet starts at the first detent.
+    // structure-ok: a sheet opens at its first height, which only a grid can resolve.
     if (this.open && (changed.has("open") || changed.has("swipe") || changed.has("placement"))) this.setSheet(this.readDetents()[0]);
   }
 

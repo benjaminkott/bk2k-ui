@@ -1,4 +1,5 @@
-import { LitElement, css, html, isServer, nothing, type PropertyValues } from "lit";
+import { css, html, isServer, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { LocalizeController } from "../i18n.js";
 import { announce } from "../internal/announcer.js";
 import { CopyController } from "../internal/clipboard.js";
@@ -103,7 +104,7 @@ type Form = "markdown" | "json" | "table";
  * @a11y The tree has the keys of `bk-json`. The detail is a region with the name "Selected value". A live region announces the number of matches, the current match and "Copied". The panes are focusable with Tab, so the keyboard can scroll them.
  * @tag bk-json-browser
  */
-export class BkJsonBrowser extends LitElement {
+export class BkJsonBrowser extends BkElement {
   static properties = {
     value: { attribute: false },
     path: {},
@@ -169,10 +170,8 @@ export class BkJsonBrowser extends LitElement {
     this.observer.disconnect();
   }
 
-  protected async getUpdateComplete() {
-    const result = await super.getUpdateComplete();
+  protected override async settling() {
     await this.late;
-    return result;
   }
 
   private readText() {

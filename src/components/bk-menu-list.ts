@@ -1,4 +1,5 @@
-import { LitElement, css, html } from "lit";
+import { css, html } from "lit";
+import { BkElement } from "../internal/element.js";
 import { ChildrenController } from "../internal/slots.js";
 import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
@@ -78,7 +79,7 @@ function collectItems(el: Element, out: BkMenuItem[]) {
  * @keyboard Any letter - Jump to the next item that starts with the typed text.
  * @a11y WAI-ARIA APG menu: the host is a vertical `menu`, each `<bk-menu-item>` a `menuitem`, `menuitemcheckbox` or `menuitemradio`. Name the menu with `label`. The focus is on the items (roving `tabindex`).
  */
-export class BkMenuList extends LitElement {
+export class BkMenuList extends BkElement {
   static properties = {
     label: {},
     variant: { reflect: true, useDefault: true },

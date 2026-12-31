@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { setHostVars } from "../internal/host-vars.js";
 import { LocalizeController } from "../i18n.js";
@@ -84,7 +85,7 @@ export function meterTone(o: { value: number; min?: number; max?: number; low?: 
  * @cssprop --bk-meter-ring-width - Thickness of the ring (default a fifth of its size).
  * @a11y The track is a `meter` with `aria-valuenow`, the bounds and `aria-valuetext`. `label` names it, else `aria-label` on the element. `mark-text` describes it; always set it with `mark`, because the line alone says nothing. The tone never conveys the meaning alone: the value is in the text.
  */
-export class BkMeter extends LitElement {
+export class BkMeter extends BkElement {
   static properties = {
     value: { type: Number },
     min: { type: Number },

@@ -1,4 +1,5 @@
-import { LitElement, css, html, type PropertyValues } from "lit";
+import { css, html, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 import "./bk-timeline-item.js";
@@ -35,7 +36,7 @@ import "./bk-timeline-item.js";
  *
  * @tag bk-timeline
  */
-export class BkTimeline extends LitElement {
+export class BkTimeline extends BkElement {
   static properties = {
     label: {},
   };

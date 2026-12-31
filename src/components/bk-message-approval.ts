@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
@@ -70,7 +71,7 @@ export interface ApprovalDecideDetail {
  * @tag bk-message-approval
  * @a11y The approval is a `group` that its `heading` names. With `level`, the heading is a `heading` of that level. Otherwise it is a paragraph.
  */
-export class BkMessageApproval extends LitElement {
+export class BkMessageApproval extends BkElement {
   static properties = {
     heading: {},
     level: { type: Number },

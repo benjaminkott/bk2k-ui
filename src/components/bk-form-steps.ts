@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
@@ -81,7 +82,7 @@ function matches(when: string, data: FormData) {
  * @keyboard 1–9 - With `shortcuts`: pick that choice of the step, when the focus is not in a text field.
  * @a11y Only the current step shows; the other steps are hidden from all users. A live region announces the progress ("Step 2 of 3"). After a move the focus goes to the first field of the new step.
  */
-export class BkFormSteps extends LitElement {
+export class BkFormSteps extends BkElement {
   static properties = {
     current: { type: Number, reflect: true, useDefault: true },
     persistKey: { attribute: "persist-key" },

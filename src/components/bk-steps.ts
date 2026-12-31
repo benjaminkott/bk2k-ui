@@ -1,4 +1,5 @@
 import { LitElement, css, html, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { ChildrenController } from "../internal/slots.js";
 import { define } from "../internal/define.js";
 import { setHostVars } from "../internal/host-vars.js";
@@ -45,7 +46,7 @@ import "./bk-steps-item.js";
  * @tag bk-steps
  * @a11y The host is a `list` and each `<bk-steps-item>` a `listitem`; name the list with `label`. The current step has `aria-current="step"`.
  */
-export class BkSteps extends LitElement {
+export class BkSteps extends BkElement {
   static properties = {
     orientation: { reflect: true, useDefault: true },
     variant: { reflect: true, useDefault: true },

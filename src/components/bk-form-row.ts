@@ -1,4 +1,5 @@
-import { LitElement, css, html } from "lit";
+import { css, html } from "lit";
+import { BkElement } from "../internal/element.js";
 import { layoutItems } from "../internal/styles.js";
 import { define } from "../internal/define.js";
 
@@ -32,7 +33,7 @@ import { define } from "../internal/define.js";
  *
  * @tag bk-form-row
  */
-export class BkFormRow extends LitElement {
+export class BkFormRow extends BkElement {
   static styles = [layoutItems, css`
     :host { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--bk-form-row-gap, var(--bk-space-flow)); min-width: 0; }
     :host([hidden]) { display: none; }

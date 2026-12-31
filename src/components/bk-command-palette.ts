@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { emitLifecycle } from "../internal/events.js";
 import { LocalizeController } from "../i18n.js";
@@ -76,7 +77,7 @@ let uid = 0;
  * @keyboard Escape - Close the palette. The focus returns to the element that had it before.
  * @a11y A modal `<bk-dialog>` with a name. It contains a `<bk-command-menu>` and uses the keyboard model of that element. The shortcut is in the shortcut registry, so `<bk-kbd-shortcuts>` lists it.
  */
-export class BkCommandPalette extends LitElement {
+export class BkCommandPalette extends BkElement {
   static properties = {
     open: { type: Boolean, reflect: true },
     items: { attribute: false },
@@ -199,11 +200,9 @@ export class BkCommandPalette extends LitElement {
     return this.menu?.visibleItems ?? [];
   }
 
-  protected async getUpdateComplete() {
-    const done = await super.getUpdateComplete();
+  protected override async settling() {
     await this.dialogEl?.updateComplete;
     await this.menu?.updateComplete;
-    return done;
   }
 
   // --- shortcut -------------------------------------------------------------------------------

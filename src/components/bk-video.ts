@@ -1,4 +1,5 @@
 import { LitElement, css, html, isServer, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
@@ -108,7 +109,7 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @a11y The player is a `group` named by `label` (else "Video"). Every control is a button with a name; mute and captions are toggle buttons (`aria-pressed`). The position is a `slider` whose value text shows the time ("1 minute, 5 seconds of 3 minutes"). The controls stay visible while one has the focus. `ambient` has a pause button (WCAG 2.2.2) and respects reduced motion.
  * @tag bk-video
  */
-export class BkVideo extends LitElement {
+export class BkVideo extends BkElement {
   static shadowRootOptions = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 
   static properties = {

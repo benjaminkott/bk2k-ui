@@ -1,5 +1,6 @@
 import { headingText } from "../internal/heading-text.js";
-import { LitElement, css, html, type PropertyValues } from "lit";
+import { css, html, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { SlotController } from "../internal/slots.js";
 import { base, displayType, headingRule } from "../internal/styles.js";
@@ -87,7 +88,7 @@ import { base, displayType, headingRule } from "../internal/styles.js";
  * @a11y The heading is a `heading` of `level` (default 1), also with rich markup in the `heading` slot. On a background photo
  * the default scrim keeps the text at a contrast of at least 4.5:1, also on a white image. A lighter `--bk-page-hero-scrim` needs a dark photo.
  */
-export class BkPageHero extends LitElement {
+export class BkPageHero extends BkElement {
   static properties = {
     heading: {},
     level: { type: Number },

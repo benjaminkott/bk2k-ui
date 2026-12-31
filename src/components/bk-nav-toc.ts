@@ -1,4 +1,6 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
+import { mutationObserver } from "../internal/server.js";
 import { LayoutController } from "../internal/layout.js";
 import { styleMap } from "../internal/style-map.js";
 import { repeat } from "lit/directives/repeat.js";
@@ -75,7 +77,7 @@ const levelOf = (el: HTMLElement) => {
  * @a11y A `<nav>` landmark with a list of links. The link of the section in view has `aria-current="location"`.
  * @tag bk-nav-toc
  */
-export class BkNavToc extends LitElement {
+export class BkNavToc extends BkElement {
   static properties = {
     label: {},
     for: { attribute: "for" },
@@ -186,7 +188,7 @@ export class BkNavToc extends LitElement {
   /** Builds the list now and whenever the container changes. */
   private watch() {
     this.mutations?.disconnect();
-    this.mutations ??= new MutationObserver(() => this.rebuild());
+    this.mutations ??= mutationObserver(() => this.rebuild());
     const container = this.container;
     if (container) this.observe(container);
     this.build();

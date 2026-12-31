@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { styleMap } from "../internal/style-map.js";
 import { repeat } from "lit/directives/repeat.js";
 import { define } from "../internal/define.js";
@@ -176,7 +177,7 @@ const REPEAT_GAP = 1000;
  * @tag bk-toast-group
  * @a11y A polite live region (`status`) and an assertive one (`alert`) announce each toast once; a danger toast is assertive. The timers wait while the pointer or the focus is on the toasts, so each toast is reachable by keyboard. When a toast hides or loses its buttons while one of them has the focus, the focus goes back to the element that had it before. A `silent` update is not announced.
  */
-export class BkToastGroup extends LitElement {
+export class BkToastGroup extends BkElement {
   static properties = { position: { reflect: true, useDefault: true }, stacked: { type: Boolean, reflect: true }, max: { type: Number }, items: { state: true } };
 
   /** `bottom-end` (default), `bottom-start`, `bottom-center`, `top-end`, `top-start`, `top-center`. */

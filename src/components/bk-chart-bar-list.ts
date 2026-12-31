@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing } from "lit";
+import { css, html, nothing } from "lit";
+import { BkElement } from "../internal/element.js";
 import { dataChanged } from "../internal/same-data.js";
 import { styleMap } from "../internal/style-map.js";
 import "./bk-icon.js";
@@ -92,7 +93,7 @@ export interface ChartBarListRow {
  * @cssprop --bk-chart-bar-list-summary-gap - Space above the visible summary (default --bk-space-2).
  * @cssprop --bk-chart-summary-color - Colour of the visible summary (default --bk-text-muted).
  */
-export class BkChartBarList extends LitElement {
+export class BkChartBarList extends BkElement {
   static properties = {
     data: { attribute: false, hasChanged: dataChanged },
     label: {},

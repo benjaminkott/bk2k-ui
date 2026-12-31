@@ -1,4 +1,5 @@
-import { LitElement, css, html } from "lit";
+import { css, html } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { SlotController } from "../internal/slots.js";
 import { base } from "../internal/styles.js";
@@ -24,7 +25,7 @@ import { base } from "../internal/styles.js";
  *
  * @tag bk-facts-item
  */
-export class BkFactsItem extends LitElement {
+export class BkFactsItem extends BkElement {
   static properties = {
     label: {},
     wide: { type: Boolean, reflect: true },

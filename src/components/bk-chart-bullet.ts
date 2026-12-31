@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
@@ -85,7 +86,7 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
  * @cssprop --bk-chart-bullet-worse-text - Colour of the deviation when the value is worse (default --bk-danger-text).
  * @a11y The plot is an image with one tab stop. The summary of the row is its name: "Print rate 12 %, market 9 %, 38 % above". `summary` replaces it. Hover and focus show a tooltip with the value, the reference, the band and the deviation. The tone is never the only sign of the meaning: the deviation has a sign.
  */
-export class BkChartBullet extends LitElement {
+export class BkChartBullet extends BkElement {
   static properties = {
     label: {},
     value: { type: Number },

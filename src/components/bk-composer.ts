@@ -4,7 +4,7 @@ import { live } from "lit/directives/live.js";
 import { dataChanged } from "../internal/same-data.js";
 import { styleMap } from "../internal/style-map.js";
 import { LocalizeController } from "../i18n.js";
-import { showAnchored } from "../internal/anchor.js";
+import { showAnchored, widthOf } from "../internal/anchor.js";
 import { announce } from "../internal/announcer.js";
 import { edgeOption, optionStyles, renderOptions, stepOption, type ListboxOption } from "../internal/options.js";
 import { define } from "../internal/define.js";
@@ -15,7 +15,7 @@ import { SlotController } from "../internal/slots.js";
 import { StateController } from "../internal/state.js";
 import { base, controlBox, fieldStyles, popupSurface } from "../internal/styles.js";
 import "./bk-button.js";
-import { revealInside } from "../internal/scroll.js";
+import { revealSoon } from "../internal/scroll.js";
 import { submitImplicitly } from "../internal/submit.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/mic.js";
@@ -956,7 +956,7 @@ export class BkComposer extends FormControl {
     if (!panel || !box) return;
     if (!changed.has("suggestions") && !changed.has("inline")) {
       // An arrow key moved the active option: keep it in view. The pointer does not scroll the list.
-      if (this.reveal) revealInside(panel.querySelector(".active"), this);
+      if (this.reveal) revealSoon(this, () => panel.querySelector(".active"));
       this.reveal = false;
       return;
     }
@@ -967,15 +967,15 @@ export class BkComposer extends FormControl {
       this.stopAnchor?.();
       this.stopAnchor = undefined;
     } else if (this.suggesting && !panel.matches(":popover-open")) {
-      // As wide as the box, up to the popup's largest width (read once on open, not per key).
-      panel.style.setProperty("--_bk-composer-box-width", `${box.offsetWidth}px`);
+      // As wide as the box, up to the popup's largest width (not read for each key).
+      panel.style.setProperty("--_bk-composer-box-width", widthOf(panel, box));
       this.stopAnchor = showAnchored(panel, box, { placement: "top-start" });
     } else if (!this.suggesting && panel.matches(":popover-open")) {
       panel.hidePopover();
       this.stopAnchor?.();
       this.stopAnchor = undefined;
     }
-    if (this.suggesting) revealInside(panel.querySelector(".active"), this);
+    if (this.suggesting) revealSoon(this, () => panel.querySelector(".active"));
   }
 
   /** The text with the tokens marked, for the mirror under the field. */

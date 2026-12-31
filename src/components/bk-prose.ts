@@ -1,4 +1,6 @@
-import { LitElement, css, html, type PropertyValues } from "lit";
+import { css, html, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
+import { mutationObserver } from "../internal/server.js";
 import { define } from "../internal/define.js";
 import { proseStyles } from "../internal/prose.js";
 import { addProseTarget, proseTextChanged, removeProseTarget } from "../internal/prose-target.js";
@@ -196,7 +198,7 @@ interface EnhanceOptions {
  *
  * @tag bk-prose
  */
-export class BkProse extends LitElement {
+export class BkProse extends BkElement {
   static properties = {
     html: { attribute: false },
     markdown: { attribute: false },
@@ -247,7 +249,7 @@ export class BkProse extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    this.children$ ??= new MutationObserver(() => {
+    this.children$ ??= mutationObserver(() => {
       if (!this.html && !this.markdown && this.content) {
         this.copyChildren(this.content);
         this.textChanged(this.content);
@@ -285,10 +287,8 @@ export class BkProse extends LitElement {
     content.replaceChildren(tpl.content);
   }
 
-  protected async getUpdateComplete() {
-    const result = await super.getUpdateComplete();
+  protected override async settling() {
     if (this.switches) await previewParts.start();
-    return result;
   }
 
   /** Adds a chunk of Markdown at the end of `markdown`. */

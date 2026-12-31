@@ -11,6 +11,8 @@
  * outer padding of their own. Put them in a `<bk-surface>` or `<bk-card>`.
  */
 import { css, html, nothing, svg, type LitElement, type ReactiveController, type TemplateResult } from "lit";
+import { currentLengths } from "../internal/resolve-length.js";
+import { resizeObserver } from "../internal/server.js";
 import { guard } from "lit/directives/guard.js";
 import { styleMap } from "../internal/style-map.js";
 import { srOnly, interactive, headingType } from "../internal/styles.js";
@@ -266,7 +268,7 @@ export class ChartController implements ReactiveController {
   hostUpdated() {
     const el = this.host.renderRoot.querySelector(this.selector);
     if (el !== this.el) {
-      this.ro ??= new ResizeObserver((entries) => this.resized(entries));
+      this.ro ??= resizeObserver((entries) => this.resized(entries));
       if (this.el) this.ro.unobserve(this.el);
       this.el = el;
       if (el) this.ro.observe(el);
@@ -304,38 +306,28 @@ export class ChartController implements ReactiveController {
     this.host.requestUpdate();
   }
 
-  /**
-   * Reads the mark-spec tokens once per resize (not in a hot path). A token is often a calc() of other tokens
-   * (`--bk-text-xs` grows with `--bk-text-scale`), which a custom property keeps unresolved. A hidden probe takes each
-   * one as its margin, and the computed margin is the resolved length in px.
-   */
+  /** Reads the mark-spec tokens once per resize (not in a hot path), as resolved lengths in px. */
   private readSpecs() {
+    const px = currentLengths(this.host, {
+      "--bk-chart-bar-max": 24, "--bk-chart-bar-radius": 4, "--bk-chart-surface-gap": 2, "--bk-chart-line-width": 2, "--bk-chart-marker-size": 8, "--bk-chart-ring": 2,
+      "--bk-chart-hit-min": 24, "--bk-chart-bubble-max": 40, "--bk-chart-label-size": 12, "--bk-space-1": 4, "--bk-indicator-width": 2, "--bk-chart-indicator-width": NaN, ...this.extraTokens,
+    });
     const cs = getComputedStyle(this.host);
-    const probe = document.createElement("span");
-    probe.style.cssText = "position: absolute; visibility: hidden; pointer-events: none";
-    (this.host.renderRoot ?? this.host).appendChild(probe);
-    const probed = getComputedStyle(probe);
-    const px = (name: string, fallback: number) => {
-      probe.style.marginLeft = `var(${name}, -1e6px)`;
-      const v = parseFloat(probed.marginLeft);
-      return Number.isFinite(v) && v > -1e6 ? v : fallback;
-    };
     this.specs = {
-      barMax: px("--bk-chart-bar-max", 24),
-      radius: px("--bk-chart-bar-radius", 4),
-      gap: px("--bk-chart-surface-gap", 2),
-      lineWidth: px("--bk-chart-line-width", 2),
-      marker: px("--bk-chart-marker-size", 8),
-      ring: px("--bk-chart-ring", 2),
-      hitMin: px("--bk-chart-hit-min", 24),
-      bubbleMax: px("--bk-chart-bubble-max", 40),
-      labelSize: px("--bk-chart-label-size", 12) || parseFloat(cs.fontSize) * 0.85,
-      clear: px("--bk-space-1", 4),
-      indicator: Math.max(1, px("--bk-chart-indicator-width", px("--bk-indicator-width", 2))),
+      barMax: px["--bk-chart-bar-max"],
+      radius: px["--bk-chart-bar-radius"],
+      gap: px["--bk-chart-surface-gap"],
+      lineWidth: px["--bk-chart-line-width"],
+      marker: px["--bk-chart-marker-size"],
+      ring: px["--bk-chart-ring"],
+      hitMin: px["--bk-chart-hit-min"],
+      bubbleMax: px["--bk-chart-bubble-max"],
+      labelSize: px["--bk-chart-label-size"] || parseFloat(cs.fontSize) * 0.85,
+      clear: px["--bk-space-1"],
+      indicator: Math.max(1, px["--bk-chart-indicator-width"] || px["--bk-indicator-width"]),
       font: cs.fontFamily || DEFAULT_SPECS.font,
     };
-    this.extra = Object.fromEntries(Object.entries(this.extraTokens).map(([name, fallback]) => [name, px(name, fallback)]));
-    probe.remove();
+    this.extra = Object.fromEntries(Object.keys(this.extraTokens).map((name) => [name, (px as Record<string, number>)[name]]));
   }
 
   /** Shows the tooltip for a model in plot coordinates (null hides it). */

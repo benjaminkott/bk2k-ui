@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing } from "lit";
+import { BkElement } from "../internal/element.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
@@ -61,7 +62,7 @@ export { sourceHost } from "../internal/link.js";
  * @tag bk-message-source
  * @a11y The source is a link with the name "Source {index}: {name}" (i18n `sourceN`), or the name alone without `index`. Screen readers do not read the visible number and host. In a parent with `role="list"`, the source is a `listitem`.
  */
-export class BkMessageSource extends LitElement {
+export class BkMessageSource extends BkElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 
   static properties = {

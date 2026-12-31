@@ -1,5 +1,6 @@
 import { headingText } from "../internal/heading-text.js";
-import { LitElement, css, html, type PropertyValues, isServer } from "lit";
+import { css, html, type PropertyValues, isServer } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { SlotController } from "../internal/slots.js";
 import { base, headingRule } from "../internal/styles.js";
@@ -189,7 +190,7 @@ export type PageSectionSize = "sm" | "md" | "lg";
  * @tag bk-page-section
  * @a11y The heading is a `heading` of `level` (default 2), also with rich markup in the `heading` slot.
  */
-export class BkPageSection extends LitElement {
+export class BkPageSection extends BkElement {
   static properties = {
     width: { reflect: true, useDefault: true },
     layer: { reflect: true },
@@ -529,10 +530,8 @@ export class BkPageSection extends LitElement {
     next?.measurements.request();
   }
 
-  protected async getUpdateComplete() {
-    await super.getUpdateComplete();
+  protected override async settling() {
     await this.measurements.done;
-    return super.getUpdateComplete();
   }
 
   /** The kind of the band before it when it has the same background (see `joined`), else null. */

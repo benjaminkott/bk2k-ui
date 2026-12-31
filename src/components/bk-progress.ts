@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, svg, type PropertyValues } from "lit";
+import { css, html, nothing, svg, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { setHostVars } from "../internal/host-vars.js";
 import { LocalizeController } from "../i18n.js";
@@ -62,7 +63,7 @@ import "#bk/i18n/parts/load/components/bk-progress.js";
  * i18n keys: `progress` (the name without a label), `progressAmount`, `progressEta`.
  * @a11y A `progressbar` with a name from `label` (`hide-label` keeps the name and hides the text). It has `aria-valuenow`, `aria-valuemax` and `aria-valuetext` (with the time left of `eta`); an indeterminate bar has no value.
  */
-export class BkProgress extends LitElement {
+export class BkProgress extends BkElement {
   static properties = {
     value: { type: Number },
     max: { type: Number },

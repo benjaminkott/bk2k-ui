@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing } from "lit";
+import { css, html, nothing } from "lit";
+import { BkElement } from "../internal/element.js";
 import { layoutItems } from "../internal/styles.js";
 import { define } from "../internal/define.js";
 import { styleMap } from "../internal/style-map.js";
@@ -113,7 +114,7 @@ function gridMin(min: string | undefined): string {
  *
  * @tag bk-grid
  */
-export class BkGrid extends LitElement {
+export class BkGrid extends BkElement {
   static properties = {
     min: { reflect: true },
     cols: { type: Number, reflect: true },
@@ -472,13 +473,8 @@ export class BkGrid extends LitElement {
     this.layout.request();
   }
 
-  protected async getUpdateComplete() {
-    let result: boolean;
-    do {
-      result = await super.getUpdateComplete();
-      await this.layout.done;
-    } while (this.isUpdatePending);
-    return result;
+  protected override async settling() {
+    await this.layout.done;
   }
 
   render() {

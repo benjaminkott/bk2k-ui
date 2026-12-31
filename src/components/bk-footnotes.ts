@@ -1,4 +1,5 @@
-import { LitElement, css, html } from "lit";
+import { css, html } from "lit";
+import { BkElement } from "../internal/element.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { scheduleFootnotes } from "../internal/footnotes.js";
@@ -39,7 +40,7 @@ import "#bk/i18n/parts/load/components/bk-footnotes.js";
  * @tag bk-footnotes
  * @a11y The list is a `list` with the name "Footnotes" (i18n `footnotes`; `label` sets another name). Each note is a `listitem`.
  */
-export class BkFootnotes extends LitElement {
+export class BkFootnotes extends BkElement {
   static properties = {
     label: {},
   };

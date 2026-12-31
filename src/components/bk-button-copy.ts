@@ -1,4 +1,5 @@
 import { LitElement, css, html } from "lit";
+import { BkElement } from "../internal/element.js";
 import { LocalizeController } from "../i18n.js";
 import { setTriggerAria, type AriaForwarding, type TriggerAria } from "../internal/anchor.js";
 import { CopyController } from "../internal/clipboard.js";
@@ -68,7 +69,7 @@ export type { CopyFailedDetail } from "../clipboard.js";
  * @tag bk-button-copy
  * @a11y A `<bk-button>` with its keyboard. An icon button uses `label` as its name. After a copy a polite live region announces the new state ("Copied").
  */
-export class BkButtonCopy extends LitElement implements AriaForwarding {
+export class BkButtonCopy extends BkElement implements AriaForwarding {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 
   static properties = {

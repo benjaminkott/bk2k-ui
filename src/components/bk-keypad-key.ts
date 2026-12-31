@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { base, hueSelector, hueStyles } from "../internal/styles.js";
 import "./bk-icon.js";
@@ -36,7 +37,7 @@ import "../icons/set/label.js";
  * @cssprop --bk-keypad-key-off-fg - Colour of the icon and of the name of a key that is `off` (default --bk-text-faint).
  * @a11y With a `label`, the key has the role `img` and this name, also when it does not show the name. Without a `label` it only decorates: the text beside it names it.
  */
-export class BkKeypadKey extends LitElement {
+export class BkKeypadKey extends BkElement {
   static properties = {
     icon: {},
     label: {},

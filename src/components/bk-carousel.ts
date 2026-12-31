@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { LocalizeController } from "../i18n.js";
 import { lightDom } from "../internal/server.js";
 import { announce } from "../internal/announcer.js";
@@ -89,7 +90,7 @@ import "#bk/i18n/parts/load/components/bk-carousel.js";
  * @keyboard ←, →, Home, End - On the dots: move to the previous, next, first or last slide.
  * @a11y WAI-ARIA APG carousel: the pause button is first in the tab order, the dots are a tab list, and each dot refers to its slide with `aria-controls`. Autoplay stops while the pointer or the focus is in the carousel.
  */
-export class BkCarousel extends LitElement {
+export class BkCarousel extends BkElement {
   static properties = {
     label: {},
     autoplay: { type: Boolean, reflect: true },
@@ -243,6 +244,7 @@ export class BkCarousel extends LitElement {
     this.target = i;
     clearTimeout(this.targetTimer);
     this.targetTimer = window.setTimeout(() => { this.target = null; }, 1000);
+    // structure-ok: the app or the user goes to another slide.
     el.scrollIntoView({ behavior: this.reduced?.matches ? "auto" : "smooth", inline: "start", block: "nearest" });
   }
 

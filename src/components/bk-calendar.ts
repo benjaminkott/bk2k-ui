@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { define } from "../internal/define.js";
 import { emit, emitDetail } from "../internal/events.js";
@@ -319,7 +320,7 @@ const FOCUSABLE = "button, [href], input, select, textarea, [tabindex]:not([tabi
  * @keyboard Enter, Space - Pick the focused day.
  * @a11y WAI-ARIA APG date grid: the days are a `grid` with one day in the tab order. The buttons for the previous and next month are native buttons, and a live region announces the month in view.
  */
-export class BkCalendar extends LitElement {
+export class BkCalendar extends BkElement {
   static properties = {
     value: { noAccessor: true },
     startValue: { attribute: "start-value", noAccessor: true },

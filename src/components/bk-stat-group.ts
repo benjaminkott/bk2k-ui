@@ -1,4 +1,5 @@
-import { LitElement, css, html, type PropertyValues } from "lit";
+import { css, html, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { setHostVars } from "../internal/host-vars.js";
 import { LayoutController } from "../internal/layout.js";
@@ -35,7 +36,7 @@ import { base } from "../internal/styles.js";
  * @cssprop --bk-stat-group-padding-inline - Space before and after each stat with `divided` (default --bk-space-4).
  * @cssprop --bk-stat-group-divider - Colour of the hairlines (default --bk-line).
  */
-export class BkStatGroup extends LitElement {
+export class BkStatGroup extends BkElement {
   static properties = {
     divided: { type: Boolean, reflect: true },
     min: { reflect: true },
@@ -151,13 +152,8 @@ export class BkStatGroup extends LitElement {
     this.layout.request();
   };
 
-  protected async getUpdateComplete() {
-    let result: boolean;
-    do {
-      result = await super.getUpdateComplete();
-      await this.layout.done;
-    } while (this.isUpdatePending);
-    return result;
+  protected override async settling() {
+    await this.layout.done;
   }
 
   render() {

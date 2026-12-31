@@ -1,4 +1,5 @@
-import { LitElement, css, html, type PropertyValues } from "lit";
+import { css, html, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { deepActiveElement } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
@@ -178,7 +179,7 @@ const thumbStyles = css`
  * @keyboard Enter, Space - On an image of the gallery: open the image in the lightbox.
  * @a11y The viewer is a modal `<bk-dialog>` with a focus trap. An image of the gallery is a `button` in the tab order with `aria-haspopup="dialog"`; a link keeps its role. When the viewer closes, the focus returns to the image that opened it.
  */
-export class BkLightbox extends LitElement {
+export class BkLightbox extends BkElement {
   static properties = {
     open: { type: Boolean, reflect: true },
     index: { type: Number },
@@ -405,11 +406,9 @@ export class BkLightbox extends LitElement {
   /** Moves to the next image. It wraps around with `loop`, else it stops at the last image. */
   next() { this.viewer?.next(); }
 
-  protected async getUpdateComplete() {
-    const done = await super.getUpdateComplete();
+  protected override async settling() {
     await this.dialogEl?.updateComplete;
     await this.viewer?.updateComplete;
-    return done;
   }
 
   // ---- gallery (light DOM) ----

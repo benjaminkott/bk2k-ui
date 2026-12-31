@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
@@ -79,7 +80,7 @@ export type { NavigateDetail } from "../internal/link.js";
  * @a11y The `<bk-tree>` handles the keys of the item. The rename field is named "New name for {item}" and names the Escape key in its description.
  * @tag bk-tree-item
  */
-export class BkTreeItem extends LitElement {
+export class BkTreeItem extends BkElement {
   static properties = {
     label: {},
     icon: {},

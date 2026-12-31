@@ -1,4 +1,5 @@
-import { LitElement, css, html, type PropertyValues } from "lit";
+import { css, html, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { layoutItems } from "../internal/styles.js";
 import { define } from "../internal/define.js";
 import { FocusClear } from "../internal/focus-clear.js";
@@ -79,7 +80,7 @@ import { mutationObserver, resizeObserver } from "../internal/server.js";
  *
  * @tag bk-bar
  */
-export class BkBar extends LitElement {
+export class BkBar extends BkElement {
   static properties = { sticky: { type: Boolean, reflect: true } };
 
   /** Stays at the bottom of the visible area while its parent is there, above the bottom bars of `<bk-shell-app>`. */
@@ -258,13 +259,8 @@ export class BkBar extends LitElement {
     this.gaveWay.add(el);
   }
 
-  protected async getUpdateComplete() {
-    let result: boolean;
-    do {
-      result = await super.getUpdateComplete();
-      await this.fitComplete;
-    } while (this.isUpdatePending);
-    return result;
+  protected override async settling() {
+    await this.fitComplete;
   }
 
   static styles = [layoutItems, css`

@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing } from "lit";
+import { BkElement } from "../internal/element.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
@@ -45,7 +46,7 @@ export type { NavigateDetail } from "../internal/link.js";
  * @tag bk-message-citation
  * @a11y With `href`, the marker is a link. Otherwise it is an `img`. Both have the name "Source {index}: {name}" (i18n `sourceN`). The tooltip of a link shows the heading and the host.
  */
-export class BkMessageCitation extends LitElement {
+export class BkMessageCitation extends BkElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 
   static properties = {

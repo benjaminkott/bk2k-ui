@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { styleMap } from "../internal/style-map.js";
 import { live } from "lit/directives/live.js";
 import { LocalizeController, type MessageKey } from "../i18n.js";
@@ -192,7 +193,7 @@ const swatchColor = (s: ColorSwatch) => (typeof s === "string" ? s : s.color);
  * @keyboard Enter - In the text: commit the typed colour.
  * @a11y The area is one `role="slider"` thumb with `aria-roledescription` and an `aria-valuetext` that names both values. Hue and opacity are `<bk-input-slider>` elements. The format switch is a `<bk-segmented>` radio group. The swatches are a radio group.
  */
-export class BkColorPanel extends LitElement {
+export class BkColorPanel extends BkElement {
   static properties = {
     value: {},
     format: { reflect: true, useDefault: true },

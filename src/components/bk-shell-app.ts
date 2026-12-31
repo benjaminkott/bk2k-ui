@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, unsafeCSS, type PropertyValues, isServer } from "lit";
+import { css, html, nothing, unsafeCSS, type PropertyValues, isServer } from "lit";
+import { BkElement } from "../internal/element.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { styleMap } from "../internal/style-map.js";
 import { setTriggerAria, type TriggerAria } from "../internal/anchor.js";
@@ -18,7 +19,7 @@ import "./bk-icon.js";
 import "./bk-button.js";
 import "./bk-nav-item.js";
 import type { BkNavGroup } from "./bk-nav-group.js";
-import { mutationObserver, lightDom } from "../internal/server.js";
+import { mutationObserver, lightDom, resizeObserver } from "../internal/server.js";
 import { revealInside } from "../internal/scroll.js";
 import { setHostVars } from "../internal/host-vars.js";
 import { LayoutController } from "../internal/layout.js";
@@ -433,7 +434,7 @@ const FIT_MS = 500;
  * @keyboard Escape - Close the open search; during a drag of the divider: cancel it.
  * @a11y Landmarks: the header is a `banner`, the content is `main`, the aside is `complementary` (`aside-label`, i18n `sidePanel`), the footer is `contentinfo`. The skip link is the first focusable element and moves the focus to `main`. The dividers of the aside and of the navigation panel are focusable `separator`s (i18n `resizePanel`, `resizeNavPanel`).
  */
-export class BkShellApp extends LitElement {
+export class BkShellApp extends BkElement {
   static properties = {
     sidebarCollapsed: { type: Boolean, reflect: true, attribute: "sidebar-collapsed" },
     sidebarFixed: { type: Boolean, reflect: true, attribute: "sidebar-fixed" },
@@ -639,7 +640,7 @@ export class BkShellApp extends LitElement {
     // Direct children only: deep content changes must not re-render the shell. `willUpdate` watches the attributes of each child.
     this.children$.observe(this, { childList: true });
     if (typeof ResizeObserver !== "undefined") {
-      this.resizeObserver ??= new ResizeObserver(this.onResize);
+      this.resizeObserver ??= resizeObserver(this.onResize);
       this.resizeObserver.observe(this);
       if (this.hasUpdated) this.observeStatusbar();
     }
@@ -1646,7 +1647,7 @@ export class BkShellApp extends LitElement {
     // Choose the responsive frame before its first paint. ResizeObserver runs
     // after layout; starting wide would move the entire page on a phone.
     if (!this.hasUpdated && !isServer && this.isConnected) {
-      const width = this.clientWidth;
+      const width = this.clientWidth; // structure-ok: one frame of the app, once
       if (width > 0) {
         this.width = width;
         this.readBreakpoints();
@@ -1688,6 +1689,7 @@ export class BkShellApp extends LitElement {
     this.setState("sections", !workspace && !other && sectionCount > 0);
     this.setState("flow", !workspace && flow);
     // New breakpoints apply right away, not only on the next resize.
+    // structure-ok: the app sets another breakpoint.
     if (changed.has("breakpoint") || changed.has("asideBreakpoint")) this.applyWidth();
     if (!this.narrow && this.navigationOpen) this.navigationOpen = false;
     if ((!this.narrow || !this.hasSearch) && this.searchOpen) this.searchOpen = false;
@@ -1742,7 +1744,7 @@ export class BkShellApp extends LitElement {
     // Back from narrow, the shell renders the nav again, and only now can the shell tell whether it fits.
     if (changed.has("narrow") && changed.get("narrow") !== undefined) {
       this.fit.at = -Infinity;
-      this.fitHeader();
+      this.fitHeader(); // structure-ok: the header came back, before it shows
       requestAnimationFrame(() => this.applyWidth());
     }
     // The nav changed its place: it needs other room.
@@ -1785,12 +1787,10 @@ export class BkShellApp extends LitElement {
   }
 
   /** `updateComplete` includes the drawers (their load and their own update that opens and closes them) and the load of the handle menu. */
-  protected async getUpdateComplete() {
-    const done = await super.getUpdateComplete();
+  protected override async settling() {
     if (this.drawers) await drawerParts.start();
     if (this.edgeMoves.length) await loadHandleMenu();
     await Promise.all([...this.renderRoot.querySelectorAll("bk-drawer")].map((d) => d.updateComplete));
-    return done;
   }
 
   /**

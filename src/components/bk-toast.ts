@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing } from "lit";
+import { css, html, nothing } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { dismissMessage, messageHeading, messageIcon, messageStyles, messageTemplate, type MessageTone } from "../internal/message.js";
@@ -63,7 +64,7 @@ export type ToastTone = MessageTone;
  * @fires {Event} close - After the toast hides. Does not bubble.
  * @a11y Static content, not a live region: the `<bk-toast-group>` announces its toasts. `heading` is a heading of `level`. The dismiss button has a name.
  */
-export class BkToast extends LitElement {
+export class BkToast extends BkElement {
   static properties = {
     tone: { reflect: true, useDefault: true },
     heading: {},

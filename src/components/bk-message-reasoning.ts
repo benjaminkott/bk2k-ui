@@ -1,4 +1,5 @@
 import { LitElement, css, html, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { LocalizeController } from "../i18n.js";
 import { announce } from "../internal/announcer.js";
 import { define } from "../internal/define.js";
@@ -59,7 +60,7 @@ import "#bk/i18n/parts/load/components/bk-message-reasoning.js";
  * @tag bk-message-reasoning
  * @a11y A `<bk-disclosure>`: the summary is a button with `aria-expanded`. When `busy` starts or ends, a screen reader announces the label ("Thinking…", "Thought for 5 s").
  */
-export class BkMessageReasoning extends LitElement {
+export class BkMessageReasoning extends BkElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 
   static properties = {

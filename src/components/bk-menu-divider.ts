@@ -1,4 +1,5 @@
-import { LitElement, css } from "lit";
+import { css } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 
@@ -11,7 +12,7 @@ import { base } from "../internal/styles.js";
  *
  * @tag bk-menu-divider
  */
-export class BkMenuDivider extends LitElement {
+export class BkMenuDivider extends BkElement {
   constructor() {
     super();
     const internals = this.attachInternals();

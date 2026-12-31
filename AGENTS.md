@@ -111,12 +111,19 @@ a role or a rule changes. Library-only rules:
 
 ## Performance
 
+These rules have checks, so no one has to remember them. `scripts/structure.mjs` reads the code (a part of `make check`), `make perf` measures each
+story in a browser (on GitHub). When a rule stops you, use the shared module. If the exception is right, write its reason in the code:
+`// structure-ok: <reason>`.
+
+- **Each element extends `BkElement`** (`internal/element.ts`), never `LitElement`. The parts that a render needs load in `renderParts()`. What
+  `updateComplete` waits for after the render is in `settling()`. Do not override `scheduleUpdate()` or `getUpdateComplete()`.
 - **One render at the start.** An element knows its slots, its children and its tokens before the first render
   (`SlotController`, `ChildrenController`, `willUpdate`). It does not set a reactive property in `updated()` or
   `firstUpdated()`. `src/updates.test.ts` checks this.
 - **Read the layout once for each frame, before the paint.** Use `readSoon()` or a `LayoutController`
   (`internal/layout.ts`). All reads of a frame run first, and then the writes. Do not read the layout in `updated()`.
-  Scroll an item into the view with `revealSoon()` (`internal/scroll.ts`).
+  Scroll an item into the view with `revealSoon()` (`internal/scroll.ts`). Read tokens as px with `currentLengths()`
+  (`internal/resolve-length.ts`), all in one call. Show a popup with `showAnchored()` (`internal/anchor.ts`): CSS places it.
 - **Data that is the same renders nothing.** A property that takes an array or an object has `hasChanged: dataChanged`
   (`internal/same-data.ts`): apps give a new array with the same content on each render. Do not use it when an event returns
   the objects of the app.
@@ -277,7 +284,7 @@ a role or a rule changes. Library-only rules:
   import (`import "./bk-x.js"`) next to the type import.
 - A component loads an element that only an optional feature needs (a filter popover, a selection checkbox, a drawer
   on a phone) late. Use `LateLoad` (internal/late.ts), and start it when the feature is in use.
-  `updateComplete` includes the load, so `settled()` waits for it. Hide the element until it is defined
+  `updateComplete` includes the load (`settling()`), so `settled()` waits for it. Hide the element until it is defined
   (`bk-drawer:not(:defined) { display: none }`). Icons stay static imports.
 - Put the dynamic `import()` of a late element in `src/internal/late/<component>.ts` (a map from tag to loader).
   The component imports it as `#bk/internal/late/<component>.js`: `new LateLoad(lateParts, "bk-checkbox")`.

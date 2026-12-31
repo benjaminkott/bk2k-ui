@@ -1,4 +1,5 @@
-import { LitElement, css, html } from "lit";
+import { css, html } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { setHostVars } from "../internal/host-vars.js";
 import { isWidthStep } from "../internal/resolve-length.js";
@@ -41,7 +42,7 @@ import { base } from "../internal/styles.js";
  *
  * @tag bk-facts
  */
-export class BkFacts extends LitElement {
+export class BkFacts extends BkElement {
   static properties = { min: { reflect: true }, layout: { reflect: true, useDefault: true } };
 
   /** Minimum column width, a step of the width scale: `2xs`, `xs`, `sm`, `md`, `lg`, `xl` (`--bk-width-*`). Unset: 160px. */

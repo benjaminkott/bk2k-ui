@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { setHostVars } from "../internal/host-vars.js";
 import { LocalizeController } from "../i18n.js";
@@ -56,7 +57,7 @@ export function logoInitials(name: string) {
  * @cssprop --bk-logo-fg - Colour of the initials (default derived from the name's hue).
  * @cssprop --bk-logo-font-weight - Weight of the initials (default --bk-weight-semibold).
  */
-export class BkLogo extends LitElement {
+export class BkLogo extends BkElement {
   static properties = {
     name: {},
     src: {},

@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { styleMap, type StyleInfo } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
@@ -265,7 +266,7 @@ function edited(e: ImageEdits, tool: Tool) {
  * @keyboard Ctrl + Shift + Z, Ctrl + Y - Redo the edit.
  * @a11y The editor is a named `group`. In the crop and the focus tools the picture is a focusable `group` ("Crop area", "Focus") that describes its keys. The straightening and the focus are `slider`s. The filters, the formats and the crops are `radiogroup`s: one Tab stop each, the arrow keys move and choose (they follow the writing direction). Every tool has a name; icon buttons show it as a tooltip.
  */
-export class BkImageEditor extends LitElement {
+export class BkImageEditor extends BkElement {
   static properties = {
     src: {},
     crossorigin: {},

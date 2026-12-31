@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { dataChanged } from "../internal/same-data.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
@@ -176,7 +177,7 @@ const sameBox = (a: TransformBox, b: TransformBox) => (["x", "y", "width", "heig
  * @a11y A `group` with the name `label`. Each item is a toggle button with its name, and its place in the description. The description of an `invalid` item starts with that. A live region tells the new place after a change with the keyboard.
  * @tag bk-transform
  */
-export class BkTransform extends LitElement {
+export class BkTransform extends BkElement {
   static properties = {
     width: { type: Number },
     height: { type: Number },
@@ -319,6 +320,7 @@ export class BkTransform extends LitElement {
   }
 
   protected updated(changed: PropertyValues) {
+    // structure-ok: the app gives the box another unit.
     if (changed.has("width") && this.sized) this.measure();
     const item = this.item();
     this.watchFingers(this.isConnected && item && !item.locked ? stageOf(this) ?? this : undefined);

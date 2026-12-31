@@ -1,4 +1,5 @@
-import { LitElement, css, html } from "lit";
+import { css, html } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { LoadingController } from "../internal/loading.js";
 import { base } from "../internal/styles.js";
@@ -49,7 +50,7 @@ import { base } from "../internal/styles.js";
  * @tag bk-skeleton
  * @a11y Hidden from assistive technology. Mark the region that loads with `aria-busy="true"` and say the state in a `status`.
  */
-export class BkSkeleton extends LitElement {
+export class BkSkeleton extends BkElement {
   static properties = {
     variant: { reflect: true, useDefault: true },
     lines: { type: Number, reflect: true, useDefault: true },

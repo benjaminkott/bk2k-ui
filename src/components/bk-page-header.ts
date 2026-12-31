@@ -1,5 +1,6 @@
 import { headingText } from "../internal/heading-text.js";
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { emitToggle } from "../internal/events.js";
 import { SlotController } from "../internal/slots.js";
@@ -54,7 +55,7 @@ import { base, headingType } from "../internal/styles.js";
  * @cssprop --bk-page-header-divider-gap - Space above the divider line (default --bk-space-5).
  * @a11y The heading is a `heading` of `level` (default 1). A native heading in the `heading` slot replaces it. A `<bk-breadcrumbs>` in the `breadcrumbs` slot has its own `navigation` landmark.
  */
-export class BkPageHeader extends LitElement {
+export class BkPageHeader extends BkElement {
   static properties = {
     heading: {},
     description: {},

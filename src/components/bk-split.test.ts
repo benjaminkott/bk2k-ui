@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { loadHandleMenu } from "../internal/handle-menu.js";
 import "./bk-split.js";
 import "./bk-input-text.js";
 import "./bk-pane.js";
@@ -609,6 +610,7 @@ describe("bk-split floating dismiss and release()", () => {
       pointer(d, "pointerdown", 10);
       pointer(d, "pointerup", 10);
       click(d);
+      await loadHandleMenu();
       await settle();
       await menuOf(el).updateComplete;
       await frame();

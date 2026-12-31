@@ -311,10 +311,8 @@ export class BkInputColor extends TextField {
   }
 
   /** Also waits for the panel, so `await picker.updateComplete` sees its state. */
-  protected async getUpdateComplete() {
-    const result = await super.getUpdateComplete();
+  protected override async settling() {
     await this.panel?.updateComplete;
-    return result;
   }
 
   protected updated(changed: PropertyValues) {

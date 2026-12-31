@@ -1,4 +1,5 @@
-import { LitElement, css, html } from "lit";
+import { css, html } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 
@@ -16,7 +17,7 @@ import { base } from "../internal/styles.js";
  *
  * @tag bk-carousel-item
  */
-export class BkCarouselItem extends LitElement {
+export class BkCarouselItem extends BkElement {
   static properties = { label: {} };
 
   /** The own name of the slide. It is the first part of the accessible name. */

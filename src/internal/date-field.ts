@@ -491,10 +491,8 @@ export abstract class DateField extends TextField {
   }
 
   /** Also waits for the calendar, so `await picker.updateComplete` sees its focus and page. */
-  protected async getUpdateComplete() {
-    const result = await super.getUpdateComplete();
+  protected override async settling() {
     await this.calendar?.updateComplete;
-    return result;
   }
 
   protected willUpdate(changed: PropertyValues) {

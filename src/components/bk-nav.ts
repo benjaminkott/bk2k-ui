@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { LayoutController } from "../internal/layout.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
@@ -147,7 +148,7 @@ import "#bk/i18n/parts/load/components/bk-nav.js";
  * @tag bk-nav
  * @a11y A `<nav>` landmark with a name (`label`, else "Main navigation") that contains a list. The item of the current page has `aria-current="page"`. Each item is a link or a button in the tab order; a collapsed nav names its items with their label.
  */
-export class BkNav extends LitElement {
+export class BkNav extends BkElement {
   static properties = {
     label: {},
     orientation: { reflect: true, useDefault: true },

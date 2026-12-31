@@ -1,4 +1,5 @@
-import { LitElement, css, html, type PropertyValues } from "lit";
+import { css, html, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 import { mutationObserver, lightDom } from "../internal/server.js";
@@ -37,7 +38,7 @@ const SPACED_PARENTS = new Set(["bk-stack", "bk-cluster", "bk-grid", "bk-bar", "
  * @tag bk-divider
  * @a11y A `separator` with `aria-orientation`. A divider with text has the text as its name.
  */
-export class BkDivider extends LitElement {
+export class BkDivider extends BkElement {
   static properties = {
     orientation: { reflect: true },
   };

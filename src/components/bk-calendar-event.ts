@@ -1,4 +1,5 @@
 import { LitElement, css, html } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 
 /**
@@ -20,7 +21,7 @@ import { define } from "../internal/define.js";
  * @slot - The title (text).
  * @tag bk-calendar-event
  */
-export class BkCalendarEvent extends LitElement {
+export class BkCalendarEvent extends BkElement {
   static properties = {
     start: {},
     end: {},

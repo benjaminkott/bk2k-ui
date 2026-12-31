@@ -1,4 +1,5 @@
 import { LitElement, css, html, isServer, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { formatTimecode } from "../format.js";
 import { LocalizeController } from "../i18n.js";
@@ -354,7 +355,7 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @a11y A `group` with the name `label`. The handle of the position is a `slider`; its value text is the time in words, or the text of `format`, and the label of a mark at this time. The ruler is hidden from assistive technology. While the app plays, a focused slider does not tell each new time. The tracks are a `grid` with several selectable cells and one tab stop for the clips; the controls in the heads are tab stops too. A live region announces the pick-up, each new time, what stops the clips, and the result.
  * @tag bk-sequence
  */
-export class BkSequence extends LitElement {
+export class BkSequence extends BkElement {
   static properties = {
     duration: { type: Number },
     rate: { type: Number },
@@ -881,6 +882,7 @@ export class BkSequence extends LitElement {
 
   protected updated(changed: PropertyValues) {
     // The only read of the layout comes before all writes.
+    // structure-ok: a new pinned track, before the sequence writes.
     this.readHeights();
     // Nothing with the zoom is an inherited variable, except for other content than tracks: see the place of a clip.
     this.$(".content")!.style.inlineSize = `${this.width}px`;
@@ -891,6 +893,7 @@ export class BkSequence extends LitElement {
     if (unknown || WORDS.some((name) => changed.has(name))) this.words = new WeakMap();
     this.staleAll ||= [...changed.keys()].some((name) => !VIEW_ONLY.test(String(name)));
     this.syncItems();
+    // structure-ok: only while the user drags.
     this.checkGesture();
     this.inserting.refresh();
     this.syncNear();
@@ -898,9 +901,10 @@ export class BkSequence extends LitElement {
     this.placePosition();
     // At the start of the content there is nothing to correct.
     const moved = !(Math.abs(this.scrolled - this.left) < 1);
+    // structure-ok: the browser limits a scroll place to the new width, and the view must show the same time.
     if (moved || (this.left > 0 && (unknown || changed.has("duration")))) this.applyScroll();
-    if (changed.has("playing") && this.playing && this.follow) this.keepInView();
-    this.move(true);
+    if (changed.has("playing") && this.playing && this.follow) this.keepInView(); // structure-ok: the user starts the playback
+    this.move(true); // structure-ok: reads only when the view follows the playback
   }
 
   /** Gives the tracks and the clips what depends on the whole: the place of a pinned track, the times in words. Clips get it only in the rows that need it. */

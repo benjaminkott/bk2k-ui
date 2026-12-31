@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 import "./bk-icon.js";
@@ -38,7 +39,7 @@ export type StatusDotTone = "neutral" | "accent" | "success" | "warning" | "dang
  * @tag bk-status-dot
  * @a11y With `label` the dot is an image with that name. Without `label` it is hidden from assistive technology: put visible text next to it. The pulse stops with reduced motion.
  */
-export class BkStatusDot extends LitElement {
+export class BkStatusDot extends BkElement {
   static properties = {
     tone: { reflect: true, useDefault: true },
     pulse: { type: Boolean, reflect: true },

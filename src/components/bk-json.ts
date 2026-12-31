@@ -1,4 +1,5 @@
-import { LitElement, css, html, isServer, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { css, html, isServer, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { BkElement } from "../internal/element.js";
 import { repeat } from "lit/directives/repeat.js";
 import { LocalizeController } from "../i18n.js";
 import { announce } from "../internal/announcer.js";
@@ -120,7 +121,7 @@ const LEAD = 24;
  * @a11y A tree view (see `bk-tree`) with the name of `label`. The name of a row is its key, its value and its count. A live region announces "Copied".
  * @tag bk-json
  */
-export class BkJson extends LitElement {
+export class BkJson extends BkElement {
   static properties = {
     value: { attribute: false },
     variant: { reflect: true, useDefault: true },
@@ -189,10 +190,8 @@ export class BkJson extends LitElement {
     this.observer.disconnect();
   }
 
-  protected async getUpdateComplete() {
-    const result = await super.getUpdateComplete();
+  protected override async settling() {
     await this.late;
-    return result;
   }
 
   private readText() {

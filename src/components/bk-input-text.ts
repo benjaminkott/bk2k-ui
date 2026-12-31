@@ -348,10 +348,8 @@ export class BkInputText extends TextField {
     }
   }
 
-  protected async getUpdateComplete() {
-    const done = await super.getUpdateComplete();
+  protected override async settling() {
     if (this.dictation) await dictationParts.start();
-    return done;
   }
 
   /** The shortcut that the field binds now: the id in the registry, or the keys under an id of its own ("" for none). */
@@ -626,6 +624,7 @@ export class BkInputText extends TextField {
   private static fieldSizing = typeof CSS !== "undefined" && CSS.supports("field-sizing", "content");
 
   protected firstUpdated() {
+    // structure-ok: only for a browser without `field-sizing`.
     this.growFallback();
   }
 

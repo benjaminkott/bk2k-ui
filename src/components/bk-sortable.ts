@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { LocalizeController } from "../i18n.js";
 import { setTriggerAria } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
@@ -187,7 +188,7 @@ const itemStyles = css`
  * @keyboard Escape, Tab - Cancel the move.
  * @keyboard ContextMenu, Shift + F10 - On the handle: open the menu of moves.
  */
-export class BkSortable extends LitElement {
+export class BkSortable extends BkElement {
   static properties = {
     orientation: { reflect: true, useDefault: true },
     group: { reflect: true, useDefault: true },

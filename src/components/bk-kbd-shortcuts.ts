@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing } from "lit";
+import { css, html, nothing } from "lit";
+import { BkElement } from "../internal/element.js";
 import { dataChanged } from "../internal/same-data.js";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
@@ -34,7 +35,7 @@ import "./bk-kbd.js";
  *
  * @tag bk-kbd-shortcuts
  */
-export class BkKbdShortcuts extends LitElement {
+export class BkKbdShortcuts extends BkElement {
   static properties = {
     shortcuts: { attribute: false, hasChanged: dataChanged },
   };

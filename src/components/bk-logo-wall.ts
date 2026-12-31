@@ -1,4 +1,5 @@
-import { LitElement, css, html } from "lit";
+import { css, html } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 
@@ -27,7 +28,7 @@ import { base } from "../internal/styles.js";
  * @cssprop --bk-logo-wall-mark-size - Height of a mark, an `img` or an `svg` (default --bk-icon-xl).
  * @cssprop --bk-logo-wall-filter - Filter on each logo (default `grayscale(1)`; `none` shows the colours).
  */
-export class BkLogoWall extends LitElement {
+export class BkLogoWall extends BkElement {
   static styles = [base, css`
     :host {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: center; min-width: 0;

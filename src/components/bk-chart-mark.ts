@@ -1,4 +1,5 @@
-import { LitElement, css, nothing } from "lit";
+import { css, nothing } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import type { MarkTone } from "../charts/marks.js";
 
@@ -30,7 +31,7 @@ import type { MarkTone } from "../charts/marks.js";
  *
  * @tag bk-chart-mark
  */
-export class BkChartMark extends LitElement {
+export class BkChartMark extends BkElement {
   static properties = {
     axis: { reflect: true, useDefault: true },
     value: {},

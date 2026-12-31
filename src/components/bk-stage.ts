@@ -1,4 +1,5 @@
-import { LitElement, css, html, type PropertyValues } from "lit";
+import { css, html, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { setHostVars } from "../internal/host-vars.js";
 import { base } from "../internal/styles.js";
@@ -46,7 +47,7 @@ function parseRatio(text: string): number {
  * @a11y With `label`, a `group` with this name. The app gives the content its own text alternative.
  * @tag bk-stage
  */
-export class BkStage extends LitElement {
+export class BkStage extends BkElement {
   static properties = {
     ratio: { reflect: true, useDefault: true },
     label: {},

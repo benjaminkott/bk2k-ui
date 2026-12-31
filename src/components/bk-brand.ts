@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing } from "lit";
+import { BkElement } from "../internal/element.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { define } from "../internal/define.js";
 import { LinkController } from "../internal/link.js";
@@ -57,7 +58,7 @@ export type { NavigateDetail } from "../internal/link.js";
  * @tag bk-brand
  * @a11y With `href` it is a native `<a>`, else plain text. A collapsed brand hides the name on screen and keeps it available to assistive technology.
  */
-export class BkBrand extends LitElement {
+export class BkBrand extends BkElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 
   static properties = {

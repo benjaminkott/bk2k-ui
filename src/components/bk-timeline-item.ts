@@ -1,6 +1,7 @@
 import { dataChanged } from "../internal/same-data.js";
 import { headingText } from "../internal/heading-text.js";
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { formatDateTime, toDate } from "../format.js";
@@ -80,7 +81,7 @@ export type TimelineTone = "neutral" | "accent" | "info" | "success" | "warning"
  *
  * @tag bk-timeline-item
  */
-export class BkTimelineItem extends LitElement {
+export class BkTimelineItem extends BkElement {
   static properties = {
     heading: {},
     description: {},

@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { repeat } from "lit/directives/repeat.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
@@ -108,7 +109,7 @@ export interface KeypadMoveDetail {
  * @a11y Without `editable` the keypad is one picture (role `img`) with the name `label`: say in it what the keys are. With `editable` it is a `group` with this name, and each key is a group with its own name.
  * @a11y A live region announces each step of a move. After a key is deleted, the focus is on the button of its empty place.
  */
-export class BkKeypad extends LitElement {
+export class BkKeypad extends BkElement {
   static properties = {
     keys: { attribute: false },
     columns: { type: Number, reflect: true, useDefault: true },
@@ -184,10 +185,8 @@ export class BkKeypad extends LitElement {
     @media (forced-colors: active) { .empty { border: var(--bk-border-width) dashed GrayText; } }
   `];
 
-  protected async getUpdateComplete() {
-    const done = await super.getUpdateComplete();
+  protected override async settling() {
     if (this.editable) await editParts.start();
-    return done;
   }
 
   protected willUpdate(changed: PropertyValues<this>) {

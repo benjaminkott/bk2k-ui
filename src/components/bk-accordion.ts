@@ -1,4 +1,5 @@
-import { LitElement, css, html } from "lit";
+import { css, html } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 import { BkAccordionItem } from "./bk-accordion-item.js";
@@ -38,7 +39,7 @@ import { BkAccordionItem } from "./bk-accordion-item.js";
  * @keyboard Home, End - Move to the first or last header.
  * @a11y WAI-ARIA APG accordion: each header is a button with `aria-expanded` that controls its panel.
  */
-export class BkAccordion extends LitElement {
+export class BkAccordion extends BkElement {
   static properties = {
     multiple: { type: Boolean, reflect: true },
     variant: { reflect: true, useDefault: true },

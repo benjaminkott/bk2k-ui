@@ -1,4 +1,5 @@
-import { LitElement, css, html, isServer, nothing, type PropertyValues } from "lit";
+import { css, html, isServer, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { guard } from "lit/directives/guard.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { formatDateTime } from "../format.js";
@@ -6,7 +7,7 @@ import { LocalizeController } from "../i18n.js";
 import { dataChanged } from "../internal/same-data.js";
 import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
-import { unwatchSize, watchSize } from "../internal/layout.js";
+import { unwatchSize, watchSize, readSoon } from "../internal/layout.js";
 import { keptLength } from "../internal/resolve-length.js";
 import { scrollEdgeStyles, scrollEdges } from "../internal/scroll-edges.js";
 import { mutationObserver } from "../internal/server.js";
@@ -134,7 +135,7 @@ export interface MessageRailSelectDetail {
  * @keyboard Escape - Hide the tooltip. During a drag: go back to the place before the drag.
  * @a11y WAI-ARIA APG listbox with one Tab stop. `aria-activedescendant` marks the active dash. The name of an option contains the time and the text of the message, its description is the `note`. The selected option is the current place. The focus stays on the rail after a jump. While the rail waits for a message, it has `aria-busy`. A dash is smaller than the minimum target size, so the whole strip is one target.
  */
-export class BkMessageRail extends LitElement {
+export class BkMessageRail extends BkElement {
   static properties = {
     items: { attribute: false, hasChanged: dataChanged },
     label: {},
@@ -364,14 +365,23 @@ export class BkMessageRail extends LitElement {
   /** Moves the strip along with the current place, but not under the pointer or the keyboard. */
   private followPlace() {
     if (this.drag || this.current < 0 || (!this.wheeled && (this.hovered || this.active >= 0))) return;
-    this.reveal(this.current);
+    readSoon(() => {
+      const top = this.isConnected ? this.placeOf(this.current) : undefined;
+      return () => { if (top !== undefined) this.strip!.scrollTop = top; };
+    });
   }
 
   private reveal(index: number) {
+    const top = this.placeOf(index);
+    if (top !== undefined) this.strip!.scrollTop = top;
+  }
+
+  /** The scroll place that shows a dash in the middle of the strip; undefined while all of them show. */
+  private placeOf(index: number) {
     const strip = this.strip;
     const centre = this.measure()[index];
-    if (!strip || centre === undefined || strip.scrollHeight <= strip.clientHeight) return;
-    strip.scrollTop = Math.round(centre - strip.clientHeight / 2);
+    if (!strip || centre === undefined || strip.scrollHeight <= strip.clientHeight) return undefined;
+    return Math.round(centre - strip.clientHeight / 2);
   }
 
   private measure() {

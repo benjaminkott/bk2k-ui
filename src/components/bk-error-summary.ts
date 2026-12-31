@@ -1,4 +1,5 @@
-import { LitElement, css, html, type PropertyValues } from "lit";
+import { css, html, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { SlotController } from "../internal/slots.js";
@@ -89,7 +90,7 @@ function labelOf(el: Field): string {
  *
  * @tag bk-error-summary
  */
-export class BkErrorSummary extends LitElement {
+export class BkErrorSummary extends BkElement {
   static properties = {
     htmlFor: { attribute: "for" },
     heading: {},
@@ -206,7 +207,7 @@ export class BkErrorSummary extends LitElement {
         // the summary is already the most prominent element of the page.
         keyboardInput ? this.internals.states.add("key-focus") : this.internals.states.delete("key-focus");
         this.focus({ preventScroll: true, focusVisible: keyboardInput } as FocusOptions);
-        this.scrollIntoView({ block: "nearest" });
+        this.scrollIntoView({ block: "nearest" }); // structure-ok: once, after a submit with errors
       }
     }
   }

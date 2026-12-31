@@ -1,4 +1,6 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
+import { mutationObserver } from "../internal/server.js";
 import { announce } from "../internal/announcer.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
@@ -82,7 +84,7 @@ const TONE_KEYS = { neutral: "alertInfo", accent: "alertInfo", info: "alertInfo"
  * @fires {Event} cancel - Before the alert is dismissed. Cancel it to keep the alert. Does not bubble.
  * @a11y Static content by default. A `live` alert sends its text to the shared live region when it connects and when its text changes. An alert with `autofocus` takes the focus once and is a `region` with the heading as its name. `heading` is a heading of `level`. The close button has a name.
  */
-export class BkAlert extends LitElement {
+export class BkAlert extends BkElement {
   static properties = {
     tone: { reflect: true, useDefault: true },
     variant: { reflect: true, useDefault: true },
@@ -181,7 +183,7 @@ export class BkAlert extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    this.mutations = new MutationObserver(() => this.queueAnnounce());
+    this.mutations = mutationObserver(() => this.queueAnnounce());
     this.mutations.observe(this, { childList: true, characterData: true, subtree: true });
   }
 
@@ -208,6 +210,7 @@ export class BkAlert extends LitElement {
   }
 
   protected firstUpdated() {
+    // structure-ok: one alert takes the focus, once.
     if (this.autofocus) this.takeFocus();
   }
 

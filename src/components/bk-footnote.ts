@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing } from "lit";
+import { BkElement } from "../internal/element.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import {
@@ -48,7 +49,7 @@ import "#bk/i18n/parts/load/components/bk-footnote.js";
  * @keyboard Enter - Moves the focus to the note.
  * @a11y The marker is a link with the name "Footnote {number}" (i18n `footnoteN`). The visible number is part of the name. Its note has a back link to it. A marker without a note is not in the accessibility tree.
  */
-export class BkFootnote extends LitElement implements FootnoteMarker {
+export class BkFootnote extends BkElement implements FootnoteMarker {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 
   static properties = {
@@ -101,10 +102,8 @@ export class BkFootnote extends LitElement implements FootnoteMarker {
     if (changed.has("note") && this.hasUpdated) scheduleFootnotes();
   }
 
-  protected async getUpdateComplete(): Promise<boolean> {
-    const done = await super.getUpdateComplete();
+  protected override async settling() {
     await footnotesSettled();
-    return (await super.getUpdateComplete()) && done;
   }
 
   static styles = [base, css`

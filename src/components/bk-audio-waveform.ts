@@ -1,4 +1,5 @@
-import { LitElement, css, html, isServer, nothing, type PropertyValues } from "lit";
+import { css, html, isServer, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { dataChanged } from "../internal/same-data.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
@@ -86,7 +87,7 @@ const SPEAK_EVERY = 0.25;
  * @a11y An image with a name: `label`, the length and the marks. With `seekable` it is a `slider` whose value text is the time, and the marks are its description. A live picture says nothing while it runs.
  * @tag bk-audio-waveform
  */
-export class BkAudioWaveform extends LitElement {
+export class BkAudioWaveform extends BkElement {
   static properties = {
     peaks: { attribute: false, hasChanged: dataChanged },
     duration: { type: Number },
@@ -275,8 +276,10 @@ export class BkAudioWaveform extends LitElement {
 
   protected updated(changed: PropertyValues) {
     if (changed.has("variant") || changed.has("live") || changed.has("seekable")) this.drawn = undefined;
+    // structure-ok: only bars read their probe, after new values or another look. A new width reads in the observer.
     this.draw();
     this.move(true);
+    // structure-ok: new marks get their places before they show.
     if (changed.has("marks") || changed.has("duration")) this.placeLabels();
   }
 

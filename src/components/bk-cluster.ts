@@ -1,4 +1,5 @@
-import { LitElement, css, html } from "lit";
+import { css, html } from "lit";
+import { BkElement } from "../internal/element.js";
 import { layoutItems } from "../internal/styles.js";
 import { define } from "../internal/define.js";
 import { lightDom, mutationObserver } from "../internal/server.js";
@@ -17,7 +18,7 @@ import { lightDom, mutationObserver } from "../internal/server.js";
  *
  * @tag bk-cluster
  */
-export class BkCluster extends LitElement {
+export class BkCluster extends BkElement {
   static properties = {
     align: { reflect: true },
     nowrap: { type: Boolean, reflect: true },

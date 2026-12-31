@@ -1,5 +1,6 @@
 import { headingText } from "../internal/heading-text.js";
-import { LitElement, css, html, nothing } from "lit";
+import { css, html, nothing } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { SlotController } from "../internal/slots.js";
 import { base, headingType } from "../internal/styles.js";
@@ -38,7 +39,7 @@ import "./bk-icon-tile.js";
  * @tag bk-empty-state
  * @a11y Static content. `heading` is a heading of `level`; the icon is decoration.
  */
-export class BkEmptyState extends LitElement {
+export class BkEmptyState extends BkElement {
   static properties = {
     icon: {},
     heading: {},

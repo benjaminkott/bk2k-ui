@@ -1,4 +1,5 @@
-import { LitElement, css, type PropertyValues } from "lit";
+import { css, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 
@@ -27,7 +28,7 @@ import { base } from "../internal/styles.js";
  *
  * @tag bk-nav-divider
  */
-export class BkNavDivider extends LitElement {
+export class BkNavDivider extends BkElement {
   static properties = {
     horizontal: { type: Boolean },
   };

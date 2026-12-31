@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, svg, type PropertyValues, type TemplateResult } from "lit";
+import { css, html, nothing, svg, type PropertyValues, type TemplateResult } from "lit";
+import { BkElement } from "../internal/element.js";
 import { dataChanged } from "../internal/same-data.js";
 import { styleMap } from "../internal/style-map.js";
 import { ifDefined } from "lit/directives/if-defined.js";
@@ -203,7 +204,7 @@ function alignedTicks(start: Ticks, lo: number, hi: number): Ticks | null {
  * @keyboard Space - With `clickable`: choose the category.
  * @a11y A `figure` that its heading names. The bars are one tab stop of `img` marks. With `href`, the categories are links in the tab order. The category, its second label and its values name each link, and `aria-current="page"` marks `current`. With `clickable`, they are buttons in a `toolbar` (one tab stop, arrow keys) with `aria-current="true"`. A category without a value is an `img` that is not in the tab order; its name says "no value". The mark of `current` has a contrast of at least 3:1 and uses `Highlight` in forced colours.
  */
-export class BkChartBar extends LitElement {
+export class BkChartBar extends BkElement {
   static properties = {
     data: { attribute: false, hasChanged: dataChanged },
     series: { attribute: false, hasChanged: dataChanged },

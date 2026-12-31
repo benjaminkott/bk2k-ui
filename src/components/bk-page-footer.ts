@@ -1,4 +1,5 @@
-import { LitElement, css, html } from "lit";
+import { css, html } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { SlotController } from "../internal/slots.js";
@@ -74,7 +75,7 @@ import "#bk/i18n/parts/load/components/bk-page-footer.js";
  *
  * @a11y The legal links are a `navigation` landmark (`legal-label`, else i18n `footerLegal`). Each `<bk-page-footer-column>` is a navigation landmark with the name of its heading. In the app shell the footer is in the `contentinfo` landmark.
  */
-export class BkPageFooter extends LitElement {
+export class BkPageFooter extends BkElement {
   static properties = {
     width: { reflect: true, useDefault: true },
     layer: { reflect: true },

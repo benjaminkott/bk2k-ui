@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { emitLifecycle } from "../internal/events.js";
 import { LocalizeController } from "../i18n.js";
@@ -75,7 +76,7 @@ import "#bk/i18n/parts/load/components/bk-action-bar.js";
  * @tag bk-action-bar
  * @a11y A `group` with a name (`label`, else the text of the library). It shows the number of selected items as text. The clear button is an icon button with a name. The focus stays on the item when the bar appears, and returns to it when the bar goes.
  */
-export class BkActionBar extends LitElement {
+export class BkActionBar extends BkElement {
   static properties = {
     count: { type: Number, reflect: true, useDefault: true },
     clearLabel: { attribute: "clear-label" },

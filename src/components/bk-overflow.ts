@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
@@ -62,7 +63,7 @@ const moreParts = new LateLoad(lateParts, "bk-menu", "bk-menu-item", "bk-menu-di
  * @a11y The menu button is a real button with `aria-haspopup="menu"`; the menu follows the APG menu button pattern (see `<bk-menu>`). Hidden items are out of the tab order and the accessibility tree.
  * @tag bk-overflow
  */
-export class BkOverflow extends LitElement {
+export class BkOverflow extends BkElement {
   static properties = {
     moreLabel: { attribute: "more-label" },
     size: { reflect: true, useDefault: true },
@@ -209,10 +210,8 @@ export class BkOverflow extends LitElement {
   };
 
   /** `updateComplete` includes the load of the menu. */
-  protected async getUpdateComplete() {
-    const result = await super.getUpdateComplete();
+  protected override async settling() {
     if (this.overflowed.length || this.entries.length) await moreParts.start();
-    return result;
   }
 
   render() {

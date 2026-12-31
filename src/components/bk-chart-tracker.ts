@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { BkElement } from "../internal/element.js";
 import { dataChanged } from "../internal/same-data.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
@@ -72,7 +73,7 @@ const KEY = { success: "chartStatusSuccess", warning: "chartStatusWarning", dang
  * @keyboard Home, End - Move to the first or last block.
  * @keyboard Escape - Hide the tooltip.
  */
-export class BkChartTracker extends LitElement {
+export class BkChartTracker extends BkElement {
   static properties = {
     data: { attribute: false, hasChanged: dataChanged },
     startLabel: { attribute: "start-label" },

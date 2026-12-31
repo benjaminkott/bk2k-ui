@@ -1,4 +1,5 @@
-import { LitElement, css, html } from "lit";
+import { css, html } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { SlotController } from "../internal/slots.js";
 import { base } from "../internal/styles.js";
@@ -41,7 +42,7 @@ import { base } from "../internal/styles.js";
  * @tag bk-shell-centered
  * @a11y Landmarks: the header is a `banner`, the content is `main`, the footer is `contentinfo`. An empty header or footer is hidden.
  */
-export class BkShellCentered extends LitElement {
+export class BkShellCentered extends BkElement {
   private slots = new SlotController(this);
 
   static styles = [base, css`

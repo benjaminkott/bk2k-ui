@@ -1,5 +1,6 @@
 import { isServer } from "lit";
 import { APPEARANCE_CHANGE_EVENT } from "../appearance.js";
+import { mutationObserver } from "./server.js";
 
 /** One hidden probe for the page. It is in the tree of an element only while a colour is read. */
 let probe: HTMLElement | undefined;
@@ -63,7 +64,7 @@ export function observeColors(el: Element, callback: () => void): () => void {
   const queries = ["(prefers-color-scheme: dark)", "(prefers-contrast: more)"].map((q) => matchMedia(q));
   for (const q of queries) q.addEventListener("change", schedule);
   window.addEventListener(APPEARANCE_CHANGE_EVENT, schedule);
-  const mo = new MutationObserver(schedule);
+  const mo = mutationObserver(schedule);
   const seen = new Set<Node>();
   const watch = (n: Node | null) => {
     if (n && !seen.has(n) && n.nodeType === 1) {

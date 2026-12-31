@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { LayoutController } from "../internal/layout.js";
 import { styleMap } from "../internal/style-map.js";
 import { LocalizeController } from "../i18n.js";
@@ -238,7 +239,7 @@ function ranges(set: Set<number>): [number, number][] {
  * @tag bk-code
  * @a11y A code block that can scroll is focusable with Tab, so the keyboard can scroll it. The copy button has a name. After a copy, a polite live region announces "Copied". After a failed copy, a dialog shows the code for a copy by hand. When a listener cancels `copyfailed`, the region announces "Cannot copy." (the button shows an error mark). `heading` is a heading of `level`.
  */
-export class BkCode extends LitElement {
+export class BkCode extends BkElement {
   static properties = {
     variant: { reflect: true, useDefault: true },
     wrap: { type: Boolean, reflect: true },
@@ -359,9 +360,12 @@ export class BkCode extends LitElement {
     else this.requestUpdate();
   }
 
-  /** Whether the reader is at the end of a live block (read before new text renders). */
+  /** Whether the reader is at the end of a live block. Only a scroll changes it: new text moves the end, not the reader. */
   private atEnd = true;
-  private ending = false;
+  private onScroll = () => {
+    const pre = this.renderRoot.querySelector("pre")!;
+    this.atEnd = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 2;
+  };
 
   protected willUpdate(changed: PropertyValues<this>) {
     if (changed.has("html")) {
@@ -372,23 +376,15 @@ export class BkCode extends LitElement {
     if ((changed.has("verbatim") || changed.has("ansi")) && this.isConnected && this.html === undefined) this.readText();
     if (changed.has("highlight")) this.marks = lineSet(this.highlight);
     this.lines = this.lineNumbers || this.marks.size || this.ansi ? toLines(this.marked ?? [{ cls: [], text: this.text }]) : undefined;
-    if (!this.live || !changed.has("text" as keyof BkCode)) return;
-    const pre = this.renderRoot?.querySelector("pre");
-    // A scroll to the end that waits for the frame counts as the end.
-    if (pre && !this.ending) this.atEnd = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 2;
   }
 
   private toEnd = new LayoutController(this, () => {
     const pre = this.renderRoot.querySelector("pre"), end = pre?.scrollHeight ?? 0;
-    return () => {
-      this.ending = false;
-      if (pre) pre.scrollTop = end;
-    };
+    return () => { if (pre) pre.scrollTop = end; };
   });
 
   protected updated(changed: PropertyValues<this>) {
     if (!this.live || !(changed.has("text" as keyof BkCode) || changed.has("live")) || !this.atEnd) return;
-    this.ending = true;
     this.toEnd.request();
   }
 
@@ -566,7 +562,7 @@ export class BkCode extends LitElement {
         ${this.copyable && header ? this.renderCopy("") : nothing}
       </div>
       ${this.copyable && !header ? this.renderCopy("float") : nothing}
-      <pre part="pre" class=${lines ? "lines" : ""} translate="no" tabindex=${this.wrap && !this.live ? nothing : "0"}
+      <pre part="pre" class=${lines ? "lines" : ""} @scroll=${this.live ? this.onScroll : nothing} translate="no" tabindex=${this.wrap && !this.live ? nothing : "0"}
         aria-describedby=${marks ? "marks" : nothing}><code class="${lines ? "lines" : ""} ${lines && this.lineNumbers ? "numbered" : ""}"
         style=${styleMap(lines ? { "--_bk-code-first": String(first - 1), "--_bk-code-digits": String(String(Math.max(last, 1)).length) } : {})}>${body}</code></pre>
       <slot hidden></slot>

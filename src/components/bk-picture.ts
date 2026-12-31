@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing } from "lit";
+import { css, html, nothing } from "lit";
+import { BkElement } from "../internal/element.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { keyed } from "lit/directives/keyed.js";
 import { styleMap } from "../internal/style-map.js";
@@ -100,7 +101,7 @@ export interface PictureErrorDetail { src: string; }
  * @fires {CustomEvent<NavigateDetail>} navigate - Fires on a plain click on the link (primary button, no modifier key, no other `target`, no `download`). `detail.href` is the resolved address. It bubbles, is composed and is cancelable. `preventDefault()` stops the browser, and the router of the app handles the navigation.
  * @tag bk-picture
  */
-export class BkPicture extends LitElement {
+export class BkPicture extends BkElement {
   static properties = {
     src: {},
     alt: {},

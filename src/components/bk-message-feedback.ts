@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
@@ -56,7 +57,7 @@ export type MessageFeedbackValue = "up" | "down" | "";
  * @keyboard ←, →, ↑, ↓ - Move to the other rating and choose it.
  * @a11y The two buttons are a `radiogroup` (`label`, i18n `feedbackLabel`) of `radio` buttons with one Tab stop. Each button has a name (i18n `feedbackGood`, `feedbackBad`) and a tooltip with the same text.
  */
-export class BkMessageFeedback extends LitElement {
+export class BkMessageFeedback extends BkElement {
   static properties = {
     value: { reflect: true, useDefault: true },
     label: {},

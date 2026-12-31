@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { SlotController, defaultSlot } from "../internal/slots.js";
 import { base, hueStyles, hueSelector } from "../internal/styles.js";
@@ -36,7 +37,7 @@ export type IconTileTone = "neutral" | "accent" | "info" | "success" | "warning"
  *
  * @tag bk-icon-tile
  */
-export class BkIconTile extends LitElement {
+export class BkIconTile extends BkElement {
   static properties = {
     icon: {},
     tone: { reflect: true, useDefault: true },

@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, svg, type PropertyValues } from "lit";
+import { css, html, nothing, svg, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { dataChanged } from "../internal/same-data.js";
 import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
@@ -158,7 +159,7 @@ function roundArc(c: number, m: number, h: number, a0: number, a1: number, gap: 
  * @keyboard Escape - Hide the tooltip.
  * @a11y A `figure` that its heading names, described by the summary. The parts are one tab stop of `img` marks in a group; the name of each mark gives the label, the amount and the share. The legend is a list, and a visually hidden table contains the data.
  */
-export class BkChartDonut extends LitElement {
+export class BkChartDonut extends BkElement {
   static properties = {
     data: { attribute: false, hasChanged: dataChanged },
     variant: { reflect: true, useDefault: true },

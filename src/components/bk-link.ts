@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, unsafeCSS } from "lit";
+import { BkElement } from "../internal/element.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { controlsList, type AriaForwarding, type TriggerAria } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
@@ -71,7 +72,7 @@ export type { NavigateDetail } from "../internal/link.js";
  * @tag bk-link
  * @a11y A native `<a>` with the keyboard and the context menu of a link. A link that opens a popup has `aria-haspopup`, `aria-expanded` and `aria-controls` through `setTriggerAria()`.
  */
-export class BkLink extends LitElement implements AriaForwarding {
+export class BkLink extends BkElement implements AriaForwarding {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 
   static properties = {

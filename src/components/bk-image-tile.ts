@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
@@ -126,7 +127,7 @@ const selectParts = new LateLoad(lateParts, "bk-checkbox");
  * @a11y A native link or button and a native checkbox, side by side. The name is `label`, else the caption, else `alt`. The checkbox is "Select" and the name (`select-label` changes it). A screen reader announces its state. With `selected` and without `selecting`, the link or the button has `aria-current="true"`. The `state` slot describes the link or the button. The tile has no role: for a list, put it in a `<li>` or set `role="listitem"` in a `role="list"`. With `data-reveal`, a hidden action stays in the Tab order and shows on focus.
  * @tag bk-image-tile
  */
-export class BkImageTile extends LitElement {
+export class BkImageTile extends BkElement {
   static properties = {
     src: {},
     alt: {},
@@ -314,9 +315,8 @@ export class BkImageTile extends LitElement {
   `];
 
   /** A selectable tile renders with its checkbox. */
-  protected scheduleUpdate(): void | Promise<unknown> {
-    const wait = this.checkable ? selectParts.start() : undefined;
-    return wait ? wait.then(() => super.scheduleUpdate()) : super.scheduleUpdate();
+  protected override renderParts() {
+    return this.checkable ? selectParts.start() : undefined;
   }
 
   private get checkable() {

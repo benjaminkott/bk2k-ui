@@ -1,4 +1,5 @@
-import { LitElement, css, html } from "lit";
+import { css, html } from "lit";
+import { BkElement } from "../internal/element.js";
 import { dataChanged } from "../internal/same-data.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
@@ -72,7 +73,7 @@ function onVisibility() {
  *
  * @tag bk-time-relative
  */
-export class BkTimeRelative extends LitElement {
+export class BkTimeRelative extends BkElement {
   static properties = {
     datetime: { hasChanged: dataChanged },
     format: { reflect: true, useDefault: true },

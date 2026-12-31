@@ -1,7 +1,8 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { define } from "../internal/define.js";
-import { resolveLength } from "../internal/resolve-length.js";
+import { currentLength } from "../internal/resolve-length.js";
 import { setHostVars } from "../internal/host-vars.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
@@ -68,7 +69,7 @@ import "#bk/i18n/parts/load/components/bk-preview.js";
  * @tag bk-preview
  * @a11y A still preview with `label` is an image with that name; without `label` it is decoration. A page that loads on demand shows a native button first and receives focus after the user activates it.
  */
-export class BkPreview extends LitElement {
+export class BkPreview extends BkElement {
   static properties = {
     src: {},
     srcdoc: {},
@@ -181,7 +182,7 @@ export class BkPreview extends LitElement {
     if (width <= 0 || height <= 0) return;
     const screen = this.viewport === "phone" || this.viewport === "tablet" ? this.viewport : "desktop";
     const fallback = { phone: 390, tablet: 768, desktop: 1280 }[screen];
-    const viewport = Math.round(resolveLength(this, `var(--bk-preview-viewport-${screen}, ${fallback}px)`, fallback)) || fallback;
+    const viewport = Math.round(currentLength(this, `var(--bk-preview-viewport-${screen}, ${fallback}px)`, fallback)) || fallback;
     const fill = width / viewport;
     const scale = this.interactive || this.facade ? Math.min(1, fill) : fill;
     setHostVars(this, {

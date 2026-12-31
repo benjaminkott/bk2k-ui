@@ -1,4 +1,5 @@
-import { LitElement, css, html, isServer, nothing, type PropertyValues } from "lit";
+import { css, html, isServer, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { styleMap } from "../internal/style-map.js";
@@ -57,7 +58,7 @@ const CALM = 500;
  * @a11y The track is a `meter` with a name. Its value text is the zone and changes only with the zone. It is not a live region, so it does not interrupt the speaker. The two limits on the track and the text show the zone without the colour. With reduced motion the bar shows the peak twice in a second.
  * @tag bk-audio-level
  */
-export class BkAudioLevel extends LitElement {
+export class BkAudioLevel extends BkElement {
   static properties = {
     level: { type: Number, noAccessor: true },
     min: { type: Number },

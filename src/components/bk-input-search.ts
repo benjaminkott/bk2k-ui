@@ -370,9 +370,8 @@ export class BkInputSearch extends ChoiceField {
   }
 
   /** With `qualifiers`, the field renders with its chips. */
-  protected scheduleUpdate(): void | Promise<unknown> {
-    const wait = this.qualifiers?.length ? tokenParts.start() : undefined;
-    return wait ? wait.then(() => super.scheduleUpdate()) : super.scheduleUpdate();
+  protected override renderParts() {
+    return this.qualifiers?.length ? tokenParts.start() : undefined;
   }
 
   protected willUpdate(changed: PropertyValues) {

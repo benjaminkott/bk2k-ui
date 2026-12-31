@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing } from "lit";
+import { css, html, nothing } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { shortens } from "../internal/delta.js";
@@ -36,7 +37,7 @@ const toNumber = (value: string | null) => value === null || !value.trim() ? und
  * @tag bk-number
  * @a11y Screen readers announce the exact number, also with `notation="compact"`.
  */
-export class BkNumber extends LitElement {
+export class BkNumber extends BkElement {
   static properties = {
     value: { converter: toNumber },
     percent: { type: Boolean, reflect: true },

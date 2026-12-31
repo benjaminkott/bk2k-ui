@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { LayoutController } from "../internal/layout.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
@@ -92,7 +93,7 @@ const HEIGHT = new Set([...FILLING, "bk-tabs"]);
  * @tag bk-pane
  * @a11y With `busy` the pane sets `aria-busy` at once; after the delay its regions are inert. While the body scrolls, it is a focusable region (`label`, i18n `content`), so keyboard users can scroll it.
  */
-export class BkPane extends LitElement {
+export class BkPane extends BkElement {
   static properties = {
     label: {},
     busy: { type: Boolean, reflect: true },

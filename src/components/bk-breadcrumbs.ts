@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
@@ -51,7 +52,7 @@ import "#bk/i18n/parts/load/components/bk-breadcrumbs.js";
  * @cssprop --bk-breadcrumbs-font-size - Text size (default --bk-text-sm).
  * @a11y WAI-ARIA APG breadcrumb: a `<nav>` landmark with a name (`label`, else "Breadcrumb") that contains an ordered list. The last crumb has `aria-current="page"`. The separators are decoration.
  */
-export class BkBreadcrumbs extends LitElement {
+export class BkBreadcrumbs extends BkElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, slotAssignment: "manual" };
   static properties = { label: {}, separator: {}, nowrap: { type: Boolean, reflect: true, useDefault: true }, items: { state: true } };
 

@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, svg, type PropertyValues, type TemplateResult } from "lit";
+import { css, html, nothing, svg, type PropertyValues, type TemplateResult } from "lit";
+import { BkElement } from "../internal/element.js";
 import { dataChanged } from "../internal/same-data.js";
 import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
@@ -173,7 +174,7 @@ function toTime(v: unknown): number {
  * @keyboard Enter, Space - With `toggleable`: on a legend entry, show or hide its series.
  * @a11y A figure that the heading names and the summary describes. There is one tab stop in the plot. Each point is an image with the values of the visible series. With `toggleable`, each legend entry is a button with `aria-pressed`. Each event mark is a button. Its label and its position name it. All marks have one tab stop.
  */
-export class BkChartLine extends LitElement {
+export class BkChartLine extends BkElement {
   static properties = {
     data: { attribute: false, hasChanged: dataChanged },
     series: { attribute: false, hasChanged: dataChanged },

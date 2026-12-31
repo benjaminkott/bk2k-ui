@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type TemplateResult } from "lit";
+import { css, html, nothing, type TemplateResult } from "lit";
+import { BkElement } from "../internal/element.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { repeat } from "lit/directives/repeat.js";
 import { define } from "../internal/define.js";
@@ -105,7 +106,7 @@ const numberFormat = (locale: string) => {
  * @fires {CustomEvent<PaginationChangeDetail>} change - `page` changes after a choice; `detail.page` is the new page. Bubbles.
  * @a11y A `<nav>` landmark with a name (`label`, else "Pagination"). The current page has `aria-current="page"`. Previous and next stay focusable with `aria-disabled` on the first and the last page. A live region announces the new page after a choice.
  */
-export class BkPagination extends LitElement {
+export class BkPagination extends BkElement {
   static properties = {
     page: { type: Number, reflect: true, useDefault: true },
     total: { type: Number },

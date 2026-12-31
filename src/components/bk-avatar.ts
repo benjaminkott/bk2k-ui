@@ -1,5 +1,6 @@
 import { ifDefined } from "lit/directives/if-defined.js";
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { setHostVars } from "../internal/host-vars.js";
 import { SlotController, defaultSlot } from "../internal/slots.js";
@@ -64,7 +65,7 @@ function initials(name: string) {
  * @cssprop --bk-avatar-status-size - Minimum diameter of the status dot (default --bk-space-2, from size md --bk-space-3 for the symbol; grows to 35% of the size of larger avatars).
  * @a11y An image with the name from `name`. Set `decorative` where the name is written next to it.
  */
-export class BkAvatar extends LitElement {
+export class BkAvatar extends BkElement {
   static properties = {
     name: {},
     src: {},

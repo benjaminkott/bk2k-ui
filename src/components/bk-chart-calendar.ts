@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, svg, type PropertyValues, type TemplateResult } from "lit";
+import { css, html, nothing, svg, type PropertyValues, type TemplateResult } from "lit";
+import { BkElement } from "../internal/element.js";
 import { dataChanged } from "../internal/same-data.js";
 import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
@@ -82,7 +83,7 @@ function toDay(v: unknown): Date | null {
  * @keyboard Home, End - Move to the first or last day.
  * @keyboard Escape - Hide the tooltip.
  */
-export class BkChartCalendar extends LitElement {
+export class BkChartCalendar extends BkElement {
   static properties = {
     data: { attribute: false, hasChanged: dataChanged },
     x: {},

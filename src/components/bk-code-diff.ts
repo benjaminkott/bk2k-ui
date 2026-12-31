@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { LocalizeController } from "../i18n.js";
 import { dataChanged } from "../internal/same-data.js";
 import { define } from "../internal/define.js";
@@ -157,7 +158,7 @@ export function lineDiff(before: string, after: string, context = CONTEXT): Code
  * @fires {CustomEvent<CodeDiffLoadDetail>} loadfile - The user opens a file without `lines`, or asks again after an `error`. `detail` is `{ file, index }`. Bubbles, composed.
  * @a11y The heading of each file is a native button with `aria-expanded` that controls its lines. A screen reader announces "added" or "removed" before each changed line. The plus and minus signs and the counts are hidden from screen readers.
  */
-export class BkCodeDiff extends LitElement {
+export class BkCodeDiff extends BkElement {
   static properties = {
     files: { attribute: false, hasChanged: dataChanged },
     collapsed: { type: Boolean, reflect: true },

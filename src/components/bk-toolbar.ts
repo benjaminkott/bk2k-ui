@@ -1,4 +1,5 @@
 import { LitElement, css, html, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 import "./bk-divider.js";
@@ -55,7 +56,7 @@ const TEXT_ENTRY = /^(?:text|search|url|tel|email|password|number|date|time|date
  * @keyboard Home, End - Move to the first or last control.
  * @a11y WAI-ARIA APG toolbar: one stop in the tab order. A disabled control stays focusable. In a text field the arrow keys move the caret.
  */
-export class BkToolbar extends LitElement {
+export class BkToolbar extends BkElement {
   static properties = {
     label: {},
     orientation: { reflect: true, useDefault: true },

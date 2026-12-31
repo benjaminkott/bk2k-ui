@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { base, srOnly } from "../internal/styles.js";
@@ -34,7 +35,7 @@ import { describeKeys, formatKeys, getShortcut, subscribeShortcuts } from "../sh
  *
  * @tag bk-kbd
  */
-export class BkKbd extends LitElement {
+export class BkKbd extends BkElement {
   static properties = {
     keys: {},
     shortcut: {},

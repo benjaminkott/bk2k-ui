@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { live } from "lit/directives/live.js";
 import { dataChanged } from "../internal/same-data.js";
 import { define } from "../internal/define.js";
@@ -176,7 +177,7 @@ const createParts = new LateLoad(lateParts, "bk-input-text", "bk-spinner");
  * @tag bk-folder-browser
  * @a11y The path is a `<bk-breadcrumbs>` of buttons with a name. With `places`, the first step of the trail is a menu button ("Go to") that contains the first step and the places. A deep path has a menu button for its hidden steps. Each step has a tooltip with its full path. The folders are a `<bk-menu-list>` with the keyboard of that element; its name states the folder that shows. With `pickable`, each row has `aria-keyshortcuts` for its pick key; the check at its end is a pointer target only, as a menu item cannot contain a control. The name field of a new folder has a name and is busy (`aria-busy`) while the app creates the folder.
  */
-export class BkFolderBrowser extends LitElement {
+export class BkFolderBrowser extends BkElement {
   static properties = {
     path: {},
     folders: { attribute: false, hasChanged: dataChanged },
@@ -288,10 +289,8 @@ export class BkFolderBrowser extends LitElement {
   }
 
   /** `updateComplete` includes the load of the menu of the places and of the name field. */
-  protected async getUpdateComplete() {
-    const result = await super.getUpdateComplete();
+  protected override async settling() {
     await lateLoads(this.needsMenu && placesParts.start(), this.creatable && createParts.start());
-    return result;
   }
 
   private go(path: string) {

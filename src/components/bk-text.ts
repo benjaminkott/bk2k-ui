@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { LayoutController } from "../internal/layout.js";
 import { define } from "../internal/define.js";
 import { setHostVars } from "../internal/host-vars.js";
@@ -65,7 +66,7 @@ export type TextTone = "neutral" | "accent" | "info" | "success" | "warning" | "
  * @tag bk-text
  * @a11y With `level` the element is a `heading` of that level. Without `level` it has no role. The button of `expandable` is a native button with `aria-expanded`.
  */
-export class BkText extends LitElement {
+export class BkText extends BkElement {
   static properties = {
     variant: { reflect: true, useDefault: true },
     tone: { reflect: true, useDefault: true },

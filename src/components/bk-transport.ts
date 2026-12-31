@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing } from "lit";
+import { css, html, nothing } from "lit";
+import { BkElement } from "../internal/element.js";
 import { formatTimecode } from "../format.js";
 import { LocalizeController } from "../i18n.js";
 import { announce } from "../internal/announcer.js";
@@ -75,7 +76,7 @@ import "#bk/i18n/parts/load/components/bk-transport.js";
  * @a11y The buttons are a `toolbar` with one tab stop. Its name is `label`. The time is a `timer`: it is silent while the app plays. After a button changes the position, a screen reader hears the new time.
  * @tag bk-transport
  */
-export class BkTransport extends LitElement {
+export class BkTransport extends BkElement {
   static properties = {
     playing: { type: Boolean, reflect: true },
     currentTime: { type: Number, attribute: "current-time", noAccessor: true },

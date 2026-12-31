@@ -1,4 +1,6 @@
-import { LitElement, css, html, nothing } from "lit";
+import { css, html, nothing } from "lit";
+import { BkElement } from "../internal/element.js";
+import { resizeObserver } from "../internal/server.js";
 import { formatDateTime } from "../format.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
@@ -101,7 +103,7 @@ export interface MessagePlace { el: Element; next?: Element; part?: number; top?
  * @keyboard ↑, PageUp, Home, Shift + Space - Scroll up. The list stops following new messages.
  * @a11y The scroll area is a focusable `log` with `aria-live="polite"` and a name (`label`, i18n `conversation`), so a screen reader reads new messages. The pinned prompt is a button that scrolls to the prompt. The jump button scrolls to the latest message.
  */
-export class BkMessageList extends LitElement {
+export class BkMessageList extends BkElement {
   static properties = {
     label: {},
     pinPrompt: { type: Boolean, attribute: "pin-prompt", reflect: true },
@@ -627,7 +629,7 @@ export class BkMessageList extends LitElement {
   protected updated(changed: Map<string, unknown>) {
     if (!changed.has("pinPrompt") || !this.hasUpdated) return;
     this.watchPrompts();
-    this.watchPlace();
+    this.watchPlace(); // structure-ok: the app changes `pinPrompt`
   }
 
   private get scroller() {
@@ -682,7 +684,7 @@ export class BkMessageList extends LitElement {
     // Resize observations run after layout and before intersections are updated: while the reader is
     // at the end, the end stays in view when the content grows or the scroller shrinks. The first
     // observation opens the log at the newest message.
-    this.ro = new ResizeObserver(() => {
+    this.ro = resizeObserver(() => {
       if (!this.end) return;
       // Messages that come into view get their height before the scroll event of the reader: do not go back to the end then.
       if (this.movedUp) this.setEnd(false);
@@ -691,7 +693,7 @@ export class BkMessageList extends LitElement {
     this.ro.observe(messages);
     this.ro.observe(scroller);
     this.watchPrompts();
-    this.watchPlace();
+    this.watchPlace(); // structure-ok: reads only with a message rail
   }
 
   render() {

@@ -1,4 +1,5 @@
 import { LitElement, css, html, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { LocalizeController } from "../i18n.js";
 import { announce } from "../internal/announcer.js";
 import { define } from "../internal/define.js";
@@ -91,7 +92,7 @@ const KEYS = {
  * @tag bk-message-tool
  * @a11y A `<bk-disclosure>` that the tool name names: the line is a button with `aria-expanded`. A screen reader announces each later change of `state`, and an error at once (assertive). The first state is part of the message. An error opens the details.
  */
-export class BkMessageTool extends LitElement {
+export class BkMessageTool extends BkElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 
   static properties = {

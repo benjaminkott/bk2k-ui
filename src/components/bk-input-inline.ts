@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
@@ -109,7 +110,7 @@ export interface InputInlineSaveDetail {
  * @keyboard Escape - Cancel and show the old value. A dialog around the field stays open.
  * @a11y The read view is text with an edit button that names what it edits. The open field receives the focus and names the Escape key in its description. After save or cancel the focus returns to the edit button. An error is an alert.
  */
-export class BkInputInline extends LitElement {
+export class BkInputInline extends BkElement {
   static properties = {
     value: {},
     label: {},

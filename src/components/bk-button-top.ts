@@ -1,4 +1,5 @@
-import { LitElement, css, html, type PropertyValues } from "lit";
+import { css, html, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { LayoutController } from "../internal/layout.js";
@@ -44,7 +45,7 @@ import "#bk/i18n/parts/load/components/bk-button-top.js";
  * @tag bk-button-top
  * @a11y A `<bk-button>` with a name (`label`, else "Back to top"). While it does not show, it is not focusable and is hidden from assistive technology. After the scroll, the focus moves to the first focusable element of the page or the list.
  */
-export class BkButtonTop extends LitElement {
+export class BkButtonTop extends BkElement {
   static properties = {
     htmlFor: { attribute: "for" },
     label: {},

@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, svg, type PropertyValues, type TemplateResult } from "lit";
+import { css, html, nothing, svg, type PropertyValues, type TemplateResult } from "lit";
+import { BkElement } from "../internal/element.js";
 import { dataChanged } from "../internal/same-data.js";
 import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
@@ -60,7 +61,7 @@ adoptChartTokens();
  * @keyboard Ctrl + Home, Ctrl + End - Move to the first or last cell of the chart.
  * @keyboard Escape - Hide the tooltip.
  */
-export class BkChartHeatmap extends LitElement {
+export class BkChartHeatmap extends BkElement {
   static properties = {
     data: { attribute: false, hasChanged: dataChanged },
     x: {},

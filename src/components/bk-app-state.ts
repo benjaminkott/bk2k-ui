@@ -1,4 +1,5 @@
-import { LitElement, css, html } from "lit";
+import { css, html } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { storeOf, type StateAdapter, type StateHandle, type StateScope } from "../internal/state.js";
 
@@ -39,7 +40,7 @@ export type { StateChangeDetail } from "../internal/state.js";
  *
  * @tag bk-app-state
  */
-export class BkAppState extends LitElement {
+export class BkAppState extends BkElement {
   static properties = {
     storageKey: { attribute: "storage-key", reflect: true },
   };

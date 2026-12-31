@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { lightDom } from "../internal/server.js";
 import { ChildrenController } from "../internal/slots.js";
@@ -62,7 +63,7 @@ const listParts = new LateLoad(lateParts, "bk-popover", "bk-item-group", "bk-ite
  * @a11y With `label` the row is a `group` with that name. Each avatar is an image named with its person and status. The "+N" button names the number ("Show 3 more people") and opens a non-modal dialog with a list of the hidden people. In a button or a link (`<bk-button>`, `<a href>`, `<button>`) the group is content of that control: the "+N" is not a second control, and it is not text of the name. The avatars are decorative there: the `label` of the button names the people and says the number.
  * @tag bk-avatar-group
  */
-export class BkAvatarGroup extends LitElement {
+export class BkAvatarGroup extends BkElement {
   static properties = {
     max: { type: Number },
     label: {},
@@ -157,10 +158,8 @@ export class BkAvatarGroup extends LitElement {
   }
 
   /** `updateComplete` includes the load of the list. */
-  protected async getUpdateComplete() {
-    const result = await super.getUpdateComplete();
+  protected override async settling() {
     if (this.hiddenCount && !this.inAction) await listParts.start();
-    return result;
   }
 
   render() {

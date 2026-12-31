@@ -1,4 +1,5 @@
-import { LitElement, css, html } from "lit";
+import { css, html } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { DATE_ONLY } from "../internal/intl.js";
@@ -34,7 +35,7 @@ import { formatDateTime, toDate, type DateInput } from "../format.js";
  *
  * @tag bk-time
  */
-export class BkTime extends LitElement {
+export class BkTime extends BkElement {
   static properties = {
     datetime: {},
     dateStyle: { attribute: "date-style" },

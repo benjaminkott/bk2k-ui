@@ -278,9 +278,8 @@ export class BkMenu extends PopoverBase {
   }
 
   /** The search field loads before the menu renders with it: the menu then opens with the focus in it. */
-  protected scheduleUpdate(): void | Promise<unknown> {
-    const wait = this.filter ? filterParts.start() : undefined;
-    return wait ? wait.then(() => super.scheduleUpdate()) : super.scheduleUpdate();
+  protected override renderParts() {
+    return this.filter ? filterParts.start() : undefined;
   }
 
   private get filterField() {

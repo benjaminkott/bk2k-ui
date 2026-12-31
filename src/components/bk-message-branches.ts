@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing } from "lit";
+import { css, html, nothing } from "lit";
+import { BkElement } from "../internal/element.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
@@ -47,7 +48,7 @@ import "#bk/i18n/parts/load/components/bk-message-branches.js";
  * @tag bk-message-branches
  * @a11y The control is a `group` (`label`, i18n `branchesLabel`). The position ("2 of 3") is a `status`, so a screen reader announces a change. At the first or the last version, the button stays focusable and gives the reason (`disabled-reason`).
  */
-export class BkMessageBranches extends LitElement {
+export class BkMessageBranches extends BkElement {
   static properties = {
     index: { type: Number, reflect: true, useDefault: true },
     count: { type: Number, reflect: true, useDefault: true },

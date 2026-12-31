@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { ChildrenController } from "../internal/slots.js";
 import { controlsList, type TriggerAria } from "../internal/anchor.js";
@@ -156,7 +157,7 @@ export function isRailButton(group: Element): boolean {
  * @tag bk-nav-item
  * @a11y A link (`<a>`) with `href`, else a button. `current` sets `aria-current="page"`. In the rail the label is the accessible name, with the count. `hint` is the accessible description. A link with `target="_blank"` adds "(opens in a new tab)" to its name.
  */
-export class BkNavItem extends LitElement {
+export class BkNavItem extends BkElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 
   static properties = {
@@ -302,13 +303,8 @@ export class BkNavItem extends LitElement {
   private startLayout = new LayoutController(this, () => this.readStart());
   private labelLayout = new LayoutController(this, () => this.readLabel());
 
-  protected async getUpdateComplete() {
-    let result: boolean;
-    do {
-      result = await super.getUpdateComplete();
-      await this.startLayout.done;
-    } while (this.isUpdatePending);
-    return result;
+  protected override async settling() {
+    await this.startLayout.done;
   }
 
   /** Called by `setTriggerAria()`: the component replaces the inner control when the rail look changes. */

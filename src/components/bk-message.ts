@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing } from "lit";
+import { css, html, nothing } from "lit";
+import { BkElement } from "../internal/element.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { formatDateTime, toDate } from "../format.js";
 import { LocalizeController } from "../i18n.js";
@@ -115,7 +116,7 @@ export type MessageStatus = "sending" | "streaming" | "error";
  *
  * @tag bk-message
  */
-export class BkMessage extends LitElement {
+export class BkMessage extends BkElement {
   static properties = {
     from: { reflect: true, useDefault: true },
     variant: { reflect: true, useDefault: true },

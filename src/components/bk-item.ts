@@ -1,4 +1,6 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
+import { readSoon } from "../internal/layout.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
@@ -150,7 +152,7 @@ let spacedWarned = false;
  * @keyboard Escape - Close the open swipe actions.
  * @a11y In a `<bk-item-group>` the row is a `listitem`. A selectable row is a `row` with `aria-selected`. With `href` the title is a native link whose target covers the row. The controls in the row stay separate stops.
  */
-export class BkItem extends LitElement {
+export class BkItem extends BkElement {
   static properties = {
     icon: {},
     description: {},
@@ -278,10 +280,13 @@ export class BkItem extends LitElement {
   }
 
   /** Closes the swipe actions. */
-  closeSwipe() {
+  closeSwipe(): void;
+  /** @internal `start`: the width of the start panel, already read. */
+  closeSwipe(start?: number): void;
+  closeSwipe(start = this.startWidth()) {
     const box = this.shadowRoot?.querySelector<HTMLElement>(".swipe");
     if (!box) return;
-    box.scrollTo({ left: (this.matches(":dir(rtl)") ? -1 : 1) * this.startWidth(), behavior: "instant" });
+    box.scrollTo({ left: (this.matches(":dir(rtl)") ? -1 : 1) * start, behavior: "instant" });
   }
 
   private startWidth() {
@@ -311,7 +316,10 @@ export class BkItem extends LitElement {
     // The row is the first snap position: start it past the `swipe-start` panel.
     if (this.slots.has("swipe-start") && !this.swipeReady) {
       this.swipeReady = true;
-      this.closeSwipe();
+      readSoon(() => {
+        const width = this.startWidth();
+        return () => this.closeSwipe(width);
+      });
     }
   }
   private swipeReady = false;

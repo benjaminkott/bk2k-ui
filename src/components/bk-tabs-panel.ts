@@ -1,4 +1,5 @@
-import { LitElement, css, html } from "lit";
+import { css, html } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 
@@ -14,7 +15,7 @@ import { base } from "../internal/styles.js";
  *
  * @tag bk-tabs-panel
  */
-export class BkTabsPanel extends LitElement {
+export class BkTabsPanel extends BkElement {
   static properties = {
     value: { reflect: true, useDefault: true },
   };

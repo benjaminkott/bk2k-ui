@@ -1,4 +1,6 @@
 import { LitElement, css, html, isServer, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
+import { readSoon } from "../internal/layout.js";
 import { dataChanged } from "../internal/same-data.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
@@ -87,7 +89,7 @@ export type AudioRecorderState = "idle" | "starting" | "refused" | "countdown" |
  * @a11y A `group` named by `label`. A change of the state is announced, the time and the level are not. The button keeps its place and the focus when it changes from start to stop. The point of the recording has a text beside it. The halo of the button does not move with reduced motion.
  * @tag bk-audio-recorder
  */
-export class BkAudioRecorder extends LitElement {
+export class BkAudioRecorder extends BkElement {
   static shadowRootOptions = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 
   static properties = {
@@ -268,7 +270,7 @@ export class BkAudioRecorder extends LitElement {
     for (const el of this.watched) if (!now.has(el)) { this.sizes.unobserve(el); removed = true; }
     for (const el of now) if (!this.watched.has(el)) this.sizes.observe(el);
     this.watched = now;
-    if (removed) this.fit();
+    if (removed) readSoon(() => { this.fit(); return () => {}; });
   };
 
   private get actions() { return this.renderRoot.querySelector<HTMLSlotElement>("slot[name=actions]")?.assignedElements({ flatten: true }) ?? []; }

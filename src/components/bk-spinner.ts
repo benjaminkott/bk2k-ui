@@ -1,4 +1,5 @@
-import { LitElement, css, html, svg, type PropertyValues } from "lit";
+import { css, html, svg, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 
@@ -26,7 +27,7 @@ const PULSE = html`<span class="pulse">${line("track")}<span class="window">${li
  * @tag bk-spinner
  * @a11y With `label` the spinner is a `status` with that name. Without `label` it is decoration: say the state in text next to it.
  */
-export class BkSpinner extends LitElement {
+export class BkSpinner extends BkElement {
   static properties = { label: {}, size: { reflect: true }, variant: { reflect: true, useDefault: true } };
 
   /** Accessible status text, for example "Loading projects". */

@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { requiredMarker } from "../internal/field.js";
@@ -68,7 +69,7 @@ function isFormControl(el: Element) {
  * @tag bk-fieldset
  * @a11y A `group` that the legend names; `hint` and `error` describe it. A disabled fieldset disables every field inside, as a native `<fieldset>` does.
  */
-export class BkFieldset extends LitElement {
+export class BkFieldset extends BkElement {
   static properties = {
     legend: {},
     hint: {},

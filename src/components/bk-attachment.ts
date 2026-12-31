@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
@@ -73,7 +74,7 @@ import "#bk/i18n/parts/load/components/bk-attachment.js";
  * @tag bk-attachment
  * @a11y The tile is a `group` that `name` names. An image is a button (i18n `viewItem`) that fires `select`. The remove and retry buttons name the file (i18n `removeItem`, `fileRetryItem`). During an upload a named spinner or progress bar shows the state. The error is text for screen readers.
  */
-export class BkAttachment extends LitElement {
+export class BkAttachment extends BkElement {
   static properties = {
     name: {},
     src: {},

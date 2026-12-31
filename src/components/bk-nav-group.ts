@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { LocalizeController } from "../i18n.js";
 import { ChildrenController } from "../internal/slots.js";
@@ -145,7 +146,7 @@ const CLOSE_DELAY = 150;
  * @keyboard ArrowDown - Open the dropdown of a group in a horizontal nav and move focus to its first link.
  * @keyboard Escape - Close the flyout or the dropdown and return focus to its button.
  */
-export class BkNavGroup extends LitElement {
+export class BkNavGroup extends BkElement {
   static properties = {
     label: {},
     icon: { reflect: true },
@@ -631,7 +632,7 @@ export class BkNavGroup extends LitElement {
       if (this.startEl) unwatchSize(this.startEl, this.readStart);
       this.startEl = start;
       if (start) watchSize(start, this.readStart);
-      else this.readStart()();
+      else this.writeShift(0);
     }
     // The visual can come after the items: whether they stand in a flyout changes with it.
     const button = isRailButton(this), look = button !== this.wasButton;
@@ -664,8 +665,11 @@ export class BkNavGroup extends LitElement {
     const el = this.startEl;
     const column = el ? parseFloat(getComputedStyle(el).minInlineSize) || 0 : 0;
     const shift = el ? Math.min(0, Math.round((column - el.getBoundingClientRect().width) / 2)) : 0;
-    return () => setHostVars(this, { "--_bk-nav-group-start-shift": shift ? `${shift}px` : "" });
+    return () => this.writeShift(shift);
   };
+  private writeShift(shift: number) {
+    setHostVars(this, { "--_bk-nav-group-start-shift": shift ? `${shift}px` : "" });
+  }
 
   /** Moves the focus to the heading: its link or its button, also as the button of the rail. A plain section heading takes no focus. */
   focus(options?: FocusOptions) {

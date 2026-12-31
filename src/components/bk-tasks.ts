@@ -1,4 +1,5 @@
-import { LitElement, css, html, type PropertyValues } from "lit";
+import { css, html, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 import { BkTasksItem } from "./bk-tasks-item.js";
@@ -44,7 +45,7 @@ import { BkTasksItem } from "./bk-tasks-item.js";
  *
  * @tag bk-tasks
  */
-export class BkTasks extends LitElement {
+export class BkTasks extends BkElement {
   static properties = {
     label: {},
     divided: { type: Boolean, reflect: true },

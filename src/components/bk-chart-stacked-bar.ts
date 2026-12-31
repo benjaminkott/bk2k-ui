@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, svg, type PropertyValues } from "lit";
+import { css, html, nothing, svg, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { dataChanged } from "../internal/same-data.js";
 import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
@@ -108,7 +109,7 @@ interface Seg { i: number; x: number; w: number; share: number; part: ChartStack
  * @keyboard Home, End - Move to the first or last segment.
  * @keyboard Escape - Hide the tooltip.
  */
-export class BkChartStackedBar extends LitElement {
+export class BkChartStackedBar extends BkElement {
   static properties = {
     data: { attribute: false, hasChanged: dataChanged },
     variant: { reflect: true, useDefault: true },

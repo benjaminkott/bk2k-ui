@@ -1,4 +1,5 @@
-import { LitElement, css, html } from "lit";
+import { css, html } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 
@@ -18,7 +19,7 @@ import { base } from "../internal/styles.js";
  * @cssprop --bk-float-z-index - Stacking level (default --bk-z-dropdown).
  * @a11y No additional role or focus stop. Give the contained controls their own accessible names.
  */
-export class BkFloat extends LitElement {
+export class BkFloat extends BkElement {
   static properties = {
     placement: { reflect: true, useDefault: true },
     contained: { type: Boolean, reflect: true },

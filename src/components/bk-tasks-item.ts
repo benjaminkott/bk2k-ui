@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { announce } from "../internal/announcer.js";
 import { LinkController } from "../internal/link.js";
@@ -138,7 +139,7 @@ const KEYS: Record<TasksItemState, MessageKey> = {
  *
  * @tag bk-tasks-item
  */
-export class BkTasksItem extends LitElement {
+export class BkTasksItem extends BkElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 
   static properties = {

@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing } from "lit";
+import { css, html, nothing } from "lit";
+import { BkElement } from "../internal/element.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
@@ -69,7 +70,7 @@ function formatNoteDate(value: string, locale: string): string {
  * @keyboard Enter - On a back link: moves the focus to the marker.
  * @a11y The note is a `listitem`. A marker moves the focus to it (the body has `tabindex="-1"`). Each back link has the name "Go back to reference {number}" (i18n `footnoteBack`), with the letter of the marker when the note has several markers ("1a").
  */
-export class BkFootnotesItem extends LitElement implements FootnoteNote {
+export class BkFootnotesItem extends BkElement implements FootnoteNote {
   static properties = {
     href: {},
     target: {},
@@ -133,10 +134,8 @@ export class BkFootnotesItem extends LitElement implements FootnoteNote {
     setHostVars(this, { "--_bk-footnotes-item-order": this.number === undefined ? "" : String(this.number) });
   }
 
-  protected async getUpdateComplete(): Promise<boolean> {
-    const done = await super.getUpdateComplete();
+  protected override async settling() {
     await footnotesSettled();
-    return (await super.getUpdateComplete()) && done;
   }
 
   static styles = [base, css`

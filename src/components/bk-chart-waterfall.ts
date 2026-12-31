@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { styleMap } from "../internal/style-map.js";
 import { LocalizeController } from "../i18n.js";
 import { adoptChartTokens } from "../charts/chart-tokens.js";
@@ -100,7 +101,7 @@ interface Row {
  * @keyboard ← - Collapse an expanded row. Otherwise move to the parent row. The arrow follows the writing direction.
  * @keyboard Enter, Space - Select the row.
  */
-export class BkChartWaterfall extends LitElement {
+export class BkChartWaterfall extends BkElement {
   static properties = {
     spans: { attribute: false },
     label: {},

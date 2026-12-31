@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
 import { LocalizeController, type MessageKey } from "../i18n.js";
@@ -128,7 +129,7 @@ interface Group { label: string; rows: Row[] }
  * @keyboard Enter - Run the highlighted option.
  * @a11y WAI-ARIA APG combobox: the focus stays in the field and `aria-activedescendant` marks the option.
  */
-export class BkCommandMenu extends LitElement {
+export class BkCommandMenu extends BkElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 
   static properties = {

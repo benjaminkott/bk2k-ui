@@ -1,4 +1,5 @@
-import { LitElement, css, html, isServer, nothing, type PropertyValues } from "lit";
+import { css, html, isServer, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { styleMap } from "../internal/style-map.js";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
 import { define } from "../internal/define.js";
@@ -114,7 +115,7 @@ const largeParts = new LateLoad(lateParts, "bk-dialog");
  * @fires {CustomEvent<DiagramErrorDetail>} error - The element fires this event when it cannot draw the text (`detail.message`). The event does not bubble.
  * @a11y The drawing is an `img` with the name from its `title` and the description from its `description`. A refused text is an `alert`.
  */
-export class BkDiagram extends LitElement {
+export class BkDiagram extends BkElement {
   static properties = {
     source: {},
     src: {},
@@ -291,6 +292,7 @@ export class BkDiagram extends LitElement {
     if (!source) return;
     const name = this.name || named(source);
     try {
+      // structure-ok: a canvas measures the text while the diagram takes its form, once for each new text.
       if (!isServer) this.takeStyles();
       // The words that the drawing writes itself, in the language of the element.
       const signs = ["yes", "partly", "no", "unknown", "dot", "ring", "page", "panel", "both", "form", "bar", "nav", "docheader", "any"] as const;

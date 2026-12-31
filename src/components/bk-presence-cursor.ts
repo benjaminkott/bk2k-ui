@@ -1,4 +1,5 @@
-import { LitElement, css, html, type PropertyValues } from "lit";
+import { css, html, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { setHostVars } from "../internal/host-vars.js";
 import { hue, hueColors } from "../internal/hue.js";
@@ -26,7 +27,7 @@ import { base } from "../internal/styles.js";
  *
  * @tag bk-presence-cursor
  */
-export class BkPresenceCursor extends LitElement {
+export class BkPresenceCursor extends BkElement {
   static properties = { name: {} };
 
   /** The person's name. The chip shows it, and the colour comes from it. */

@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { styleMap } from "../internal/style-map.js";
 import { LocalizeController } from "../i18n.js";
@@ -212,7 +213,7 @@ const hourLabel = (locale: string, hour: number) => new Intl.DateTimeFormat(loca
  * @fires {CustomEvent<CalendarWeekMoveDetail>} move - `CustomEvent<{ event, start, end, oldStart, oldEnd }>` when the user drops an event at another time or changes its end. It bubbles and is cancelable: with `uncontrolled`, cancel it to keep the event; else the app sets `start` and `end`.
  * @fires {Event} change - The user moved to another week (`value` changed).
  */
-export class BkCalendarWeek extends LitElement {
+export class BkCalendarWeek extends BkElement {
   static properties = {
     value: { noAccessor: true },
     days: { type: Number },

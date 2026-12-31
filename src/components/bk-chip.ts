@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { LinkController } from "../internal/link.js";
 import { LocalizeController } from "../i18n.js";
@@ -148,7 +149,7 @@ export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" |
  * @tag bk-chip
  * @a11y Static text. The remove button of `removable` is a native button whose name includes the chip that it removes. A `copy` chip is a native button named "Copy {text} {count} {end text}", and a live region announces the result. A status dot is decoration: the label gives the meaning.
  */
-export class BkChip extends LitElement {
+export class BkChip extends BkElement {
   static properties = {
     tone: { reflect: true, useDefault: true },
     hue: { reflect: true },

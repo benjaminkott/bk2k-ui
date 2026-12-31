@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { encodeQr, qrPath, type QrCode, type QrErrorCorrection } from "../internal/qr.js";
@@ -36,7 +37,7 @@ const QUIET = 4;
  *
  * @tag bk-qr-code
  */
-export class BkQrCode extends LitElement {
+export class BkQrCode extends BkElement {
   static properties = {
     value: {},
     errorCorrection: { attribute: "error-correction", reflect: true, useDefault: true },

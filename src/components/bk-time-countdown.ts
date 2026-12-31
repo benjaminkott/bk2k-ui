@@ -1,4 +1,5 @@
-import { LitElement, css, html, type PropertyValues } from "lit";
+import { css, html, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { dataChanged } from "../internal/same-data.js";
 import { announce } from "../internal/announcer.js";
 import { define } from "../internal/define.js";
@@ -44,7 +45,7 @@ const URGENT = 60;
  *
  * @tag bk-time-countdown
  */
-export class BkTimeCountdown extends LitElement {
+export class BkTimeCountdown extends BkElement {
   static properties = {
     to: { hasChanged: dataChanged },
     from: {},

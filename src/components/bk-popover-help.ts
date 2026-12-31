@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing } from "lit";
+import { BkElement } from "../internal/element.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { emitLifecycle } from "../internal/events.js";
@@ -44,7 +45,7 @@ import "#bk/i18n/parts/load/components/bk-popover-help.js";
  * @keyboard Escape - Close the help text. The focus stays on the button.
  * @a11y An icon button with a name (`label`) and a `<bk-popover>`. It opens on a click or a key, never on hover, so touch and keyboard users get the same text.
  */
-export class BkPopoverHelp extends LitElement {
+export class BkPopoverHelp extends BkElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 
   static properties = {

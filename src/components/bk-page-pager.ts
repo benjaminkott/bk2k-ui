@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing } from "lit";
+import { css, html, nothing } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { LinkController } from "../internal/link.js";
 import { LocalizeController } from "../i18n.js";
@@ -53,7 +54,7 @@ export type { NavigateDetail } from "../internal/link.js";
  * @fires {CustomEvent<NavigateDetail>} navigate - The user makes a plain click on the link (primary button, no modifier key, no other `target`, no `download`). `detail.href` is the resolved address. Bubbles, composed, cancelable: `preventDefault()` stops the browser, and the router of the app handles the navigation.
  * @tag bk-page-pager
  */
-export class BkPagePager extends LitElement {
+export class BkPagePager extends BkElement {
   static properties = {
     previousHref: { attribute: "previous-href" },
     previousLabel: { attribute: "previous-label" },

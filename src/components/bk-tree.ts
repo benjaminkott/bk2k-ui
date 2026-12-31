@@ -1,4 +1,5 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { BkElement } from "../internal/element.js";
 import { LocalizeController } from "../i18n.js";
 import { announce } from "../internal/announcer.js";
 import { define } from "../internal/define.js";
@@ -215,7 +216,7 @@ export interface TreeSelectDetail {
  * @a11y WAI-ARIA APG tree view: one Tab stop (the selected node, else the first), `aria-expanded` on branches, `aria-level`, `aria-setsize` and `aria-posinset` on every node. Name the tree with `aria-label`. With `reorderable` or `renamable` each node describes its keys (`aria-description`); a live region announces each step of a move. The rename field is named "New name for {item}" and has the focus while it is open.
  * @tag bk-tree
  */
-export class BkTree extends LitElement {
+export class BkTree extends BkElement {
   static properties = {
     selection: { reflect: true, useDefault: true },
     loading: { type: Boolean, reflect: true },

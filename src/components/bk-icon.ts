@@ -1,4 +1,5 @@
-import { LitElement, css, isServer, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { css, isServer, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 import { getIcon, onIconsChanged } from "../icons/registry.js";
@@ -29,7 +30,7 @@ export type IconTone = "neutral" | "accent" | "info" | "success" | "warning" | "
  * @tag bk-icon
  * @a11y Decoration by default: hidden from assistive technology. With `label` the icon is an image with that name.
  */
-export class BkIcon extends LitElement {
+export class BkIcon extends BkElement {
   static properties = {
     name: { reflect: true, useDefault: true },
     label: {},
