@@ -39,7 +39,7 @@ import "../icons/set/chevron-down.js";
  * `<bk-app-state>`).
  *
  * @tag bk-tasks-tray
- * @slot - The jobs: one `<bk-tasks>`, or several under small headings.
+ * @slot - The jobs: one `<bk-tasks>`, or several under small headings. Without jobs the tray has nothing to open and shows no button.
  * @slot progress - The progress of the whole along the bottom edge: a `<bk-progress size="sm" hide-label>`.
  * @slot start - Before the heading: an `<img>` of the job that runs, an icon or a `<bk-status-dot>`.
  * @slot actions - Buttons at the end of the header, for example "Cancel all".
@@ -53,7 +53,7 @@ import "../icons/set/chevron-down.js";
  * @cssprop --bk-tasks-tray-padding - Padding of the header and the list (default --bk-space-3).
  * @fires {ToggleEvent} toggle - The user opens or closes the list (`oldState` / `newState`: "open" | "closed"). It does not bubble.
  * @keyboard Enter, Space - Opens or closes the list.
- * @a11y The heading and the summary are a button with `aria-expanded` that controls the list. The element is no live region: each `<bk-tasks-item>` announces the end of its job.
+ * @a11y The heading and the summary are a button with `aria-expanded` that controls the list. Without jobs and without a footer they are plain text. The element is no live region: each `<bk-tasks-item>` announces the end of its job.
  */
 export class BkTasksTray extends BkElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
@@ -160,18 +160,21 @@ export class BkTasksTray extends BkElement {
   }
 
   render() {
-    const actions = this.slots.has("actions");
+    const actions = this.slots.has("actions"), footer = this.slots.has("footer");
+    // A tray without content has nothing to open: it is a plain row.
+    const list = this.slots.has() || footer;
+    const label = html`<span class="start" ?hidden=${!this.slots.has("start")}><slot name="start"></slot></span>
+          <span class="text"><span class="heading ${this.variant === "pill" && !this.open ? "sr-only" : ""}">${this.heading}</span> ${this.summary ? html`<span class="summary" part="summary">${this.summary}</span>` : nothing}</span>`;
     return html`<bk-surface class="surface" part="base" layer="overlay" padding="none" tone=${this.tone === "neutral" ? nothing : this.tone}>
-      <div class="body" id="list" ?hidden=${!this.open}>
+      <div class="body" id="list" ?hidden=${!this.open || !list}>
         <bk-scroll class="list" part="list" axis="block" label=${this.heading}><div class="jobs"><slot></slot></div></bk-scroll>
-        <div class="footer" ?hidden=${!this.slots.has("footer")}><slot name="footer"></slot></div>
+        <div class="footer" ?hidden=${!footer}><slot name="footer"></slot></div>
       </div>
       <div class="head ${actions ? "" : "alone"}">
-        <button class="button interactive" part="button" type="button" aria-expanded=${String(this.open)} aria-controls="list" @click=${() => this.toggle()}>
-          <span class="start" ?hidden=${!this.slots.has("start")}><slot name="start"></slot></span>
-          <span class="text"><span class="heading ${this.variant === "pill" && !this.open ? "sr-only" : ""}">${this.heading}</span> ${this.summary ? html`<span class="summary" part="summary">${this.summary}</span>` : nothing}</span>
+        ${list ? html`<button class="button interactive" part="button" type="button" aria-expanded=${String(this.open)} aria-controls="list" @click=${() => this.toggle()}>
+          ${label}
           <bk-icon class="caret" name="chevron-down"></bk-icon>
-        </button>
+        </button>` : html`<div class="button">${label}</div>`}
         <span class="actions" ?hidden=${!actions}><slot name="actions"></slot></span>
       </div>
       <div class="progress" ?hidden=${!this.slots.has("progress")}><slot name="progress"></slot></div>

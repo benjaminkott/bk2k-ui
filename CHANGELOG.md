@@ -12,6 +12,7 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   value, the state and the time left of the whole and of each part, to as many displays as you like.
 - `toast(message, { progress })`: a toast with a bar. `progress()` of the handle moves it and changes the text without an announcement.
 - `bk-tasks-tray`: the jobs that run while the user works, in the corner of the page. It opens to the list of the jobs. `variant="pill"` is a small button while it is closed.
+  Without jobs it is a plain row with nothing to open.
 - `bk-load-more`: the end of a list that loads in parts, with the button, the numbers, the error and the end.
 - `Patterns/Progress` and the recipe "Work that runs for minutes" in BUILDING.md show them together.
 

@@ -251,15 +251,21 @@ export const AllStates: StoryObj = {
       ${line("Works, picture visible", photos.coast.src, html`<span slot="state">Picture 96 of 150</span><small slot="state">1:24</small><bk-progress slot="state" size="sm" hide-label running label="Works" value="64"></bk-progress>`, undefined, true)}
       ${line("Failed, picture visible", photos.pool.src, html`<span slot="state">Out of memory</span><bk-button slot="state" size="sm" variant="outline" icon="refresh">Try again</bk-button>`, "danger")}
       ${line("Ready", photos.boats.src, html``)}`;
+    const row = (state: string, heading: string, src: string, description: string, content: TemplateResult | typeof nothing = nothing) => html`<bk-tasks-item state=${state} heading=${heading} description=${description || nothing}><img slot="start" src=${src} alt="">${content}</bk-tasks-item>`;
+    const ready = (heading: string, src: string, time: string) => row("done", heading, src, "", html`<span slot="end">${time}</span>`);
+    // The list fits the words of its tray: a failed scene, scenes that work and wait, or all ready.
+    const scenes = (tone: string) => html`<bk-tasks label="Scenes" divided>
+      ${tone === "success" ? ready("House on the cliff", photos.coast.src, "2:10") : row("running", "House on the cliff", photos.coast.src, "Picture 96 of 150", html`<bk-progress slot="progress" size="sm" hide-label running label="House on the cliff" value="96" max="150"></bk-progress>`)}
+      ${tone === "danger" ? row("error", "Tidal pool", photos.pool.src, "Out of memory", html`<bk-button slot="actions" size="sm" variant="soft" icon="refresh" label="Try again: Tidal pool"></bk-button>`) : ready("Tidal pool", photos.pool.src, "0:58")}
+      ${tone === "success" ? ready("Dunes", photos.walk.src, "1:04") : row("pending", "Dunes", photos.walk.src, "Next")}
+      ${tone === "success" ? ready("Terrace table", photos.dining.src, "1:12") : row("pending", "Terrace table", photos.dining.src, "2nd in the queue")}
+      ${tone === "success" ? ready("Workshop", photos.ceramics.src, "0:41") : row("pending", "Workshop", photos.ceramics.src, "3rd in the queue")}
+      ${ready("Harbour", photos.boats.src, "0:52")}
+    </bk-tasks>`;
     const tray = (tone: string, open: boolean) => html`<bk-tasks-tray heading="Rendering the film" summary=${tone === "danger" ? "1 of 6 scenes · 1 failed" : "2 of 6 scenes · about 3 minutes left"} tone=${tone} ?open=${open}>
       ${open ? nothing : html`<img slot="start" src=${photos.coast.src} alt="">`}
       <bk-progress slot="progress" size="sm" hide-label running label="All scenes" .parts=${tone === "danger" ? parts : parts.map((p) => (p.state === "failed" ? { ...p, value: p.size, state: "done" } : p))}></bk-progress>
-      <bk-tasks label="Scenes" divided>
-        <bk-tasks-item state="running" heading="House on the cliff" description="Picture 96 of 150"><img slot="start" src=${photos.coast.src} alt=""><bk-progress slot="progress" size="sm" hide-label running label="House on the cliff" value="96" max="150"></bk-progress></bk-tasks-item>
-        <bk-tasks-item state="error" heading="Tidal pool" description="Out of memory"><img slot="start" src=${photos.pool.src} alt=""><bk-button slot="actions" size="sm" variant="soft" icon="refresh" label="Try again: Tidal pool"></bk-button></bk-tasks-item>
-        <bk-tasks-item state="pending" heading="Dunes" description="Next"><img slot="start" src=${photos.walk.src} alt=""></bk-tasks-item>
-        <bk-tasks-item state="done" heading="Harbour"><img slot="start" src=${photos.boats.src} alt=""><span slot="end">0:52</span></bk-tasks-item>
-      </bk-tasks>
+      ${scenes(tone)}
     </bk-tasks-tray>`;
     const part = (heading: string, content: TemplateResult) => html`<bk-stack><bk-text variant="h4"><h2>${heading}</h2></bk-text>${content}</bk-stack>`;
     const small = html`${[["Waits", photos.walk.src, ""], ["Works", photos.coast.src, "running"], ["Failed", photos.pool.src, "failed"], ["Ready", photos.boats.src, "done"]].map(([name, src, is]) => html`<bk-image-tile ratio="1" src=${src} alt=${name} tone=${is === "failed" ? "danger" : nothing} ?running=${is === "running"}>
@@ -271,11 +277,11 @@ export const AllStates: StoryObj = {
       ${part("Other sizes and ratios", html`<bk-grid min="xs">${live}</bk-grid><bk-grid min="2xs">${small}</bk-grid>`)}
       ${part("Trays", html`<bk-grid min="md"><div>${tray("danger", true)}</div><bk-stack>
         ${tray("neutral", false)}
-        <bk-tasks-tray heading="The film is ready" summary="6 scenes in 4 minutes" tone="success"><bk-icon slot="start" name="check-circle"></bk-icon><bk-button slot="actions" size="sm" variant="soft">Open</bk-button><bk-tasks label="Scenes" divided><bk-tasks-item state="done" heading="Harbour"></bk-tasks-item></bk-tasks></bk-tasks-tray>
+        <bk-tasks-tray heading="The film is ready" summary="6 scenes in 7 minutes" tone="success"><bk-icon slot="start" name="check-circle"></bk-icon><bk-button slot="actions" size="sm" variant="soft">Open</bk-button>${scenes("success")}</bk-tasks-tray>
         <bk-cluster>
-          <bk-tasks-tray variant="pill" heading="Rendering the film" summary="2 of 6"><bk-progress slot="start" variant="ring" running hide-label label="All scenes" value="40"></bk-progress></bk-tasks-tray>
-          <bk-tasks-tray variant="pill" heading="Rendering the film" summary="1 failed" tone="danger"><bk-progress slot="start" variant="ring" running hide-label label="All scenes" value="70"></bk-progress></bk-tasks-tray>
-          <bk-tasks-tray variant="pill" heading="The film is ready" summary="Ready" tone="success"><bk-icon slot="start" name="check-circle"></bk-icon></bk-tasks-tray>
+          <bk-tasks-tray variant="pill" heading="Rendering the film" summary="2 of 6"><bk-progress slot="start" variant="ring" running hide-label label="All scenes" value="40"></bk-progress>${scenes("neutral")}</bk-tasks-tray>
+          <bk-tasks-tray variant="pill" heading="Rendering the film" summary="1 failed" tone="danger"><bk-progress slot="start" variant="ring" running hide-label label="All scenes" value="70"></bk-progress>${scenes("danger")}</bk-tasks-tray>
+          <bk-tasks-tray variant="pill" heading="The film is ready" summary="Ready" tone="success"><bk-icon slot="start" name="check-circle"></bk-icon>${scenes("success")}</bk-tasks-tray>
         </bk-cluster></bk-stack></bk-grid>`)}
       ${part("The end of a list", html`<bk-grid min="sm"><bk-load-more count="48" total="120"></bk-load-more><bk-load-more count="48" total="120" loading></bk-load-more>
         <bk-load-more count="48" total="120" error="Cannot load the next pictures."></bk-load-more><bk-load-more count="120" total="120"></bk-load-more></bk-grid>`)}

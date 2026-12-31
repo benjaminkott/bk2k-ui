@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { photos } from "../stories/photos.js";
 import "./bk-button.js";
+import "./bk-icon.js";
 import "./bk-link.js";
 import "./bk-progress.js";
 import "./bk-stack.js";
@@ -26,7 +27,7 @@ const bar = html`<bk-progress slot="progress" size="sm" label="All scenes" hide-
 const meta = {
   title: "Display/Tasks Tray",
   component: "bk-tasks-tray",
-  args: { heading: "Rendering 6 scenes", summary: "Scene 3 of 6 · about 2 minutes left", open: false, tone: "neutral", variant: "box" },
+  args: { heading: "Rendering 4 scenes", summary: "Scene 2 of 4 · about 2 minutes left", open: false, tone: "neutral", variant: "box" },
   argTypes: { variant: { control: "inline-radio", options: ["box", "pill"] }, tone: { control: "inline-radio", options: ["neutral", "success", "warning", "danger", "attention"] } },
   parameters: { width: "sm" },
   render: (a) => html`<bk-tasks-tray heading=${a.heading} summary=${a.summary} ?open=${a.open} tone=${a.tone} variant=${a.variant}>${bar}${jobs}</bk-tasks-tray>`,
@@ -40,14 +41,24 @@ export const Playground: Story = {};
 /** `box`, and `pill`: closed, it is a small button with a ring and the words that matter. */
 export const Variants: Story = {
   render: () => html`<bk-stack>
-    <bk-tasks-tray heading="Rendering 6 scenes" summary="Scene 3 of 6 · about 2 minutes left">${bar}${jobs}</bk-tasks-tray>
-    <bk-tasks-tray variant="pill" heading="Rendering 6 scenes" summary="3 of 6"><bk-progress slot="start" variant="ring" hide-label running label="All scenes" value="40"></bk-progress>${bar}${jobs}</bk-tasks-tray>
+    <bk-tasks-tray heading="Rendering 4 scenes" summary="Scene 2 of 4 · about 2 minutes left">${bar}${jobs}</bk-tasks-tray>
+    <bk-tasks-tray variant="pill" heading="Rendering 4 scenes" summary="2 of 4"><bk-progress slot="start" variant="ring" hide-label running label="All scenes" value="40"></bk-progress>${bar}${jobs}</bk-tasks-tray>
   </bk-stack>`,
 };
 
-/** A job that failed: the tone colours the summary, so the closed tray says it too. */
+const ended = (failed: boolean) => html`<bk-tasks label="Scenes" divided>
+  ${failed ? html`<bk-tasks-item state="error" heading="Terrace table" description="Out of memory"><img slot="start" src=${photos.dining.src} alt="">
+    <bk-button slot="actions" size="sm" variant="soft" icon="refresh" label="Try again: Terrace table"></bk-button></bk-tasks-item>` : html`<bk-tasks-item state="done" heading="Terrace table"><img slot="start" src=${photos.dining.src} alt=""><span slot="end">1:12</span></bk-tasks-item>`}
+  <bk-tasks-item state="done" heading="House on the cliff"><img slot="start" src=${photos.coast.src} alt=""><span slot="end">2:40</span></bk-tasks-item>
+  <bk-tasks-item state="done" heading="Harbour"><img slot="start" src=${photos.boats.src} alt=""><span slot="end">0:52</span></bk-tasks-item>
+</bk-tasks>`;
+
+/** A job that failed, and all jobs ready: the tone colours the summary, so the closed tray says it too. */
 export const Tones: Story = {
-  render: () => html`<bk-tasks-tray heading="Rendering 6 scenes" summary="Scene 5 of 6 · 1 failed" tone="danger">${bar}</bk-tasks-tray>`,
+  render: () => html`<bk-stack>
+    <bk-tasks-tray heading="Rendering 3 scenes" summary="2 of 3 ready · 1 failed" tone="danger">${ended(true)}</bk-tasks-tray>
+    <bk-tasks-tray heading="The scenes are ready" summary="3 scenes in 5 minutes" tone="success"><bk-icon slot="start" name="check-circle"></bk-icon>${ended(false)}</bk-tasks-tray>
+  </bk-stack>`,
 };
 
 /** The list opens above the header. It scrolls in its box, and the header stays in its place. */
@@ -63,8 +74,8 @@ export const ActionsAndFooter: Story = {
 
 /** The states of the header button. */
 export const States: Story = {
-  render: () => html`<bk-tasks-tray heading="Hover" summary="Scene 3 of 6" data-state="hover" data-state-part="[part='button']"></bk-tasks-tray>
-    <bk-tasks-tray heading="Focus" summary="Scene 3 of 6" data-state="focus" data-state-part="[part='button']"></bk-tasks-tray>`,
+  render: () => html`<bk-tasks-tray heading="Hover" summary="Scene 2 of 4" data-state="hover" data-state-part="[part='button']">${jobs}</bk-tasks-tray>
+    <bk-tasks-tray heading="Focus" summary="Scene 2 of 4" data-state="focus" data-state-part="[part='button']">${jobs}</bk-tasks-tray>`,
 };
 
 /** `persist-key` keeps the open state that the user chose. */

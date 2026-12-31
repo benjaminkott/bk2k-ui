@@ -54,6 +54,19 @@ describe("bk-tasks-tray", () => {
     expect(heading.offsetWidth).toBeGreaterThan(20);
   });
 
+  it("without jobs there is nothing to open: no button and no empty list, until a job comes", async () => {
+    const { el, job } = await mount("open"), root = el.shadowRoot!;
+    const button = () => root.querySelector("button"), list = () => root.querySelector<HTMLElement>(".body")!;
+    expect(button()).not.toBeNull();
+    job.remove();
+    await vi.waitFor(() => expect(button()).toBeNull());
+    expect(list().hidden).toBe(true);
+    expect(root.querySelector(".text")!.textContent).toContain("1 failed");
+    el.append(job);
+    await vi.waitFor(() => expect(button()).not.toBeNull());
+    expect(list().hidden).toBe(false);
+  });
+
   it("persist-key keeps the state that the user chose", async () => {
     const first = await mount('persist-key="test-tray"');
     first.button.click();
