@@ -134,6 +134,8 @@ story in a browser (on GitHub). When a rule stops you, use the shared module. If
   renders no container (`src/updates.test.ts`).
 - **A page loads in two rounds at most**: the bundle, then the late parts and the language together. `make perf-load` measures this with Vite and a slow
   connection.
+- **Each element has a size** (`scripts/size-budget.json`, checked on GitHub). When an element grows, load the optional part late. When the new
+  size is right, run `node scripts/size.mjs --update` after a build.
 - **A gesture touches only what changes.** A move of the pointer, a scroll and a zoom do not render the whole element. Write a
   custom property on the part that moves, or on a state of `ElementInternals`. A chart renders its tooltip with `repaint()`
   and keeps the rest with `keep()` (`charts/frame.ts`). Do not put a value that changes on each frame into a variable that many

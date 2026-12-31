@@ -70,7 +70,7 @@ jobs:
       - run: make perf ARGS=--shard=${{ matrix.shard }}/4
 
   load:
-    name: Load
+    name: Load and size
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -83,6 +83,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: make build
       - run: make perf-load
+      - run: node scripts/size.mjs --check
 
   stories:
     name: Stories, ${{ matrix.check }}

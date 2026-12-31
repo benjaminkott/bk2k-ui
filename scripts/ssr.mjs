@@ -138,6 +138,8 @@ const results = await pool({
         const snap = (node) => {
           if (node.nodeType === Node.TEXT_NODE) return node.textContent.replace(/\s+/g, " ").trim();
           if (node.nodeType !== Node.ELEMENT_NODE || ["STYLE", "SCRIPT", "TEMPLATE"].includes(node.tagName)) return "";
+          // The rulers of keptLength() come in the first frame: before or after the first render.
+          if (node.localName === "span" && node.style.contain === "strict") return "";
           const attrs = [...node.attributes].filter((a) => a.name !== "defer-hydration").map((a) => `${a.name}=${a.value.replace(/\d+/g, "#")}`).sort().join(" ");
           const inner = [...(node.shadowRoot?.childNodes ?? []), ...node.childNodes].map(snap).filter(Boolean).join("");
           return `<${node.localName}${attrs ? " " + attrs : ""}>${inner}</${node.localName}>`;

@@ -1,7 +1,9 @@
 // Prints what each element costs an app: the element with all it imports (lit too), minified and gzipped.
 // `make size` (after a build), `ARGS="--filter=bk-chart"` for some elements, `--json` for a machine-readable list.
+// `--check` compares with the budget (scripts/size-budget.json, gzip in kB) and fails when an element grew by more than 1 kB and 3 %.
+// `--update` writes a new budget: do it only when the new size is right, and name the reason in the commit.
 // Shared modules (lit, tokens, i18n, icons) count in every element: the numbers are each element alone, not a sum.
-import { readdirSync, realpathSync } from "node:fs";
+import { readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { build } from "esbuild";
 
@@ -37,7 +39,17 @@ const shared = {
   i18n: await measure("dist/i18n.js"),
   icons: await measure("dist/icons/core.js"),
 };
-if (args.includes("--json")) {
+const BUDGET = "scripts/size-budget.json", kilo = (n) => +(n / 1024).toFixed(1);
+if (args.includes("--update")) {
+  writeFileSync(BUDGET, `${JSON.stringify(Object.fromEntries(rows.map((r) => [r.element, kilo(r.gzip)])), null, 1)}\n`);
+  console.log(`✓ the budget of ${rows.length} elements`);
+} else if (args.includes("--check")) {
+  const budget = JSON.parse(readFileSync(BUDGET, "utf8"));
+  const over = rows.filter((r) => !(kilo(r.gzip) <= Math.max(budget[r.element] + 1, budget[r.element] * 1.03)));
+  for (const r of over) console.log(`✗ ${r.element}: ${kilo(r.gzip)} kB, the budget is ${budget[r.element] ?? "not set"}: load an optional part late (internal/late/), or run node scripts/size.mjs --update`);
+  console.log(over.length ? `✗ ${over.length} elements are above their size` : `✓ ${rows.length} elements are within their size`);
+  process.exitCode = over.length ? 1 : 0;
+} else if (args.includes("--json")) {
   console.log(JSON.stringify({ shared, elements: rows }, null, 2));
 } else {
   const kb = (n) => `${(n / 1024).toFixed(1)} kB`.padStart(9);

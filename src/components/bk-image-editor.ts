@@ -14,7 +14,8 @@ import "./bk-button.js";
 import "./bk-chip.js";
 import "./bk-chip-group.js";
 import "./bk-icon.js";
-import "./bk-image-compare.js";
+import { LateLoad } from "../internal/late.js";
+import { lateParts } from "#bk/internal/late/bk-image-editor.js";
 import "./bk-input-slider.js";
 import "./bk-menu.js";
 import "./bk-menu-item.js";
@@ -159,6 +160,8 @@ function edited(e: ImageEdits, tool: Tool) {
   if (tool === "filters") return !isNeutral(adjustmentsOf(e)) && !!matchFilter(adjustmentsOf(e));
   return !isNeutral(adjustmentsOf(e));
 }
+
+const compareParts = new LateLoad(lateParts, "bk-image-compare");
 
 /**
  * An image editor: one surface to crop, turn, mirror and straighten a picture, to give it a filter, to adjust its light and
@@ -1098,7 +1101,10 @@ export class BkImageEditor extends BkElement {
       this.revokeCompare();
       return;
     }
+    await compareParts.start();
     if (!this.compareUrls) await this.refreshCompare();
+    // The user can go back to the edited picture while the comparison loads.
+    if (this.compareMode === "edited") return this.revokeCompare();
     this.comparing = !!this.compareUrls;
   }
 
