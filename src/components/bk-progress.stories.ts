@@ -5,12 +5,12 @@ import { ref } from "lit/directives/ref.js";
 import "./bk-progress.js";
 import "./bk-stack.js";
 
-type Args = { value?: number; max: number; label: string; showValue: boolean; hideLabel: boolean; tone: string; size: string; variant: string; extra: string; unit: string; eta?: boolean; segments?: number };
+type Args = { value?: number; max: number; label: string; showValue: boolean; hideLabel: boolean; tone: string; size: string; variant: string; extra: string; unit: string; eta?: boolean; segments?: number; running?: boolean };
 
 const meta = {
   title: "Feedback/Progress",
   component: "bk-progress",
-  args: { value: 62, max: 100, label: "Uploading 3 files", showValue: true, hideLabel: false, tone: "accent", size: "md", variant: "bar", extra: "About 20 seconds left", unit: "" },
+  args: { value: 62, max: 100, label: "Uploading 3 files", showValue: true, hideLabel: false, tone: "accent", size: "md", variant: "bar", extra: "About 20 seconds left", unit: "", running: false },
   argTypes: {
     value: { control: { type: "range", min: 0, max: 100 } },
     tone: { control: "inline-radio", options: ["accent", "neutral", "info", "success", "warning", "danger", "attention"] },
@@ -23,7 +23,7 @@ const meta = {
   },
   parameters: { width: "md" },
   render: (a) => html`<bk-progress value=${ifDefined(a.value)} max=${a.max} label=${a.label}
-    ?show-value=${a.showValue} ?hide-label=${a.hideLabel} tone=${a.tone} size=${a.size} variant=${a.variant} unit=${ifDefined(a.unit || undefined)} segments=${ifDefined(a.segments)}>${a.extra}</bk-progress>`,
+    ?running=${a.running} ?show-value=${a.showValue} ?hide-label=${a.hideLabel} tone=${a.tone} size=${a.size} variant=${a.variant} unit=${ifDefined(a.unit || undefined)} segments=${ifDefined(a.segments)}>${a.extra}</bk-progress>`,
 } satisfies Meta<Args>;
 export default meta;
 type Story = StoryObj<Args>;
@@ -106,6 +106,33 @@ export const TimeLeft: Story = {
       }, 500);
     };
     return html`<bk-progress ${ref(move)} label="Upload" value="0" show-value eta></bk-progress>`;
+  },
+};
+
+/**
+ * `running`: the task reports its value every two seconds, sometimes later. The bar moves evenly between the values, and a band shows
+ * the work while the value stays the same. The last bar waits: it has no band.
+ */
+export const Running: Story = {
+  render: () => {
+    const move = (el?: Element) => {
+      const box = el as (HTMLElement & { moving?: boolean }) | undefined;
+      if (!box || box.moving) return;
+      box.moving = true;
+      let turn = 0;
+      const timer = setInterval(() => {
+        if (!box.isConnected) return clearInterval(timer);
+        // Every fifth report brings no news.
+        if (++turn % 5) for (const bar of box.querySelectorAll<HTMLElement & { value: number; max: number }>("bk-progress[running]")) bar.value = bar.value >= bar.max ? 0 : Math.min(bar.max, bar.value + bar.max / 25);
+      }, 2000);
+    };
+    return html`<bk-stack ${ref(move)}>
+      <bk-progress label="Rendering the film" value="312" max="1300" running show-value>Scene 4 of 13</bk-progress>
+      <bk-progress label="Import" value="1.4" max="4" segments="4" running>Part 2 of 4</bk-progress>
+      <bk-progress label="Starting" value="0" running size="sm"></bk-progress>
+      <bk-progress variant="ring" label="Scene 4" value="40" running show-value></bk-progress>
+      <bk-progress label="Scene 5" value="0" tone="neutral" size="sm">Waits for scene 4</bk-progress>
+    </bk-stack>`;
   },
 };
 

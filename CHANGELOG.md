@@ -2,6 +2,13 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.65
+
+### New
+
+- `bk-progress running`: for a task whose value comes in steps. The bar and the ring move evenly from value to value, and a band shows the work while the
+  value stays the same.
+
 ## 0.7.64
 
 This release makes the whole library faster. A measurement of each element is now a part of the check on GitHub: an element renders once at the start,

@@ -64,8 +64,9 @@ const KNOWN = {
   // One of its recorders runs: it shows the time.
   "forms-audio-recorder--states": ["quiet"],
   "forms-audio-recorder--actions": ["quiet"],
-  // The timer of the story ends itself at its next run, half a second later.
+  // The timer of the story ends itself at its next run.
   "feedback-progress--time-left": ["left"],
+  "feedback-progress--running": ["left"],
 };
 
 /** The limits. They are counts of one copy of the story, so the result is the same on each machine. */

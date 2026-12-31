@@ -73,6 +73,9 @@ export interface BarParts {
   markText?: string;
   /** A bar in parts: the fill fraction (0-1) of each part, from the start. */
   parts?: readonly number[];
+  /** A bar in parts whose task runs: the part that fills now, and when each part moves (custom properties). */
+  current?: number;
+  partVars?: readonly Record<string, string>[];
 }
 
 /** Label row, track with fill, and extra text of a value bar. Use with `barStyles`. */
@@ -87,7 +90,7 @@ export function barTemplate(p: BarParts) {
       aria-valuemin=${p.min ?? nothing} aria-valuemax=${p.max ?? nothing} aria-valuenow=${p.now ?? nothing}
       aria-valuetext=${p.valueText ?? nothing} aria-describedby=${markText ? "mark-text" : nothing}>
       ${p.mark ? html`<div class="reach" part="reach"></div>` : nothing}${p.parts
-        ? p.parts.map((fill) => html`<div class="part" part="segment"><div class="bar" part="indicator" style=${styleMap({ "--_bk-bar-p": String(fill) })}></div></div>`)
+        ? p.parts.map((fill, i) => html`<div class="part ${i === p.current ? "current" : ""}" part="segment"><div class="bar" part="indicator" style=${styleMap({ "--_bk-bar-p": String(fill), ...p.partVars?.[i] })}></div></div>`)
         : html`<div class="bar" part="indicator"></div>`}
     </div>${p.mark ? html`<div class="mark" part="mark"></div>` : nothing}</div>
     ${markText ? html`<div class="mark-row"><div id="mark-text" part="mark-text">${markText}</div></div>` : nothing}

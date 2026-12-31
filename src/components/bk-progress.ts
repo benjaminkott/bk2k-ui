@@ -12,6 +12,9 @@ import "#bk/i18n/parts/en/components/bk-progress.js";
 import "#bk/i18n/parts/de/components/bk-progress.js";
 // end of texts
 
+/** The longest even move, ms: after a long pause the bar still answers a new value in a useful time. */
+const MAX_MOVE = 10_000;
+
 /**
  * Progress of a task: a bar or a ring with a known `value`, or an indeterminate animation without one.
  *
@@ -38,6 +41,16 @@ import "#bk/i18n/parts/de/components/bk-progress.js";
  * <bk-progress label="Generating" value="1.5" max="3" segments="3">Part 2 of 3</bk-progress>
  * ```
  *
+ * `running` is for a task whose value comes in steps (a job that the app asks for every two seconds). The bar moves at an even
+ * speed to each new value: the move takes as long as the time between the last values. A light band runs along the bar, so the
+ * user sees that the task works while the value stays the same. The bar itself does not guess: it never goes past the value.
+ * Remove `running` when the task waits, stops or fails. A full bar has no band. Keep the element on the page and set only
+ * `value`: a new element starts without a move.
+ *
+ * ```html
+ * <bk-progress label="Rendering" value="420" max="1300" running eta>Scene 4 of 13</bk-progress>
+ * ```
+ *
  * A screen reader announces it as a progressbar with the name from `label`. With `hide-label` the label names the bar but is not visible.
  * Use it for a bar whose context already says what it is (a row in a job list, a card).
  *
@@ -57,6 +70,8 @@ import "#bk/i18n/parts/de/components/bk-progress.js";
  * @cssprop --bk-progress-ring-width - Ring stroke width in units of a 24 box (default 3).
  * @cssprop --bk-progress-ring-track - Ring track colour (default --bk-progress-track, else --bk-track).
  * @cssprop --bk-progress-ring-value-size - Size of the percentage in the ring (default 24% of the ring, at most --bk-text-xs, so "100%" stays inside).
+ * @cssprop --bk-progress-band - Colour of the band of a `running` bar (default --bk-text at 18 %).
+ * @cssprop --bk-progress-band-duration - One pass of the band (default 2s, scaled by --bk-motion).
  * @cssprop --bk-progress-label-color - Label colour (default --bk-text).
  * @cssprop --bk-progress-value-color - Value colour (default --bk-text-muted).
  * i18n keys: `progress` (the name without a label), `progressAmount`, `progressEta`.
@@ -75,6 +90,7 @@ export class BkProgress extends BkElement {
     unit: {},
     eta: { type: Boolean },
     segments: { type: Number },
+    running: { type: Boolean, reflect: true },
   };
 
   /** Current value; omit for an indeterminate bar. */
@@ -95,6 +111,8 @@ export class BkProgress extends BkElement {
   declare eta: boolean;
   /** Number of parts of the bar (2 or more). The value fills them from the start. */
   declare segments: number | undefined;
+  /** The task works now: the bar moves evenly between the values, and a band shows the work while the value stays the same. */
+  declare running: boolean;
   /** Bar height: `sm`, `md` (default) or `lg`. */
   declare size: "sm" | "md" | "lg";
   /** `bar` (default) or `ring`. */
@@ -110,12 +128,36 @@ export class BkProgress extends BkElement {
     this.size = "md";
     this.variant = "bar";
     this.eta = false;
+    this.running = false;
   }
 
   static styles = [base, barStyles("progress"), css`
     .indeterminate .bar { width: 40%; transform: none; animation: slide 1.4s var(--bk-ease) infinite; }
     @keyframes slide { from { translate: -100% 0; } to { translate: 250% 0; } }
     @media (prefers-reduced-motion: reduce) { .indeterminate .bar { animation-duration: 3s; } }
+
+    /* A task that runs: an even move to the next value. */
+    :host([running]) .bar {
+      transition: transform var(--_bk-progress-part-time, var(--_bk-progress-time, var(--bk-duration))) linear var(--_bk-progress-part-wait, 0ms), background-color var(--bk-duration);
+    }
+    :host([running]) .rfill { transition: stroke-dasharray var(--_bk-progress-time, var(--bk-duration)) linear; }
+    /* The band runs over the whole track, so it also shows at 0 %. Only the transform animates. */
+    .track.working:not(.parts)::after, .track.working > .current::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(90deg, transparent 35%, var(--bk-progress-band, color-mix(in oklab, var(--bk-text) 18%, transparent)) 50%, transparent 65%);
+      animation: band calc(var(--bk-progress-band-duration, 2s) * var(--bk-motion, 1)) linear infinite;
+    }
+    @keyframes band { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+    :host(:dir(rtl)) .track.working::after, :host(:dir(rtl)) .track.working > .current::after { animation-direction: reverse; }
+    .ring.working svg { animation: work calc(var(--bk-progress-band-duration, 2s) * var(--bk-motion, 1)) ease-in-out infinite; }
+    @keyframes work { 50% { opacity: 0.6; } }
+    /* No move: the bar steps to the value, and the track gets lighter and darker slowly. */
+    @media (prefers-reduced-motion: reduce) {
+      :host([running]) .bar, :host([running]) .rfill { transition: none; }
+      .track.working:not(.parts)::after, .track.working > .current::after { background: var(--bk-progress-band, color-mix(in oklab, var(--bk-text) 18%, transparent)); animation: glow 4s ease-in-out infinite; }
+      @keyframes glow { 0%, 100% { opacity: 0; } 50% { opacity: 0.6; } }
+      .ring.working svg { animation-duration: 4s; }
+    }
 
     /* Ring: an SVG circle drawn with pathLength 100, so the fill is a dash of --_bk-bar-p * 100. */
     :host([variant="ring"]) { display: inline-block; --_bk-progress-ring: var(--bk-progress-ring-size, var(--bk-control-md)); }
@@ -157,10 +199,39 @@ export class BkProgress extends BkElement {
     return Array.from({ length: n }, (_, i) => Math.min(1, Math.max(0, p * n - i)));
   }
 
+  /** The band shows: the task runs, has a value and is not at its end. */
+  private get working() { return this.running && this.pct !== undefined && this.pct < 1; }
+
   /** The first value and its time: the speed counts from here, so a task that resumes at 40 % does not count the 40 % as instant. */
   private start?: { t: number; v: number };
 
+  /** The last value and its time, and the usual time between two values: the length of the next move, ms. */
+  private last?: { t: number; p: number };
+  private gap = 0;
+  private partVars?: Record<string, string>[];
+
+  /** Plans the even move to a new value. The first value, a value that goes back and the end do not wait. */
+  private plan() {
+    const p = this.pct, last = this.last, t = performance.now();
+    if (p === undefined || !last || p < last.p) this.gap = 0;
+    else if (p > last.p) {
+      const gap = Math.min(MAX_MOVE, t - last.t);
+      this.gap = this.gap ? (this.gap + gap) / 2 : gap;
+    }
+    // A little longer than the gap: the bar still moves when the next value comes a moment late.
+    const time = p !== undefined && p < 1 && this.gap ? Math.round(this.gap * 1.1) : 0;
+    setHostVars(this, { "--_bk-progress-time": time ? `${time}ms` : "" });
+    // The parts fill one after the other: each one moves in its share of the time.
+    const n = Math.floor(this.segments ?? 0), from = last?.p ?? 0;
+    this.partVars = time && n >= 2 ? Array.from({ length: n }, (_, i) => {
+      const at = (x: number) => Math.min(i + 1, Math.max(i, x * n)), share = time / ((p! - from) * n || 1);
+      return { "--_bk-progress-part-time": `${Math.round((at(p!) - at(from)) * share)}ms`, "--_bk-progress-part-wait": `${Math.round(Math.max(0, Math.min(i, p! * n) - from * n) * share)}ms` };
+    }) : undefined;
+    this.last = p === undefined ? undefined : { t, p };
+  }
+
   protected willUpdate(changed: PropertyValues) {
+    if (changed.has("value") || changed.has("max") || changed.has("segments")) this.plan();
     if (changed.has("value") || changed.has("max")) setHostVars(this, { "--_bk-bar-p": String(this.pct ?? 0) });
     if (changed.has("value")) {
       const v = this.pct;
@@ -196,7 +267,7 @@ export class BkProgress extends BkElement {
   private renderRing(p: number | undefined, percent: string | undefined, text: string | undefined, left: string | undefined) {
     const label = this.hideLabel ? "" : this.label;
     return html`<div class="ringrow">
-      <div class="ring ${this.tone} ${p === undefined ? "indeterminate" : ""}" part="track" role="progressbar"
+      <div class="ring ${this.tone} ${p === undefined ? "indeterminate" : this.working ? "working" : ""}" part="track" role="progressbar"
         aria-labelledby=${label ? "label" : nothing} aria-label=${label ? nothing : (this.hideLabel && this.label) || this.i18n.t("progress")}
         aria-valuemin="0" aria-valuemax=${p === undefined ? nothing : this.max} aria-valuenow=${p === undefined ? nothing : this.value ?? nothing}
         aria-valuetext=${text === undefined ? nothing : left ? `${text}, ${left}` : text}>
@@ -216,11 +287,13 @@ export class BkProgress extends BkElement {
     const shown = [this.showValue ? text : undefined, left].filter(Boolean).join(" · ") || undefined;
     return barTemplate({
       role: "progressbar", label: this.hideLabel ? "" : this.label, fallbackName: (this.hideLabel && this.label) || this.i18n.t("progress"),
-      shown, tone: this.tone, trackClass: p === undefined ? "indeterminate" : "",
+      shown, tone: this.tone, trackClass: p === undefined ? "indeterminate" : this.working ? "working" : "",
       min: 0, max: p === undefined ? undefined : this.max, now: p === undefined ? undefined : this.value,
       valueText: text && left ? `${text}, ${left}` : text,
       hasExtra: this.slots.has(),
       parts: this.parts,
+      current: this.working && p !== undefined ? Math.floor(p * Math.floor(this.segments ?? 0)) : undefined,
+      partVars: this.running ? this.partVars : undefined,
     });
   }
 }

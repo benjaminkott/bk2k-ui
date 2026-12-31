@@ -203,3 +203,60 @@ describe("bk-progress segments", () => {
     expect(host.querySelector("#a")!.shadowRoot!.querySelector(".track")!.classList.contains("indeterminate")).toBe(true);
   });
 });
+
+describe("bk-progress running", () => {
+  let now = 0;
+  const time = (el: Element) => getComputedStyle(el).transitionDuration.split(",")[0], wait = (el: Element) => getComputedStyle(el).transitionDelay.split(",")[0];
+  const band = (el: Element) => getComputedStyle(el, "::after").animationName;
+  const start = async (markup: string) => {
+    now = 1000;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    const el = (await mount(markup)).querySelector("bk-progress")!;
+    const root = el.shadowRoot!;
+    return { el, root, set: async (value: number, after = 2000) => { now += after; el.value = value; await el.updateComplete; } };
+  };
+  afterEach(() => { document.body.innerHTML = ""; vi.restoreAllMocks(); });
+
+  it("moves to a new value in the time between the values; a value that goes back and the end do not wait", async () => {
+    const { root, set } = await start(`<bk-progress value="10" label="Render" running></bk-progress>`), bar = root.querySelector(".bar")!;
+    const usual = time(bar);
+    await set(20);
+    expect(time(bar)).toBe("2.2s");
+    expect(getComputedStyle(bar).transitionTimingFunction).toMatch(/^linear/);
+    // A long pause: at most ten seconds, together with the usual gap.
+    await set(30, 60_000);
+    expect(time(bar)).toBe("6.6s");
+    await set(5);
+    expect(time(bar)).toBe(usual);
+    await set(50);
+    expect(time(bar)).toBe("2.2s");
+    await set(100);
+    expect(time(bar)).toBe(usual);
+  });
+
+  it("the parts move one after the other", async () => {
+    const { root, set } = await start(`<bk-progress value="0.5" max="3" segments="3" label="Import" running></bk-progress>`);
+    await set(1.5);
+    const bars = [...root.querySelectorAll(".bar")];
+    expect(bars.slice(0, 2).map((b) => [time(b), wait(b)])).toEqual([["1.1s", "0s"], ["1.1s", "1.1s"]]);
+    expect(time(bars[2])).toBe("0s");
+    expect([...root.querySelectorAll(".part")].map((p) => band(p))).toEqual(["none", "band", "none"]);
+  });
+
+  it("the band shows only while the task runs and has a value below the end", async () => {
+    const { el, root, set } = await start(`<bk-progress value="0" label="Render" running></bk-progress>`), track = () => root.querySelector(".track")!;
+    expect(band(track())).toBe("band");
+    await set(100);
+    expect(band(track())).toBe("none");
+    await set(40);
+    el.running = false;
+    await el.updateComplete;
+    expect(band(track())).toBe("none");
+    expect(time(root.querySelector(".bar")!)).not.toBe("2.2s");
+    el.variant = "ring"; el.running = true;
+    await el.updateComplete;
+    expect(getComputedStyle(root.querySelector(".ring svg")!).animationName).toBe("work");
+    // The band of the bar does not lie over the ring.
+    expect(band(root.querySelector(".ring")!)).toBe("none");
+  });
+});

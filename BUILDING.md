@@ -910,6 +910,8 @@ Rules:
 - The server answers at once. Use `{ computing: true }`, optionally with `progress` (0 to 1) and `retryAfter` (seconds). The page asks again after `retryAfter`. Do not hold the request open.
 - Show a `bk-skeleton` in the shape of the result. The layout does not move when the data arrives.
 - Show a `bk-progress` with a value only when the server reports one. Otherwise leave out the value.
+- A job that reports its value now and then has `running`. Keep the element and set only `value`. For parts of different size (scenes with 30 or 165
+  pictures), count the smallest unit over the whole job (pictures), without `segments`: then the speed and `eta` are even.
 - Set `aria-busy="true"` on the region while it waits. Set it to `false` when the data is there.
 - A fast answer shows no placeholder flash: show the skeleton and the note after `--bk-loading-delay` (`LoadingController`), and keep them at least `--bk-loading-min`.
 - Poll with a back-off, for example after 2 s, 4 s, 8 s, then every 10 s. Stop after 2 minutes. Stop polling when the page is hidden.
