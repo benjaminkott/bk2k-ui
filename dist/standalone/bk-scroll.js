@@ -1,0 +1,74 @@
+import "./chunks/tokens-B-dk20vn.js";
+import { a, n, u } from "./chunks/lit-CE6ENMV5.js";
+import { c, i, t } from "./chunks/define-DhPnT8na.js";
+import { c as o, t as s } from "./chunks/i18n-CZhU98gG.js";
+import { t as r } from "./chunks/styles-BzahBZEO.js";
+import { n as l, t as e } from "./chunks/scroll-edges-Dpcgj097.js";
+// dist/i18n/parts/en/components/bk-scroll.js
+o("en", "components/bk-scroll", { content: "Content" });
+// dist/components/bk-scroll.js
+var d = class extends i {
+	static properties = {
+		axis: {
+			reflect: !0,
+			useDefault: !0
+		},
+		label: {},
+		scrolling: { state: !0 }
+	};
+	i18n = new s(this);
+	sizes = c(() => this.measure());
+	observed = [];
+	constructor() {
+		super(), this.axis = "block", this.scrolling = !1;
+	}
+	static styles = [
+		r,
+		e,
+		u`
+    :host {
+      display: block; min-width: 0; min-height: 0;
+      --_bk-scroll-edges-size: var(--bk-scroll-fade-size, var(--bk-space-8));
+    }
+    /* The frame is the scope of the two timelines the viewport names: the edges lie beside the viewport, not in it. */
+    .frame { position: relative; block-size: inherit; max-block-size: inherit; min-height: 0; }
+    .viewport { block-size: inherit; max-block-size: inherit; min-block-size: 0; overscroll-behavior: contain; }
+    :host(:is([axis="block"], :not([axis]))) .viewport { overflow-block: auto; overflow-inline: hidden; --_bk-scroll-edges-inline: 0; --_bk-scroll-edges-block: 1; }
+    :host([axis="both"]) .viewport { --_bk-scroll-edges-block: 1; }
+    :host([axis="inline"]) .viewport { overflow-inline: auto; overflow-block: hidden; }
+    /* Content that runs sideways keeps its natural width: it does not shrink to the width of the area (a row of columns). */
+    :host([axis="inline"]) ::slotted(*) { min-inline-size: max-content; }
+    :host([axis="both"]) .viewport { overflow: auto; }
+    .viewport:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
+  `
+	];
+	disconnectedCallback() {
+		super.disconnectedCallback(), this.sizes.disconnect(), this.observed = [];
+	}
+	firstUpdated() {
+		this.observe();
+	}
+	updated(a) {
+		super.updated(a), this.isConnected && !this.observed.length && this.observe();
+	}
+	observe() {
+		let a = this.renderRoot.querySelector(".viewport"), n = this.renderRoot.querySelector("slot");
+		if (!a || !n) return;
+		let u = [a, ...n.assignedElements()];
+		for (let a of this.observed) u.includes(a) || this.sizes.unobserve(a);
+		for (let a of u) this.observed.includes(a) || this.sizes.observe(a);
+		this.observed = u;
+	}
+	measure() {
+		let a = this.renderRoot.querySelector(".viewport"), n = !!a && (a.scrollHeight > a.clientHeight + 1 || a.scrollWidth > a.clientWidth + 1);
+		n !== this.scrolling && (this.scrolling = n);
+	}
+	render() {
+		let u = this.axis;
+		return a`<div class="frame bk-edges"><div class="viewport bk-edges-viewport" part="viewport" tabindex=${this.scrolling ? "0" : n} role=${this.scrolling ? "region" : n}
+        aria-label=${this.scrolling ? this.label || this.i18n.t("content") : n}><slot @slotchange=${this.observe}></slot></div>
+      ${u === "inline" ? n : l("block")}${u === "block" ? n : l("inline")}</div>`;
+	}
+};
+t("bk-scroll", d);
+export { d as BkScroll };

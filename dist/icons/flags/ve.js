@@ -1,0 +1,7 @@
+import { registerIcons } from "../registry.js";
+const icon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><clipPath id="bk-flag"><rect y="3" width="24" height="18" rx="2"/></clipPath><g clip-path="url(#bk-flag)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" y="3" width="24" height="18" fill="#000"><path fill="#cf142b" d="M0 0h640v480H0z"/><path fill="#00247d" d="M0 0h640v320H0z"/><path fill="#fc0" d="M0 0h640v160H0z"/><path fill="#fff" d="m166.4 276.4 39.3 3.7-34 20.1 15.7-36.2 8.6 38.5zm29.6-45.9 36 16.3-38.6 8 26.5-29.2-4.3 39.2zm43.5-34.2 28.7 27-39.2-5 34.7-19-16.9 35.8zm51.9-18.2 18.5 35-35.5-17.5 39-6.7-27.6 28.3zm57.2 0 5.6 39.1-27.5-28.3 38.9 6.7-35.5 17.5zm51.9 18.2-7.3 38.8-16.9-35.7 34.7 19-39.2 5zm43.5 34.2-19.6 34.3-4.3-39.2 26.5 29.2-38.6-8zm29.6 45.9L444 302.5l8.6-38.5 15.7 36.2-34-20z"/></svg></g><rect x=".25" y="3.25" width="23.5" height="17.5" rx="1.75" stroke="currentColor" stroke-opacity=".25" stroke-width=".5"/></svg>';
+registerIcons({ "flag-ve": icon });
+export {
+  icon
+};
+//# sourceMappingURL=ve.js.map

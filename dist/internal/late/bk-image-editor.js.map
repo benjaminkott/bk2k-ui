@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../../src/internal/late/bk-image-editor.ts"],
+  "sourcesContent": ["import type { LateParts } from \"../late.js\";\n\n/** The comparison of the image editor. The condition `bk-static` replaces this module with static.ts. */\nexport const lateParts: LateParts = {\n  \"bk-image-compare\": () => import(\"../../components/bk-image-compare.js\"),\n};\n"],
+  "mappings": "AAGO,MAAM,YAAuB;EAClC,oBAAoB,MAAM,OAAO,sCAAsC;;",
+  "names": []
+}
