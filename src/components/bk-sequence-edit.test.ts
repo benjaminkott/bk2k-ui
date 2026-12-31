@@ -227,12 +227,12 @@ describe("bk-sequence: trim clips by pointer", () => {
     expect(el.selection).toEqual(["a"]);
     expect(el.shadowRoot!.querySelector("bk-menu-context")!.label).toBe("End of Intro");
     expect(items().map((i) => i.textContent)).toEqual(["One step earlier", "One step later", "One second earlier", "One second later", "To the position"]);
-    expect(items().some((i) => i.disabled)).toBe(false);
+    await expect.poll(() => items().some((i) => i.disabled)).toBe(false);
     await userEvent.click(items()[4]); await expect.poll(() => items()[0].checkVisibility()).toBe(false); await settled(); await frames(2);
     expect(trims(all)).toEqual([["end", ["a", 1, 5]]]);
     // At the position already, and the menu told the page no `select`.
     await open();
-    expect(items()[4].disabled).toBe(true);
+    await expect.poll(() => items()[4].disabled).toBe(true);
     expect(all.filter((e) => e.type === "select")).toHaveLength(1);
     await userEvent.click(items()[1]); await settled();
     expect(trims(all)[1]).toEqual(["end", ["a", 1, 5.5]]);
