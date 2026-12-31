@@ -1189,13 +1189,24 @@ export class LocalizeController implements ReactiveController {
     listeners.delete(this.update);
   }
 
-  /** The locale while one task runs: a render asks for many texts, and each question walks up the page. */
+  /** The locale during a render: it asks for many texts, and each question walks up the page. */
   private known: string | undefined;
+  private rendering = false;
+
+  hostUpdate() {
+    this.known = undefined;
+    this.rendering = true;
+  }
+
+  hostUpdated() {
+    this.rendering = false;
+    this.known = undefined;
+  }
+
   /** The host's current locale. */
   get locale() {
-    if (this.known !== undefined) return this.known;
-    queueMicrotask(() => { this.known = undefined; });
-    return (this.known = localeOf(this.host));
+    if (!this.rendering) return localeOf(this.host);
+    return (this.known ??= localeOf(this.host));
   }
 
   t(key: MessageKey, params?: Record<string, string | number>) {
