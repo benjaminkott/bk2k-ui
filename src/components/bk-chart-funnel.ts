@@ -123,7 +123,7 @@ export class BkChartFunnel extends BkElement {
   declare showSummary: boolean;
 
   private i18n = new LocalizeController(this);
-  private chart = new ChartController(this);
+  private chart = new ChartController(this, ".plot", {}, () => true);
   private hot = -1;
   private active = 0;
 

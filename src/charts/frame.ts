@@ -231,8 +231,11 @@ export class ChartController implements ReactiveController {
   private readonly selector: string;
   private readonly extraTokens: Record<string, number>;
 
-  /** `extra` maps more length tokens of the host to their fallbacks in px (`{ "--bk-chart-donut-width": 24 }`). */
-  constructor(host: Host, selector = ".plot", extra: Record<string, number> = {}) {
+  /**
+   * `extra` maps more length tokens of the host to their fallbacks in px (`{ "--bk-chart-donut-width": 24 }`). `ownHeight` tells that
+   * the chart makes the height of its plot from its width and its data. Then a new height is its own work and renders nothing.
+   */
+  constructor(host: Host, selector = ".plot", extra: Record<string, number> = {}, private ownHeight: () => boolean = () => false) {
     this.host = host;
     this.selector = selector;
     this.extraTokens = extra;
@@ -299,8 +302,10 @@ export class ChartController implements ReactiveController {
     const r = entries[entries.length - 1].contentRect;
     const w = Math.round(r.width), h = Math.round(r.height);
     if (w === this.width && h === this.height) return;
+    const own = w === this.width && this.ownHeight();
     this.width = w;
     this.height = h;
+    if (own && !this.el?.querySelector("text.empty")) return;
     this.readSpecs();
     this.host.requestUpdate();
   }

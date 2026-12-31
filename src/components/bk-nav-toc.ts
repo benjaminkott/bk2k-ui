@@ -1,4 +1,4 @@
-import { css, html, nothing, type PropertyValues } from "lit";
+import { css, html, isServer, nothing, type PropertyValues } from "lit";
 import { BkElement } from "../internal/element.js";
 import { mutationObserver } from "../internal/server.js";
 import { LayoutController } from "../internal/layout.js";
@@ -179,9 +179,9 @@ export class BkNavToc extends BkElement {
     return this.closest("main") ?? document.querySelector("main") ?? document.body;
   }
 
-  protected updated(changed: PropertyValues<this>) {
-    super.updated(changed);
-    if (changed.has("for") || changed.has("selector") || !this.mutations) this.watch();
+  protected willUpdate(changed: PropertyValues<this>) {
+    // Before the render, so the first render has the entries.
+    if (!isServer && (changed.has("for") || changed.has("selector") || !this.mutations)) this.watch();
   }
 
   /** Builds the list now and whenever the container changes. */

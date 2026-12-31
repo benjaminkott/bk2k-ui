@@ -31,6 +31,8 @@ forces no layout, does nothing while nothing happens, and leaves nothing behind.
 - `bk-audio-waveform`: a new width of a wave costs no script. Several waveforms on a page read their sizes together.
 - Charts: the pointer renders only the tooltip and the highlight, not the points, the axes and the table. `bk-chart-line` with many points opens faster.
 - Charts read all their sizes in one step and share them: a new width of a page with charts needs about a fifth of the layouts.
+- `bk-chart-heatmap`, `bk-chart-calendar`, `bk-chart-funnel` and a horizontal `bk-chart-bar`: the height that the chart gives itself renders nothing.
+- `bk-audio-recorder` and `bk-input-file` listen on the page only with `shortcut` and `paste="page"`.
 - `bk-tabs`: a new width renders only when other tabs go into the menu.
 - `bk-table`: a selection changes only its rows. `bk-combobox`, `bk-select`, `bk-listbox`: a search in thousands of options is faster.
 - An element that renders many texts looks up the language once.

@@ -314,7 +314,7 @@ export class BkChartBar extends BkElement {
   declare tooltipFields: (string | ChartField)[] | undefined;
 
   private i18n = new LocalizeController(this);
-  private chart = new ChartController(this);
+  private chart = new ChartController(this, ".plot", {}, () => this.orientation === "horizontal");
   private hot: { i: number; j: number } | null = null;
   private active = { i: 0, j: 0 };
   private ring = false;

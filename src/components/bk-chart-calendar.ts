@@ -139,7 +139,7 @@ export class BkChartCalendar extends BkElement {
   declare valueFormat: Intl.NumberFormatOptions | undefined;
 
   private i18n = new LocalizeController(this);
-  private chart = new ChartController(this);
+  private chart = new ChartController(this, ".plot", {}, () => true);
   private days: Day[] = [];
   private weeks = 0;
   private lo = 0;

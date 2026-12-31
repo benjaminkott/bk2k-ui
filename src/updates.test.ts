@@ -55,6 +55,46 @@ describe("one render at the start", () => {
   });
 });
 
+// The first render finds the width. The second one draws. The height that a chart gives itself then renders nothing.
+describe("a measured element renders twice at the start", () => {
+  const cells = [1, 2].flatMap((x) => [1, 2].map((y) => ({ x: `${x}`, y: `${y}`, value: x * y })));
+  const MADE: Record<string, () => HTMLElement> = {
+    "bk-chart-bar": () => Object.assign(document.createElement("bk-chart-bar"), { orientation: "horizontal", x: "path", data: [{ path: "A", ms: 1 }, { path: "B", ms: 2 }], series: [{ key: "ms", label: "Time" }] }),
+    "bk-chart-funnel": () => Object.assign(document.createElement("bk-chart-funnel"), { data: [{ label: "Visits", value: 20 }, { label: "Orders", value: 5 }] }),
+    "bk-chart-heatmap": () => Object.assign(document.createElement("bk-chart-heatmap"), { data: cells }),
+    "bk-chart-calendar": () => Object.assign(document.createElement("bk-chart-calendar"), { data: [{ date: "2026-11-02", value: 3 }, { date: "2026-11-20", value: 5 }] }),
+  };
+  for (const [tag, make] of Object.entries(MADE)) it(tag, async () => {
+    const el = make();
+    document.body.append(el);
+    await settled();
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+    expect(el.shadowRoot!.querySelector(".plot svg")).not.toBeNull();
+    expect(counts.get(el)).toBe(2);
+    // A new width still draws again.
+    counts.clear();
+    el.style.inlineSize = "300px";
+    for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+    expect(counts.get(el)).toBe(1);
+  });
+});
+
+describe("listeners on the page", () => {
+  it("bk-audio-recorder and bk-input-file listen only while they need it", async () => {
+    const on: string[] = [], { addEventListener: add, removeEventListener: remove } = document;
+    document.addEventListener = function (this: Document, type: string, ...rest: never[]) { on.push(type); (add as (...a: unknown[]) => void).call(this, type, ...rest); } as typeof add;
+    try {
+      document.body.innerHTML = `<bk-audio-recorder></bk-audio-recorder><bk-input-file></bk-input-file>`;
+      await settled();
+      expect(on.filter((type) => type === "keydown" || type === "paste")).toEqual([]);
+      document.querySelector("bk-audio-recorder")!.setAttribute("shortcut", "Space");
+      document.querySelector("bk-input-file")!.setAttribute("paste", "page");
+      await settled();
+      expect(on.filter((type) => type === "keydown" || type === "paste").sort()).toEqual(["keydown", "paste"]);
+    } finally { document.addEventListener = add; document.removeEventListener = remove; }
+  });
+});
+
 // A container can hold a whole page, and something in it changes all the time: a clock, a list that loads, a message.
 describe("a change deep in the content renders no container", () => {
   // Not bk-split-grid: the height of its rows comes from the content.

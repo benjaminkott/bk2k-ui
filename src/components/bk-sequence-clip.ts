@@ -593,7 +593,8 @@ export class BkSequenceClip extends BkElement {
     this.box = { width, height };
     this.slim = width < keptLength(this, "--bk-space-12", 48);
     // A zoom changes the width on each frame. The row changes only when a picture more or less has a place.
-    if (slim !== this.slim || before !== this.shape()) this.requestUpdate();
+    // While the first picture loads, its ratio is on the way: the row waits for it and renders once.
+    if (slim !== this.slim || (!this.loadsRatio && before !== this.shape())) this.requestUpdate();
   }
 
   /** Width of one picture in the row, px. */
@@ -610,14 +611,18 @@ export class BkSequenceClip extends BkElement {
 
   /** The picture that gave the ratio. */
   private first: string | undefined;
+  private loadsRatio = false;
   /** The ratio of the first picture. */
   private async readRatio() {
     const [src] = this.shownPictures, image = new Image();
     image.src = src;
-    try { await image.decode(); } catch { return; }
-    if (this.shownPictures[0] !== src || !image.naturalHeight) return;
-    this.ratio = image.naturalWidth / image.naturalHeight;
-    this.requestUpdate();
+    this.loadsRatio = true;
+    const known = await image.decode().then(() => image.naturalHeight > 0, () => false);
+    if (this.shownPictures[0] !== src) return;
+    this.loadsRatio = false;
+    if (known) this.ratio = image.naturalWidth / image.naturalHeight;
+    // Without a box, the first measurement renders the row.
+    if (this.box.width) this.requestUpdate();
   }
 
   protected updated(changed: PropertyValues) {
@@ -625,6 +630,7 @@ export class BkSequenceClip extends BkElement {
     const [first] = this.shownPictures;
     if (first !== this.first) {
       this.first = first;
+      this.loadsRatio = false;
       if (first) void this.readRatio();
     }
     const { start, end } = this.span, { group, basis } = this.state, old = group ?? this, unit = this.preview?.unit ?? 0, length = end - start || 1;

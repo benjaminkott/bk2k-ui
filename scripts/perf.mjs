@@ -59,6 +59,8 @@ const call = (page, name, ...a) => last.set(page, name) && page.evaluate(([name,
 const KNOWN = {
   // Each of its waveforms reads its own bar width before it draws.
   "display-audio-waveform--states": ["layouts"],
+  // Each narrow width tries the next shorter form until one fits.
+  "navigation-pagination--narrow": ["updates"],
   // One of its recorders runs: it shows the time.
   "forms-audio-recorder--states": ["quiet"],
   "forms-audio-recorder--actions": ["quiet"],
@@ -81,7 +83,7 @@ const faults = (r) => {
   say("quiet", r.idle.updates || r.noise, `renders while nothing happens: ${names({ ...r.idle.why, ...r.noiseWhy })}`);
   say("quiet", r.idle.frames, `${r.idle.frames} animation frames while nothing happens`);
   say("listeners", r.listeners > 12, `${r.listeners} global listeners, at most 12: ${names(r.listenerNames)}`);
-  say("updates", r.settled > 2.5 * r.elements + 5, `${r.settled} renders of ${r.elements} elements at the start (--who)`);
+  say("updates", r.settled > 2 * r.elements + 3, `${r.settled} renders of ${r.elements} elements at the start, at most two for each and three more (--who)`);
   return list;
 };
 

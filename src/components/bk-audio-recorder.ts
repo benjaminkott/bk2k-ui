@@ -246,7 +246,7 @@ export class BkAudioRecorder extends BkElement {
 
   connectedCallback() {
     super.connectedCallback();
-    if (!isServer) document.addEventListener("keydown", this.onPageKey);
+    if (this.hasUpdated) this.listen();
     if (this.state === "recording" && this.hasUpdated) this.run();
     if (this.hasUpdated) this.watch();
   }
@@ -257,6 +257,12 @@ export class BkAudioRecorder extends BkElement {
     clearInterval(this.clock);
     this.sizes.disconnect();
     this.watched.clear();
+  }
+
+  /** Listens on the page only with a `shortcut`. */
+  private listen() {
+    document.removeEventListener("keydown", this.onPageKey);
+    if (this.shortcut && this.isConnected) document.addEventListener("keydown", this.onPageKey);
   }
 
   /** Observes the width of the recorder and of all that is beside the button. */
@@ -316,6 +322,7 @@ export class BkAudioRecorder extends BkElement {
 
   protected updated(changed: PropertyValues) {
     this.watch();
+    if (changed.has("shortcut")) this.listen();
     if (!changed.has("state")) return;
     // A new recording starts with an empty picture; the picture of the last one stays until then.
     if (this.state === "recording") this.wave?.clear();

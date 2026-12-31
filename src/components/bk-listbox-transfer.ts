@@ -109,7 +109,7 @@ export class BkListboxTransfer extends FormControl {
     chosenLabel: { attribute: "chosen-label" },
     childOptions: { state: true, hasChanged: dataChanged },
     queries: { state: true },
-    marked: { state: true },
+    marked: { state: true, hasChanged: dataChanged },
     announcement: { state: true },
   };
 

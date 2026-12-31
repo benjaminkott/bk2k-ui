@@ -487,13 +487,14 @@ export class BkInputFile extends FormControl {
 
   protected willUpdate(changed: PropertyValues<this>) {
     super.willUpdate(changed);
+    if (changed.has("paste") || !this.hasUpdated) this.listen();
     if (changed.has("files")) this.syncPreviews();
   }
 
   connectedCallback() {
     super.connectedCallback();
     if (this.files?.length) this.syncPreviews();
-    if (!isServer) document.addEventListener("paste", this.onPagePaste);
+    if (this.hasUpdated) this.listen();
   }
 
   disconnectedCallback() {
@@ -713,6 +714,13 @@ export class BkInputFile extends FormControl {
   };
 
   /** A paste anywhere on the page (`paste="page"`). A field or a text box that received the paste first cancels it. */
+  /** Listens on the page only with `paste="page"`. */
+  private listen() {
+    if (isServer) return;
+    document.removeEventListener("paste", this.onPagePaste);
+    if (this.paste === "page" && this.isConnected) document.addEventListener("paste", this.onPagePaste);
+  }
+
   private onPagePaste = (e: ClipboardEvent) => {
     if (this.paste !== "page") return;
     this.onPaste(e);

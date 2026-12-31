@@ -114,7 +114,7 @@ export class BkChartHeatmap extends BkElement {
   declare valueFormat: Intl.NumberFormatOptions | undefined;
 
   private i18n = new LocalizeController(this);
-  private chart = new ChartController(this);
+  private chart = new ChartController(this, ".plot", {}, () => true);
   private active = { xi: 0, yi: 0 };
   private ring = false;
   private cols: string[] = [];
