@@ -10,4 +10,5 @@ registerTextPart("en", "components/bk-chart-funnel", {
   chartStage: "Stage",
   chartSummaryFunnel: { one: "{label}: one stage with {first}.", other: "{label}: {count} stages from {first} ({from}) to {last} ({to}). Overall conversion: {overall}. Largest drop: {drop} at {dropAt}.", by: "count" },
   chartValue: "Value",
+  table: "Table",
 });

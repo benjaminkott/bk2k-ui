@@ -56,6 +56,27 @@ describe("bk-chart-line", () => {
     expect(tip.matches(":popover-open")).toBe(false);
   });
 
+  it("computes the layout and the table again for a change, not for a move of the pointer", async () => {
+    const el = await chart();
+    const own = el as unknown as Record<"layout" | "tableModel", () => unknown>;
+    const calls = { layout: 0, tableModel: 0 };
+    for (const name of ["layout", "tableModel"] as const) {
+      const make = own[name].bind(el);
+      own[name] = () => { calls[name]++; return make(); };
+    }
+    const svg = el.shadowRoot!.querySelector("svg")!;
+    const r = svg.getBoundingClientRect();
+    for (const at of [0.2, 0.5, 0.8]) {
+      svg.dispatchEvent(new PointerEvent("pointermove", { clientX: r.left + r.width * at, clientY: r.top + 40, bubbles: true }));
+      await el.updateComplete;
+    }
+    expect(calls).toEqual({ layout: 0, tableModel: 0 });
+    el.data = data.map((d) => ({ ...d, a: d.a + 1000 }));
+    await el.updateComplete;
+    expect(calls).toEqual({ layout: 1, tableModel: 1 });
+    expect(el.shadowRoot!.querySelector("table tbody")!.textContent).toContain("1,100");
+  });
+
   it("closes the pointer tooltip with Escape without moving the pointer", async () => {
     const el = await chart();
     const svg = el.shadowRoot!.querySelector("svg")!;

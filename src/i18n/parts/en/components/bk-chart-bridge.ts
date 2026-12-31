@@ -7,4 +7,5 @@ registerTextPart("en", "components/bk-chart-bridge", {
   chartData: "Chart data",
   chartSummaryBridge: { one: "{label}: from {first} to {last} in one step.", other: "{label}: from {first} to {last} in {count} steps. Largest step: {top} ({change}).", by: "count" },
   chartTotal: "Total",
+  table: "Table",
 });

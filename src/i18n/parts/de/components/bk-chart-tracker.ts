@@ -12,4 +12,5 @@ registerTextPart("de", "components/bk-chart-tracker", {
   chartStatusSuccess: "Erfolg",
   chartStatusWarning: "Warnung",
   chartSummaryTracker: { one: "{label}: ein Eintrag, {status}.", other: "{label}: {share} {status} in {count} Einträgen. Zuletzt: {latest}.", by: "count" },
+  table: "Tabelle",
 });

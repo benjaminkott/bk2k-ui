@@ -55,6 +55,8 @@ export class VirtualController implements ReactiveController {
   private extraTotal = 0;
   private gapPx = 0;
   private measured = false;
+  /** A row outside the first window had to show: the guessed row height is not good enough for it. */
+  private far = false;
   private viewport = 0;
   private trackTop = 0;
   private scrollTop = 0;
@@ -134,6 +136,8 @@ export class VirtualController implements ReactiveController {
   /** Makes row `i` part of the window (before the host renders). */
   reveal(i: number) {
     if (!this.active || i < 0 || (i >= this.start && i < this.end)) return;
+    this.far = true;
+    if (!this.measured) this.measure(false);
     const rows = this.rowsInView();
     this.scrollTop = Math.max(0, this.trackTop + this.top(i) - (i < this.start ? 0 : (rows - 1) * this.pitch));
     this.frame(true);
@@ -156,6 +160,8 @@ export class VirtualController implements ReactiveController {
     }
     this.attach();
     // The observer of the scroller measures too, but a track can come later than its scroller.
+    // A far row that shows (a chosen value) needs the row height at once: the scroll position depends on it.
+    if (!this.measured && this.far) this.measure(false);
     if (!this.measured) this.soon ??= readSoon(() => () => {
       this.soon = undefined;
       if (!this.measured) this.measure(false);

@@ -191,6 +191,18 @@ describe("bk-listbox: long lists", () => {
     expect(list(el).classList.contains("virtual")).toBe(true);
   });
 
+  it("shows a far option when the key comes before the list knows its row height", async () => {
+    const el = await mount<BkListbox>(`<bk-listbox label="Items" style="--bk-control-md: 61px"></bk-listbox>`);
+    el.options = many(10_000);
+    await el.updateComplete;
+    list(el).focus();
+    list(el).dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true, composed: true, cancelable: true }));
+    await el.updateComplete;
+    await frames(3);
+    await el.updateComplete;
+    expect(active(el)).toBe("Item 10000");
+  });
+
   it("keeps the active option rendered while the keyboard moves through the list", async () => {
     const el = await mount<BkListbox>(`<bk-listbox label="Items"></bk-listbox>`);
     el.options = many(10_000);

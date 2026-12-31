@@ -16,4 +16,5 @@ registerTextPart("en", "components/bk-chart-bar", {
   chartSummaryCompare: "Compared with {previous}: {change}.",
   chartTotal: "Total",
   chartZoomed: "Showing {from} to {to}",
+  table: "Table",
 });

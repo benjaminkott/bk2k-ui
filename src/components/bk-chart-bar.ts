@@ -958,7 +958,7 @@ export class BkChartBar extends LitElement {
   private renderPlot(): TemplateResult {
     const W = this.chart.width;
     if (!W || (!this.chart.height && this.orientation !== "horizontal")) return html`<div class="plot" part="plot"></div>`;
-    const L = this.layout();
+    const L = this.chart.keep("layout", () => this.layout());
     this.layoutCache = L;
     const s = this.chart.specs;
     const fs = s.labelSize, font = s.font;
@@ -1221,9 +1221,9 @@ export class BkChartBar extends LitElement {
       locale,
       heading: this.heading, level: this.level, description: this.description, bare: this.bare,
       table: this.table, onToggle: () => this.toggleTable(),
-      legend, plot: this.renderPlot(), model: this.tableModel(), tooltip: this.chart.renderTooltip(),
+      legend, plot: this.renderPlot(), model: this.chart.keep("table", () => this.tableModel()), tooltip: this.chart.renderTooltip(),
       label: this.getAttribute("aria-label") ?? undefined,
-      summary: this.summaryText(), showSummary: this.showSummary, tools, status: this.selectionStatus(),
+      summary: this.chart.keep("summary", () => this.summaryText()), showSummary: this.showSummary, tools, status: this.selectionStatus(),
     });
   }
 }

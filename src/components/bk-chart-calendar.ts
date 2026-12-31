@@ -332,7 +332,7 @@ export class BkChartCalendar extends LitElement {
       this.layoutCache = null;
       return renderEmptyPlot(locale, this.chart.width, this.chart.height || 120);
     }
-    const L = this.layout();
+    const L = this.chart.keep("layout", () => this.layout());
     this.layoutCache = L;
     const dayLabels = L.dayLabels.map((l) => svg`<text x=${L.x0 - 8} y=${L.y0 + (l.row + 0.5) * L.pitch} dy="0.32em" text-anchor="end">${l.text}</text>`);
     const months = L.months.map((m) => svg`<text x=${m.x} y=${L.fs + 2}>${m.text}</text>`);
@@ -360,9 +360,9 @@ export class BkChartCalendar extends LitElement {
       heading: this.heading, level: this.level, description: this.description, bare: this.bare,
       table: this.table, onToggle: () => { this.table = !this.table; this.chart.hideTooltip(); },
       legend: this.days.length ? renderRamp(locale, this.fmt(this.lo), this.fmt(this.hi)) : nothing,
-      plot: this.renderPlot(), model: this.tableModel(), tooltip: this.chart.renderTooltip(),
+      plot: this.renderPlot(), model: this.chart.keep("table", () => this.tableModel()), tooltip: this.chart.renderTooltip(),
       label: this.getAttribute("aria-label") ?? undefined,
-      summary: this.summaryText(), showSummary: this.showSummary,
+      summary: this.chart.keep("summary", () => this.summaryText()), showSummary: this.showSummary,
     });
   }
 }

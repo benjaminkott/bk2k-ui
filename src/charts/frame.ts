@@ -11,6 +11,7 @@
  * outer padding of their own. Put them in a `<bk-surface>` or `<bk-card>`.
  */
 import { css, html, nothing, svg, type LitElement, type ReactiveController, type TemplateResult } from "lit";
+import { guard } from "lit/directives/guard.js";
 import { styleMap } from "../internal/style-map.js";
 import { srOnly, interactive, headingType } from "../internal/styles.js";
 import { chartT } from "./i18n.js";
@@ -235,7 +236,31 @@ export class ChartController implements ReactiveController {
     this.selector = selector;
     this.extraTokens = extra;
     this.extra = { ...extra };
+    const request = host.requestUpdate;
+    host.requestUpdate = (...options: Parameters<LitElement["requestUpdate"]>) => {
+      if (!this.quiet) this.kept.clear();
+      request.apply(host, options);
+    };
     host.addController(this);
+  }
+
+  private kept = new Map<string, unknown>();
+  /** The host renders only for the tooltip or the highlight of a mark. */
+  private quiet = false;
+
+  /** Renders the host for the tooltip or the highlight of a mark: everything from `keep()` stays. */
+  repaint() {
+    this.quiet = true;
+    try { this.host.requestUpdate(); } finally { this.quiet = false; }
+  }
+
+  /**
+   * What does not depend on the pointer (the layout, the data table, the summary). The chart computes it again only when
+   * something else than the tooltip changes: a move of the pointer over 1000 points then costs no work on the 1000 points.
+   */
+  keep<T>(name: string, make: () => T): T {
+    if (!this.kept.has(name)) this.kept.set(name, make());
+    return this.kept.get(name) as T;
   }
 
   hostUpdated() {
@@ -324,14 +349,14 @@ export class ChartController implements ReactiveController {
     }
     this.tooltip = model;
     this.syncEscape();
-    this.host.requestUpdate();
+    this.repaint();
   }
 
   hideTooltip() {
     if (!this.tooltip) return;
     this.tooltip = null;
     this.syncEscape();
-    this.host.requestUpdate();
+    this.repaint();
   }
 
   /** Esc closes a shown tooltip without moving the pointer (WCAG 1.4.13). The listener exists only while it shows. */
@@ -426,7 +451,7 @@ export function renderFrame(o: FrameOptions): TemplateResult {
       ${toggle}
     </div>` : nothing}
     ${o.tools ?? nothing}
-    ${o.table ? renderTable(o.model, false) : html`${o.legend ?? nothing}${o.plot}${renderTable(o.model, true)}`}
+    ${o.table ? renderTable(o.model, false) : html`${o.legend ?? nothing}${o.plot}${guard([o.model], () => renderTable(o.model, true))}`}
     ${o.summary ? html`<p class=${o.showSummary ? "summary" : "sr-only"} id="summary" part=${o.showSummary ? "summary" : nothing}>${o.summary}</p>` : nothing}
     ${o.status !== undefined ? html`<div class="sr-only" role="status">${o.status}</div>` : nothing}
     ${o.tooltip ?? nothing}

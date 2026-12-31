@@ -15,4 +15,5 @@ registerTextPart("de", "components/bk-chart-line", {
   chartSummaryLayers: { one: "{label}: eine Ebene, {top}. Summe {first} am Anfang, {last} am Ende.", other: "{label}: {count} Ebenen. Größte: {top} ({share}). Summe {first} am Anfang, {last} am Ende.", by: "count" },
   chartTotal: "Summe",
   chartZoomed: "Zeigt {from} bis {to}",
+  table: "Tabelle",
 });

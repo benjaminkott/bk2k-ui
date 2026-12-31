@@ -10,4 +10,5 @@ registerTextPart("de", "components/bk-chart-funnel", {
   chartStage: "Stufe",
   chartSummaryFunnel: { one: "{label}: eine Stufe mit {first}.", other: "{label}: {count} Stufen von {first} ({from}) bis {last} ({to}). Gesamte Konversion: {overall}. Größter Verlust: {drop} bei {dropAt}.", by: "count" },
   chartValue: "Wert",
+  table: "Tabelle",
 });

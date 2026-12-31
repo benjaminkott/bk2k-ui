@@ -423,6 +423,22 @@ describe("bk-table selection", () => {
     expect(t.selectedKeys).toEqual(["k1"]);
   });
 
+  it("touches only the rows whose selection changes", async () => {
+    const t = await mount(table(`selection="multiple"`, keyed()));
+    t.selectedKeys = ["k1"];
+    await t.updateComplete;
+    const seen = new Set<Node>();
+    const observer = new MutationObserver((records) => records.forEach((r) => seen.add((r.target as Element).closest("tr")!)));
+    observer.observe(t.querySelector("tbody")!, { attributes: true, childList: true, subtree: true });
+    t.selectedKeys = ["k3"];
+    await t.updateComplete;
+    await wait(0);
+    observer.disconnect();
+    const body = [...t.querySelectorAll("tbody tr")];
+    expect(body.map((r) => r.hasAttribute("data-selected"))).toEqual([false, false, false, true, false]);
+    expect([...seen].map((r) => body.indexOf(r as Element)).sort()).toEqual([1, 3]);
+  });
+
   it("fires a cancelable select with the keys and announces the count", async () => {
     const t = await mount(table(`selection="multiple"`, keyed()));
     const seen: string[][] = [];

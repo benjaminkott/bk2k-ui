@@ -249,7 +249,7 @@ export class BkChartFunnel extends LitElement {
     if (!W) return html`<div class="plot" part="plot"></div>`;
     const locale = this.i18n.locale;
     if (!this.stages.length) return renderEmptyPlot(locale, W, 120);
-    const L = this.layout();
+    const L = this.chart.keep("layout", () => this.layout());
     const s = this.chart.specs;
     const fs = s.labelSize, font = s.font;
     const mid = L.t / 2;
@@ -322,9 +322,9 @@ export class BkChartFunnel extends LitElement {
       locale: this.i18n.locale,
       heading: this.heading, level: this.level, description: this.description, bare: this.bare,
       table: this.table, onToggle: () => { this.table = !this.table; this.chart.hideTooltip(); },
-      plot: this.renderPlot(), model: this.tableModel(), tooltip: this.chart.renderTooltip(),
+      plot: this.renderPlot(), model: this.chart.keep("table", () => this.tableModel()), tooltip: this.chart.renderTooltip(),
       label: this.getAttribute("aria-label") ?? undefined,
-      summary: this.summaryText(), showSummary: this.showSummary,
+      summary: this.chart.keep("summary", () => this.summaryText()), showSummary: this.showSummary,
     });
   }
 }

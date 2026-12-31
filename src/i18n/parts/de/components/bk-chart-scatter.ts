@@ -8,4 +8,5 @@ registerTextPart("de", "components/bk-chart-scatter", {
   chartPoint: "{group}{x}, {y}",
   chartSize: "Größe",
   chartSummaryPoints: { one: "{label}: ein Punkt.", other: "{label}: {count} Punkte. {xLabel} von {xMin} bis {xMax}, {yLabel} von {yMin} bis {yMax}.", by: "count" },
+  table: "Tabelle",
 });

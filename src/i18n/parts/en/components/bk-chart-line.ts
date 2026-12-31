@@ -15,4 +15,5 @@ registerTextPart("en", "components/bk-chart-line", {
   chartSummaryLayers: { one: "{label}: one layer, {top}. Total {first} at the start, {last} at the end.", other: "{label}: {count} layers. Largest: {top} ({share}). Total {first} at the start, {last} at the end.", by: "count" },
   chartTotal: "Total",
   chartZoomed: "Showing {from} to {to}",
+  table: "Table",
 });

@@ -1285,6 +1285,7 @@ export class BkTable extends LitElement {
     const all = ["sortable", "sortKey", "sortDir", "selection", "selectedKeys", "expandedKeys", "persistKey", "navigation", "columnMenu", "reorderable",
       "responsive", "busy", "skeletonRows", "virtual", "rows", "renderRow", "renderDetail", "filters", "hiddenColumns"];
     if (first) { /* observe() did it */ }
+    else if (changed.size === 1 && changed.has("selectedKeys")) this.showSelection();
     else if (all.some((k) => changed.has(k))) this.syncAll();
     // An entry that changed elsewhere re-renders without a property change.
     else {
@@ -1672,15 +1673,38 @@ export class BkTable extends LitElement {
     // Keys of rows that are gone (another page) stay: the app owns them.
   }
 
+  /** Shows the chosen keys in the cells that `syncSelection()` made: a selection does not touch the other rows. */
+  private showSelection() {
+    if (!this.selection || !this.table) return this.syncSelection();
+    const all = this.allKeys;
+    const count = all.filter((k) => this.keys.has(k)).length;
+    const head = this.headRow?.querySelector<BoxLike>(":scope > [data-bk-select] > bk-checkbox");
+    if (head) {
+      head.checked = all.length > 0 && count === all.length;
+      head.indeterminate = count > 0 && count < all.length;
+    }
+    for (const row of this.keyedRows) {
+      const box = row.querySelector<BoxLike>(":scope > [data-bk-select] > bk-checkbox");
+      // A row that is new in this moment: the observer of the rows gives it its cell.
+      if (!box) continue;
+      const selected = this.keys.has(row.dataset.key!);
+      if (box.checked !== selected) box.checked = selected;
+      if (row.hasAttribute("data-selected") === selected) continue;
+      row.toggleAttribute("data-selected", selected);
+      const name = this.i18n.t("tableSelectRow", { row: this.rowName(row) });
+      if (box.getAttribute("aria-label") !== name) box.setAttribute("aria-label", name);
+    }
+  }
+
   /** Asks for a new selection; applies it unless the app cancels. */
   private choose(next: Set<string>) {
     const keys = [...next];
     if (!emitDetail<TableSelectDetail>(this, "select", { keys }, true)) {
-      this.syncSelection();
+      this.showSelection();
       return;
     }
     this.keys = next;
-    this.syncSelection();
+    this.showSelection();
     announce(this.i18n.t("selectedCount", { count: this.number.format(this.keys.size) }));
   }
 

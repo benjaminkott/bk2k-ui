@@ -8,4 +8,5 @@ registerTextPart("de", "components/bk-chart-calendar", {
   chartNoData: "Keine Daten",
   chartSummaryDays: { one: "{label}: ein Tag mit Daten, {total} insgesamt.", other: "{label}: {total} an {count} Tagen zwischen {from} und {to}. Stärkster Tag: {maxAt} ({max}).", by: "count" },
   chartValue: "Wert",
+  table: "Tabelle",
 });

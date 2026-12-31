@@ -295,14 +295,14 @@ export class BkChartBridge extends LitElement {
     }, locale);
     const hits = cols.map((c) => svg`<rect class="hit" data-i=${c.i} role="img" aria-label=${this.name(c)} tabindex=${c.i === focusable ? 0 : -1}
       x=${gutter + c.i * band} y="0" width=${band} height=${H}
-      @pointerenter=${() => { this.hot = c.i; this.chart.showTooltip(this.tooltip(c, topOf(c))); this.requestUpdate(); }}
-      @focus=${(e: FocusEvent) => { this.active = c.i; this.hot = c.i; this.ring = (e.target as Element).matches(":focus-visible"); this.chart.showTooltip(this.tooltip(c, topOf(c))); this.requestUpdate(); }}
-      @blur=${() => { this.ring = false; this.hot = -1; this.chart.hideTooltip(); this.requestUpdate(); }}></rect>`);
+      @pointerenter=${() => { this.hot = c.i; this.chart.showTooltip(this.tooltip(c, topOf(c))); this.chart.repaint(); }}
+      @focus=${(e: FocusEvent) => { this.active = c.i; this.hot = c.i; this.ring = (e.target as Element).matches(":focus-visible"); this.chart.showTooltip(this.tooltip(c, topOf(c))); this.chart.repaint(); }}
+      @blur=${() => { this.ring = false; this.hot = -1; this.chart.hideTooltip(); this.chart.repaint(); }}></rect>`);
     const a = this.ring ? cols.find((c) => c.i === this.active) : undefined;
     const ring = a ? svg`<rect class="ring" x=${a.x - 3} y=${topOf(a) - 3} width=${a.w + 6} height=${Math.max(1, bottomOf(a) - topOf(a)) + 6} rx=${s.radius + 2}></rect>` : nothing;
     return html`<div class="plot" part="plot">
       <svg width=${W} height=${H} role="group" aria-label=${this.heading || this.getAttribute("aria-label") || chartT(locale, "chartData")}
-        @keydown=${this.onKey} @pointerleave=${() => { if (!this.renderRoot.querySelector(".hit:focus")) { this.hot = -1; this.chart.hideTooltip(); this.requestUpdate(); } }}>
+        @keydown=${this.onKey} @pointerleave=${() => { if (!this.renderRoot.querySelector(".hit:focus")) { this.hot = -1; this.chart.hideTooltip(); this.chart.repaint(); } }}>
         <g aria-hidden="true">${geo.back}${baseline}${brk}${connectors}${drawn}${geo.front}</g>
         <g>${hits}</g>
         ${ring}
@@ -338,9 +338,9 @@ export class BkChartBridge extends LitElement {
       locale: this.i18n.locale,
       heading: this.heading, level: this.level, description: this.description, bare: this.bare,
       table: this.table, onToggle: () => { this.table = !this.table; this.chart.hideTooltip(); },
-      legend: nothing, plot: this.renderPlot(), model: this.tableModel(), tooltip: this.chart.renderTooltip(),
+      legend: nothing, plot: this.renderPlot(), model: this.chart.keep("table", () => this.tableModel()), tooltip: this.chart.renderTooltip(),
       label: this.getAttribute("aria-label") ?? undefined,
-      summary: this.summaryText(), showSummary: this.showSummary,
+      summary: this.chart.keep("summary", () => this.summaryText()), showSummary: this.showSummary,
     });
   }
 }

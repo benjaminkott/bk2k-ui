@@ -12,4 +12,5 @@ registerTextPart("de", "components/bk-chart-donut", {
   chartTotal: "Summe",
   chartValue: "Wert",
   share: "Teilen",
+  table: "Tabelle",
 });

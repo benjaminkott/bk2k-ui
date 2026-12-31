@@ -29,6 +29,13 @@ function equal(a: string, b: string, locale?: string) {
   return lenientLanguages.has(language) && root.compare(fold(a), fold(b)) === 0;
 }
 
+/**
+ * Languages in which two texts of plain letters and digits match exactly when they are the same without the case. Not in
+ * the list: Turkish, where i and ı are two letters.
+ */
+const plainLanguages = new Set(["en", "de", "fr", "es", "it", "nl", "pt", "sv", "da", "nb", "fi", "pl", "cs"]);
+const isPlain = (s: string) => /^[a-z0-9 ]*$/i.test(s);
+
 /** Characters with their combining marks: a match never splits "u" from its "¨". */
 const units = (s: string) => s.match(/\P{M}\p{M}*/gu) ?? [];
 
@@ -50,6 +57,16 @@ export function sameText(a: string, b: string, locale?: string) {
 export function matchRanges(label: string, query: string, locale?: string): [number, number][] | null {
   const q = words(query);
   if (!q.length) return [];
+  // Thousands of options for each key: plain texts need no collator.
+  if (isPlain(label) && isPlain(query) && plainLanguages.has((locale || "").split("-")[0].toLowerCase())) {
+    const text = label.toLowerCase(), plain: [number, number][] = [];
+    for (const w of q) {
+      const at = text.indexOf(w.toLowerCase());
+      if (at < 0) return null;
+      plain.push([at, at + w.length]);
+    }
+    return merge(plain);
+  }
   const parts = units(label);
   const at: number[] = [0];
   for (const p of parts) at.push(at[at.length - 1] + p.length);
@@ -71,6 +88,11 @@ export function matchRanges(label: string, query: string, locale?: string): [num
     if (!found) return null;
     ranges.push(found);
   }
+  return merge(ranges);
+}
+
+/** The ranges in order, and those that touch as one. */
+function merge(ranges: [number, number][]) {
   ranges.sort((a, b) => a[0] - b[0]);
   const merged: [number, number][] = [];
   for (const r of ranges) {

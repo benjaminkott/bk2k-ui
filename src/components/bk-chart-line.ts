@@ -409,6 +409,10 @@ export class BkChartLine extends LitElement {
   /** The x type in use. */
   get effectiveXType(): ChartLineXType {
     if (this.xType) return this.xType;
+    return this.chart.keep("xType", () => this.readXType());
+  }
+
+  private readXType(): ChartLineXType {
     const v = this.data?.find((r) => r?.[this.x] !== undefined && r?.[this.x] !== null)?.[this.x];
     if (v instanceof Date) return "time";
     if (typeof v === "string") return /^\d{4}-\d{2}(-\d{2})?([T ][\d:.]+)?(Z|[+-][\d:]+)?$/.test(v) && !Number.isNaN(Date.parse(v)) ? "time" : "category";
@@ -868,7 +872,7 @@ export class BkChartLine extends LitElement {
       this.layoutCache = null;
       return renderEmptyPlot(locale, this.chart.width, this.chart.height);
     }
-    const L = this.layout();
+    const L = this.chart.keep("layout", () => this.layout());
     this.layoutCache = L;
     const { xScale: X, yScale: Y } = L;
     // The base of an area: zero, or the bottom of the plot when the axis runs down
@@ -990,9 +994,9 @@ export class BkChartLine extends LitElement {
       locale,
       heading: this.heading, level: this.level, description: this.description, bare: this.bare,
       table: this.table, onToggle: () => { this.table = !this.table; this.chart.hideTooltip(); },
-      legend, plot: this.renderPlot(), model: this.tableModel(), tooltip: this.chart.renderTooltip(),
+      legend, plot: this.renderPlot(), model: this.chart.keep("table", () => this.tableModel()), tooltip: this.chart.renderTooltip(),
       label: this.getAttribute("aria-label") ?? undefined,
-      summary: this.summaryText(), showSummary: this.showSummary, tools, status: this.selectionStatus(),
+      summary: this.chart.keep("summary", () => this.summaryText()), showSummary: this.showSummary, tools, status: this.selectionStatus(),
     });
   }
 }

@@ -9,4 +9,5 @@ registerTextPart("en", "components/bk-chart-stacked-bar", {
   chartTotal: "Total",
   chartValue: "Value",
   share: "Share",
+  table: "Table",
 });

@@ -279,7 +279,7 @@ export class BkChartHeatmap extends LitElement {
       this.layoutCache = null;
       return renderEmptyPlot(locale, this.chart.width, this.chart.height || 120);
     }
-    const L = this.layout();
+    const L = this.chart.keep("layout", () => this.layout());
     this.layoutCache = L;
     const { fs, font, gap } = L;
     const rowLabels = this.rowsKeys.map((l, yi) => svg`<text x=${L.x0 - 8} y=${(yi + 0.5) * L.ch} dy="0.32em" text-anchor="end">${fitText(l, L.x0 - 8, fs, font)}</text>`);
@@ -316,9 +316,9 @@ export class BkChartHeatmap extends LitElement {
       locale,
       heading: this.heading, level: this.level, description: this.description, bare: this.bare,
       table: this.table, onToggle: () => { this.table = !this.table; this.chart.hideTooltip(); },
-      legend, plot: this.renderPlot(), model: this.tableModel(), tooltip: this.chart.renderTooltip(),
+      legend, plot: this.renderPlot(), model: this.chart.keep("table", () => this.tableModel()), tooltip: this.chart.renderTooltip(),
       label: this.getAttribute("aria-label") ?? undefined,
-      summary: this.summaryText(), showSummary: this.showSummary,
+      summary: this.chart.keep("summary", () => this.summaryText()), showSummary: this.showSummary,
     });
   }
 }

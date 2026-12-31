@@ -8,4 +8,5 @@ registerTextPart("de", "components/bk-chart-heatmap", {
   chartNoData: "Keine Daten",
   chartSummaryCells: { one: "{label}: eine Zelle.", other: "{label}: {count} Zellen. Höchster Wert: {max} ({maxAt}). Niedrigster Wert: {min} ({minAt}).", by: "count" },
   chartValue: "Wert",
+  table: "Tabelle",
 });

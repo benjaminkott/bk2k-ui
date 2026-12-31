@@ -238,9 +238,9 @@ export class BkChartTracker extends LitElement {
       locale,
       heading: this.heading, level: this.level, description: this.description, bare: this.bare,
       table: this.table, onToggle: () => { this.table = !this.table; this.chart.hideTooltip(); },
-      legend, plot: this.renderPlot(), model: this.tableModel(), tooltip: this.chart.renderTooltip(),
+      legend, plot: this.renderPlot(), model: this.chart.keep("table", () => this.tableModel()), tooltip: this.chart.renderTooltip(),
       label: this.getAttribute("aria-label") ?? undefined,
-      summary: this.summaryText(), showSummary: this.showSummary,
+      summary: this.chart.keep("summary", () => this.summaryText()), showSummary: this.showSummary,
     });
   }
 }
