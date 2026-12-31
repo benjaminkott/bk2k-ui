@@ -1,0 +1,68 @@
+import "./chunks/tokens-B-dk20vn.js";
+import "./chunks/heading-text-CsP-aKnp.js";
+import "./chunks/events-CslF_ewR.js";
+import "./chunks/slots-C2tjcZWf.js";
+import "./chunks/state-C-udOcvX.js";
+import "./chunks/registry-BWY8tU_Q.js";
+import "./chunks/bk-icon-B8wE5OBX.js";
+import "./chunks/rolldown-runtime-BMBA7GOT.js";
+import "./chunks/chevron-down-EqO1rUOU.js";
+import { a, u as r } from "./chunks/lit-CE6ENMV5.js";
+import { i, t } from "./chunks/define-DhPnT8na.js";
+import { t as n } from "./chunks/styles-BzahBZEO.js";
+import { BkAccordionItem as e } from "./bk-accordion-item.js";
+// dist/components/bk-accordion.js
+var o = class extends i {
+	static properties = {
+		multiple: {
+			type: Boolean,
+			reflect: !0
+		},
+		variant: {
+			reflect: !0,
+			useDefault: !0
+		}
+	};
+	constructor() {
+		super(), this.multiple = !1, this.variant = "divided", this.addEventListener("toggle", (a) => this.onToggle(a), { capture: !0 }), this.addEventListener("keydown", (a) => this.onKeydown(a));
+	}
+	static styles = [n, r`
+    :host { display: block; border-block-start: var(--_bk-accordion-edge-start, var(--bk-border-width)) solid var(--bk-accordion-border, var(--bk-line)); }
+    /* A container without padding sets the two edges to 0: its own border is the outer line, also around its corners. */
+    :host(:not([variant="plain"])) ::slotted(bk-accordion-item:last-child) { border-block-end-width: var(--_bk-accordion-edge-end, var(--bk-border-width)); }
+    /* The items read these: the block padding of their button and content, and their hairline. */
+    :host([variant="plain"]) {
+      display: flex; flex-direction: column; gap: var(--bk-accordion-gap-rows, var(--bk-row-spacing));
+      border-block-start: 0; --_bk-accordion-line: 0px; --_bk-accordion-inset: 0px;
+      --_bk-accordion-title-wrap: nowrap; --_bk-accordion-weight: var(--bk-weight-regular);
+      --_bk-accordion-chevron-order: -1; --_bk-accordion-chevron-closed: -90deg; --_bk-accordion-chevron-open: 0deg;
+      /* Like in a tree, what a row opens to starts after its chevron. */
+      --_bk-accordion-content-indent: calc(var(--bk-icon-md) + var(--bk-accordion-gap, var(--bk-space-2)));
+    }
+  `];
+	get items() {
+		return [...this.children].filter((a) => a instanceof e);
+	}
+	onToggle(a) {
+		let r = a.target;
+		if (!this.multiple && r instanceof e && r.parentElement === this && r.open) for (let a of this.items) a !== r && a.toggle(!1);
+	}
+	onKeydown(a) {
+		let r = a.composedPath()[0];
+		if (!(r instanceof HTMLElement) || r.getAttribute("part") !== "trigger") return;
+		let i = this.items.filter((a) => !a.disabled), t = i.findIndex((a) => a.shadowRoot === r.getRootNode());
+		if (t < 0) return;
+		let n = i.length - 1, e = {
+			ArrowDown: t === n ? 0 : t + 1,
+			ArrowUp: t === 0 ? n : t - 1,
+			Home: 0,
+			End: n
+		}[a.key];
+		e !== void 0 && (a.preventDefault(), i[e].focus());
+	}
+	render() {
+		return a`<slot></slot>`;
+	}
+};
+t("bk-accordion", o);
+export { o as BkAccordion };

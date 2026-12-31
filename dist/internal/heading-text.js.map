@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../src/internal/heading-text.ts"],
+  "sourcesContent": ["import { lightDom } from \"./server.js\";\n\n/**\n * The plain text of a heading: the text of the elements in the `heading` slot, else the `heading`\n * attribute. The slot wins, as in the rendering. The function reads the light DOM, so it works before\n * the first render. On the server it returns the attribute.\n */\nexport function headingText(host: HTMLElement & { heading: string }): string {\n  const dom = lightDom(host);\n  if (dom) {\n    const text = Array.from(dom.children)\n      .filter((el) => el.getAttribute(\"slot\") === \"heading\")\n      .map((el) => el.textContent ?? \"\")\n      .join(\" \")\n      .replace(/\\s+/g, \" \")\n      .trim();\n    if (text) return text;\n  }\n  return host.heading;\n}\n"],
+  "mappings": "AAAA,SAAS,gBAAgB;AAOnB,SAAU,YAAY,MAAuC;AACjE,QAAM,MAAM,SAAS,IAAI;AACzB,MAAI,KAAK;AACP,UAAM,OAAO,MAAM,KAAK,IAAI,QAAQ,EACjC,OAAO,CAAC,OAAO,GAAG,aAAa,MAAM,MAAM,SAAS,EACpD,IAAI,CAAC,OAAO,GAAG,eAAe,EAAE,EAChC,KAAK,GAAG,EACR,QAAQ,QAAQ,GAAG,EACnB,KAAI;AACP,QAAI;AAAM,aAAO;EACnB;AACA,SAAO,KAAK;AACd;",
+  "names": []
+}

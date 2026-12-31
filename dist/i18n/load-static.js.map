@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../src/i18n/load-static.ts"],
+  "sourcesContent": ["/** The loaders in a bundle with the condition `bk-static`: none. The app imports the catalog of each language that it uses. */\nexport const languageLoaders: Readonly<Record<string, () => Promise<unknown>>> = {};\n"],
+  "mappings": "AACO,MAAM,kBAAoE,CAAA;",
+  "names": []
+}
