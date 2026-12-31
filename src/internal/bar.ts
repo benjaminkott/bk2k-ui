@@ -37,6 +37,8 @@ export function barStyles(name: "progress" | "meter") {
       position: relative; flex: 1; min-inline-size: 0; block-size: 100%; overflow: hidden;
       border-radius: var(${t("radius")}, var(--bk-radius-full)); background: var(${t("track")}, var(--bk-track));
     }
+    /* An empty part shows nothing: at a fraction of a pixel its fill would be a thin line. */
+    .part.empty .bar { visibility: hidden; }
     .neutral { --_bk-bar-fill: var(${t("neutral")}, var(--bk-text-muted)); }
     .accent { --_bk-bar-fill: var(${t("accent")}, var(--bk-accent-fill)); }
     .info { --_bk-bar-fill: var(${t("info")}, var(--bk-info-solid)); }
@@ -75,6 +77,9 @@ export interface BarParts {
   parts?: readonly number[];
   /** A bar in parts whose task runs: the part that fills now, and when each part moves (custom properties). */
   current?: number;
+  /** Classes of each part (its tone, `current`), and its share of the width. */
+  partClass?: readonly string[];
+  partSize?: readonly number[];
   partVars?: readonly Record<string, string>[];
 }
 
@@ -90,8 +95,9 @@ export function barTemplate(p: BarParts) {
       aria-valuemin=${p.min ?? nothing} aria-valuemax=${p.max ?? nothing} aria-valuenow=${p.now ?? nothing}
       aria-valuetext=${p.valueText ?? nothing} aria-describedby=${markText ? "mark-text" : nothing}>
       ${p.mark ? html`<div class="reach" part="reach"></div>` : nothing}${p.parts
-        ? p.parts.map((fill, i) => html`<div class="part ${i === p.current ? "current" : ""}" part="segment"><div class="bar" part="indicator" style=${styleMap({ "--_bk-bar-p": String(fill), ...p.partVars?.[i] })}></div></div>`)
-        : html`<div class="bar" part="indicator"></div>`}
+        ? p.parts.map((fill, i) => html`<div class="part ${i === p.current ? "current" : ""} ${p.partClass?.[i] ?? ""} ${fill ? "" : "empty"}" part="segment" style=${styleMap({ "flex-grow": p.partSize ? String(p.partSize[i]) : undefined })}><div class="bar" part="indicator" style=${styleMap({ "--_bk-bar-p": String(fill), ...p.partVars?.[i] })}></div></div>`)
+        // Two templates, so two elements: the first value does not move from the look of a bar without a value.
+        : p.now === undefined ? html`<div class="bar" part="indicator"></div>` : html`<div class="bar" part="indicator" ></div>`}
     </div>${p.mark ? html`<div class="mark" part="mark"></div>` : nothing}</div>
     ${markText ? html`<div class="mark-row"><div id="mark-text" part="mark-text">${markText}</div></div>` : nothing}
     <div class="extra" ?hidden=${!p.hasExtra}><slot></slot></div>

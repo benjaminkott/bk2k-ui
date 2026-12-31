@@ -6,6 +6,7 @@ import "./bk-button.js";
 import "./bk-chip.js";
 import "./bk-grid.js";
 import "./bk-image-tile.js";
+import "./bk-progress.js";
 import "./bk-image-tile-add.js";
 import type { BkCheckbox } from "./bk-checkbox.js";
 import type { BkImageTile } from "./bk-image-tile.js";
@@ -278,12 +279,12 @@ describe("bk-image-tile: select", () => {
 
   it("only a device with hover hides something, so a touch screen shows the checkbox and all actions", async () => {
     const el = await tile("selectable");
-    // Chromium cannot simulate `hover: none`, so the test reads the rules.
+    // Chromium cannot simulate `hover: none`, so the test reads the rules. The veil of an empty `state` is no control.
     const hiding: string[] = [];
     const walk = (rules: CSSRuleList, media: string) => {
       for (const rule of rules) {
         if (rule instanceof CSSMediaRule) walk(rule.cssRules, rule.conditionText);
-        else if (rule instanceof CSSStyleRule && rule.style.opacity === "0") hiding.push(media);
+        else if (rule instanceof CSSStyleRule && rule.style.opacity === "0" && rule.selectorText !== ".state[hidden]") hiding.push(media);
       }
     };
     const root = el.shadowRoot!;
@@ -332,6 +333,62 @@ describe("bk-image-tile: picture and layout", () => {
     expect(el.shadowRoot!.querySelector("slot[name=empty] bk-icon")).toBeNull();
     el.querySelector("span")!.remove();
     await until(() => el.shadowRoot!.querySelector("slot[name=empty] bk-icon"));
+  });
+
+  it("the state has a veil over a picture, and none without one", async () => {
+    const look = async (src: string) => {
+      const el = await mount<BkImageTile>(`<bk-image-tile ${src}><span slot="state">Queued</span></bk-image-tile>`, "bk-image-tile");
+      await settled(el);
+      return getComputedStyle(el.shadowRoot!.querySelector("[part=state]")!);
+    };
+    const over = await look('src="data:image/gif;base64,R0lGODlhAQABAAAAACw="');
+    expect([over.colorScheme, over.backgroundImage.includes("radial-gradient")]).toEqual(["dark", true]);
+    const plain = await look("");
+    expect(plain.backgroundImage).toBe("none");
+    expect(plain.colorScheme).not.toBe("dark");
+  });
+
+  it("the picture is out of focus behind its state and comes back when the state goes", async () => {
+    const el = await mount<BkImageTile>(`<bk-image-tile running src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><span slot="state">Rendering</span></bk-image-tile>`, "bk-image-tile");
+    await settled(el);
+    const root = el.shadowRoot!, img = () => getComputedStyle(root.querySelector("bk-picture")!.shadowRoot!.querySelector("img")!);
+    await until(() => img().filter.startsWith("blur"));
+    expect(root.querySelector(".sweep")).not.toBeNull();
+    el.running = false;
+    el.querySelector("span")!.remove();
+    await until(() => img().filter === "none" && img().scale === "none");
+    expect(root.querySelector(".sweep")).toBeNull();
+  });
+
+  it("state-placement bottom: the picture stays sharp, and the state is at the lower edge", async () => {
+    const el = await mount<BkImageTile>(`<div style="width: 300px"><bk-image-tile ratio="16/9" running state-placement="bottom" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><span slot="state">Picture 4 of 9</span><small slot="state">1:24</small><bk-progress slot="state" size="sm" value="40"></bk-progress></bk-image-tile></div>`, "bk-image-tile");
+    await settled(el);
+    const box = (e: Element) => e.getBoundingClientRect(), media = box(el.shadowRoot!.querySelector("[part=media]")!), text = box(el.querySelector("span")!), bar = box(el.querySelector("bk-progress")!);
+    await until(() => getComputedStyle(el.shadowRoot!.querySelector("bk-picture")!.shadowRoot!.querySelector("img")!).filter === "none");
+    expect(text.top).toBeGreaterThan(media.top + media.height / 2);
+    expect(bar.top).toBeGreaterThanOrEqual(text.bottom);
+    expect(bar.width).toBeGreaterThan(media.width * 0.8);
+    expect(box(el.querySelector("small")!).left).toBeGreaterThan(media.left + media.width / 2);
+  });
+
+  it("a long and a large text does not push the ring out of the tile", async () => {
+    const el = await mount<BkImageTile>(`<div style="width: 210px; --bk-text-scale: 1.5"><bk-image-tile ratio="16/9"><bk-progress slot="state" variant="ring" value="40"></bk-progress><span slot="state">The scene loads its textures and its models</span><small slot="state">Picture 1,096 of 12,150 · 1:24:08</small></bk-image-tile></div>`, "bk-image-tile");
+    await settled(el);
+    const box = el.shadowRoot!.querySelector("[part=media]")!.getBoundingClientRect();
+    expect(el.querySelector("bk-progress")!.getBoundingClientRect().top).toBeGreaterThanOrEqual(box.top);
+    expect(el.querySelector("small")!.getBoundingClientRect().bottom).toBeLessThanOrEqual(box.bottom);
+  });
+
+  it("a small tile keeps the ring and one line of the state inside", async () => {
+    const el = await mount<BkImageTile>(`<div style="width: 130px"><bk-image-tile ratio="16/9"><bk-progress slot="state" variant="ring" value="40"></bk-progress><span slot="state">A long text about the state</span><small slot="state">Step 4</small></bk-image-tile></div>`, "bk-image-tile");
+    await settled(el);
+    const box = el.shadowRoot!.querySelector("[part=media]")!.getBoundingClientRect();
+    for (const part of [el.querySelector("bk-progress")!, el.querySelector("span")!]) {
+      const r = part.getBoundingClientRect();
+      expect(r.top).toBeGreaterThanOrEqual(box.top);
+      expect(r.bottom).toBeLessThanOrEqual(box.bottom);
+    }
+    expect(el.querySelector("small")!.checkVisibility()).toBe(false);
   });
 
   it("the retry button of a broken picture is above the tile, and its error reaches the app", async () => {

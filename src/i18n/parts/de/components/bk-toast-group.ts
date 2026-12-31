@@ -5,5 +5,6 @@ registerTextPart("de", "components/bk-toast-group", {
   close: "Schließen",
   more: "Mehr",
   notifications: "Benachrichtigungen",
+  progress: "Fortschritt",
   toastsMore: { one: "{count} weitere Benachrichtigung", other: "{count} weitere Benachrichtigungen" },
 });

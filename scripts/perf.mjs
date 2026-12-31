@@ -108,6 +108,8 @@ const KNOWN_USE = {
   "overlays-lightbox--": ["click most"],
   // The colours move below the pointer, so their tooltips open and close.
   "display-model-viewer--": ["resize layouts"],
+  // The task that the button starts still runs: the story moves its bar once a second.
+  "feedback-toast--progress": ["left"],
 };
 
 const useFaults = (r) => {
@@ -116,7 +118,7 @@ const useFaults = (r) => {
   if (r.errors.length) list.push(`an error: ${r.errors[0]}`);
   const left = Object.entries(r.left).map(([k, n]) => `${k} ${n}`).join(", ");
   if (left) list.push(`global listeners stay after the use: ${left}`);
-  if (r.leftIntervals > 0) list.push(`${r.leftIntervals} intervals run after the use`);
+  if (r.leftIntervals > 0 && !known.includes("left")) list.push(`${r.leftIntervals} intervals run after the use`);
   for (const [step, u] of Object.entries(r.use)) {
     const say = (kind, bad, text) => { if (bad && !known.includes(`${step} ${kind}`)) list.push(`${step}: ${text}`); }, at = STEP[step];
     const why = Object.entries(u.why).slice(0, 4).map(([k, n]) => `${k} ${n}`).join(", ");

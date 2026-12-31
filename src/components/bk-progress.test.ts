@@ -23,8 +23,61 @@ describe("bk-progress hide-label", () => {
   });
 });
 
+describe("bk-progress: the first value", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("after an unknown length the bar starts at its value, and does not shrink from a full bar", async () => {
+    const host = await mount(`<bk-progress label="Scene" running></bk-progress>`), el = host.querySelector("bk-progress")!;
+    host.style.width = "400px";
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    el.value = 5;
+    await el.updateComplete;
+    const track = el.shadowRoot!.querySelector("[part=track]")!.getBoundingClientRect(), bar = el.shadowRoot!.querySelector("[part=indicator]")!;
+    expect(bar.getBoundingClientRect().right - track.left).toBeCloseTo(20, 0);
+    expect(bar.getAnimations()).toEqual([]);
+  });
+});
+
+describe("bk-progress parts", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("each part is as wide as its work and has the look of its state; the whole is their sum", async () => {
+    const host = await mount(`<bk-progress label="Film" show-value running></bk-progress>`);
+    const el = host.querySelector("bk-progress")!, root = el.shadowRoot!;
+    host.style.width = "400px";
+    el.parts = [{ size: 50, value: 50, state: "done" }, { size: 100, value: 25, state: "failed" }, { size: 50, value: 5, state: "running" }, { size: 50, value: 0, state: "waiting" }];
+    await el.updateComplete;
+    const track = root.querySelector("[role=progressbar]")!, parts = [...root.querySelectorAll<HTMLElement>("[part=segment]")];
+    expect([track.getAttribute("aria-valuenow"), track.getAttribute("aria-valuemax"), track.getAttribute("aria-valuetext")]).toEqual(["80", "250", "32%"]);
+    expect(parts[1].offsetWidth / parts[0].offsetWidth).toBeCloseTo(2, 1);
+    expect(parts.map((p) => [p.classList.contains("failed"), p.classList.contains("current")])).toEqual([[false, false], [true, false], [false, true], [false, false]]);
+    expect(getComputedStyle(parts[1].firstElementChild!).backgroundColor).not.toBe(getComputedStyle(parts[0].firstElementChild!).backgroundColor);
+    expect(getComputedStyle(parts[3].firstElementChild!).visibility).toBe("hidden");
+  });
+
+  it("the ring shows the whole of the parts", async () => {
+    const host = await mount(`<bk-progress label="Film" variant="ring"></bk-progress>`), el = host.querySelector("bk-progress")!;
+    el.parts = [{ size: 30, value: 30 }, { size: 90, value: 0 }];
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector("[role=progressbar]")!.getAttribute("aria-valuetext")).toBe("25%");
+  });
+});
+
 describe("bk-progress ring", () => {
   afterEach(() => (document.body.innerHTML = ""));
+
+  it("waiting: a dashed ring without a fill, with the place in its centre", async () => {
+    const host = await mount(`<bk-progress variant="ring" waiting show-value value="0" label="Dunes" hide-label><span slot="center">2</span></bk-progress>`);
+    const el = host.querySelector("bk-progress")!, root = el.shadowRoot!, ring = root.querySelector("[role=progressbar]")!;
+    expect(ring.getAttribute("aria-valuetext")).toBe("pending");
+    expect(getComputedStyle(root.querySelector(".rtrack")!).strokeDasharray).not.toBe("none");
+    expect(getComputedStyle(root.querySelector(".rfill")!).visibility).toBe("hidden");
+    expect(ring.textContent).not.toContain("%");
+    expect(host.querySelector("span")!.checkVisibility()).toBe(true);
+    el.waiting = false;
+    await el.updateComplete;
+    expect(ring.getAttribute("aria-valuetext")).toBe("0%");
+  });
 
   it("is a progressbar with the percentage as value text and a fill that follows the value", async () => {
     const host = await mount(`<bk-progress variant="ring" value="25" label="Upload" show-value></bk-progress>`);

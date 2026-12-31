@@ -927,6 +927,55 @@ Mistakes that agents made:
 - An announcement on each answer of the server.
 - A poll without a limit.
 
+### Work that runs for minutes
+
+Pattern: `Patterns/Progress`. For renders, exports, uploads and imports with several parts, where the server reports now and then.
+
+```js
+import { trackProgress } from "@bk2k/ui/progress.js";
+const film = trackProgress(scenes.map((s) => ({ id: s.id, size: s.pictures }))); // one unit for all parts: pictures
+film.subscribe(draw);                                                             // the bars, the tiles, the tray, the title
+// In draw(): whole.parts = film.parts; whole.running = film.state === "running";
+film.report({ "scene-3": 80 });                                                   // each answer of the server
+```
+
+```html
+<bk-progress id="whole" label="Rendering the film" show-value>3 of 6 scenes · about 2 minutes left</bk-progress>
+<bk-grid min="sm">
+  <bk-image-tile state-placement="bottom" src="/scene-4.webp" alt="Dunes">
+    <span slot="state">Next</span><small slot="state">120 pictures</small>
+  </bk-image-tile>
+  <bk-image-tile state-placement="bottom" running src="/scene-3.webp" alt="Cliff">
+    <span slot="state">Picture 80 of 150</span><small slot="state">1:24</small>
+    <bk-progress slot="state" size="sm" hide-label running label="Cliff" value="80" max="150"></bk-progress>
+  </bk-image-tile>
+</bk-grid>
+<bk-float><!-- on the other pages of the app -->
+  <bk-tasks-tray heading="Rendering the film" summary="3 of 6 scenes · 1 failed" tone="danger" persist-key="renders">
+    <bk-progress slot="progress" size="sm" hide-label running label="All scenes" value="202" max="504"></bk-progress>
+    <bk-tasks label="Scenes" divided>…</bk-tasks>
+  </bk-tasks-tray>
+</bk-float>
+```
+
+Rules:
+- Use one tracker for a job. All displays read it, so they never show different numbers.
+- Choose the place by the work. On the page of the job: a bar for the whole and a state on each tile. On all other pages: a `bk-tasks-tray`. One
+  short task: `toast(…, { progress: 0 })`. Do not show one toast for each part.
+- Count the smallest unit (pictures, bytes, rows). A bar over the number of parts jumps when the parts have different sizes.
+- Set `running` on each bar while the work runs, and keep the element. Set only `value` for each report.
+- Give the bar of the whole `parts`: the user sees how long each part is, where the job is and which part failed. With more than about 20 parts,
+  use `film.follow(bar)`: one bar without parts.
+- A part that started without a number has no `value`. Write "Starting…", not "0%".
+- Give the tile the source or a preview as `src`. With `state-placement="bottom"` the user sees the picture get better. When the source is only a hint
+  of the result, leave the state in the middle with a ring: the source is out of focus, and the result comes into focus.
+- In the tray, sort by what matters now: what works, what failed, what waits, what is ready.
+- A part that waits says its place in the queue. A part that failed says why, and has a button "Try again" (`restart(id)`).
+- Show the time left only when `secondsLeft` has a value, and round it.
+- A result that is ready replaces its placeholder at once. Do not wait for the whole job.
+- After a reload, build the tracker again from the state of the server. Do not store the progress in the browser.
+- A list that loads in parts ends with a `bk-load-more`. Show a `bk-skeleton` for each entry that comes.
+
 ### Source and rendering
 
 **Job:** the user reads one Markdown document as its rendering, and can check its source or its plain text.

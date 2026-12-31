@@ -132,7 +132,7 @@ export const Selecting: Story = {
 };
 
 /**
- * The `state` slot covers the picture with a veil and centres its content. `tone` adds the ring. A picture that does not exist yet has no `src`. A thin bar
+ * The `state` slot blurs the picture behind a veil and centres its content. `running` lets a slow light run over it. `tone` adds the ring. A picture that does not exist yet has no `src`. A thin bar
  * in the `bottom` slot leaves the picture visible.
  */
 export const StateOverThePicture: Story = {
@@ -140,7 +140,7 @@ export const StateOverThePicture: Story = {
   render: () => html`<bk-grid min="2xs">
     <bk-image-tile alt="Picture 1"><bk-icon slot="state" name="schedule"></bk-icon><span slot="state">Queued</span></bk-image-tile>
     <bk-image-tile src=${photos.pool.src} alt="Picture 2"><bk-spinner slot="state" size="lg" label="Picture 2"></bk-spinner><span slot="state">Starting…</span></bk-image-tile>
-    <bk-image-tile src=${photos.coast.src} alt="Picture 3" tone="accent"><bk-progress slot="state" size="sm" label="Running" show-value value="64"></bk-progress></bk-image-tile>
+    <bk-image-tile src=${photos.coast.src} alt="Picture 3" running><bk-progress slot="state" variant="ring" running label="Picture 3" hide-label show-value value="64"></bk-progress><span slot="state">Rendering</span></bk-image-tile>
     <bk-image-tile src=${photos.dining.src} alt="Picture 4" tone="danger"><bk-icon slot="state" name="error"></bk-icon><span slot="state">Cannot finish the picture.</span>
       <bk-button slot="state" size="sm" variant="outline" icon="refresh">Try again</bk-button></bk-image-tile>
     <bk-image-tile src=${photos.walk.src} alt="Picture 5"><bk-progress slot="bottom" size="sm" hide-label label="Upload" value="40"></bk-progress></bk-image-tile>

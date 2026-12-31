@@ -796,6 +796,10 @@ export const en = {
   pageNumber: "Page {page}",
   pageOf: "Page {page} of {pages}",
   paginationSummary: "{from}–{to} of {total}",
+  loadMore: "Load more",
+  loadMoreCount: "{count} of {total} loaded",
+  loadMoreAll: { one: "The only entry is loaded", other: "All {total} entries are loaded" },
+  loadMoreRetry: "Try again",
   paginationEmpty: "No items",
   // code
   copy: "Copy",

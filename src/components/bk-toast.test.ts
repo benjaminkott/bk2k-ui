@@ -157,6 +157,39 @@ describe("bk-toast-group with bk-toast", () => {
     expect(toaster.shadowRoot!.querySelectorAll(".toast.leaving").length).toBe(1);
   });
 
+  it("progress() moves the bar and the text in place; update() ends the bar", async () => {
+    const cancel = vi.fn();
+    const handle = toast("File 1 of 4", { heading: "Export", progress: null, actions: [{ label: "Cancel", onClick: cancel }] });
+    const toaster = document.querySelector("bk-toast-group")!, root = toaster.shadowRoot!;
+    await toaster.updateComplete;
+    const bar = root.querySelector("bk-progress")!, button = root.querySelector("bk-toast bk-button") as HTMLElement;
+    await bar.updateComplete;
+    expect([bar.value, bar.running, bar.label]).toEqual([undefined, true, "Export"]);
+    // The bar is the bottom edge of the toast, from side to side.
+    const box = root.querySelector(".toast")!.getBoundingClientRect(), edge = bar.getBoundingClientRect();
+    expect(Math.abs(edge.width - box.width)).toBeLessThanOrEqual(2);
+    expect(Math.abs(edge.bottom - box.bottom)).toBeLessThanOrEqual(1);
+    await vi.waitFor(() => expect(root.querySelector("#polite")!.textContent).toContain("File 1 of 4"));
+    button.focus();
+    handle.progress(0.5, "File 2 of 4");
+    await toaster.updateComplete;
+    expect(root.querySelector("bk-progress")).toBe(bar);
+    expect(bar.value).toBe(0.5);
+    expect(root.querySelector("bk-toast")!.textContent).toContain("File 2 of 4");
+    expect(root.activeElement).toBe(button);
+    expect(root.querySelector("#polite")!.textContent).not.toContain("File 2 of 4");
+    handle.progress(0.75);
+    await toaster.updateComplete;
+    expect(root.querySelector("bk-toast")!.textContent).toContain("File 2 of 4");
+    handle.update("4 files are ready.", { tone: "success" });
+    await toaster.updateComplete;
+    // The full bar shows for a moment, for the eye only.
+    expect([bar.isConnected, bar.value, bar.tone, bar.getAttribute("aria-hidden")]).toEqual([true, 1, "success", "true"]);
+    expect(root.querySelector("bk-toast bk-button")).toBeNull();
+    await vi.waitFor(() => expect(root.querySelector("bk-progress")).toBeNull(), { timeout: 3000 });
+    handle.close();
+  });
+
   it("toast.promise shows loading, then success or error from the result", async () => {
     const ok = toast.promise(Promise.resolve(2), { loading: "Saving", success: (n) => `Saved ${n}`, error: "No" });
     const toaster = document.querySelector("bk-toast-group")!;

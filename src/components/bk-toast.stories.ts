@@ -159,6 +159,19 @@ export const Updatable: Story = {
   }}>Start upload</bk-button>`,
 };
 
+/** A task that takes a while: `progress` shows a bar, and `progress()` of the handle moves it for each report. `update()` ends it. */
+export const Progress: Story = {
+  render: () => html`<bk-button @click=${() => {
+    const t = toast("Preparing the files", { heading: "Export", progress: null, actions: [{ label: "Cancel", onClick: () => clearInterval(timer) }] });
+    let file = 0;
+    const timer = setInterval(() => {
+      if (++file <= 8) return t.progress(file / 8, `File ${file} of 8`);
+      clearInterval(timer);
+      t.update("8 files are ready.", { heading: "Export", tone: "success" });
+    }, 1000);
+  }}>Export 8 files</bk-button>`,
+};
+
 /** `toast.promise()` shows a spinner while the promise is pending, then a success or danger toast. Messages can be functions of the result or the error. */
 export const PromiseToast: Story = {
   name: "Promise",

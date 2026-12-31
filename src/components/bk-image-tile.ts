@@ -64,8 +64,11 @@ const selectParts = new LateLoad(lateParts, "bk-checkbox");
  * An item in `actions` with `data-reveal` shows only while the tile has hover or focus (always on a touch screen). It keeps its room.
  * If all items in `actions` have `data-reveal`, they are before the marks: the marks are then at the edge, and nothing moves.
  *
- * **State.** The `state` slot covers the picture with a dark veil and centres its content: a `<bk-spinner>`, a `<bk-progress>`, an icon, a
- * short text, a button "Try again". The content of the slot describes the link or the button. `tone` adds a ring in the colour of the state.
+ * **State.** The `state` slot blurs the picture, covers it with a dark veil and centres its content: a `<bk-spinner>`, a `<bk-progress>`, an icon, a
+ * short text, a button "Try again". A tile without a `src` has no veil: its state is on the background of the tile. A `<small>` is a second line (the step, the time); a small tile hides it.
+ * With `state-placement="bottom"` the picture stays visible, for a preview that gets better while it works: the text is at the lower edge, a
+ * `<small>` at the end of the same line, and a `<bk-progress size="sm">` under both. A picture that waits has weak colours until it is `running`.
+ * `running` lets a slow light run over the state. When the state goes, the picture comes into focus. The content of the slot describes the link or the button. `tone` adds a ring in the colour of the state.
  * A thin `<bk-progress size="sm" hide-label>` in the `bottom` slot shows the progress and leaves the picture visible.
  *
  * A control (`<button>`, `<a>`, `<bk-button>`, `<bk-link>`, `<bk-menu>`) directly in one of these slots works on its own. Give another
@@ -111,8 +114,10 @@ const selectParts = new LateLoad(lateParts, "bk-checkbox");
  * @cssprop --bk-image-tile-selected-ring - Ring colour of a selected tile (default --bk-accent-solid).
  * @cssprop --bk-image-tile-tone-ring - Ring colour with `tone` (default --bk-{tone}-solid).
  * @cssprop --bk-image-tile-ring-width - Width of the ring (default 2 × --bk-border-width).
- * @cssprop --bk-image-tile-state-bg - Veil behind the `state` (default --bk-media-backdrop, a little more transparent).
- * @cssprop --bk-image-tile-state-fg - Text colour of the `state` (default --bk-on-media).
+ * @cssprop --bk-image-tile-state-blur - How much the picture behind the `state` is out of focus (default --bk-space-1).
+ * @cssprop --bk-image-tile-sweep - Colour of the light of a `running` tile (default --bk-on-media at 9 %).
+ * @cssprop --bk-image-tile-state-bg - Veil behind the `state` (default --bk-media-backdrop, a little more transparent; none without a `src`).
+ * @cssprop --bk-image-tile-state-fg - Text colour of the `state` (default --bk-on-media; --bk-text-muted without a `src`).
  * @cssprop --bk-image-tile-caption-gap - Space between the picture and the caption (default --bk-space-lines).
  * @cssprop --bk-image-tile-caption-fg - Colour of the caption (default --bk-text).
  * @cssprop --bk-image-tile-caption-font-size - Text size of the caption (default --bk-type-small).
@@ -145,6 +150,8 @@ export class BkImageTile extends BkElement {
     selectLabel: { attribute: "select-label" },
     disabled: { type: Boolean, reflect: true },
     tone: { reflect: true },
+    running: { type: Boolean, reflect: true },
+    statePlacement: { attribute: "state-placement", reflect: true, useDefault: true },
   };
 
   /** Address of the picture. */
@@ -179,6 +186,10 @@ export class BkImageTile extends BkElement {
   declare selectLabel: string | undefined;
   /** The user cannot open or select the tile. The actions on the picture still work. */
   declare disabled: boolean;
+  /** The picture is in the making: a slow light runs over its `state`. */
+  declare running: boolean;
+  /** `center` (default): the state is in the middle, over the picture out of focus. `bottom`: it is a line at the lower edge, and the picture stays visible. */
+  declare statePlacement: "center" | "bottom";
   /** A ring in the colour of a state. Unset (default): no ring. */
   declare tone: "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention" | undefined;
 
@@ -191,6 +202,7 @@ export class BkImageTile extends BkElement {
 
   constructor() {
     super();
+    this.statePlacement = "center";
     this.src = "";
     this.alt = "";
     this.fit = "cover";
@@ -283,11 +295,64 @@ export class BkImageTile extends BkElement {
       :host(:focus-within) .actions ::slotted([data-reveal]:not([data-reveal="false"])) { opacity: 1; }
     }
 
+    /* The picture steps back behind its state: blurred, below a veil that is darker at the text and at the edges. */
+    .picture::part(image) { transition: opacity var(--bk-duration) var(--bk-ease), filter calc(2 * var(--bk-duration-slow)) var(--bk-ease), scale calc(2 * var(--bk-duration-slow)) var(--bk-ease); }
+    .veiled.stated .picture::part(image) { filter: blur(var(--bk-image-tile-state-blur, var(--bk-space-1))); scale: 1.08; }
+    :host([tone="danger"]) .veiled.stated .picture::part(image) { filter: blur(var(--bk-image-tile-state-blur, var(--bk-space-1))) grayscale(1); }
+    /* At the lower edge: no blur, and a shade only where the text is. What waits has weak colours, what failed has none. */
+    :host([state-placement="bottom"]) .veiled.stated .picture::part(image) { filter: grayscale(0.7) opacity(0.62); scale: none; }
+    :host([state-placement="bottom"][running]) .veiled.stated .picture::part(image) { filter: none; }
+    :host([state-placement="bottom"][tone="danger"]) .veiled.stated .picture::part(image) { filter: grayscale(1) opacity(0.62); }
+    :host([state-placement="bottom"]) .state { flex-flow: row wrap; align-content: flex-end; align-items: center; justify-content: flex-start; gap: var(--bk-space-1) var(--bk-space-2); padding: var(--bk-space-2-5); text-align: start; }
+    :host([state-placement="bottom"]) .veiled .state {
+      background: var(--bk-image-tile-state-bg, linear-gradient(to top, color-mix(in oklab, var(--bk-media-backdrop) 92%, transparent), color-mix(in oklab, var(--bk-media-backdrop) 80%, transparent) calc(3.5 * var(--bk-type-small) + var(--bk-space-2-5)), transparent calc(7 * var(--bk-type-small) + var(--bk-space-2-5))));
+    }
+    :host([state-placement="bottom"]) .state ::slotted(:is(span, small)) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    :host([state-placement="bottom"]) .state ::slotted(span) { flex: 1 1 0; min-inline-size: 40%; }
+    :host([state-placement="bottom"]) .state ::slotted(small) { flex: 0 1 auto; }
+    /* An error shows its whole text, with the button below it. */
+    :host([state-placement="bottom"][tone="danger"]) .state ::slotted(span) { flex: 1 0 100%; white-space: normal; }
+    /* The veil fades while the picture comes into focus. */
+    .state { transition: opacity calc(2 * var(--bk-duration-slow)) var(--bk-ease), display calc(2 * var(--bk-duration-slow)) allow-discrete; }
+    .state[hidden] { opacity: 0; }
+    @media (prefers-reduced-motion: reduce) { .picture::part(image), .state { transition: none; } }
     /* The veil is dark in both themes, so its content uses the dark theme. */
     .state {
-      inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--bk-space-2); padding: var(--bk-space-3);
-      color-scheme: dark; background: var(--bk-image-tile-state-bg, color-mix(in oklab, var(--bk-media-backdrop) 84%, transparent)); color: var(--bk-image-tile-state-fg, var(--bk-on-media));
+      inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--bk-space-1); padding: var(--bk-space-2);
+      container: bk-image-tile-state / size; overflow: clip;
       font-size: var(--bk-type-small); line-height: var(--bk-line-height-body); text-align: center; overflow-wrap: anywhere;
+    }
+    .veiled .state {
+      color-scheme: dark; color: var(--bk-image-tile-state-fg, var(--bk-on-media));
+      background: var(--bk-image-tile-state-bg, radial-gradient(color-mix(in oklab, var(--bk-media-backdrop) 78%, transparent), color-mix(in oklab, var(--bk-media-backdrop) 73%, transparent), color-mix(in oklab, var(--bk-media-backdrop) 82%, transparent)));
+      --bk-progress-accent: var(--bk-accent-text); --bk-progress-track: color-mix(in oklab, var(--bk-on-media) 24%, transparent); --bk-progress-waiting: color-mix(in oklab, var(--bk-on-media) 55%, transparent);
+      --bk-progress-value-color: var(--bk-image-tile-state-fg, var(--bk-on-media)); --bk-progress-label-color: var(--bk-image-tile-state-fg, var(--bk-on-media));
+    }
+    /* Without a picture there is nothing to cover: the state is on the background of the tile, in the theme of the page. */
+    .media:not(.veiled) .state { background: var(--bk-image-tile-state-bg, none); color: var(--bk-image-tile-state-fg, var(--bk-text-muted)); --bk-progress-accent: var(--bk-accent-text); }
+    /* A slow light over the tile: the work goes on, also while the numbers stay the same. */
+    .sweep { position: absolute; inset: 0; overflow: clip; }
+    .sweep::before {
+      content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: 50%;
+      background: linear-gradient(90deg, transparent, var(--bk-image-tile-sweep, color-mix(in oklab, var(--bk-on-media) 9%, transparent)), transparent);
+      animation: sweep calc(3s * var(--bk-motion, 1)) ease-in-out infinite;
+    }
+    .media:not(.veiled) .sweep::before { background: linear-gradient(90deg, transparent, var(--bk-image-tile-sweep, var(--bk-hover)), transparent); }
+    @keyframes sweep { from { transform: translateX(-120%) skewX(-12deg); } to { transform: translateX(220%) skewX(-12deg); } }
+    @media (prefers-reduced-motion: reduce) { .sweep { display: none; } }
+    /* The ring and the text use the room of the tile. A small tile shows no second line. */
+    .state ::slotted(*) { position: relative; }
+    .state ::slotted(bk-progress[variant="ring"]) { --bk-progress-ring-size: round(clamp(var(--bk-space-6), min(44cqmin, 100cqb - var(--_bk-image-tile-lines)), calc(var(--bk-space-16) * 1.25)), 1px); --bk-progress-ring-width: 2.5; --bk-progress-ring-value-size: clamp(0.5rem, calc(var(--bk-progress-ring-size) * 0.27), var(--bk-type-body)); }
+    .state ::slotted(small) { font-size: var(--bk-text-xs); font-variant-numeric: tabular-nums; }
+    .veiled .state ::slotted(small) { color: color-mix(in oklab, currentColor 88%, transparent); }
+    .state ::slotted(bk-icon) { --bk-icon-size: var(--bk-icon-lg); }
+    /* The ring leaves the room for the two lines of text under it, also with a large text. A low tile keeps each text on one line. */
+    .media { --_bk-image-tile-lines: calc(3.5 * var(--bk-type-small) + 2 * var(--bk-space-1)); }
+    @container bk-image-tile-state (block-size < 9rem) { .state ::slotted(:is(span, small)) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+    @container bk-image-tile-state (block-size < 5.5rem) {
+      .state ::slotted(small) { display: none; }
+      .state ::slotted(bk-icon) { --bk-icon-size: var(--bk-icon-md); }
+      .state ::slotted(bk-progress[variant="ring"]) { --_bk-image-tile-lines: calc(1.75 * var(--bk-type-small) + var(--bk-space-1)); }
     }
     .state ::slotted(*) { max-inline-size: 100%; }
     .state ::slotted(bk-progress:not([variant="ring"])) { inline-size: 100%; }
@@ -306,7 +371,8 @@ export class BkImageTile extends BkElement {
       /* The border follows the corners of the tile. The one of the picture would be square under them. */
       .media { border: var(--bk-border-width) solid CanvasText; }
       .picture::part(frame) { border: 0; }
-      .state { background: Canvas; color: CanvasText; }
+      .state, .veiled .state { background: Canvas; color: CanvasText; }
+      .sweep { display: none; }
       .overlay ::slotted(:is(span, bk-icon)), .select { border: var(--bk-border-width) solid CanvasText; background: Canvas; color: CanvasText; }
       /* A shadow does not show here. */
       :host([selected]) .media { outline: var(--_bk-image-tile-ring-width) solid Highlight; }
@@ -409,9 +475,9 @@ export class BkImageTile extends BkElement {
       : nothing;
     return html`<div class="tile" part="base">
       ${cover}
-      <div class="media" part="media" style=${styleMap({ "--_bk-image-tile-ratio": this.ratio?.replace(":", "/") || undefined })}>
+      <div class="media ${this.src ? "veiled" : ""} ${s.has("state") ? "stated" : ""}" part="media" style=${styleMap({ "--_bk-image-tile-ratio": this.ratio?.replace(":", "/") || undefined })}>
         <bk-picture class="picture" part="picture" ratio="1" ?inert=${this.selecting} src=${this.src} alt=${alt} fit=${this.fit} loading=${this.loading}><slot></slot><slot name="empty" slot="empty">${s.has("state") ? nothing : html`<bk-icon name="image"></bk-icon>`}</slot></bk-picture>
-        <div class="state" part="state" id="state" ?hidden=${!s.has("state")}><slot name="state"></slot></div>
+        <div class="state" part="state" id="state" ?hidden=${!s.has("state")}>${this.running ? html`<span class="sweep"></span>` : nothing}<slot name="state"></slot></div>
         <div class="strip" part="bottom" ?hidden=${!s.has("bottom")}><slot name="bottom"></slot></div>
         ${this.corner("start", "top start", select)}
         ${this.topEnd()}

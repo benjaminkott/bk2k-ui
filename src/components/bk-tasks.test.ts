@@ -455,3 +455,24 @@ describe("bk-tasks-item: overflow ellipsis", () => {
     expect(await over(item, row(item))).toBeNull();
   });
 });
+
+describe("bk-tasks: a row gets another place", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+  const frames = async () => { for (let i = 0; i < 4; i++) await new Promise((r) => requestAnimationFrame(r)); };
+  const moves = (el: Element) => [...el.children].map((row) => row.getAnimations().filter((a) => !(a instanceof CSSAnimation || a instanceof CSSTransition)).length);
+
+  it("the rows that change places move there, a new row at the end moves nothing", async () => {
+    const el = await mount<BkTasks>(`<bk-tasks>${["A", "B", "C"].map((h) => `<bk-tasks-item heading="${h}" state="pending"></bk-tasks-item>`).join("")}</bk-tasks>`);
+    await frames();
+    const extra = document.createElement("bk-tasks-item");
+    extra.heading = "D";
+    el.append(extra);
+    await frames();
+    expect(moves(el)).toEqual([0, 0, 0, 0]);
+    const first = el.firstElementChild!;
+    el.insertBefore(first, extra);
+    await frames();
+    // A, B and C change places, D stays.
+    expect(moves(el)).toEqual([1, 1, 1, 0]);
+  });
+});

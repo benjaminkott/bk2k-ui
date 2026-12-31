@@ -8,6 +8,23 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 - `bk-progress running`: for a task whose value comes in steps. The bar and the ring move evenly from value to value, and a band shows the work while the
   value stays the same.
+- `trackProgress()` (`@bk2k/ui/progress.js`): the progress of a job with parts of different size. It takes the reports of the server and gives the
+  value, the state and the time left of the whole and of each part, to as many displays as you like.
+- `toast(message, { progress })`: a toast with a bar. `progress()` of the handle moves it and changes the text without an announcement.
+- `bk-tasks-tray`: the jobs that run while the user works, in the corner of the page. It opens to the list of the jobs. `variant="pill"` is a small button while it is closed.
+- `bk-load-more`: the end of a list that loads in parts, with the button, the numbers, the error and the end.
+- `Patterns/Progress` and the recipe "Work that runs for minutes" in BUILDING.md show them together.
+
+### Smaller things
+
+- `bk-image-tile`: the `state` blurs the picture instead of hiding it, and the picture comes into focus when the state goes. `running` lets a slow light
+  run over the tile, a ring uses the room of the tile, and a `<small>` is a second line. A tile without a `src` has no dark veil.
+  `state-placement="bottom"` puts the state in a line at the lower edge and keeps the picture visible.
+- `bk-tasks`: a row that gets another place in the list moves there.
+- `bk-progress`: the property `parts` shows a job of parts with different sizes, each in the colour of its state.
+- `bk-progress variant="ring"`: `waiting` for a task that did not start (a dashed ring), and the slot `center` for a number or an icon.
+- `bk-attachment` and `bk-input-file`: the bar of an upload moves evenly between the reports.
+- A bundle with the condition `bk-static` imports `bk-progress` for toasts with `progress`.
 
 ## 0.7.64
 

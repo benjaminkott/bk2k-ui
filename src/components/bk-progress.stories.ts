@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { ref } from "lit/directives/ref.js";
+import "./bk-cluster.js";
 import "./bk-progress.js";
 import "./bk-stack.js";
 
@@ -107,6 +108,23 @@ export const TimeLeft: Story = {
     };
     return html`<bk-progress ${ref(move)} label="Upload" value="0" show-value eta></bk-progress>`;
   },
+};
+
+/** `parts`: each part of the job is as wide as its work and has the colour of its state. The stripes show what a failed part did not do. */
+export const Parts: Story = {
+  render: () => html`<bk-progress label="Rendering the film" show-value running .parts=${[
+    { size: 48, value: 48, state: "done" as const }, { size: 90, value: 31, state: "failed" as const }, { size: 150, value: 96, state: "running" as const },
+    { size: 60, value: 0, state: "waiting" as const }, { size: 120, value: 0, state: "waiting" as const },
+  ]}>1 of 5 scenes · 1 failed</bk-progress>`,
+};
+
+/** A ring for a task that did not start: `waiting`, with the place in the queue in the slot `center`. */
+export const Waiting: Story = {
+  render: () => html`<bk-cluster>
+    <bk-progress variant="ring" size="lg" running show-value value="64" label="Harbour">Rendering</bk-progress>
+    <bk-progress variant="ring" size="lg" waiting label="Dunes"><span slot="center">1</span>Next</bk-progress>
+    <bk-progress variant="ring" size="lg" waiting label="Cups"><span slot="center">2</span>In the queue</bk-progress>
+  </bk-cluster>`,
 };
 
 /**

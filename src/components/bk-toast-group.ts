@@ -7,6 +7,8 @@ import { LocalizeController } from "../i18n.js";
 import { topModal, watchModals } from "../internal/announcer.js";
 import { emitLifecycle } from "../internal/events.js";
 import { trackKeyboardInset } from "../internal/viewport.js";
+import { LateLoad } from "../internal/late.js";
+import { lateParts } from "#bk/internal/late/bk-toast-group.js";
 import { base, srOnly } from "../internal/styles.js";
 import type { ButtonVariant } from "./bk-button.js";
 import type { ToastTone } from "./bk-toast.js";
@@ -56,9 +58,14 @@ export interface ToastOptions {
   /** Shows a spinner in place of the icon and keeps the toast until the app updates or closes it (`duration` defaults to 0). */
   loading?: boolean;
   /**
+   * The progress of a task, 0 to 1, as a bar along the bottom edge, with a spinner as the icon. `null` shows a bar whose length is not known yet. The toast stays
+   * until the app updates or closes it, as with `loading`. Move the bar with `progress()` of the handle.
+   */
+  progress?: number | null;
+  /**
    * Shows a new toast also when an equal toast shows. By default (false), a toast with the message, the tone, the
    * heading and the action labels of a toast that shows replaces that toast: its timer starts again, and the group
-   * announces it again. A `loading` toast is never equal to another toast.
+   * announces it again. A toast with `loading` or `progress` is never equal to another toast.
    */
   duplicate?: boolean;
 }
@@ -81,10 +88,15 @@ export interface ToastHandle {
   readonly id: number;
   /**
    * Changes the message and merges `options` into the toast. The component announces the new text once, unless
-   * `silent` is set. An omitted `duration` restarts the default for the new tone (not with `silent`). `action`, `actions`
-   * and `loading` end with an update that does not set them again.
+   * `silent` is set. An omitted `duration` restarts the default for the new tone (not with `silent`). `action`, `actions`,
+   * `loading` and `progress` end with an update that does not set them again.
    */
   update(message: string, options?: ToastUpdateOptions): void;
+  /**
+   * Moves the bar of the toast (0 to 1, `null`: not known) and, with `message`, changes its text. Everything else stays: the buttons,
+   * the focus, the timer. The group does not announce it. Do nothing else for each report of a server.
+   */
+  progress(value: number | null, message?: string): void;
   /** Hides the toast. */
   close(): void;
 }
@@ -101,10 +113,17 @@ export interface ToastPromiseMessages<T> {
 interface ToastItem extends ToastOptions {
   id: number;
   message: string;
+  /** The task ended well: its full bar shows for a moment. */
+  ended?: boolean;
   leaving?: boolean;
 }
 
 let nextId = 1;
+
+/** The bar, in use with `progress`. */
+const progressParts = new LateLoad(lateParts, "bk-progress");
+/** A toast that stays while a task runs. */
+const runs = (o: ToastOptions) => !!o.loading || o.progress !== undefined;
 
 /** The time in ms in which the group announces a repeated toast only once more (see `duplicate`). */
 const REPEAT_GAP = 1000;
@@ -123,6 +142,10 @@ const REPEAT_GAP = 1000;
  * A toast can change after it shows: `toast()` returns a handle whose `update()` replaces the message, the tone
  * and the heading in place (a pending save turns into "Saved"). The toaster announces each update once, politely
  * (danger: assertively). `toast.promise()` handles a promise in this way.
+ *
+ * A task that takes long shows its progress: `toast("Exporting", { progress: 0 })`, then `handle.progress(0.4)` for each report. The bar
+ * moves evenly between the reports. End it with `update()`: "Exported", with the tone `success`. For several tasks at once, show
+ * one toast for the whole or a `<bk-tasks-tray>`, not one toast for each task.
  *
  * `stacked` folds several toasts into a deck: the newest is in front, and older toasts show a little behind it. The deck opens
  * while the pointer or the focus is on it (so each toast is reachable and the timers wait). On a touch screen a swipe
@@ -170,6 +193,7 @@ const REPEAT_GAP = 1000;
  * @cssprop --bk-toast-stack-scale - With `stacked`: how much smaller each older toast is than the one in front (a number, default 0.05).
  * @cssprop --bk-toast-swipe-distance - Distance of a swipe that dismisses a toast (default --bk-space-16).
  * @cssprop --bk-toast-more-fg - Text colour of the line of the toasts that wait over `max` (default --bk-text-muted).
+ * @csspart progress - The bar of a toast with `progress`.
  * @csspart more - The line of the toasts that wait over `max`.
  * @cssprop --bk-toast-* - Content tokens of each `<bk-toast>` (fg, icon colour, inner gap).
  *
@@ -372,12 +396,22 @@ export class BkToastGroup extends BkElement {
     }
     .toast.leaving { opacity: 0; translate: 0 var(--bk-space-2); }
     .toast.dragging { transition: none; }
+    /* The bar is the bottom edge of the toast. The spinner shows the work, so the bar needs no band. */
+    bk-spinner { font-size: var(--bk-icon-md); }
+    /* The task is done: the bar fills up in the colour of success and goes, and the check mark comes in. */
+    .toast.ended .progress { animation: bar-end var(--bk-duration-slow) var(--bk-ease) var(--bk-duration-slow) forwards; }
+    @keyframes bar-end { to { opacity: 0; } }
+    .toast.ended bk-toast::part(icon) { animation: icon-in var(--bk-duration-slow) var(--bk-ease); }
+    @keyframes icon-in { from { opacity: 0; scale: 0.4; } }
+    @media (prefers-reduced-motion: reduce) { .toast.ended bk-toast::part(icon) { animation: none; } }
+    .toast.bar { position: relative; overflow: clip; }
+    .progress { position: absolute; inset-inline: 0; inset-block-end: 0; --bk-progress-radius: 0px; --bk-progress-height: var(--bk-space-1); --bk-progress-band: transparent; }
     @media (prefers-reduced-motion: reduce) { .toast, .toast.leaving { translate: none; transition: none; } }
     @media (forced-colors: active) { .toast { border-color: CanvasText; } }
   `];
 
   private defaultDuration(o: ToastOptions) {
-    return o.duration ?? (o.loading || o.action || o.actions?.length ? 0 : o.tone === "danger" ? 8000 : 5000);
+    return o.duration ?? (runs(o) || o.action || o.actions?.length ? 0 : o.tone === "danger" ? 8000 : 5000);
   }
 
   /**
@@ -385,7 +419,7 @@ export class BkToastGroup extends BkElement {
    * equal to a toast that shows replaces it and returns its handle (see `duplicate`).
    */
   show(message: string, options: ToastOptions = {}): ToastHandle {
-    const same = options.duplicate || options.loading ? undefined : this.items.find((t) => this.equal(t, message, options));
+    const same = options.duplicate || runs(options) ? undefined : this.items.find((t) => this.equal(t, message, options));
     if (same) return this.repeatToast(same, message, options);
     const item: ToastItem = { id: nextId++, message, ...options };
     this.items = [...this.items, item];
@@ -400,7 +434,7 @@ export class BkToastGroup extends BkElement {
 
   /** Whether a toast that shows has the message, the tone, the heading and the action labels of a new toast. */
   private equal(t: ToastItem, message: string, o: ToastOptions) {
-    return !t.leaving && !t.loading && t.message === message && (t.tone ?? "neutral") === (o.tone ?? "neutral")
+    return !t.leaving && !runs(t) && t.message === message && (t.tone ?? "neutral") === (o.tone ?? "neutral")
       && (t.heading ?? "") === (o.heading ?? "")
       && JSON.stringify(this.actionsOf(t).map((a) => a.label)) === JSON.stringify(this.actionsOf(o).map((a) => a.label));
   }
@@ -426,6 +460,11 @@ export class BkToastGroup extends BkElement {
     const handle = (() => this.hide(id)) as unknown as { -readonly [K in keyof ToastHandle]: ToastHandle[K] };
     handle.id = id;
     handle.close = () => this.hide(id);
+    handle.progress = (value, message) => {
+      const t = this.items.find((i) => i.id === id);
+      if (!t || t.leaving || (t.progress === value && (message ?? t.message) === t.message)) return;
+      this.items = this.items.map((i) => (i.id === id ? { ...i, progress: value, message: message ?? i.message } : i));
+    };
     handle.update = (m, o) => this.updateToast(id, m, o);
     return handle as ToastHandle;
   }
@@ -452,19 +491,25 @@ export class BkToastGroup extends BkElement {
     if (!old || old.leaving) return;
     const { silent, ...rest } = options;
     // `loading` and the actions end with an update unless it sets them again.
-    const next: ToastItem = { ...old, loading: false, action: undefined, actions: undefined, ...rest, id, message };
+    const next: ToastItem = { ...old, loading: false, progress: undefined, action: undefined, actions: undefined, ...rest, id, message };
+    // A task that ended well shows its full bar for a moment.
+    next.ended = old.progress !== undefined && next.progress === undefined && next.tone === "success";
     const focused = this.hasFocus(id);
     this.items = this.items.map((t) => (t.id === id ? next : t));
     // A silent update leaves the timer as it is, unless it sets a duration.
     if (!silent || rest.duration !== undefined) {
       clearTimeout(this.timers.get(id)?.handle);
       this.timers.delete(id);
-      const duration = this.defaultDuration({ ...rest, tone: next.tone, loading: next.loading });
+      const duration = this.defaultDuration({ ...rest, tone: next.tone, loading: next.loading, progress: next.progress });
       if (duration > 0) this.arm(id, duration);
     }
     if (!silent) void this.announce(next);
     // The update can remove the button that has the focus.
     if (focused) void this.updateComplete.then(() => { if (!this.hasFocus(id) && document.activeElement === document.body) this.giveBackFocus(); });
+  }
+
+  private barEnded(id: number) {
+    this.items = this.items.map((t) => (t.id === id ? { ...t, ended: false } : t));
   }
 
   private hasFocus(id: number) {
@@ -542,6 +587,10 @@ export class BkToastGroup extends BkElement {
     }, 200);
   }
 
+  protected override renderParts() {
+    return this.items.some((t) => t.progress !== undefined) ? progressParts.start() : undefined;
+  }
+
   render() {
     return html`<div class="sr-only" id="polite" role="status" aria-live="polite"></div>
       <div class="sr-only" id="assertive" role="alert" aria-live="assertive"></div>
@@ -558,18 +607,21 @@ export class BkToastGroup extends BkElement {
       ${repeat(shown, (t) => t.id, (t) => {
       // Depth in the deck: the newest toast is 0; the ones from the third on fade out.
       const depth = t.leaving ? 0 : live.length - 1 - live.indexOf(t);
-      return html`<div class="toast ${t.leaving ? "leaving" : ""}" part="toast" data-id=${t.id} style=${styleMap({ "--_bk-toast-group-depth": String(depth) })} ?data-deep=${depth > 2}
+      return html`<div class="toast ${t.leaving ? "leaving" : ""} ${t.progress === undefined && !t.ended ? "" : "bar"} ${t.ended ? "ended" : ""}" part="toast" data-id=${t.id} style=${styleMap({ "--_bk-toast-group-depth": String(depth) })} ?data-deep=${depth > 2}
         @mousedown=${this.keepFocus}
         @pointerdown=${t.dismissible === false ? nothing : this.swipeStart} @pointermove=${this.swipeMove} @pointerup=${this.swipeEnd} @pointercancel=${this.swipeEnd}>
-      <bk-toast tone=${t.tone ?? "neutral"} heading=${t.heading ?? ""} icon=${t.icon === false || t.loading ? "none" : (t.icon || nothing)} ?dismissible=${t.dismissible !== false}
+      <bk-toast tone=${t.tone ?? "neutral"} heading=${t.heading ?? ""} icon=${t.icon === false || runs(t) ? "none" : (t.icon || nothing)} ?dismissible=${t.dismissible !== false}
           @cancel=${(e: Event) => {
             // The toaster animates the toast out and removes it instead of the toast hiding itself.
             e.preventDefault();
             this.hide(t.id);
           }}>
-        ${t.loading ? html`<bk-spinner slot="icon" aria-hidden="true"></bk-spinner>` : nothing}${t.message}
+        ${runs(t) ? html`<bk-spinner slot="icon" aria-hidden="true"></bk-spinner>` : nothing}${t.message}
         ${this.actionsOf(t).map((a) => html`<bk-button slot="actions" size="sm" variant=${a.variant ?? "ghost"} @click=${() => this.act(t.id, a)}>${a.label}</bk-button>`)}
       </bk-toast>
+      ${t.progress === undefined && !t.ended ? nothing : html`<bk-progress class="progress" part="progress" size="sm" hide-label running label=${t.heading || t.message} max="1"
+        tone=${t.ended ? "success" : "accent"} aria-hidden=${t.ended ? "true" : nothing} @animationend=${(e: AnimationEvent) => { if (e.animationName === "bar-end") this.barEnded(t.id); }}
+        .value=${t.ended ? 1 : t.progress ?? undefined}></bk-progress>`}
     </div>`;
     })}`;
   }

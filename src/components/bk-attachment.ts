@@ -187,7 +187,7 @@ export class BkAttachment extends BkElement {
       ${this.state === "uploading" && this.src ? html`<span class="busy">${p !== undefined
         ? html`<span class="pct" aria-hidden="true">${pct}</span>`
         : html`<bk-spinner variant="pulse" label=${this.i18n.t("attachmentUploading")}></bk-spinner>`}</span>` : nothing}
-      ${p !== undefined ? html`<bk-progress class="progress" part="progress" size="sm" hide-label value=${p * 100}
+      ${p !== undefined ? html`<bk-progress class="progress" part="progress" size="sm" hide-label running value=${p * 100}
         label=${`${this.i18n.t("attachmentUploading")}: ${item}`}></bk-progress>` : nothing}
       ${failed && this.src ? html`<bk-icon class="failed" name="error"></bk-icon>` : nothing}
       ${failed ? html`<span class="sr-only">${failed}</span>` : nothing}

@@ -777,7 +777,7 @@ export class BkInputFile extends FormControl {
         label=${this.i18n.t("fileRetryItem", { item })} @click=${() => emitDetail<FileRetryDetail>(this, "retry", { file: f })}></bk-button>` : nothing}
       <bk-button variant="ghost" class="remove" icon="close" size="sm" label=${this.i18n.t("removeItem", { item })} ?disabled=${this.isDisabled}
         @click=${() => this.onRemove(f, i)}></bk-button>
-      ${p !== undefined ? html`<bk-progress class="progress" size="sm" hide-label value=${p * 100}
+      ${p !== undefined ? html`<bk-progress class="progress" size="sm" hide-label running value=${p * 100}
         label=${`${this.i18n.t("attachmentUploading")}: ${item}`}></bk-progress>` : nothing}
     </li>`;
   }
@@ -803,7 +803,7 @@ export class BkInputFile extends FormControl {
         label=${this.i18n.t("fileRetryItem", { item })} @click=${() => emitDetail<FileRetryDetail>(this, "retry", { file: f })}></bk-button>` : nothing}
       <bk-button variant="ghost" floating class="tile-remove remove" icon="close" size="sm" label=${this.i18n.t("removeItem", { item })} ?disabled=${this.isDisabled}
         @click=${() => this.onRemove(f, i)}></bk-button>
-      ${p !== undefined ? html`<bk-progress class="progress" size="sm" hide-label value=${p * 100}
+      ${p !== undefined ? html`<bk-progress class="progress" size="sm" hide-label running value=${p * 100}
         label=${`${this.i18n.t("attachmentUploading")}: ${item}`}></bk-progress>` : nothing}`;
     return this.sortable
       ? html`<div class="tile ${failed ? "failed" : ""}" part="tile" data-sortable-label=${item}>${content}</div>`

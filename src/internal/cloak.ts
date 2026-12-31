@@ -37,7 +37,7 @@ export const cloakTags: readonly string[] = [
   "bk-input-color", "bk-input-date", "bk-input-date-range", "bk-input-duration", "bk-input-file", "bk-input-group",
   "bk-input-inline", "bk-input-month", "bk-input-number", "bk-input-rating", "bk-input-rich", "bk-input-search", "bk-input-shortcut",
   "bk-input-slider", "bk-input-slider-range", "bk-input-tags", "bk-input-text", "bk-input-time", "bk-input-time-zone", "bk-input-week",
-  "bk-item", "bk-item-group", "bk-json", "bk-json-browser", "bk-kbd", "bk-kbd-shortcuts", "bk-keypad", "bk-keypad-key", "bk-lightbox", "bk-lines", "bk-link",
+  "bk-item", "bk-item-group", "bk-json", "bk-json-browser", "bk-kbd", "bk-kbd-shortcuts", "bk-keypad", "bk-keypad-key", "bk-lightbox", "bk-lines", "bk-load-more", "bk-link",
   "bk-listbox", "bk-listbox-columns", "bk-listbox-item", "bk-listbox-search", "bk-listbox-transfer",
   "bk-logo", "bk-logo-wall", "bk-menu", "bk-menu-bar", "bk-menu-context", "bk-menu-divider", "bk-menu-item", "bk-menu-label",
   "bk-menu-list", "bk-message", "bk-message-approval", "bk-message-branches", "bk-message-citation",
@@ -51,7 +51,7 @@ export const cloakTags: readonly string[] = [
   "bk-shell-centered", "bk-shell-sites", "bk-skeleton", "bk-sortable", "bk-spinner", "bk-split",
   "bk-split-grid", "bk-stack", "bk-stage", "bk-stat", "bk-stat-group", "bk-status-dot", "bk-steps", "bk-steps-item",
   "bk-surface", "bk-swatch", "bk-swatch-group", "bk-swatch-palette", "bk-switch", "bk-table", "bk-tabs",
-  "bk-tabs-item", "bk-tabs-panel", "bk-tasks", "bk-tasks-item", "bk-testimonial", "bk-text",
+  "bk-tabs-item", "bk-tabs-panel", "bk-tasks", "bk-tasks-item", "bk-tasks-tray", "bk-testimonial", "bk-text",
   "bk-time", "bk-time-countdown", "bk-time-relative", "bk-timeline", "bk-timeline-item", "bk-toast", "bk-toast-group",
   "bk-toolbar", "bk-tooltip", "bk-transform", "bk-transport", "bk-tree", "bk-tree-item", "bk-video", "bk-visually-hidden", "bk-zoom",
 ];

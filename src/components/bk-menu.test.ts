@@ -692,7 +692,8 @@ describe("bk-menu: submenus", () => {
     expect(focusedItem()).toBe("inbox");
     await userEvent.keyboard("{ArrowDown}");
     expect(focusedItem()).toBe("archive");
-    // the submenu sits beside the parent
+    // the submenu sits beside the parent, once its motion ended
+    await Promise.all(submenuPanel(parent(m)).getAnimations().map((a) => a.finished));
     const p = row(parent(m)).getBoundingClientRect();
     const s = submenuPanel(parent(m)).getBoundingClientRect();
     expect(s.left).toBeGreaterThanOrEqual(p.right - 1);

@@ -116,6 +116,10 @@
       "types": "./dist/transition.d.ts",
       "default": "./dist/transition.js"
     },
+    "./progress.js": {
+      "types": "./dist/progress.d.ts",
+      "default": "./dist/progress.js"
+    },
     "./shortcuts.js": {
       "types": "./dist/shortcuts.d.ts",
       "default": "./dist/shortcuts.js"

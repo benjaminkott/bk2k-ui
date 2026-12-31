@@ -5,4 +5,5 @@ registerTextPart("en", "components/bk-progress", {
   progress: "Progress",
   progressAmount: "{value} of {max}",
   progressEta: "About {time} left",
+  stepPending: "pending",
 });

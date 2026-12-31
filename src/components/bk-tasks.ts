@@ -1,6 +1,7 @@
 import { css, html, type PropertyValues } from "lit";
 import { BkElement } from "../internal/element.js";
 import { define } from "../internal/define.js";
+import { readSoon } from "../internal/layout.js";
 import { base } from "../internal/styles.js";
 import { BkTasksItem } from "./bk-tasks-item.js";
 
@@ -116,8 +117,30 @@ export class BkTasks extends BkElement {
     rows[next].focus();
   }
 
+  /** The places of the rows at the last change of the list. */
+  private places = new Map<Element, number>();
+
+  private onSlot = () => {
+    this.updateColumns();
+    const rows = [...this.children] as HTMLElement[], before = this.places, known = [...before.keys()].filter((r) => r.parentElement === this);
+    const order = rows.filter((r) => before.has(r)), moved = order.filter((r, i) => r !== known[i]);
+    // One row cannot change its place.
+    if (rows.length < 2) { this.places = new Map(); return; }
+    readSoon(() => {
+      const now = new Map(rows.filter((r) => r.isConnected).map((r) => [r, r.offsetTop]));
+      this.places = now;
+      return () => {
+        if (!moved.length || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        for (const row of moved) {
+          const by = before.get(row)! - (now.get(row) ?? before.get(row)!);
+          if (by) row.animate({ translate: [`0 ${by}px`, "0 0"] }, { duration: 300, easing: "cubic-bezier(0.2, 0, 0, 1)" });
+        }
+      };
+    });
+  };
+
   render() {
-    return html`<slot @slotchange=${this.updateColumns}></slot>`;
+    return html`<slot @slotchange=${this.onSlot}></slot>`;
   }
 }
 
