@@ -2,6 +2,36 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.64
+
+This release makes the whole library faster. A measurement of each element is now a part of the check on GitHub: an element renders once at the start,
+forces no layout, does nothing while nothing happens, and leaves nothing behind.
+
+### Changes that need a line in the app
+
+- Tests: an element measures its size before the next paint, not during its update. A test that reads a measured state directly after `updateComplete`
+  (a scrolling edge, a pinned column, a narrow layout) waits with `settled()` from `@bk2k/ui/testing.js`.
+- A property that takes data (`options`, `rows`, `data`, `series`, `peaks`, …) compares the content. A new array with the same content renders nothing.
+  An app that waits for an update after it sets the same content again does not get one.
+- `slotHasContent()` and `SlotController`: the fallback content of a slot is no content of the app.
+
+### Faster
+
+- Nearly all elements render once at the start. Before, many rendered two or three times: they looked at their slots, children and sizes only after the
+  first render.
+- No element reads the layout between the writes of another one. All elements read once before the paint and share one `ResizeObserver`.
+- `bk-sequence`: a zoom, also with sounds and pictures, needs much less work. A full timeline has a sixth of the browser layers.
+- `bk-audio-waveform`: a new width of a wave costs no script.
+- Charts: the pointer renders only the tooltip and the highlight, not the points, the axes and the table. `bk-chart-line` with many points opens faster.
+- `bk-table`: a selection changes only its rows. `bk-combobox`, `bk-select`, `bk-listbox`: a search in thousands of options is faster.
+- An element that renders many texts looks up the language once.
+
+### Fixed
+
+- Leaks: observers, listeners and timers end when their element leaves the page.
+- `bk-listbox`: End in a long list that opened in this moment goes to the last option.
+- A new `lang` on an element shows at the same time as its other changes.
+
 ## 0.7.63
 
 ### Fixed

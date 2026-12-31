@@ -42,6 +42,8 @@ file tells how to change the library itself.
    resolved px or colour (`readSpecs()` in `src/charts/frame.ts`). Never use
    `parseFloat(getPropertyValue())`: tokens are `calc()` expressions, relative colours and
    `light-dark()`, and a custom property keeps them unresolved.
+   Performance is a priority of the owner: each element renders once at the start, forces no layout, stays quiet while nothing
+   happens and leaves nothing behind. `make perf` checks this for every story. Obey the rules in "Performance".
    The owner decided one exception: `bk-model-viewer` draws with `three`, an optional peer dependency. It loads
    `three` with a dynamic `import()` only when a page uses the element. So no other element and no app without it
    has the cost of `three`. No other element imports `three`.
@@ -106,6 +108,31 @@ a role or a rule changes. Library-only rules:
   `scripts/storybook.mjs`; the `dir` toolbar global in Storybook). Add a new component with arrow keys there.
   `data-state-part` points at the inner control (`button[part='control']`), not at the host of a
   nested component: the focus ring is on the inner control.
+
+## Performance
+
+- **One render at the start.** An element knows its slots, its children and its tokens before the first render
+  (`SlotController`, `ChildrenController`, `willUpdate`). It does not set a reactive property in `updated()` or
+  `firstUpdated()`. `src/updates.test.ts` checks this.
+- **Read the layout once for each frame, before the paint.** Use `readSoon()` or a `LayoutController`
+  (`internal/layout.ts`). All reads of a frame run first, and then the writes. Do not read the layout in `updated()`.
+  Scroll an item into the view with `revealSoon()` (`internal/scroll.ts`).
+- **Data that is the same renders nothing.** A property that takes an array or an object has `hasChanged: dataChanged`
+  (`internal/same-data.ts`): apps give a new array with the same content on each render. Do not use it when an event returns
+  the objects of the app.
+- **Shared observers.** Make a `ResizeObserver` with `resizeObserver()` and a `MutationObserver` with `mutationObserver()`
+  (`internal/server.ts`). An element adds a listener to `window` or `document` only while it needs it.
+- **A gesture touches only what changes.** A move of the pointer, a scroll and a zoom do not render the whole element. Write a
+  custom property on the part that moves, or on a state of `ElementInternals`. A chart renders its tooltip with `repaint()`
+  and keeps the rest with `keep()` (`charts/frame.ts`). Do not put a value that changes on each frame into a variable that many
+  elements inherit.
+- **Few layers.** The browser makes a layer for each `position: sticky` box in a scroller, and for all that is above it. Give it only
+  to the boxes that stick now. Let CSS or a `viewBox` scale a drawing, not a script.
+- **Large data.** Render only the rows in the view (`VirtualController`). Do no work for each item on each key, scroll or
+  hover.
+- `make perf` counts and fails above a limit (`faults` in `scripts/perf.mjs`). `--forced`, `--why` and `--who` show the
+  cause. `make perf-scenes` measures the time of large data and long gestures (`scripts/perf/scenes.ts`). When you change an
+  element of a scene, compare the time before and after your change.
 
 ## API conventions (checked by src/conventions.test.ts)
 
@@ -333,7 +360,7 @@ Run checks only through these commands. Do not write your own chains of check co
 | To find a fault that GitHub reports | `make test ARGS="<file>"` or one check with `--filter` | seconds |
 
 - **No full suite on this machine.** The workflow `Check` (`.github/workflows/check.yml`) runs all tests, the build, `ssr`,
-  `a11y`, `controls`, `states`, `bars` and `spacing` on all stories.
+  `perf`, `a11y`, `controls`, `states`, `bars` and `spacing` on all stories.
 - A change of texts, styles or documents only needs no test run. Look at the result where it shows.
 - For a change of code, run only the test files that cover it, once, when the change is complete. Do not run them after
   each edit. After a fix, run only what failed.

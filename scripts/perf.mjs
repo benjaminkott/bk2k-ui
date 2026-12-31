@@ -1,4 +1,5 @@
 // Measures each story: how it renders, what it does while nothing happens, and what it leaves behind.
+// It fails for a story above a limit (see `faults`).
 // The numbers are counts (layouts, updates, listeners), not times: they are the same on a slow machine.
 // Usage: node scripts/perf.mjs [--filter=<story-id prefix>] [--shard=1/4] [--workers=<n>] [--json=<file>]
 //   --why     what keeps an element that left the page
@@ -52,13 +53,43 @@ const open = async () => {
 const last = new WeakMap();
 const call = (page, name, ...a) => last.set(page, name) && page.evaluate(([name, a]) => window.__perf[name](...a), [name, a]);
 
+/** What a story may do on purpose, with the reason. */
+const KNOWN = {
+  // Each of its waveforms reads its own bar width before it draws.
+  "display-audio-waveform--states": ["layouts"],
+  // One of its recorders runs: it shows the time.
+  "forms-audio-recorder--states": ["quiet"],
+  "forms-audio-recorder--actions": ["quiet"],
+  // The timer of the story ends itself at its next run, half a second later.
+  "feedback-progress--time-left": ["left"],
+};
+
+/** The limits. They are counts of one copy of the story, so the result is the same on each machine. */
+const faults = (r) => {
+  if (r.failed) return [`does not end: ${r.failed}`];
+  const known = KNOWN[r.id] ?? [], list = [], say = (kind, bad, text) => { if (bad && !known.includes(kind)) list.push(text); };
+  const names = (map) => Object.entries(map).map(([k, n]) => `${k} ${n}`).join(", ");
+  say("errors", r.errors.length, `an error: ${r.errors[0]}`);
+  // The browser keeps one copy in its own caches. A leak keeps each copy.
+  const leaks = Object.fromEntries(Object.entries(r.retained).filter(([tag, n]) => n > 2 * (r.tags[tag] ?? 1)));
+  say("leaks", Object.keys(leaks).length, `elements stay in the memory after they left the page: ${names(leaks)} (--why)`);
+  say("left", Object.keys(r.left).length, `global listeners stay after the elements left: ${names(r.left)}`);
+  say("left", r.leftIntervals > 0, `${r.leftIntervals} intervals run after the elements left`);
+  say("layouts", r.forced > COPIES * 3.5, `${r.forced / COPIES} forced layouts before the first frame, at most 3.5: read the layout with readSoon() or a LayoutController (--forced)`);
+  say("quiet", r.idle.updates || r.noise, `renders while nothing happens: ${names({ ...r.idle.why, ...r.noiseWhy })}`);
+  say("quiet", r.idle.frames, `${r.idle.frames} animation frames while nothing happens`);
+  say("listeners", r.listeners > 12, `${r.listeners} global listeners, at most 12: ${names(r.listenerNames)}`);
+  say("updates", r.settled > 2.5 * r.elements + 5, `${r.settled} renders of ${r.elements} elements at the start (--who)`);
+  return list;
+};
+
 const measure = async ({ page, cdp, metrics, gc }, { id }) => {
   const errors = [], onError = (e) => errors.push(e.message.split("\n")[0]);
   page.on("pageerror", onError);
   try {
     // Once first: what a module keeps for all its elements is no leak and no cost of each element.
     await call(page, "mount", id, 1); const first = await call(page, "settle", 120);
-    const again = await call(page, "again"), idle = await call(page, "idle", 150), noise = await call(page, "noise"), elements = await call(page, "elements");
+    const again = await call(page, "again"), idle = await call(page, "idle", 150), noise = await call(page, "noise"), elements = await call(page, "elements"), tags = await call(page, "tags");
     await call(page, "clear"); await call(page, "settle", 20);
     const before = await call(page, "live"), a = await metrics();
     const ms = await call(page, "mount", id, COPIES), b = await metrics();
@@ -72,7 +103,7 @@ const measure = async ({ page, cdp, metrics, gc }, { id }) => {
     if (args.why && Object.keys(retained).length) console.log((await retainers(cdp, Object.keys(retained).slice(0, 3))).map((l) => `  ${id} ${l}`).join("\n"));
     const left = Object.fromEntries(Object.entries(after.names).map(([k, n]) => [k, n - (before.names[k] ?? 0)]).filter(([, n]) => n > 0));
     return {
-      id, elements, ms: +(ms / COPIES).toFixed(2), forced: b.LayoutCount - a.LayoutCount, forcedStyles: b.RecalcStyleCount - a.RecalcStyleCount, layouts: c.LayoutCount - b.LayoutCount,
+      id, elements, tags, ms: +(ms / COPIES).toFixed(2), forced: b.LayoutCount - a.LayoutCount, forcedStyles: b.RecalcStyleCount - a.RecalcStyleCount, layouts: c.LayoutCount - b.LayoutCount,
       updates: first.updates, twice: first.reasons, again: again.updates, againWhy: again.reasons, idle: { updates: idle.updates, frames: idle.frames, timers: idle.timers, why: idle.reasons }, noise: noise.updates, noiseWhy: noise.reasons,
       listeners: (using.listeners - before.listeners) / COPIES, listenerNames: Object.fromEntries(Object.entries(using.names).map(([k, n]) => [k, (n - (before.names[k] ?? 0)) / COPIES]).filter(([, n]) => n > 0)),
       left, leftIntervals: after.intervals - before.intervals, retained, errors, settled: settled.updates / COPIES,
@@ -125,5 +156,7 @@ await Promise.all(Array.from({ length: Math.min(Number(args.workers ?? 2), total
 }));
 await browser.close(); server.close();
 save();
-console.log(`${results.length} stories measured, ${results.filter((r) => r.failed).length} failed`);
-process.exit(0);
+const bad = results.map((r) => [r.id, faults(r)]).filter(([, list]) => list.length);
+for (const [id, list] of bad) console.log(`✗ ${id}\n${list.map((l) => `    ${l}`).join("\n")}`);
+console.log(`${bad.length ? "✗" : "✓"} ${results.length} stories measured, ${bad.length} above a limit`);
+process.exit(bad.length ? 1 : 0);

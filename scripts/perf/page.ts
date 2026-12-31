@@ -148,6 +148,8 @@ const perf = {
   who() { who = true; callers.clear(); },
   callers: () => [...callers].sort((a, b) => b[1] - a[1]),
   elements: () => hosts.reduce((n, host) => n + everything(host).length, 0),
+  /** The elements of the story by their tag. */
+  tags() { const out = new Map<string, number>(); for (const host of hosts) for (const el of everything(host)) count(out, el.localName); return Object.fromEntries(out); },
   keep() { for (const el of everything(document)) made.push(new WeakRef(el)); },
   live: () => ({ ...live, names: Object.fromEntries([...names].filter(([, n]) => n)) }),
   /** Ends the look at the elements of the last story. */

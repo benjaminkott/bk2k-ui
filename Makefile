@@ -9,7 +9,7 @@ RUN := scripts/run.sh
 # Browser checks take ARGS, e.g. `make a11y ARGS=--changed` or `ARGS=--filter=forms-select`.
 ARGS ?=
 
-.PHONY: wt-new wt-merge wt-remove release verify verify-all help install tags start stop restart status logs dev check typecheck test build build-storybook a11y controls states bars spacing perf ssr visual icons texts size bundle-size outdated clean
+.PHONY: wt-new wt-merge wt-remove release verify verify-all help install tags start stop restart status logs dev check typecheck test build build-storybook a11y controls states bars spacing perf perf-scenes ssr visual icons texts size bundle-size outdated clean
 
 wt-new: ## A temporary worktree for parallel work (NAME=<task>)
 	@node scripts/worktree.mjs new $(NAME)
@@ -76,6 +76,9 @@ bars: ## Nothing in header, nav or status bar overlaps or sticks out, desktop to
 
 perf: ## Each element renders once, forces no layout, stays quiet and leaves nothing behind
 	@node scripts/perf.mjs $(ARGS)
+
+perf-scenes: ## The time of large data and long gestures (ARGS="--scene=sequence,table"); compare two runs on this machine
+	@node scripts/perf-scenes.mjs $(ARGS)
 
 spacing: ## Text keeps off the edges of surfaces, tints keep off hairlines, list columns line up
 	@node scripts/spacing.mjs $(ARGS)
