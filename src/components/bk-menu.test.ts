@@ -747,6 +747,8 @@ describe("bk-menu: submenus", () => {
     const p = parent(m);
     p.openSubmenu("none");
     await frame(m);
+    // The submenu moves in: its place counts at the end of the motion.
+    await Promise.all(submenuPanel(p).getAnimations().map((a) => a.finished));
     const pr = row(p).getBoundingClientRect();
     const sr = submenuPanel(p).getBoundingClientRect();
     const at = (x: number, y: number, el: Element) => el.dispatchEvent(new PointerEvent("pointermove", { clientX: x, clientY: y, bubbles: true, composed: true }));

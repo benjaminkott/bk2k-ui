@@ -349,8 +349,6 @@ export class BkMenuItem extends BkElement {
   }
 
   private onDocumentPointerMove = (e: PointerEvent) => {
-    // The browser also sends a move for a pointer that rests, when the page under it changes. The user did not move.
-    if (e.isTrusted && !e.movementX && !e.movementY) return;
     const p = { x: e.clientX, y: e.clientY };
     if (e.composedPath().includes(this)) {
       // On the row or in the submenu: stay open. The row records where the pointer leaves from.

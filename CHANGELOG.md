@@ -43,7 +43,6 @@ forces no layout, does nothing while nothing happens, and leaves nothing behind.
 - Leaks: observers, listeners and timers end when their element leaves the page.
 - `bk-listbox`: End in a long list that opened in this moment goes to the last option.
 - A new `lang` on an element shows at the same time as its other changes.
-- A submenu that opened with the keyboard stays open under a pointer that rests.
 
 ## 0.7.63
 
