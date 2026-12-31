@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "./bk-tasks-tray.js";
+import "./bk-tasks.js";
+import "./bk-tasks-item.js";
 import type { BkTasksTray } from "./bk-tasks-tray.js";
 import { settled } from "../testing.js";
 
@@ -65,6 +67,20 @@ describe("bk-tasks-tray", () => {
     el.append(job);
     await vi.waitFor(() => expect(button()).not.toBeNull());
     expect(list().hidden).toBe(false);
+  });
+
+  for (const variant of ["box", "pill"]) it(`the tint of a row keeps off its content, which is in line with the heading, and a long line stays inside (${variant})`, async () => {
+    document.body.innerHTML = `<bk-tasks-tray heading="Rendering" summary="1 of 2" variant=${variant} open><bk-tasks label="Jobs" divided>
+      <bk-tasks-item state="running" href="#x" overflow="ellipsis" heading="${"A long title ".repeat(12)}" description="${"and a long line ".repeat(12)}"></bk-tasks-item></bk-tasks></bk-tasks-tray>`;
+    const tray = document.querySelector<BkTasksTray>("bk-tasks-tray")!, item = document.querySelector("bk-tasks-item")!;
+    await settled(tray);
+    const box = (host: Element, at: string) => host.shadowRoot!.querySelector(at)!.getBoundingClientRect();
+    const tint = box(item, ".cover"), symbol = box(item, "[part=symbol]"), text = box(item, "[part=title]"), surface = box(tray, ".surface");
+    expect(symbol.left - tint.left).toBeCloseTo(8, 0);
+    expect(tint.right - text.right).toBeGreaterThanOrEqual(7.5);
+    expect(symbol.left).toBeCloseTo(box(tray, ".heading").left, 0);
+    expect(tint.left - surface.left).toBeGreaterThan(1);
+    expect(surface.right - tint.right).toBeCloseTo(tint.left - surface.left, 0);
   });
 
   it("persist-key keeps the state that the user chose", async () => {

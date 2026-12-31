@@ -137,7 +137,12 @@ export class BkTasksTray extends BkElement {
     .body[hidden] { block-size: 0; opacity: 0; }
     @media (prefers-reduced-motion: reduce) { .body { transition: none; } }
     .list { max-block-size: var(--bk-tasks-tray-max-height, 50dvh); }
-    .jobs { display: grid; gap: var(--bk-space-3); padding: var(--bk-space-1) var(--_bk-tasks-tray-pad); --bk-tasks-item-padding-inline: 0px; }
+    /* The text of the rows is in line with the heading. The tint of a row goes over the padding, so it keeps off the symbol. A long line does not widen the list. */
+    .jobs {
+      --_bk-tasks-tray-tint: min(var(--_bk-tasks-tray-pad), var(--bk-space-2)); --bk-tasks-item-padding-inline: var(--_bk-tasks-tray-tint);
+      display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--bk-space-3); padding: var(--bk-space-1) var(--_bk-tasks-tray-pad);
+    }
+    .jobs ::slotted(bk-tasks) { margin-inline: calc(-1 * var(--_bk-tasks-tray-tint)); }
     /* Pill: a small button while it is closed. The heading stays in its name. */
     :host([variant="pill"]) { --_bk-tasks-tray-pad: var(--bk-tasks-tray-padding, var(--bk-space-2-5)); --bk-tasks-item-media-size: var(--bk-control-sm); --bk-tasks-item-padding-block: var(--bk-space-1-5); }
     :host([variant="pill"]) .button { min-block-size: var(--bk-control-md); padding-block: var(--bk-space-1-5); }

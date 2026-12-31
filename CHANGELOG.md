@@ -2,6 +2,12 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.66
+
+### Fixes
+
+- `bk-tasks-tray`: the tint of a row under the pointer keeps off the symbol and the text. It was flush with them. A long line in a row no longer widens the list.
+
 ## 0.7.65
 
 ### New
