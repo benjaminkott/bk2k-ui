@@ -1,25 +1,25 @@
 import { afterEach, describe, expect, it } from "vitest";
-import "./bk-period-nav.js";
-import type { BkPeriodNav } from "./bk-period-nav.js";
+import "./bk-nav-period.js";
+import type { BkNavPeriod } from "./bk-nav-period.js";
 import { setLinkResolver } from "../internal/link.js";
 
-async function mount(markup: string): Promise<BkPeriodNav> {
+async function mount(markup: string): Promise<BkNavPeriod> {
   const host = document.createElement("div");
   host.innerHTML = markup;
   document.body.append(host);
-  const p = host.querySelector("bk-period-nav")!;
+  const p = host.querySelector("bk-nav-period")!;
   await p.updateComplete;
   for (const b of p.shadowRoot!.querySelectorAll("bk-button")) await (b as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete;
   return p;
 }
-const part = (p: BkPeriodNav, name: string) => p.shadowRoot!.querySelector<HTMLElement>(`bk-button[part='${name}']`);
-const control = (p: BkPeriodNav, name: string) => part(p, name)?.shadowRoot!.querySelector<HTMLElement>("[part='control']") ?? null;
+const part = (p: BkNavPeriod, name: string) => p.shadowRoot!.querySelector<HTMLElement>(`bk-button[part='${name}']`);
+const control = (p: BkNavPeriod, name: string) => part(p, name)?.shadowRoot!.querySelector<HTMLElement>("[part='control']") ?? null;
 
 afterEach(() => { document.body.innerHTML = ""; setLinkResolver(undefined); });
 
-describe("bk-period-nav", () => {
+describe("bk-nav-period", () => {
   it("is a named navigation landmark with real links and named buttons", async () => {
-    const p = await mount(`<bk-period-nav previous-href="/w/1" next-href="/w/3">Week 2</bk-period-nav>`);
+    const p = await mount(`<bk-nav-period previous-href="/w/1" next-href="/w/3">Week 2</bk-nav-period>`);
     expect(p.shadowRoot!.querySelector("nav")!.getAttribute("aria-label")).toBe("Period navigation");
     expect(control(p, "previous")!.localName).toBe("a");
     expect(control(p, "previous")!.getAttribute("href")).toBe("/w/1");
@@ -30,13 +30,13 @@ describe("bk-period-nav", () => {
 
   it("passes the hrefs through the link resolver", async () => {
     setLinkResolver((h) => `/de${h}`);
-    const p = await mount(`<bk-period-nav previous-href="/w/1" next-href="/w/3" current-href="/w/now">Week 2</bk-period-nav>`);
+    const p = await mount(`<bk-nav-period previous-href="/w/1" next-href="/w/3" current-href="/w/now">Week 2</bk-nav-period>`);
     expect(control(p, "previous")!.getAttribute("href")).toBe("/de/w/1");
     expect(control(p, "current")!.getAttribute("href")).toBe("/de/w/now");
   });
 
   it("disables the next button without next-href and keeps it in place", async () => {
-    const p = await mount(`<bk-period-nav previous-href="/w/1">Week 2</bk-period-nav>`);
+    const p = await mount(`<bk-nav-period previous-href="/w/1">Week 2</bk-nav-period>`);
     const next = control(p, "next")!;
     expect(next.localName).toBe("button");
     expect((next as HTMLButtonElement).disabled).toBe(true);
@@ -44,7 +44,7 @@ describe("bk-period-nav", () => {
   });
 
   it("shows the current button only with current-href", async () => {
-    const p = await mount(`<bk-period-nav previous-href="/a" next-href="/b">Week 2</bk-period-nav>`);
+    const p = await mount(`<bk-nav-period previous-href="/a" next-href="/b">Week 2</bk-nav-period>`);
     expect(part(p, "current")).toBeNull();
     p.currentHref = "/now";
     await p.updateComplete;
@@ -52,7 +52,7 @@ describe("bk-period-nav", () => {
   });
 
   it("fires a cancelable navigate event on a plain click", async () => {
-    const p = await mount(`<bk-period-nav previous-href="/w/1">Week 2</bk-period-nav>`);
+    const p = await mount(`<bk-nav-period previous-href="/w/1">Week 2</bk-nav-period>`);
     let href = "";
     p.addEventListener("navigate", (e) => { e.preventDefault(); href = (e as CustomEvent).detail.href; });
     control(p, "previous")!.click();
@@ -60,7 +60,7 @@ describe("bk-period-nav", () => {
   });
 
   it("hides the note region until the slot has content", async () => {
-    const p = await mount(`<bk-period-nav>Week 2</bk-period-nav>`);
+    const p = await mount(`<bk-nav-period>Week 2</bk-nav-period>`);
     expect(p.shadowRoot!.querySelector<HTMLElement>(".note")!.hidden).toBe(true);
     const note = document.createElement("span");
     note.slot = "note";
@@ -71,7 +71,7 @@ describe("bk-period-nav", () => {
   });
 
   it("uses the German names and the label overrides", async () => {
-    const p = await mount(`<bk-period-nav lang="de" previous-href="/a" next-href="/b" current-href="/c">Woche 2</bk-period-nav>`);
+    const p = await mount(`<bk-nav-period lang="de" previous-href="/a" next-href="/b" current-href="/c">Woche 2</bk-nav-period>`);
     expect(p.shadowRoot!.querySelector("nav")!.getAttribute("aria-label")).toBe("Zeitraum-Navigation");
     expect(control(p, "previous")!.getAttribute("aria-label")).toBe("Vorheriger Zeitraum");
     expect(control(p, "next")!.getAttribute("aria-label")).toBe("Nächster Zeitraum");
@@ -83,7 +83,7 @@ describe("bk-period-nav", () => {
   });
 
   it("mirrors the arrows right to left", async () => {
-    const p = await mount(`<bk-period-nav dir="rtl" previous-href="/a" next-href="/b">Week 2</bk-period-nav>`);
+    const p = await mount(`<bk-nav-period dir="rtl" previous-href="/a" next-href="/b">Week 2</bk-nav-period>`);
     const icon = part(p, "previous")!.querySelector("bk-icon")!;
     expect(getComputedStyle(icon).scale).toBe("-1 1");
   });

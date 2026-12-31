@@ -12,12 +12,12 @@ import "../icons/set/chevron-left.js";
 import "../icons/set/chevron-right.js";
 // end of icons
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
-import "#bk/i18n/parts/en/components/bk-period-nav.js";
-import "#bk/i18n/parts/de/components/bk-period-nav.js";
+import "#bk/i18n/parts/en/components/bk-nav-period.js";
+import "#bk/i18n/parts/de/components/bk-nav-period.js";
 // end of texts
 
 export type { NavigateDetail } from "../internal/link.js";
-export type PeriodNavSize = "sm" | "md" | "lg";
+export type NavPeriodSize = "sm" | "md" | "lg";
 
 /**
  * Navigation between periods of a dashboard: a link to the previous period, the range as text, a link to the
@@ -25,10 +25,10 @@ export type PeriodNavSize = "sm" | "md" | "lg";
  * For views by day, week or month. The pages of a document use `bk-page-pager`.
  *
  * ```html
- * <bk-period-nav previous-href="?week=2026-W23" next-href="?week=2026-W25" current-href="?week=2026-W26">
+ * <bk-nav-period previous-href="?week=2026-W23" next-href="?week=2026-W25" current-href="?week=2026-W26">
  *   Mon, Jun 8 – Sun, Jun 14
  *   <span slot="note">Week still running, 3 of 7 days.</span>
- * </bk-period-nav>
+ * </bk-nav-period>
  * ```
  *
  * The app formats the range and the note. The element places them and names the links. Each link is a real `<a>`,
@@ -46,20 +46,20 @@ export type PeriodNavSize = "sm" | "md" | "lg";
  * @csspart current - The button for the current period.
  * @csspart range - The range text.
  * @csspart note - The note.
- * @cssprop --bk-period-nav-gap - Space between the parts of the row (default --bk-space-cluster).
- * @cssprop --bk-period-nav-range-fg - Colour of the range (default --bk-text).
- * @cssprop --bk-period-nav-range-size - Size of the range (default --bk-type-body).
- * @cssprop --bk-period-nav-range-weight - Weight of the range (default --bk-weight-medium).
- * @cssprop --bk-period-nav-note-fg - Colour of the note (default --bk-text-muted).
- * @cssprop --bk-period-nav-note-size - Size of the note (default --bk-type-small).
+ * @cssprop --bk-nav-period-gap - Space between the parts of the row (default --bk-space-cluster).
+ * @cssprop --bk-nav-period-range-fg - Colour of the range (default --bk-text).
+ * @cssprop --bk-nav-period-range-size - Size of the range (default --bk-type-body).
+ * @cssprop --bk-nav-period-range-weight - Weight of the range (default --bk-weight-medium).
+ * @cssprop --bk-nav-period-note-fg - Colour of the note (default --bk-text-muted).
+ * @cssprop --bk-nav-period-note-size - Size of the note (default --bk-type-small).
  *
  * @keyboard Tab - Move focus to the next enabled button.
  * @keyboard Enter - Follow the link of the focused button.
  * @a11y A `navigation` landmark named "Period navigation" (`label`). The buttons are links with an icon and the names "Previous period" and "Next period"; the arrows are hidden. At the newest period the next button is a native disabled button. The current button shows its name as text.
  * @fires {CustomEvent<NavigateDetail>} navigate - The user makes a plain click on a link (primary button, no modifier key). `detail.href` is the resolved address. Bubbles, composed, cancelable: `preventDefault()` stops the browser, and the router of the app handles the navigation.
- * @tag bk-period-nav
+ * @tag bk-nav-period
  */
-export class BkPeriodNav extends BkElement {
+export class BkNavPeriod extends BkElement {
   static properties = {
     previousHref: { attribute: "previous-href" },
     nextHref: { attribute: "next-href" },
@@ -86,7 +86,7 @@ export class BkPeriodNav extends BkElement {
   /** Text of the current button (default "Current period"). */
   declare currentLabel: string | undefined;
   /** Size of the buttons: `sm`, `md` (default) or `lg`. */
-  declare size: PeriodNavSize;
+  declare size: NavPeriodSize;
 
   private i18n = new LocalizeController(this);
   private slots = new SlotController(this);
@@ -100,16 +100,16 @@ export class BkPeriodNav extends BkElement {
     :host { display: block; }
     nav {
       display: flex; flex-wrap: wrap; align-items: center;
-      gap: var(--bk-period-nav-gap, var(--bk-space-cluster));
+      gap: var(--bk-nav-period-gap, var(--bk-space-cluster));
     }
-    .step { display: inline-flex; max-inline-size: 100%; align-items: center; gap: var(--bk-period-nav-gap, var(--bk-space-cluster)); }
+    .step { display: inline-flex; max-inline-size: 100%; align-items: center; gap: var(--bk-nav-period-gap, var(--bk-space-cluster)); }
     .range {
-      color: var(--bk-period-nav-range-fg, var(--bk-text)); font-size: var(--bk-period-nav-range-size, var(--bk-type-body));
-      font-weight: var(--bk-period-nav-range-weight, var(--bk-weight-medium)); line-height: var(--bk-line-height-body);
+      color: var(--bk-nav-period-range-fg, var(--bk-text)); font-size: var(--bk-nav-period-range-size, var(--bk-type-body));
+      font-weight: var(--bk-nav-period-range-weight, var(--bk-weight-medium)); line-height: var(--bk-line-height-body);
       font-variant-numeric: tabular-nums; text-wrap: balance;
     }
     .note {
-      color: var(--bk-period-nav-note-fg, var(--bk-text-muted)); font-size: var(--bk-period-nav-note-size, var(--bk-type-small));
+      color: var(--bk-nav-period-note-fg, var(--bk-text-muted)); font-size: var(--bk-nav-period-note-size, var(--bk-type-small));
       line-height: var(--bk-line-height-body); flex: 1 1 auto;
     }
     .note[hidden] { display: none; }
@@ -138,8 +138,8 @@ export class BkPeriodNav extends BkElement {
   }
 }
 
-define("bk-period-nav", BkPeriodNav);
+define("bk-nav-period", BkNavPeriod);
 
 declare global {
-  interface HTMLElementTagNameMap { "bk-period-nav": BkPeriodNav; }
+  interface HTMLElementTagNameMap { "bk-nav-period": BkNavPeriod; }
 }

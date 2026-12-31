@@ -1,28 +1,28 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import "./bk-code-display.js";
-import type { BkCodeDisplay } from "./bk-code-display.js";
+import "./bk-passcode.js";
+import type { BkPasscode } from "./bk-passcode.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
-async function mount(markup: string): Promise<BkCodeDisplay> {
+async function mount(markup: string): Promise<BkPasscode> {
   const host = document.createElement("div");
   host.innerHTML = markup;
   document.body.append(host);
   await settle();
-  const el = host.querySelector<BkCodeDisplay>("bk-code-display")!;
+  const el = host.querySelector<BkPasscode>("bk-passcode")!;
   await el.updateComplete;
   return el;
 }
-const groups = (el: BkCodeDisplay) => [...el.shadowRoot!.querySelectorAll("[part=group]")].map((g) => g.textContent!.replace(/\s/g, ""));
-const internals = (el: BkCodeDisplay) => (el as unknown as { internals: ElementInternals }).internals;
+const groups = (el: BkPasscode) => [...el.shadowRoot!.querySelectorAll("[part=group]")].map((g) => g.textContent!.replace(/\s/g, ""));
+const internals = (el: BkPasscode) => (el as unknown as { internals: ElementInternals }).internals;
 
 afterEach(() => {
   document.body.innerHTML = "";
   vi.restoreAllMocks();
 });
 
-describe("bk-code-display", () => {
+describe("bk-passcode", () => {
   it("shows the code in groups of three by default; group sets the size, 0 shows no groups", async () => {
-    const el = await mount(`<bk-code-display value="123456"></bk-code-display>`);
+    const el = await mount(`<bk-passcode value="123456"></bk-passcode>`);
     expect(groups(el)).toEqual(["123", "456"]);
     el.group = 4;
     el.value = "WDJB MJHT X";
@@ -34,7 +34,7 @@ describe("bk-code-display", () => {
   });
 
   it("the gap between groups is not a character: the text of the code has no space", async () => {
-    const el = await mount(`<bk-code-display value="123456"></bk-code-display>`);
+    const el = await mount(`<bk-passcode value="123456"></bk-passcode>`);
     const code = el.shadowRoot!.querySelector<HTMLElement>("[part=code]")!;
     expect(code.textContent!.replace(/\s/g, "")).toBe("123456");
     const [first, second] = el.shadowRoot!.querySelectorAll<HTMLElement>("[part=group]");
@@ -45,7 +45,7 @@ describe("bk-code-display", () => {
   });
 
   it("screen readers read the code character by character; label makes a named group", async () => {
-    const el = await mount(`<bk-code-display value="123456"></bk-code-display>`);
+    const el = await mount(`<bk-passcode value="123456"></bk-passcode>`);
     expect(el.shadowRoot!.querySelector("[part=code]")!.getAttribute("aria-hidden")).toBe("true");
     expect(el.shadowRoot!.querySelector(".sr-only")!.textContent).toBe("1 2 3 4 5 6");
     expect(internals(el).role).toBeNull();
@@ -56,13 +56,13 @@ describe("bk-code-display", () => {
   });
 
   it("reads from left to right in a right to left page", async () => {
-    const el = await mount(`<div dir="rtl"><bk-code-display value="123456"></bk-code-display></div>`);
+    const el = await mount(`<div dir="rtl"><bk-passcode value="123456"></bk-passcode></div>`);
     const [first, second] = el.shadowRoot!.querySelectorAll<HTMLElement>("[part=group]");
     expect(first.getBoundingClientRect().left).toBeLessThan(second.getBoundingClientRect().left);
   });
 
   it("boxes shows one box of the control size for each character", async () => {
-    const el = await mount(`<bk-code-display value="1234" variant="boxes" size="lg"></bk-code-display>`);
+    const el = await mount(`<bk-passcode value="1234" variant="boxes" size="lg"></bk-passcode>`);
     const chars = [...el.shadowRoot!.querySelectorAll<HTMLElement>("[part=char]")];
     expect(chars).toHaveLength(4);
     const probe = document.createElement("div");
@@ -75,16 +75,16 @@ describe("bk-code-display", () => {
   });
 
   it("the sizes grow the text", async () => {
-    const sm = await mount(`<bk-code-display value="1" size="sm"></bk-code-display>`);
-    const md = await mount(`<bk-code-display value="1"></bk-code-display>`);
-    const lg = await mount(`<bk-code-display value="1" size="lg"></bk-code-display>`);
-    const fs = (el: BkCodeDisplay) => parseFloat(getComputedStyle(el.shadowRoot!.querySelector("[part=code]")!).fontSize);
+    const sm = await mount(`<bk-passcode value="1" size="sm"></bk-passcode>`);
+    const md = await mount(`<bk-passcode value="1"></bk-passcode>`);
+    const lg = await mount(`<bk-passcode value="1" size="lg"></bk-passcode>`);
+    const fs = (el: BkPasscode) => parseFloat(getComputedStyle(el.shadowRoot!.querySelector("[part=code]")!).fontSize);
     expect(fs(sm)).toBeLessThan(fs(md));
     expect(fs(md)).toBeLessThan(fs(lg));
   });
 
   it("copyable adds a copy button that copies the code without gaps and names the code", async () => {
-    const el = await mount(`<bk-code-display value="123 456" label="Pairing code"></bk-code-display>`);
+    const el = await mount(`<bk-passcode value="123 456" label="Pairing code"></bk-passcode>`);
     expect(el.shadowRoot!.querySelector("bk-button-copy")).toBeNull();
     el.copyable = true;
     await el.updateComplete;

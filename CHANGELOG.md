@@ -9,6 +9,9 @@ forces no layout, does nothing while nothing happens, and leaves nothing behind.
 
 ### Changes that need a line in the app
 
+- `bk-period-nav` is `bk-nav-period`: the family comes first, as in `bk-nav-toc`. `bk-code-display` is `bk-passcode`: it shows a code to read, not source
+  code. The classes (`BkNavPeriod`, `BkPasscode`), the modules and the tokens (`--bk-nav-period-*`, `--bk-passcode-*`) have the new names too.
+  `node scripts/rename-elements.mjs <folder>` of the repository changes them in an app.
 - Tests: an element measures its size before the next paint, not during its update. A test that reads a measured state directly after `updateComplete`
   (a scrolling edge, a pinned column, a narrow layout) waits with `settled()` from `@bk2k/ui/testing.js`.
 - A property that takes data (`options`, `rows`, `data`, `series`, `peaks`, …) compares the content. A new array with the same content renders nothing.

@@ -4,10 +4,10 @@ import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { LateLoad } from "../internal/late.js";
 import { base, srOnly } from "../internal/styles.js";
-import { lateParts } from "#bk/internal/late/bk-code-display.js";
+import { lateParts } from "#bk/internal/late/bk-passcode.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
-import "#bk/i18n/parts/en/components/bk-code-display.js";
-import "#bk/i18n/parts/de/components/bk-code-display.js";
+import "#bk/i18n/parts/en/components/bk-passcode.js";
+import "#bk/i18n/parts/de/components/bk-passcode.js";
 // end of texts
 
 /** The copy button, in use with `copyable`. */
@@ -19,8 +19,8 @@ const copyParts = new LateLoad(lateParts, "bk-button-copy");
  * For a code that the user types, use `<bk-input-code>`.
  *
  * ```html
- * <bk-code-display value="123456" label="Pairing code"></bk-code-display>
- * <bk-code-display value="WDJBMJHT" group="4" variant="boxes" size="lg" copyable></bk-code-display>
+ * <bk-passcode value="123456" label="Pairing code"></bk-passcode>
+ * <bk-passcode value="WDJBMJHT" group="4" variant="boxes" size="lg" copyable></bk-passcode>
  * ```
  *
  * - `value` is the code without separators. The element removes white space from it.
@@ -38,22 +38,22 @@ const copyParts = new LateLoad(lateParts, "bk-button-copy");
  * @csspart group - One group of characters.
  * @csspart char - One character (the box with `variant="boxes"`).
  * @csspart copy - The copy button.
- * @cssprop --bk-code-display-font-family - Font of the characters (default --bk-font-mono).
- * @cssprop --bk-code-display-font-size - Size of the characters (default from `size`: --bk-type-h3, --bk-type-h2, --bk-type-h1; `boxes`: --bk-type-lead, --bk-type-h3, --bk-type-h2).
- * @cssprop --bk-code-display-font-weight - Weight of the characters (default --bk-weight-semibold).
- * @cssprop --bk-code-display-fg - Colour of the characters (default --bk-text).
- * @cssprop --bk-code-display-char-gap - Space between two characters of a group (default --bk-space-0; `boxes`: --bk-space-1).
- * @cssprop --bk-code-display-group-gap - Space between two groups (default --bk-space-3).
- * @cssprop --bk-code-display-gap - Space between the code and the copy button (default --bk-space-2).
- * @cssprop --bk-code-display-box-size - Width and height of a box with `variant="boxes"` (default from `size`: --bk-control-sm|md|lg).
- * @cssprop --bk-code-display-box-bg - Background of a box (default --bk-layer-sunken-bg).
- * @cssprop --bk-code-display-box-border - Border colour of a box (default --bk-line).
- * @cssprop --bk-code-display-box-radius - Corners of a box (default --bk-radius-control, else --bk-radius-md).
+ * @cssprop --bk-passcode-font-family - Font of the characters (default --bk-font-mono).
+ * @cssprop --bk-passcode-font-size - Size of the characters (default from `size`: --bk-type-h3, --bk-type-h2, --bk-type-h1; `boxes`: --bk-type-lead, --bk-type-h3, --bk-type-h2).
+ * @cssprop --bk-passcode-font-weight - Weight of the characters (default --bk-weight-semibold).
+ * @cssprop --bk-passcode-fg - Colour of the characters (default --bk-text).
+ * @cssprop --bk-passcode-char-gap - Space between two characters of a group (default --bk-space-0; `boxes`: --bk-space-1).
+ * @cssprop --bk-passcode-group-gap - Space between two groups (default --bk-space-3).
+ * @cssprop --bk-passcode-gap - Space between the code and the copy button (default --bk-space-2).
+ * @cssprop --bk-passcode-box-size - Width and height of a box with `variant="boxes"` (default from `size`: --bk-control-sm|md|lg).
+ * @cssprop --bk-passcode-box-bg - Background of a box (default --bk-layer-sunken-bg).
+ * @cssprop --bk-passcode-box-border - Border colour of a box (default --bk-line).
+ * @cssprop --bk-passcode-box-radius - Corners of a box (default --bk-radius-control, else --bk-radius-md).
  *
- * @tag bk-code-display
+ * @tag bk-passcode
  * @a11y Screen readers read the code character by character ("1 2 3 4 5 6"), not as a number. With `label` the element is a `group` with that name. The copy button has a name and announces "Copied".
  */
-export class BkCodeDisplay extends BkElement {
+export class BkPasscode extends BkElement {
   static properties = {
     value: {},
     group: { type: Number },
@@ -92,30 +92,30 @@ export class BkCodeDisplay extends BkElement {
   static styles = [base, srOnly, css`
     :host {
       display: inline-flex; align-items: center; flex-wrap: wrap; vertical-align: top; max-inline-size: 100%;
-      gap: var(--bk-code-display-gap, var(--bk-space-2));
-      --_bk-code-display-fs: var(--bk-type-h2); --_bk-code-display-box: var(--bk-control-md);
-      --_bk-code-display-char-gap: var(--bk-space-0);
+      gap: var(--bk-passcode-gap, var(--bk-space-2));
+      --_bk-passcode-fs: var(--bk-type-h2); --_bk-passcode-box: var(--bk-control-md);
+      --_bk-passcode-char-gap: var(--bk-space-0);
     }
-    :host([size="sm"]) { --_bk-code-display-fs: var(--bk-type-h3); --_bk-code-display-box: var(--bk-control-sm); }
-    :host([size="lg"]) { --_bk-code-display-fs: var(--bk-type-h1); --_bk-code-display-box: var(--bk-control-lg); }
+    :host([size="sm"]) { --_bk-passcode-fs: var(--bk-type-h3); --_bk-passcode-box: var(--bk-control-sm); }
+    :host([size="lg"]) { --_bk-passcode-fs: var(--bk-type-h1); --_bk-passcode-box: var(--bk-control-lg); }
     /* A box contains its character: the text is one step smaller than without boxes. */
-    :host([variant="boxes"]) { --_bk-code-display-char-gap: var(--bk-space-1); --_bk-code-display-fs: var(--bk-type-h3); }
-    :host([variant="boxes"][size="sm"]) { --_bk-code-display-fs: var(--bk-type-lead); }
-    :host([variant="boxes"][size="lg"]) { --_bk-code-display-fs: var(--bk-type-h2); }
+    :host([variant="boxes"]) { --_bk-passcode-char-gap: var(--bk-space-1); --_bk-passcode-fs: var(--bk-type-h3); }
+    :host([variant="boxes"][size="sm"]) { --_bk-passcode-fs: var(--bk-type-lead); }
+    :host([variant="boxes"][size="lg"]) { --_bk-passcode-fs: var(--bk-type-h2); }
     /* A code reads from left to right, also in a right to left page. */
     .code {
-      display: inline-flex; flex-wrap: wrap; gap: var(--bk-code-display-group-gap, var(--bk-space-3)); direction: ltr; unicode-bidi: isolate;
-      font-family: var(--bk-code-display-font-family, var(--bk-font-mono)); font-size: var(--bk-code-display-font-size, var(--_bk-code-display-fs));
-      font-weight: var(--bk-code-display-font-weight, var(--bk-weight-semibold)); line-height: var(--bk-line-height-heading);
-      font-variant-numeric: tabular-nums slashed-zero; color: var(--bk-code-display-fg, var(--bk-text)); white-space: nowrap;
+      display: inline-flex; flex-wrap: wrap; gap: var(--bk-passcode-group-gap, var(--bk-space-3)); direction: ltr; unicode-bidi: isolate;
+      font-family: var(--bk-passcode-font-family, var(--bk-font-mono)); font-size: var(--bk-passcode-font-size, var(--_bk-passcode-fs));
+      font-weight: var(--bk-passcode-font-weight, var(--bk-weight-semibold)); line-height: var(--bk-line-height-heading);
+      font-variant-numeric: tabular-nums slashed-zero; color: var(--bk-passcode-fg, var(--bk-text)); white-space: nowrap;
     }
-    .group { display: inline-flex; gap: var(--bk-code-display-char-gap, var(--_bk-code-display-char-gap)); }
+    .group { display: inline-flex; gap: var(--bk-passcode-char-gap, var(--_bk-passcode-char-gap)); }
     :host([variant="boxes"]) .char {
       display: inline-grid; place-items: center; flex: none;
-      inline-size: var(--bk-code-display-box-size, var(--_bk-code-display-box)); block-size: var(--bk-code-display-box-size, var(--_bk-code-display-box));
-      background: var(--bk-code-display-box-bg, var(--bk-layer-sunken-bg));
-      border: var(--bk-border-width) solid var(--bk-code-display-box-border, var(--bk-line));
-      border-radius: var(--bk-code-display-box-radius, var(--bk-radius-control, var(--bk-radius-md)));
+      inline-size: var(--bk-passcode-box-size, var(--_bk-passcode-box)); block-size: var(--bk-passcode-box-size, var(--_bk-passcode-box));
+      background: var(--bk-passcode-box-bg, var(--bk-layer-sunken-bg));
+      border: var(--bk-border-width) solid var(--bk-passcode-box-border, var(--bk-line));
+      border-radius: var(--bk-passcode-box-radius, var(--bk-radius-control, var(--bk-radius-md)));
     }
     /* The text for screen readers is not part of a selection: a copy by hand contains the code once. */
     .sr-only { user-select: none; }
@@ -158,8 +158,8 @@ export class BkCodeDisplay extends BkElement {
   }
 }
 
-define("bk-code-display", BkCodeDisplay);
+define("bk-passcode", BkPasscode);
 
 declare global {
-  interface HTMLElementTagNameMap { "bk-code-display": BkCodeDisplay; }
+  interface HTMLElementTagNameMap { "bk-passcode": BkPasscode; }
 }

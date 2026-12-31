@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Renames the elements of @bk2k/ui to the family-first names of release 0.4 (a hard cut).
+ * Renames the elements of @bk2k/ui to the family-first names of release 0.4 and the two new names of release 0.7.64 (a hard cut).
  *
  * It replaces in the given files and folders:
  * - tag names (`<bk-number-field>`, `"bk-number-field"`, CSS selectors, import paths),
@@ -58,6 +58,8 @@ export const RENAMES = {
   "bk-app": "bk-app-state",
   "bk-badged": "bk-badge",
   "bk-tiles": "bk-split-grid",
+  "bk-code-display": "bk-passcode",
+  "bk-period-nav": "bk-nav-period",
 };
 /** Exported names that changed: types named after an element, and the looks (once presets). */
 export const TYPES = {
