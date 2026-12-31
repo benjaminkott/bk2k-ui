@@ -128,7 +128,7 @@ story in a browser (on GitHub). When a rule stops you, use the shared module. If
 - **Data that is the same renders nothing.** A property that takes an array or an object has `hasChanged: dataChanged`
   (`internal/same-data.ts`): apps give a new array with the same content on each render. Do not use it when an event returns
   the objects of the app.
-- **Shared observers.** Make a `ResizeObserver` with `resizeObserver()` and a `MutationObserver` with `mutationObserver()`
+- **Shared observers.** A callback of `resizeObserver()` that reads the layout returns a function that writes. Make a `ResizeObserver` with `resizeObserver()` and a `MutationObserver` with `mutationObserver()`
   (`internal/server.ts`). An element adds a listener to `window` or `document` only while it needs it.
 - **A container ignores the page inside it.** Watch the children with `childrenObserver()` (`internal/server.ts`). A change deeper in the content
   renders no container (`src/updates.test.ts`).
@@ -144,6 +144,9 @@ story in a browser (on GitHub). When a rule stops you, use the shared module. If
   to the boxes that stick now. Let CSS or a `viewBox` scale a drawing, not a script.
 - **Large data.** Render only the rows in the view (`VirtualController`). Do no work for each item on each key, scroll or
   hover.
+- **A step of a user renders an element once.** `make perf-use` does with each story what a user does: hover, wheel, Tab, keys, clicks, text
+  and a new width. It fails above a limit for each step (`STEP` in `scripts/perf.mjs`): the renders, the layouts, the renders of one element, and
+  global listeners that stay. An exception has its reason in `KNOWN_USE`.
 - `make perf` counts and fails above a limit (`faults` in `scripts/perf.mjs`). `--forced`, `--why` and `--who` show the
   cause. `make perf-scenes` measures the time of large data and long gestures (`scripts/perf/scenes.ts`). When you change an
   element of a scene, compare the time before and after your change.

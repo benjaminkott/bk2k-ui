@@ -260,7 +260,7 @@ export class BkText extends BkElement {
   /** The segments of a highlighted text: plain strings and matches. */
   private segments: { text: string; mark: boolean }[] | undefined;
   private text = mutationObserver(() => this.requestUpdate());
-  private sizes = resizeObserver(() => this.measure()());
+  private sizes = resizeObserver(() => this.measure());
 
   connectedCallback() {
     super.connectedCallback();

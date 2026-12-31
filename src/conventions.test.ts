@@ -178,6 +178,16 @@ describe("story conventions", () => {
     expect(bad).toEqual([]);
   });
 
+  it("the title of the stories is the tag without `bk-` and without the word of its group", () => {
+    const bad = Object.entries(stories).filter(([file]) => /components\/bk-[^/]+\.stories\.ts$/.test(file)).flatMap(([file, src]) => {
+      const title = /^  title: "([^"]+)"/m.exec(src)?.[1] ?? "", tag = /^  component: "bk-([^"]+)"/m.exec(src)?.[1];
+      if (!tag) return [];
+      const [group, name] = title.toLowerCase().replace(/ /g, "-").split("/");
+      return [tag, tag.replace(`${group.replace(/s$/, "")}-`, "")].includes(name) ? [] : [`${file}: ${title}`];
+    });
+    expect(bad).toEqual([]);
+  });
+
   it("stories push nothing to the end with inline auto margins (regions and bk-bar place it)", () => {
     const bad = Object.entries(stories).flatMap(([f, src]) => [...src.matchAll(/style="[^"]*margin-(?:inline-start|inline-end|left|right)\s*:\s*auto/g)].map(() => f));
     expect(bad).toEqual([]);

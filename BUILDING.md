@@ -639,7 +639,7 @@ Rules:
 ### Scheduling
 
 **Job:** the user books a time, sets a length of time, or sets the opening hours of a week.
-**Stories:** `Patterns/Scheduling` (Appointment, Opening hours), `Forms/Radio` (Time slots), `Forms/Segmented` (Scale).
+**Stories:** `Patterns/Scheduling` (Appointment, Opening hours), `Forms/Radio Group` (Time slots), `Forms/Segmented` (Scale).
 
 ```html
 <!-- An appointment: a day, a free time, a length -->
@@ -679,7 +679,7 @@ Rules:
   Do not use buttons or chips for a choice that the form submits.
 - A choice of pictures is the same group with a picture in the `media` slot of each `bk-radio` (or `bk-checkbox`, for more
   than one). Do not build it from links or cards: a screen reader then does not hear a choice. With `hide-control` the
-  frame shows the choice, and no circle covers the picture. Small dense tiles need tokens only (`Forms/Radio`, "Dense tiles").
+  frame shows the choice, and no circle covers the picture. Small dense tiles need tokens only (`Forms/Radio Group`, "Dense tiles").
 - When the choice opens the next step at once, set `activation="manual"` and listen to `click`. The arrow keys then do
   not leave the step.
 - A length of time is a `bk-input-duration` (`PT1H30M`). A time of day is a `bk-input-time` (`09:30`). Do not use

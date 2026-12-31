@@ -14,7 +14,7 @@ import { photos } from "../stories/photos.js";
 type Args = { label: string; hint: string; error: string; value: string; orientation: string; size: string; variant: string; activation: string; hideControl?: boolean; required: boolean; disabled: boolean };
 
 const meta = {
-  title: "Forms/Radio",
+  title: "Forms/Radio Group",
   component: "bk-radio-group",
   subcomponents: { BkRadio: "bk-radio" },
   args: { label: "Notifications", hint: "", error: "", value: "mentions", orientation: "vertical", size: "md", variant: "default", activation: "automatic", required: false, disabled: false },

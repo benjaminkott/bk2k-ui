@@ -94,3 +94,10 @@ it("resizeObserver: all callbacks of a frame run before the elements render, and
   await frames();
   expect(log).toEqual([]);
 });
+
+it("resizeObserver: a callback can return what it writes, and the writes run after all reads", async () => {
+  const log: string[] = [], all = boxes(2);
+  all.forEach((el, i) => resizeObserver(() => { log.push(`read ${i}`); return () => { log.push(`write ${i}`); }; }).observe(el));
+  await frames();
+  expect(log).toEqual(["read 0", "read 1", "write 0", "write 1"]);
+});

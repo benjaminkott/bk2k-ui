@@ -12,7 +12,7 @@ import "./bk-stack.js";
 type Args = { heading: string; description: string; eyebrow: string; divider: boolean };
 
 const meta = {
-  title: "Page/Page Header",
+  title: "Page/Header",
   component: "bk-page-header",
   args: { heading: "Design review", description: "Concept for the shared component library, ready for feedback.", eyebrow: "Project", divider: true },
   render: (a) => html`<bk-page-header heading=${a.heading} description=${a.description} eyebrow=${a.eyebrow} ?divider=${a.divider}>

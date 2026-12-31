@@ -197,4 +197,19 @@ describe("bk-listbox-columns data-value", () => {
     const first = columns(el)[0];
     expect([...first.querySelectorAll<HTMLElement>("[role=option]")].map((o) => o.dataset.value)).toEqual(["de", "fr"]);
   });
+
+  it("the focus that goes to another column renders no state without a focus", async () => {
+    const el = await mount<BkListboxColumns>(`<bk-listbox-columns label="Location" value="muc">${data}</bk-listbox-columns>`, "bk-listbox-columns");
+    columns(el)[0].focus();
+    await el.updateComplete;
+    const states: unknown[] = [], update = (el as unknown as { willUpdate(c: Map<string, unknown>): void }).willUpdate;
+    Object.assign(el, { willUpdate(c: Map<string, unknown>) { states.push((el as unknown as { hasFocus: boolean }).hasFocus); update.call(el, c); } });
+    await userEvent.click(columns(el)[1]);
+    await settle();
+    expect(focusedLevel(el)).toBe(1);
+    expect(states).not.toContain(false);
+    (el.shadowRoot!.activeElement as HTMLElement).blur();
+    await settle();
+    expect(states.at(-1)).toBe(false);
+  });
 });

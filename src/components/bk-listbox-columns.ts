@@ -404,6 +404,11 @@ export class BkListboxColumns extends FormControl {
     if (!item.children?.length) this.goTo(level);
   }
 
+  /** The focus goes to another column: that column takes over, so nothing renders between the two. */
+  private onBlur = (e: FocusEvent) => {
+    if (!(e.relatedTarget instanceof Element && this.renderRoot.contains(e.relatedTarget))) this.hasFocus = false;
+  };
+
   private onFocus(level: number) {
     this.hasFocus = true;
     if (this.col !== level) this.col = level;
@@ -496,7 +501,7 @@ export class BkListboxColumns extends FormControl {
         id="col-${level}" tabindex=${this.isDisabled ? "-1" : current ? "0" : "-1"} aria-label=${name}
         aria-activedescendant=${ifDefined(activeAt >= 0 ? this.rowId(level, activeAt) : undefined)}
         aria-describedby=${ifDefined(desc)} aria-required=${this.required ? "true" : nothing} aria-disabled=${this.isDisabled ? "true" : nothing}
-        @focus=${() => this.onFocus(level)} @blur=${() => (this.hasFocus = false)} @keydown=${(e: KeyboardEvent) => this.onKeydown(e, level)}>
+        @focus=${() => this.onFocus(level)} @blur=${this.onBlur} @keydown=${(e: KeyboardEvent) => this.onKeydown(e, level)}>
       ${parent ? html`<button type="button" class="back" part="back" tabindex="-1" @click=${() => this.goTo(level - 1)}><bk-icon name="chevron-left"></bk-icon>${this.i18n.t("cascadeBack")}</button>` : nothing}
       ${list.map((it, i) => {
         const branch = !!it.children?.length;

@@ -14,6 +14,8 @@ const ran = { updates: 0, frames: 0, timers: 0, handlers: 0 };
 const updated = new Map<string, number>(), names = new Map<string, number>();
 /** Why an element updated again: the names of the changed properties. */
 const reasons = new Map<string, number>();
+/** The renders of each element since the last step of a user, and the largest number that one element had in one step. */
+let step = new Map<HTMLElement, number>(), most = { renders: 0, tag: "" };
 const count = (map: Map<string, number>, key: string, by = 1) => map.set(key, (map.get(key) ?? 0) + by);
 
 const globals: EventTarget[] = [window, document, document.documentElement];
@@ -57,6 +59,9 @@ proto.performUpdate = function (this: HTMLElement & typeof proto) {
     count(updated, this.localName);
     if (seen.has(this)) count(reasons, `${this.localName}(${[...this._$AL.keys()].map(String).join(",") || "requestUpdate()"})`);
     seen.add(this);
+    const n = (step.get(this) ?? 0) + 1;
+    step.set(this, n);
+    if (n > most.renders) most = { renders: n, tag: this.localName };
   }
   return perform.call(this);
 };
@@ -101,8 +106,8 @@ const nextFrame = () => new Promise<void>((r) => raf(() => timeout(r)));
 const microtasks = async () => { for (let i = 0; i < 40; i++) await null; };
 const wait = (ms: number) => new Promise<void>((r) => timeout(r, ms));
 const take = () => {
-  const out = { ...ran, tags: Object.fromEntries(updated), reasons: Object.fromEntries([...reasons].sort((a, b) => b[1] - a[1]).slice(0, 6)) };
-  ran.updates = ran.frames = ran.timers = ran.handlers = 0; updated.clear(); reasons.clear();
+  const out = { ...ran, most, tags: Object.fromEntries(updated), reasons: Object.fromEntries([...reasons].sort((a, b) => b[1] - a[1]).slice(0, 6)) };
+  ran.updates = ran.frames = ran.timers = ran.handlers = 0; updated.clear(); reasons.clear(); step.clear(); most = { renders: 0, tag: "" };
   return out;
 };
 const hosts: HTMLElement[] = [];
@@ -163,7 +168,8 @@ const perf = {
   },
   width(px: number) { const box = hosts[0].firstElementChild as HTMLElement; box.style.maxInlineSize = "none"; box.style.width = `${px}px`; },
   bring() { hosts[0].scrollIntoView(); (document.activeElement as HTMLElement | null)?.blur?.(); },
-  frame: () => nextFrame(),
+  /** One step of a user ends with the frame that shows it. */
+  async frame() { await nextFrame(); step = new Map(); },
   take,
   who() { who = true; callers.clear(); },
   callers: () => [...callers].sort((a, b) => b[1] - a[1]),

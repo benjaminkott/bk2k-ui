@@ -13,10 +13,14 @@ const idle = { observe() {}, unobserve() {}, disconnect() {}, takeRecords: () =>
 /**
  * A `ResizeObserver` in a browser; an observer that does nothing during server rendering. Use it
  * for an observer in a class field: the field exists as soon as the element exists.
+ * A callback that reads the layout returns a function that writes: the writes run after the reads of all elements.
  */
-export function resizeObserver(callback: ResizeObserverCallback): ResizeObserver {
+export function resizeObserver(callback: ResizeRead): ResizeObserver {
   return isServer ? (idle as unknown as ResizeObserver) : new SharedResizeObserver(callback);
 }
+
+/** Reads the layout, and returns what to write if something changed. */
+export type ResizeRead = (entries: ResizeObserverEntry[], observer: ResizeObserver) => void | (() => void);
 
 /** The observers of each watched element. */
 const watching = new WeakMap<Element, Set<SharedResizeObserver>>();
@@ -29,7 +33,7 @@ let native: ResizeObserver | undefined;
  */
 class SharedResizeObserver implements ResizeObserver {
   private targets = new Set<Element>();
-  constructor(private callback: ResizeObserverCallback) {}
+  constructor(private callback: ResizeRead) {}
 
   observe(target: Element) {
     if (this.targets.has(target)) return;
@@ -57,9 +61,9 @@ class SharedResizeObserver implements ResizeObserver {
   }
 
   /** Called by the shared observer. */
-  run(entries: ResizeObserverEntry[]) {
+  run(entries: ResizeObserverEntry[]): void | (() => void) {
     const own = entries.filter((entry) => this.targets.has(entry.target));
-    if (own.length) this.callback(own, this);
+    return own.length ? this.callback(own, this) : undefined;
   }
 }
 
@@ -70,10 +74,10 @@ function deliver(entries: ResizeObserverEntry[]) {
     if (list) list.push(entry);
     else jobs.set(observer, [entry]);
   }
-  for (const [observer, list] of jobs) {
-    // An error of one component does not stop the others.
-    try { observer.run(list); } catch (error) { reportError(error); }
-  }
+  // An error of one component does not stop the others.
+  const safely = <T>(run: () => T) => { try { return run(); } catch (error) { reportError(error); } };
+  const writes = [...jobs].map(([observer, list]) => safely(() => observer.run(list)));
+  for (const write of writes) if (typeof write === "function") safely(write);
 }
 
 /**

@@ -85,6 +85,45 @@ const faults = (r) => {
   return list;
 };
 
+/**
+ * The limits of one step of a user: `renders` and `layouts` are the mean of the steps, `most` is what one element may render
+ * in one step. A click is several events (press, focus, release, click) and can open a list or a dialog, so its content
+ * renders too. A new width can change each element of a
+ * story, so only `most` counts there.
+ */
+const STEP = {
+  hover: { renders: 2, layouts: 2, most: 2 }, wheel: { renders: 2, layouts: 1, most: 2 }, tab: { renders: 2.5, layouts: 6, most: 2 },
+  keys: { renders: 6, layouts: 3.5, most: 3 }, type: { renders: 4.5, layouts: 6, most: 3 }, click: { renders: 40, layouts: 15, most: 4 }, resize: { renders: Infinity, layouts: 6, most: 2 },
+};
+
+/** What a story may do on purpose while a user uses it, with the reason. A key is the start of the id of a story. */
+const KNOWN_USE = {
+  // The arrow keys change between the tree and the text: each change builds a new tree.
+  "display-json-browser--": ["keys renders"],
+  // The image tells its state in steps: the ratio of the thumbnail, the size, loaded. Here all of them come within one frame.
+  "display-image-viewer--": ["keys most", "click most"],
+  "overlays-lightbox--": ["click most"],
+  // The colours move below the pointer, so their tooltips open and close.
+  "display-model-viewer--": ["resize layouts"],
+};
+
+const useFaults = (r) => {
+  if (r.failed) return [`does not end: ${r.failed}`];
+  const known = Object.entries(KNOWN_USE).filter(([k]) => r.id.startsWith(k)).flatMap(([, list]) => list), list = [];
+  if (r.errors.length) list.push(`an error: ${r.errors[0]}`);
+  const left = Object.entries(r.left).map(([k, n]) => `${k} ${n}`).join(", ");
+  if (left) list.push(`global listeners stay after the use: ${left}`);
+  if (r.leftIntervals > 0) list.push(`${r.leftIntervals} intervals run after the use`);
+  for (const [step, u] of Object.entries(r.use)) {
+    const say = (kind, bad, text) => { if (bad && !known.includes(`${step} ${kind}`)) list.push(`${step}: ${text}`); }, at = STEP[step];
+    const why = Object.entries(u.why).slice(0, 4).map(([k, n]) => `${k} ${n}`).join(", ");
+    say("renders", u.renders > at.renders, `${u.renders} renders for each step, at most ${at.renders}: ${why}`);
+    say("layouts", u.layouts > at.layouts, `${u.layouts} layouts for each step, at most ${at.layouts} (--use --forced)`);
+    say("most", u.most.renders > at.most, `one ${u.most.tag} renders ${u.most.renders} times in one step, at most ${at.most}: ${why}`);
+  }
+  return list;
+};
+
 const measure = async ({ page, cdp, metrics, gc }, { id }) => {
   const errors = [], onError = (e) => errors.push(e.message.split("\n")[0]);
   page.on("pageerror", onError);
@@ -140,6 +179,7 @@ const forcedBy = async (page, id) => {
 /** What a user does with the first copy of a story. Real input, one frame for each step. */
 const use = async ({ page, metrics }, { id }) => {
   await page.mouse.move(1279, 799);
+  const before = await call(page, "live");
   await call(page, "mount", id, 1); await call(page, "settle", 80); await call(page, "bring"); await call(page, "settle", 0);
   const at = await call(page, "places"), out = {}, frame = () => call(page, "frame"), stop = Date.now() + 15000;
   const act = async (name, steps) => {
@@ -149,7 +189,7 @@ const use = async ({ page, metrics }, { id }) => {
     for (const step of steps) { if (Date.now() > stop) break; await step(); await frame(); n++; }
     const b = await metrics(), got = await call(page, "take"), ms = (k) => +(((b[k] - a[k]) * 1000) / n).toFixed(2);
     if (args.forced) { const lines = await forcedIn(1); if (lines.length) console.log(`${id} ${name}, ${n} steps\n${lines.join("\n")}`); }
-    if (n) out[name] = { steps: n, renders: +(got.updates / n).toFixed(2), tags: got.tags, why: got.reasons, layouts: +((b.LayoutCount - a.LayoutCount) / n).toFixed(2), script: ms("ScriptDuration"), styles: ms("RecalcStyleDuration"), layout: ms("LayoutDuration"), task: ms("TaskDuration") };
+    if (n) out[name] = { steps: n, renders: +(got.updates / n).toFixed(2), most: got.most, tags: got.tags, why: got.reasons, layouts: +((b.LayoutCount - a.LayoutCount) / n).toFixed(2), script: ms("ScriptDuration"), styles: ms("RecalcStyleDuration"), layout: ms("LayoutDuration"), task: ms("TaskDuration") };
   };
   const range = (n) => Array.from({ length: n }, (_, i) => i), press = (key) => () => page.keyboard.press(key);
   const errors = [], onError = (e) => errors.push(e.message.split("\n")[0]);
@@ -168,8 +208,9 @@ const use = async ({ page, metrics }, { id }) => {
     await press("Escape")(); await press("Escape")(); await frame();
     const width = at.width;
     await act("resize", range(8).map((i) => () => call(page, "width", width * (1 - 0.05 * (i < 4 ? i + 1 : 8 - i)))));
-  } finally { page.off("pageerror", onError); await call(page, "clear"); await call(page, "settle", 20); }
-  return { id, use: out, errors };
+  } finally { page.off("pageerror", onError); await call(page, "clear"); await call(page, "settle", 60); }
+  const after = await call(page, "live"), left = Object.fromEntries(Object.entries(after.names).map(([k, n]) => [k, n - (before.names[k] ?? 0)]).filter(([, n]) => n > 0));
+  return { id, use: out, errors, left, leftIntervals: after.intervals - before.intervals };
 };
 
 const probe = await open();
@@ -190,19 +231,24 @@ if (args.who) {
 }
 let told = Date.now();
 const save = () => { mkdirSync(".run/perf", { recursive: true }); writeFileSync(args.json ?? ".run/perf/results.json", JSON.stringify(results.sort((a, b) => (a.id < b.id ? -1 : 1)), null, 1)); };
-await Promise.all(Array.from({ length: Math.min(args.forced ? 1 : Number(args.workers ?? 2), total) }, async (_, k) => {
+await Promise.all(Array.from({ length: Math.min(args.forced ? 1 : Number(args.workers ?? (args.use ? 4 : 2)), total) }, async (_, k) => {
   let tab = k ? await open() : probe, used = 0;
   for (let job; (job = queue.shift());) {
     const limit = new Promise((_, no) => setTimeout(() => no(new Error("no end after 40 s")), 40000).unref());
-    try { results.push(await Promise.race([(args.use ? use : measure)(tab, job), limit])); used++; } catch (e) { results.push({ id: job.id, failed: `${e.message.split("\n")[0]} (${last.get(tab.page)})` }); used = Infinity; }
+    try {
+      let result = await Promise.race([(args.use ? use : measure)(tab, job), limit]);
+      // A module may keep one listener for the whole page. Only what grows with a second use is a leak, and a slow frame can join two steps.
+      if (args.use && !args.forced && useFaults(result).length) result = await Promise.race([use(tab, job), limit]);
+      results.push(result); used++;
+    } catch (e) { results.push({ id: job.id, failed: `${e.message.split("\n")[0]} (${last.get(tab.page)})` }); used = Infinity; }
     if (used >= 15) { await tab.page.close().catch(() => {}); tab = await open(); used = 0; }
     if (Date.now() - told > 30000) { told = Date.now(); save(); console.log(`… ${results.length} of ${total}`); }
   }
 }));
 await browser.close(); server.close();
 save();
-if (args.use) process.exit(0);
-const bad = results.map((r) => [r.id, faults(r)]).filter(([, list]) => list.length);
+if (args.forced) process.exit(0);
+const bad = results.map((r) => [r.id, (args.use ? useFaults : faults)(r)]).filter(([, list]) => list.length);
 for (const [id, list] of bad) console.log(`✗ ${id}\n${list.map((l) => `    ${l}`).join("\n")}`);
 console.log(`${bad.length ? "✗" : "✓"} ${results.length} stories measured, ${bad.length} above a limit`);
 process.exit(bad.length ? 1 : 0);

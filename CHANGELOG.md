@@ -15,7 +15,8 @@ forces no layout, does nothing while nothing happens, and leaves nothing behind.
   An app that waits for an update after it sets the same content again does not get one.
 - A bundle with the condition `bk-static` imports the elements of the optional features that it uses. New in this list: `bk-checkbox` (`bk-card selectable`,
   `bk-image-tile`), `bk-chip` (`bk-combobox multiple`, `bk-input-search`), `bk-input-text` (`bk-menu filter`), `bk-menu`, `bk-menu-item` and
-  `bk-menu-divider` (`bk-overflow`), `bk-popover`, `bk-item-group` and `bk-item` (`bk-avatar-group`), `bk-dialog` (`bk-diagram`).
+  `bk-menu-divider` (`bk-overflow`), `bk-popover`, `bk-item-group` and `bk-item` (`bk-avatar-group`), `bk-dialog` (`bk-diagram`),
+  `bk-image-compare` (`bk-image-editor`).
 - `slotHasContent()` and `SlotController`: the fallback content of a slot is no content of the app.
 
 ### Faster
@@ -27,15 +28,15 @@ forces no layout, does nothing while nothing happens, and leaves nothing behind.
   first render.
 - No element reads the layout between the writes of another one. All elements read once before the paint and share one `ResizeObserver`.
 - `bk-sequence`: a zoom, also with sounds and pictures, needs much less work. A full timeline has a sixth of the browser layers.
-- `bk-audio-waveform`: a new width of a wave costs no script.
+- `bk-audio-waveform`: a new width of a wave costs no script. Several waveforms on a page read their sizes together.
 - Charts: the pointer renders only the tooltip and the highlight, not the points, the axes and the table. `bk-chart-line` with many points opens faster.
 - Charts read all their sizes in one step and share them: a new width of a page with charts needs about a fifth of the layouts.
 - `bk-tabs`: a new width renders only when other tabs go into the menu.
 - `bk-table`: a selection changes only its rows. `bk-combobox`, `bk-select`, `bk-listbox`: a search in thousands of options is faster.
 - An element that renders many texts looks up the language once.
 - A popup (tooltip, menu, select, combobox, date field, popover) gets its place from CSS before it shows. It opens with about two thirds of the layouts.
-- Smaller: `bk-card`, `bk-combobox`, `bk-menu`, `bk-overflow`, `bk-avatar-group`, `bk-item-group`, `bk-split`, `bk-image-tile`, `bk-input-search` and
-  `bk-diagram` load the elements of an optional feature only when the feature is in use. `bk-icon` loads the list of the core icons only for an icon that
+- Smaller: `bk-card`, `bk-combobox`, `bk-menu`, `bk-overflow`, `bk-avatar-group`, `bk-item-group`, `bk-split`, `bk-image-tile`, `bk-input-search`,
+  `bk-image-editor` and `bk-diagram` load the elements of an optional feature only when the feature is in use. `bk-icon` loads the list of the core icons only for an icon that
   no code imports.
 
 ### Fixed

@@ -498,25 +498,29 @@ export class BkModelViewer extends BkElement {
     else if (changed.has("color") || changed.has("items") || changed.has("index")) this.applyColours(); // structure-ok: another colour or model
   }
 
-  /** Measures the width of the viewer against the token of the breakpoint, and the size of the view. */
-  private measure() {
+  /** Reads the width of the viewer against the token of the breakpoint, and the size of the view. */
+  private measure(): () => void {
     const layout = this.renderRoot.querySelector(".layout"), probe = this.renderRoot.querySelector(".stack-probe");
     if (layout && probe) {
       const stacked = layout.getBoundingClientRect().width < probe.getBoundingClientRect().width;
       if (stacked !== this.stacked) this.stacked = stacked;
     }
-    this.resize();
+    return this.readView();
   }
 
-  private resize() {
+  private resize() { this.readView()(); }
+
+  private readView(): () => void {
     const stage = this.renderRoot.querySelector<HTMLElement>(".stage");
-    if (!stage || !this.renderer || !this.camera) return;
+    if (!stage) return () => {};
     const w = stage.clientWidth, h = stage.clientHeight;
-    if (!w || !h) return;
-    this.renderer.setSize(w, h, false);
-    this.camera.aspect = w / h;
-    this.camera.updateProjectionMatrix();
-    this.requestRender();
+    return () => {
+      if (!w || !h || !this.renderer || !this.camera) return;
+      this.renderer.setSize(w, h, false);
+      this.camera.aspect = w / h;
+      this.camera.updateProjectionMatrix();
+      this.requestRender();
+    };
   }
 
   // ---- the scene ----

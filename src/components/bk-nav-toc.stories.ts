@@ -10,7 +10,7 @@ type Args = { selector: string; label?: string; for?: string; history?: string; 
 const sections = ["Introduction", "Installation", "Usage", "Theming", "Accessibility", "Upgrading"];
 
 const meta = {
-  title: "Navigation/Table Of Contents",
+  title: "Navigation/Nav Toc",
   component: "bk-nav-toc",
   args: { selector: "h2, h3" },
   argTypes: { selector: { control: "inline-radio", options: ["h2, h3", "h2"] }, label: { control: false }, for: { control: false },

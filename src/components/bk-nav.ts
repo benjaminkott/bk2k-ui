@@ -192,7 +192,7 @@ export class BkNav extends BkElement {
   private iconTimer: ReturnType<typeof setTimeout> | undefined;
   /** The nav reported its items without an icon: one warning per nav. */
   private iconsWarned = false;
-  private sizes = resizeObserver(() => this.measure()());
+  private sizes = resizeObserver(() => this.measure());
   private layout = new LayoutController(this, () => this.measure());
   /** The row scrolls sideways (horizontal and wider than its container). */
   private scrolls = false;

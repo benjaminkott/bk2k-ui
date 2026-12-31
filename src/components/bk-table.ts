@@ -1038,7 +1038,7 @@ export class BkTable extends BkElement {
   private widths = new StateController<Record<string, number>>(this, () => this.persistKey && `table:${this.persistKey}:widths`);
   private columnState = new StateController<ColumnsState>(this, () => this.persistKey && `table:${this.persistKey}:columns`);
   private openRows = new StateController<string[]>(this, () => this.persistKey && `table:${this.persistKey}:expanded`);
-  private sizes = resizeObserver(() => this.measure()());
+  private sizes = resizeObserver(() => this.measure());
   private layout = new LayoutController(this, () => this.measure());
   private pins = new LayoutController(this, () => this.readPins());
   private observedTable: Element | null = null;

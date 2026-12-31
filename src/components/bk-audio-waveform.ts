@@ -139,8 +139,8 @@ export class BkAudioWaveform extends BkElement {
     if (width === this.width && height === this.height) return;
     this.width = width;
     this.height = height;
-    this.draw();
-    this.placeLabels();
+    const draw = this.readBars(), place = this.readLabels();
+    return () => { draw(); place(); };
   });
 
   constructor() {
@@ -279,7 +279,7 @@ export class BkAudioWaveform extends BkElement {
     this.draw();
     this.move(true);
     // structure-ok: new marks get their places before they show.
-    if (changed.has("marks") || changed.has("duration")) this.placeLabels();
+    if (changed.has("marks") || changed.has("duration")) this.readLabels()();
   }
 
   /** One paint for each frame, for `push()` and `currentTime`. */
@@ -303,12 +303,14 @@ export class BkAudioWaveform extends BkElement {
     plot.setAttribute("aria-valuetext", this.timeText());
   }
 
-  /** Writes the bars into the paths. */
-  private draw() {
+  private draw() { this.readBars()(); }
+
+  /** Reads the size of a bar. Returns the function that writes the bars into the paths. */
+  private readBars(): () => void {
     this.redraw = false;
     const plot = this.plot;
-    if (!plot || !(this.width > 0)) return;
-    if (this.waves) return this.drawWave(plot);
+    if (!plot || !(this.width > 0)) return () => {};
+    if (this.waves) return () => this.drawWave(plot);
     this.drawn = undefined;
     const probe = getComputedStyle(plot.querySelector(".probe")!);
     const bar = Math.max(1, parseFloat(probe.marginInlineStart) || 2);
@@ -340,8 +342,10 @@ export class BkAudioWaveform extends BkElement {
       // A little lift for the quiet parts: the ear hears them louder than the plain number shows.
       else d += at(i, Math.round((v ** 0.8 * room) / 2) * 2);
     }
-    plot.querySelector(".dots")!.setAttribute("d", dots);
-    for (const p of plot.querySelectorAll(".bars, .played path")) p.setAttribute("d", d);
+    return () => {
+      plot.querySelector(".dots")!.setAttribute("d", dots);
+      for (const p of plot.querySelectorAll(".bars, .played path")) p.setAttribute("d", d);
+    };
   }
 
   /** A picture of a finished sound as a closed shape. Without a sound, the dots show. */
@@ -368,23 +372,28 @@ export class BkAudioWaveform extends BkElement {
     paths(".bars, .played .body", shape(toMeans(values, count)));
   }
 
-  /** Gives each label of a mark a place inside the element, and a line where no other label is. */
-  private placeLabels() {
+  /** Reads the labels of the marks. Returns the function that gives each one a place inside the element, and a line where no other label is. */
+  private readLabels(): () => void {
     const box = this.renderRoot?.querySelector<HTMLElement>(".labels");
-    if (!box || !(this.width > 0)) return;
+    if (!box || !(this.width > 0)) return () => {};
     const labels = [...box.querySelectorAll<HTMLElement>(".mark-label")];
     const gap = parseFloat(getComputedStyle(box).fontSize) / 2;
     const widths = labels.map((l) => l.offsetWidth);
     const ends: number[] = [];
-    this.shown.forEach((m, i) => {
+    const places = this.shown.map((m, i) => {
       const x = Math.max(0, Math.min(this.share(m.from) * this.width, this.width - widths[i]));
       let line = ends.findIndex((end) => end + gap <= x);
       if (line < 0) line = ends.length;
       ends[line] = x + widths[i];
-      labels[i].style.setProperty("--_bk-audio-waveform-x", `${x}px`);
-      labels[i].style.setProperty("--_bk-audio-waveform-line-no", String(line));
+      return { x, line };
     });
-    box.style.setProperty("--_bk-audio-waveform-lines", String(Math.max(1, ends.length)));
+    return () => {
+      places.forEach(({ x, line }, i) => {
+        labels[i].style.setProperty("--_bk-audio-waveform-x", `${x}px`);
+        labels[i].style.setProperty("--_bk-audio-waveform-line-no", String(line));
+      });
+      box.style.setProperty("--_bk-audio-waveform-lines", String(Math.max(1, ends.length)));
+    };
   }
 
   private share(time: number) { return Math.min(1, Math.max(0, time / this.duration)); }
