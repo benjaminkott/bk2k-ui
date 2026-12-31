@@ -7,7 +7,8 @@ import { emitDetail, emitToggle } from "../internal/events.js";
 import { LoadingController } from "../internal/loading.js";
 import { edgeOption, matchRanges, sameText, stepOption, type ListboxOption } from "../internal/options.js";
 import { markMatches } from "../internal/match.js";
-import "./bk-chip.js";
+import { LateLoad } from "../internal/late.js";
+import { lateParts } from "#bk/internal/late/bk-combobox.js";
 import "./bk-icon.js";
 import "./bk-spinner.js";
 import { submitOnEnter } from "../internal/submit.js";
@@ -43,6 +44,8 @@ export type ComboboxAddDetail = { value: string };
 
 /** A row of the list: an option, or the "Add …" row of `allow-custom` (`custom`). */
 type Row = ComboboxOption & { custom?: boolean };
+
+const tagParts = new LateLoad(lateParts, "bk-chip");
 
 /**
  * A text field with a list of suggestions to pick from. Typing filters the options.
@@ -486,6 +489,12 @@ export class BkCombobox extends ChoiceField {
     const locale = this.i18n.locale;
     const enabled = this.allOptions.filter((o) => !o.disabled);
     return enabled.find((o) => sameText(o.label, t, locale)) ?? (this.allowCustom ? enabled.find((o) => sameText(o.value, t, locale)) : undefined);
+  }
+
+  /** With `multiple`, the field renders with its chips. */
+  protected scheduleUpdate(): void | Promise<unknown> {
+    const wait = this.multiple ? tagParts.start() : undefined;
+    return wait ? wait.then(() => super.scheduleUpdate()) : super.scheduleUpdate();
   }
 
   protected willUpdate(changed: PropertyValues) {

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
-import { anchorPopover, computePosition, deepActiveElement, parsePlacement, popupOffset } from "../internal/anchor.js";
+import { anchorPopover, computePosition, deepActiveElement, parsePlacement } from "../internal/anchor.js";
 // The icons that the tests name as an app would: the whole set.
 import "../icons/core.js";
 import "./bk-button.js";
@@ -244,9 +244,11 @@ describe("anchorPopover (JS fallback)", () => {
     const p = await mount(markup);
     const panel = p.shadowRoot!.querySelector<HTMLElement>("[popover]")!;
     const space1 = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--bk-space-1")) || 4;
-    expect(popupOffset(panel)).toBe(space1);
+    const gap = async () => { await p.updateComplete; await new Promise((r) => setTimeout(r, 300)); return Math.round(panel.getBoundingClientRect().top - p.querySelector("bk-button")!.getBoundingClientRect().bottom); };
+    p.show();
+    expect(await gap()).toBe(space1);
     p.style.setProperty("--bk-popover-offset", "10px");
-    expect(popupOffset(panel)).toBe(10);
+    expect(await gap()).toBe(10);
     p.parentElement!.remove();
   });
 });

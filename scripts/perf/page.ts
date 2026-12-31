@@ -145,6 +145,26 @@ const perf = {
     }
     await wait(120);
   },
+  /** Where the hover, the clicks and the wheel go: the box of the story in the view, and what a click can reach in it. */
+  places() {
+    const box = hosts[0].firstElementChild!.getBoundingClientRect(), width = Math.min(innerWidth, box.right) - box.left, height = Math.min(innerHeight, box.bottom) - box.top;
+    const all = (root: ParentNode, out: Element[] = []) => { for (const el of root.querySelectorAll("*")) { out.push(el); if (el.shadowRoot) all(el.shadowRoot, out); } return out; };
+    const seenAt = new Set<string>(), clicks: { x: number; y: number }[] = [];
+    let scroller: { x: number; y: number } | undefined;
+    for (const el of all(hosts[0])) {
+      const r = el.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+      if (!(r.width > 4 && r.height > 4) || x < 0 || y < 0 || x > innerWidth || y > innerHeight) continue;
+      // A link leaves the page.
+      if (el.matches("button, [role=button], [role=tab], [role=option], [role=menuitem], [role=checkbox], [role=switch], [role=radio], [role=treeitem], input, textarea, summary") && !el.matches("[type=file], :disabled") && !el.closest("a[href]") && !seenAt.has(`${x | 0} ${y | 0}`)) { seenAt.add(`${x | 0} ${y | 0}`); clicks.push({ x, y }); }
+      if (!scroller && (el.scrollHeight > el.clientHeight + 8 || el.scrollWidth > el.clientWidth + 8) && /auto|scroll/.test(getComputedStyle(el).overflow)) scroller = { x, y };
+    }
+    const step = Math.max(1, Math.floor(clicks.length / 5));
+    return { x: box.x, y: box.y, width, height, clicks: clicks.filter((_, i) => i % step === 0).slice(0, 5), scroller };
+  },
+  width(px: number) { const box = hosts[0].firstElementChild as HTMLElement; box.style.maxInlineSize = "none"; box.style.width = `${px}px`; },
+  bring() { hosts[0].scrollIntoView(); (document.activeElement as HTMLElement | null)?.blur?.(); },
+  frame: () => nextFrame(),
+  take,
   who() { who = true; callers.clear(); },
   callers: () => [...callers].sort((a, b) => b[1] - a[1]),
   elements: () => hosts.reduce((n, host) => n + everything(host).length, 0),

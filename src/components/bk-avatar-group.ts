@@ -8,9 +8,8 @@ import { base } from "../internal/styles.js";
 import { setHostVars } from "../internal/host-vars.js";
 import type { BkAvatar } from "./bk-avatar.js";
 import "./bk-avatar.js";
-import "./bk-item.js";
-import "./bk-item-group.js";
-import "./bk-popover.js";
+import { LateLoad } from "../internal/late.js";
+import { lateParts } from "#bk/internal/late/bk-avatar-group.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-avatar-group.js";
 import "#bk/i18n/parts/de/components/bk-avatar-group.js";
@@ -19,6 +18,8 @@ import "#bk/i18n/parts/load/components/bk-avatar-group.js";
 
 /** The controls that make a group their content. */
 const ACTIONS = "a[href], button, bk-button, [role=button], [role=link]";
+
+const listParts = new LateLoad(lateParts, "bk-popover", "bk-item-group", "bk-item");
 
 /**
  * A row of avatars: the people of a team, the people in a document, the people on a call.
@@ -113,6 +114,8 @@ export class BkAvatarGroup extends LitElement {
     @media (hover: hover) { .count:hover { color: var(--bk-avatar-group-more-fg, var(--bk-text-muted)); background-image: none; } }
     .count:active { background-image: none; }
     .more:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    /* The list loads late: until then only the "+N" shows. */
+    bk-popover:not(:defined) > .list { display: none; }
     .list { display: block; min-inline-size: var(--bk-popup-min-width, 12rem); }
     @media (forced-colors: active) { .more { border: var(--bk-border-width) solid ButtonText; } }
   `];
@@ -153,11 +156,19 @@ export class BkAvatarGroup extends LitElement {
     setHostVars(this, { "--_bk-avatar-group-size": `var(--bk-avatar-size, var(--bk-avatar-size-${avatars[0]?.getAttribute("size") || "md"}))` });
   }
 
+  /** `updateComplete` includes the load of the list. */
+  protected async getUpdateComplete() {
+    const result = await super.getUpdateComplete();
+    if (this.hiddenCount && !this.inAction) await listParts.start();
+    return result;
+  }
+
   render() {
     const hidden = this.avatars.filter((a) => a.groupHidden);
     const count = this.hiddenCount;
     // The name of the control says the number. So the "+N" is generated content, not text of the name.
     if (count && this.inAction) return html`<slot @slotchange=${this.onSlot}></slot><span class="more count" part="more" aria-hidden="true" data-count=${`+${count}`}></span>`;
+    if (count) void listParts.start();
     return html`<slot @slotchange=${this.onSlot}></slot>${count
       ? html`<bk-popover label=${this.i18n.t("morePeople")}>
           <button slot="trigger" class="more" part="more" type="button"

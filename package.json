@@ -162,10 +162,6 @@
     }
   },
   "imports": {
-    "#bk/icons/load.js": {
-      "bk-static": "./dist/icons/load-static.js",
-      "default": "./dist/icons/load.js"
-    },
     "#bk/icons/brands.js": {
       "bk-static": "./dist/icons/brands-static.js",
       "default": "./dist/icons/brands.js"

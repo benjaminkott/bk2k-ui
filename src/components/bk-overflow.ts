@@ -6,11 +6,10 @@ import { base } from "../internal/styles.js";
 import type { MenuSelectDetail } from "./bk-menu.js";
 export type { MenuSelectDetail } from "./bk-menu.js";
 import "./bk-button.js";
-import "./bk-menu.js";
-import "./bk-menu-item.js";
+import { LateLoad } from "../internal/late.js";
+import { lateParts } from "#bk/internal/late/bk-overflow.js";
 import { lightDom, mutationObserver, resizeObserver } from "../internal/server.js";
 import { emitDetail } from "../internal/events.js";
-import "./bk-menu-divider.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/more-horiz.js";
 // end of icons
@@ -23,6 +22,8 @@ import "#bk/i18n/parts/load/components/bk-overflow.js";
 /** The attributes of an entry that its copy in the menu shows. */
 const ENTRY_ATTRIBUTES = ["slot", "value", "tone", "href", "disabled", "disabled-reason", "aria-label", "label",
   "icon"];
+
+const moreParts = new LateLoad(lateParts, "bk-menu", "bk-menu-item", "bk-menu-divider");
 
 /**
  * A row of items that adapts to the width: the items that do not fit move into a "More" menu, in order.
@@ -105,6 +106,8 @@ export class BkOverflow extends LitElement {
     ::slotted(*) { flex: none; }
     /* Without items in the menu the button keeps its room for measuring but does not show. */
     .more { flex: none; display: flex; }
+    /* The menu loads late: until then only its button shows. */
+    .more:not(:defined) > :not([slot]) { display: none; }
     .more.off { position: absolute; inset-block-start: 0; inset-inline-end: 0; visibility: hidden; pointer-events: none; }
   `];
 
@@ -205,9 +208,17 @@ export class BkOverflow extends LitElement {
     if (!el.hasAttribute("href")) el.click();
   };
 
+  /** `updateComplete` includes the load of the menu. */
+  protected async getUpdateComplete() {
+    const result = await super.getUpdateComplete();
+    if (this.overflowed.length || this.entries.length) await moreParts.start();
+    return result;
+  }
+
   render() {
     const hidden = this.overflowed;
     const entries = this.entries;
+    if (hidden.length || entries.length) void moreParts.start();
     const entry = (el: HTMLElement, i: number) => el.localName === "bk-menu-divider"
       ? html`<bk-menu-divider></bk-menu-divider>`
       : html`<bk-menu-item value=${`m${i}`} icon=${ifDefined(el.getAttribute("icon") ?? undefined)} tone=${ifDefined(el.getAttribute("tone") ?? undefined)}

@@ -1,5 +1,5 @@
 import { css, html, nothing, type PropertyValues } from "lit";
-import { anchorPopover, containsDeep, popupOffset } from "../internal/anchor.js";
+import { anchorPopover, containsDeep } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
 import { PopoverBase } from "../internal/popover-base.js";
 import { levelScope } from "../internal/scope.js";
@@ -292,7 +292,7 @@ export class BkPopover extends PopoverBase {
       // The selection changed while it shows: anchor again.
       this.stopAnchor?.();
       const panel = this.panel;
-      if (panel && this.selectionAnchor) this.stopAnchor = anchorPopover(panel, this.selectionAnchor, { placement: this.placement, offset: popupOffset(panel) });
+      if (panel && this.selectionAnchor) this.stopAnchor = anchorPopover(panel, this.selectionAnchor, { placement: this.placement });
     } else this.show();
   }
 

@@ -4,7 +4,7 @@ import { live } from "lit/directives/live.js";
 import { dataChanged } from "../internal/same-data.js";
 import { styleMap } from "../internal/style-map.js";
 import { LocalizeController } from "../i18n.js";
-import { anchorPopover, popupOffset } from "../internal/anchor.js";
+import { showAnchored } from "../internal/anchor.js";
 import { announce } from "../internal/announcer.js";
 import { edgeOption, optionStyles, renderOptions, stepOption, type ListboxOption } from "../internal/options.js";
 import { define } from "../internal/define.js";
@@ -967,10 +967,9 @@ export class BkComposer extends FormControl {
       this.stopAnchor?.();
       this.stopAnchor = undefined;
     } else if (this.suggesting && !panel.matches(":popover-open")) {
-      panel.showPopover();
       // As wide as the box, up to the popup's largest width (read once on open, not per key).
       panel.style.setProperty("--_bk-composer-box-width", `${box.offsetWidth}px`);
-      this.stopAnchor = anchorPopover(panel, box, { placement: "top-start", offset: popupOffset(panel) });
+      this.stopAnchor = showAnchored(panel, box, { placement: "top-start" });
     } else if (!this.suggesting && panel.matches(":popover-open")) {
       panel.hidePopover();
       this.stopAnchor?.();

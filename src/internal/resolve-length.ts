@@ -122,6 +122,19 @@ export function keptLength(el: Element, value: string, fallback = 0): number {
   return px;
 }
 
+/**
+ * `resolveLength()` for a read now and then, for example when a popup opens. It always gives the value of this moment.
+ * A length that depends only on the root font size (almost each token) needs no probe after the first read.
+ */
+export function currentLength(el: Element, value: string, fallback = 0): number {
+  if (isServer || !el.isConnected) return fallback;
+  const key = sharedKey(el, value);
+  const px = (key === undefined ? undefined : shared.get(key)) ?? resolveLength(el, value, NaN);
+  if (Number.isNaN(px)) return fallback;
+  if (key !== undefined) shared.set(key, px);
+  return px;
+}
+
 /** A step of the width scale in px (`md` → `--bk-width-md`), resolved in the context of the element. */
 export function widthStep(el: Element, step: WidthStep, fallback = 0): number {
   return keptLength(el, `--bk-width-${step}`, fallback);

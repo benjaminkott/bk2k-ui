@@ -1,7 +1,6 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
-import { anchorPopover, deepActiveElement, focusTarget, rendered, type AriaForwarding, type Placement } from "../internal/anchor.js";
+import { deepActiveElement, focusTarget, rendered, showAnchored, type AriaForwarding, type Placement } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
-import { resolveLength } from "../internal/resolve-length.js";
 import { base } from "../internal/styles.js";
 import { ariaKeyShortcuts, isKeyCombo } from "../shortcuts.js";
 import "./bk-kbd.js";
@@ -182,9 +181,9 @@ export class BkTooltip extends LitElement {
     if (this.open && !tip.matches(":popover-open")) {
       if (current && current !== this) current.hide();
       current = this;
-      tip.showPopover();
       const anchor = this.for ? this.target : this.anchorEl;
-      if (anchor) this.stopAnchor = anchorPopover(tip, anchor, { placement: this.placement, offset: resolveLength(tip, "var(--bk-tooltip-offset, var(--bk-space-1-5))", 6) });
+      if (anchor) this.stopAnchor = showAnchored(tip, anchor, { placement: this.placement, offset: "var(--bk-tooltip-offset, var(--bk-space-1-5))" });
+      else tip.showPopover();
       document.addEventListener("keydown", this.onDocKeydown, true);
     } else if (!this.open && tip.matches(":popover-open")) {
       tip.hidePopover();

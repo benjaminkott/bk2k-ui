@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../components/bk-split.js";
-import { keptLength } from "./resolve-length.js";
+import { currentLength, keptLength } from "./resolve-length.js";
 
 const frames = (n = 2) => new Promise<void>((r) => { const step = (i: number) => (i ? requestAnimationFrame(() => step(i - 1)) : r()); step(n); });
 
@@ -88,5 +88,21 @@ describe("keptLength", () => {
       await frames();
     }
     expect(read).not.toHaveBeenCalled();
+  });
+});
+
+describe("currentLength", () => {
+  it("gives the changed value at once", () => {
+    const el = document.createElement("div");
+    document.body.append(el);
+    el.style.setProperty("--x", "calc(2rem + 1px)");
+    expect(currentLength(el, "var(--x, 5px)")).toBe(33);
+    el.style.setProperty("--x", "2em");
+    el.style.fontSize = "10px";
+    expect(currentLength(el, "var(--x, 5px)")).toBe(20);
+    el.style.removeProperty("--x");
+    expect(currentLength(el, "var(--x, 5px)")).toBe(5);
+    el.remove();
+    expect(currentLength(el, "var(--x, 5px)", 7)).toBe(7);
   });
 });

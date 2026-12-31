@@ -1,4 +1,5 @@
 import { isServer } from "lit";
+import { currentLength } from "./resolve-length.js";
 /**
  * Positions a popover element next to an anchor element, and small helpers every overlay shares.
  *
@@ -31,11 +32,14 @@ export type Placement = Side | LogicalSide | `${Side | LogicalSide}-start` | `${
 export interface AnchorOptions {
   /** Preferred placement (default `bottom-start`). Flips to the opposite side when there is no room. */
   placement?: Placement;
-  /** Gap between anchor and popover in px (default 4). */
-  offset?: number;
+  /** Gap between anchor and popover, in px or as a CSS length (default `POPUP_OFFSET`). */
+  offset?: number | string;
   /** Force a strategy; `auto` (default) uses CSS anchor positioning where it works. */
   strategy?: "auto" | "css" | "js";
 }
+
+/** The gap of a popup with the styles `popupSurface`: its hook `--_bk-popup-offset`, else `--bk-space-1`. */
+export const POPUP_OFFSET = "var(--_bk-popup-offset, var(--bk-space-1))";
 
 /** Space kept between a JS-positioned popover and the viewport edge. */
 const VIEWPORT_PADDING = 8;
@@ -104,17 +108,43 @@ export function computePosition(
   return { x: Math.round(x), y: Math.round(y), side };
 }
 
+/** Whether CSS places the popover: the browser can do it, and both are in one tree. */
+function anchorsWithCss(popover: HTMLElement, anchor: Element, options: AnchorOptions) {
+  return options.strategy === "css" || (options.strategy !== "js" && anchorSupported && anchor.getRootNode() === popover.getRootNode());
+}
+
+/** Shows a popover, with the element that opened it as its source where the browser takes one. */
+export function showPopup(popover: HTMLElement, source?: HTMLElement | null) {
+  try { popover.showPopover(source ? { source } : undefined); } catch { popover.showPopover(); }
+}
+
+/**
+ * Shows `popover` at `anchor` (see `anchorPopover()`). All styles are there before the popover shows, so the browser
+ * calculates the page once. Only the JS fallback needs the size of the popover, and so it comes after the show.
+ */
+export function showAnchored(popover: HTMLElement, anchor: Element, options: AnchorOptions = {}, source?: HTMLElement | null): () => void {
+  const stop = anchorsWithCss(popover, anchor, options) ? anchorPopover(popover, anchor, options) : undefined;
+  if (!popover.matches(":popover-open")) showPopup(popover, source);
+  return stop ?? anchorPopover(popover, anchor, options);
+}
+
+/**
+ * Makes `popover` at least as wide as `anchor`. Call it before `showAnchored()`.
+ */
+export function atLeastAsWide(popover: HTMLElement, anchor: Element) {
+  popover.style.minWidth = anchorsWithCss(popover, anchor, {}) ? "anchor-size(width)" : `${anchor.getBoundingClientRect().width}px`;
+}
+
 /**
  * Anchors `popover` to `anchor`. Writes inline styles on both, sets `data-side` on the popover
  * (the side it is on, for arrows or enter animations) and returns a cleanup function that stops
  * following scroll/resize. Positioning styles stay in place so exit transitions don't jump.
  */
 export function anchorPopover(popover: HTMLElement, anchor: Element, options: AnchorOptions = {}): () => void {
-  const rtl = getComputedStyle(anchor).direction === "rtl";
+  const rtl = anchor.matches(":dir(rtl)");
   const { side, align } = parsePlacement(options.placement, rtl);
-  const offset = options.offset ?? 4;
-  const sameTree = anchor.getRootNode() === popover.getRootNode();
-  const useCss = options.strategy === "css" || (options.strategy !== "js" && anchorSupported && sameTree);
+  const gap = options.offset ?? POPUP_OFFSET;
+  const useCss = anchorsWithCss(popover, anchor, options);
   const s = popover.style;
   s.position = "fixed";
   s.inset = "auto";
@@ -130,11 +160,12 @@ export function anchorPopover(popover: HTMLElement, anchor: Element, options: An
     s.setProperty("position-try-fallbacks", side === "top" || side === "bottom"
       ? "flip-block, flip-inline, flip-block flip-inline"
       : "flip-inline, flip-block, flip-inline flip-block");
-    s[marginProp[side]] = `${offset}px`;
+    s[marginProp[side]] = typeof gap === "number" ? `${gap}px` : gap;
     return () => {};
   }
 
   for (const p of ["position-anchor", "position-area", "position-try-fallbacks"]) s.removeProperty(p);
+  const offset = typeof gap === "number" ? gap : lengthOf(popover, gap);
   const place = () => {
     if (!anchor.isConnected || !popover.isConnected) return;
     const r = anchor.getBoundingClientRect();
@@ -169,31 +200,25 @@ export function anchorPopover(popover: HTMLElement, anchor: Element, options: An
   };
 }
 
-/**
- * The gap of a popup styled with `popupSurface` (its `--_bk-popup-offset` hook, default
- * --bk-space-1) in px, for the `offset` of anchorPopover(). Call it on open, before anchorPopover().
- */
-export function popupOffset(popover: HTMLElement): number {
-  const s = popover.style;
-  s.marginTop = "var(--_bk-popup-offset, var(--bk-space-1))";
-  const px = parseFloat(getComputedStyle(popover).marginTop);
-  s.marginTop = "";
-  return Number.isFinite(px) ? px : 4;
+/** A CSS length in px, read through the margin of `el`. */
+function lengthOf(el: HTMLElement, value: string): number {
+  const s = el.style, before = s.marginTop;
+  s.marginTop = value;
+  const px = parseFloat(getComputedStyle(el).marginTop);
+  s.marginTop = before;
+  return Number.isFinite(px) ? px : 0;
 }
 
 /**
  * Whether a popup opens as a bottom sheet now: `mode` is `always`, or `auto` while the viewport is
- * narrower than the token `--bk-sheet-below` (default 40rem; 0 = never). Reads the token through the
- * panel's margin, so `rem` and `calc()` resolve to px. Call it on open, not while it shows.
+ * narrower than the token `--bk-sheet-below` (default 40rem; 0 = never). Call it on open, not while it shows.
  */
 export function sheetActive(panel: HTMLElement, mode: "auto" | "never" | "always" | string | undefined): boolean {
   if (mode === "always") return true;
   if (mode === "never") return false;
-  const s = panel.style;
-  s.marginTop = "var(--bk-sheet-below, 40rem)";
-  const px = parseFloat(getComputedStyle(panel).marginTop);
-  s.marginTop = "";
-  return px > 0 && document.documentElement.clientWidth < px;
+  const root = panel.getRootNode(), px = currentLength(root instanceof ShadowRoot ? root.host : panel, "var(--bk-sheet-below, 40rem)");
+  // A media query, not the width of the document: that forces the layout of the page.
+  return px > 0 && window.matchMedia(`(width < ${px}px)`).matches;
 }
 
 /**

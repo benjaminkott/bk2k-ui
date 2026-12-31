@@ -1,7 +1,7 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { lightDom } from "./server.js";
-import { anchorPopover, containsDeep, deepActiveElement, popupOffset, rendered, setTriggerAria, triggerInactive, type Placement } from "./anchor.js";
+import { containsDeep, deepActiveElement, rendered, setTriggerAria, showAnchored, showPopup, triggerInactive, type Placement } from "./anchor.js";
 import { hasAutofocus } from "./first-focus.js";
 import { commandOf, installCommandFallback } from "./command.js";
 import { LocalizeController, type MessageKey } from "../i18n.js";
@@ -258,16 +258,12 @@ export class PopoverBase extends LitElement {
       const sheet = !this.manual && popupAsSheet(panel, this.sheet);
       if (this.manual) panel.removeAttribute("data-sheet");
       if (sheet) panel.style.marginTop = "";
-      try {
-        panel.showPopover(this.trigger ? { source: this.trigger } : undefined);
-      } catch {
-        panel.showPopover();
-      }
       this.stopAnchor?.();
       this.stopAnchor = undefined;
-      if (!sheet) {
+      if (sheet) showPopup(panel, this.trigger);
+      else {
         const anchor = this.forTarget ?? this.virtualAnchor() ?? this.commandSource ?? this.anchorEl!;
-        this.stopAnchor = anchorPopover(panel, anchor, { placement: this.placement, offset: popupOffset(panel) });
+        this.stopAnchor = showAnchored(panel, anchor, { placement: this.placement }, this.trigger);
       }
       this.syncTrigger();
       this.onOpened();

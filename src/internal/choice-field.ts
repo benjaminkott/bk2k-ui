@@ -1,12 +1,12 @@
 import { css, html, unsafeCSS, type PropertyValues, type TemplateResult } from "lit";
 import { dataChanged, sameData } from "./same-data.js";
-import { anchorPopover, popupOffset } from "./anchor.js";
+import { atLeastAsWide, showAnchored } from "./anchor.js";
 import { emit, emitDetail } from "./events.js";
 import { edgeOption, optionRows, optionStyles, readOptions, renderListEnd, renderOptions, rowOfOption, stepOption, type ListboxOption, type OptionRow, type OptionTemplate } from "./options.js";
 import { popupAsSheet, sheetStyles } from "./sheet.js";
 import { popupMotion, popupSurface } from "./styles.js";
 import { TextField } from "./text-field.js";
-import { revealInside } from "./scroll.js";
+import { revealInside, revealSoon } from "./scroll.js";
 import { LoadMoreController, VirtualController } from "./virtual.js";
 import { mutationObserver } from "./server.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
@@ -390,7 +390,10 @@ export abstract class ChoiceField extends TextField {
       }
     }
     if ((changed.has("activeIndex") || changed.has("expanded")) && this.expanded && this.activeIndex >= 0) {
-      revealInside(this.renderRoot.querySelector(`#${this.key}-opt-${this.activeIndex}`), this);
+      const row = () => this.renderRoot.querySelector(`#${this.key}-opt-${this.activeIndex}`);
+      // A window of rows follows the scroll position: a scroll in the next frame could come after the row is gone again.
+      if (this.virtual.active) revealInside(row(), this);
+      else revealSoon(this, row);
     }
     // After the update: a listener of the app can change this field at once, and Lit warns about a change in an update.
     queueMicrotask(() => this.isConnected && this.tellHighlight(this.highlighted?.value));
@@ -400,10 +403,10 @@ export abstract class ChoiceField extends TextField {
   private openPopup(popup: HTMLElement) {
     const box = this.renderRoot.querySelector<HTMLElement>(".box")!;
     const sheet = popupAsSheet(popup, this.popupSheet);
-    if (!sheet) popup.style.minWidth = `${box.getBoundingClientRect().width}px`;
-    popup.showPopover();
     this.stopAnchoring();
-    if (!sheet) this.stopAnchor = anchorPopover(popup, box, { placement: "bottom-start", offset: popupOffset(popup) });
+    if (sheet) return popup.showPopover();
+    atLeastAsWide(popup, box);
+    this.stopAnchor = showAnchored(popup, box, { placement: "bottom-start" });
   }
 
   /** Sheet mode of the popup on a narrow screen (`auto`, `never`, `always`). `never` unless a subclass offers it. */

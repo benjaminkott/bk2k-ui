@@ -4,7 +4,7 @@ import { styleMap } from "../internal/style-map.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { emit, emitDetail } from "../internal/events.js";
-import { anchorPopover, popupOffset } from "../internal/anchor.js";
+import { showAnchored } from "../internal/anchor.js";
 import { base, popupSurface, srOnly } from "../internal/styles.js";
 import { mutationObserver } from "../internal/server.js";
 import { announce } from "../internal/announcer.js";
@@ -916,9 +916,8 @@ export class BkCalendarMonth extends LitElement {
     const pop = this.popup;
     const button = this.renderRoot.querySelector<HTMLElement>(`.more[data-day="${this.moreDay}"]`);
     if (!pop || !button) return;
-    if (!pop.matches(":popover-open")) pop.showPopover();
     this.stopAnchor?.();
-    this.stopAnchor = anchorPopover(pop, button, { placement: "bottom-start", offset: popupOffset(pop) });
+    this.stopAnchor = showAnchored(pop, button, { placement: "bottom-start" });
     pop.querySelector<HTMLElement>(".item")?.focus();
   }
 

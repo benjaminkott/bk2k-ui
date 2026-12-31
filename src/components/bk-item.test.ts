@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 // The icons that the tests name as an app would: the whole set.
 import "../icons/core.js";
+import { loadHandleMenu } from "../internal/handle-menu.js";
 import "./bk-item.js";
 import "./bk-item-group.js";
 import "./bk-button.js";
@@ -537,6 +538,7 @@ describe("bk-item-group reordering", () => {
     const events: CustomEvent[] = [];
     group.addEventListener("reorder", (e) => events.push(e as CustomEvent));
     handle.dispatchEvent(new KeyboardEvent("keydown", { key: "ContextMenu", bubbles: true, composed: true, cancelable: true }));
+    await loadHandleMenu();
     await settle();
     const menu = group.shadowRoot!.querySelector<HTMLElement & { updateComplete: Promise<unknown>; items: (HTMLElement & { value: string })[] }>("bk-menu-context")!;
     await menu.updateComplete;

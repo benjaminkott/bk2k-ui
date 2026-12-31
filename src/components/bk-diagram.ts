@@ -12,7 +12,8 @@ import { setRadiusScale, setSpaceScale, setWords, type Sign } from "../diagram/p
 import { setMeasurer, setTables } from "../diagram/text.js";
 import { adoptChartTokens } from "../charts/chart-tokens.js";
 import "./bk-button.js";
-import "./bk-dialog.js";
+import { LateLoad } from "../internal/late.js";
+import { lateParts } from "#bk/internal/late/bk-diagram.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/open-in-full.js";
 // end of icons
@@ -53,6 +54,8 @@ const dedent = (text: string): string => {
   const cut = indents.length ? Math.min(...indents) : 0;
   return lines.map((l) => l.slice(cut)).join("\n").trim();
 };
+
+const largeParts = new LateLoad(lateParts, "bk-dialog");
 
 /**
  * A diagram from the text that describes it: a flow, a sequence, a matrix, tiles, columns, bars and more. The engine is
@@ -342,6 +345,7 @@ export class BkDiagram extends LitElement {
       setRadiusScale(1);
       setSpaceScale(1);
     }
+    await largeParts.start();
     await this.updateComplete;
     this.renderRoot.querySelector<HTMLElement & { show: () => void }>("bk-dialog")?.show();
   }
@@ -357,9 +361,9 @@ export class BkDiagram extends LitElement {
     return html`<div class="zoomable"><div class="drawing zoom" part="drawing" style=${styleMap(style)} @click=${() => this.openLarge()}>${unsafeHTML(this.drawn.svg)}</div>
         <bk-button class="open" part="open" variant="ghost" size="sm" icon="open-in-full" label=${this.i18n.t("diagramZoom", { title })}
           @click=${() => this.openLarge()}></bk-button></div>
-      <bk-dialog size="full" heading=${title} @close=${() => (this.large = undefined)}>
-        ${this.large ? html`<div class="drawing large">${unsafeHTML(this.large)}</div>` : nothing}
-      </bk-dialog>`;
+      ${this.large ? html`<bk-dialog size="full" heading=${title} @close=${() => (this.large = undefined)}>
+        <div class="drawing large">${unsafeHTML(this.large)}</div>
+      </bk-dialog>` : nothing}`;
   }
 }
 

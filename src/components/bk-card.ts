@@ -9,7 +9,8 @@ import { SlotController } from "../internal/slots.js";
 import { base, footerRegion, headingType } from "../internal/styles.js";
 import { lightDom, resizeObserver } from "../internal/server.js";
 import { emit } from "../internal/events.js";
-import "./bk-checkbox.js";
+import { LateLoad } from "../internal/late.js";
+import { lateParts } from "#bk/internal/late/bk-card.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-card.js";
 import "#bk/i18n/parts/de/components/bk-card.js";
@@ -17,6 +18,8 @@ import "#bk/i18n/parts/load/components/bk-card.js";
 // end of texts
 
 export type { NavigateDetail } from "../internal/link.js";
+
+const selectParts = new LateLoad(lateParts, "bk-checkbox");
 
 /**
  * A surface that groups related content. Fill the slots you need. Empty slots take no space.
@@ -488,6 +491,12 @@ export class BkCard extends LitElement {
     const link = this.renderRoot?.querySelector<HTMLElement>(".cover");
     if (link) link.focus(options);
     else super.focus(options);
+  }
+
+  /** A selectable card renders with its checkbox. */
+  protected scheduleUpdate(): void | Promise<unknown> {
+    const wait = this.selectable ? selectParts.start() : undefined;
+    return wait ? wait.then(() => super.scheduleUpdate()) : super.scheduleUpdate();
   }
 
   private onSelect(e: Event) {

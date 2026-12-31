@@ -20,8 +20,11 @@ describe("icons that load when a page names them", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const els = [1, 2].map(() => Object.assign(document.createElement("bk-icon"), { name: "no-such-icon" }));
     document.body.append(...els);
-    await els[1].updateComplete;
-    expect(warn.mock.calls.filter((c) => String(c[0]).includes('"no-such-icon"'))).toHaveLength(1);
+    const warnings = () => warn.mock.calls.filter((c) => String(c[0]).includes('"no-such-icon"'));
+    // The list of the core set loads late, so the warning comes after it.
+    await vi.waitFor(() => expect(warnings()).not.toHaveLength(0));
+    await new Promise((done) => requestAnimationFrame(done));
+    expect(warnings()).toHaveLength(1);
     expect((warn.mock.calls.find((c) => String(c[0]).includes('"no-such-icon"'))![1] as Element).localName).toBe("bk-icon");
     expect(els[0].shadowRoot!.querySelector("svg")).toBeNull();
     warn.mockRestore();

@@ -6,7 +6,8 @@ import { define } from "../internal/define.js";
 import { emit, emitDetail } from "../internal/events.js";
 import { edgeOption, matchesText, type ListboxOption } from "../internal/options.js";
 import { ResultsKeys } from "../internal/results-keys.js";
-import "./bk-chip.js";
+import { LateLoad } from "../internal/late.js";
+import { lateParts } from "#bk/internal/late/bk-input-search.js";
 import "./bk-icon.js";
 import "./bk-spinner.js";
 import { submitImplicitly } from "../internal/submit.js";
@@ -70,6 +71,8 @@ export function clauseText(c: SearchClause) {
 /** The data of a suggestion row: a qualifier to complete, or a value to take. */
 const QUALIFIER = "q:";
 const VALUE = "v:";
+
+const tokenParts = new LateLoad(lateParts, "bk-chip");
 
 /**
  * A search field with query syntax: `status:open owner:"Alex Rivera" invoice`. Typed filters turn
@@ -364,6 +367,12 @@ export class BkInputSearch extends ChoiceField {
     return this.qualifiers
       .filter((q) => !typed || matchesText(q.key, typed, locale) || (!!q.label && matchesText(q.label, typed, locale)))
       .map((q) => ({ value: `${QUALIFIER}${q.key}`, label: `${q.key}:`, description: q.label }));
+  }
+
+  /** With `qualifiers`, the field renders with its chips. */
+  protected scheduleUpdate(): void | Promise<unknown> {
+    const wait = this.qualifiers?.length ? tokenParts.start() : undefined;
+    return wait ? wait.then(() => super.scheduleUpdate()) : super.scheduleUpdate();
   }
 
   protected willUpdate(changed: PropertyValues) {

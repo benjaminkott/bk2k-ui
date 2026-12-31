@@ -4,6 +4,8 @@
 // Usage: node scripts/perf.mjs [--filter=<story-id prefix>] [--shard=1/4] [--workers=<n>] [--json=<file>]
 //   --why     what keeps an element that left the page
 //   --forced  which functions force the styles and the layout before the first frame
+//   --use     what a user does: hover, keys, clicks, the wheel, a new width. The renders, the layouts and the time of each step
+//             (with --forced: which functions force them)
 //   --who     which functions ask for a second update at the start
 import { build } from "esbuild";
 import { globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -111,20 +113,63 @@ const measure = async ({ page, cdp, metrics, gc }, { id }) => {
   } finally { page.off("pageerror", onError); }
 };
 
+const TRACE = { categories: ["devtools.timeline", "disabled-by-default-devtools.timeline", "disabled-by-default-devtools.timeline.stack", "disabled-by-default-v8.cpu_profiler"] };
+/** The functions that forced the styles and the layout in the trace that ends now, each at least `least` times. */
+const forcedIn = async (least) => {
+  const events = JSON.parse((await browser.stopTracing()).toString()).traceEvents, by = new Map();
+  for (const e of events) {
+    if (e.name !== "Layout" && e.name !== "UpdateLayoutTree") continue;
+    const stack = e.args?.beginData?.stackTrace;
+    if (!stack?.length && !(args.use && e.name === "Layout")) continue;
+    const key = `${e.name === "Layout" ? "layout" : "styles"} ${stack?.length ? stack.slice(0, 5).map((f) => f.functionName || "()").join(" < ") : "of a frame"}`, [n, ms] = by.get(key) ?? [0, 0];
+    by.set(key, [n + 1, ms + (e.dur ?? 0) / 1000]);
+  }
+  return [...by].sort((a, b) => b[1][0] - a[1][0]).filter(([, [n]]) => n >= least).slice(0, 12).map(([k, [n, ms]]) => `    ${n}× ${ms.toFixed(1)} ms ${k}`);
+};
+
 /** Which functions force the styles and the layout before the first frame. */
 const forcedBy = async (page, id) => {
   await call(page, "mount", id, 1); await call(page, "settle", 50); await call(page, "clear"); await call(page, "settle", 20);
-  await browser.startTracing(page, { categories: ["devtools.timeline", "disabled-by-default-devtools.timeline", "disabled-by-default-devtools.timeline.stack", "disabled-by-default-v8.cpu_profiler"] });
+  await browser.startTracing(page, TRACE);
   await call(page, "mount", id, COPIES);
-  const events = JSON.parse((await browser.stopTracing()).toString()).traceEvents, by = new Map();
+  const lines = await forcedIn(COPIES / 2);
   await call(page, "clear");
-  for (const e of events) {
-    const stack = e.args?.beginData?.stackTrace;
-    if (!stack?.length || (e.name !== "Layout" && e.name !== "UpdateLayoutTree")) continue;
-    const key = `${e.name === "Layout" ? "layout" : "styles"} ${stack.slice(0, 5).map((f) => f.functionName || "()").join(" < ")}`, [n, ms] = by.get(key) ?? [0, 0];
-    by.set(key, [n + 1, ms + (e.dur ?? 0) / 1000]);
-  }
-  return [...by].sort((a, b) => b[1][0] - a[1][0]).filter(([, [n]]) => n >= COPIES / 2).slice(0, 8).map(([k, [n, ms]]) => `    ${n}× ${ms.toFixed(1)} ms ${k}`);
+  return lines;
+};
+
+/** What a user does with the first copy of a story. Real input, one frame for each step. */
+const use = async ({ page, metrics }, { id }) => {
+  await page.mouse.move(1279, 799);
+  await call(page, "mount", id, 1); await call(page, "settle", 80); await call(page, "bring"); await call(page, "settle", 0);
+  const at = await call(page, "places"), out = {}, frame = () => call(page, "frame"), stop = Date.now() + 15000;
+  const act = async (name, steps) => {
+    if (!steps.length) return;
+    if (args.forced) await browser.startTracing(page, TRACE);
+    await call(page, "take"); const a = await metrics(); let n = 0;
+    for (const step of steps) { if (Date.now() > stop) break; await step(); await frame(); n++; }
+    const b = await metrics(), got = await call(page, "take"), ms = (k) => +(((b[k] - a[k]) * 1000) / n).toFixed(2);
+    if (args.forced) { const lines = await forcedIn(1); if (lines.length) console.log(`${id} ${name}, ${n} steps\n${lines.join("\n")}`); }
+    if (n) out[name] = { steps: n, renders: +(got.updates / n).toFixed(2), tags: got.tags, why: got.reasons, layouts: +((b.LayoutCount - a.LayoutCount) / n).toFixed(2), script: ms("ScriptDuration"), styles: ms("RecalcStyleDuration"), layout: ms("LayoutDuration"), task: ms("TaskDuration") };
+  };
+  const range = (n) => Array.from({ length: n }, (_, i) => i), press = (key) => () => page.keyboard.press(key);
+  const errors = [], onError = (e) => errors.push(e.message.split("\n")[0]);
+  page.on("pageerror", onError);
+  try {
+    // The first move over a place can load a part or open a tooltip: the way back measures the hover alone.
+    const way = range(12).map((i) => () => page.mouse.move(at.x + (at.width * (i + 0.5)) / 12, at.y + at.height * (0.25 + 0.5 * ((i * 5) % 12) / 12)));
+    await act("hover", way);
+    await page.mouse.move(1279, 799); await frame();
+    if (at.scroller) { await page.mouse.move(at.scroller.x, at.scroller.y); await frame(); await act("wheel", range(8).map((i) => () => page.mouse.wheel(i % 2 ? 40 : 0, i < 5 ? 60 : -60))); }
+    await act("tab", range(6).map(() => press("Tab")));
+    await act("keys", ["ArrowDown", "ArrowRight", "ArrowDown", "ArrowUp", "ArrowLeft", "Home", "End", "Escape"].map(press));
+    const { clicks } = at;
+    await act("click", clicks.map(({ x, y }) => () => page.mouse.click(x, y)));
+    await act("type", ["a", "b", "1", "2", "Backspace"].map(press));
+    await press("Escape")(); await press("Escape")(); await frame();
+    const width = at.width;
+    await act("resize", range(8).map((i) => () => call(page, "width", width * (1 - 0.05 * (i < 4 ? i + 1 : 8 - i)))));
+  } finally { page.off("pageerror", onError); await call(page, "clear"); await call(page, "settle", 20); }
+  return { id, use: out, errors };
 };
 
 const probe = await open();
@@ -132,7 +177,7 @@ let jobs = await call(probe.page, "ids");
 if (args.filter) jobs = jobs.filter((s) => args.filter.split(",").some((f) => s.id.startsWith(f)));
 if (args.shard) { const [i, n] = args.shard.split("/").map(Number); jobs = jobs.filter((_, k) => k % n === i - 1); }
 const results = [], total = jobs.length, queue = [...jobs];
-if (args.forced) { for (const { id } of jobs) { const lines = await forcedBy(probe.page, id); if (lines.length) console.log(`${id}\n${lines.join("\n")}`); } await browser.close(); process.exit(0); }
+if (args.forced && !args.use) { for (const { id } of jobs) { const lines = await forcedBy(probe.page, id); if (lines.length) console.log(`${id}\n${lines.join("\n")}`); } await browser.close(); process.exit(0); }
 if (args.who) {
   const all = new Map();
   for (const { id } of jobs) {
@@ -145,17 +190,18 @@ if (args.who) {
 }
 let told = Date.now();
 const save = () => { mkdirSync(".run/perf", { recursive: true }); writeFileSync(args.json ?? ".run/perf/results.json", JSON.stringify(results.sort((a, b) => (a.id < b.id ? -1 : 1)), null, 1)); };
-await Promise.all(Array.from({ length: Math.min(Number(args.workers ?? 2), total) }, async (_, k) => {
+await Promise.all(Array.from({ length: Math.min(args.forced ? 1 : Number(args.workers ?? 2), total) }, async (_, k) => {
   let tab = k ? await open() : probe, used = 0;
   for (let job; (job = queue.shift());) {
     const limit = new Promise((_, no) => setTimeout(() => no(new Error("no end after 40 s")), 40000).unref());
-    try { results.push(await Promise.race([measure(tab, job), limit])); used++; } catch (e) { results.push({ id: job.id, failed: `${e.message.split("\n")[0]} (${last.get(tab.page)})` }); used = Infinity; }
+    try { results.push(await Promise.race([(args.use ? use : measure)(tab, job), limit])); used++; } catch (e) { results.push({ id: job.id, failed: `${e.message.split("\n")[0]} (${last.get(tab.page)})` }); used = Infinity; }
     if (used >= 15) { await tab.page.close().catch(() => {}); tab = await open(); used = 0; }
     if (Date.now() - told > 30000) { told = Date.now(); save(); console.log(`… ${results.length} of ${total}`); }
   }
 }));
 await browser.close(); server.close();
 save();
+if (args.use) process.exit(0);
 const bad = results.map((r) => [r.id, faults(r)]).filter(([, list]) => list.length);
 for (const [id, list] of bad) console.log(`✗ ${id}\n${list.map((l) => `    ${l}`).join("\n")}`);
 console.log(`${bad.length ? "✗" : "✓"} ${results.length} stories measured, ${bad.length} above a limit`);

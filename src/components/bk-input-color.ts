@@ -1,7 +1,7 @@
 import { css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { live } from "lit/directives/live.js";
-import { anchorPopover, containsDeep, popupOffset } from "../internal/anchor.js";
+import { containsDeep, showAnchored } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
 import { popupMotion, popupSurface } from "../internal/styles.js";
@@ -333,9 +333,8 @@ export class BkInputColor extends TextField {
 
   /** Shows the panel under the box, or above when there is no room. */
   private openPopup(pop: HTMLElement) {
-    pop.showPopover();
     this.stopAnchor?.();
-    this.stopAnchor = anchorPopover(pop, this.renderRoot.querySelector<HTMLElement>(".box")!, { placement: "bottom-start", offset: popupOffset(pop) });
+    this.stopAnchor = showAnchored(pop, this.renderRoot.querySelector<HTMLElement>(".box")!, { placement: "bottom-start" });
   }
 
   disconnectedCallback() {

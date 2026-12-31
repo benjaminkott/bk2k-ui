@@ -2,7 +2,7 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { LocalizeController } from "../i18n.js";
 import { ChildrenController } from "../internal/slots.js";
-import { anchorPopover, popupOffset } from "../internal/anchor.js";
+import { showAnchored } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
 import { LinkController } from "../internal/link.js";
 import { emitToggle } from "../internal/events.js";
@@ -642,13 +642,12 @@ export class BkNavGroup extends LitElement {
     const panel = this.renderRoot.querySelector<HTMLElement>(".flyout");
     const trigger = this.renderRoot.querySelector<HTMLElement>(".popup-button");
     if (panel && trigger && this.flyout && !panel.matches(":popover-open")) {
-      panel.showPopover();
       if (this.horizontal) {
         if (openDropdown && openDropdown !== this) openDropdown.closeDropdown();
         openDropdown = this;
       }
       this.stopAnchor?.();
-      this.stopAnchor = anchorPopover(panel, this.renderRoot.querySelector(".popup-anchor") ?? trigger, { placement: this.horizontal ? "bottom-start" : "end-start", offset: popupOffset(panel) });
+      this.stopAnchor = showAnchored(panel, this.renderRoot.querySelector(".popup-anchor") ?? trigger, { placement: this.horizontal ? "bottom-start" : "end-start" });
       document.addEventListener("pointerdown", this.onDocPointerDown, true);
     } else if (!this.flyout) {
       if (openDropdown === this) openDropdown = undefined;

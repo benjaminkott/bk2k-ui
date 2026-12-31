@@ -8,7 +8,8 @@ import { BkMenuItem } from "./bk-menu-item.js";
 import { BkMenuLabel } from "./bk-menu-label.js";
 import type { BkMenuList } from "./bk-menu-list.js";
 import "./bk-menu-list.js";
-import "./bk-input-text.js";
+import { LateLoad } from "../internal/late.js";
+import { lateParts } from "#bk/internal/late/bk-menu.js";
 import "./bk-icon.js";
 import { matchesText } from "../internal/options.js";
 import { revealInside } from "../internal/scroll.js";
@@ -25,6 +26,8 @@ import "#bk/i18n/parts/load/components/bk-menu.js";
 export type { MenuSelectDetail } from "./bk-menu-list.js";
 
 /** Elements that contain the menu items (a menu and a context menu, which extends it). */
+const filterParts = new LateLoad(lateParts, "bk-input-text");
+
 const MENU_HOSTS = "bk-menu, bk-menu-context";
 
 /**
@@ -272,6 +275,12 @@ export class BkMenu extends PopoverBase {
     }
     this.openFocus = intent;
     this.show();
+  }
+
+  /** The search field loads before the menu renders with it: the menu then opens with the focus in it. */
+  protected scheduleUpdate(): void | Promise<unknown> {
+    const wait = this.filter ? filterParts.start() : undefined;
+    return wait ? wait.then(() => super.scheduleUpdate()) : super.scheduleUpdate();
   }
 
   private get filterField() {

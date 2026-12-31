@@ -2,7 +2,7 @@ import { LitElement, css, html, nothing } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { define } from "../internal/define.js";
 import { LinkController } from "../internal/link.js";
-import { anchorPopover, popupOffset } from "../internal/anchor.js";
+import { showAnchored } from "../internal/anchor.js";
 import { SlotController, ChildrenController } from "../internal/slots.js";
 import { base, popupMotion, popupSurface, srOnly } from "../internal/styles.js";
 import { ariaKeyShortcuts, isKeys } from "../shortcuts.js";
@@ -298,8 +298,7 @@ export class BkMenuItem extends LitElement {
       const row = this.control;
       if (!panel || !row) return;
       this.expanded = true;
-      panel.showPopover();
-      this.stopAnchor = anchorPopover(panel, row, { placement: "end-start", offset: popupOffset(panel) });
+      this.stopAnchor = showAnchored(panel, row, { placement: "end-start" });
       openSubmenus.add(this);
       document.addEventListener("pointermove", this.onDocumentPointerMove, { passive: true });
       // A menu that closes takes its submenus with it (a manual popover does not close with its ancestor).

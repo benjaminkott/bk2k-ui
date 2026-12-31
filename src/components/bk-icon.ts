@@ -2,7 +2,7 @@ import { LitElement, css, isServer, nothing, type PropertyValues, type TemplateR
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 import { getIcon, onIconsChanged } from "../icons/registry.js";
-import { iconLoaders } from "#bk/icons/load.js";
+import { lateParts } from "#bk/internal/late/bk-icon.js";
 // icon-imports: none (the element draws the icons that others name; its tones are no icons)
 
 export type IconTone = "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention";
@@ -95,7 +95,7 @@ export class BkIcon extends LitElement {
 
   protected willUpdate(changed: PropertyValues) {
     // An icon of the core set that nobody imported loads now; the registry draws it again when it is there.
-    if (changed.has("name") && this.name && !isServer && !getIcon(this.name)) loadIcon(this.name, this);
+    if (changed.has("name") && this.name && !isServer && !getIcon(this.name)) void loadIcon(this.name, this);
     // This code sets the host ARIA (once per change), never during render.
     if (!changed.has("label")) return;
     const i = this.internals;
@@ -130,12 +130,16 @@ export const lateIcons = new Set<string>();
 
 /**
  * Loads an icon of the core set that no code imported, once. A name without a loader shows a warning with the element, once: a name
- * outside the set, or any name in a bundle with the condition `bk-static` (it has no loaders, see icons/load-static.ts).
+ * outside the set, or any name in a bundle with the condition `bk-static` (it has no loaders).
+ * The list of the loaders is large, so it loads late too: an app that imports its icons never loads it.
  */
-function loadIcon(name: string, el: BkIcon): void {
+async function loadIcon(name: string, el: BkIcon): Promise<void> {
   if (asked.has(name)) return;
   asked.add(name);
-  const load = iconLoaders[name];
+  const loaders = await (lateParts["icons"]?.() as Promise<typeof import("../icons/load.js")> | undefined)?.catch(() => undefined);
+  // Another module can register the icon while the list loads.
+  if (getIcon(name)) return;
+  const load = loaders?.iconLoaders[name];
   if (load) {
     lateIcons.add(name);
     load().catch(() => console.warn(`<bk-icon>: cannot load the icon "${name}".`, el));

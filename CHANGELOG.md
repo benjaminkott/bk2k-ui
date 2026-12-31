@@ -13,6 +13,9 @@ forces no layout, does nothing while nothing happens, and leaves nothing behind.
   (a scrolling edge, a pinned column, a narrow layout) waits with `settled()` from `@bk2k/ui/testing.js`.
 - A property that takes data (`options`, `rows`, `data`, `series`, `peaks`, …) compares the content. A new array with the same content renders nothing.
   An app that waits for an update after it sets the same content again does not get one.
+- A bundle with the condition `bk-static` imports the elements of the optional features that it uses. New in this list: `bk-checkbox` (`bk-card selectable`,
+  `bk-image-tile`), `bk-chip` (`bk-combobox multiple`, `bk-input-search`), `bk-input-text` (`bk-menu filter`), `bk-menu`, `bk-menu-item` and
+  `bk-menu-divider` (`bk-overflow`), `bk-popover`, `bk-item-group` and `bk-item` (`bk-avatar-group`), `bk-dialog` (`bk-diagram`).
 - `slotHasContent()` and `SlotController`: the fallback content of a slot is no content of the app.
 
 ### Faster
@@ -25,6 +28,10 @@ forces no layout, does nothing while nothing happens, and leaves nothing behind.
 - Charts: the pointer renders only the tooltip and the highlight, not the points, the axes and the table. `bk-chart-line` with many points opens faster.
 - `bk-table`: a selection changes only its rows. `bk-combobox`, `bk-select`, `bk-listbox`: a search in thousands of options is faster.
 - An element that renders many texts looks up the language once.
+- A popup (tooltip, menu, select, combobox, date field, popover) gets its place from CSS before it shows. It opens with about two thirds of the layouts.
+- Smaller: `bk-card`, `bk-combobox`, `bk-menu`, `bk-overflow`, `bk-avatar-group`, `bk-item-group`, `bk-split`, `bk-image-tile`, `bk-input-search` and
+  `bk-diagram` load the elements of an optional feature only when the feature is in use. `bk-icon` loads the list of the core icons only for an icon that
+  no code imports.
 
 ### Fixed
 

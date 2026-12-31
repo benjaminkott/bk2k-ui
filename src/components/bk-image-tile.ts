@@ -9,7 +9,8 @@ import { SlotController, ChildrenController } from "../internal/slots.js";
 import { styleMap } from "../internal/style-map.js";
 import { base } from "../internal/styles.js";
 import type { BkCheckbox } from "./bk-checkbox.js";
-import "./bk-checkbox.js";
+import { LateLoad } from "../internal/late.js";
+import { lateParts } from "#bk/internal/late/bk-image-tile.js";
 import "./bk-icon.js";
 import "./bk-picture.js";
 export type { PictureErrorDetail, PictureLoadDetail } from "./bk-picture.js";
@@ -23,6 +24,8 @@ import "#bk/i18n/parts/load/components/bk-image-tile.js";
 // end of texts
 
 export type { NavigateDetail } from "../internal/link.js";
+
+const selectParts = new LateLoad(lateParts, "bk-checkbox");
 
 /**
  * One picture in a grid of pictures: a gallery, a media library, the results of a run. The picture has a fixed ratio,
@@ -309,6 +312,12 @@ export class BkImageTile extends LitElement {
       :host([selected]) .media { outline: var(--_bk-image-tile-ring-width) solid Highlight; }
     }
   `];
+
+  /** A selectable tile renders with its checkbox. */
+  protected scheduleUpdate(): void | Promise<unknown> {
+    const wait = this.checkable ? selectParts.start() : undefined;
+    return wait ? wait.then(() => super.scheduleUpdate()) : super.scheduleUpdate();
+  }
 
   private get checkable() {
     return this.selectable || this.selecting;

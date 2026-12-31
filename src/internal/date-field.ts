@@ -3,7 +3,7 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import { live } from "lit/directives/live.js";
 import { translate, type MessageKey } from "../i18n.js";
 import { dateLocaleData, dateParts, toIso, utc, validIso, validWeek, type BkCalendar, type DatePart } from "../components/bk-calendar.js";
-import { anchorPopover, popupOffset } from "./anchor.js";
+import { showAnchored } from "./anchor.js";
 import { emit } from "./events.js";
 import { popupAsSheet, sheetStyles } from "./sheet.js";
 import { popupMotion, popupSurface } from "./styles.js";
@@ -531,9 +531,10 @@ export abstract class DateField extends TextField {
   private openPopup(pop: HTMLElement) {
     const box = this.renderRoot.querySelector<HTMLElement>(".box")!;
     const sheet = popupAsSheet(pop, this.sheet);
-    pop.showPopover();
     this.stopAnchor?.();
-    this.stopAnchor = sheet ? undefined : anchorPopover(pop, box, { placement: "bottom-start", offset: popupOffset(pop) });
+    this.stopAnchor = undefined;
+    if (sheet) pop.showPopover();
+    else this.stopAnchor = showAnchored(pop, box, { placement: "bottom-start" });
   }
 
   disconnectedCallback() {
