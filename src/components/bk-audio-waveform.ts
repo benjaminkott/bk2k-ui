@@ -345,23 +345,25 @@ export class BkAudioWaveform extends LitElement {
   /** A picture of a finished sound as a closed shape. Without a sound, the dots show. */
   private get waves() { return this.variant === "wave" && !this.live && this.values.length > 0; }
 
-  /** Writes the two shapes of the wave: a column for each px, but never more columns than values. */
+  /**
+   * Writes the two shapes of the wave: at least a column for each px, but never more columns than values. The number of columns
+   * goes in powers of two. So a zoom, which changes the width on each frame, mostly scales the shapes that are there.
+   */
   private drawWave(plot: HTMLElement) {
-    const { values } = this, count = Math.max(1, Math.min(values.length, Math.ceil(this.width)));
+    const { values } = this, count = Math.max(1, Math.min(values.length, 2 ** Math.ceil(Math.log2(Math.max(1, this.width)))));
     const paths = (name: string, d: string) => { for (const p of plot.querySelectorAll(name)) p.setAttribute("d", d); };
-    if (this.drawn?.values !== values || this.drawn.count !== count) {
-      this.drawn = { values, count };
-      const shape = (columns: number[]) => {
-        // A line of the wave stays where there is silence: half a hundredth of the height on each side.
-        const y = columns.map((v) => Math.round(Math.max(0.01, v ** 0.8) * 1000) / 1000);
-        const over = y.map((v, i) => `L${i + 0.5} ${-v}`).join(""), under = y.map((v, i) => `L${i + 0.5} ${v}`).reverse().join("");
-        return `M0 ${-y[0]}${over}L${count} ${-y[count - 1]}V${y[count - 1]}${under}L0 ${y[0]}Z`;
-      };
-      paths(".peak", shape(toBars(values, count)));
-      paths(".bars, .played .body", shape(toMeans(values, count)));
-    }
-    const scale = `translateY(${this.height / 2}px) scale(${this.width / count}, ${this.height / 2})`;
-    for (const p of plot.querySelectorAll<SVGPathElement>(".peak, .bars, .played .body")) p.style.transform = scale;
+    if (this.drawn?.values === values && this.drawn.count === count) return;
+    this.drawn = { values, count };
+    // The browser scales the columns to the box: a new width writes nothing.
+    for (const svg of plot.querySelectorAll("svg")) svg.setAttribute("viewBox", `0 -1 ${count} 2`);
+    const shape = (columns: number[]) => {
+      // A line of the wave stays where there is silence: half a hundredth of the height on each side.
+      const y = columns.map((v) => Math.round(Math.max(0.01, v ** 0.8) * 1000) / 1000);
+      const over = y.map((v, i) => `L${i + 0.5} ${-v}`).join(""), under = y.map((v, i) => `L${i + 0.5} ${v}`).reverse().join("");
+      return `M0 ${-y[0]}${over}L${count} ${-y[count - 1]}V${y[count - 1]}${under}L0 ${y[0]}Z`;
+    };
+    paths(".peak", shape(toBars(values, count)));
+    paths(".bars, .played .body", shape(toMeans(values, count)));
   }
 
   /** Gives each label of a mark a place inside the element, and a line where no other label is. */
@@ -442,7 +444,7 @@ export class BkAudioWaveform extends LitElement {
       ${marks.map((m) => html`<span class="mark ${m.to === undefined ? "moment" : ""} ${m.tone ?? "accent"}" part="mark" style=${styleMap(this.place(m))}></span>`)}
       <span class="probe"></span>
       ${this.waves
-        ? html`<svg aria-hidden="true"><path class="peak"></path><path class="bars"></path></svg><svg class="played" aria-hidden="true"><path class="peak"></path><path class="body"></path></svg>`
+        ? html`<svg preserveAspectRatio="none" aria-hidden="true"><path class="peak"></path><path class="bars"></path></svg><svg class="played" preserveAspectRatio="none" aria-hidden="true"><path class="peak"></path><path class="body"></path></svg>`
         : html`<svg aria-hidden="true"><path class="dots"></path><path class="bars"></path></svg><svg class="played" aria-hidden="true"><path></path></svg>`}
       ${this.time > 0 ? html`<span class="position" part="position"></span>` : nothing}`;
     const wave = this.waves ? "wave" : "";

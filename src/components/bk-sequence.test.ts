@@ -295,6 +295,22 @@ describe("bk-sequence: tracks and clips", () => {
     expect(bar.getBoundingClientRect().left).toBeLessThan(left + 110);
   });
 
+  it("only the names at the start of the view can slide: each one is a layer of the browser", async () => {
+    const el = await mountFilm();
+    const sticky = () => [...el.querySelectorAll("bk-sequence-clip")].filter((c) => getComputedStyle(c.shadowRoot!.querySelector(".bar")!).position === "sticky");
+    const view = scroller(el).getBoundingClientRect(), edge = view.left + 112;
+    for (const left of [0, 400, 1200]) {
+      scroller(el).scrollLeft = left;
+      await frames(2);
+      const slides = sticky();
+      for (const c of el.querySelectorAll("bk-sequence-clip")) {
+        const box = c.getBoundingClientRect();
+        if (box.left < edge && box.right > edge) expect(slides, c.value).toContain(c);
+        if (box.left > edge + view.width / 2 || box.right < edge - view.width / 2) expect(slides, c.value).not.toContain(c);
+      }
+    }
+  });
+
   it("fit leaves room for the heads", async () => {
     const el = await mountFilm();
     el.fit(); await settled(); await frames();

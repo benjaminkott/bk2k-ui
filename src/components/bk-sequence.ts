@@ -949,6 +949,21 @@ export class BkSequence extends LitElement {
       const clip = item.localName === "bk-sequence-clip" ? item as BkSequenceClip : undefined, span = clip ? clip.previewSpan ?? this.spanOf(clip) : item;
       item.setSequenceNear(all || (span.end >= from && span.start <= to));
     }
+    this.syncSlides();
+  }
+
+  /** The scroll place at the last `syncSlides()`. */
+  private slidAt = 0;
+  /** Tells the clips at the start of the view that their name slides along, a quarter of a view before they need it. */
+  private syncSlides() {
+    const { unit, view, left, inset } = this, beside = view / 4, from = (left - inset - beside) / unit, to = (left - inset + beside) / unit;
+    if (!(unit > 0) || !(view > 0)) return;
+    this.slidAt = left;
+    for (const track of this.tracks) for (const clip of track.children as Iterable<BkSequenceClip>) {
+      if (clip.localName !== "bk-sequence-clip" || !clip.setSequenceSlides) continue;
+      const span = clip.previewSpan ?? this.spanOf(clip);
+      clip.setSequenceSlides(span.start <= to && span.end >= from);
+    }
   }
 
   /** Reads the height of a new pinned track, before the sequence writes. */
@@ -1118,6 +1133,7 @@ export class BkSequence extends LitElement {
 
   /** Hides the position while it is below the heads of the tracks. */
   private cover() {
+    if (Math.abs(this.left - this.slidAt) > this.view / 8) this.syncSlides();
     this.$(".position")?.classList.toggle("covered", this.shownX < this.left + this.head);
   }
 

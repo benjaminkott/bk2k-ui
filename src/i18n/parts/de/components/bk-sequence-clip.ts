@@ -9,4 +9,5 @@ registerTextPart("de", "components/bk-sequence-clip", {
   sequenceFadeIn: "Einblenden",
   sequenceFadeOut: "Ausblenden",
   sequenceFadeUp: "Einblenden aus der Stille",
+  slides: "Folien",
 });

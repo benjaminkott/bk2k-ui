@@ -378,8 +378,12 @@ export class BkSequenceClip extends LitElement {
     /* A locked track: a weak hatch over the clips. */
     .locked { background-image: repeating-linear-gradient(135deg, transparent 0 var(--bk-space-1-5), color-mix(in oklch, var(--_bk-sequence-clip-solid) 10%, transparent) var(--bk-space-1-5) var(--bk-space-3)); }
     .filled .bar { padding-block-start: var(--bk-space-1-5); }
-    /* The name slides along a long clip and stays beside the heads of the tracks. */
-    .bar { position: sticky; inset-inline-start: calc(var(--_bk-sequence-head, 0px) + var(--bk-space-0)); z-index: 1; align-self: flex-start; max-inline-size: 100%; display: flex; align-items: center; gap: var(--bk-space-1); padding-inline: var(--bk-space-2); --bk-icon-size: var(--bk-text-xs); }
+    .bar { position: relative; z-index: 1; align-self: flex-start; max-inline-size: 100%; display: flex; align-items: center; gap: var(--bk-space-1); padding-inline: var(--bk-space-2); --bk-icon-size: var(--bk-text-xs); }
+    /*
+     * The name slides along a long clip and stays beside the heads of the tracks. Only a clip at the start of the view gets this: the browser makes a layer
+     * for each sticky box and for all that is above it, and paints each one again at a zoom.
+     */
+    :host(:state(slides)) .bar { position: sticky; inset-inline-start: calc(var(--_bk-sequence-head, 0px) + var(--_bk-sequence-clip-bar, var(--bk-space-0))); }
     .label { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--bk-weight-medium); }
     .content { flex: 1; min-block-size: 0; overflow: clip; display: flex; flex-direction: column; justify-content: center; }
     /* The sound fills the clip behind the name. */
@@ -408,7 +412,7 @@ export class BkSequenceClip extends LitElement {
     .locked .pictures::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(135deg, transparent 0 var(--bk-space-1-5), color-mix(in oklch, var(--bk-media-control-bg) 60%, transparent) var(--bk-space-1-5) var(--bk-space-3)); }
     /* The name on a plate: it is readable on every picture. */
     .pictured .bar {
-      inset-inline-start: calc(var(--_bk-sequence-head, 0px) + var(--bk-space-1)); max-inline-size: calc(100% - 2 * var(--bk-space-1)); margin: var(--bk-space-1); padding: var(--bk-space-0) var(--bk-space-1-5); border-radius: var(--bk-radius-xs);
+      --_bk-sequence-clip-bar: var(--bk-space-1); max-inline-size: calc(100% - 2 * var(--bk-space-1)); margin: var(--bk-space-1); padding: var(--bk-space-0) var(--bk-space-1-5); border-radius: var(--bk-radius-xs);
       background: var(--bk-sequence-clip-plate-bg, var(--bk-media-control-bg)); color: var(--bk-sequence-clip-plate-fg, var(--bk-on-media));
     }
     .pictured:not(.filled) { justify-content: flex-start; }
@@ -521,6 +525,14 @@ export class BkSequenceClip extends LitElement {
     if (near === this.near) return;
     this.near = near;
     if (near) this.internals.states.add("near"); else this.internals.states.delete("near");
+  }
+
+  private slides = false;
+  /** The sequence tells whether the clip crosses the start of the view, or comes near it. Only then the name slides along. Nothing renders. @internal */
+  setSequenceSlides(slides: boolean) {
+    if (slides === this.slides) return;
+    this.slides = slides;
+    if (slides) this.internals.states.add("slides"); else this.internals.states.delete("slides");
   }
 
   /** The time where something snaps now. A moment there shows larger. */

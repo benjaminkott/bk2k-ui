@@ -9,4 +9,5 @@ registerTextPart("en", "components/bk-sequence-clip", {
   sequenceFadeIn: "Fade in",
   sequenceFadeOut: "Fade out",
   sequenceFadeUp: "Fade from silence",
+  slides: "Slides",
 });

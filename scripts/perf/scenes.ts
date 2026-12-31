@@ -16,7 +16,8 @@ const key = (el: Element, name: string) => el.dispatchEvent(new KeyboardEvent("k
 const picture = (i: number) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90"><rect width="160" height="90" fill="hsl(${i * 37 % 360} 60% 50%)"/></svg>`)}`;
 
 const PER_TRACK = 34;
-const clip = (t: number, i: number) => html`<bk-sequence-clip value=${`c${t}-${i}`} start=${i * 4} end=${i * 4 + 3.6} .pictures=${t < 2 ? list(8).map(picture) : []} tone=${(["accent", "success", "warning", "neutral"] as const)[t % 4]}>Clip ${i + 1}</bk-sequence-clip>`;
+const peaks = list(1200).map((i) => Math.abs(Math.sin(i / 7) * Math.cos(i / 31)));
+const clip = (t: number, i: number) => html`<bk-sequence-clip value=${`c${t}-${i}`} start=${i * 4} end=${i * 4 + 3.6} .pictures=${t < 2 ? list(8).map(picture) : []} tone=${(["accent", "success", "warning", "neutral"] as const)[t % 4]}>Clip ${i + 1}${t === 4 ? html`<bk-audio-waveform slot="media" variant="wave" duration="3.6" .peaks=${peaks}></bk-audio-waveform>` : ""}</bk-sequence-clip>`;
 let from = { x: 0, y: 0 };
 const rows = list(1000).map((i) => ({ id: `r${i}`, name: `Record ${i}`, amount: (i * 7919) % 1000, state: i % 3 ? "Active" : "Paused" }));
 let shownRows = rows;

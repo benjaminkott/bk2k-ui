@@ -1,6 +1,7 @@
 // Measures large data and long gestures (scripts/perf/scenes.ts): the time of the browser for each step, and its parts.
 // The times depend on the machine: compare two runs on the same machine. `make perf` counts, and its result is the same everywhere.
 // Usage: node scripts/perf-scenes.mjs [--scene=<name,name>] [--profile=<scene>/<step>] [--runs=3]
+//   --profile  the functions that take the time; --parts=<scene>/<step>  the parts of the browser (styles, layout, paint, …)
 import { build } from "esbuild";
 import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
@@ -35,7 +36,16 @@ const start = async () => {
 const first = await start(), scenes = (await first.page.evaluate("__scenes.names()")).filter((s) => !args.scene || args.scene.split(",").includes(s.name));
 await first.page.close();
 
-if (args.profile) {
+if (args.parts) {
+  const [name, step] = args.parts.split("/"), scene = scenes.find((s) => s.name === name), k = scene.steps.findIndex((s) => s.step === step), { page } = await start();
+  await page.evaluate((n) => __scenes.open(n), name);
+  for (let i = 0; i < k; i++) await page.evaluate(([n, k]) => __scenes.run(n, k), [name, i]);
+  await browser.startTracing(page, { categories: ["devtools.timeline", "disabled-by-default-devtools.timeline"] });
+  await page.evaluate(([n, k]) => __scenes.run(n, k), [name, k]);
+  const by = new Map();
+  for (const e of JSON.parse((await browser.stopTracing()).toString()).traceEvents) if (e.ph === "X" && e.dur) { const [n, ms] = by.get(e.name) ?? [0, 0]; by.set(e.name, [n + 1, ms + e.dur / 1000]); }
+  console.log([...by].sort((a, b) => b[1][1] - a[1][1]).slice(0, 18).map(([l, [n, ms]]) => `  ${(ms / scene.steps[k].times).toFixed(2).padStart(7)} ms each  ${n}× ${l}`).join("\n"));
+} else if (args.profile) {
   const [name, step] = args.profile.split("/"), scene = scenes.find((s) => s.name === name), { page, cdp } = await start();
   await cdp.send("Profiler.enable"); await cdp.send("Profiler.setSamplingInterval", { interval: 200 });
   const profile = async (fn) => { await cdp.send("Profiler.start"); await fn(); return (await cdp.send("Profiler.stop")).profile; };
