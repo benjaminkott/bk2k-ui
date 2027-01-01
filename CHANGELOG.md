@@ -15,6 +15,7 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 - `bk-image-strip`: with `selectable` the user selects several pictures (the circle on a picture, Ctrl or Shift with a click, Shift with the arrow keys, Ctrl+A). `selected` has
   their values. A `<bk-menu-context>` around the strip gives it a menu for the right mouse button. The example Driftdeck shows both.
+- `bk-image-tile`: with `selectable`, Shift and a click selects the tiles between, and Ctrl and a click selects a `clickable` tile. No text is marked.
 
 ### Fixes
 
@@ -23,6 +24,7 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   box in the drawer. Content without a panel has no padding of the drawer any more, as in the column of a wide screen.
 - `bk-shell-app`: the close icon of the navigation panel drawer ends on the same edge as the actions of the panel below it.
 - `bk-menu`: a menu that fits opens at its `placement`. Before, it opened on the side with more room. A menu that does not fit still does.
+- `bk-preview`: several previews on a page read their size together, so the browser calculates the page once.
 - `bk-button`: the button of an open menu keeps the hover look.
 - `bk-picture`, `bk-video`: `fit`, `ratio` and the full screen apply to an image or a video of the app in the slot too.
 - BUILDING.md: no boxes in a dialog, a drawer, a popover or a panel.

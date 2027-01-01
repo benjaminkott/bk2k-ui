@@ -177,6 +177,29 @@ describe("bk-image-tile: select", () => {
     expect(location.hash).not.toBe("#never");
   });
 
+  it("Shift with a click selects the tiles between, and marks no text", async () => {
+    const box = document.createElement("div"), changes: string[] = [];
+    box.innerHTML = Array.from({ length: 5 }, (_, i) => `<bk-image-tile clickable selectable id="t${i}" alt="T${i}"><span slot="caption">Caption ${i}</span></bk-image-tile>`).join("");
+    document.body.append(box);
+    await settled(box);
+    const tiles = [...box.querySelectorAll("bk-image-tile")], opened: string[] = [];
+    for (const t of tiles) { t.addEventListener("change", () => changes.push(t.id)); t.addEventListener("open", () => opened.push(t.id)); }
+    const chosen = () => tiles.filter((t) => t.selected).map((t) => t.id);
+    // The keys with a click on the picture select it before the selection mode too.
+    await userEvent.click(tiles[1], { modifiers: ["Control"] });
+    expect(chosen()).toEqual(["t1"]);
+    await userEvent.click(tiles[3], { modifiers: ["Shift"] });
+    expect([chosen(), opened, getSelection()!.toString()]).toEqual([["t1", "t2", "t3"], [], ""]);
+    // In the selection mode, a click is a click on the checkbox.
+    for (const t of tiles) t.selecting = true;
+    await settled(box);
+    await userEvent.click(tiles[2], { modifiers: ["Shift"] });
+    expect(chosen()).toEqual(["t1"]);
+    await userEvent.click(tiles[0], { modifiers: ["Shift"] });
+    expect([chosen(), getSelection()!.toString()]).toEqual([["t0", "t1", "t2"], ""]);
+    expect(changes).toEqual(["t1", "t2", "t3", "t2", "t3", "t0", "t2"]);
+  });
+
   it("selecting: the checkbox is the only control in the Tab order", async () => {
     const el = await tile("clickable selecting", `<bk-button slot="actions" icon="delete" label="Delete"></bk-button><bk-button slot="state">Try again</bk-button>`);
     expect(part(el, "open")).toBeNull();

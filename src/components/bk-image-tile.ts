@@ -26,6 +26,8 @@ import "#bk/i18n/parts/de/components/bk-image-tile.js";
 export type { NavigateDetail } from "../internal/link.js";
 
 const selectParts = new LateLoad(lateParts, "bk-checkbox");
+/** The tile of each parent that the user selected or unselected last: a range starts there. */
+const anchors = new WeakMap<Element, BkImageTile>();
 
 /**
  * One picture in a grid of pictures: a gallery, a media library, the results of a run. The picture has a fixed ratio,
@@ -128,6 +130,8 @@ const selectParts = new LateLoad(lateParts, "bk-checkbox");
  * @fires {Event} change - The user selects or unselects the tile. Read `selected`. Bubbles.
  * @fires {CustomEvent<NavigateDetail>} navigate - The user makes a plain click on the link (primary button, no modifier key, no other `target`, no `download`). `detail.href` is the resolved address. The event bubbles, is composed and is cancelable. `preventDefault()` stops the browser, and the router of the app handles the click.
  * @keyboard Enter - Opens the tile.
+ * @keyboard Shift + Click - Selects the tiles from the last one to this one. Each tile that changes fires `change`. The tiles are children of one element.
+ * @keyboard Ctrl + Click - Selects or unselects a `clickable` tile without opening it.
  * @keyboard Space - Opens a `clickable` tile. On the checkbox: selects or unselects the tile.
  * @a11y A native link or button and a native checkbox, side by side. The name is `label`, else the caption, else `alt`. The checkbox is "Select" and the name (`select-label` changes it). A screen reader announces its state. With `selected` and without `selecting`, the link or the button has `aria-current="true"`. The `state` slot describes the link or the button. The tile has no role: for a list, put it in a `<li>` or set `role="listitem"` in a `role="list"`. With `data-reveal`, a hidden action stays in the Tab order and shows on focus.
  * @tag bk-image-tile
@@ -249,6 +253,8 @@ export class BkImageTile extends BkElement {
     .cover, .hit { position: absolute; inset: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
     .cover { z-index: 1; }
     :host([disabled]) :is(.cover, .hit) { cursor: not-allowed; pointer-events: none; }
+    /* Shift with a click selects a range of tiles, not their texts. */
+    .checkable { user-select: none; }
     /* While the user selects, a click anywhere is a click on the checkbox. Only the checkbox lies above it. */
     .hit { z-index: 3; }
     /* The ring goes around the picture: around the whole tile it would touch the caption. */
@@ -420,10 +426,38 @@ export class BkImageTile extends BkElement {
     else if (!box) this.focus({ preventScroll: true });
   }
 
+  /** Shift was down in the click: the `change` of the checkbox does not say so. */
+  private shift = false;
+  private noteShift = {
+    handleEvent: (e: MouseEvent) => {
+      if (!e.shiftKey) return;
+      this.shift = true;
+      setTimeout(() => (this.shift = false));
+    },
+    capture: true,
+  };
+
   private onSelect(e: Event) {
     e.stopPropagation();
-    this.selected = (e.target as BkCheckbox).checked;
-    emit(this, "change");
+    this.choose((e.target as BkCheckbox).checked);
+  }
+
+  private choose(selected: boolean) {
+    const parent = this.parentElement, tiles = [...(parent?.children ?? [])].filter((t): t is BkImageTile => t instanceof BkImageTile && t.checkable && !t.disabled && !t.hidden);
+    const from = tiles.indexOf(anchors.get(parent!)!), to = tiles.indexOf(this), ranges = this.shift && from >= 0 && tiles.some((t) => t !== this && t.selected);
+    if (parent) anchors.set(parent, this);
+    // The tiles between the last one and this one follow.
+    for (const tile of ranges ? tiles.slice(Math.min(from, to), Math.max(from, to) + 1) : [this]) {
+      if (tile !== this && tile.selected === selected) continue;
+      tile.selected = selected;
+      emit(tile, "change");
+    }
+  }
+
+  /** Shift, Ctrl or ⌘ with a click on a button tile selects it, as in a file manager. A link keeps what the browser does with these keys. */
+  private onOpen(e: MouseEvent) {
+    if (this.selectable && (e.shiftKey || e.ctrlKey || e.metaKey)) this.choose(!this.selected);
+    else emitLifecycle(this, "open");
   }
 
   /** A click on the tile while the user selects is a click on the checkbox. */
@@ -444,7 +478,7 @@ export class BkImageTile extends BkElement {
     }
     if (!this.clickable) return nothing;
     return html`<button class="cover" part="open" type="button" ?disabled=${this.disabled} aria-label=${name || this.i18n.t("openPicture")}
-      aria-describedby=${ifDefined(describedBy)} aria-current=${current} @click=${() => emitLifecycle(this, "open")}></button>`;
+      aria-describedby=${ifDefined(describedBy)} aria-current=${current} @click=${this.onOpen}></button>`;
   }
 
   private corner(slot: string, place: string, before: unknown = nothing) {
@@ -474,7 +508,7 @@ export class BkImageTile extends BkElement {
           aria-label=${this.selectLabel || (name ? this.i18n.t("selectItem", { item: name }) : this.i18n.t("selectPicture"))}
           @input=${(e: Event) => e.stopPropagation()} @change=${this.onSelect}></bk-checkbox>`
       : nothing;
-    return html`<div class="tile" part="base">
+    return html`<div class="tile ${this.checkable ? "checkable" : ""}" part="base" @click=${this.noteShift}>
       ${cover}
       <div class="media ${this.src ? "veiled" : ""} ${s.has("state") ? "stated" : ""}" part="media" style=${styleMap({ "--_bk-image-tile-ratio": this.ratio?.replace(":", "/") || undefined })}>
         <bk-picture class="picture" part="picture" ratio="1" ?inert=${this.selecting} src=${this.src} alt=${alt} fit=${this.fit} loading=${this.loading}><slot></slot><slot name="empty" slot="empty">${s.has("state") ? nothing : html`<bk-icon name="image"></bk-icon>`}</slot></bk-picture>
