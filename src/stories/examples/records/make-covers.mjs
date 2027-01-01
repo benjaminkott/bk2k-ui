@@ -8,7 +8,7 @@ import { cover, covers, sleeve } from "./art.ts";
 
 const dir = fileURLToPath(new URL("covers/", import.meta.url));
 mkdirSync(dir, { recursive: true });
-const browser = await chromium.launch();
+const browser = await chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
 const page = await browser.newPage();
 const draw = async (src, width, height, file) => {
   await page.setViewportSize({ width, height });

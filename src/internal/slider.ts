@@ -1,6 +1,7 @@
-import { css, html, nothing } from "lit";
+import { css, html, nothing, type ReactiveController, type ReactiveControllerHost } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { live } from "lit/directives/live.js";
+import { showAnchored } from "./anchor.js";
 import { styleMap } from "./style-map.js";
 import { submitOnEnter } from "./submit.js";
 
@@ -95,23 +96,17 @@ export const sliderStyles = css`
   }
   /*
    * The bubble shows the value above the knob while the user drags it or moves it with the keyboard, when
-   * the value does not stand beside the track. An accent label with a point to the knob. The thumb names
-   * the value for screen readers, so the bubble is hidden from them.
+   * the value does not stand beside the track. It is a popover, so no edge of a container cuts it and nothing covers it.
+   * The thumb names the value for screen readers, so the bubble is hidden from them.
    */
   .bubble {
-    --_bk-slider-bubble-bg: var(--bk-input-slider-bubble-bg, var(--bk-accent-solid));
-    position: absolute; left: 50%; bottom: calc(50% + var(--_bk-slider-thumb) / 2 + var(--bk-input-slider-bubble-gap, var(--bk-space-2)));
-    translate: -50% 0; padding: var(--bk-space-0) var(--bk-space-1-5); border-radius: var(--bk-radius-sm); white-space: nowrap; pointer-events: none;
-    background: var(--_bk-slider-bubble-bg); color: var(--bk-input-slider-bubble-fg, var(--bk-on-accent)); box-shadow: var(--bk-shadow-control);
+    padding: var(--bk-space-0) var(--bk-space-1-5); border: 0; border-radius: var(--bk-radius-sm); white-space: nowrap; pointer-events: none; overflow: visible;
+    background: var(--bk-input-slider-bubble-bg, var(--bk-accent-solid)); color: var(--bk-input-slider-bubble-fg, var(--bk-on-accent)); box-shadow: var(--bk-shadow-control);
     font-size: var(--bk-text-xs); line-height: var(--bk-line-height-tight); font-weight: var(--bk-weight-medium); font-variant-numeric: tabular-nums;
-    opacity: 0; scale: 0.9; transform-origin: bottom center; transition: opacity var(--bk-duration-fast), scale var(--bk-duration-fast) var(--bk-ease);
   }
-  /* The point: a small square turned by 45 degrees, half under the label. */
-  .bubble::after {
-    content: ""; position: absolute; left: 50%; top: 100%; inline-size: var(--bk-space-1-5); block-size: var(--bk-space-1-5);
-    translate: -50% -50%; rotate: 45deg; background: var(--_bk-slider-bubble-bg);
-  }
-  .thumb.dragging .bubble, .thumb:focus-visible .bubble { opacity: 1; scale: 1; }
+  .bubble:popover-open { animation: bk-slider-bubble var(--bk-duration-fast) var(--bk-ease); }
+  @keyframes bk-slider-bubble { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .bubble:popover-open { animation: none; } }
   .thumb:focus-visible .knob { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
   /*
    * The printed value keeps the width of the widest value it can show: an invisible copy of that value lies
@@ -167,11 +162,6 @@ export const sliderStyles = css`
   :host([orientation="vertical"]) .tick {
     top: auto; inset-inline-start: auto; left: 50%; bottom: calc(var(--_bk-slider-thumb) / 2 + var(--_bk-slider-at) * var(--_bk-slider-run)); translate: -50% 50%;
   }
-  /* A vertical slider shows the bubble beside the knob, at the side of the mark labels. */
-  :host([orientation="vertical"]) .bubble {
-    left: calc(50% + var(--_bk-slider-thumb) / 2 + var(--bk-input-slider-bubble-gap, var(--bk-space-2))); bottom: 50%; translate: 0 50%; transform-origin: left center;
-  }
-  :host([orientation="vertical"]) .bubble::after { left: 0; top: 50%; }
   :host([orientation="vertical"]) .row.marked { margin-block-end: 0; }
   :host([orientation="vertical"]) .marks {
     inset-inline: auto; inset-block: calc(var(--_bk-slider-thumb) / 2); left: calc(50% + var(--_bk-slider-thumb) / 2 + var(--_bk-slider-mark-gap));
@@ -187,7 +177,7 @@ export const sliderStyles = css`
     .rail { background: GrayText; }
     .fill { background: Highlight; }
     .knob { background: ButtonFace; border-color: ButtonText; }
-    .bubble, .bubble::after { background: Canvas; color: CanvasText; outline: 1px solid CanvasText; }
+    .bubble { background: Canvas; color: CanvasText; outline: 1px solid CanvasText; }
     :host([disabled]) .fill, :host([disabled]) .knob { background: GrayText; border-color: GrayText; }
   }
 `;
@@ -317,6 +307,47 @@ export function pressTrack(e: PointerEvent, track: HTMLElement, vertical: boolea
   });
 }
 
+/** Shows the bubble of the thumb that the user moves: while a pointer drags it, and while it has the focus of the keyboard. */
+export class SliderBubbles implements ReactiveController {
+  private stops = new Map<Element, () => void>();
+
+  constructor(private host: ReactiveControllerHost & HTMLElement) {
+    host.addController(this);
+  }
+
+  hostConnected() {
+    this.host.addEventListener("focusin", this.sync);
+    this.host.addEventListener("focusout", this.leave);
+  }
+
+  hostDisconnected() {
+    this.host.removeEventListener("focusin", this.sync);
+    this.host.removeEventListener("focusout", this.leave);
+    for (const stop of this.stops.values()) stop();
+    this.stops.clear();
+  }
+
+  hostUpdated() { this.sync(); }
+
+  /** `:focus-visible` still matches during the event. */
+  private leave = () => queueMicrotask(this.sync);
+
+  private sync = () => {
+    for (const bubble of this.host.shadowRoot?.querySelectorAll<HTMLElement>(".bubble") ?? []) {
+      const thumb = bubble.parentElement!, show = this.host.isConnected && thumb.matches(".dragging, :focus-visible");
+      if (show === this.stops.has(bubble)) continue;
+      if (show) {
+        const placement = thumb.getAttribute("aria-orientation") === "vertical" ? "right" : "top";
+        this.stops.set(bubble, showAnchored(bubble, thumb.querySelector(".knob")!, { placement, offset: "var(--bk-input-slider-bubble-gap, var(--bk-space-2))" }));
+      } else {
+        this.stops.get(bubble)!();
+        this.stops.delete(bubble);
+        if (bubble.matches(":popover-open")) bubble.hidePopover();
+      }
+    }
+  };
+}
+
 /** One thumb: `role="slider"` with value, bounds, text and name; the knob sits inside. */
 export function thumbTemplate(o: {
   id: string; part: string; pos: number; value: number; min: number; max: number; text: string;
@@ -331,7 +362,7 @@ export function thumbTemplate(o: {
     aria-orientation=${o.vertical ? "vertical" : "horizontal"} aria-disabled=${o.disabled ? "true" : "false"}
     aria-labelledby=${ifDefined(o.labelledby)} aria-label=${ifDefined(o.labelledby ? undefined : o.label || undefined)}
     aria-describedby=${ifDefined(o.describedby)}
-    @keydown=${o.onKeydown}><span class="knob"></span>${o.bubble ? html`<span class="bubble" part="bubble" aria-hidden="true">${o.text}</span>` : nothing}</div>`;
+    @keydown=${o.onKeydown}><span class="knob"></span>${o.bubble ? html`<span class="bubble" part="bubble" popover="manual" aria-hidden="true">${o.text}</span>` : nothing}</div>`;
 }
 
 /**

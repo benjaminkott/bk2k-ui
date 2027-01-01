@@ -10,7 +10,7 @@ const APPS = ["studio", "tilewick", "metrics", "pages-editor", "workbench", "lib
 const [base = "http://localhost:6032/", ...only] = process.argv.slice(2);
 const out = fileURLToPath(new URL("public/examples/", import.meta.url));
 mkdirSync(out, { recursive: true });
-const browser = await chromium.launch();
+const browser = await chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
 const shoot = async (app, theme) => {
   // A narrower window than a desktop, so the text of the example stays readable in a card. Two pixels for each one keep it sharp.
   const page = await browser.newPage({ viewport: { width: 1080, height: 675 }, deviceScaleFactor: 2, colorScheme: theme });

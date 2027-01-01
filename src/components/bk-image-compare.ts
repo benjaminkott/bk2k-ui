@@ -28,7 +28,7 @@ import "#bk/i18n/parts/de/components/bk-image-compare.js";
 // end of texts
 
 /** How the component shows the two pictures. */
-export type ImageCompareVariant = "slider" | "side" | "toggle";
+export type ImageCompareVariant = "slider" | "side" | "stacked" | "toggle";
 /** One of the two pictures. */
 export type ImageCompareSide = "before" | "after";
 /** The zoom (1 to 8) and the point of the pictures in the centre, as fractions of their width and height. */
@@ -57,6 +57,8 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  *   moves it with the arrow keys, to show more of one picture. `position` is the part of the before
  *   picture in percent.
  * - `variant="side"`: the pictures are next to each other, each with its caption under it.
+ * - `variant="stacked"`: the pictures are one above the other, each with its name on it. Use it in a high, narrow
+ *   place, for example on a phone: both pictures have the full width.
  * - `variant="toggle"`: one picture at a time. A segmented control under it chooses the picture (`show`).
  * - Without `before-src` the component shows the after picture alone.
  *
@@ -105,11 +107,11 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @slot before - Content for the before side. It replaces the before picture.
  * @slot after - Content for the after side. It replaces the after picture.
  * @csspart view - The box of the pictures. It handles the zoom keys with `zoomable` (with `immersive` also the keys of its controls).
- * @csspart stage - The box of the pictures (`side`: the box of one picture).
+ * @csspart stage - The box of the pictures (`side`, `stacked`: the box of one picture).
  * @csspart before - The box of the before side (a picture or the slot), with the corners of the pictures. Style a ring with `outline` and a negative `outline-offset`, or an inset `box-shadow`. With `slider` the divider cuts it.
  * @csspart after - The box of the after side, as `before`.
  * @csspart image - One `<img>`.
- * @csspart label - Each element that shows the name of a side, in every variant: the tags (`slider`), the captions (`side`) and the items of the segmented control (`toggle`).
+ * @csspart label - Each element that shows the name of a side, in every variant: the tags (`slider`, `stacked`), the captions (`side`) and the items of the segmented control (`toggle`).
  * @csspart tag - The label of a picture in a top corner (`slider`).
  * @csspart divider - The area around the line that the user drags (`slider`). It is a `slider` for assistive technology.
  * @csspart line - The divider line. The corners of the pictures cut the line.
@@ -123,7 +125,7 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @cssprop --bk-image-compare-content-bg - Surface of a side with slotted content (default --bk-layer-base-bg).
  * @cssprop --bk-image-compare-bg - Background around a picture that does not fill its box (default --bk-media-backdrop).
  * @cssprop --bk-image-compare-radius - Corner radius of a picture box (default --bk-radius-md).
- * @cssprop --bk-image-compare-gap - Space between the pictures (`side`) and between the pictures and the parts under them (default --bk-space-2).
+ * @cssprop --bk-image-compare-gap - Space between the pictures (`side`, `stacked`) and between the pictures and the parts under them (default --bk-space-2).
  * @cssprop --bk-image-compare-padding - Space between the edge of the pictures and the tags and the zoom control (default --bk-space-2).
  * @cssprop --bk-image-compare-divider-color - Colour of the divider line (default --bk-on-media, --bk-accent-solid with content).
  * @cssprop --bk-image-compare-divider-width - Thickness of the divider line (default 2 × --bk-border-width).
@@ -185,7 +187,7 @@ export class BkImageCompare extends BkElement {
   declare afterLabel: string;
   /** The name of the group (default: i18n `imageCompare`). */
   declare label: string;
-  /** `slider` (default): on top of each other with a divider. `side`: next to each other. `toggle`: one at a time. */
+  /** `slider` (default): on top of each other with a divider. `side`: next to each other. `stacked`: one above the other. `toggle`: one at a time. */
   declare variant: ImageCompareVariant;
   /** With `slider`: the part of the before picture in percent, from 0 to 100 (default 50). */
   declare position: number;
@@ -288,6 +290,8 @@ export class BkImageCompare extends BkElement {
       background: var(--bk-image-compare-content-bg, var(--bk-layer-base-bg));
     }
     .side .stage.after { grid-column: 2; }
+    .stacked .stage.after { grid-row: 2; }
+    .stacked .over { grid-row: 1 / span 2; }
     /* The box of one side has the corners of the pictures: a ring on the part follows them. */
     .layer { position: absolute; inset: 0; border-radius: inherit; }
     .layer.hidden { visibility: hidden; }
@@ -317,6 +321,7 @@ export class BkImageCompare extends BkElement {
       text-transform: var(--bk-image-compare-label-transform, none); letter-spacing: var(--bk-image-compare-label-tracking, 0em);
     }
     .tags.before .tag { inset-inline-start: var(--_bk-image-compare-pad); }
+    .stacked .tag { inset-inline-start: var(--_bk-image-compare-pad); }
     .tags.after .tag { inset-inline-end: var(--_bk-image-compare-pad); }
     /* The line lies in a box with the corners of the pictures: at the ends it does not cross the rounded edge. */
     .rail { position: absolute; z-index: 0; inset: 0; overflow: hidden; border-radius: var(--_bk-image-compare-radius); }
@@ -547,8 +552,9 @@ export class BkImageCompare extends BkElement {
       </div>`;
     };
     // Side by side each picture has its own box; otherwise one box holds them on top of each other.
-    const stages = mode === "side"
-      ? html`<div class="stage before ${content ? "content" : ""}" part="stage">${layer("before")}</div><div class="stage after ${content ? "content" : ""}" part="stage">${layer("after")}</div>`
+    const name = (side: ImageCompareSide) => mode === "stacked" && !content ? html`<div class="tags"><span class="tag" part="tag label">${this.labelOf(side)}</span></div>` : nothing;
+    const stages = mode === "side" || mode === "stacked"
+      ? html`<div class="stage before ${content ? "content" : ""}" part="stage">${layer("before")}${name("before")}</div><div class="stage after ${content ? "content" : ""}" part="stage">${layer("after")}${name("after")}</div>`
       : html`<div class="stage ${content ? "content" : ""}" part="stage">${mode === "single" ? html`<slot name="before" hidden></slot>` : layer("before")}${layer("after")}</div>`;
     const pct = Math.round(this.position);
     const percent = new Intl.NumberFormat(this.i18n.locale, { style: "percent", maximumFractionDigits: 0 }).format(pct / 100);

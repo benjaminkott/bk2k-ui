@@ -7,14 +7,18 @@ import { LocalizeController, type MessageKey } from "../i18n.js";
 import { CropFrame, cropFrameStyles, type CropFrameRect } from "../internal/crop-frame.js";
 import { adjustPixels, adjustmentKeys, filterAt, imageFilters, isNeutral, matchFilter, noAdjustments, type ImageAdjustments } from "../internal/image-adjust.js";
 import { LoadingController } from "../internal/loading.js";
+import { sameData } from "../internal/same-data.js";
 import { resizeObserver } from "../internal/server.js";
 import { base, srOnly, srOnlyRules } from "../internal/styles.js";
+import { adjustmentsOf, cropAround, drawTurned, noImageEdits, ratioOf, renderImageEdits, turnedSize, type ImageEdits, type ImageFocus } from "../image-edits.js";
+import { imageLevels, type ImageLevels } from "../internal/image-levels.js";
+import type { BkChartLevels } from "./bk-chart-levels.js";
 import type { ImageCropRect } from "./bk-image-crop.js";
 import "./bk-button.js";
 import "./bk-chip.js";
 import "./bk-chip-group.js";
 import "./bk-icon.js";
-import { LateLoad } from "../internal/late.js";
+import { LateLoad, lateLoads } from "../internal/late.js";
 import { lateParts } from "#bk/internal/late/bk-image-editor.js";
 import "./bk-input-slider.js";
 import "./bk-menu.js";
@@ -48,34 +52,7 @@ import "#bk/i18n/parts/en/components/bk-image-editor.js";
 import "#bk/i18n/parts/de/components/bk-image-editor.js";
 // end of texts
 
-/** A point of the picture, in fractions of its width and height (0 to 1). */
-export interface ImageFocus { x: number; y: number }
-
-/** The edits of a picture. The editor applies them in this order: turn and mirror, straighten, crop, adjust. */
-export interface ImageEdits extends ImageAdjustments {
-  /** Quarter turns clockwise, in degrees. */
-  rotate: 0 | 90 | 180 | 270;
-  /** Mirrors the picture from left to right, before the turn. */
-  flipX: boolean;
-  /** Mirrors the picture from top to bottom, before the turn. */
-  flipY: boolean;
-  /** Straightens the picture by this angle in degrees (-45 to 45, clockwise). The editor cuts the empty corners off. */
-  angle: number;
-  /** The format of the crop: a ratio such as `1` or `16/9`, `original` for the shape of the picture, or `""` for any shape. */
-  ratio: string;
-  /** The crop in pixels of the turned and straightened picture at full size; `null` for the whole picture. */
-  crop: ImageCropRect | null;
-  /** The point that every crop contains, in fractions of the turned and straightened picture; `null` for its centre. */
-  focus: ImageFocus | null;
-  /**
-   * The crops of the viewports of the attribute `viewports`, by name, in pixels of the turned and straightened picture.
-   * A viewport without a crop (missing or `null`) uses the largest crop of its ratio around the focus.
-   */
-  viewports: Record<string, ImageCropRect | null>;
-}
-
-/** The edits of an untouched picture. */
-export const noImageEdits: ImageEdits = { rotate: 0, flipX: false, flipY: false, angle: 0, ratio: "", crop: null, focus: null, viewports: {}, ...noAdjustments };
+export { noImageEdits, type ImageEdits, type ImageFocus };
 
 type AdjustKey = keyof ImageAdjustments;
 const adjustNames: Record<AdjustKey, MessageKey> = {
@@ -102,16 +79,7 @@ const MAX_ZOOM = 4;
 const SNAP = 1;
 const degreeFormat: Intl.NumberFormatOptions = { style: "unit", unit: "degree", unitDisplay: "narrow", maximumFractionDigits: 1 };
 const percentFormat: Intl.NumberFormatOptions = { style: "unit", unit: "percent", maximumFractionDigits: 0 };
-const rad = (deg: number) => (deg * Math.PI) / 180;
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
-
-/** The ratio of a format (width / height): `original` uses the shape of the picture; `undefined` for any shape. */
-function ratioOf(r: string, picture?: { w: number; h: number }) {
-  if (r === "original") return picture ? picture.w / picture.h : undefined;
-  const [a, b] = r.split("/").map(Number);
-  const k = b ? a / b : a;
-  return Number.isFinite(k) && k > 0 ? k : undefined;
-}
 
 /** The same format turned a quarter: `4/3` becomes `3/4`. */
 function swapped(r: string) {
@@ -119,38 +87,7 @@ function swapped(r: string) {
   return b ? `${b}/${a}` : r === "1" || !Number(r) ? r : `1/${r}`;
 }
 
-/** The size of a picture after the turn and the cut of the straightening: the largest rectangle of its shape without empty corners. */
-function turnedSize(w: number, h: number, e: ImageEdits) {
-  const [rw, rh] = e.rotate % 180 ? [h, w] : [w, h];
-  const c = Math.abs(Math.cos(rad(e.angle))), s = Math.abs(Math.sin(rad(e.angle)));
-  const k = Math.min(rw / (rw * c + rh * s), rh / (rw * s + rh * c));
-  return { w: rw * k, h: rh * k };
-}
-
-/** The largest crop of ratio `k` in a picture of `w` × `h`, as close to the middle of `focus` as the picture allows. */
-function cropAround(w: number, h: number, k: number | undefined, focus: ImageFocus | null): CropFrameRect {
-  if (!k) return { x: 0, y: 0, w, h };
-  const cw = Math.min(w, h * k), ch = cw / k;
-  const f = focus ?? { x: 0.5, y: 0.5 };
-  return { x: Math.min(w - cw, Math.max(0, f.x * w - cw / 2)), y: Math.min(h - ch, Math.max(0, f.y * h - ch / 2)), w: cw, h: ch };
-}
-
-/** Draws the picture turned, mirrored and straightened into `canvas` at `scale` of its full size. */
-function drawTurned(canvas: HTMLCanvasElement, img: CanvasImageSource, w: number, h: number, e: ImageEdits, scale: number) {
-  const size = turnedSize(w, h, e);
-  canvas.width = Math.max(1, Math.round(size.w * scale));
-  canvas.height = Math.max(1, Math.round(size.h * scale));
-  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
-  ctx.translate(canvas.width / 2, canvas.height / 2);
-  ctx.scale(scale, scale);
-  ctx.rotate(rad(e.rotate + e.angle));
-  ctx.scale(e.flipX ? -1 : 1, e.flipY ? -1 : 1);
-  ctx.drawImage(img, -w / 2, -h / 2, w, h);
-  return canvas;
-}
-
 const sameTurn = (a: ImageEdits, b: ImageEdits) => a.rotate === b.rotate && a.flipX === b.flipX && a.flipY === b.flipY && a.angle === b.angle;
-const adjustmentsOf = (e: ImageEdits): ImageAdjustments => Object.fromEntries(adjustmentKeys.map((k) => [k, e[k]])) as unknown as ImageAdjustments;
 const sameRect = (a: CropFrameRect, b: CropFrameRect) => Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5 && Math.abs(a.w - b.w) < 0.5 && Math.abs(a.h - b.h) < 0.5;
 
 /** The tools that have edits: their tabs show a dot, and their reset is active. */
@@ -162,6 +99,7 @@ function edited(e: ImageEdits, tool: Tool) {
 }
 
 const compareParts = new LateLoad(lateParts, "bk-image-compare");
+const levelParts = new LateLoad(lateParts, "bk-chart-levels");
 
 /**
  * An image editor: one surface to crop, turn, mirror and straighten a picture, to give it a filter, to adjust its light and
@@ -173,17 +111,15 @@ const compareParts = new LateLoad(lateParts, "bk-image-compare");
  * </bk-image-editor>
  * ```
  *
- * - **The top bar**: undo and redo at the start, the tools in the middle, "Reset" and the `actions` of the app (save,
- *   cancel) at the end. On a narrow surface the tools move to a bar at the bottom, under the thumb. A top bar without
+ * - **The top bar**: undo and redo at the start, the tools in the middle, the zoom (crop) or the comparison (filters, adjust), "Reset" and the `actions` of the app (save,
+ *   cancel) at the end. The slot `start` puts the name of the picture after undo and redo. On a narrow surface the tools move to a bar at the bottom, under the thumb. A top bar without
  *   room shows the tools and "Reset" as icons.
- * - **The picture** fills the surface. It keeps its place when the user changes the tool. A bar under it shows the size
- *   of the crop and the controls of the view: the zoom while the user crops, the comparison in the filters and the
- *   adjustments.
+ * - **The picture** fills the surface. It keeps its place when the user changes the tool.
  * - **The panel** contains the controls of the tool: beside the picture on a wide surface, under it on a narrow one. On a wide
  *   surface it has the name of the tool and its reset.
  * - **Crop**: a frame with L-shaped grips is over the picture, as in `<bk-image-crop variant="free">`. Drag in the frame
  *   to move it. Drag a grip to change its size. Drag outside the frame to draw a new frame. A click without a drag changes nothing.
- *   While the frame moves, thirds help to place it, and the bar under the picture shows its size. The panel has the format (`formats`, with a
+ *   While the frame moves, thirds help to place it, and the corner of the stage shows its size. The panel has the format (`formats`, with a
  *   button that swaps width and height), quarter turns and mirrors (a turn animates) and a slider that straightens the
  *   picture from its centre. The slider turns the picture live under a fine grid, snaps to 0 and cuts the empty corners off; a double click
  *   sets 0. The wheel and a pinch zoom the picture behind the frame. A turn or a straightening starts the crops again.
@@ -194,18 +130,21 @@ const compareParts = new LateLoad(lateParts, "bk-image-compare");
  *   two sliders. The outlines of the viewports follow it live. `focusOf()` returns the point in a crop, for `object-position`.
  * - **Filters**: previews of the crop with each filter, and a slider for the strength of the chosen one. A filter sets all
  *   adjustments.
- * - **Adjust**: brightness, contrast, highlights, shadows, saturation, warmth and vignette. Each slider fills from its
+ * - **Adjust**: brightness, contrast, highlights, shadows, saturation, warmth and vignette. Each one is a row: the name, the slider, the value. The slider fills from its
  *   centre. A double click sets it back to 0. A changed value shows bright. On a narrow surface a row of names selects the
  *   one slider that shows. A dot marks a changed adjustment.
- * - **Compare**: in the filters and the adjustments the bar under the picture shows the edited picture, or before and
- *   after with a divider or side by side (`<bk-image-compare>`). A press and hold on the picture or on the compare button
+ * - **Compare**: in the filters and the adjustments a button in the top bar opens the choice: the edited picture, or before and
+ *   after with a divider or side by side (`<bk-image-compare>`). A press and hold on the picture
  *   shows it without the adjustments.
+ * - **Histogram**: with `levels` a `<bk-chart-levels>` is over the filters and the adjustments of a wide surface. It follows each slider.
  * - **Undo and redo**: the buttons, Ctrl + Z and Ctrl + Shift + Z (Ctrl + Y). "Reset" returns to the untouched picture.
  *   Undo restores the edits.
  *
  * The picture stays in the browser. `toBlob()` applies all edits to the picture at its full size, with the same
  * computation as the preview; the source must be same-origin or allow CORS (`crossorigin`). `edits` is the edits as
- * an object, for a server that edits the original itself; set it to start from earlier edits. `cropOf()` returns the crop of
+ * an object, for a server that edits the original itself; set it to start from earlier edits. For several pictures, set `src`
+ * and `edits` together: each picture starts its own history. Edits that the app sets later are a step that the user can undo.
+ * `renderImageEdits()` from `@bk2k/ui/image-edits.js` applies edits without the editor, for example for thumbnails. `cropOf()` returns the crop of
  * the picture or of a viewport in pixels, also where it follows the focus. The editor is dark in both themes, as the image
  * viewer. It is content: it works inline and in a `<bk-dialog>`. Give it a height, or it uses `--bk-image-editor-height`.
  *
@@ -215,10 +154,11 @@ const compareParts = new LateLoad(lateParts, "bk-image-compare");
  * `editorRotateRight`, `editorFlipX`, `editorFlipY`, `editorStraighten`, `editorSize`, `editorLight`, `editorColour`,
  * `editorEffects`, the names of the adjustments (`editorBrightness`, …, `editorVignette`), the names of the filters
  * (`editorFilterOriginal`, …), `editorStrength`, `editorFocusX`, `editorFocusY`, `editorFocusHint`,
- * `editorFocusHelp`, `editorCompare` (the name of the view bar), `editorCompareEdited`, `editorCompareSlider`,
- * `editorCompareSide`, `editorHold`, `editorBefore`, `editorAfter`, `editorUndo`, `editorRedo`, `editorReset`,
+ * `editorFocusHelp`, `editorCompare` (the button of the comparison), `editorCompareEdited`, `editorCompareSlider`,
+ * `editorCompareSide`, `editorBefore`, `editorAfter`, `editorUndo`, `editorRedo`, `editorReset`,
  * `cropFrame`, `cropHelpFree`, `zoomFit`, `loading` (the spinner while the picture loads), `imageError`.
  *
+ * @slot start - After undo and redo in the top bar, for example the name of the picture.
  * @slot actions - The buttons of the app at the end of the top bar, for example "Save".
  * @csspart base - The surface of the editor.
  * @csspart header - The top bar.
@@ -229,13 +169,16 @@ const compareParts = new LateLoad(lateParts, "bk-image-compare");
  * @csspart grip - One of the eight grips of the frame.
  * @csspart focus - The focus point.
  * @csspart outline - The outline of a viewport in the focus tool.
- * @csspart view - The bar under the picture: the size, the zoom, the comparison.
- * @csspart zoom - The zoom in the bar under the picture.
+ * @csspart size - The size of the crop or of the picture, in the corner of the stage (crop, focus).
+ * @csspart compare - The menu of the comparison in the top bar (filters, adjust).
+ * @csspart zoom - The zoom in the top bar (crop).
  * @csspart panel - The panel of the tool.
+ * @csspart levels - The histogram (with `levels`).
  * @csspart straighten - The slider that straightens the picture.
  * @csspart format - One format of the crop.
  * @csspart target - One crop to edit: the picture or a viewport.
  * @csspart filter - One filter.
+ * @cssprop --bk-image-editor-label-width - Width of the names of the adjustments beside the picture (default 2 × --bk-control-lg).
  * @cssprop --bk-image-editor-height - Height of the editor (default 14 × --bk-control-lg).
  * @cssprop --bk-image-editor-color-scheme - Colour scheme inside; the global tokens resolve in it (default dark).
  * @cssprop --bk-image-editor-bg - Background of the surface (default --bk-media-backdrop).
@@ -277,6 +220,7 @@ export class BkImageEditor extends BkElement {
     tools: {},
     label: {},
     edits: { attribute: false },
+    levels: { type: Boolean },
     tool: { reflect: true, useDefault: true },
     target: { state: true },
     holding: { state: true },
@@ -312,6 +256,8 @@ export class BkImageEditor extends BkElement {
   declare label: string | undefined;
   /** The edits. Setting it applies the edits, and the editor keeps the value up to date. */
   declare edits: ImageEdits;
+  /** Shows the histogram of the crop over the filters and the adjustments, on a wide surface. It follows each slider. */
+  declare levels: boolean;
   /** The tool that shows: `crop` (default), `filters`, `adjust` or `focus`. The user changes it in the bar of the tools. */
   declare tool: Tool;
   /** The crop that the crop tool edits: `""` for the picture, or the name of a viewport. */
@@ -387,6 +333,7 @@ export class BkImageEditor extends BkElement {
     this.formats = "free original 1 4/3 16/9";
     this.viewports = "";
     this.tools = allTools.join(" ");
+    this.levels = false;
     this.edits = { ...noImageEdits };
     this.tool = "crop";
     this.target = "";
@@ -446,7 +393,7 @@ export class BkImageEditor extends BkElement {
 
     /* The picture with its bar, and the panel of the tool beside it (under it on a narrow surface). */
     .main { display: grid; grid-template-columns: minmax(0, 1fr) var(--bk-image-editor-panel-width, calc(6 * var(--bk-control-lg))); min-block-size: 0; }
-    .viewport { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-block-size: 0; min-inline-size: 0; }
+    .viewport { display: grid; grid-template-rows: minmax(0, 1fr); min-block-size: 0; min-inline-size: 0; }
     /* The picture keeps a usable height also where a container squeezes the editor, for example a flex column. */
     .stage { position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; outline: none; min-block-size: calc(4 * var(--bk-control-lg)); }
     .stage:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
@@ -493,18 +440,12 @@ export class BkImageEditor extends BkElement {
       line-height: var(--bk-line-height-body);
     }
 
-    /* The bar under the picture: the size at the start, the comparison in the middle, the zoom or the hold at the end. */
-    .view-bar {
-      display: flex; align-items: center; gap: var(--_bk-image-editor-gap);
-      min-block-size: calc(var(--bk-control-md) + 2 * var(--_bk-image-editor-pad) + var(--bk-border-width));
-      padding: var(--_bk-image-editor-pad) var(--_bk-image-editor-pad) var(--_bk-image-editor-pad) var(--bk-space-4);
-      background: var(--_bk-image-editor-bar); border-block-start: var(--_bk-image-editor-line);
+    /* The size stands beside the picture, in the corner of the stage. It has a ground of its own where a narrow stage leaves no room. */
+    .readout {
+      position: absolute; inset-block-end: var(--bk-space-1); inset-inline-start: var(--bk-space-1); padding: 0 var(--bk-space-1-5); pointer-events: none;
+      border-radius: var(--bk-radius-sm); background: color-mix(in oklch, var(--bk-media-backdrop) 70%, transparent);
+      color: var(--_bk-image-editor-muted); font-size: var(--bk-type-small); line-height: var(--bk-line-height-body); font-variant-numeric: tabular-nums; white-space: nowrap;
     }
-    /* The size and the end share the room on both sides, so the comparison stands in the middle; the size gives way first. */
-    .view-bar .readout { flex: 1 1 0; min-inline-size: 0; }
-    .view-bar .centre { flex: none; }
-    .view-bar .end { flex: 1 1 0; justify-content: flex-end; }
-    .readout { color: var(--_bk-image-editor-muted); font-size: var(--bk-type-small); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .zoom { --bk-zoom-value-color: var(--_bk-image-editor-muted); }
     /* With a divider the comparison lies exactly on the crop; side by side it fills the stage. */
     .compare { position: absolute; --bk-image-compare-radius: 0px; --bk-image-compare-bg: transparent; }
@@ -520,6 +461,8 @@ export class BkImageEditor extends BkElement {
       /* On the dark surface the track of a slider is a light veil, not the soft accent of a page. */
       --bk-input-slider-track: var(--bk-image-editor-track, color-mix(in oklch, var(--bk-on-media) 22%, transparent));
     }
+    /* The height of the chart is there before its code: the sliders do not move. */
+    .levels { --bk-chart-levels-height: calc(2 * var(--bk-space-12)); flex: none; min-block-size: calc(var(--bk-chart-levels-height) + var(--bk-space-1) + var(--bk-line-height-body)); }
     .panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--bk-space-2); margin-block: calc(-1 * var(--bk-space-1-5)); }
     .title { margin: 0; font-size: var(--bk-type-body); font-weight: var(--bk-weight-semibold); line-height: var(--bk-line-height-body); }
     .section { display: grid; align-content: start; gap: var(--bk-space-2); min-inline-size: 0; }
@@ -532,6 +475,16 @@ export class BkImageEditor extends BkElement {
     /* A slider with a changed value shows it bright; at 0 it stays quiet. */
     .panel bk-input-slider::part(value) { color: var(--_bk-image-editor-muted); }
     .panel bk-input-slider.changed::part(value) { color: var(--_bk-image-editor-fg); }
+    /* A comparison is on: its button shows it. */
+    .compare-menu.on > bk-button { --bk-button-fg: var(--_bk-image-editor-accent); }
+    /* Beside the picture an adjustment is one row: the name, the slider, the value. */
+    .adjustment {
+      display: grid; grid-template-columns: var(--bk-image-editor-label-width, calc(2 * var(--bk-control-lg))) minmax(0, 1fr); align-items: center; gap: var(--bk-space-2);
+      min-block-size: var(--bk-control-sm); font-size: var(--bk-type-small); line-height: var(--bk-line-height-body); color: var(--_bk-image-editor-muted);
+    }
+    .adjustment > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .adjustment.changed { color: var(--_bk-image-editor-fg); }
+    .adjust-panel .section { gap: var(--bk-space-1); }
     .straighten { --bk-input-slider-value-min-width: 6ch; }
 
     /* Tiles: the formats, the crops and the filters. A tile shows a picture or a shape and a name under it. */
@@ -566,7 +519,7 @@ export class BkImageEditor extends BkElement {
     .filter-tiles { grid-template-columns: repeat(auto-fill, minmax(calc(1.5 * var(--bk-control-lg)), 1fr)); }
     .filter-tiles .tile { padding: var(--bk-space-1); }
     /* Beside the picture the strength stands above the filters, so it stays in view while they scroll. */
-    @container (width > 42rem) { .strength-section { order: -1; } .panel-head { order: -2; } }
+    @container (width > 42rem) { .strength-section { order: -1; } .panel-head { order: -2; } .levels { order: -3; } }
     .thumb { display: block; inline-size: 100%; aspect-ratio: 1; border-radius: var(--bk-radius-sm); object-fit: cover; background: var(--_bk-image-editor-bar); }
 
     /* The controls that only a narrow surface shows: a menu of formats, a choice of the crop, a row of filters, a row of names. */
@@ -601,7 +554,6 @@ export class BkImageEditor extends BkElement {
           + var(--bk-control-sm) + 3 * var(--bk-space-3));
         justify-content: center;
       }
-      .view-bar { border-block-end: 0; }
       .wide-only, .heading, .panel-head { display: none; }
       .section { gap: var(--bk-space-3); }
       .section:empty { display: none; }
@@ -619,13 +571,8 @@ export class BkImageEditor extends BkElement {
     @container (width > 42rem) { .narrow-only { display: none; } }
     /* A top bar without room for the names: the tools show their icons; the names stay for assistive technology and in the tooltip. */
     .header.compact .tool-name { ${srOnlyRules} }
-    /* A very narrow surface. */
-    @container (max-width: 30rem) {
-      .view-bar.comparable .readout { display: none; }
-      .view-bar.comparable { padding-inline-start: var(--_bk-image-editor-pad); }
-    }
-    /* The narrowest surface: the comparison takes the whole bar; a press on the picture still shows the original. */
-    @container (max-width: 21rem) { .view-bar.comparable .end { display: none; } }
+    /* The zoom keeps its two buttons. */
+    .header.compact .zoom::part(value), .header.compact .zoom > bk-button { display: none; }
     @media (prefers-reduced-motion: reduce) { .turn, .gliding :is(.picture, .crop-frame, .crop-grips) { transition: none; } }
     @media (forced-colors: active) {
       .editor { border: var(--bk-border-width) solid CanvasText; }
@@ -645,6 +592,10 @@ export class BkImageEditor extends BkElement {
     this.revokeCompare();
   }
 
+  protected settling() {
+    return lateLoads(this.levels && (this.tool === "filters" || this.tool === "adjust") && levelParts.start());
+  }
+
   protected firstUpdated() {
     const stage = this.renderRoot.querySelector(".stage");
     if (stage) this.sizes.observe(stage);
@@ -662,6 +613,8 @@ export class BkImageEditor extends BkElement {
       this.baseData = undefined;
       this.frame.setImage(undefined);
     }
+    if (changed.has("edits") || changed.has("src")) this.follow(changed.has("src"));
+    if (this.levels && (this.tool === "filters" || this.tool === "adjust")) void levelParts.start();
     if (changed.has("status" as keyof BkImageEditor)) this.loader.set(this.status === "loading");
     // A tool that the editor does not offer, or a viewport that it no longer has, falls back to the first one.
     const tools = this.toolList;
@@ -674,7 +627,7 @@ export class BkImageEditor extends BkElement {
     if (changed.has("src")) void this.load();
     else if ((changed.has("edits") || own.has("tool") || own.has("target") || changed.has("viewports")) && this.original) this.show();
     if ((own.has("tool") || changed.has("edits")) && this.tool === "filters") this.makeThumbs();
-    if (own.has("holding")) this.queuePaint();
+    if (own.has("holding") || changed.has("levels")) this.queuePaint();
   }
 
   /**
@@ -856,16 +809,61 @@ export class BkImageEditor extends BkElement {
     const area = this.previewCrop("");
     if (!this.holding) adjustPixels(out, adjustmentsOf(this.edits), area);
     canvas.getContext("2d")!.putImageData(out, 0, 0);
+    this.count(out, area);
     // A comparison shows the adjustments as they are now.
     if (this.comparing) void this.refreshCompare();
     if (this.viewportList.length && (this.tool === "crop" || this.tool === "focus")) this.makeTargetThumbs();
+  }
+
+  /** The levels of the crop with its adjustments. The chart gets them directly: the editor does not render for them. */
+  private counted: ImageLevels | undefined;
+
+  /** Counts the levels of the crop from each third pixel: a large picture costs little, and the curve is the same. */
+  private count(picture: ImageData, area: CropFrameRect | undefined) {
+    if (!this.levels || (this.tool !== "filters" && this.tool !== "adjust")) return;
+    const { x, y, w, h } = area ?? { x: 0, y: 0, w: picture.width, h: picture.height }, from = new Uint32Array(picture.data.buffer), step = 3;
+    const part: number[] = [];
+    for (let row = Math.round(y); row < Math.round(y + h); row += step) {
+      for (let i = row * picture.width + Math.round(x), end = i + Math.round(w); i < end; i += step) part.push(from[i]);
+    }
+    this.counted = imageLevels({ data: new Uint8ClampedArray(new Uint32Array(part).buffer) });
+    const chart = this.renderRoot.querySelector<BkChartLevels>("bk-chart-levels");
+    if (chart) chart.levels = this.counted;
+  }
+
+  private levelsChart() {
+    return this.levels ? html`<bk-chart-levels class="levels wide-only" part="levels" .levels=${this.counted}></bk-chart-levels>` : nothing;
+  }
+
+  /** The edits that the editor knows: any other value of `edits` comes from the app. */
+  private known: ImageEdits | undefined;
+
+  /**
+   * Edits of the app: with a new picture, and before the first edit, the history starts with them. Later they are one
+   * more step, so the user can undo them (settings that the app pastes). Edits that the app gives back change nothing.
+   */
+  private follow(newPicture: boolean) {
+    const same = this.known && sameData(this.edits, this.known);
+    this.known = this.edits;
+    if (newPicture || (!same && this.history.length === 1)) {
+      this.history = [this.edits];
+      this.at = 0;
+    } else if (!same) {
+      this.history = [...this.history.slice(0, this.at + 1), this.edits];
+      this.at = this.history.length - 1;
+    }
+  }
+
+  /** Shows edits of the user: the value of `edits` now, a step of the history only after `commit()`. */
+  private put(edits: ImageEdits) {
+    this.known = this.edits = edits;
   }
 
   /** Records new edits: they become the value, the history stores them, and the editor fires `change`. */
   private commit(next: ImageEdits) {
     this.history = [...this.history.slice(0, this.at + 1), next];
     this.at = this.history.length - 1;
-    this.edits = next;
+    this.put(next);
     emitDetail<ImageEdits>(this, "change", { ...next });
   }
 
@@ -888,7 +886,7 @@ export class BkImageEditor extends BkElement {
   undo() {
     if (this.at <= 0) return;
     this.at--;
-    this.edits = { ...this.history[this.at] };
+    this.put({ ...this.history[this.at] });
     emitDetail<ImageEdits>(this, "change", { ...this.edits });
   }
 
@@ -896,7 +894,7 @@ export class BkImageEditor extends BkElement {
   redo() {
     if (this.at >= this.history.length - 1) return;
     this.at++;
-    this.edits = { ...this.history[this.at] };
+    this.put({ ...this.history[this.at] });
     emitDetail<ImageEdits>(this, "change", { ...this.edits });
   }
 
@@ -922,19 +920,7 @@ export class BkImageEditor extends BkElement {
   async toBlob(options: { viewport?: string; width?: number; type?: string; quality?: number } = {}): Promise<Blob | null> {
     const img = this.original;
     if (!img) return null;
-    const e = this.edits;
-    const turned = drawTurned(document.createElement("canvas"), img, img.naturalWidth, img.naturalHeight, e, 1);
-    const r = this.cropOf(options.viewport) ?? { x: 0, y: 0, width: turned.width, height: turned.height };
-    const width = Math.max(1, Math.round(options.width ?? r.width));
-    const height = Math.max(1, Math.round(width * (r.height / r.width)));
-    const out = document.createElement("canvas");
-    out.width = width;
-    out.height = height;
-    const ctx = out.getContext("2d", { willReadFrequently: true })!;
-    ctx.drawImage(turned, r.x, r.y, r.width, r.height, 0, 0, width, height);
-    const data = ctx.getImageData(0, 0, width, height);
-    adjustPixels(data, adjustmentsOf(e));
-    ctx.putImageData(data, 0, 0);
+    const out = renderImageEdits(img, { ...this.edits, crop: this.cropOf(options.viewport) }, { width: options.width });
     return new Promise((resolve) => out.toBlob(resolve, options.type ?? "image/png", options.quality));
   }
 
@@ -1009,7 +995,7 @@ export class BkImageEditor extends BkElement {
     if (Math.abs(a) < SNAP) a = 0;
     const next = { ...this.edits, angle: a, crop: null, viewports: {} };
     if (commit) this.commit(next);
-    else this.edits = next;
+    else this.put(next);
   }
 
   /** The straightening slider: the picture turns live under a fine grid; the release records the angle. */
@@ -1026,13 +1012,13 @@ export class BkImageEditor extends BkElement {
     e.stopPropagation();
     const value = (e.target as HTMLElement & { value: number }).value;
     if (e.type === "change") this.commit({ ...this.edits, [key]: value });
-    else this.edits = { ...this.edits, [key]: value };
+    else this.put({ ...this.edits, [key]: value });
   }
 
   private applyFilter(index: number, strength = 100, commit = true) {
     const next = { ...this.edits, ...filterAt(imageFilters[index], strength) };
     if (commit) this.commit(next);
-    else this.edits = next;
+    else this.put(next);
   }
 
   private onStrength(e: Event) {
@@ -1131,7 +1117,7 @@ export class BkImageEditor extends BkElement {
     const focus = { x: Math.round(clamp01(f.x) * 1000) / 1000, y: Math.round(clamp01(f.y) * 1000) / 1000 };
     const next = { ...this.edits, focus };
     if (commit) this.commit(next);
-    else this.edits = next;
+    else this.put(next);
   }
 
   /** The point of a pointer on the stage, in fractions of the picture. */
@@ -1166,7 +1152,7 @@ export class BkImageEditor extends BkElement {
       e.preventDefault();
       if (this.focusDrag !== undefined) {
         this.focusDrag = undefined;
-        this.edits = { ...this.history[this.at] };
+        this.put({ ...this.history[this.at] });
       } else this.frame.cancel();
       return;
     }
@@ -1246,13 +1232,6 @@ export class BkImageEditor extends BkElement {
     if (this.tool !== "crop" || this.frame.view.z === 1) return;
     this.frame.zoomTo(1);
     this.commitCrop();
-  }
-
-  /** The compare button: the picture shows without the adjustments while the user holds it. */
-  private onHoldKey(e: KeyboardEvent) {
-    if (e.key !== " " && e.key !== "Enter") return;
-    e.preventDefault();
-    this.holding = e.type === "keydown";
   }
 
   /** A group of tiles with one choice: one Tab stop; the arrow keys, Home and End move and choose, as native radio buttons. */
@@ -1395,6 +1374,7 @@ export class BkImageEditor extends BkElement {
       <span>${t(f.name as MessageKey)}</span>
     </button>`;
     return html`<div class="panel filters-panel" part="panel">
+      ${this.levelsChart()}
       ${this.panelHead("filters")}
       <div class="section">
         <div class="tiles filter-tiles wide-only" role="radiogroup" aria-label=${t("editorFilters")} @keydown=${this.onRadioKey}>${imageFilters.map(tile)}</div>
@@ -1411,14 +1391,14 @@ export class BkImageEditor extends BkElement {
 
   private renderAdjustPanel() {
     const e = this.edits, t = (k: MessageKey) => this.t(k);
-    const slider = (key: AdjustKey, labelled = true) => html`<bk-input-slider class=${e[key] ? "changed" : ""} label=${labelled ? t(adjustNames[key]) : nothing}
-      aria-label=${labelled ? nothing : t(adjustNames[key])} size="sm"
+    const slider = (key: AdjustKey) => html`<bk-input-slider class=${e[key] ? "changed" : ""} aria-label=${t(adjustNames[key])} size="sm"
       min=${key === "vignette" ? 0 : -100} max="100" step="1" origin=${key === "vignette" ? nothing : 0} show-value .value=${e[key]}
       @input=${(ev: Event) => this.onSlider(key, ev)} @change=${(ev: Event) => this.onSlider(key, ev)}
       @dblclick=${() => this.commit({ ...this.edits, [key]: 0 })}></bk-input-slider>`;
     const group = (id: string, heading: MessageKey, keys: AdjustKey[]) =>
-      html`<div class="section" role="group" aria-labelledby=${id}><span class="heading" id=${id}>${t(heading)}</span>${keys.map((k) => slider(k))}</div>`;
+      html`<div class="section" role="group" aria-labelledby=${id}><span class="heading" id=${id}>${t(heading)}</span>${keys.map((k) => html`<div class="adjustment ${e[k] ? "changed" : ""}"><span aria-hidden="true">${t(adjustNames[k])}</span>${slider(k)}</div>`)}</div>`;
     return html`<div class="panel adjust-panel" part="panel">
+      ${this.levelsChart()}
       ${this.panelHead("adjust")}
       <div class="wide-only section">${group("light", "editorLight", ["brightness", "contrast", "highlights", "shadows"])}</div>
       <div class="wide-only section">${group("colour", "editorColour", ["saturation", "warmth"])}</div>
@@ -1431,7 +1411,7 @@ export class BkImageEditor extends BkElement {
             ${adjustmentKeys.map((k) => html`<bk-chip value=${k} size="sm" ?dot=${!!e[k]}>${t(adjustNames[k])}</bk-chip>`)}
           </bk-chip-group>
         </div>
-        ${slider(this.active, false)}
+        ${slider(this.active)}
       </div>
     </div>`;
   }
@@ -1496,31 +1476,33 @@ export class BkImageEditor extends BkElement {
     </bk-segmented>`;
   }
 
-  private renderViewBar() {
-    const t = (k: MessageKey) => this.t(k), tool = this.tool;
-    const r = tool === "crop" ? this.frame.rect && { width: this.frame.rect.width / this.scale, height: this.frame.rect.height / this.scale }
-      : tool === "focus" ? this.fullSize && { width: this.fullSize.w, height: this.fullSize.h } : this.cropOf("");
+  /** The comparison, one button in the top bar: the edited picture, a divider, or the two side by side. */
+  private renderCompare() {
+    const t = (k: MessageKey) => this.t(k), mode = this.compareMode;
+    const item = (value: CompareMode, key: MessageKey) => html`<bk-menu-item type="radio" name="compare" value=${value} ?checked=${mode === value}>${t(key)}</bk-menu-item>`;
+    return html`<bk-menu class="compare-menu ${mode === "edited" ? "" : "on"}" part="compare" placement="bottom-end" label=${t("editorCompare")}
+        @select=${(ev: CustomEvent<{ value: string }>) => { ev.stopPropagation(); void this.setView(ev.detail.value as CompareMode); }}>
+      <bk-button slot="trigger" variant="ghost" icon="compare" label=${t("editorCompare")}></bk-button>
+      ${item("edited", "editorCompareEdited")}${item("slider", "editorCompareSlider")}${item("side", "editorCompareSide")}
+    </bk-menu>`;
+  }
+
+  /** The size of the crop, or of the picture in the focus tool, in the corner of the stage. */
+  private renderSize() {
+    const r = this.tool === "crop" ? this.frame.rect && { width: this.frame.rect.width / this.scale, height: this.frame.rect.height / this.scale }
+      : this.tool === "focus" ? this.fullSize && { width: this.fullSize.w, height: this.fullSize.h } : undefined;
+    if (!r) return nothing;
     const count = new Intl.NumberFormat(this.i18n.locale);
-    const size = r ? this.t("editorSize", { width: count.format(Math.round(r.width)), height: count.format(Math.round(r.height)) }) : "";
-    const comparable = tool === "filters" || tool === "adjust";
-    return html`<div class="view-bar ${comparable ? "comparable" : ""}" part="view">
-      <span class="readout">${size}</span>
-      ${comparable ? html`<div class="centre"><bk-segmented size="sm" aria-label=${t("editorCompare")} .value=${this.compareMode}
-          @input=${(ev: Event) => ev.stopPropagation()}
-          @change=${(ev: Event) => { ev.stopPropagation(); void this.setView((ev.target as HTMLElement & { value: CompareMode }).value); }}>
-          <bk-segmented-item value="edited">${t("editorCompareEdited")}</bk-segmented-item>
-          <bk-segmented-item value="slider">${t("editorCompareSlider")}</bk-segmented-item>
-          <bk-segmented-item value="side">${t("editorCompareSide")}</bk-segmented-item>
-        </bk-segmented></div>
-        <div class="end"><bk-button variant="ghost" icon="compare" label=${t("editorHold")} ?disabled=${this.comparing}
-          @pointerdown=${() => (this.holding = true)} @pointerup=${() => (this.holding = false)} @pointerleave=${() => (this.holding = false)}
-          @pointercancel=${() => (this.holding = false)} @keydown=${this.onHoldKey} @keyup=${this.onHoldKey}></bk-button></div>` : nothing}
-      ${tool === "crop" ? html`<div class="end"><bk-zoom class="zoom" part="zoom" variant="compact" min="1" max=${MAX_ZOOM} step="0.05" increment="0.25"
-          .value=${this.frame.view.z} @input=${this.onZoom} @change=${this.onZoom}>
-          <bk-button slot="end" variant="ghost" icon="fit-screen" label=${t("zoomFit")} ?disabled=${this.frame.view.z <= 1}
-            @click=${() => { this.frame.zoomTo(1); this.commitCrop(); }}></bk-button>
-        </bk-zoom></div>` : nothing}
-    </div>`;
+    return html`<span class="readout" part="size">${this.t("editorSize", { width: count.format(Math.round(r.width)), height: count.format(Math.round(r.height)) })}</span>`;
+  }
+
+  /** The zoom of the picture behind the crop frame, in the top bar. */
+  private renderZoom() {
+    return html`<bk-zoom class="zoom" part="zoom" variant="compact" min="1" max=${MAX_ZOOM} step="0.05" increment="0.25"
+        .value=${this.frame.view.z} @input=${this.onZoom} @change=${this.onZoom}>
+      <bk-button slot="end" variant="ghost" icon="fit-screen" label=${this.t("zoomFit")} ?disabled=${this.frame.view.z <= 1}
+        @click=${() => { this.frame.zoomTo(1); this.commitCrop(); }}></bk-button>
+    </bk-zoom>`;
   }
 
   render() {
@@ -1532,9 +1514,11 @@ export class BkImageEditor extends BkElement {
         <div class="start">
           <bk-button variant="ghost" icon="undo" label=${t("editorUndo")} ?disabled=${this.at <= 0} @click=${() => this.undo()}></bk-button>
           <bk-button variant="ghost" icon="redo" label=${t("editorRedo")} ?disabled=${this.at >= this.history.length - 1} @click=${() => this.redo()}></bk-button>
+          <slot name="start" @slotchange=${this.onActions}></slot>
         </div>
         ${this.renderTools("header")}
         <div class="end">
+          ${tool === "filters" || tool === "adjust" ? this.renderCompare() : tool === "crop" ? this.renderZoom() : nothing}
           ${this.compact
             ? html`<bk-button variant="ghost" icon="restart-alt" label=${t("editorReset")} ?disabled=${allTools.every((tool) => !edited(this.edits, tool))} @click=${() => this.reset()}></bk-button>`
             : html`<bk-button variant="ghost" ?disabled=${allTools.every((tool) => !edited(this.edits, tool))} @click=${() => this.reset()}>${t("editorReset")}</bk-button>`}
@@ -1559,9 +1543,9 @@ export class BkImageEditor extends BkElement {
                   after-src=${this.compareUrls.after} before-label=${t("editorBefore")} after-label=${t("editorAfter")}></bk-image-compare>`}` : nothing}
             ${this.loader.visible ? html`<div class="status"><bk-spinner size="lg" label=${t("loading")}></bk-spinner></div>` : nothing}
             ${this.status === "error" ? html`<p class="status error" role="alert"><bk-icon name="error" size="md"></bk-icon>${t("imageError")}</p>` : nothing}
+            ${this.renderSize()}
             <span class="sr-only" id="help">${tool === "focus" ? t("editorFocusHelp") : t("cropHelpFree")}</span>
           </div>
-          ${this.renderViewBar()}
         </div>
         ${tool === "crop" ? this.renderCropPanel() : tool === "filters" ? this.renderFiltersPanel() : tool === "adjust" ? this.renderAdjustPanel() : this.renderFocusPanel()}
       </div>

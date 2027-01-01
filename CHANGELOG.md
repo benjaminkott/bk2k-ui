@@ -6,11 +6,48 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### New
 
+- Parts for an app that controls a camera or another device. `Examples/Driftdeck` and the recipe "Camera" in BUILDING.md show them together.
+  - `bk-input-dial`: one value of an ordered list that turns under a mark.
+  - `bk-button-value`: a button with the name and the value of a setting. `bk-button-shutter`: the button that takes the picture or records a video, with a self-timer (`delay`).
+  - `bk-scale`: a measured value on a scale with ticks and a goal. `bk-instruction`: the one thing to do now, readable from a distance.
+  - `bk-image-focus`: the focus area on a live picture.
+  - `bk-image-crops`: several crops of one picture, each with a fixed ratio or in any shape. `bk-image-areas`: points on a picture with straight or
+    curved lines between them, for the corners of a colour card or an area that the user draws (`draw()`). `imageAreaPath()` and `imageAreaOutline()` give the outline.
+  - `bk-input-slider reference`: marks the value that the user starts from. While the value differs, a button goes back to it, and so does a double click on the thumb.
+  - `bk-chart-levels` with `imageLevels()`: the brightness and the colour channels of a picture.
+- Parts for an app that goes through pictures, compares and develops them. `Examples/Driftdeck` ("Library", "Develop") and the recipe "Pictures of
+  a session" in BUILDING.md show them together.
+  - `bk-image-strip`: a strip of small pictures under a large one, with marks, a pinned picture for a comparison and the arrow keys.
+  - `bk-image-compare variant="stacked"`: one picture above the other, for a phone.
+  - `bk-image-editor levels`: a histogram over the sliders that follows each change. The slot `start` puts the name of the picture into the top bar.
+  - `renderImageEdits()` (`@bk2k/ui/image-edits.js`): applies the edits of the editor to a picture without the editor, for thumbnails or for many pictures.
+- Tokens: `--bk-on-media-success`, `--bk-on-media-danger`, `--bk-chart-channel-red|green|blue`.
+- Icons: `spirit-level`, `line-curve`, `polyline`, `aim`, `tilt-up`, `tilt-down`, `arrows-inward`, `arrows-apart`, `grid-lines`, `exposure`, `brightness-alert`, `frame-inspect`,
+  `flash-on`, `flash-off`.
+- `dist/standalone/` has `shortcuts.js`, `progress.js` and `image-edits.js`.
 - `pressOnShortcut(id, button)` (`@bk2k/ui/shortcuts.js`): the keys of a shortcut press a button. It does nothing while the button is off or busy, and
   passes the key on while the button is hidden or behind a modal dialog.
 
+### Faster
+
+- `dist/standalone/`: a page without a bundler loads about half the files. The code that many elements share is in a few larger files.
+
+### Changed looks
+
+- `bk-image-editor`: the bar under the picture is gone, so the picture is larger. The comparison (a menu) and the zoom of the crop are in the top bar, and the
+  size of the crop is in the corner of the stage. Press and hold the picture to see it without the adjustments; the button for it is gone. Beside the
+  picture each adjustment is one row: the name, the slider, the value. The part `view` is now `size`.
+
 ### Fixes
 
+- A long `bk-listbox`, `bk-select` or `bk-combobox` with a chosen value far down renders once less at the start.
+- `bk-image-editor`: the history belongs to the picture. Undo after a new `src` showed the edits of the picture before, and undo did not go back to the
+  edits that the app had set at the start.
+- `bk-input-slider`, `bk-input-slider-range`: no edge of a container cuts the value over the knob. It is in the top layer, without the small point.
+- `bk-nav-item`, `bk-nav-group`: a picture, a logo or an avatar in `start` keeps off the edges of the row. It touched the edge of the hover tint and of
+  the mark of the current page.
+- `bk-nav-item`, `bk-nav-toc`, `bk-tabs`, `bk-listbox`: the current or selected item keeps its mark under the pointer. The hover tint replaced it.
+- `bk-split`: a hidden divider at the edge of a page gave the page a scroll bar across.
 - `bk-tooltip shortcut`: the id of a registered shortcut sets `aria-keyshortcuts` on the target too, and one named key (`Space`) shows as a keycap.
 
 ## 0.7.66

@@ -89,7 +89,9 @@ export class BkStage extends BkElement {
       border-radius: var(--bk-stage-radius, var(--bk-radius-md)); background: var(--bk-stage-bg, var(--bk-media-backdrop));
     }
     /* The box itself does not take the pointer from the content. */
-    .overlay { pointer-events: none; }
+    .overlay { pointer-events: none; border-radius: var(--bk-stage-radius, var(--bk-radius-md)); }
+    /* A layer that ends at the edge of the frame (the dark part of bk-image-crops) takes the corners of the frame with "inherit". */
+    .overlay slot { border-radius: inherit; }
     ::slotted(*) { grid-area: 1 / 1; display: block; inline-size: 100%; block-size: 100%; max-inline-size: none; min-inline-size: 0; min-block-size: 0; object-fit: contain; }
     .overlay ::slotted(*) { pointer-events: auto; }
     @media (forced-colors: active) { .frame { outline: var(--bk-border-width) solid CanvasText; } }

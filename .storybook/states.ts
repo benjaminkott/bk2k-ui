@@ -106,10 +106,17 @@ const cells = (root: ParentNode) => [...root.querySelectorAll<HTMLElement>("[dat
 export function clearStates(root: ParentNode = document) {
   const walk = (r: ParentNode) => r.querySelectorAll("*").forEach((el) => {
     el.classList.remove(...CLASSES);
+    if (Object.hasOwn(el, "matches")) {
+      delete (el as Partial<Element>).matches;
+      el.dispatchEvent(new FocusEvent("focusout", { bubbles: true, composed: true }));
+    }
     if (el.shadowRoot) walk(el.shadowRoot);
   });
   walk(root);
 }
+
+/** Each pressed cell has a pointer of its own: a component that follows its pointer on the window must not follow the next cell. */
+let pointers = 1000;
 
 /** Simulates the state of one cell. */
 export function applyState(cell: Element) {
@@ -132,7 +139,7 @@ export function applyState(cell: Element) {
     target.dispatchEvent(new PointerEvent("pointermove", at));
     target.dispatchEvent(new MouseEvent("mousemove", at));
     if (kind === "active") {
-      const down = new PointerEvent("pointerdown", { ...at, button: 0, cancelable: true });
+      const down = new PointerEvent("pointerdown", { ...at, pointerId: ++pointers, button: 0, cancelable: true });
       target.dispatchEvent(down);
       const mouse = new MouseEvent("mousedown", { ...at, button: 0, cancelable: true });
       if (!down.defaultPrevented) target.dispatchEvent(mouse);
@@ -141,6 +148,8 @@ export function applyState(cell: Element) {
   }
   const focused = kind === "focus" ? target : kind === "active" && !pressCancelled ? nodes.find((el) => el.matches(FOCUSABLE)) ?? null : null;
   if (focused) {
+    // A component that asks for :focus-visible in script (the value over the thumb of a slider) gets the answer of a real Tab.
+    if (kind === "focus") focused.matches = (selector) => Element.prototype.matches.call(focused, selector.replaceAll(":focus-visible", "*"));
     focused.dispatchEvent(new FocusEvent("focus"));
     focused.dispatchEvent(new FocusEvent("focusin", { bubbles: true, composed: true }));
   }

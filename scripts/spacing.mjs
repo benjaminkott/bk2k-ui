@@ -7,6 +7,9 @@
 //    keeps off a divider line (--bk-space-1 at least). A row tint as wide as the line may touch it.
 // 3. Columns of a list: in a list (bk-tasks, bk-steps, bk-item-group, bk-accordion) the ends and the
 //    chevrons of the rows, nested lists included, end on one edge.
+// 4. Scroll bars: a container that scrolls down (a pane, a panel, a column, a dialog) has no scroll bar across. A part that
+//    sticks out without being visible makes one too. Wide content (a table, code) scrolls in its own element.
+// 5. Pictures: a picture in a tinted box with round corners fills it from edge to edge, or keeps off every edge (--bk-space-1).
 //
 // The simulated interaction states of a States story (hover, open, focus) are in place when the
 // check measures. Mark an element that touches an edge on purpose (a picture that bleeds to the
@@ -213,6 +216,35 @@ const scan = (page) => page.evaluate(() => {
       if (off.length) found.add(`the ${what} of ${name(list)} do not line up: ${off.map(([it, x]) => `${name(it)} ${(max - x).toFixed(0)}px`).join(", ")}`);
     }
   }
+  // 4. A scroll bar across in a container that scrolls down.
+  const DOWN = new Set(["bk-pane", "bk-panel", "bk-columns", "bk-split", "bk-shell-app", "bk-shell-centered", "bk-dialog", "bk-drawer", "bk-popover", "bk-card", "bk-menu"]);
+  for (const el of all) {
+    const host = el.getRootNode().host?.localName;
+    if (!DOWN.has(host) || el.scrollWidth <= el.clientWidth + 1 || !visible(el) || skipped(el)) continue;
+    const s = getComputedStyle(el);
+    if (/auto|scroll/.test(s.overflowX) && s.scrollbarWidth !== "none") found.add(`${name(el)} scrolls across: its content is ${el.scrollWidth - el.clientWidth}px too wide`);
+  }
+  // 5. A picture in a tinted row with round corners: it fills the box from edge to edge, or it keeps off every edge.
+  for (const el of all) {
+    if (!/^(img|canvas|video)$/.test(el.localName) || !visible(el) || skipped(el)) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 16 || cut(el, r) || getComputedStyle(el).position === "absolute" && !el.getRootNode().host) continue;
+    for (let e = parentOf(el); e; e = parentOf(e)) {
+      if (!(e instanceof Element) || !visible(e)) continue;
+      const s = getComputedStyle(e);
+      if (!tinted(s) || !px(s.borderTopLeftRadius)) continue;
+      const box = e.getBoundingClientRect();
+      // The frame of the picture itself is as large as the picture.
+      if (box.width - r.width < 2 && box.height - r.height < 2) continue;
+      const gaps = { top: r.top - box.top, bottom: box.bottom - r.bottom, left: r.left - box.left, right: box.right - r.right };
+      const near = Object.entries(gaps).filter(([, gap]) => gap > -1 && gap < LINE_GAP);
+      // A cover touches one side and both sides next to it. A picture that touches less is off its place.
+      if (near.length && near.length < 3) found.add(`a picture is ${near[0][1].toFixed(0)}px from the ${near[0][0]} edge of ${name(e)}`);
+      break;
+    }
+  }
+  const page = document.scrollingElement;
+  if (page.scrollWidth > page.clientWidth + 1) found.add(`the page scrolls across: its content is ${page.scrollWidth - page.clientWidth}px too wide`);
   return [...found];
 });
 

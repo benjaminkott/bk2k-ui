@@ -1,0 +1,141 @@
+/*
+ * The look of Driftdeck: its one bridge file of bk tokens (see "Look of an app" in BUILDING.md).
+ * The app is neutral. The camera view (.camera, a scope) is a camera display: greys without a hue, so no colour beside the
+ * picture changes how it looks, and one amber for the value that the user changes. The accent of the app is a grey too. An app sets the same properties on :root.
+ */
+.driftdeck { --bk-accent: oklch(0.75 0 0); --bk-neutral: oklch(0.55 0 0); --bk-canvas-chroma: 0; --bk-bg-dark: 0.2; }
+.driftdeck[data-theme="dark"] { --bk-app-header-bg: oklch(0.14 0 0); }
+.driftdeck .camera-page { --bk-pane-padding: 0px; --bk-pane-content-width: none; }
+
+.driftdeck .camera {
+  --bk-accent: oklch(0.82 0.15 78);
+  --bk-button-pressed-bg: var(--bk-selected); --bk-button-pressed-fg: var(--bk-text);
+  --bk-tabs-indicator: var(--bk-text); --bk-tabs-tab-radius: 0px;
+  --bk-stage-radius: 0px; --bk-image-compare-radius: 0px; --bk-image-tile-radius: var(--bk-radius-xs);
+  --bk-image-viewer-bg: transparent; --bk-image-viewer-padding: 0px;
+  --bk-chart-levels-height: 7rem;
+  /* The row over the picture is as high as the row under it, so the picture is in the middle. */
+  --camera-row: calc(var(--bk-control-lg) + var(--bk-space-3));
+  flex: 1 1 auto; min-block-size: 0; container-type: size; color: var(--bk-text);
+}
+
+/* The places of the view: the picture on a desk, the controls in a panel beside it. */
+.driftdeck .rig { block-size: 100%; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) 22.5rem; }
+.driftdeck .desk { display: grid; grid-template-rows: var(--camera-row) minmax(0, 1fr) var(--camera-row); min-inline-size: 0; padding-inline: var(--bk-space-8); background: oklch(0.32 0 0); container-type: inline-size; }
+.driftdeck .desk > :is(bk-bar, bk-toolbar) { align-self: center; }
+.driftdeck .desk > bk-toolbar { justify-self: center; }
+.driftdeck .controls { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-inline-size: 0; min-block-size: 0; background: var(--bk-bg); }
+.driftdeck .values { display: flex; flex-direction: column; justify-content: space-between; gap: var(--bk-space-3); min-block-size: 0; padding: var(--bk-space-5) var(--bk-space-6); overflow: hidden auto; }
+.driftdeck .steps { padding-inline: var(--bk-space-6); block-size: var(--camera-row); display: grid; align-items: end; border-block-end: var(--bk-border-width) solid var(--bk-line); }
+.driftdeck .steps bk-tabs-item { flex: 1 1 0; text-align: center; justify-content: center; }
+.driftdeck .do { display: flex; flex-wrap: wrap; gap: var(--bk-space-2); }
+.driftdeck .do > :first-child { flex: 1 1 auto; }
+.driftdeck .mark { display: grid; place-items: center; inline-size: var(--bk-icon-sm); }
+.driftdeck .ok { color: var(--bk-success-text); }
+.driftdeck .release { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: var(--bk-space-4) var(--bk-space-6); border-block-start: var(--bk-border-width) solid var(--bk-line); }
+.driftdeck .release > :first-child { inline-size: 5.25rem; }
+.driftdeck .release > :last-child { justify-self: end; }
+.driftdeck .more { border-block-start: var(--bk-border-width) solid var(--bk-line); padding-block-start: var(--bk-space-3); display: flex; justify-content: space-between; }
+.driftdeck .three { display: grid; grid-template-columns: 1.3fr 1fr 1fr; }
+
+/* Above each other: the picture from edge to edge, the steps at the bottom, in reach of the thumb. */
+.driftdeck .stacked { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+.driftdeck .stacked .desk { grid-template-rows: var(--bk-control-lg) auto calc(var(--bk-control-md) + var(--bk-space-3)); padding-inline: 0; background: var(--bk-bg); }
+.driftdeck .stacked .desk > bk-bar { padding-inline: var(--bk-space-5); }
+.driftdeck .stacked .photo { inline-size: 100%; block-size: min(100cqi / 1.5, 100cqb - 33rem); justify-self: center; }
+.driftdeck .stacked .controls { grid-template-rows: minmax(0, 1fr) auto auto; inline-size: min(100%, 44rem); margin-inline: auto; }
+.driftdeck .stacked .values { justify-content: space-evenly; gap: var(--bk-space-1); padding: 0 var(--bk-space-5); }
+.driftdeck .stacked { --bk-chart-levels-height: 3rem; }
+.driftdeck .stacked .release { border: 0; padding: var(--bk-space-2) var(--bk-space-5); }
+.driftdeck .stacked .release > :last-child { inline-size: 5.25rem; }
+.driftdeck .stacked .steps { border: 0; block-size: auto; }
+
+/* A low window: the values that change most stay. */
+@container (max-height: 52rem) { .driftdeck .rig:not(.stacked) .reference { display: none; } }
+@container (max-height: 46rem) {
+  .driftdeck .rig:not(.stacked) .values { padding-block: var(--bk-space-3); }
+  .driftdeck .rig:not(.stacked) { --bk-chart-levels-height: 4rem; }
+}
+@container (max-height: 30rem) {
+  .driftdeck .rig:not(.stacked)   :is(bk-chart-levels, .more, bk-item-group, .values > bk-scale) { display: none; }
+  .driftdeck .rig:not(.stacked) .release { padding: var(--bk-space-2) var(--bk-space-4); }
+  .driftdeck .rig:not(.stacked) :is(.values, .steps) { padding-inline: var(--bk-space-4); }
+  .driftdeck .rig:not(.stacked) .desk { padding-inline: var(--bk-space-3); }
+  .driftdeck .rig:not(.stacked) { --camera-row: var(--bk-control-lg); grid-template-columns: minmax(0, 1fr) 19rem; }
+}
+@container (max-height: 40rem) { .driftdeck .stacked .more { display: none; } .driftdeck .stacked .photo { block-size: min(100cqi / 1.5, 100cqb - 29rem); } }
+
+/* What is on the picture. */
+.driftdeck .live { position: relative; overflow: hidden; }
+.driftdeck .live > * { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.driftdeck .live .near { scale: 1.3; }
+.driftdeck .live .moves > svg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+.driftdeck .live .moves { transition: transform 0.5s linear; }
+.driftdeck .tint { mix-blend-mode: soft-light; }
+.driftdeck .lines { fill: none; stroke-width: 2px; pointer-events: none !important; filter: drop-shadow(0 0 1px oklch(0 0 0 / 0.7)); }
+.driftdeck .lines .grid { stroke: color-mix(in oklab, var(--bk-on-media) 45%, transparent); stroke-width: 1px; }
+.driftdeck .lines .level { stroke: var(--bk-on-media-success); }
+.driftdeck .lines .target { stroke: var(--bk-on-media); }
+.driftdeck .lines .target.ok { stroke: var(--bk-on-media-success); }
+.driftdeck .lines .now { stroke: var(--bk-accent-solid); }
+.driftdeck .note { inline-size: fit-content !important; block-size: fit-content !important; margin: var(--bk-space-3); pointer-events: none !important; }
+/* The self-timer, for a person in front of the camera. */
+.driftdeck .countdown { display: grid !important; place-content: center; font-weight: var(--bk-weight-semibold); line-height: 1; font-variant-numeric: tabular-nums; color: var(--bk-on-media); text-shadow: 0 0 0.1em oklch(0 0 0 / 0.5); container-type: size; pointer-events: none !important; }
+.driftdeck .countdown > span { font-size: 60cqb; }
+.driftdeck .state { display: grid !important; place-content: center; background: var(--bk-surface-2); }
+@media (prefers-reduced-motion: reduce) { .driftdeck .live .moves { transition: none; } }
+
+/* The library and Develop: one row of tools, the pictures, the strip. */
+.driftdeck .cover { inline-size: var(--bk-control-md); --bk-picture-radius: var(--bk-radius-xs); }
+.driftdeck .develop { flex: 1 1 auto; min-block-size: 0; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); container: develop / size; color: var(--bk-text); background: oklch(0.13 0 0);
+  --bk-button-pressed-bg: var(--bk-selected); --bk-button-pressed-fg: var(--bk-text);
+  --bk-image-editor-height: 100%; --bk-image-editor-radius: 0px; --bk-image-editor-panel-width: 18rem; --bk-image-editor-bar-bg: var(--bk-bg); --bk-image-editor-bg: oklch(0.13 0 0); --bk-image-viewer-bg: transparent; --bk-image-viewer-padding: 0px;
+  --bk-image-strip-padding: var(--bk-space-2) var(--bk-space-3); --bk-image-strip-radius: var(--bk-radius-xs); --bk-image-compare-radius: 0px; }
+.driftdeck .develop.edit { grid-template-rows: minmax(0, 1fr) auto; }
+.driftdeck .head { box-sizing: border-box; min-block-size: calc(var(--bk-control-md) + 2 * var(--bk-space-2) + var(--bk-border-width)); display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-2) var(--bk-space-4); padding: var(--bk-space-2) var(--bk-space-3); background: var(--bk-bg); border-block-end: var(--bk-border-width) solid var(--bk-line); }
+.driftdeck .name { display: flex; align-items: center; gap: var(--bk-space-2); white-space: nowrap; }
+.driftdeck .head > .name { flex: 1 1 0; }
+.driftdeck .tools { flex: 1 1 0; display: flex; justify-content: end; align-items: center; gap: var(--bk-space-3); }
+.driftdeck .size { inline-size: 7rem; }
+/* Its number says nothing: the pictures show their size. */
+.driftdeck .size::part(bubble) { display: none; }
+/* The contact sheet: the pictures stand close, and a rejected one is quiet. */
+.driftdeck .sheet { overflow: hidden auto; padding: var(--bk-space-3); --bk-grid-gap: var(--bk-space-2); --bk-grid-min: 6.5rem; --bk-image-tile-radius: var(--bk-radius-xs); --bk-image-tile-caption-gap: var(--bk-space-1); }
+.driftdeck .rejected::part(picture) { opacity: 0.55; }
+.driftdeck .develop > bk-image-strip { background: var(--bk-bg); border-block-start: var(--bk-border-width) solid var(--bk-line); }
+
+/* One picture: the decision is under it, the data beside it. */
+.driftdeck .picture { min-block-size: 0; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
+.driftdeck .picture.view { grid-template-columns: minmax(0, 1fr) 18rem; }
+.driftdeck .picture bk-image-viewer::part(toolbar), .driftdeck .picture bk-image-viewer::part(nav), .driftdeck .picture bk-image-compare::part(zoom) { display: none; }
+.driftdeck .decide { grid-column: 1; display: grid; grid-template-columns: 1fr auto auto 1fr; align-items: center; gap: var(--bk-space-2); padding: var(--bk-space-2) var(--bk-space-3); }
+/* The panel beside the picture has the values already. */
+.driftdeck .decide .line { display: none; }
+.driftdeck .side:last-child { justify-self: end; }
+.driftdeck .line { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.driftdeck .differs { color: var(--bk-warning-text); }
+.driftdeck .details { grid-area: 1 / 2 / 3; display: flex; flex-direction: column; gap: var(--bk-space-5); padding: var(--bk-space-4); overflow: hidden auto; background: var(--bk-bg); border-inline-start: var(--bk-border-width) solid var(--bk-line); }
+
+/* Two pictures: under each one what it is, and what differs. */
+.driftdeck .pair { min-block-size: 0; container-type: size; display: grid; place-items: center; margin: var(--bk-space-3) var(--bk-space-3) 0; --bk-image-compare-max-height: 100cqb; }
+.driftdeck .pair > bk-image-compare::part(caption) { display: none; }
+.driftdeck .pair > [variant="stacked"] { --bk-image-compare-max-height: calc((100cqb - var(--bk-space-2)) / 2); }
+.driftdeck .abouts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--bk-space-2); padding: var(--bk-space-2) var(--bk-space-3); }
+.driftdeck .about { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--bk-space-3); }
+.driftdeck .who { display: flex; align-items: baseline; gap: var(--bk-space-2); }
+.driftdeck .flags { display: flex; align-items: center; gap: var(--bk-space-1); margin-inline-start: auto; }
+
+@container develop (max-width: 42rem) {
+  .driftdeck .filter { order: 1; }
+  .driftdeck .size { display: none; }
+  .driftdeck .sheet { padding: 0; --bk-grid-gap: 2px; --bk-image-tile-radius: 0px; }
+  .driftdeck .sheet bk-image-tile::part(caption) { display: none; }
+  .driftdeck .picture.view { grid-template-columns: minmax(0, 1fr); }
+  .driftdeck .details { display: none; }
+  .driftdeck .decide { grid-template-columns: 1fr 1fr 1fr; background: var(--bk-bg); }
+  .driftdeck .decide .line { display: inline; }
+  .driftdeck .decide > .side:first-child { grid-column: 1 / -1; justify-self: center; }
+  .driftdeck .pair { margin: 0; }
+  .driftdeck .edit > bk-image-strip { --bk-image-strip-size: var(--bk-control-md); }
+  .driftdeck .edit .name { display: none; }
+}

@@ -33,6 +33,11 @@ export const choiceItemStyles = [base, countBadge, css`
     :host(:not([disabled])) .item:hover { color: var(--_bk-ci-hover-fg); background: var(--_bk-ci-hover-bg); }
   }
   :host(:not([disabled])) .item:active { color: var(--_bk-ci-hover-fg); background: var(--_bk-ci-pressed-bg); }
+  /* The current item keeps its look: the pointer adds its tint to it. */
+  @media (hover: hover) {
+    :host(:not([disabled])) .item.current:hover { color: var(--_bk-ci-selected-fg); background: linear-gradient(var(--_bk-ci-hover-bg) 0 0) var(--_bk-ci-selected-bg, transparent); }
+  }
+  :host(:not([disabled])) .item.current:active { color: var(--_bk-ci-selected-fg); background: linear-gradient(var(--_bk-ci-pressed-bg) 0 0) var(--_bk-ci-selected-bg, transparent); }
   /* The link or the inner box takes the focus: the ring only for keyboard focus, inside the item (the row clips). */
   .item:focus { outline: none; }
   :host(:focus-visible) .item, .item:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }

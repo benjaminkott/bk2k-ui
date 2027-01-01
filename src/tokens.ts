@@ -46,7 +46,7 @@
  *   --bk-shadow-control        small shadow under fields, outline buttons and checkboxes
  *   --bk-elev-1..3             contact + ambient shadow per level; in dark, levels 2 and 3 add an
  *                              inset 1px top highlight (always a valid box-shadow list)
- *   --bk-media-backdrop, --bk-on-media(-muted)  image/video viewer, in the dark theme of the app in both themes;
+ *   --bk-media-backdrop, --bk-on-media(-muted|-success|-danger)  image/video viewer, in the dark theme of the app in both themes;
  *                              --bk-media-control-bg  translucent buttons over the media
  *                              --bk-media-line  edge of such a surface, shows on a dark page only
  *   --bk-duration-fast|-|slow  transition lengths (120, 200, 320ms × --bk-motion; 0 with reduced motion)
@@ -690,6 +690,9 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     --bk-media-backdrop: oklch(from var(--bk-canvas-dark) var(--bk-bg-dark) c h / 0.94);
     --bk-on-media: var(--bk-dark-text);
     --bk-on-media-muted: var(--bk-dark-text-muted);
+    /* The result of something on a picture (in focus, failed): light in both themes, as the text on media. */
+    --bk-on-media-success: oklch(from var(--bk-success) 0.84 c h);
+    --bk-on-media-danger: oklch(from var(--bk-danger) 0.76 c h);
     /* Buttons over media, with --bk-glass: 2.5 lifts above the dark page, in both themes. */
     --bk-media-control-bg: oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + 2.5 * var(--bk-surface-lift)) min(calc(c * 1.3), calc(0.045 + max(0, c - 0.045) * var(--bk-canvas-vivid, 0))) h / 0.72);
     --bk-media-line: light-dark(transparent, var(--bk-line)); /* edge of a media surface: a dark page is as dark as the surface */

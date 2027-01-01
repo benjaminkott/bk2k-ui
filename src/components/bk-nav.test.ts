@@ -56,7 +56,7 @@ describe("bk-nav", () => {
 
   it("a lead visual wider than an icon (an avatar) has the centre of the icons, expanded and in the rail", async () => {
     const nav = await mount(`<bk-nav><bk-nav-item href="#a" icon="home">Home</bk-nav-item>
-      <bk-nav-item href="#b"><bk-avatar slot="start" name="Alex Rivera" decorative></bk-avatar>Alex Rivera</bk-nav-item></bk-nav>`);
+      <bk-nav-item href="#b"><bk-avatar slot="start" size="sm" name="Alex Rivera" decorative></bk-avatar>Alex Rivera</bk-nav-item></bk-nav>`);
     const [iconItem, avatarItem] = [...nav.querySelectorAll<BkNavItem>("bk-nav-item")];
     const centre = (el: Element) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
     const icon = () => iconItem.shadowRoot!.querySelector("bk-icon")!;
@@ -757,6 +757,35 @@ describe("bk-nav-item lead on two lines", () => {
 });
 
 describe("bk-nav-item: a visual in start on two lines", () => {
+  it("in the rail a picture stays inside the square of the item", async () => {
+    const nav = await mount(`<bk-nav collapsed><bk-nav-item href="#a" description="Today" current><img slot="start" alt="" style="display:block;width:36px;height:36px">Alpha</bk-nav-item></bk-nav>`);
+    const item = nav.querySelector<BkNavItem>("bk-nav-item")!;
+    await settled(item);
+    const row = link(item).getBoundingClientRect(), box = item.querySelector("img")!.getBoundingClientRect();
+    for (const gap of [box.left - row.left, row.right - box.right, box.top - row.top, row.bottom - box.bottom]) expect(gap).toBeGreaterThanOrEqual(3.5);
+  });
+
+  it("the current item keeps its mark under the pointer", async () => {
+    const nav = await mount(`<bk-nav><bk-nav-item href="#a" current>Alpha</bk-nav-item><bk-nav-item href="#b">Beta</bk-nav-item></bk-nav>`);
+    const item = nav.querySelector<BkNavItem>("bk-nav-item")!;
+    await settled(item);
+    await userEvent.unhover(link(item));
+    const mark = getComputedStyle(link(item)).backgroundColor;
+    await userEvent.hover(link(item));
+    await vi.waitFor(() => expect(getComputedStyle(link(item)).backgroundImage).toContain("gradient"));
+    await new Promise((r) => setTimeout(r, 300));
+    expect(getComputedStyle(link(item)).backgroundColor).toBe(mark);
+  });
+
+  it.each([[24, "Today"], [36, "Today"], [56, "Today"], [36, ""], [56, ""]])("a picture of %i px (description: '%s') keeps off all edges of the tint of the row", async (size, description) => {
+    const nav = await mount(`<bk-nav><bk-nav-item href="#a" ${description && `description="${description}"`} current><img slot="start" alt="" style="display:block;width:${size}px;height:${size}px">Alpha</bk-nav-item></bk-nav>`);
+    const item = nav.querySelector<BkNavItem>("bk-nav-item")!, pic = item.querySelector("img")!;
+    await settled(item);
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const row = link(item).getBoundingClientRect(), box = pic.getBoundingClientRect();
+    for (const gap of [box.left - row.left, box.top - row.top, row.bottom - box.bottom]) expect(gap).toBeGreaterThanOrEqual(4);
+  });
+
   it("centres a logo over the text block; an icon stays on the first line", async () => {
     const nav = await mount(`<bk-nav>
       <bk-nav-item href="#a" description="Working on the release"><bk-logo slot="start" size="md" id="logo">Alpha</bk-logo>Alpha project</bk-nav-item>

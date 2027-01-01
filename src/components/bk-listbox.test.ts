@@ -35,6 +35,21 @@ afterEach(() => {
 });
 
 describe("bk-listbox", () => {
+  it("a selected option keeps its tint under the pointer", async () => {
+    document.body.innerHTML = `<bk-listbox label="Fruit" value="a"><option value="a">Apple</option><option value="b">Banana</option></bk-listbox>`;
+    const el = document.querySelector("bk-listbox") as BkListbox;
+    await el.updateComplete;
+    const row = options(el)[0];
+    await userEvent.unhover(row);
+    await new Promise((r) => setTimeout(r, 300));
+    const mark = getComputedStyle(row).backgroundColor;
+    expect(mark).not.toBe("rgba(0, 0, 0, 0)");
+    await userEvent.hover(row);
+    await new Promise((r) => setTimeout(r, 300));
+    expect(getComputedStyle(row).backgroundColor).toBe(mark);
+    expect(getComputedStyle(row).backgroundImage).toContain("gradient");
+  });
+
   it("renders options from children with icons, descriptions, groups and disabled state", async () => {
     const el = await mount<BkListbox>(`<bk-listbox label="Role">
       <option value="viewer" data-icon="visibility" data-description="Can open and read">Viewer</option>

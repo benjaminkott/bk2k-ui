@@ -14,6 +14,8 @@ export interface VirtualOptions {
   scroller: () => HTMLElement | null;
   /** The element that holds all rows at full height (the virtual track) inside the scroller. */
   track: () => HTMLElement | null;
+  /** The direction in which the rows follow each other: `block` (default) or `inline`, for a strip. The track of a strip starts at the start of its scroller. */
+  axis?: "block" | "inline";
   /** CSS length of one row, for example `var(--_bk-options-vrow)`. Read once through a probe in the track. */
   rowHeight: string;
   /** CSS length of the space between two rows (default none). */
@@ -57,6 +59,8 @@ export class VirtualController implements ReactiveController {
   private measured = false;
   /** A row outside the first window had to show: the guessed row height is not good enough for it. */
   private far = false;
+  /** The row that must show, until the host scrolls to it: a measurement in between keeps its window. */
+  private target = -1;
   private viewport = 0;
   /** The width of the scroller at the last measurement: the host can lay out its rows by it. */
   private width = -1;
@@ -140,9 +144,14 @@ export class VirtualController implements ReactiveController {
     if (!this.active || i < 0 || (i >= this.start && i < this.end)) return;
     this.far = true;
     if (!this.measured) this.measure(false);
-    const rows = this.rowsInView();
-    this.scrollTop = Math.max(0, this.trackTop + this.top(i) - (i < this.start ? 0 : (rows - 1) * this.pitch));
+    this.target = i;
+    this.scrollTop = this.placeOf(i);
     this.frame(true);
+  }
+
+  /** The scroll position that shows row `i` at the near end of the scroller. */
+  private placeOf(i: number) {
+    return Math.max(0, this.trackTop + this.top(i) - (i < this.start ? 0 : (this.rowsInView() - 1) * this.pitch));
   }
 
   hostConnected() {
@@ -202,9 +211,15 @@ export class VirtualController implements ReactiveController {
     this.measured = false;
   }
 
+  /** How far the scroller is from the first row (from right to left, `scrollLeft` is negative). */
+  private scrolled(scroller: HTMLElement) {
+    return this.options.axis === "inline" ? Math.abs(scroller.scrollLeft) : scroller.scrollTop;
+  }
+
   private onScroll = () => {
     if (!this.attached) return;
-    this.scrollTop = this.attached.scrollTop;
+    this.target = -1;
+    this.scrollTop = this.scrolled(this.attached);
     if (this.frame(false)) this.host.requestUpdate();
   };
 
@@ -231,10 +246,12 @@ export class VirtualController implements ReactiveController {
       this.pitch = row + this.gapPx;
       this.measured = true;
     }
-    this.viewport = scroller.clientHeight;
+    const inline = this.options.axis === "inline";
+    this.viewport = inline ? scroller.clientWidth : scroller.clientHeight;
     this.width = scroller.clientWidth;
-    this.trackTop = track.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - scroller.clientTop;
-    this.scrollTop = scroller.scrollTop;
+    this.trackTop = inline ? 0 : track.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - scroller.clientTop;
+    this.scrollTop = this.target >= 0 && this.target < this.count ? this.placeOf(this.target) : this.scrolled(scroller);
+    if (fromResize) this.target = -1;
     const resized = fromResize && (viewport !== this.viewport || trackTop !== this.trackTop || width !== this.width);
     if (!(this.frame(false) || before !== this.pitch || resized)) return;
     this.host.requestUpdate();

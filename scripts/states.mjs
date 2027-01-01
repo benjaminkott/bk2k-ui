@@ -5,6 +5,8 @@
 // cell whose two looks differ, and on every cell whose real state looks like the cell at rest: a
 // state that shows nothing (an element that stays hidden on focus) would match its simulation too.
 // Stories of components with arrow keys (RTL_STORIES in storybook.mjs) get a third pass: light, right to left.
+// In the States and the Playground stories it also hovers each marked item (current, selected, pressed): the pointer adds
+// its tint to the mark. An item that loses its mark under the pointer looks as an item without the mark.
 // Usage: node scripts/states.mjs [--changed[=<ref>]] [--filter=<story-id prefix>] [--workers=<n>]
 // Parallel pages are safe: Playwright sends mouse and keyboard input to one page, and headless
 // Chromium gives every page its own focus.
@@ -19,7 +21,7 @@ const { base } = storybook;
 const out = ".run/states";
 if (!args.cache) rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
-const stories = storybook.stories.filter((e) => /states/.test(e.id));
+const stories = storybook.stories.filter((e) => /states|--playground$/.test(e.id));
 const THRESHOLD = 0.003; // share of noticeably different pixels that counts as a mismatch
 
 
@@ -35,6 +37,45 @@ function diff(a, b, tolerance = 24) {
   return n / (pa.width * pa.height);
 }
 
+/** The marked items of the page whose mark gives way to a weaker tint under the pointer: one row for each. Another solid shade is a mark too. */
+async function lostMarks(page, s) {
+  await openStory(page, `${storyUrl(base, s.id, "light")}&bk-states=rest`);
+  const count = await page.evaluate(() => {
+    const marked = [];
+    const walk = (root) => {
+      for (const el of root.querySelectorAll("*")) {
+        if (el.shadowRoot) walk(el.shadowRoot);
+        if (!el.matches('[aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-pressed="true"]')) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width > 4 && r.height > 4) marked.push(el);
+      }
+    };
+    walk(document);
+    window.__marked = marked.slice(0, 8);
+    return window.__marked.length;
+  });
+  const look = (i) => page.evaluate((i) => {
+    const el = window.__marked[i], r = el.getBoundingClientRect();
+    const label = `${el.getRootNode().host?.localName ?? el.localName} "${el.textContent.trim().replace(/\s+/g, " ").slice(0, 40)}"`;
+    const bg = getComputedStyle(el).backgroundColor, alpha = /^rgba\(.*, ([\d.]+)\)$|\/ ([\d.]+)\)$/.exec(bg);
+    return { alpha: alpha ? Number(alpha[1] ?? alpha[2]) : 1, x: r.x + r.width / 2, y: r.y + r.height / 2, label };
+  }, i);
+  const rows = [];
+  for (let i = 0; i < count; i++) {
+    await page.mouse.move(0, 0);
+    await page.evaluate((i) => window.__marked[i].scrollIntoView({ block: "nearest" }), i);
+    await page.waitForTimeout(250);
+    const rest = await look(i);
+    if (!rest.alpha) continue; // its mark is not a background
+    await page.mouse.move(rest.x, rest.y);
+    await page.waitForTimeout(300);
+    const hover = await look(i);
+    if (hover.alpha < rest.alpha) rows.push({ story: `${s.title} / ${s.name}`, theme: "light", kind: "hover", label: rest.label, d: 1, lost: true, bad: true, name: "" });
+  }
+  await page.mouse.move(0, 0);
+  return rows;
+}
+
 const results = await pool({
   jobs: stories,
   workers: args.workers,
@@ -45,7 +86,8 @@ const results = await pool({
   launch: { args: ["--disable-lcd-text"] },
   newPage: (browser) => browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 }),
   run: async (page, s) => {
-    const rows = [];
+    const rows = await lostMarks(page, s);
+    if (!/states/.test(s.id)) return rows;
     const passes = [{ theme: "light" }, { theme: "dark" }, ...(isRtlStory(s.id) ? [{ theme: "light", dir: "rtl" }] : [])];
     for (const { theme, dir } of passes) {
       const pass = dir ? `${theme}-${dir}` : theme;
@@ -143,7 +185,8 @@ storybook.close();
 const rows = results.flat();
 const mismatches = rows.filter((r) => r.bad).length;
 for (const r of rows) {
-  if (r.still) console.log(`✗ [${r.theme}] ${r.story}: ${r.kind} "${r.label}" looks like the cell at rest`);
+  if (r.lost) console.log(`✗ ${r.story}: ${r.label} loses its mark under the pointer`);
+  else if (r.still) console.log(`✗ [${r.theme}] ${r.story}: ${r.kind} "${r.label}" looks like the cell at rest`);
   else if (r.bad) console.log(`✗ [${r.theme}] ${r.story}: ${r.kind} "${r.label}" differs (${(r.d * 100).toFixed(1)}%)`);
 }
 

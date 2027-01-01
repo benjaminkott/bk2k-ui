@@ -64,6 +64,19 @@ export const WithIcons: Story = {
 };
 
 /**
+ * `reference` is the value that the user starts from: a mark on the track. While the value differs, the button at the end goes back to it
+ * with one press. A double click on the thumb does the same.
+ */
+export const Reference: Story = {
+  parameters: { width: "sm" },
+  render: () => html`<bk-stack>
+    <bk-input-slider label="Exposure" min="-3" max="3" step="0.1" origin="0" reference="0" value="0.7" show-value></bk-input-slider>
+    <bk-input-slider label="Warmth" min="2500" max="9000" step="50" reference="5200" value="5200" show-value></bk-input-slider>
+    <bk-input-slider label="Contrast" min="-100" max="100" origin="0" reference="0" value="-20" editable></bk-input-slider>
+  </bk-stack>`,
+};
+
+/**
  * `editable` adds a number field for an exact value. Dragging and keys update the field; a number
  * typed in the field moves the thumb. On commit (blur or Enter) the slider clamps and snaps it. The slider
  * stays one form value. `input-position="start"` puts the field before the track.

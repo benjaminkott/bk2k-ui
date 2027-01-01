@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "./bk-image-editor.js";
 import { noImageEdits, type BkImageEditor, type ImageEdits } from "./bk-image-editor.js";
+import { renderImageEdits } from "../image-edits.js";
 
 // 400 × 200: green on the left half, red on the right half.
 const picture = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="200" height="200" fill="#00ff00"/><rect x="200" width="200" height="200" fill="#ff0000"/></svg>`);
@@ -60,7 +61,7 @@ describe("bk-image-editor", () => {
     for (const label of ["Undo", "Redo", "Reset", "Reset the crop", "Rotate left", "Rotate right", "Flip horizontally", "Flip vertically", "Fit to view", "Swap width and height"]) expect(button(el, label), label).toBeTruthy();
     // The zoom stands in the bar under the picture, compact.
     const zoom = root(el).querySelector("[part=zoom]")!;
-    expect(root(el).querySelector("[part=view]")!.contains(zoom)).toBe(true);
+    expect(root(el).querySelector("[part=header]")!.contains(zoom)).toBe(true);
     expect(zoom.getAttribute("variant")).toBe("compact");
     expect(button(el, "Undo").hasAttribute("disabled")).toBe(true);
     // The formats are tiles beside the picture; the menu of a narrow surface has the same formats.
@@ -192,8 +193,8 @@ describe("bk-image-editor", () => {
     const panel = root(el).querySelector<HTMLElement>("[part=panel]")!;
     expect(panel.getBoundingClientRect().left).toBeGreaterThan(stage(el).getBoundingClientRect().right - 1);
     expect(root(el).querySelectorAll("[part=grip]").length).toBe(0);
-    const sliders = [...panel.querySelectorAll<HTMLElement & { value: number; origin?: number; label: string }>(".wide-only bk-input-slider")];
-    expect(sliders.map((s) => s.label)).toEqual(["Brightness", "Contrast", "Highlights", "Shadows", "Saturation", "Warmth", "Vignette"]);
+    const sliders = [...panel.querySelectorAll<HTMLElement & { value: number; origin?: number }>(".wide-only bk-input-slider")];
+    expect(sliders.map((s) => s.getAttribute("aria-label"))).toEqual(["Brightness", "Contrast", "Highlights", "Shadows", "Saturation", "Warmth", "Vignette"]);
     expect(sliders[0].origin).toBe(0);
     let changes = 0;
     el.addEventListener("change", () => changes++);
@@ -218,18 +219,16 @@ describe("bk-image-editor", () => {
     expect(el.edits.brightness).toBe(0);
   });
 
-  it("the view bar under the picture: edited, before and after with a divider that lies on the crop, or side by side", async () => {
+  it("the comparison in the top bar: edited, before and after with a divider that lies on the crop, or side by side", async () => {
     const el = await mount();
     await tool(el, "adjust");
     el.edits = { ...el.edits, saturation: -100 };
     await el.updateComplete;
     await frame();
-    const view = root(el).querySelector<HTMLElement & { value: string }>("[part=view] bk-segmented")!;
-    expect(view.value).toBe("edited");
-    expect([...view.querySelectorAll("bk-segmented-item")].map((i) => i.textContent!.trim())).toEqual(["Edited", "Divider", "Side by side"]);
+    const items = () => [...root(el).querySelectorAll<HTMLElement & { checked: boolean; value: string }>("[part=compare] bk-menu-item")];
+    expect(items().map((i) => [i.textContent!.trim(), i.checked])).toEqual([["Edited", true], ["Divider", false], ["Side by side", false]]);
     const choose = async (value: string) => {
-      view.value = value;
-      view.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
+      items().find((i) => i.value === value)!.click();
       await vi.waitFor(() => expect(el.shadowRoot!.querySelector("bk-image-compare") !== null).toBe(value !== "edited"));
       await el.updateComplete;
     };
@@ -273,6 +272,57 @@ describe("bk-image-editor", () => {
     button(el, "Undo").click();
     await el.updateComplete;
     expect(el.edits.rotate).toBe(90);
+  });
+
+  it("the history belongs to the picture: edits of the app start it or are one step, and another picture starts again", async () => {
+    const el = await mount(), other = picture.replace("400", "400 ");
+    el.edits = { ...noImageEdits, brightness: 20 };
+    await el.updateComplete;
+    expect(button(el, "Undo").hasAttribute("disabled")).toBe(true);
+    button(el, "Flip horizontally").click();
+    // An app that stores the edits gives them back: no new step.
+    el.edits = structuredClone(el.edits);
+    await el.updateComplete;
+    el.edits = { ...el.edits, contrast: 30 };
+    await el.updateComplete;
+    el.undo();
+    await el.updateComplete;
+    expect([el.edits.brightness, el.edits.contrast, el.edits.flipX]).toEqual([20, 0, true]);
+    el.undo();
+    await el.updateComplete;
+    expect([el.edits.brightness, el.edits.flipX]).toEqual([20, false]);
+    Object.assign(el, { src: other, edits: { ...noImageEdits, warmth: 10 } });
+    await el.updateComplete;
+    expect([button(el, "Undo").hasAttribute("disabled"), button(el, "Redo").hasAttribute("disabled"), el.modified]).toEqual([true, true, false]);
+  });
+
+  it("levels: the histogram of the crop follows the sliders", async () => {
+    const el = await mount(`levels tool="adjust"`);
+    await customElements.whenDefined("bk-chart-levels");
+    const chart = root(el).querySelector<HTMLElement & { levels: { red: number[]; high: number[] } }>("bk-chart-levels")!;
+    await vi.waitFor(() => expect(chart.levels?.high[0]).toBeCloseTo(0.5, 1));
+    el.edits = { ...el.edits, brightness: -50 };
+    await vi.waitFor(() => expect(chart.levels.high[0]).toBe(0));
+    // Only the red half is in the crop.
+    el.edits = { ...noImageEdits, crop: { x: 200, y: 0, width: 200, height: 200 } };
+    await vi.waitFor(() => expect(chart.levels.high.map((v) => Math.round(v))).toEqual([1, 0, 0]));
+    await tool(el, "crop");
+    expect(root(el).querySelector("bk-chart-levels")).toBeNull();
+  });
+
+  it("renderImageEdits() gives the result of toBlob() without the editor, also small", async () => {
+    const el = await mount(), edits = { rotate: 90 as const, brightness: -50, crop: { x: 0, y: 0, width: 200, height: 100 } };
+    const image = Object.assign(new Image(), { src: picture });
+    await image.decode();
+    const out = renderImageEdits(image, edits, { width: 50 });
+    expect([out.width, out.height]).toEqual([50, 25]);
+    el.edits = { ...noImageEdits, ...edits };
+    await el.updateComplete;
+    const own = await pixel((await el.toBlob({ width: 50 }))!, 20, 10);
+    expect(own.size).toEqual([50, 25]);
+    expect([...out.getContext("2d")!.getImageData(20, 10, 1, 1).data.slice(0, 3)]).toEqual(own.rgb);
+    expect(own.rgb[1]).toBeGreaterThan(120);
+    expect(own.rgb[1]).toBeLessThan(135);
   });
 
   it("the events of the inner controls stay inside; the editor fires change with the edits", async () => {
@@ -571,22 +621,14 @@ describe("bk-image-editor", () => {
     expect(Math.max(f.width / s.width, f.height / s.height)).toBeGreaterThan(0.85);
   });
 
-  it("the compare button shows the picture without the adjustments while the user holds it", async () => {
-    const el = await mount();
+  it("an adjustment beside the picture is one row: the name, the slider and the value", async () => {
+    const el = await mount("", 900);
     await tool(el, "adjust");
-    el.edits = { ...el.edits, brightness: -100 };
-    await el.updateComplete;
     await frame();
-    expect(shown(el, 10, 10)).toEqual([0, 0, 0]);
-    const hold = button(el, "Hold to see the original");
-    hold.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true }));
-    await el.updateComplete;
-    await frame();
-    expect(shown(el, 10, 10)).toEqual([0, 255, 0]);
-    hold.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, composed: true }));
-    await el.updateComplete;
-    await frame();
-    expect(shown(el, 10, 10)).toEqual([0, 0, 0]);
+    const row = root(el).querySelector<HTMLElement>(".adjustment")!, name = row.querySelector("span")!.getBoundingClientRect(), slider = row.querySelector("bk-input-slider")!.getBoundingClientRect();
+    expect(slider.left).toBeGreaterThanOrEqual(name.right);
+    expect(Math.abs(name.top + name.height / 2 - slider.top - slider.height / 2)).toBeLessThan(2);
+    expect(row.querySelector("bk-input-slider")!.getAttribute("aria-label")).toBe("Brightness");
   });
 
   it("adjust on a narrow surface: a row of names chooses the one slider that shows, at the full width of the panel", async () => {

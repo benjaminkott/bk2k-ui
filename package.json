@@ -120,6 +120,10 @@
       "types": "./dist/progress.d.ts",
       "default": "./dist/progress.js"
     },
+    "./image-edits.js": {
+      "types": "./dist/image-edits.d.ts",
+      "default": "./dist/image-edits.js"
+    },
     "./shortcuts.js": {
       "types": "./dist/shortcuts.d.ts",
       "default": "./dist/shortcuts.js"

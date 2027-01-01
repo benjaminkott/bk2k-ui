@@ -1,0 +1,140 @@
+import { css, html, nothing } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
+import { controlsList, type AriaForwarding, type TriggerAria } from "../internal/anchor.js";
+import { define } from "../internal/define.js";
+import { BkElement } from "../internal/element.js";
+import { base } from "../internal/styles.js";
+
+/**
+ * A button that shows a value under its name. A click chooses the value to change, for example with a `<bk-input-dial>` or in
+ * a popover. Use a row of them for the settings of a device: each setting shows its value and opens its control.
+ *
+ * ```html
+ * <bk-button-value label="Shutter" value="1/125" pressed></bk-button-value>
+ * <bk-button-value label="ISO" value="400" note="Auto" readonly></bk-button-value>
+ * ```
+ *
+ * `pressed` marks the value that the control below changes. Set it in the `click` listener. `readonly` shows a value that the
+ * user cannot change now, for example one that the device sets itself. It can still get the focus, so a screen
+ * reader reads it.
+ *
+ * For a command use `<bk-button>`. For a value without an action use `<bk-stat>` or `<bk-facts>`.
+ *
+ * @csspart control - The native button.
+ * @csspart label - The name of the value.
+ * @csspart value - The value.
+ * @cssprop --bk-button-value-label-color - Colour of the name (default --bk-text-muted).
+ * @cssprop --bk-button-value-label-size - Text size of the name (default --bk-text-xs).
+ * @cssprop --bk-button-value-color - Colour of the value (default --bk-text).
+ * @cssprop --bk-button-value-size - Text size of the value (default from `size`: --bk-type-body, --bk-type-h3, --bk-type-h1).
+ * @cssprop --bk-button-value-weight - Weight of the value (default --bk-weight-medium).
+ * @cssprop --bk-button-value-active - Colour of both while `pressed` (default --bk-accent-text).
+ * @cssprop --bk-button-value-hover - Tint under the pointer (default --bk-hover).
+ * @cssprop --bk-button-value-active-bg - Tint while the user presses it (default --bk-pressed).
+ * @cssprop --bk-button-value-radius - Corners (default --bk-radius-control).
+ * @cssprop --bk-button-value-padding - Space above and below the text (default --bk-space-1-5).
+ * @a11y A native button. Its name is the label, the note and the value. `pressed` sets `aria-pressed`. `readonly` sets `aria-disabled`: the button keeps the focus and does nothing.
+ * @tag bk-button-value
+ */
+export class BkButtonValue extends BkElement implements AriaForwarding {
+  static shadowRootOptions: ShadowRootInit = { ...BkElement.shadowRootOptions, delegatesFocus: true };
+
+  static properties = {
+    label: {},
+    value: {},
+    note: {},
+    pressed: { type: Boolean, reflect: true },
+    readonly: { type: Boolean, reflect: true },
+    disabled: { type: Boolean, reflect: true },
+    size: { reflect: true, useDefault: true },
+    align: { reflect: true, useDefault: true },
+  };
+
+  /** The name of the value. */
+  declare label: string;
+  /** The value as text. */
+  declare value: string;
+  /** A short text after the name ("Auto"). */
+  declare note: string | undefined;
+  /** The value that the user changes now. */
+  declare pressed: boolean;
+  /** Shows the value, and a click does nothing. */
+  declare readonly: boolean;
+  /** Switches the button off. */
+  declare disabled: boolean;
+  /** Text size of the value: `sm`, `md` (default), `lg`. */
+  declare size: "sm" | "md" | "lg";
+  /** Side of the text: `start` (default), `center`, `end`. In a row, the last button with `end` closes the edge. */
+  declare align: "start" | "center" | "end";
+
+  private forwarded: TriggerAria = {};
+
+  constructor() {
+    super();
+    this.label = "";
+    this.value = "";
+    this.pressed = false;
+    this.readonly = false;
+    this.disabled = false;
+    this.size = "md";
+    this.align = "start";
+  }
+
+  static styles = [base, css`
+    :host { display: inline-block; min-inline-size: 0; --_bk-button-value-size: var(--bk-button-value-size, var(--bk-type-h3)); }
+    :host([size="sm"]) { --_bk-button-value-size: var(--bk-button-value-size, var(--bk-type-body)); }
+    :host([size="lg"]) { --_bk-button-value-size: var(--bk-button-value-size, var(--bk-type-h1)); }
+    .control {
+      position: relative; display: grid; justify-items: start; align-content: center; gap: var(--bk-space-0); inline-size: 100%; min-inline-size: var(--bk-target-min); min-block-size: var(--bk-target-min);
+      margin: 0; padding: var(--bk-button-value-padding, var(--bk-space-1-5)) 0; border: 0; background: none; font: inherit; color: inherit; text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    }
+    /* The text stands on the edge of its column. The tint and the focus ring reach over it, by at most half the gap of a row. */
+    .control::before { content: ""; position: absolute; inset: 0 calc(-1 * var(--bk-space-1)); border-radius: var(--bk-button-value-radius, var(--bk-radius-control, var(--bk-radius-md))); transition: background-color var(--bk-duration-fast); }
+    .control > * { position: relative; }
+    @media (hover: hover) { .control:hover:not(:disabled, [aria-disabled="true"])::before { background: var(--bk-button-value-hover, var(--bk-hover)); } }
+    .control:active:not(:disabled, [aria-disabled="true"])::before { background: var(--bk-button-value-active-bg, var(--bk-pressed)); }
+    .control:focus { outline: none; }
+    .control:focus-visible::before { outline: var(--bk-focus-ring); outline-offset: 0; }
+    .control:disabled { opacity: var(--bk-disabled-opacity); cursor: not-allowed; }
+    :host([align="center"]) .control { justify-items: center; text-align: center; }
+    :host([align="end"]) .control { justify-items: end; text-align: end; }
+    .label { font-size: var(--bk-button-value-label-size, var(--bk-text-xs)); line-height: var(--bk-line-height-body); color: var(--bk-button-value-label-color, var(--bk-text-muted)); white-space: nowrap; transition: color var(--bk-duration-fast); }
+    .value { font-size: var(--_bk-button-value-size); line-height: var(--bk-line-height-tight); font-weight: var(--bk-button-value-weight, var(--bk-weight-medium)); letter-spacing: var(--bk-tracking-heading); color: var(--bk-button-value-color, var(--bk-text)); white-space: nowrap; font-variant-numeric: tabular-nums; transition: color var(--bk-duration-fast); }
+    :host([size="sm"]) .value { letter-spacing: normal; }
+    :host([pressed]) :is(.label, .value) { color: var(--bk-button-value-active, var(--bk-accent-text)); }
+    :host([readonly]) .control { cursor: default; }
+    :host([readonly]) .value { color: var(--bk-text-muted); }
+    @media (forced-colors: active) { :host([pressed]) :is(.label, .value) { color: Highlight; } }
+  `];
+
+  forwardAria(aria: TriggerAria) {
+    const given = Object.fromEntries(Object.entries(aria).filter(([, v]) => v !== undefined));
+    this.forwarded = { ...this.forwarded, ...given };
+    this.requestUpdate();
+  }
+
+  /** Clicks the inner button, so a click from a script obeys the same states as a click of the user. */
+  click() {
+    this.renderRoot?.querySelector<HTMLElement>(".control")?.click();
+  }
+
+  private onClick(e: Event) {
+    if (!this.readonly) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }
+
+  render() {
+    const f = this.forwarded, popup = f.haspopup != null || f.expanded != null;
+    return html`<button class="control" part="control" type="button" ?disabled=${this.disabled} aria-disabled=${this.readonly ? "true" : nothing}
+      aria-pressed=${popup ? nothing : String(this.pressed)} aria-haspopup=${ifDefined(f.haspopup ?? undefined)} aria-expanded=${ifDefined(f.expanded == null ? undefined : String(f.expanded))}
+      .ariaControlsElements=${controlsList(f.controls)} aria-description=${ifDefined(f.description ?? undefined)}
+      @click=${this.onClick}><span class="label" part="label">${this.label}${this.note ? html` ${this.note}` : nothing}</span> <span class="value" part="value">${this.value}</span></button>`;
+  }
+}
+
+define("bk-button-value", BkButtonValue);
+
+declare global {
+  interface HTMLElementTagNameMap { "bk-button-value": BkButtonValue; }
+}

@@ -232,6 +232,20 @@ import { icon as i_straighten } from "./set/straighten.js";
 import { icon as i_compare } from "./set/compare.js";
 import { icon as i_center_focus } from "./set/center-focus.js";
 import { icon as i_crop_rotate } from "./set/crop-rotate.js";
+import { icon as i_spirit_level } from "./set/spirit-level.js";
+import { icon as i_line_curve } from "./set/line-curve.js";
+import { icon as i_polyline } from "./set/polyline.js";
+import { icon as i_tilt_up } from "./set/tilt-up.js";
+import { icon as i_tilt_down } from "./set/tilt-down.js";
+import { icon as i_arrows_inward } from "./set/arrows-inward.js";
+import { icon as i_arrows_apart } from "./set/arrows-apart.js";
+import { icon as i_grid_lines } from "./set/grid-lines.js";
+import { icon as i_exposure } from "./set/exposure.js";
+import { icon as i_brightness_alert } from "./set/brightness-alert.js";
+import { icon as i_frame_inspect } from "./set/frame-inspect.js";
+import { icon as i_aim } from "./set/aim.js";
+import { icon as i_flash_on } from "./set/flash-on.js";
+import { icon as i_flash_off } from "./set/flash-off.js";
 import { icon as i_mic } from "./set/mic.js";
 import { icon as i_mic_off } from "./set/mic-off.js";
 import { icon as i_videocam } from "./set/videocam.js";
@@ -520,6 +534,20 @@ export const coreIcons = {
   "compare": i_compare,
   "center-focus": i_center_focus,
   "crop-rotate": i_crop_rotate,
+  "spirit-level": i_spirit_level,
+  "line-curve": i_line_curve,
+  "polyline": i_polyline,
+  "tilt-up": i_tilt_up,
+  "tilt-down": i_tilt_down,
+  "arrows-inward": i_arrows_inward,
+  "arrows-apart": i_arrows_apart,
+  "grid-lines": i_grid_lines,
+  "exposure": i_exposure,
+  "brightness-alert": i_brightness_alert,
+  "frame-inspect": i_frame_inspect,
+  "aim": i_aim,
+  "flash-on": i_flash_on,
+  "flash-off": i_flash_off,
   "mic": i_mic,
   "mic-off": i_mic_off,
   "videocam": i_videocam,

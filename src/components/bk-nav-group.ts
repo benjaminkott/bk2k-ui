@@ -4,6 +4,7 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import { LocalizeController } from "../i18n.js";
 import { ChildrenController } from "../internal/slots.js";
 import { showAnchored } from "../internal/anchor.js";
+import { startShift } from "../internal/start-shift.js";
 import { define } from "../internal/define.js";
 import { LinkController } from "../internal/link.js";
 import { emitToggle } from "../internal/events.js";
@@ -475,6 +476,10 @@ export class BkNavGroup extends BkElement {
     .flyout-lines { display: grid; min-width: 0; padding-block: var(--bk-space-1); }
     .rail-button[aria-expanded="true"] { background: var(--bk-nav-item-hover-bg, var(--bk-hover)); }
     .rail-button.current { background: var(--bk-nav-item-current-bg, var(--bk-surface-3)); }
+    /* The pointer adds its tint to the mark. It does not replace the mark. */
+    .rail-button.current { --_bk-interactive-hover: var(--bk-nav-item-current-bg, var(--bk-surface-3)); --_bk-interactive-pressed: var(--_bk-interactive-hover); }
+    @media (hover: hover) { .rail-button.current:hover { background-image: linear-gradient(var(--bk-nav-item-hover-bg, var(--bk-hover)) 0 0); } }
+    .rail-button.current:active { background-image: linear-gradient(var(--bk-nav-item-pressed-bg, var(--bk-pressed)) 0 0); }
     .rail-button.current .icon { color: var(--bk-nav-item-current-icon-color, var(--bk-accent-text)); }
     /* The rail flyout and the horizontal dropdown: the shared popup surface with the --bk-nav-flyout-* tokens. */
     .flyout {
@@ -662,8 +667,7 @@ export class BkNavGroup extends BkElement {
   /** Half the extra width of a visual wider than the icon column goes into the padding, as in a nav item. */
   private readStart = () => {
     const el = this.startEl;
-    const column = el ? parseFloat(getComputedStyle(el).minInlineSize) || 0 : 0;
-    const shift = el ? Math.min(0, Math.round((column - el.getBoundingClientRect().width) / 2)) : 0;
+    const shift = el ? startShift(el, this.renderRoot.querySelector(".heading")) : 0;
     return () => this.writeShift(shift);
   };
   private writeShift(shift: number) {

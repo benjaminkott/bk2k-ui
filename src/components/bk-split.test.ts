@@ -302,6 +302,8 @@ describe("bk-split float-below", () => {
     expect(side.dataset.floating).toBe("end");
     expect(Math.round(main.getBoundingClientRect().width)).toBe(600); // main keeps the whole width
     expect(dividers(el)[0].hidden).toBe(true);
+    // The hidden divider does not make the page wider.
+    expect(el.scrollWidth).toBe(el.clientWidth);
     // Nobody opened it: it starts closed.
     expect(getComputedStyle(side).display).toBe("none");
     expect(el.toggle(side)).toBe(true);

@@ -4,7 +4,7 @@
 // folder. Here every element is a file that contains all that it needs: bk-button.js, bk-input-text.js, …,
 // with the code they share (lit, the tokens, the internals) in chunks/. auto.js loads the file of
 // each bk-* element of the page (src/auto.ts), all.js is the whole library. toast.js, confirm.js, appearance.js,
-// bind.js, links.js and modal.js contain the functions of the library, for a page that needs a function but not all of all.js.
+// bind.js, links.js, modal.js, shortcuts.js, image-edits.js and progress.js contain the functions of the library, for a page that needs a function but not all of all.js.
 // lit.js gives the page the Lit of the elements (html, render, repeat, …), so the page renders its own regions with it. tokens.css, reset.css and fonts.css
 // (with fonts/) lie beside them, so the folder is all a server has to serve.
 //
@@ -32,6 +32,10 @@ entry["bind"] = "dist/bind.js";
 entry["links"] = "dist/links.js";
 // isModalOpen() and onModalChange(): the dialogs report to them through a chunk that they share.
 entry["modal"] = "dist/modal.js";
+// The shortcuts (they share the registry with bk-kbd and bk-tooltip through a chunk), and trackProgress().
+entry["shortcuts"] = "dist/shortcuts.js";
+entry["image-edits"] = "dist/image-edits.js";
+entry["progress"] = "dist/progress.js";
 // theme.ts and appearance.ts are two modules: one entry contains both, from a module that the plugin makes up. Vite
 // turns the name of an entry into a path, so the plugin compares the end of the path.
 entry["appearance"] = "virtual:bk-appearance";
@@ -53,6 +57,20 @@ const appearance = {
     : id === "\0bk-lit" ? lit : null),
 };
 
+// Without groups, each module that two elements share is a file: a page with 20 elements loaded more than 100 files. A group
+// puts the modules that at least so many entries use into one file, the most used ones first. So a page loads some code that
+// it does not use, but in far fewer files, and the larger files compress better. `links.js` and `modal.js` stay small.
+const shared = (name, minShareCount, priority, test) => ({ name, minShareCount, priority, ...(test && { test }) });
+const groups = [
+  { name: "state", test: /dist[\\/](links|modal)\.js$/, priority: 5 },
+  // The look of the page, so `appearance.js` can run in the head without the code of the elements.
+  { name: "look", test: /dist[\\/](tokens|palettes|theme|internal[\\/]link-styles)\.js$/, priority: 5 },
+  shared("base", 150, 4),
+  shared("common", 60, 3),
+  shared("icons-shared", 5, 2, /dist[\\/]icons[\\/]set[\\/]/),
+  shared("parts", 25, 1),
+];
+
 const result = await build({
   configFile: false,
   logLevel: "warn",
@@ -64,7 +82,7 @@ const result = await build({
     minify: true,
     sourcemap: false,
     lib: { entry, formats: ["es"] },
-    rollupOptions: { output: { entryFileNames: "[name].js", chunkFileNames: "chunks/[name]-[hash].js" } },
+    rollupOptions: { output: { entryFileNames: "[name].js", chunkFileNames: "chunks/[name]-[hash].js", codeSplitting: { groups } } },
   },
 });
 
@@ -100,6 +118,19 @@ const order = (file) => {
   for (const g of graph.get(file)) visit(g);
   return list;
 };
+// The number of files that a page with these elements loads. When it grows, look at the groups above.
+const PAGES = {
+  button: [6, ["bk-button"]],
+  form: [20, ["bk-shell-centered", "bk-card", "bk-input-text", "bk-button"]],
+  app: [60, ["bk-shell-app", "bk-brand", "bk-nav", "bk-nav-item", "bk-menu", "bk-menu-item", "bk-menu-label", "bk-menu-divider", "bk-button", "bk-pane", "bk-page-header",
+    "bk-grid", "bk-stack", "bk-image-tile", "bk-dialog", "bk-input-text", "bk-facts", "bk-facts-item", "bk-status-dot"]],
+  links: [3, ["links"]],
+  appearance: [3, ["appearance"]],
+};
+for (const [page, [limit, names]] of Object.entries(PAGES)) {
+  const files = new Set(names.flatMap((name) => [`${name}.js`, ...order(`${name}.js`)]));
+  if (files.size > limit) fail(`the page "${page}" loads ${files.size} files, the limit is ${limit}.`);
+}
 for (const chunk of chunks) {
   const indirect = order(chunk.fileName).filter((f) => !chunk.imports.includes(f));
   if (!indirect.length) continue;

@@ -16,6 +16,11 @@ export interface CropFrameOptions {
   maxZoom: number;
   /** Called after the user changed the crop: `input` while a pointer drags, `change` when a change is complete. */
   changed: (type: "input" | "change") => void;
+  /**
+   * The picture fills the stage and does not zoom, and a press outside the frame draws nothing. The frame then has its place
+   * in percent, so a new size of the stage needs no render: `natural` and `box` give only the ratio of the picture.
+   */
+  still?: boolean;
 }
 
 /**
@@ -100,7 +105,7 @@ export class CropFrame implements ReactiveController {
   geometry() {
     const { w, h } = this.box, n = this.natural;
     if (!n || w <= 0 || h <= 0) return undefined;
-    const inset = Math.min(w, h) * 0.04;
+    const inset = this.options.still ? 0 : Math.min(w, h) * 0.04;
     const f = this.fit;
     if (f) {
       // A view that shows only a part: the part fills the stage in its middle.
@@ -179,6 +184,7 @@ export class CropFrame implements ReactiveController {
     const p = this.point(e, stage);
     const grip = (e.composedPath()[0] as Element).closest?.("[data-hx]") as HTMLElement | null;
     const inside = p.x > b.x && p.x < b.x + b.w && p.y > b.y && p.y < b.y + b.h;
+    if (this.options.still && !grip && !inside) return;
     this.drag = { id: e.pointerId, kind: grip ? "resize" : inside ? "move" : "new", px: p.x, py: p.y, x: e.clientX, y: e.clientY,
       hx: Number(grip?.dataset.hx ?? 0), hy: Number(grip?.dataset.hy ?? 0), start: b, moved: false };
   }
@@ -243,6 +249,7 @@ export class CropFrame implements ReactiveController {
     if (!b || !n || e.altKey || e.ctrlKey || e.metaKey) return false;
     const dir = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, number[]>)[e.key];
     const step = 0.02;
+    if (this.options.still && "+=-".includes(e.key)) return false;
     if (e.key === "+" || e.key === "=") this.zoomTo(this.view.z * 1.25);
     else if (e.key === "-") this.zoomTo(this.view.z / 1.25);
     else if (e.key === "0") this.reset();
@@ -262,7 +269,8 @@ export class CropFrame implements ReactiveController {
 
   /** The style of the frame on the stage. */
   private frameStyle(): StyleInfo {
-    const g = this.geometry(), b = this.sel;
+    const g = this.geometry(), b = this.sel, n = this.natural;
+    if (this.options.still && b && n) return { left: `${(b.x / n.w) * 100}%`, top: `${(b.y / n.h) * 100}%`, width: `${(b.w / n.w) * 100}%`, height: `${(b.h / n.h) * 100}%` };
     return g && b ? { left: `${g.ox + b.x * g.s}px`, top: `${g.oy + b.y * g.s}px`, width: `${b.w * g.s}px`, height: `${b.h * g.s}px` } : { display: "none" };
   }
 

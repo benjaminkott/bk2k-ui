@@ -1,4 +1,4 @@
-import { html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
 import { dataChanged } from "../internal/same-data.js";
 import { styleMap } from "../internal/style-map.js";
 import { LocalizeController } from "../i18n.js";
@@ -7,10 +7,18 @@ import { emit } from "../internal/events.js";
 import { describedBy, fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
 import { snapToStep, stepFormat } from "../internal/number.js";
-import { inputTemplate, keyValue, marksConverter, marksTemplate, pressTrack, resolveMarks, sliderStyles, thumbTemplate, ticksTemplate, trackScale, valueTemplate, widestValues, type SliderMark } from "../internal/slider.js";
+import { inputTemplate, keyValue, marksConverter, marksTemplate, pressTrack, resolveMarks, SliderBubbles, sliderStyles, thumbTemplate, ticksTemplate, trackScale, valueTemplate, widestValues, type SliderMark } from "../internal/slider.js";
 import { SlotController } from "../internal/slots.js";
 import { base, controlIcon, fieldStyles, fieldWidth } from "../internal/styles.js";
+import "./bk-icon.js";
 import "./bk-input-number.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/restart-alt.js";
+// end of icons
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-input-slider.js";
+import "#bk/i18n/parts/de/components/bk-input-slider.js";
+// end of texts
 
 /**
  * A slider: sets a number in a range. The user drags the thumb or uses the keyboard. For two values
@@ -54,6 +62,10 @@ import "./bk-input-number.js";
  * `origin` starts the fill at a value: for a value around a centre (a correction from -100 to 100), the fill runs
  * from `origin` to the value, to either side.
  *
+ * `reference` is the value that the user starts from (the value of the camera, of a preset, 0). A mark shows it on the track. While the value differs, a
+ * button at the end goes back to it with one press, and so does a double click on the thumb. The button keeps its place while it does not show, so the track does
+ * not change its length. Select the slider that differs with `:state(differs)`.
+ *
  * `marks` adds ticks on the track and labels under it. `marks` alone (or `marks="true"`) marks every `step`
  * and labels the values (about ten labels at most); set the property to an array
  * `[{ value: 0, label: "Low" }, { value: 100, label: "High" }]` for your own marks (a mark without a
@@ -73,6 +85,8 @@ import "./bk-input-number.js";
  * @csspart tick - A tick of `marks`, on the track.
  * @csspart marks - The row of mark labels under the track.
  * @csspart mark - One mark label.
+ * @csspart reference - The mark of `reference` on the track.
+ * @csspart reset - The button that goes back to `reference`.
  * @csspart input - The `bk-input-number` of `editable`.
  * @csspart hint - Hint text.
  * @cssprop --bk-input-slider-height - Height of the control row (default from `size`: --bk-control-sm|md|lg).
@@ -94,13 +108,15 @@ import "./bk-input-number.js";
  * @cssprop --bk-input-slider-halo - Width of that halo (default --bk-space-1-5).
  * @cssprop --bk-input-slider-mark - Colour of the dots of `marks` (default --bk-accent-solid with 25 % of --bk-text: visible on the rail and on the fill).
  * @cssprop --bk-input-slider-mark-size - Size of a dot (default half the thickness of the groove).
- * @cssprop --bk-input-slider-bubble-bg - Background of the value bubble and its point (default --bk-accent-solid).
+ * @cssprop --bk-input-slider-bubble-bg - Background of the value bubble (default --bk-accent-solid).
  * @cssprop --bk-input-slider-bubble-fg - Text colour of the value bubble (default --bk-on-accent).
  * @cssprop --bk-input-slider-bubble-gap - Space between the knob and the value bubble (default --bk-space-2).
  * @cssprop --bk-input-slider-mark-color - Colour of the mark labels (default --bk-text-muted).
  * @cssprop --bk-input-slider-mark-active-color - Colour of the mark labels in the chosen part (default --bk-accent-text).
  * @cssprop --bk-input-slider-mark-font-size - Size of the mark labels (default --bk-text-xs).
  * @cssprop --bk-input-slider-mark-gap - Space between the thumb and the mark labels (default --bk-space-1).
+ * @cssprop --bk-input-slider-reference-color - Colour of the mark of `reference` (default --bk-text-muted).
+ * @cssprop --bk-input-slider-reset-color - Colour of the button that goes back to `reference` (default --bk-text-muted).
  * @cssprop --bk-input-slider-length - Length of the control column with `orientation="vertical"` (default 4 × the control height).
  * @cssprop --bk-input-slider-gap - Space between slots, track and value (default --bk-space-inline).
  * @cssprop --bk-input-slider-value-color - Colour of the printed value (default --bk-text).
@@ -116,6 +132,7 @@ import "./bk-input-number.js";
  * @keyboard Home, End - Go to `min` or `max`.
  * @keyboard Escape - During a drag: return to the value before the drag.
  * @a11y WAI-ARIA APG slider: the thumb is `role="slider"` with `aria-valuenow`, `aria-valuemin`, `aria-valuemax` and `aria-valuetext` (the formatted value). The hit area is at least `--bk-target-min`.
+ * @a11y The button of `reference` has the name "Reset to …" with the value. After a press the focus is on the thumb.
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control uses it as its description.
  * @tag bk-input-slider
@@ -138,6 +155,7 @@ export class BkInputSlider extends FormControl {
     valueFormatter: { attribute: false },
     marks: { converter: marksConverter },
     origin: { type: Number },
+    reference: { type: Number },
     dragging: { state: true },
   };
 
@@ -171,6 +189,8 @@ export class BkInputSlider extends FormControl {
   declare marks: boolean | SliderMark[] | undefined;
   /** The value where the fill starts, for a value around a centre (`0` of -100 to 100): the fill runs from it to the value. Unset: from the start of the track. */
   declare origin: number | undefined;
+  /** The value that the user starts from: a mark on the track, and a button that goes back to it while the value differs. */
+  declare reference: number | undefined;
   /** True while a pointer drags the thumb. */
   private declare dragging: boolean;
 
@@ -182,6 +202,7 @@ export class BkInputSlider extends FormControl {
 
   constructor() {
     super();
+    new SliderBubbles(this);
     this.value = Number.NaN;
     this.min = 0;
     this.max = 100;
@@ -201,7 +222,28 @@ export class BkInputSlider extends FormControl {
     if (this.defaultValue === undefined && this.hasAttribute("value")) this.defaultValue = Number(this.getAttribute("value"));
   }
 
-  static styles = [base, fieldStyles, fieldWidth, controlIcon, sliderStyles];
+  static styles = [base, fieldStyles, fieldWidth, controlIcon, sliderStyles, css`
+    .reference {
+      position: absolute; top: 50%; inset-inline-start: calc(var(--_bk-slider-thumb) / 2 + var(--_bk-input-slider-ref) * (100% - var(--_bk-slider-thumb)));
+      inline-size: var(--bk-indicator-width); block-size: calc(var(--_bk-slider-track-h) + 2 * var(--bk-space-1)); translate: -50% -50%; border-radius: var(--bk-radius-full);
+      background: var(--bk-input-slider-reference-color, var(--bk-text-muted)); pointer-events: none;
+    }
+    :host(:dir(rtl)) .reference { translate: 50% -50%; }
+    :host([orientation="vertical"]) .reference {
+      top: auto; inset-inline-start: auto; left: 50%; bottom: calc(var(--_bk-slider-thumb) / 2 + var(--_bk-input-slider-ref) * (100% - var(--_bk-slider-thumb)));
+      inline-size: calc(var(--_bk-slider-track-h) + 2 * var(--bk-space-1)); block-size: var(--bk-indicator-width); translate: -50% 50%;
+    }
+    .reset {
+      flex: none; display: grid; place-items: center; inline-size: max(var(--bk-control-sm), var(--bk-target-min)); block-size: max(var(--bk-control-sm), var(--bk-target-min)); margin: 0; padding: 0; border: 0; border-radius: var(--bk-radius-sm);
+      background: none; color: var(--bk-input-slider-reset-color, var(--bk-text-muted)); cursor: pointer; --bk-icon-size: var(--bk-icon-sm);
+    }
+    .reset.off { visibility: hidden; }
+    @media (hover: hover) { .reset:hover { background: var(--bk-hover); color: var(--bk-text); } }
+    .reset:active { background: var(--bk-pressed); color: var(--bk-text); }
+    .reset:focus { outline: none; }
+    .reset:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    @media (forced-colors: active) { .reference { background: CanvasText; } }
+  `];
 
   private get lo() { return Math.min(this.min, this.max); }
   private get hi() { return Math.max(this.min, this.max); }
@@ -219,6 +261,8 @@ export class BkInputSlider extends FormControl {
       const v = this.sanitize(this.value);
       if (!Object.is(v, this.value)) this.value = v;
     }
+    if (this.differs) this.internals.states.add("differs");
+    else this.internals.states.delete("differs");
   }
 
   protected get control() {
@@ -293,6 +337,22 @@ export class BkInputSlider extends FormControl {
     if (this.setFromUser(next)) emit(this, "change");
   }
 
+  /** The value of `reference` in the range and on a step. */
+  private get home() {
+    return this.reference === undefined || !Number.isFinite(this.reference) ? undefined : this.sanitize(this.reference);
+  }
+
+  private get differs() {
+    return this.home !== undefined && this.home !== this.value;
+  }
+
+  /** Goes back to `reference`: the button, and a double click on the thumb. */
+  private goHome() {
+    if (this.isDisabled || this.home === undefined) return;
+    if (this.setFromUser(this.home)) emit(this, "change");
+    this.control?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
+  }
+
   private onPointerdown(e: PointerEvent) {
     if (e.button !== 0 || this.isDisabled || this.dragging) return;
     const track = e.currentTarget as HTMLElement;
@@ -318,6 +378,11 @@ export class BkInputSlider extends FormControl {
         } else if (this.value !== before) emit(this, "change");
       },
     });
+  }
+
+  private onDblclick(e: MouseEvent) {
+    const thumb = this.control?.getBoundingClientRect();
+    if (thumb && e.clientX >= thumb.left && e.clientX <= thumb.right && e.clientY >= thumb.top && e.clientY <= thumb.bottom) this.goHome();
   }
 
   /** A valid number typed or stepped in the field of `editable`. */
@@ -347,7 +412,7 @@ export class BkInputSlider extends FormControl {
     const span = this.hi - this.lo;
     const pos = span > 0 ? (this.value - this.lo) / span : 0;
     const text = this.valueText;
-    const disabled = this.isDisabled;
+    const disabled = this.isDisabled, home = this.home;
     const field = this.editable
       ? inputTemplate({
         part: "input", value: this.value, min: this.lo, max: this.hi, step: this.step, size: this.size, disabled,
@@ -363,8 +428,9 @@ export class BkInputSlider extends FormControl {
       control: html`<div class="row ${marks.length ? "marked" : ""}" part="control" style=${styleMap(this.fillStyle(pos, span))}>
         ${before ? field : nothing}
         <slot name="start" ?hidden=${!this.slots.has("start")}></slot>
-        <div class="track" part="track" @pointerdown=${this.onPointerdown}>
+        <div class="track" part="track" @pointerdown=${this.onPointerdown} @dblclick=${this.onDblclick}>
           <div class="rail"><div class="fill" part="fill"></div>${ticksTemplate(marks, this.lo, this.hi)}</div>
+          ${home === undefined || !(span > 0) ? nothing : html`<span class="reference" part="reference" style=${styleMap({ "--_bk-input-slider-ref": String((home - this.lo) / span) })}></span>`}
           ${thumbTemplate({
             id: "thumb", part: "thumb", pos, value: this.value, min: this.lo, max: this.hi, text, disabled, dragging: this.dragging,
             labelledby: this.label ? "label" : undefined, label: this.forwardedName,
@@ -376,6 +442,8 @@ export class BkInputSlider extends FormControl {
         <slot name="end" ?hidden=${!this.slots.has("end")}></slot>
         ${before ? nothing : field}
         ${this.showValue && !this.editable ? valueTemplate(text, this.widestText(), disabled) : nothing}
+        ${home === undefined ? nothing : html`<button class="reset ${this.differs && !disabled ? "" : "off"}" part="reset" type="button"
+          aria-label=${this.i18n.t("sliderReset", { value: this.formatter()(home) })} @click=${this.goHome}><bk-icon name="restart-alt"></bk-icon></button>`}
       </div>`,
     });
   }

@@ -7,7 +7,7 @@ import { emit } from "../internal/events.js";
 import { describedBy, fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
 import { snapToStep, stepFormat } from "../internal/number.js";
-import { inputTemplate, keyValue, marksConverter, marksTemplate, pressTrack, resolveMarks, sliderStyles, thumbTemplate, ticksTemplate, trackScale, valueTemplate, widestValues, type SliderMark } from "../internal/slider.js";
+import { inputTemplate, keyValue, marksConverter, marksTemplate, pressTrack, resolveMarks, SliderBubbles, sliderStyles, thumbTemplate, ticksTemplate, trackScale, valueTemplate, widestValues, type SliderMark } from "../internal/slider.js";
 import { SlotController } from "../internal/slots.js";
 import { base, controlIcon, fieldStyles, fieldWidth } from "../internal/styles.js";
 import "./bk-input-number.js";
@@ -81,7 +81,7 @@ type Thumb = "start" | "end";
  * @cssprop --bk-input-slider-thumb-shadow - Thumb shadow (default --bk-shadow-control).
  * @cssprop --bk-input-slider-thumb-pressed - Halo around a knob while the user presses it (default --bk-accent-soft with 25 % of --bk-accent-solid).
  * @cssprop --bk-input-slider-thumb-grab-scale - Scale of a knob while the user presses it (default 1.15).
- * @cssprop --bk-input-slider-bubble-bg - Background of the value bubble and its point (default --bk-accent-solid).
+ * @cssprop --bk-input-slider-bubble-bg - Background of the value bubble (default --bk-accent-solid).
  * @cssprop --bk-input-slider-bubble-fg - Text colour of the value bubble (default --bk-on-accent).
  * @cssprop --bk-input-slider-bubble-gap - Space between a knob and the value bubble (default --bk-space-2).
  * @cssprop --bk-input-slider-mark - Colour of the dots of `marks` (default --bk-accent-solid with 25 % of --bk-text: visible on the rail and on the fill).
@@ -174,6 +174,7 @@ export class BkInputSliderRange extends FormControl {
 
   constructor() {
     super();
+    new SliderBubbles(this);
     this.startValue = Number.NaN;
     this.endValue = Number.NaN;
     this.min = 0;

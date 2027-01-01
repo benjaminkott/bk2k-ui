@@ -279,6 +279,12 @@ export const optionStyles = css`
   }
   [role="option"].active { background: var(--_bk-opt-active, var(--bk-hover)); }
   [role="option"]:not([aria-disabled="true"]):active { background: var(--_bk-opt-pressed, var(--bk-pressed)); }
+  /* A selected option keeps its tint: the pointer and the keyboard add theirs to it. */
+  @media (hover: hover) {
+    [role="option"][aria-selected="true"]:not([aria-disabled="true"]):hover { background: linear-gradient(var(--_bk-opt-hover, var(--bk-hover)) 0 0) var(--_bk-opt-selected-bg, transparent); }
+  }
+  [role="option"][aria-selected="true"].active { background: linear-gradient(var(--_bk-opt-active, var(--bk-hover)) 0 0) var(--_bk-opt-selected-bg, transparent); }
+  [role="option"][aria-selected="true"]:not([aria-disabled="true"]):active { background: linear-gradient(var(--_bk-opt-pressed, var(--bk-pressed)) 0 0) var(--_bk-opt-selected-bg, transparent); }
   [role="option"][aria-disabled="true"] { opacity: var(--bk-disabled-opacity); cursor: not-allowed; }
 
   /* A virtual list: a track of the full height, the rendered window moved into place. Every row has one height. */

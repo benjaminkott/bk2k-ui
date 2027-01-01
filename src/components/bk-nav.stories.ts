@@ -1,9 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html, render } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
+import { photos } from "../stories/photos.js";
 import "./bk-chip.js";
 import "./bk-cluster.js";
 import "./bk-icon.js";
 import "./bk-nav.js";
+import "./bk-picture.js";
 import "./bk-item-group.js";
 import "./bk-button.js";
 import "./bk-input-inline.js";
@@ -215,6 +218,12 @@ export const NestedWithASurface: Story = {
     </bk-nav-group>
     <bk-nav-item href="#" icon="settings">Settings</bk-nav-item>
   </bk-nav>`, a.collapsed),
+};
+
+/** A picture for each entry, for example the cover of an album. It keeps off the edges of the row in each state. */
+export const Pictures: Story = {
+  render: (a) => frame(html`<bk-nav label="Albums" ?collapsed=${a.collapsed}>${(["coast", "dining", "ceramics"] as const).map((key, i) => html`<bk-nav-item href="#" description=${["Today", "12 December", "3 December"][i]} count=${[14, 7, 4][i]} ?current=${!i}
+    data-state=${ifDefined(["", "hover", "active"][i] || undefined)}><bk-picture slot="start" ratio="1" src=${photos[key].src} alt="" style="--bk-picture-width: var(--bk-control-md); --bk-picture-radius: var(--bk-radius-sm)"></bk-picture>${["Coast", "Table", "Cups"][i]}</bk-nav-item>`)}</bk-nav>`, a.collapsed),
 };
 
 /**

@@ -218,7 +218,7 @@ const HTML = `<!doctype html>
 
 async function main() {
   const options = readOptions();
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
   try {
     const page = await browser.newPage();
     const { paths, radius } = await readMark(page, options.input);

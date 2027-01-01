@@ -3,6 +3,7 @@ import { BkElement } from "../internal/element.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { ChildrenController } from "../internal/slots.js";
 import { controlsList, type TriggerAria } from "../internal/anchor.js";
+import { startShift } from "../internal/start-shift.js";
 import { define } from "../internal/define.js";
 import { LinkController } from "../internal/link.js";
 import { base, countBadge, interactive, srOnly } from "../internal/styles.js";
@@ -281,14 +282,13 @@ export class BkNavItem extends BkElement {
 
   /**
    * In the expanded nav, a lead visual wider than the icon column (an avatar, a logo) moves half its extra width into the
-   * padding. Its centre is then the centre of the icons, as in the rail, so nothing moves when the rail opens or closes.
+   * padding. Its centre is then the centre of the icons, as in the rail. A large one (a picture) keeps off the edge of the row.
    */
   private readStart = () => {
     const el = this.startEl;
     let shift = 0;
     if (el && !el.hidden && !this.collapsed && !this.horizontal && !this.stacked) {
-      const column = parseFloat(getComputedStyle(el).minInlineSize) || 0;
-      shift = Math.min(0, Math.round((column - el.getBoundingClientRect().width) / 2));
+      shift = startShift(el, this.renderRoot.querySelector(".link"));
     }
     return () => setHostVars(this, { "--_bk-nav-item-start-shift": shift ? `${shift}px` : "" });
   };
@@ -411,7 +411,11 @@ export class BkNavItem extends BkElement {
     /* The end marks and the actions that take their place stand at the first line too. */
     .link.two .end { margin-block-start: var(--bk-space-1); block-size: 1lh; }
     /* A visual (avatar, logo, badge, picture) is as tall as the text: it is centred over both lines, not pushed up. */
-    :host(:state(media-start)) .link.two .icon, :host(:state(media-end)) .link.two .end { align-self: center; margin-block-start: 0; block-size: auto; }
+    :host(:state(media-start)) .link.two .icon, :host(:state(media-end)) .link.two .end { align-self: center; margin-block: var(--bk-space-1); block-size: auto; }
+    /* On one line too, a large visual makes the row taller: it keeps off the edges of the tint. */
+    :host(:state(media-start):not(:state(collapsed))) .link .icon { margin-block: var(--bk-space-1); }
+    /* In the rail, a picture fits into the square of the item. */
+    :host(:state(collapsed)) ::slotted(:is(bk-picture, img)) { max-inline-size: calc(var(--_bk-nav-item-h) - 2 * var(--bk-space-1)); max-block-size: calc(var(--_bk-nav-item-h) - 2 * var(--bk-space-1)); }
 
     /* With actions: the link and the actions share one row, which takes hover and current as a whole. */
     .row { display: flex; align-items: center; border-radius: var(--bk-nav-item-radius, var(--bk-row-radius)); }
@@ -423,6 +427,15 @@ export class BkNavItem extends BkElement {
     }
     :host(:is([current], [expanded])) .row.has-actions { background: var(--bk-nav-item-current-bg, var(--bk-current-bg)); box-shadow: var(--bk-nav-item-current-shadow, none); }
     :host(:is([current], [expanded])) .row.has-actions > .link { background: transparent; box-shadow: none; }
+    /* The pointer adds its tint to the mark of the current item. It does not replace the mark. */
+    :host(:is([current], [expanded]):not(:state(horizontal))) .link { --_bk-interactive-hover: var(--bk-nav-item-current-bg, var(--bk-current-bg)); --_bk-interactive-pressed: var(--_bk-interactive-hover); }
+    :host(:is([current], [expanded]):not(:state(horizontal))) .row.has-actions > .link { --_bk-interactive-hover: transparent; }
+    @media (hover: hover) {
+      :host(:is([current], [expanded]):not(:state(horizontal), [disabled])) :is(.link:hover, .row.has-actions:hover) { background-image: linear-gradient(var(--bk-nav-item-hover-bg, var(--bk-hover)) 0 0); }
+      :host(:is([current], [expanded]):not(:state(horizontal), [disabled])) .row.has-actions:hover { background-color: var(--bk-nav-item-current-bg, var(--bk-current-bg)); }
+    }
+    :host(:is([current], [expanded]):not(:state(horizontal), [disabled])) .link:active { background-image: linear-gradient(var(--bk-nav-item-pressed-bg, var(--bk-pressed)) 0 0); }
+    :host(:is([current], [expanded]):not(:state(horizontal), [disabled])) .row.has-actions > .link { background-image: none; }
     .actions { display: none; flex: none; align-items: center; gap: var(--bk-space-0); padding-inline-end: var(--bk-space-1); }
     .row.two { align-items: flex-start; }
     .row.two .actions {

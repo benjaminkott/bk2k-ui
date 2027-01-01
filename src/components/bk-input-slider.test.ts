@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { cdp, userEvent } from "vitest/browser";
 import "./bk-input-slider.js";
 import type { BkInputSlider } from "./bk-input-slider.js";
@@ -439,5 +439,51 @@ describe("units", () => {
     await field.updateComplete;
     expect(field.valueText).toBe("90°");
     expect(el.shadowRoot!.querySelector("[role=slider]")!.getAttribute("aria-valuetext")).toBe("90°");
+  });
+
+  it("the value bubble is in the top layer, above the knob: no container cuts it; it ends with the focus", async () => {
+    document.body.insertAdjacentHTML("beforeend", `<div id="cut" style="margin:80px;block-size:32px;overflow:hidden;contain:paint"><bk-input-slider aria-label="Size" value="50"></bk-input-slider></div>`);
+    const el = document.querySelector<BkInputSlider>("#cut > bk-input-slider")!;
+    await el.updateComplete;
+    const bubble = el.shadowRoot!.querySelector<HTMLElement>("[part=bubble]")!, knob = el.shadowRoot!.querySelector(".knob")!;
+    expect(bubble.matches(":popover-open")).toBe(false);
+    await userEvent.keyboard("{Tab}");
+    expect(bubble.matches(":popover-open")).toBe(true);
+    const b = bubble.getBoundingClientRect(), k = knob.getBoundingClientRect();
+    expect(b.bottom).toBeLessThanOrEqual(k.top);
+    expect(Math.abs(b.left + b.width / 2 - k.left - k.width / 2)).toBeLessThan(1.5);
+    await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+    await vi.waitFor(() => expect(bubble.matches(":popover-open")).toBe(false));
+    el.parentElement!.remove();
+  });
+
+  it("`reference` marks the start value, and the button or a double click goes back to it", async () => {
+    const host = document.createElement("div");
+    host.innerHTML = `<bk-input-slider aria-label="Exposure" min="-3" max="3" step="0.5" reference="0" value="0"></bk-input-slider>`;
+    document.body.append(host);
+    const el = host.querySelector("bk-input-slider") as BkInputSlider, log: string[] = [];
+    await el.updateComplete;
+    for (const type of ["input", "change"]) el.addEventListener(type, () => log.push(type));
+    const reset = () => el.shadowRoot!.querySelector<HTMLButtonElement>("[part=reset]")!, track = el.shadowRoot!.querySelector("[part=track]")!;
+    expect(getComputedStyle(reset()).visibility).toBe("hidden");
+    expect(el.matches(":state(differs)")).toBe(false);
+    const width = track.getBoundingClientRect().width;
+    const mark = el.shadowRoot!.querySelector("[part=reference]")!.getBoundingClientRect(), knob = el.shadowRoot!.querySelector(".knob")!.getBoundingClientRect();
+    expect(Math.abs(mark.left + mark.width / 2 - knob.left - knob.width / 2)).toBeLessThanOrEqual(1);
+    el.value = 1.5;
+    await el.updateComplete;
+    expect(el.matches(":state(differs)")).toBe(true);
+    expect(track.getBoundingClientRect().width).toBe(width);
+    expect(reset().getAttribute("aria-label")).toBe("Reset to 0.0");
+    await userEvent.click(reset());
+    await el.updateComplete;
+    expect(el.value).toBe(0);
+    expect(log).toEqual(["input", "change"]);
+    expect(el.shadowRoot!.activeElement?.id).toBe("thumb");
+    el.value = 2;
+    await el.updateComplete;
+    await userEvent.dblClick(el.shadowRoot!.querySelector(".thumb")!);
+    expect(el.value).toBe(0);
+    host.remove();
   });
 });

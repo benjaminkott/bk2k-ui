@@ -103,6 +103,11 @@ ${sequential}
     --bk-chart-div-mid: light-dark(oklch(from var(--_bk-neutral) 0.92 calc(c * 0.3) h), oklch(from var(--_bk-neutral) 0.36 calc(c * 0.5) h));
     --bk-chart-div-pos: var(--bk-chart-1);
 
+    /* Colour channels (bk-chart-levels): light that adds up, so all three together are a light grey. Always on a dark field. */
+    --bk-chart-channel-red: #a5190a;
+    --bk-chart-channel-green: #147d0f;
+    --bk-chart-channel-blue: #1437b4;
+
     /* Chart furniture: recessive hairlines, text in text tokens */
     --bk-chart-grid: var(--bk-line);
     --bk-chart-axis: var(--bk-line-mid);

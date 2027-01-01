@@ -142,6 +142,10 @@ export class BkNavToc extends BkElement {
       background: var(--bk-nav-toc-current-bg, var(--bk-nav-item-current-bg, var(--bk-current-bg)));
       color: var(--bk-nav-toc-current-fg, var(--bk-nav-item-current-fg, var(--bk-current-fg)));
     }
+    /* The current link keeps its mark: the pointer adds its tint to it. */
+    .link[aria-current="location"] { --_bk-nav-toc-mark: var(--bk-nav-toc-current-bg, var(--bk-nav-item-current-bg, var(--bk-current-bg))); }
+    @media (hover: hover) { .link.interactive[aria-current="location"]:hover { background: linear-gradient(var(--_bk-interactive-hover) 0 0) var(--_bk-nav-toc-mark); color: var(--bk-nav-toc-current-fg, var(--bk-nav-item-current-fg, var(--bk-current-fg))); } }
+    .link.interactive[aria-current="location"]:active { background: linear-gradient(var(--_bk-interactive-pressed) 0 0) var(--_bk-nav-toc-mark); }
     /* The row: the text of the first link starts on the line of the page, so the list gives back the padding of the link. */
     :host([orientation="horizontal"]) {
       --_bk-nav-toc-pad: var(--bk-nav-toc-padding, var(--bk-nav-item-padding, var(--bk-row-pad-inline)));

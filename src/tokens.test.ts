@@ -45,7 +45,7 @@ const HUE_SLOTS = [1, 2, 3, 4, 5, 6, 7, 8];
 const TOKENS = [
   "--bk-bg", "--bk-surface", "--bk-surface-2", "--bk-surface-float",
   "--bk-text", "--bk-text-heading", "--bk-text-muted", "--bk-text-faint", "--bk-line-strong", "--bk-field-surface", "--bk-on-solid",
-  "--bk-media-backdrop", "--bk-on-media", "--bk-on-media-muted", "--bk-accent-ring",
+  "--bk-media-backdrop", "--bk-on-media", "--bk-on-media-muted", "--bk-on-media-success", "--bk-on-media-danger", "--bk-accent-ring",
   "--bk-on-accent-2",
   ...[...TONES, "neutral", "accent-2", "accent-3"].flatMap((x) => [`--bk-${x}-solid`, `--bk-${x}-hover`, `--bk-on-${x}`, `--bk-${x}-text`, `--bk-${x}-soft`]),
   ...HUE_SLOTS.flatMap((n) => [`--bk-hue-${n}-solid`, `--bk-on-hue-${n}`, `--bk-hue-${n}-text`, `--bk-hue-${n}-soft`]),
@@ -134,6 +134,8 @@ function check(get: (name: string) => Rgba) {
     const backdrop = over(get("--bk-media-backdrop"), behind);
     need(`on-media on media-backdrop over ${name}`, get("--bk-on-media"), backdrop, 4.5);
     need(`on-media-muted on media-backdrop over ${name}`, get("--bk-on-media-muted"), backdrop, 4.5);
+    need(`on-media-success on media-backdrop over ${name}`, get("--bk-on-media-success"), backdrop, 4.5);
+    need(`on-media-danger on media-backdrop over ${name}`, get("--bk-on-media-danger"), backdrop, 4.5);
   }
   return fails;
 }

@@ -31,7 +31,6 @@ registerTextPart("en", "components/bk-image-editor", {
   editorFormatOriginal: "Original",
   editorFormatSquare: "Square",
   editorHighlights: "Highlights",
-  editorHold: "Hold to see the original",
   editorLight: "Light",
   editorRedo: "Redo",
   editorReset: "Reset",

@@ -1,0 +1,65 @@
+import type { Meta, StoryObj } from "@storybook/web-components-vite";
+import { html } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
+import "./bk-button-value.js";
+import "./bk-cluster.js";
+import "./bk-grid.js";
+import "./bk-menu-item.js";
+import "./bk-menu.js";
+
+type Args = { label: string; value: string; note: string; size: string; align: string; pressed: boolean; readonly: boolean; disabled: boolean };
+
+const meta = {
+  title: "Actions/Button Value",
+  component: "bk-button-value",
+  args: { label: "Shutter", value: "1/125", note: "", size: "md", align: "start", pressed: false, readonly: false, disabled: false },
+  argTypes: {
+    size: { control: "inline-radio", options: ["sm", "md", "lg"] },
+    align: { control: "inline-radio", options: ["start", "center", "end"] },
+  },
+  render: (a) => html`<bk-button-value label=${a.label} value=${a.value} note=${ifDefined(a.note || undefined)} size=${a.size} align=${a.align}
+    ?pressed=${a.pressed} ?readonly=${a.readonly} ?disabled=${a.disabled}></bk-button-value>`,
+} satisfies Meta<Args>;
+export default meta;
+type Story = StoryObj<Args>;
+
+/** A value under its name. */
+export const Playground: Story = {};
+
+/** The three sizes. */
+export const Sizes: Story = {
+  render: () => html`<bk-cluster align="end">
+    <bk-button-value size="sm" label="Mode" value="Manual"></bk-button-value>
+    <bk-button-value label="Mode" value="Manual"></bk-button-value>
+    <bk-button-value size="lg" label="Mode" value="Manual"></bk-button-value>
+  </bk-cluster>`,
+};
+
+/** A value that the device sets itself is `readonly`, with a `note` after the name. */
+export const SetByTheDevice: Story = {
+  render: () => html`<bk-cluster><bk-button-value label="Shutter" note="Auto" value="1/125" readonly></bk-button-value><bk-button-value label="Aperture" value="f/8" pressed></bk-button-value></bk-cluster>`,
+};
+
+/** It opens a menu like every other button. */
+export const OpensAMenu: Story = {
+  render: () => html`<bk-menu label="Flash"><bk-button-value slot="trigger" label="Flash" value="Off"></bk-button-value>
+    <bk-menu-item type="radio" name="flash" checked>Off</bk-menu-item><bk-menu-item type="radio" name="flash">On</bk-menu-item></bk-menu>`,
+};
+
+/** The states with the pointer and the keyboard. */
+export const States: Story = {
+  render: () => html`<bk-cluster>
+    <bk-button-value label="Rest" value="1/125"></bk-button-value>
+    <bk-button-value label="Hover" value="1/125" data-state="hover"></bk-button-value>
+    <bk-button-value label="Active" value="1/125" data-state="active"></bk-button-value>
+    <bk-button-value label="Focus" value="1/125" data-state="focus"></bk-button-value>
+    <bk-button-value label="Pressed" value="1/125" pressed></bk-button-value>
+    <bk-button-value label="Read only" value="1/125" readonly></bk-button-value>
+    <bk-button-value label="Disabled" value="1/125" disabled></bk-button-value>
+  </bk-cluster>`,
+};
+
+/** The component tokens change the colours and the sizes. */
+export const Tokens: Story = {
+  render: () => html`<bk-button-value label="ISO" value="400" pressed style="--bk-button-value-active: var(--bk-warning-text); --bk-button-value-size: var(--bk-type-h1)"></bk-button-value>`,
+};

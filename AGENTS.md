@@ -103,7 +103,8 @@ a role or a rule changes. Library-only rules:
   `data-state="hover|active|focus"` (and `data-state-part="<selector>"` when the state belongs to
   one part, for example a day of a calendar). `.storybook/states.ts` sets it exactly where a real pointer
   or Tab goes. Never use `parameters.pseudo` or `st-*` classes. `make states` compares every cell with
-  the real interaction and with the cell at rest, and must pass. Mark a cell whose state changes
+  the real interaction and with the cell at rest, and must pass. It also hovers each marked item (current, selected,
+  pressed): the hover tint goes over the mark (`background-image`), it never replaces the mark. Mark a cell whose state changes
   nothing on purpose (a disabled button under the pointer) with `data-state-still`.
   The States stories of components with arrow keys also run right to left (`RTL_STORIES` in
   `scripts/storybook.mjs`; the `dir` toolbar global in Storybook). Add a new component with arrow keys there.
@@ -399,6 +400,8 @@ Run checks only through these commands. Do not write your own chains of check co
   of each story at 1280 px in light and dark, and of the examples also at 1920 px (`wide`), where page widths and
   centring show. You do not make a baseline. Changed screenshots do not make the check fail. Look at each changed
   screenshot in `.run/visual/index.html`. Only stories that fail to render make the check fail.
+- Never hide the scroll bars in a screenshot. Playwright hides them on its own: start the browser with `SCROLL_BARS` from
+  `scripts/storybook.mjs`. The checks do this.
 - `make visual` never checks all stories, also not before a release. Without `--filter`, it makes screenshots of the
   stories that the uncommitted change touches (`--changed`). It stops if these are more than 60: name the stories that
   show the change with `--filter`.
@@ -411,8 +414,10 @@ Run checks only through these commands. Do not write your own chains of check co
   builds the base only for the stories that are not in the cache.
 - `make spacing` measures the spacing in every story, with the interaction states of the States stories in place.
   Text has a distance of at least `--bk-space-1-5` from the edge of a surface. A tint with round corners has a distance of
-  at least `--bk-space-1` from a hairline. In a list (`bk-tasks`, `bk-steps`, `bk-item-group`, `bk-accordion`) the ends and
-  the chevrons of the rows end on one edge, also in nested lists. Fix a problem in the component, not in the story.
+  at least `--bk-space-1` from a hairline. A picture in a tinted box with round corners fills it from edge to edge, or
+  keeps a distance of `--bk-space-1` from each edge. In a list (`bk-tasks`, `bk-steps`, `bk-item-group`, `bk-accordion`) the ends and
+  the chevrons of the rows end on one edge, also in nested lists. A container that scrolls
+  down has no scroll bar across. Fix a problem in the component, not in the story.
   Mark an element that touches an edge on purpose (a picture that goes to the edge of a card) with
   `data-spacing-ok`.
 - Measure a visual change. Do not only look at it: a screenshot does not show a gap of 4 px instead of 8 px.

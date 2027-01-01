@@ -4,6 +4,7 @@ import { createRef, ref } from "lit/directives/ref.js";
 import { confirmDialog } from "./confirm.js";
 import type { BkImageEditor } from "./bk-image-editor.js";
 import "./bk-image-editor.js";
+import { photos } from "../stories/photos.js";
 import "./bk-button.js";
 import "./bk-picture.js";
 import "./bk-cluster.js";
@@ -11,7 +12,7 @@ import "./bk-dialog.js";
 import "./bk-grid.js";
 import "./bk-stack.js";
 
-type Args = { formats: string; viewports: string; tools: string; tool?: string; label?: string; src?: string; crossorigin?: string };
+type Args = { formats: string; viewports: string; tools: string; levels?: boolean; tool?: string; label?: string; src?: string; crossorigin?: string };
 
 /** A picture of its own: a landscape with clear parts, so every edit is easy to see. */
 const picture = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
@@ -29,7 +30,7 @@ const meta = {
     viewports: { control: "select", options: ["", "sm:4/5 md:4/3 lg:16/9"] },
     tools: { control: "select", options: ["crop filters adjust focus", "crop filters adjust", "crop"] },
     tool: { control: "inline-radio", options: ["crop", "filters", "adjust", "focus"] },
-    label: { control: false }, src: { control: false }, crossorigin: { control: false },
+    levels: { control: false }, label: { control: false }, src: { control: false }, crossorigin: { control: false },
   },
   render: (a) => html`<bk-image-editor src=${picture} formats=${a.formats} viewports=${a.viewports} tools=${a.tools} tool=${a.tool ?? "crop"}></bk-image-editor>`,
 } satisfies Meta<Args>;
@@ -42,6 +43,11 @@ export const Playground: Story = {};
 /** `formats` limits the crop to the formats of the app, for example a square and two portrait formats. */
 export const Formats: Story = {
   render: () => html`<bk-image-editor src=${picture} formats="1 3/4 9/16"></bk-image-editor>`,
+};
+
+/** `levels` shows the histogram over the sliders: it follows each change, so the user sees when light or dark parts lose their detail. */
+export const Levels: Story = {
+  render: () => html`<bk-image-editor levels tools="adjust filters crop" tool="adjust" src=${photos.ceramics.src}></bk-image-editor>`,
 };
 
 /**

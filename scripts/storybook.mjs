@@ -214,6 +214,10 @@ export const storyUrl = (base, id, theme, { dir } = {}) => {
  */
 export const RTL_STORIES = [
   "forms-input-slider--",
+  "forms-input-dial--",
+  "feedback-scale--",
+  "display-image-focus--",
+  "display-image-strip--",
   "actions-zoom--",
   "actions-transport--",
   "display-model-viewer--",
@@ -321,6 +325,9 @@ export const NOW = new Date("2026-06-15T10:00:00Z");
 // The time zone of the browser too: the same result on each machine and on GitHub (which runs in UTC).
 process.env.TZ = "Europe/Berlin";
 
+/** The scroll bars are in the pictures and take their room, as for a user: Playwright hides them without this. */
+export const SCROLL_BARS = { ignoreDefaultArgs: ["--hide-scrollbars"] };
+
 /**
  * Runs `run(page, job, index)` for every job on `workers` parallel pages of one browser and
  * returns what each run returned, in job order. Every
@@ -332,6 +339,7 @@ process.env.TZ = "Europe/Berlin";
  * in .run/cache/<name>.json does not run: `run` must return a result that JSON keeps.
  */
 export async function pool({ jobs, workers = DEFAULT_WORKERS, newPage, run, onError, pageKey = () => "", launch = {}, timeout = 90000, cache = null }) {
+  launch = { ...SCROLL_BARS, ...launch };
   const store = cache ? openCache(cache.name, launch) : null;
   const results = [];
   const todo = [];

@@ -154,6 +154,24 @@ describe("bk-image-compare", () => {
     expect(r.width / r.height).toBeCloseTo(2, 1);
   });
 
+  it("stacked: one above the other at the full width, each with its name on it, and one zoom for both", async () => {
+    const el = await mount(`variant="stacked" zoomable`);
+    const [a, b] = [...el.shadowRoot!.querySelectorAll<HTMLElement>("[part=stage]")].map((s) => s.getBoundingClientRect());
+    expect([b.left, b.width]).toEqual([a.left, a.width]);
+    expect(a.width).toBe(el.getBoundingClientRect().width);
+    expect(b.top).toBeGreaterThan(a.bottom);
+    expect(el.shadowRoot!.querySelectorAll("[part~=tag]")).toHaveLength(2);
+    expect(el.shadowRoot!.querySelector("[part~=caption], [part=divider]")).toBeNull();
+    const zoom = el.shadowRoot!.querySelector("[part=zoom]")!.getBoundingClientRect();
+    expect(zoom.top).toBeGreaterThan(b.top);
+    expect(zoom.bottom).toBeLessThanOrEqual(b.bottom);
+    el.view = { ...el.view, zoom: 2 };
+    await el.updateComplete;
+    const [one, two] = [...el.shadowRoot!.querySelectorAll<HTMLElement>(".frame")].map((f) => f.style.transform);
+    expect(one).toContain("scale(2)");
+    expect(two).toBe(one);
+  });
+
   it("side: two stages next to each other with captions; no divider", async () => {
     const el = await mount(`variant="side"`);
     const [a, b] = [...el.shadowRoot!.querySelectorAll<HTMLElement>(".stage")].map((s) => s.getBoundingClientRect());

@@ -222,7 +222,7 @@ export class BkCommandMenu extends BkElement {
       --_bk-opt-active: var(--_bk-opt-hover);
       --_bk-opt-pressed: var(--bk-command-menu-option-pressed-bg, var(--bk-listbox-option-pressed-bg, var(--bk-pressed)));
       --_bk-opt-selected-fg: var(--bk-command-menu-fg, var(--bk-text));
-      --_bk-opt-selected-bg: var(--_bk-opt-hover);
+      --_bk-opt-selected-bg: transparent;
       --_bk-opt-selected-weight: var(--bk-weight-regular);
     }
     /* The picture reaches into the padding of the row: a row with a picture is as high as the others. */

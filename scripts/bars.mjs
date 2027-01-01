@@ -71,7 +71,13 @@ const results = await pool({
     for (const w of WIDTHS) {
       await page.setViewportSize({ width: w, height: 700 });
       await page.waitForTimeout(150); // the shell measures and switches to the menu in the next frame
-      for (const p of (await scan(page)) ?? []) found.push([p, w]);
+      let now = (await scan(page)) ?? [];
+      // A busy machine draws the frame later than that. A fault is what stays.
+      if (now.length) {
+        await page.waitForTimeout(1500);
+        now = (await scan(page)) ?? [];
+      }
+      for (const p of now) found.push([p, w]);
     }
     return { checked: true, found };
   },

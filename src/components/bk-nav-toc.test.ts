@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { userEvent } from "vitest/browser";
 import "./bk-nav-toc.js";
 import "./bk-prose.js";
 import type { BkNavToc } from "./bk-nav-toc.js";
@@ -25,6 +26,22 @@ const current = (el: BkNavToc) => links(el).filter((a) => a.getAttribute("aria-c
 afterEach(() => { document.body.innerHTML = ""; window.scrollTo(0, 0); history.replaceState(null, "", location.pathname); });
 
 describe("bk-nav-toc", () => {
+  it("the current link keeps its mark under the pointer", async () => {
+    document.body.innerHTML = `<bk-nav-toc for="text"></bk-nav-toc><div id="text"><h2 id="one">One</h2><h2 id="two">Two</h2></div>`;
+    const el = document.querySelector("bk-nav-toc") as BkNavToc;
+    await settled(el);
+    await new Promise((r) => setTimeout(r, 200));
+    const row = el.shadowRoot!.querySelector("[aria-current=location]") ?? (() => { throw new Error("no current link"); })();
+    await userEvent.unhover(row);
+    await new Promise((r) => setTimeout(r, 300));
+    const mark = getComputedStyle(row).backgroundColor;
+    expect(mark).not.toBe("rgba(0, 0, 0, 0)");
+    await userEvent.hover(row);
+    await new Promise((r) => setTimeout(r, 300));
+    expect(getComputedStyle(row).backgroundColor).toBe(mark);
+    expect(getComputedStyle(row).backgroundImage).toContain("gradient");
+  });
+
   it("lists the headings that have an id, with the level as indent, in a named nav", async () => {
     const el = await mount();
     expect(links(el).map((a) => a.textContent!.trim())).toEqual(["One", "Two", "Two A", "Three"]);

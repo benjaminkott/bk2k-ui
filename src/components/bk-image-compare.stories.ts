@@ -12,7 +12,7 @@ import "./bk-button.js";
 import "./bk-dialog.js";
 import type { BkDialog } from "./bk-dialog.js";
 
-type Args = { label?: string; variant: "slider" | "side" | "toggle"; position: number; zoomable: boolean; immersive: boolean; beforeLabel: string; afterLabel: string };
+type Args = { label?: string; variant: "slider" | "side" | "stacked" | "toggle"; position: number; zoomable: boolean; immersive: boolean; beforeLabel: string; afterLabel: string };
 
 /** A landscape as an SVG picture, 1200 × 800. `muted` gives the before picture: grey and flat. */
 const scene = (muted: boolean) => {
@@ -37,7 +37,7 @@ const meta = {
   title: "Display/Image Compare",
   component: "bk-image-compare",
   args: { variant: "slider", position: 50, zoomable: false, immersive: false, beforeLabel: "Original", afterLabel: "Edited" },
-  argTypes: { label: { control: false }, variant: { control: "inline-radio", options: ["slider", "side", "toggle"] }, position: { control: { type: "range", min: 0, max: 100 } } },
+  argTypes: { label: { control: false }, variant: { control: "inline-radio", options: ["slider", "side", "stacked", "toggle"] }, position: { control: { type: "range", min: 0, max: 100 } } },
   parameters: { width: "lg" },
   render: (a) => html`<bk-image-compare before-src=${before} after-src=${after} before-label=${a.beforeLabel} after-label=${a.afterLabel}
     variant=${a.variant} position=${a.position} ?zoomable=${a.zoomable} ?immersive=${a.immersive}></bk-image-compare>`,
@@ -48,11 +48,12 @@ type Story = StoryObj<Args>;
 /** Two pictures of the same subject, with a control for each property. */
 export const Playground: Story = {};
 
-/** `slider` lays the pictures on top of each other with a divider, `side` puts them next to each other, `toggle` shows one at a time. */
+/** `slider` lays the pictures on top of each other with a divider, `side` puts them next to each other, `stacked` one above the other, `toggle` shows one at a time. */
 export const Variants: Story = {
   render: () => html`<bk-stack>
     <bk-image-compare before-src=${before} after-src=${after} before-label="Original" after-label="Edited"></bk-image-compare>
     <bk-image-compare variant="side" before-src=${before} after-src=${after} before-label="Original" after-label="Edited"></bk-image-compare>
+    <bk-image-compare variant="stacked" before-src=${before} after-src=${after} before-label="Original" after-label="Edited"></bk-image-compare>
     <bk-image-compare variant="toggle" before-src=${before} after-src=${after} before-label="Original" after-label="Edited"></bk-image-compare>
   </bk-stack>`,
 };

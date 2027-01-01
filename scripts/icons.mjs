@@ -75,6 +75,10 @@ const ICONS = {
   // Image editing: the tools of bk-image-editor.
   "rotate-left": "rotate_left", "rotate-right": "rotate_right", "flip": "flip", "undo": "undo", "redo": "redo", "crop": "crop", "straighten": "straighten",
   "compare": "compare", "center-focus": "filter_center_focus", "crop-rotate": "crop_rotate",
+  // Photography: the tools of a camera view and the directions of a tripod.
+  "spirit-level": "tools_level", "line-curve": "line_curve", "polyline": "polyline", "tilt-up": "tilt_arrow_up", "tilt-down": "tilt_arrow_down", "arrows-inward": "arrows_input", "arrows-apart": "arrows_output",
+  "grid-lines": "grid_on", "exposure": "exposure", "brightness-alert": "brightness_alert", "frame-inspect": "frame_inspect", "aim": "target",
+  "flash-on": "flash_on", "flash-off": "flash_off",
   // Calls: the controls of a video call.
   "mic": "mic", "mic-off": "mic_off", "videocam": "videocam", "videocam-off": "videocam_off", "call-end": "call_end", "screen-share": "screen_share", "front-hand": "front_hand",
   // Devices and games: a companion device on a game table (signal, battery, dice, scores, players).

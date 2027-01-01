@@ -418,6 +418,8 @@ export class BkSplit extends BkElement {
     ::slotted([data-floating][data-collapsed]) { display: none !important; }
     /* It stays in the grid: without it, the panes after it would move into its track. */
     .divider[hidden] { display: block !important; visibility: hidden; }
+    /* At the edge of the page the parts of a hidden divider would add a scroll bar. */
+    .divider[hidden]::before, .divider[hidden]::after, .divider[hidden] > * { display: none; }
 
     :host([stacked]) .grid {
       grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: auto; block-size: auto;
