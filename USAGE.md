@@ -1396,6 +1396,10 @@ registerShortcuts([{ id: "search", keys: "Mod+K", label: "Search", group: "Gener
 const off = onShortcut("search", () => palette.show());   // newest handler wins; return false to pass on
 ```
 
+`pressOnShortcut(id, button)` lets the keys press a button (Space takes the picture): it fires the `click` of the button, so the
+action is in one place. It does nothing while the button is `disabled` or `loading`, and passes the key on while the button is
+hidden, `inert` or behind a modal dialog. Show the keys with `<bk-tooltip content="Take a picture" shortcut="shoot">`.
+
 A letter or a digit matches the key that types it: `Mod+Z` is the key with the label Z, also on a German keyboard. On a
 layout without Latin letters, and for a digit that needs Shift, it matches the place of the key (`KeyboardEvent.code`).
 `Mod` is ⌘ on Apple platforms and Ctrl elsewhere. `<bk-kbd keys="Mod+K">`, `<bk-kbd-shortcuts>` and

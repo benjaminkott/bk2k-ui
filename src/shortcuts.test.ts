@@ -4,6 +4,7 @@ import { DEMO_VIDEO } from "./stories/media.js";
 import { settled } from "./testing.js";
 import "./components/bk-button.js";
 import "./components/bk-checkbox.js";
+import "./components/bk-dialog.js";
 import "./components/bk-segmented.js";
 import "./components/bk-switch.js";
 import "./components/bk-video.js";
@@ -13,7 +14,7 @@ import "./components/bk-split.js";
 import "./components/bk-tabs.js";
 import "./components/bk-radio-group.js";
 import {
-  ariaKeyShortcuts, describeKeys, formatKeys, formatKeysText, getShortcuts, isEditableEvent, isKeyCombo, isKeys, keysOfEvent, matchesKeys, onShortcut,
+  ariaKeyShortcuts, describeKeys, formatKeys, formatKeysText, getShortcuts, isEditableEvent, isKeyCombo, isKeys, keysOfEvent, matchesKeys, onShortcut, pressOnShortcut,
   registerShortcuts, setShortcutPlatform, shortcutHint,
 } from "./shortcuts.js";
 
@@ -145,6 +146,60 @@ describe("shortcuts: matching", () => {
     cleanups.push(onShortcut("t-other", () => {}));
     const e = press(document.body, { code: "KeyY", key: "y", ctrlKey: true });
     expect(e.defaultPrevented).toBe(false);
+  });
+});
+
+describe("shortcuts: pressOnShortcut", () => {
+  const bound = async (markup: string) => {
+    document.body.innerHTML = markup;
+    const button = document.querySelector<HTMLElement>("#shoot")!;
+    await customElements.whenDefined("bk-button");
+    await settled(document.body);
+    let presses = 0;
+    button.addEventListener("click", () => { presses++; });
+    cleanups.push(registerShortcuts([{ id: "test-shoot", keys: "Space", label: "Take a picture" }]), pressOnShortcut("test-shoot", button));
+    return { button, press: () => press(document.body, { key: " ", code: "Space" }), count: () => presses };
+  };
+
+  it("clicks the button, and stops when it is unbound", async () => {
+    const t = await bound(`<bk-button id="shoot">Shoot</bk-button>`);
+    expect(t.press().defaultPrevented).toBe(true);
+    expect(t.count()).toBe(1);
+    cleanups.pop()!();
+    expect(t.press().defaultPrevented).toBe(false);
+    expect(t.count()).toBe(1);
+  });
+
+  it("a button that is off or busy uses the key and does nothing", async () => {
+    for (const off of ["disabled", "loading"]) {
+      const t = await bound(`<bk-button id="shoot" ${off}>Shoot</bk-button>`);
+      expect(t.press().defaultPrevented, off).toBe(true);
+      expect(t.count(), off).toBe(0);
+      cleanups.splice(0).forEach((fn) => fn());
+    }
+  });
+
+  it("a button that the user cannot reach passes the key on", async () => {
+    for (const markup of [`<div hidden><bk-button id="shoot">Shoot</bk-button></div>`, `<div inert><bk-button id="shoot">Shoot</bk-button></div>`]) {
+      const t = await bound(markup);
+      expect(t.press().defaultPrevented, markup).toBe(false);
+      expect(t.count(), markup).toBe(0);
+      cleanups.splice(0).forEach((fn) => fn());
+    }
+  });
+
+  it("an open modal dialog keeps the key from the page behind it, and not from its own button", async () => {
+    const behind = await bound(`<bk-button id="shoot">Shoot</bk-button><bk-dialog heading="Keys"><p>Text</p></bk-dialog>`);
+    document.querySelector("bk-dialog")!.show();
+    await settled(document.querySelector("bk-dialog")!);
+    expect(behind.press().defaultPrevented).toBe(false);
+    expect(behind.count()).toBe(0);
+    cleanups.splice(0).forEach((fn) => fn());
+    const inside = await bound(`<bk-dialog heading="Keys"><bk-button id="shoot">Shoot</bk-button></bk-dialog>`);
+    document.querySelector("bk-dialog")!.show();
+    await settled(document.querySelector("bk-dialog")!);
+    inside.press();
+    expect(inside.count()).toBe(1);
   });
 });
 

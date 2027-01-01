@@ -3,7 +3,7 @@ import { BkElement } from "../internal/element.js";
 import { deepActiveElement, focusTarget, rendered, showAnchored, type AriaForwarding, type Placement } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
-import { ariaKeyShortcuts, isKeyCombo } from "../shortcuts.js";
+import { ariaKeyShortcuts, getShortcut, isKeys, subscribeShortcuts } from "../shortcuts.js";
 import "./bk-kbd.js";
 
 /** The tooltip stays open when the pointer moves from the target to the tooltip (or back) within this time. */
@@ -75,7 +75,7 @@ export class BkTooltip extends BkElement {
 
   /** Tooltip text. */
   declare content: string;
-  /** Keys of the action, shown as keycaps after the text: a combination (`Mod+K`) or a registered shortcut id. */
+  /** Keys of the action, shown as keycaps after the text: a combination (`Mod+K`), a named key (`Space`) or a registered shortcut id. */
   declare shortcut: string | undefined;
   /** Id of the target element, as an alternative to wrapping it. */
   declare for: string | undefined;
@@ -130,6 +130,10 @@ export class BkTooltip extends BkElement {
     @media (forced-colors: active) { .tip { border-color: CanvasText; } }
   `];
 
+  private unsubscribe?: () => void;
+  /** The control that has `aria-keyshortcuts` from this tooltip. */
+  private keyed?: HTMLElement;
+
   private get tip() {
     return this.renderRoot?.querySelector<HTMLElement>(".tip") ?? null;
   }
@@ -156,11 +160,14 @@ export class BkTooltip extends BkElement {
 
   connectedCallback() {
     super.connectedCallback();
+    // The app can register the shortcut after the tooltip is there, or give it other keys.
+    this.unsubscribe = subscribeShortcuts(() => { if (this.shortcut) { this.requestUpdate(); this.describe(); } });
     if (this.hasUpdated) this.resolveTarget();
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    this.unsubscribe?.();
     this.hide();
     this.unbind();
     this.stopAnchor?.();
@@ -237,8 +244,15 @@ export class BkTooltip extends BkElement {
       }
       this.described = null;
     }
+    this.keyed?.removeAttribute("aria-keyshortcuts");
+    this.keyed = undefined;
     this.listenEl = null;
     this.target = null;
+  }
+
+  /** The keys in `shortcut` itself. Empty for the id of a registered shortcut, also when the id reads as a key. */
+  private get ownKeys() {
+    return this.shortcut && !getShortcut(this.shortcut) && isKeys(this.shortcut) ? this.shortcut : "";
   }
 
   /** The tooltip text as plain text. */
@@ -263,7 +277,14 @@ export class BkTooltip extends BkElement {
     const description = text && text.toLowerCase() !== label.toLowerCase() ? text : forwarding ? null : this.described.description;
     if (forwarding) (target as unknown as AriaForwarding).forwardAria({ description, hideTitle: true });
     else control.ariaDescription = description;
-    if (this.shortcut && isKeyCombo(this.shortcut)) control.setAttribute("aria-keyshortcuts", ariaKeyShortcuts(this.shortcut));
+    const keys = this.shortcut && (this.ownKeys || getShortcut(this.shortcut)) ? ariaKeyShortcuts(this.shortcut) : "";
+    if (keys) {
+      control.setAttribute("aria-keyshortcuts", keys);
+      this.keyed = control;
+    } else if (this.keyed) {
+      this.keyed.removeAttribute("aria-keyshortcuts");
+      this.keyed = undefined;
+    }
   }
 
   private onEnter = (e: PointerEvent) => {
@@ -314,7 +335,7 @@ export class BkTooltip extends BkElement {
     return html`<span class="anchor" part="anchor"><slot @slotchange=${() => this.resolveTarget()}></slot></span>
       <div class="tip" part="tooltip" popover="manual" role="tooltip" @pointerenter=${this.onTipEnter} @pointerleave=${this.onTipLeave}>
         <slot name="content" @slotchange=${() => this.describe()}>${this.content}</slot>${this.shortcut
-          ? html`<bk-kbd class="keys" size="sm" keys=${isKeyCombo(this.shortcut) ? this.shortcut : nothing} shortcut=${isKeyCombo(this.shortcut) ? nothing : this.shortcut} aria-hidden="true"></bk-kbd>` : nothing}
+          ? html`<bk-kbd class="keys" size="sm" keys=${this.ownKeys || nothing} shortcut=${this.ownKeys ? nothing : this.shortcut} aria-hidden="true"></bk-kbd>` : nothing}
       </div>`;
   }
 }

@@ -7,6 +7,7 @@ import "./bk-button.js";
 import "./bk-tooltip.js";
 import type { BkTooltip } from "./bk-tooltip.js";
 import { settled } from "../test-utils.js";
+import { registerShortcuts } from "../shortcuts.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 async function mount(markup: string): Promise<BkTooltip> {
@@ -143,6 +144,23 @@ describe("bk-tooltip shortcut", () => {
     const kbd = tip.shadowRoot!.querySelector("bk-kbd")!;
     expect(kbd.getAttribute("keys")).toBe("Mod+K");
     expect(host.querySelector("button")!.getAttribute("aria-keyshortcuts")).toMatch(/K$/);
+    host.remove();
+  });
+
+  it("a registered id and a named key give the keycaps and aria-keyshortcuts too, and follow the registry", async () => {
+    const host = document.createElement("div");
+    host.innerHTML = `<bk-tooltip content="Take a picture" shortcut="test-shoot"><button>Shoot</button></bk-tooltip>
+      <bk-tooltip content="Play" shortcut="Space"><button>Play</button></bk-tooltip>`;
+    document.body.append(host);
+    const [, byKey] = host.querySelectorAll("bk-tooltip"), [shoot, play] = host.querySelectorAll("button");
+    await settled(host);
+    await vi.waitFor(() => expect(play.getAttribute("aria-keyshortcuts")).toBe("Space"));
+    expect(byKey.shadowRoot!.querySelector("bk-kbd")!.getAttribute("keys")).toBe("Space");
+    expect(shoot.hasAttribute("aria-keyshortcuts")).toBe(false);
+    const off = registerShortcuts([{ id: "test-shoot", keys: "Space", label: "Take a picture" }]);
+    expect(shoot.getAttribute("aria-keyshortcuts")).toBe("Space");
+    off();
+    expect(shoot.hasAttribute("aria-keyshortcuts")).toBe(false);
     host.remove();
   });
 });

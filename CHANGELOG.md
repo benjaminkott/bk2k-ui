@@ -2,6 +2,17 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.67
+
+### New
+
+- `pressOnShortcut(id, button)` (`@bk2k/ui/shortcuts.js`): the keys of a shortcut press a button. It does nothing while the button is off or busy, and
+  passes the key on while the button is hidden or behind a modal dialog.
+
+### Fixes
+
+- `bk-tooltip shortcut`: the id of a registered shortcut sets `aria-keyshortcuts` on the target too, and one named key (`Space`) shows as a keycap.
+
 ## 0.7.66
 
 ### Fixes

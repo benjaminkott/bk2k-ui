@@ -1,4 +1,5 @@
 import { translate, type MessageKey } from "./i18n.js";
+import { topModal } from "./internal/announcer.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/shortcuts.js";
 import "#bk/i18n/parts/de/shortcuts.js";
@@ -126,6 +127,33 @@ export function onShortcut(id: string, handler: ShortcutHandler): () => void {
     handlers.splice(i, 1);
     if (!handlers.length && typeof window !== "undefined") window.removeEventListener("keydown", onKeydown, true);
   };
+}
+
+/** The parent of a node in the page as the user sees it: through slots and shadow roots. */
+const shownIn = (n: Node): Node | null => (n instanceof Element && n.assignedSlot) || (n instanceof ShadowRoot ? n.host : n.parentNode);
+
+/**
+ * The keys of shortcut `id` press `control` (a `bk-button`, a native button), until you call the returned function:
+ *
+ *   registerShortcuts([{ id: "shoot", keys: "Space", label: "Take a picture" }]);
+ *   const off = pressOnShortcut("shoot", document.querySelector("#shoot"));
+ *
+ * It fires the `click` of the control, so the action is in one place. A control that is off or busy uses the key, and
+ * nothing happens: Space then does not scroll the page. A control that the user cannot reach (not on the page, hidden, in an
+ * `inert` part, behind a modal dialog) passes the key on.
+ */
+export function pressOnShortcut(id: string, control: HTMLElement): () => void {
+  return onShortcut(id, () => {
+    if (!control.isConnected || !control.checkVisibility({ visibilityProperty: true })) return false;
+    const modal = topModal();
+    let inModal = !modal;
+    for (let n: Node | null = control; n; n = shownIn(n)) {
+      if (n === modal) inModal = true;
+      if (n instanceof HTMLElement && n.inert) return false;
+    }
+    if (!inModal) return false;
+    control.click();
+  });
 }
 
 // ---------------------------------------------------------------------------------------------
