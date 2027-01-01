@@ -167,24 +167,25 @@ export class BkPreview extends BkElement {
   protected willUpdate(changed: PropertyValues<this>) {
     if (changed.has("src") || changed.has("srcdoc")) this.loaded = false;
     if (changed.has("facade") || changed.has("src") || changed.has("srcdoc")) this.activated = false;
-    if (changed.has("viewport") || changed.has("interactive") || changed.has("facade")) this.fit(this.box.width, this.box.height);
+    if (changed.has("viewport") || changed.has("interactive") || changed.has("facade")) this.fit(this.box.width, this.box.height)?.();
     // A picture of the page: an image with the label as its name. A stage names its frame itself.
     const picture = !this.interactive && !!this.label && !this.facade;
     this.internals.role = picture ? "img" : null;
     this.internals.ariaLabel = picture ? this.label : null;
   }
 
-  /** Scales the page to the box: a picture fills the box, a stage is never larger than the viewport. */
-  private fit(width: number, height: number) {
+  /** Scales the page to the box: a picture fills the box, a stage is never larger than the viewport.
+      It reads a style and returns what to write: the previews of a page read first, and then they write. */
+  private fit(width: number, height: number): (() => void) | undefined {
     this.box = { width, height };
     // Before the first size there is nothing to scale.
-    if (width <= 0 || height <= 0) return;
+    if (width <= 0 || height <= 0) return undefined;
     const screen = this.viewport === "phone" || this.viewport === "tablet" ? this.viewport : "desktop";
     const fallback = { phone: 390, tablet: 768, desktop: 1280 }[screen];
     const viewport = Math.round(currentLength(this, `var(--bk-preview-viewport-${screen}, ${fallback}px)`, fallback)) || fallback;
     const fill = width / viewport;
     const scale = this.interactive || this.facade ? Math.min(1, fill) : fill;
-    setHostVars(this, {
+    return () => setHostVars(this, {
       "--_bk-preview-s": String(scale),
       "--_bk-preview-w": `${Math.round(viewport * scale)}px`,
       "--_bk-preview-vw": `${viewport}px`,
