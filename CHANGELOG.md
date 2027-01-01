@@ -11,6 +11,11 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   keeps its red label. `solid` is the same as before. `--bk-menu-item-danger-fg` sets only the label now; the icon has
   `--bk-menu-item-danger-icon-color`, and the button `--bk-button-danger-icon`.
 
+### New
+
+- `bk-image-strip`: with `selectable` the user selects several pictures (Ctrl or Shift with a click, Shift with the arrow keys, Ctrl+A). `selected` has
+  their values. A `<bk-menu-context>` around the strip gives it a menu for the right mouse button. The example Driftdeck shows both.
+
 ### Fixes
 
 - `bk-shell-app`: on a narrow screen, a `bk-panel` in the slot `nav-panel` has the surface of its drawer and fills it. Before, it was a

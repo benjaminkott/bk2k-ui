@@ -102,7 +102,9 @@
 /* The contact sheet: the pictures stand close, and a rejected one is quiet. */
 .driftdeck .sheet { overflow: hidden auto; padding: var(--bk-space-3); --bk-grid-gap: var(--bk-space-2); --bk-grid-min: 6.5rem; --bk-image-tile-radius: var(--bk-radius-xs); --bk-image-tile-caption-gap: var(--bk-space-1); }
 .driftdeck .rejected::part(picture) { opacity: 0.55; }
-.driftdeck .develop > bk-image-strip { background: var(--bk-bg); border-block-start: var(--bk-border-width) solid var(--bk-line); }
+.driftdeck .strip { position: relative; min-inline-size: 0; background: var(--bk-bg); border-block-start: var(--bk-border-width) solid var(--bk-line); }
+/* The bar of the selected pictures is over the picture, above the strip. */
+.driftdeck .strip > bk-action-bar { position: absolute; z-index: 1; inset-block-end: calc(100% + var(--bk-space-3)); inset-inline: var(--bk-space-3); inline-size: fit-content; max-inline-size: calc(100% - 2 * var(--bk-space-3)); margin-inline: auto; }
 
 /* One picture: the decision is under it, the data beside it. */
 .driftdeck .picture { min-block-size: 0; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
@@ -136,6 +138,6 @@
   .driftdeck .decide .line { display: inline; }
   .driftdeck .decide > .side:first-child { grid-column: 1 / -1; justify-self: center; }
   .driftdeck .pair { margin: 0; }
-  .driftdeck .edit > bk-image-strip { --bk-image-strip-size: var(--bk-control-md); }
+  .driftdeck .edit .strip { --bk-image-strip-size: var(--bk-control-md); }
   .driftdeck .edit .name { display: none; }
 }

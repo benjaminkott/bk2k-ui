@@ -17,6 +17,7 @@ import { renderImageEdits } from "../../../image-edits.js";
 import { colourCard } from "../../colour-card.js";
 import { sessions, type Picture, type Session } from "./sessions.js";
 import "../../../components/bk-action-bar.js";
+import "../../../components/bk-menu-context.js";
 import "../../../components/bk-bar.js";
 import "../../../components/bk-button.js";
 import "../../../components/bk-button-value.js";
@@ -53,10 +54,12 @@ import "../../../components/bk-text.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../../../icons/set/add.js";
 import "../../../icons/set/block.js";
+import "../../../icons/set/check.js";
 import "../../../icons/set/compare.js";
 import "../../../icons/set/copy.js";
 import "../../../icons/set/crop.js";
 import "../../../icons/set/delete.js";
+import "../../../icons/set/done-all.js";
 import "../../../icons/set/download.js";
 import "../../../icons/set/edit.js";
 import "../../../icons/set/fit-screen.js";
@@ -75,6 +78,8 @@ import "../../../icons/set/warning.js";
 import "../../../icons/set/zoom-in.js";
 // end of icons
 
+/** One thing to do with pictures. `off`: not with these. */
+interface Deed { icon: string; label: string; run(): void; off?: boolean; danger?: boolean }
 type Filter = "all" | "pick" | "check" | "video";
 /** How the library shows the pictures: all of them, one, or two beside each other. */
 export type Mode = "grid" | "view" | "compare";
@@ -242,7 +247,7 @@ export class Gallery {
     }
     if (!p || (develop && key === "compare")) return false;
     if (key === "compare") this.go(this.mode === "compare" ? "view" : "compare");
-    else if (key === "pick" || key === "reject") this.decide(p, key, develop);
+    else if (key === "pick" || key === "reject") { if (chosen.length) this.flag(chosen, key); else this.decide(p, key, develop); }
     else this.step(key === "next" ? 1 : -1, develop ? this.photos : undefined);
     this.app.paint();
     return true;
@@ -262,6 +267,10 @@ export class Gallery {
   }
 
   private trash(list: Picture[], trash: boolean) {
+    // The large picture goes too: the nearest one that stays comes in its place.
+    const row = this.mode === "grid" ? this.photos : this.visible, at = row.findIndex((p) => p.id === this.current), stays = (p: Picture) => !list.includes(p);
+    const next = row.slice(at).find(stays) ?? row.slice(0, Math.max(0, at)).findLast(stays);
+    if (at >= 0 && !stays(row[at]) && next) this.show(next.id);
     for (const p of list) p.trash = trash;
     this.selected.clear();
     this.app.paint();
@@ -310,15 +319,27 @@ export class Gallery {
     </bk-image-tile>`;
   }
 
-  private actions() {
-    const list = this.inPlace.filter((p) => this.selected.has(p.id)), button = (icon: string, label: string, run: () => void, hide = false) =>
-      html`<bk-button size="sm" variant="ghost" collapse icon=${icon} ?disabled=${hide} @click=${run}>${label}</bk-button>`;
-    return html`<bk-action-bar sticky count=${list.length} @close=${() => { this.selected.clear(); this.app.paint(); }}>${this.place === TRASH
-      ? html`${button("undo", "Restore", () => this.trash(list, false))}${button("delete", "Delete for good", () => void this.remove(list))}`
-      : html`${button("star", "Pick", () => this.flag(list, "pick"))}${button("block", "Reject", () => this.flag(list, "reject"))}
-        ${button("compare", "Compare", () => this.compare(list[0].id, list[1].id), list.length !== 2)}
-        ${button("download", "Download", () => { this.selected.clear(); this.app.paint(); toast(`${count(list.length, "picture")} saved`, { tone: "success" }); })}
-        ${button("delete", "Delete", () => this.trash(list, true))}`}</bk-action-bar>`;
+  /** What the user can do with one or more pictures: the same in the bar of the grid, the bar of the strip and the menu of the strip. */
+  private deeds(list: Picture[], from?: Picture): Deed[] {
+    if (this.place === TRASH) return [{ icon: "undo", label: "Restore", run: () => this.trash(list, false) }, { icon: "delete", label: "Delete for good", run: () => void this.remove(list), danger: true }];
+    const others = list.filter((p) => p !== from && !p.length);
+    return [
+      ...(from ? [{ icon: "tune", label: `Use settings of ${from.id}`, off: !from.edits || !others.length, run: () => this.match(from, others) }] : []),
+      { icon: "star", label: "Pick", run: () => this.flag(list, "pick") }, { icon: "block", label: "Reject", run: () => this.flag(list, "reject") },
+      { icon: "compare", label: "Compare", off: list.length !== 2, run: () => { this.app.open("library"); this.compare(list[0].id, list[1].id); } },
+      { icon: "download", label: "Download", run: () => { this.selected.clear(); this.app.paint(); toast(`${count(list.length, "picture")} saved`, { tone: "success" }); } },
+      { icon: "delete", label: "Delete", run: () => this.trash(list, true), danger: true },
+    ];
+  }
+  /** The light and the colour of one picture for others. */
+  private match(from: Picture, list: Picture[]) {
+    this.copied = from.edits;
+    for (const p of list) this.edit(p, this.taken(p));
+    toast(`${count(list.length, "picture")} changed`, { tone: "success" });
+  }
+  private bar(list: Picture[], sticky: boolean, from?: Picture) {
+    return html`<bk-action-bar ?sticky=${sticky} count=${list.length} @close=${() => { this.selected.clear(); this.app.paint(); }}>
+      ${this.deeds(list, from).map((d) => html`<bk-button size="sm" variant="ghost" collapse icon=${d.icon} ?disabled=${d.off ?? false} @click=${d.run}>${d.label}</bk-button>`)}</bk-action-bar>`;
   }
 
   /** One row over the pictures, the same for the grid, one picture and the comparison. */
@@ -350,7 +371,7 @@ export class Gallery {
     if (this.mode !== "grid" && p) return html`<bk-pane class="camera-page" label="Library"><div class="develop" data-bk-scope>
       ${this.head(list)}<div class="picture ${this.mode}">${this.mode === "view" ? this.one(p, list) : this.two(p)}</div>${this.strip(list)}</div></bk-pane>`;
     return html`<bk-pane class="camera-page" label="Library"><div class="develop" data-bk-scope>${this.head(list)}
-      <div class="sheet">${list.length ? html`<bk-grid cols=${this.columns}>${repeat(list, (v) => v.id, (v) => this.tile(v))}</bk-grid>${this.actions()}`
+      <div class="sheet">${list.length ? html`<bk-grid cols=${this.columns}>${repeat(list, (v) => v.id, (v) => this.tile(v))}</bk-grid>${this.bar(this.inPlace.filter((p) => this.selected.has(p.id)), true)}`
         : html`<bk-empty-state icon=${trash ? "delete" : "photo-library"} heading=${trash ? "No deleted pictures" : "No pictures here"}>${trash ? "You restored or removed all of them." : "No picture of this session fits the filter."}
           ${trash ? nothing : html`<bk-button slot="actions" @click=${() => { this.filter = "all"; this.app.paint(); }}>Show all</bk-button>`}</bk-empty-state>`}</div></div></bk-pane>`;
   }
@@ -401,10 +422,16 @@ export class Gallery {
       marks: [...(p.length ? [{ text: p.length, label: `Video ${p.length}` }] : []), ...(off(p) ? [{ icon: "warning", label: far(p) }] : []), ...(p.edits ? [{ icon: "tune", label: "Edited" }] : []),
         ...(p.flag ? [{ icon: p.flag === "pick" ? "star-fill" : "block", label: p.flag === "pick" ? "Pick" : "Rejected" }] : [])],
     }));
-    return html`<bk-image-strip label="Pictures of the session" .items=${items} .value=${this.current} .pinned=${this.pinned} @change=${(e: Event) => {
-      this.show((e.target as BkImageStrip).value);
-      this.app.paint();
-    }}></bk-image-strip>`;
+    const chosen = list.filter((p) => this.selected.has(p.id)), now = this.find(this.current), target = chosen.length ? chosen : now ? [now] : [];
+    return html`<div class="strip"><bk-menu-context label="Pictures"><bk-image-strip slot="target" selectable label="Pictures of the session" .items=${items} .value=${this.current} .pinned=${this.pinned} .selected=${chosen.map((p) => p.id)} @change=${(e: Event) => {
+        const { value, selected } = e.target as BkImageStrip;
+        this.selected = new Set(selected);
+        if (value !== this.current) this.show(value);
+        this.app.paint();
+      }}></bk-image-strip>
+      ${chosen.length ? nothing : html`<bk-menu-item icon="done-all" @click=${() => { if (now) this.selected.add(now.id); this.app.paint(); }}>Select</bk-menu-item><bk-menu-divider></bk-menu-divider>`}
+      ${this.deeds(target, chosen.length ? now : undefined).map((d) => html`<bk-menu-item icon=${d.icon} tone=${d.danger ? "danger" : "neutral"} ?disabled=${d.off ?? false} @click=${d.run}>${d.label}</bk-menu-item>`)}</bk-menu-context>
+      ${this.bar(chosen, false, now)}</div>`;
   }
 
   private editor(p: Picture) {

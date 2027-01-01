@@ -11,10 +11,17 @@ import { styleMap } from "../internal/style-map.js";
 import { base } from "../internal/styles.js";
 import { VirtualController } from "../internal/virtual.js";
 import "./bk-icon.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/check.js";
+import "../icons/set/image.js";
+// end of icons
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-image-strip.js";
 import "#bk/i18n/parts/de/components/bk-image-strip.js";
 // end of texts
+
+/** Time that a finger rests on a picture before it is a long press (ms), and how far it may move (px): as in `<bk-menu-context>`. */
+const LONG_PRESS = 500, MOVE_TOLERANCE = 10;
 
 /** A mark on a picture of `<bk-image-strip>`: a decision, a state, a duration. */
 export interface ImageStripMark {
@@ -61,6 +68,13 @@ export interface ImageStripItem {
  * **Compare.** `pinned` names a second picture, for example the best one until now. It has a ring in another form, and the
  * current picture moves on beside it. Show both in a `<bk-image-compare variant="side" zoomable>`.
  *
+ * **Several pictures.** With `selectable`, the user selects pictures for one action on all of them, for example the same settings or Delete.
+ * Ctrl (⌘) and a click adds or removes a picture, Shift and a click selects a range. `value` stays the large picture. `selected` has
+ * the values, in the order of the strip; it is empty while the user works with the current picture only. A click without a key goes to
+ * that picture and ends the selection. Act on `selected.length ? selected : [value]`. Show the actions in a `<bk-action-bar>`, and the same ones in a
+ * `<bk-menu-context>` around the strip: a right-click (or a long press) on a picture outside the selection goes to that picture first.
+ * On a touch screen, offer "Select" in that menu and set `selected` there. While pictures are selected, a tap adds or removes one.
+ *
  * **Keys of the page.** `step(1)` and `step(-1)` move to the next and the previous picture, for a key that works anywhere on
  * the page. As with `stepUp()` of an input, no event fires.
  *
@@ -73,6 +87,7 @@ export interface ImageStripItem {
  * @csspart item - One picture (an option).
  * @csspart image - The `<img>` of a picture.
  * @csspart marks - The marks of a picture.
+ * @csspart check - The check mark on a selected picture.
  * @cssprop --bk-image-strip-size - Height of a picture (default 1.5 × --bk-control-lg).
  * @cssprop --bk-image-strip-ratio - Width to height of each place, for example `3/2` (default) or `1`.
  * @cssprop --bk-image-strip-fit - How a picture of another shape fills its place: `cover` (default, cuts it) or `contain` (shows all of it).
@@ -81,16 +96,23 @@ export interface ImageStripItem {
  * @cssprop --bk-image-strip-radius - Corners of a picture (default --bk-radius-sm).
  * @cssprop --bk-image-strip-bg - Ground behind a picture (default --bk-layer-sunken-bg).
  * @cssprop --bk-image-strip-ring - Ring of the current picture (default --bk-accent-solid).
+ * @cssprop --bk-image-strip-selected-ring - Ring of a selected picture (default --bk-accent-solid).
+ * @cssprop --bk-image-strip-check-bg - Ground of the check mark on a selected picture (default --bk-accent-solid).
+ * @cssprop --bk-image-strip-check-fg - Colour of the check mark (default --bk-on-accent).
  * @cssprop --bk-image-strip-pinned-ring - Ring of the pinned picture (default --bk-text).
  * @cssprop --bk-image-strip-muted - Opacity of a `muted` picture (default 0.4).
  * @cssprop --bk-image-strip-mark-bg - Ground of the marks (default --bk-media-control-bg).
  * @cssprop --bk-image-strip-mark-fg - Colour of the marks (default --bk-on-media).
- * @fires {Event} input - The user goes to another picture.
- * @fires {Event} change - The user goes to another picture. Read `value`.
+ * @fires {Event} input - The user goes to another picture or changes the selection.
+ * @fires {Event} change - The user goes to another picture or changes the selection. Read `value` and `selected`.
  * @keyboard ←, → - Go to the previous or next picture. They follow the writing direction.
  * @keyboard Page Up, Page Down - Go ten pictures back or on.
  * @keyboard Home, End - Go to the first or the last picture.
- * @a11y A `listbox` with one Tab stop and an `option` for each picture: its name is `alt` and the marks. The current picture has `aria-selected`; the name of the pinned one says "Compared".
+ * @keyboard Shift + ←, Shift + → - With `selectable`: go on and select the pictures from the start of the range.
+ * @keyboard Space - With `selectable`: add the current picture to the selection, or remove it.
+ * @keyboard Ctrl + A - With `selectable`: select all pictures.
+ * @keyboard Escape - End the selection.
+ * @a11y A `listbox` with one Tab stop and an `option` for each picture: its name is `alt` and the marks. The current picture has `aria-selected`; the name of the pinned one says "Compared". With `selectable` the listbox has `aria-multiselectable`: each selected picture has `aria-selected`, and the current one has `aria-current`.
  * @tag bk-image-strip
  */
 export class BkImageStrip extends BkElement {
@@ -101,6 +123,8 @@ export class BkImageStrip extends BkElement {
     value: {},
     pinned: {},
     label: {},
+    selectable: { type: Boolean, reflect: true },
+    selected: { type: Array, hasChanged: dataChanged },
   };
 
   /** The pictures, in their order. */
@@ -112,6 +136,14 @@ export class BkImageStrip extends BkElement {
   /** Accessible name (default: i18n `imageStrip`). */
   declare label: string | undefined;
 
+  /** The user can select several pictures. */
+  declare selectable: boolean;
+  /** The selected pictures: the `value` of each item, in the order of the strip. Empty while the user selects none. */
+  declare selected: string[];
+
+  /** The start of a range: the picture that the user added or went to last. */
+  private anchor = "";
+  private press?: { x: number; y: number; timer: ReturnType<typeof setTimeout> };
   private i18n = new LocalizeController(this);
   private virtual = new VirtualController(this, {
     axis: "inline",
@@ -126,6 +158,13 @@ export class BkImageStrip extends BkElement {
     this.items = [];
     this.value = "";
     this.pinned = "";
+    this.selectable = false;
+    this.selected = [];
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.endPress();
   }
 
   static styles = [base, scrollEdgeStyles, css`
@@ -142,7 +181,7 @@ export class BkImageStrip extends BkElement {
     .track { inline-size: max-content; }
     .window { display: flex; gap: var(--_bk-image-strip-gap); inline-size: max-content; }
     .item {
-      position: relative; flex: none; display: block; inline-size: var(--_bk-image-strip-w); block-size: var(--_bk-image-strip-h); overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent;
+      position: relative; flex: none; display: block; inline-size: var(--_bk-image-strip-w); block-size: var(--_bk-image-strip-h); overflow: hidden; cursor: pointer; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
       border-radius: var(--bk-image-strip-radius, var(--bk-radius-sm)); background: var(--bk-image-strip-bg, var(--bk-layer-sunken-bg));
     }
     img { display: block; inline-size: 100%; block-size: 100%; object-fit: var(--bk-image-strip-fit, cover); transition: opacity var(--bk-duration-fast) var(--bk-ease); }
@@ -152,10 +191,15 @@ export class BkImageStrip extends BkElement {
     @media (hover: hover) { .item:hover::after { background: color-mix(in oklab, var(--bk-on-media) 12%, transparent); } }
     .item:active::after { background: color-mix(in oklab, var(--bk-on-media) 20%, transparent); }
     .item.pinned::after { border: calc(2 * var(--bk-border-width)) dashed var(--bk-image-strip-pinned-ring, var(--bk-text)); }
-    .item[aria-selected="true"]::after { border: calc(3 * var(--bk-border-width)) solid var(--bk-image-strip-ring, var(--bk-accent-solid)); }
+    .item.selected::after { border: calc(2 * var(--bk-border-width)) solid var(--bk-image-strip-selected-ring, var(--bk-accent-solid)); }
+    .item.current::after { border: calc(3 * var(--bk-border-width)) solid var(--bk-image-strip-ring, var(--bk-accent-solid)); }
     /* One ring at a time: the focus ring takes the place of the ring of the current picture. */
-    .strip:focus-visible .item[aria-selected="true"] { outline: var(--bk-focus-ring); outline-offset: calc(-1 * var(--bk-border-width)); }
-    .strip:focus-visible .item[aria-selected="true"]::after { border-color: transparent; }
+    .strip:focus-visible .item.current { outline: var(--bk-focus-ring); outline-offset: calc(-1 * var(--bk-border-width)); }
+    .strip:focus-visible .item.current::after { border-color: transparent; }
+    .check {
+      position: absolute; inset-block-start: var(--bk-space-1); inset-inline-start: var(--bk-space-1); display: grid; place-items: center;
+      border-radius: var(--bk-radius-full); background: var(--bk-image-strip-check-bg, var(--bk-accent-solid)); color: var(--bk-image-strip-check-fg, var(--bk-on-accent));
+    }
     .marks {
       position: absolute; inset-block-end: var(--bk-space-1); inset-inline-end: var(--bk-space-1); display: flex; align-items: center; gap: var(--bk-space-1); max-inline-size: calc(100% - 2 * var(--bk-space-1));
       padding: var(--bk-space-0) var(--bk-space-1); border-radius: var(--bk-radius-xs, var(--bk-radius-sm)); background: var(--bk-image-strip-mark-bg, var(--bk-media-control-bg)); color: var(--bk-image-strip-mark-fg, var(--bk-on-media));
@@ -164,7 +208,7 @@ export class BkImageStrip extends BkElement {
     .mark { display: flex; align-items: center; gap: var(--bk-space-0); }
     .success { color: var(--bk-on-media-success); }
     .danger { color: var(--bk-on-media-danger); }
-    @media (forced-colors: active) { .item[aria-selected="true"]::after { border-color: Highlight; } .marks { background: Canvas; } }
+    @media (forced-colors: active) { .item:is(.current, .selected)::after { border-color: Highlight; } .marks { background: Canvas; } }
   `];
 
   private get index() {
@@ -174,6 +218,8 @@ export class BkImageStrip extends BkElement {
   protected willUpdate(changed: PropertyValues<this>) {
     super.willUpdate(changed);
     this.virtual.setCount(this.items.length);
+    // A picture that the app removed is not selected any more.
+    if (this.selected.length && (changed.has("items") || changed.has("selected"))) this.selected = this.ordered(new Set(this.selected));
     if (changed.has("value") || changed.has("items")) this.virtual.reveal(this.index);
   }
 
@@ -181,7 +227,7 @@ export class BkImageStrip extends BkElement {
     super.updated(changed);
     if (!changed.has("value") && !changed.has("items")) return;
     if (this.virtual.active) this.scrollSoon();
-    else revealSoon(this, () => this.renderRoot.querySelector('[aria-selected="true"]'));
+    else revealSoon(this, () => this.renderRoot.querySelector(".current"));
   }
 
   /** In a long strip the current picture can be outside the page: its place comes from its number. */
@@ -209,24 +255,113 @@ export class BkImageStrip extends BkElement {
     return true;
   }
 
+  /** Goes to a picture and ends the selection. */
   private choose(index: number) {
-    if (!this.to(index)) return;
+    const ends = this.selected.length > 0;
+    if (ends) this.selected = [];
+    const moved = this.to(index);
+    this.anchor = this.value;
+    if (moved || ends) this.tell();
+  }
+
+  private tell() {
     emit(this, "input");
     emit(this, "change");
   }
 
+  private ordered(values: Set<string>) {
+    return this.items.filter((item) => values.has(item.value)).map((item) => item.value);
+  }
+
+  private select(values: Set<string>) {
+    const next = this.ordered(values);
+    if (!dataChanged(next, this.selected)) return;
+    this.selected = next;
+    this.tell();
+  }
+
+  /** Adds a picture to the selection or removes it. The first one comes to the current picture. */
+  private toggle(index: number) {
+    const value = this.items[index]?.value;
+    if (value === undefined) return;
+    const values = new Set(this.selected.length || value === this.value ? this.selected : [this.value]);
+    if (!values.delete(value)) values.add(value);
+    this.anchor = value;
+    this.select(values);
+  }
+
+  /** Selects from the start of the range to a picture. */
+  private range(index: number, add: boolean) {
+    const from = this.items.findIndex((item) => item.value === this.anchor), start = from < 0 ? this.index : from;
+    const values = this.items.slice(Math.max(0, Math.min(start, index)), Math.max(start, index) + 1).map((item) => item.value);
+    if (start >= 0) this.anchor = this.items[start].value;
+    this.select(new Set([...(add ? this.selected : []), ...values]));
+  }
+
+  /** A menu opens for a picture: one outside the selection becomes the current one. */
+  private aim = (target: EventTarget | null) => {
+    const index = this.indexOf(target), value = this.items[index]?.value;
+    if (value !== undefined && !this.selected.includes(value)) this.choose(index);
+  };
+
+  private indexOf(target: EventTarget | null) {
+    const item = target instanceof Element ? target.closest<HTMLElement>(".item") : null;
+    return item ? Number(item.dataset.index) : -1;
+  }
+
+  private onContextMenu(e: Event) {
+    if (this.selectable) this.aim(e.target);
+  }
+
+  /** Not every browser fires `contextmenu` for a long press. */
+  private onPointerdown(e: PointerEvent) {
+    this.endPress();
+    if (!this.selectable || e.pointerType !== "touch" || !e.isPrimary) return;
+    const target = e.target;
+    this.press = { x: e.clientX, y: e.clientY, timer: setTimeout(() => this.aim(target), LONG_PRESS) };
+  }
+
+  private onPointermove(e: PointerEvent) {
+    if (this.press && Math.hypot(e.clientX - this.press.x, e.clientY - this.press.y) > MOVE_TOLERANCE) this.endPress();
+  }
+
+  private endPress = () => {
+    clearTimeout(this.press?.timer);
+    this.press = undefined;
+  };
+
   private onKeydown(e: KeyboardEvent) {
-    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (this.selectable && this.onSelectKey(e)) return e.preventDefault();
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey && !this.selectable) return;
     const last = this.items.length - 1, now = this.index, way = getComputedStyle(this).direction === "rtl" ? -1 : 1;
     const to = { ArrowLeft: now - way, ArrowRight: now + way, PageUp: now - 10, PageDown: now + 10, Home: 0, End: last }[e.key];
     if (to === undefined) return;
     e.preventDefault();
-    this.choose(Math.min(last, Math.max(0, to)));
+    const next = Math.min(last, Math.max(0, to));
+    if (!e.shiftKey) return this.choose(next);
+    if (!this.selected.length) this.anchor = this.value;
+    if (this.to(next)) this.range(next, false);
   }
 
-  private onClick(e: Event) {
-    const item = (e.target as Element).closest<HTMLElement>(".item");
-    if (item) this.choose(Number(item.dataset.index));
+  /** The keys of the selection alone. It returns whether it used the key. */
+  private onSelectKey(e: KeyboardEvent) {
+    const command = e.ctrlKey || e.metaKey;
+    if (e.altKey || e.shiftKey) return false;
+    if (command && e.key.toLowerCase() === "a") this.select(new Set(this.items.map((item) => item.value)));
+    else if (!command && e.key === " ") this.toggle(this.index);
+    else if (!command && e.key === "Escape" && this.selected.length) this.select(new Set());
+    else return false;
+    return true;
+  }
+
+  private onClick(e: PointerEvent) {
+    const index = this.indexOf(e.target);
+    if (index < 0) return;
+    const command = e.ctrlKey || e.metaKey;
+    if (!this.selected.length) this.anchor = this.value;
+    if (this.selectable && e.shiftKey) this.range(index, command);
+    else if (this.selectable && (command || e.pointerType === "touch" && this.selected.length)) this.toggle(index);
+    else this.choose(index);
   }
 
   /** The wheel of a mouse moves the strip sideways. At its ends the page scrolls on. */
@@ -239,17 +374,18 @@ export class BkImageStrip extends BkElement {
   }
 
   private item(item: ImageStripItem, index: number) {
-    const current = item.value === this.value, pinned = item.value === this.pinned, marks = item.marks ?? [];
+    const current = item.value === this.value, pinned = item.value === this.pinned, marks = item.marks ?? [], selected = this.selectable && this.selected.includes(item.value);
     const name = [item.alt, pinned ? this.i18n.t("imageStripPinned") : "", ...marks.map((m) => (m.label && m.text && !m.label.includes(m.text) ? `${m.label} ${m.text}` : m.label ?? m.text ?? ""))].filter(Boolean).join(", ");
-    return html`<span class="item ${pinned ? "pinned" : ""} ${item.muted ? "muted" : ""}" part="item" role="option" id="item-${index}" data-index=${index} aria-label=${name}
-      aria-selected=${String(current)} aria-posinset=${index + 1} aria-setsize=${this.items.length}><img part="image" src=${item.src} alt="" loading="lazy" decoding="async" draggable="false">${marks.length
+    return html`<span class="item ${pinned ? "pinned" : ""} ${selected ? "selected" : ""} ${current ? "current" : ""} ${item.muted ? "muted" : ""}" part="item" role="option" id="item-${index}" data-index=${index} aria-label=${name}
+      aria-selected=${String(this.selectable && this.selected.length ? selected : current)} aria-current=${this.selectable && current ? "true" : nothing} aria-posinset=${index + 1} aria-setsize=${this.items.length}><img part="image" src=${item.src} alt="" loading="lazy" decoding="async" draggable="false">${selected ? html`<span class="check" part="check"><bk-icon name="check" size="sm"></bk-icon></span>` : nothing}${marks.length
         ? html`<span class="marks" part="marks">${marks.map((m) => html`<span class="mark ${m.tone ?? ""}" title=${m.label ?? nothing}>${m.icon ? html`<bk-icon name=${m.icon} size="sm"></bk-icon>` : nothing}${m.text}</span>`)}</span>` : nothing}</span>`;
   }
 
   render() {
     const { start, end, active, total, offset } = this.virtual, index = this.index, px = (n: number) => `${n}px`;
     return html`<div class="bk-edges"><div class="strip bk-edges-viewport" part="base" role="listbox" tabindex="0" aria-orientation="horizontal" aria-label=${this.label || this.i18n.t("imageStrip")}
-      aria-activedescendant=${index >= start && index < end ? `item-${index}` : nothing} @keydown=${this.onKeydown} @click=${this.onClick} @wheel=${this.onWheel}>
+      aria-activedescendant=${index >= start && index < end ? `item-${index}` : nothing} @keydown=${this.onKeydown} aria-multiselectable=${this.selectable ? "true" : nothing} @click=${this.onClick} @contextmenu=${this.onContextMenu}
+      @pointerdown=${this.onPointerdown} @pointermove=${this.onPointermove} @pointerup=${this.endPress} @pointercancel=${this.endPress} @wheel=${this.onWheel}>
       <div class="track" role="presentation" style=${styleMap(active ? { inlineSize: px(total) } : {})}><div class="window" role="presentation" style=${styleMap(active ? { marginInlineStart: px(offset) } : {})}>
         ${this.items.slice(start, end).map((item, i) => this.item(item, start + i))}
       </div></div></div>${scrollEdges("inline")}</div>`;

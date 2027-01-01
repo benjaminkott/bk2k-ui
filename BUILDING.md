@@ -1946,7 +1946,11 @@ Rules:
 <!-- One picture, or two; the strip under them -->
 <bk-image-viewer immersive pageable .items=${[picture]}></bk-image-viewer>
 <bk-image-compare variant="side" shaped zoomable immersive before-src="3.jpg" after-src="4.jpg"></bk-image-compare>
-<bk-image-strip .items=${pictures} value="4" pinned="3"></bk-image-strip>
+<bk-menu-context label="Pictures">
+  <bk-image-strip slot="target" selectable .items=${pictures} value="4" pinned="3"></bk-image-strip>
+  <bk-menu-item icon="tune">Use settings of 0378</bk-menu-item> … <bk-menu-item icon="delete" tone="danger">Delete</bk-menu-item>
+</bk-menu-context>
+<bk-action-bar count="0">…the same actions…</bk-action-bar>
 
 <!-- Develop: the top bar of the editor is the only bar -->
 <bk-image-editor levels tools="adjust crop filters" tool="adjust" src="1.jpg" .edits=${edits}><span slot="start">Cups 0378</span></bk-image-editor>
@@ -1961,6 +1965,8 @@ Rules:
 - One row of tools over the pictures, in each view at the same place. Do not repeat a page of the main navigation as a button.
 - The pictures of a session stand close together without groups: a group of two pictures leaves the rest of its row empty. The name under the picture says the subject.
 - A session has a picture of its own in the list: its first pick. The list shows the place for deleted pictures only while there are some.
+- The user can select several pictures wherever a picture is in a row or a grid: in the grid (`selectable` tiles) and in the strip (`selectable`), also in Develop.
+  A bar shows the actions for all of them, and a right-click shows the same ones. Act on `selected`, or on the current picture when none is selected.
 - A picture shows only marks that change a decision: the pick, the fault that the check found, the length of a video. All else is beside the large picture.
 - The decision ("Reject", "Pick") is directly under the picture. After it the next picture comes.
 - Compare: the best picture stays as `pinned`, and the arrow keys change the candidate. Both zoom together. Under each one are its values, and a value that differs has the colour of a warning. In a high window use `variant="stacked"`.

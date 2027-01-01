@@ -54,6 +54,76 @@ describe("bk-image-strip", () => {
     expect(el.value).toBe("p0");
   });
 
+  it("selectable: Ctrl and Shift with a click select several pictures, a click ends the selection", async () => {
+    const { el, list, option, changes } = await strip({ selectable: true });
+    const click = async (i: number, keys: MouseEventInit = {}) => { option(i)!.dispatchEvent(new PointerEvent("click", { bubbles: true, composed: true, ...keys })); await el.updateComplete; };
+    expect(list.getAttribute("aria-multiselectable")).toBe("true");
+    await click(4, { ctrlKey: true });
+    expect([el.value, el.selected]).toEqual(["p2", ["p2", "p4"]]);
+    expect([2, 3, 4].map((i) => option(i)!.getAttribute("aria-selected"))).toEqual(["true", "false", "true"]);
+    expect(option(2)!.getAttribute("aria-current")).toBe("true");
+    await click(6, { shiftKey: true });
+    expect(el.selected).toEqual(["p4", "p5", "p6"]);
+    await click(1, { metaKey: true });
+    await click(5, { ctrlKey: true });
+    expect(el.selected).toEqual(["p1", "p4", "p6"]);
+    await click(2);
+    expect([el.value, el.selected]).toEqual(["p2", []]);
+    await click(0, { shiftKey: true });
+    expect(el.selected).toEqual(["p0", "p1", "p2"]);
+    expect(changes.length).toBe(6);
+    // A picture that the app removed is not selected any more.
+    el.items = el.items.slice(1);
+    await el.updateComplete;
+    expect(el.selected).toEqual(["p1", "p2"]);
+  });
+
+  it("selectable: the keys select; Escape ends the selection", async () => {
+    const { el, list } = await strip({ selectable: true });
+    list.focus();
+    await userEvent.keyboard("{Shift>}{ArrowRight}{ArrowRight}{/Shift}");
+    expect([el.value, el.selected]).toEqual(["p4", ["p2", "p3", "p4"]]);
+    await userEvent.keyboard("{Shift>}{ArrowLeft}{/Shift}");
+    expect(el.selected).toEqual(["p2", "p3"]);
+    await userEvent.keyboard(" ");
+    expect(el.selected).toEqual(["p2"]);
+    await userEvent.keyboard("{Control>}a{/Control}");
+    expect(el.selected.length).toBe(20);
+    await userEvent.keyboard("{Escape}");
+    expect([el.value, el.selected]).toEqual(["p3", []]);
+  });
+
+  it("selectable: a right-click keeps the selection, and outside of it goes to the picture", async () => {
+    const { el, option } = await strip({ selectable: true, selected: ["p2", "p3"] });
+    await userEvent.click(option(3)!, { button: "right" });
+    expect([el.value, el.selected]).toEqual(["p2", ["p2", "p3"]]);
+    await userEvent.click(option(1)!, { button: "right" });
+    expect([el.value, el.selected]).toEqual(["p1", []]);
+  });
+
+  it("selectable: a tap adds a picture while some are selected, and a long press goes to a picture", async () => {
+    const { el, option } = await strip({ selectable: true, selected: ["p2"] });
+    const touch = (type: string, i: number) => option(i)!.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, pointerType: "touch", isPrimary: true }));
+    touch("click", 3);
+    expect(el.selected).toEqual(["p2", "p3"]);
+    el.selected = [];
+    await el.updateComplete;
+    touch("pointerdown", 1);
+    touch("pointerup", 1);
+    await new Promise((r) => setTimeout(r, 600));
+    expect(el.value).toBe("p2");
+    touch("pointerdown", 1);
+    await new Promise((r) => setTimeout(r, 600));
+    expect(el.value).toBe("p1");
+  });
+
+  it("without selectable, the keys with a click change nothing, and no text is marked", async () => {
+    const { el, option } = await strip();
+    option(4)!.dispatchEvent(new PointerEvent("click", { bubbles: true, ctrlKey: true }));
+    expect([el.value, el.selected]).toEqual(["p4", []]);
+    expect(getComputedStyle(option(4)!).userSelect).toBe("none");
+  });
+
   it("the arrow keys follow the writing direction", async () => {
     const { el, list, shows } = await strip({}, "rtl");
     list.focus();
