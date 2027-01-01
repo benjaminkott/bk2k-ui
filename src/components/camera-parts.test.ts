@@ -260,13 +260,15 @@ describe("a device that answers later", () => {
 
   it("a refused value is beside the one that stays; the button keeps its name and its size", async () => {
     for (const align of ["start", "center", "end"]) {
-      const { el, root } = await mount("bk-button-value", `<bk-button-value label="ISO" value="400" align="${align}"></bk-button-value>`);
+      const { el, root } = await mount("bk-button-value", `<bk-button-value label="Shutter" value="1/125" align="${align}"></bk-button-value>`);
       const before = el.getBoundingClientRect();
-      el.refused = "51200";
+      el.refused = "1/8000";
       await el.updateComplete;
-      const after = el.getBoundingClientRect(), text = root.querySelector(".refused span")!.getBoundingClientRect();
+      const after = el.getBoundingClientRect(), text = root.querySelector(".refused s")!.getBoundingClientRect();
       expect([after.width, after.height]).toEqual([before.width, before.height]);
-      expect(root.querySelector("button")!.textContent!.replace(/\s+/g, " ").trim()).toBe("ISO 51200 refused 400");
+      expect(root.querySelector("button")!.textContent!.replace(/\s+/g, " ").trim()).toBe("Shutter 1/80001/8000 refused 1/125");
+      // It stays over its own value, so it never covers the next one in a narrow row.
+      expect(text.width).toBeLessThanOrEqual(after.width);
       const off = { start: text.left - after.left, center: (text.left + text.right - after.left - after.right) / 2, end: text.right - after.right }[align]!;
       expect(Math.abs(off), align).toBeLessThan(1.5);
     }

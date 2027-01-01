@@ -5,7 +5,7 @@ import { controlsList, type AriaForwarding, type TriggerAria } from "../internal
 import { define } from "../internal/define.js";
 import { BkElement } from "../internal/element.js";
 import { emitDetail } from "../internal/events.js";
-import { base } from "../internal/styles.js";
+import { base, srOnly } from "../internal/styles.js";
 import { answerProperties, answerStyles, ValueAnswer } from "../internal/value-answer.js";
 import { WheelSteps } from "../internal/wheel.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
@@ -38,7 +38,7 @@ export interface ValueStepDetail {
  *
  * **A device that answers later.** Show the new `value` at once and set `pending` until the device has it: a dotted line under the value
  * says so, and a short wait shows nothing. When the device does not take the value, set `value` back and `refused` to the text of the refused
- * one ("f/2.8"): "f/2.8 refused" replaces the name, and nothing moves. Clear it with the next change. `<bk-input-dial>` has the
+ * one ("f/2.8"): it replaces the name, struck through as on the dial, and nothing moves. Clear it with the next change. `<bk-input-dial>` has the
  * same two attributes.
  *
  * i18n keys: `valueRefused`, `valueRefusedStays`.
@@ -101,7 +101,7 @@ export class BkButtonValue extends BkElement implements AriaForwarding {
 
   /** The device does not have the value yet. */
   declare pending: boolean;
-  /** The value that the device refused, as text. The button says so in place of the name. */
+  /** The value that the device refused, as text. The button shows it struck through in place of the name. */
   declare refused: string;
 
   private i18n = new LocalizeController(this);
@@ -122,7 +122,7 @@ export class BkButtonValue extends BkElement implements AriaForwarding {
     this.refused = "";
   }
 
-  static styles = [base, answerStyles, css`
+  static styles = [base, srOnly, answerStyles, css`
     :host { display: inline-block; min-inline-size: 0; --_bk-button-value-size: var(--bk-button-value-size, var(--bk-type-h3)); }
     :host([size="sm"]) { --_bk-button-value-size: var(--bk-button-value-size, var(--bk-type-body)); }
     :host([size="lg"]) { --_bk-button-value-size: var(--bk-button-value-size, var(--bk-type-h1)); }
@@ -190,7 +190,7 @@ export class BkButtonValue extends BkElement implements AriaForwarding {
     return html`<button class="control ${this.refused ? "no" : ""}" part="control" type="button" ?disabled=${this.disabled} aria-disabled=${this.readonly ? "true" : nothing} aria-busy=${this.pending ? "true" : nothing}
       aria-pressed=${popup ? nothing : String(this.pressed)} aria-haspopup=${ifDefined(f.haspopup ?? undefined)} aria-expanded=${ifDefined(f.expanded == null ? undefined : String(f.expanded))}
       .ariaControlsElements=${controlsList(f.controls)} aria-description=${ifDefined(f.description ?? undefined)}
-      @click=${this.onClick} @wheel=${this.onWheel} @pointermove=${this.wheel.move} @pointerleave=${this.wheel.leave}><span class="label" part="label">${this.label}${this.note ? html` ${this.note}` : nothing}</span>${this.refused ? html` <span class="refused" part="refused"><span>${this.i18n.t("valueRefused", { value: this.refused })}</span></span>` : nothing} <span class="value ${this.answer.waits ? "waits" : ""}" part="value">${this.value}</span></button>`;
+      @click=${this.onClick} @wheel=${this.onWheel} @pointermove=${this.wheel.move} @pointerleave=${this.wheel.leave}><span class="label" part="label">${this.label}${this.note ? html` ${this.note}` : nothing}</span>${this.refused ? html` <span class="refused" part="refused"><s aria-hidden="true">${this.refused}</s><span class="sr-only">${this.i18n.t("valueRefused", { value: this.refused })}</span></span>` : nothing} <span class="value ${this.answer.waits ? "waits" : ""}" part="value">${this.value}</span></button>`;
   }
 }
 
