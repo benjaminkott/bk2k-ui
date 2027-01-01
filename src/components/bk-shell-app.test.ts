@@ -871,6 +871,16 @@ describe("bk-shell-app modes", () => {
       expect(lightness(panel.shadowRoot!.querySelector(".header")!)).toBe(lightness(dialog));
     });
 
+    it("the close icon of the drawer ends on the edge of the icon in the head of the panel", async () => {
+      const s = await mountMarkup("600px", `<bk-shell-app><span slot="header">Brand</span><bk-panel slot="nav-panel" heading="Pages">
+        <bk-button slot="actions" variant="ghost" size="sm" icon="add" label="New page"></bk-button><p>Tree</p></bk-panel><p>Content</p></bk-shell-app>`);
+      s.toggleNavPanel(true);
+      await settled(s);
+      const end = (button: Element) => button.shadowRoot!.querySelector("bk-icon")!.getBoundingClientRect().right;
+      const close = s.shadowRoot!.querySelector(".nav-panel-drawer .drawer-head bk-button")!;
+      await vi.waitFor(() => expect(Math.abs(end(close) - end(s.querySelector("bk-panel bk-button")!))).toBeLessThanOrEqual(2)); // the small button in the panel has another inset
+    });
+
     it("below the breakpoint it is a drawer of its own; a followed link closes it", async () => {
       const s = await panel("600px");
       expect($(s, ".nav-panel")).toBeNull();

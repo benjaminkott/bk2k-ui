@@ -2151,7 +2151,7 @@ export class BkShellApp extends BkElement {
         @open=${(e: Event) => this.focusDrawer(e.currentTarget as HTMLElement)} @close=${this.onNavPanelDrawerClose}>
       <div class="drawer-content">
         <div class="drawer-head"><div class="grow"></div>
-          <bk-button variant="ghost" icon="close" label=${this.t("closePanel")} @click=${() => this.toggleNavPanel(false)}></bk-button>
+          <bk-button variant="ghost" flush="end" icon="close" label=${this.t("closePanel")} @click=${() => this.toggleNavPanel(false)}></bk-button>
         </div>
         <div class="drawer-body nav-panel-body">${this.narrow ? html`<slot name="nav-panel"></slot>` : nothing}</div>
       </div>
