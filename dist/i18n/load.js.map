@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../src/i18n/load.ts"],
+  "sourcesContent": ["/** Loads the whole catalog of a language, for a page in that language that does not import it. English comes with each element. */\nexport const languageLoaders: Readonly<Record<string, () => Promise<unknown>>> = {\n  de: () => import(\"./de.js\"),\n};\n"],
+  "mappings": "AACO,MAAM,kBAAoE;EAC/E,IAAI,MAAM,OAAO,SAAS;;",
+  "names": []
+}

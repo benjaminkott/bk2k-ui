@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../../src/internal/late/bk-overflow.ts"],
+  "sourcesContent": ["import type { LateParts } from \"../late.js\";\n\n/** The \"More\" menu of bk-overflow, in use when an item does not fit or the slot `menu` has entries. The condition `bk-static` replaces this module with static.ts. */\nexport const lateParts: LateParts = {\n  \"bk-menu\": () => import(\"../../components/bk-menu.js\"),\n  \"bk-menu-item\": () => import(\"../../components/bk-menu-item.js\"),\n  \"bk-menu-divider\": () => import(\"../../components/bk-menu-divider.js\"),\n};\n"],
+  "mappings": "AAGO,MAAM,YAAuB;EAClC,WAAW,MAAM,OAAO,6BAA6B;EACrD,gBAAgB,MAAM,OAAO,kCAAkC;EAC/D,mBAAmB,MAAM,OAAO,qCAAqC;;",
+  "names": []
+}
