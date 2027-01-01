@@ -4,6 +4,20 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ## 0.7.71
 
+### Changes that need a line in the app
+
+- `bk-image-tile`: on a touch screen, the checkbox of a selectable tile that opens shows only while the user selects. A long press selects. Offer a
+  button "Select" too: it sets `selecting` on the tiles.
+- `bk-image-editor`: the slot `start` is at the start of the bar, before undo and redo. Before, it was after them.
+
+### New
+
+- `bk-image-tile`: `current` marks the picture that the user opened last.
+- `bk-image-editor`: the slot `panel` puts controls of the app over the sliders of Adjust. `panel-label` is its name on a phone.
+- `bk-image-strip`: an item with an empty `src` shows a quiet place for a picture that is not ready.
+- The example Driftdeck: a picture of the library opens in Develop, with one bar. Presets, a colour profile, and settings or a preset for several
+  pictures with one Undo.
+
 ### Fixes
 
 - `bk-image-strip`: while the strip has the focus, the letters and Escape go to the shortcuts of the page (`onShortcut`). Escape first ends a selection.
