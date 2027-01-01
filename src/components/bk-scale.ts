@@ -48,7 +48,7 @@ import "#bk/i18n/parts/de/components/bk-scale.js";
  * @cssprop --bk-scale-zone-bg - Fill of the zone (default --bk-success-soft).
  * @cssprop --bk-scale-zone-border - Colour of its two edges (default --bk-success-solid).
  * @cssprop --bk-scale-active-color - Colour of the label and the value while `active` (default --bk-accent-text).
- * @a11y With `active`, the scale has `aria-current`. Without a value or with `stale`, `aria-valuetext` says so.
+ * @a11y With `active`, the scale has `aria-current`. With `stale`, `aria-valuetext` says so. Without a value the scale is an `img` whose name says it: a `meter` needs a value.
  * @a11y The scale is a `meter` with `aria-valuenow`, the bounds and `aria-valuetext`: the value, and with a goal the goal too. `label` names it, else `aria-label` on the element. The colour does not convey the meaning alone: the place of the pointer shows it.
  * @tag bk-scale
  */
@@ -198,18 +198,19 @@ export class BkScale extends BkElement {
 
   render() {
     const format = new Intl.NumberFormat(this.i18n.locale, this.formatOptions ?? { maximumFractionDigits: 2 });
+    const name = this.label || this.getAttribute("aria-label") || this.i18n.t("meter");
     const text = this.valueText ?? (this.hasValue ? format.format(this.value!) : "–");
     const spoken = this.hasValue ? this.stale ? this.i18n.t("scaleStale", { value: text }) : text : this.i18n.t("scaleEmpty");
     const size = this.major && this.major > 0 ? this.major : (this.hi - this.lo) / 4;
     const major = this.steps(size), goal = this.hasGoal ? format.format(this.goal!) : undefined;
     const minor = this.steps(this.minor && this.minor > 0 ? this.minor : size / 5).filter((v) => !major.some((m) => Math.abs(m - v) < size / 50));
+    const says = goal === undefined ? spoken : this.i18n.t("scaleGoal", { value: spoken, goal });
     const at = (v: number) => ({ "--_bk-scale-at": String(this.share(v)) });
     return html`
       ${this.label || this.showValue ? html`<div class="head" part="label"><span id="label">${this.label}</span>${this.showValue ? html`<span class="value" part="value" aria-hidden="true">${text}</span>` : nothing}</div>` : nothing}
-      <div class="track" part="track" role="meter" aria-label=${this.label || this.getAttribute("aria-label") || this.i18n.t("meter")}
-        aria-valuemin=${this.lo} aria-valuemax=${this.hi} aria-current=${this.active ? "true" : nothing}
-        aria-valuenow=${this.hasValue ? Math.min(this.hi, Math.max(this.lo, this.value!)) : nothing}
-        aria-valuetext=${goal === undefined ? spoken : this.i18n.t("scaleGoal", { value: spoken, goal })}>
+      <div class="track" part="track" role=${this.hasValue ? "meter" : "img"} aria-label=${this.hasValue ? name : `${name}: ${says}`}
+        aria-valuemin=${this.hasValue ? this.lo : nothing} aria-valuemax=${this.hasValue ? this.hi : nothing} aria-current=${this.active ? "true" : nothing}
+        aria-valuenow=${this.hasValue ? Math.min(this.hi, Math.max(this.lo, this.value!)) : nothing} aria-valuetext=${this.hasValue ? says : nothing}>
         <div class="ticks">
           ${goal === undefined ? nothing : html`<span class="zone" part="zone" style=${styleMap({ "--_bk-scale-from": String(this.share(this.goal! - this.room)), "--_bk-scale-to": String(this.share(this.goal! + this.room)) })}></span>`}
           ${minor.map((v) => html`<span class="tick" style=${styleMap(at(v))}></span>`)}${major.map((v) => html`<span class="tick major" style=${styleMap(at(v))}></span>`)}

@@ -75,7 +75,7 @@ describe("bk-scale", () => {
     for (const none of [null, NaN]) {
       el.value = none;
       await el.updateComplete;
-      expect([el.shadowRoot!.querySelector(".pointer"), track.hasAttribute("aria-valuenow"), track.getAttribute("aria-valuetext")]).toEqual([null, false, "No value, goal 0"]);
+      expect([el.shadowRoot!.querySelector(".pointer"), track.getAttribute("role"), track.hasAttribute("aria-valuenow"), track.getAttribute("aria-label")]).toEqual([null, "img", false, "Meter: No value, goal 0"]);
       expect(el.shadowRoot!.querySelector(".value")!.textContent).toBe("–");
     }
   });

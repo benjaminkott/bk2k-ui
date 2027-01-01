@@ -20,7 +20,7 @@ const follow = (e: Event) => {
 };
 const areasOf = (e: Event) => (e.currentTarget as HTMLElement).closest("bk-stack")!.querySelector("bk-image-areas")!;
 
-type Args = { areas: ImageArea[]; value: string; fixed: boolean; readonly: boolean; label: string };
+type Args = { areas: ImageArea[]; value: string; fixed: boolean; readonly: boolean; label: string; step?: number };
 
 const picture = html`<img src=${photos.ceramics.src} alt=${photos.ceramics.alt}>`;
 const parts: ImageArea[] = [
@@ -44,7 +44,7 @@ const meta = {
   component: "bk-image-areas",
   parameters: { width: "lg" },
   args: { areas: parts, value: "jug", fixed: false, readonly: false, label: "" },
-  argTypes: { value: { control: "inline-radio", options: ["jug", "window", ""] } },
+  argTypes: { value: { control: "inline-radio", options: ["jug", "window", ""] }, step: { control: false } },
   render: (a) => html`<bk-stack>${a.fixed || a.readonly ? nothing : html`<bk-cluster><bk-button icon="add" @click=${draw}>Draw an area</bk-button><bk-text variant="small" muted>Ctrl + click on the line adds a point, Alt + click on a point removes it. Right-click for the menu.</bk-text></bk-cluster>`}
     <bk-stage ratio="3/2">${picture}<bk-image-areas slot="overlay" .areas=${a.areas} .value=${a.value} ?fixed=${a.fixed} ?readonly=${a.readonly} label=${ifDefined(a.label || undefined)}></bk-image-areas></bk-stage></bk-stack>`,
 } satisfies Meta<Args>;
