@@ -57,6 +57,8 @@ export class PopoverBase extends BkElement {
   /** Where focus goes on the next open. */
   protected openFocus: OpenFocus = "content";
   protected stopAnchor?: () => void;
+  /** The element that the open panel is placed at. */
+  protected anchored?: Element;
   /** The element found by `for`; it replaces the trigger slot. */
   private forTarget: HTMLElement | null = null;
   private openAtPointerDown = false;
@@ -263,6 +265,7 @@ export class PopoverBase extends BkElement {
       if (sheet) showPopup(panel, this.trigger);
       else {
         const anchor = this.forTarget ?? this.virtualAnchor() ?? this.commandSource ?? this.anchorEl!;
+        this.anchored = anchor;
         this.stopAnchor = showAnchored(panel, anchor, { placement: this.placement }, this.trigger);
       }
       this.syncTrigger();

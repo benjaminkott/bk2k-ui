@@ -16,6 +16,9 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - `bk-shell-app`: on a narrow screen, a `bk-panel` in the slot `nav-panel` has the surface of its drawer and fills it. Before, it was a
   box in the drawer. Content without a panel has no padding of the drawer any more, as in the column of a wide screen.
 - `bk-shell-app`: the close icon of the navigation panel drawer ends on the same edge as the actions of the panel below it.
+- `bk-menu`: a menu that fits opens at its `placement`. Before, it opened on the side with more room. A menu that does not fit still does.
+- `bk-button`: the button of an open menu keeps the hover look.
+- `bk-picture`, `bk-video`: `fit`, `ratio` and the full screen apply to an image or a video of the app in the slot too.
 - BUILDING.md: no boxes in a dialog, a drawer, a popover or a panel.
 
 ## 0.7.69

@@ -113,6 +113,29 @@ describe("bk-menu", () => {
     expect(box.top).toBeGreaterThanOrEqual(0);
   });
 
+  it("a menu that fits opens at its placement, also where the other side has more room", async () => {
+    const m = await mount(`<bk-menu style="position: fixed; top: 60%; left: 8px">
+      <bk-button variant="ghost" slot="trigger" icon="more-vert" label="More"></bk-button><bk-menu-item value="a">Rename</bk-menu-item></bk-menu>`);
+    const trigger = () => m.querySelector("bk-button")!.getBoundingClientRect();
+    m.show();
+    await frame(m);
+    expect(panel(m).getBoundingClientRect().top).toBeGreaterThanOrEqual(trigger().bottom);
+    // The next time it has too many items for the room below, and after that it fits again.
+    m.hide();
+    await frame(m);
+    const more = Array.from({ length: 40 }, () => m.appendChild(document.createElement("bk-menu-item")));
+    for (const i of more) i.textContent = "Item";
+    m.show();
+    await frame(m);
+    expect(panel(m).getBoundingClientRect().bottom).toBeLessThanOrEqual(trigger().top);
+    m.hide();
+    await frame(m);
+    for (const i of more) i.remove();
+    m.show();
+    await frame(m);
+    expect(panel(m).getBoundingClientRect().top).toBeGreaterThanOrEqual(trigger().bottom);
+  });
+
   it("mirrors a radio item's check column at its end; a plain item ends as it starts", async () => {
     const m = await mount(`<bk-menu><bk-button slot="trigger" label="More" icon="more-vert"></bk-button>
       <bk-menu-item value="a" type="radio" icon="edit">Alpha</bk-menu-item><bk-menu-item value="b" icon="edit">Beta</bk-menu-item></bk-menu>`);

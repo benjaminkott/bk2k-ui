@@ -1,6 +1,6 @@
 import { css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
-import { containsDeep, deepActiveElement, triggerInactive } from "../internal/anchor.js";
+import { anchorPopover, containsDeep, deepActiveElement, triggerInactive, type Placement } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
 import { SlotController } from "../internal/slots.js";
 import { PopoverBase, type OpenFocus } from "../internal/popover-base.js";
@@ -12,6 +12,7 @@ import { LateLoad } from "../internal/late.js";
 import { lateParts } from "#bk/internal/late/bk-menu.js";
 import "./bk-icon.js";
 import { matchesText } from "../internal/options.js";
+import { readSoon } from "../internal/layout.js";
 import { revealInside } from "../internal/scroll.js";
 import { lightDom } from "../internal/server.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
@@ -102,7 +103,8 @@ const MENU_HOSTS = "bk-menu, bk-menu-context";
  * @cssprop --bk-menu-min-width - Minimum width (default --bk-popup-min-width).
  * @cssprop --bk-menu-max-width - Maximum width (default --bk-popup-width-md; --bk-popup-width-xl when an item has a `description`).
  * @cssprop --bk-menu-max-height - Maximum height before the items scroll (default the space in the window on the side that
- *   the menu opens to; it opens on the side with more space).
+ *   the menu opens to; it opens at its `placement`, and a menu that does not fit there
+ *   on the side with more space).
  * @cssprop --bk-menu-header-border - Line below the header (default --bk-line).
  * @cssprop --bk-menu-footer-border - Line above the footer (default --bk-line).
  * @cssprop --bk-menu-item-* - Item tokens. See `<bk-menu-item>`.
@@ -161,6 +163,8 @@ export class BkMenu extends PopoverBase {
     });
   }
 
+  private cancelFit?: () => void;
+
   static styles = [...PopoverBase.styles, css`
     .panel {
       --_bk-popup-bg: var(--bk-menu-bg);
@@ -172,9 +176,8 @@ export class BkMenu extends PopoverBase {
       --_bk-popup-offset: var(--bk-menu-offset);
       --_bk-popup-max-width: var(--bk-menu-max-width, var(--bk-popup-width-md));
       /* As tall as the room in the window: within its anchor area (position-area) 100% is the room on the side it
-         opens to, less the gap to the trigger and a margin to the edge; it opens on the side with more room. */
+         opens to, less the gap to the trigger and a margin to the edge. */
       --_bk-popup-max-height: var(--bk-menu-max-height, calc(100% - var(--_bk-popup-offset, var(--bk-space-1)) - var(--bk-space-2)));
-      position-try-order: most-height;
       min-width: var(--bk-menu-min-width, var(--bk-popup-min-width));
       /* Dividers run from panel edge to panel edge. */
       --_bk-menu-bleed: var(--bk-menu-padding, var(--bk-space-1));
@@ -260,6 +263,29 @@ export class BkMenu extends PopoverBase {
       if (target === checked) revealInside(checked, this);
     }
     else this.panel?.focus({ preventScroll: true });
+  }
+
+  /** A menu that fits opens at its `placement`. One that would scroll there takes the side with more room, before the first paint. */
+  protected override onOpened() {
+    super.onOpened();
+    const panel = this.panel, anchor = this.anchored, [side, align] = this.placement.split("-");
+    if (!panel || !anchor || panel.hasAttribute("data-sheet") || (side !== "top" && side !== "bottom")) return;
+    this.cancelFit = readSoon(() => {
+      const list = this.renderRoot.querySelector("bk-menu-list");
+      if (!list || list.scrollHeight <= list.clientHeight + 1) return () => {};
+      const box = anchor.getBoundingClientRect(), above = box.top, below = window.innerHeight - box.bottom;
+      const roomier = above > below ? "top" : "bottom";
+      if (roomier === side) return () => {};
+      return () => {
+        this.stopAnchor?.();
+        this.stopAnchor = anchorPopover(panel, anchor, { placement: (align ? `${roomier}-${align}` : roomier) as Placement });
+      };
+    });
+  }
+
+  protected override onClosed() {
+    super.onClosed();
+    this.cancelFit?.();
   }
 
   protected onTriggerKeydown(e: KeyboardEvent) {
