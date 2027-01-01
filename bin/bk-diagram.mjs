@@ -55,7 +55,7 @@ async function measureOwn() {
     console.error("--font and --mono-font measure the fonts in a headless browser: install playwright (npm install -D playwright), or pass --font-metrics <file.json>.");
     process.exit(2);
   }
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
   const page = await browser.newPage();
   const css = [ownSans && `@font-face{font-family:'Own Sans';font-weight:100 900;src:${dataUrl(ownSans)}}`, ownMono && `@font-face{font-family:'Own Mono';font-weight:100 900;src:${dataUrl(ownMono)}}`].filter(Boolean).join("");
   await page.setContent(`<style>${css}</style>`);

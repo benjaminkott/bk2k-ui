@@ -161,6 +161,17 @@ describe("bk-message-list", () => {
   });
 });
 
+describe("bk-message-list: the room of the scroll bar", () => {
+  it("keeps the width of the messages when the scroll bar appears", async () => {
+    const short = (await mount(1)).children[0].getBoundingClientRect().width;
+    document.body.innerHTML = "";
+    const long = await mount(40), s = scroller(long);
+    expect(s.scrollHeight).toBeGreaterThan(s.clientHeight);
+    expect(s.offsetWidth).toBeGreaterThan(s.clientWidth);
+    expect(long.children[0].getBoundingClientRect().width).toBe(short);
+  });
+});
+
 describe("bk-message-list at the end", () => {
   /** A list whose last message is `height` px high, in a scroller of 300px with 24px of bottom padding. */
   async function last(height: number) {

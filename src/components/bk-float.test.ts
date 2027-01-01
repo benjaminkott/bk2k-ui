@@ -31,8 +31,8 @@ describe("bk-float", () => {
           await float.updateComplete;
           const box = float.getBoundingClientRect();
           const left = placement.endsWith("start") === (dir === "ltr");
-          expect(left ? box.left : width - box.right).toBeCloseTo(16 + (left ? 17 : 19), 0);
-          expect(placement.startsWith("top") ? box.top : 800 - box.bottom).toBeCloseTo(16 + (placement.startsWith("top") ? 11 : 13), 0);
+          expect(left ? box.left : document.documentElement.clientWidth - box.right).toBeCloseTo(16 + (left ? 17 : 19), 0);
+          expect(placement.startsWith("top") ? box.top : document.documentElement.clientHeight - box.bottom).toBeCloseTo(16 + (placement.startsWith("top") ? 11 : 13), 0);
           const button = float.querySelector("bk-button")!.getBoundingClientRect();
           expect(button.left).toBeGreaterThanOrEqual(0);
           expect(button.right).toBeLessThanOrEqual(width);
@@ -46,7 +46,7 @@ describe("bk-float", () => {
       document.documentElement.dataset.theme = theme;
       for (const contained of [false, true]) {
         const { area, float } = await mount(contained);
-        const bounds = contained ? area.getBoundingClientRect() : { left: 0, top: 0, right: width, bottom: 800 };
+        const bounds = contained ? area.getBoundingClientRect() : { left: 0, top: 0, right: document.documentElement.clientWidth, bottom: document.documentElement.clientHeight };
         for (const dir of ["ltr", "rtl"]) {
           float.dir = dir;
           for (const placement of ["top-center", "bottom-center", "center-start", "center-end"] as const) {

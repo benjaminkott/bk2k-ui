@@ -179,7 +179,9 @@ export class BkMessageList extends BkElement {
     /* The browser scrolls the list on a layer of its own (will-change). Without it, Chromium with one pixel per CSS pixel can
        leave the view black or old: older messages come in above, the list scrolls to its end in the same frame, and the
        messages in view change from skipped to rendered (content-visibility). */
-    .scroller { flex: 1 1 auto; will-change: scroll-position; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--bk-message-list-padding, 0); }
+    /* The room of the scroll bar is there from the start. Without it, the bar makes each message narrower when it appears, and
+       the next Tab past a long list then lays out each message that is not in view, one after the other (seconds). */
+    .scroller { flex: 1 1 auto; will-change: scroll-position; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; overscroll-behavior: contain; padding: var(--bk-message-list-padding, 0); }
     /* A message scrolled to stays clear of the pinned bar. */
     :host([pin-prompt]) .scroller { scroll-padding-block-start: var(--_bk-message-list-pinned-size); }
     .messages ::slotted(*) { scroll-margin-block-start: var(--bk-message-list-jump-gap, var(--bk-space-2)); }

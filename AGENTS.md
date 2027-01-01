@@ -400,8 +400,8 @@ Run checks only through these commands. Do not write your own chains of check co
   of each story at 1280 px in light and dark, and of the examples also at 1920 px (`wide`), where page widths and
   centring show. You do not make a baseline. Changed screenshots do not make the check fail. Look at each changed
   screenshot in `.run/visual/index.html`. Only stories that fail to render make the check fail.
-- Never hide the scroll bars in a screenshot. Playwright hides them on its own: start the browser with `SCROLL_BARS` from
-  `scripts/storybook.mjs`. The checks do this.
+- Never hide the scroll bars, in a screenshot, a test or a measurement. Playwright hides them on its own: start each browser with
+  `ignoreDefaultArgs: ["--hide-scrollbars"]` (`SCROLL_BARS` in `scripts/storybook.mjs`). `make check` fails for a browser without it.
 - `make visual` never checks all stories, also not before a release. Without `--filter`, it makes screenshots of the
   stories that the uncommitted change touches (`--changed`). It stops if these are more than 60: name the stories that
   show the change with `--filter`.

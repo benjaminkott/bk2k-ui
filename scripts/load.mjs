@@ -35,7 +35,8 @@ const form = `<bk-shell-centered><bk-card heading="Sign in"><bk-stack><bk-input-
 const PAGES = {
   "app": { html: app, lang: "en", width: 1280 },
   "app-german": { html: app, lang: "de", width: 1280 },
-  "app-phone": { html: app, lang: "en", width: 390 },
+  // A phone draws its scroll bars over the page.
+  "app-phone": { html: app, lang: "en", width: 390, phone: true },
   "form": { html: form, lang: "en", width: 1280 },
   "form-german": { html: form, lang: "de", width: 1280 },
 };
@@ -64,10 +65,10 @@ const server = createSecureServer({ key: readFileSync(join(OUT, "key.pem")), cer
   setTimeout(() => res.writeHead(200, { "content-type": html ? "text/html" : path.endsWith(".css") ? "text/css" : "text/javascript", "content-encoding": "gzip" }).end(zip), html ? 0 : DELAY + zip.length / 1250);
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
-const browser = await chromium.launch();
+const browser = await chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
 let failed = 0;
 for (const name of names) {
-  const { width } = PAGES[name], page = await browser.newPage({ viewport: { width, height: 800 }, reducedMotion: "reduce", ignoreHTTPSErrors: true });
+  const { width, phone = false } = PAGES[name], page = await browser.newPage({ viewport: { width, height: 800 }, isMobile: phone, hasTouch: phone, reducedMotion: "reduce", ignoreHTTPSErrors: true });
   await page.addInitScript(() => {
     // Counts the renders of each element: Lit calls performUpdate for each one.
     const renders = (window.__renders = new Map()), define = customElements.define.bind(customElements);

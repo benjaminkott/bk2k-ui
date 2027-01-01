@@ -12,6 +12,9 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 ### Fixes
 
 - `bk-instruction`: a value that has no room beside the text goes below it. Before, it left the container.
+- `bk-nav-item`, `bk-nav-group`: a menu in the slot `actions` stays open when the pointer leaves the row.
+- `bk-message-list`: the room of the scroll bar is there from the start, so the messages keep their width when the bar appears. Before, the
+  first Tab past a list of some hundred messages stopped the page for seconds.
 
 ## 0.7.68
 

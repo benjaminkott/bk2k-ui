@@ -90,3 +90,12 @@ describe("cloak: an undefined table", () => {
     style.remove();
   });
 });
+
+describe("the browser of the tests", () => {
+  it("shows scroll bars that take room, as for a user", () => {
+    const box = document.createElement("div");
+    box.style.cssText = "block-size: 50px; inline-size: 100px; overflow-y: scroll";
+    document.body.append(box);
+    expect(box.offsetWidth - box.clientWidth).toBeGreaterThan(0);
+  });
+});

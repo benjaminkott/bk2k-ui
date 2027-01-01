@@ -34,7 +34,8 @@ export default defineConfig({
     browser: {
       enabled: true,
       headless: true,
-      provider: playwright(),
+      // The scroll bars take their room, as for a user: Playwright hides them without this.
+      provider: playwright({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } }),
       commands: { parkPointer, lockTrace, unlockTrace },
       instances: [{ browser: "chromium" }],
     },

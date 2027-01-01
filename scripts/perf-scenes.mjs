@@ -21,7 +21,7 @@ const server = createServer((req, res) => {
   try { res.setHeader("content-type", extname(path) === ".js" ? "text/javascript" : "application/octet-stream").end(readFileSync(join(OUT, path))); } catch { res.writeHead(404).end(); }
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
-const browser = await chromium.launch(), runs = Number(args.runs ?? 3), median = (list) => [...list].sort((a, b) => a - b)[list.length >> 1];
+const browser = await chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] }), runs = Number(args.runs ?? 3), median = (list) => [...list].sort((a, b) => a - b)[list.length >> 1];
 const start = async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
   page.on("pageerror", (e) => console.log(`✗ ${e.message.split("\n")[0]}`));

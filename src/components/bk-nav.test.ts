@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { commands, userEvent } from "vitest/browser";
 import { deepActiveElement } from "../internal/anchor.js";
 // The icons that the tests name as an app would: the whole set.
 import "../icons/core.js";
 import "./bk-nav.js";
+import "./bk-menu.js";
+import "./bk-button.js";
 import "./bk-status-dot.js";
 import "./bk-logo.js";
 import "./bk-avatar.js";
@@ -529,6 +531,32 @@ describe("bk-nav landmark names", () => {
       warn.mockRestore();
     }
   });
+});
+
+describe("bk-nav: a menu in the actions of a row", () => {
+  const menu = `<bk-menu slot="actions"><bk-button slot="trigger" variant="ghost" size="sm" icon="more-vert" label="More"></bk-button>
+    <bk-menu-item>Rename</bk-menu-item><bk-menu-item>Remove</bk-menu-item></bk-menu>`;
+  for (const [name, markup] of [
+    ["an item", `<bk-nav><bk-nav-item class="row" href="#a">A${menu}</bk-nav-item></bk-nav>`],
+    ["a group", `<bk-nav><bk-nav-group class="row" label="A" collapsible>${menu}<bk-nav-item href="#b">B</bk-nav-item></bk-nav-group></bk-nav>`],
+  ]) {
+    it(`stays open when the pointer leaves ${name}, and the actions go away after it closes`, async () => {
+      const nav = await mount(markup);
+      const el = nav.querySelector("bk-menu")!, item = nav.querySelector("bk-menu-item")!, trigger = nav.querySelector("bk-button")!;
+      await userEvent.hover(nav.querySelector(".row")!, { timeout: 2000 });
+      await userEvent.click(trigger, { timeout: 2000 });
+      await vi.waitFor(() => expect(item.checkVisibility()).toBe(true));
+      await commands.parkPointer();
+      (deepActiveElement() as HTMLElement | null)?.blur();
+      await new Promise((r) => setTimeout(r, 100));
+      expect(el.open).toBe(true);
+      expect(item.checkVisibility()).toBe(true);
+      el.hide();
+      await vi.waitFor(() => expect(el.open).toBe(false));
+      (deepActiveElement() as HTMLElement | null)?.blur();
+      await vi.waitFor(() => expect(trigger.checkVisibility()).toBe(false));
+    });
+  }
 });
 
 describe("bk-nav nested groups", () => {

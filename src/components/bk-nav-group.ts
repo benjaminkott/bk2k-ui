@@ -6,6 +6,7 @@ import { ChildrenController } from "../internal/slots.js";
 import { showAnchored } from "../internal/anchor.js";
 import { startShift } from "../internal/start-shift.js";
 import { define } from "../internal/define.js";
+import { openPopups } from "../internal/open-popups.js";
 import { LinkController } from "../internal/link.js";
 import { emitToggle } from "../internal/events.js";
 import { setHostVars } from "../internal/host-vars.js";
@@ -247,6 +248,7 @@ export class BkNavGroup extends BkElement {
   private links = new LinkController(this);
   /** The role `listitem` and the states `collapsed`, `horizontal` and `nested`: the host has only the attributes of the app. */
   private internals = this.attachInternals();
+  private popups = openPopups(() => this.internals.states);
 
   constructor() {
     super();
@@ -389,8 +391,8 @@ export class BkNavGroup extends BkElement {
     }
     .head.lead > .heading { padding-inline-start: 0; }
     .actions { display: none; flex: none; align-items: center; gap: var(--bk-space-0); padding-inline-end: var(--bk-space-1); }
-    .head:focus-within .actions { display: flex; }
-    .head.swap:focus-within .end { display: none; }
+    .head:focus-within .actions, :host(:state(popup-open)) .head .actions { display: flex; }
+    .head.swap:focus-within .end, :host(:state(popup-open)) .head.swap .end { display: none; }
     @media (hover: hover) {
       .head:hover .actions { display: flex; }
       .head.swap:hover .end { display: none; }
@@ -881,7 +883,7 @@ export class BkNavGroup extends BkElement {
     const row = linked || this.hasActions;
     const lead = toggle !== nothing && !this.icon && !this.hasStart;
     return html`<div class="divider" role="presentation"></div>
-      <div class="head ${row ? "row" : ""} ${this.hasActions ? "swap" : ""} ${lead ? "lead" : ""} ${this.hasDescription ? "two" : ""}">${lead ? toggle : nothing}${heading}<span class="actions" ?hidden=${!this.hasActions || this.collapsed}><slot name="actions" @slotchange=${this.onSlot}></slot></span>${lead ? nothing : toggle}</div>
+      <div class="head ${row ? "row" : ""} ${this.hasActions ? "swap" : ""} ${lead ? "lead" : ""} ${this.hasDescription ? "two" : ""}">${lead ? toggle : nothing}${heading}<span class="actions" ?hidden=${!this.hasActions || this.collapsed} @open=${this.popups} @close=${this.popups}><slot name="actions" @slotchange=${this.onSlot}></slot></span>${lead ? nothing : toggle}</div>
       <div class="items tree" part="items" role="list" aria-labelledby=${labelId} ?hidden=${this.collapsible && !this.open && !this.collapsed}><slot></slot><slot name="panel"></slot></div>`;
   }
 

@@ -28,6 +28,8 @@ const boxes = (el: BkSplitGrid) => {
   el.shadowRoot!.getAnimations().forEach((a) => a.finish());
   return el.panes.map((t) => t.getBoundingClientRect());
 };
+/** The width that the panes share: the rows scroll, so the scroll bar takes its room. */
+const room = (el: BkSplitGrid) => [...el.shadowRoot!.querySelectorAll<HTMLElement>("*")].find((e) => getComputedStyle(e).overflowY === "auto")!.clientWidth;
 const dividers = (el: BkSplitGrid) => [...el.shadowRoot!.querySelectorAll<HTMLElement>("[role=separator][aria-orientation=vertical]")];
 const rowDividers = (el: BkSplitGrid) => [...el.shadowRoot!.querySelectorAll<HTMLElement>("[role=separator][aria-orientation=horizontal]")];
 const cells = (el: BkSplitGrid) => [...el.shadowRoot!.querySelectorAll<HTMLElement>(".cell")];
@@ -60,7 +62,7 @@ describe("bk-split-grid", () => {
   it("fixes the columns with cols and shares the height with rows", async () => {
     const el = await mount(`<bk-split-grid min="sm" cols="2" rows="1">${panes(4)}</bk-split-grid>`);
     const b = boxes(el);
-    expect(Math.round(b[0].width)).toBe(495);
+    expect(Math.round(b[0].width)).toBe((room(el) - 10) / 2);
     expect(Math.round(b[0].height)).toBe(400);
     expect(Math.round(b[2].top)).toBe(Math.round(b[0].bottom) + 10);
   });
@@ -144,7 +146,7 @@ describe("bk-split-grid", () => {
   it("stacks below stack-below", async () => {
     const el = await mount(`<bk-split-grid stack-below="md" min="xs">${panes(3)}</bk-split-grid>`, 500);
     const b = boxes(el);
-    expect(Math.round(b[0].width)).toBe(500);
+    expect(Math.round(b[0].width)).toBe(room(el));
     expect(b[1].top).toBeGreaterThan(b[0].bottom);
     expect(dividers(el).length).toBe(0);
     await settle();

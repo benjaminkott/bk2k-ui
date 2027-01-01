@@ -38,7 +38,7 @@ const server = createServer((req, res) => {
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const base = `http://127.0.0.1:${server.address().port}/`;
 
-const browser = await chromium.launch({ args: ["--js-flags=--expose-gc"] });
+const browser = await chromium.launch({ args: ["--js-flags=--expose-gc"], ignoreDefaultArgs: ["--hide-scrollbars"] });
 const open = async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
   const early = (e) => console.log(`✗ the page: ${e.message.split("\n")[0]}`);

@@ -1348,6 +1348,7 @@ describe("bottom navigation (nav-placement=bottom)", () => {
   });
 
   it("the drawer keeps the rest and no longer holds the nav; the bar sits below the page and nothing overlaps", async () => {
+    await page.viewport(1280, 800);
     const shell = await bottom("500px");
     expect($(shell, ".toggle")).toBeTruthy();
     const slots = [...drawer(shell).querySelectorAll("slot")].map((s) => s.name);

@@ -5,6 +5,7 @@ import { ChildrenController } from "../internal/slots.js";
 import { controlsList, type TriggerAria } from "../internal/anchor.js";
 import { startShift } from "../internal/start-shift.js";
 import { define } from "../internal/define.js";
+import { openPopups } from "../internal/open-popups.js";
 import { LinkController } from "../internal/link.js";
 import { base, countBadge, interactive, srOnly } from "../internal/styles.js";
 import "./bk-icon.js";
@@ -240,6 +241,7 @@ export class BkNavItem extends BkElement {
   private i18n = new LocalizeController(this);
   /** The states `collapsed` and `horizontal`: the host has only the attributes of the app. */
   private internals = this.attachInternals();
+  private popups = openPopups(() => this.internals.states);
 
   constructor() {
     super();
@@ -442,8 +444,8 @@ export class BkNavItem extends BkElement {
       block-size: calc(1lh + 2 * var(--bk-space-1));
       font-size: var(--bk-nav-item-font-size, var(--bk-text-sm)); line-height: var(--bk-line-height-tight);
     }
-    .row.has-actions:focus-within .actions { display: flex; }
-    .row.has-actions:focus-within .end { display: none; }
+    .row.has-actions:focus-within .actions, :host(:state(popup-open)) .row.has-actions .actions { display: flex; }
+    .row.has-actions:focus-within .end, :host(:state(popup-open)) .row.has-actions .end { display: none; }
     @media (hover: hover) {
       .row.has-actions:hover .actions { display: flex; }
       .row.has-actions:hover .end { display: none; }
@@ -612,7 +614,7 @@ export class BkNavItem extends BkElement {
       const tip = this.truncated && this.text
         ? html`<bk-tooltip for="link" placement=${placement} delay="500"><span slot="content"><span aria-hidden="true">${this.text}</span>${hint ? html` <span class="tip-hint" part="hint">${hint}</span>` : nothing}</span></bk-tooltip>`
         : hint ? html`<bk-tooltip for="link" placement=${placement} delay="500" content=${hint}></bk-tooltip>` : nothing;
-      return html`<div class="row ${actions ? "has-actions" : ""} ${this.hasDescription && !stacked ? "two" : ""}">${link}<span class="actions" ?hidden=${!actions}><slot name="actions" @slotchange=${this.onLabelSlot}></slot></span></div>${tip}`;
+      return html`<div class="row ${actions ? "has-actions" : ""} ${this.hasDescription && !stacked ? "two" : ""}">${link}<span class="actions" ?hidden=${!actions} @open=${this.popups} @close=${this.popups}><slot name="actions" @slotchange=${this.onLabelSlot}></slot></span></div>${tip}`;
     }
     if (!this.text) return link;
     // The label (and count) in the tooltip repeat the name: only the hint is the description.
