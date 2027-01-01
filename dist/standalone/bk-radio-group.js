@@ -1,0 +1,203 @@
+import "./chunks/look-DOEVNJBy.js";
+import "./chunks/rolldown-runtime-BMBA7GOT.js";
+import "./chunks/common-CB91Ehn2.js";
+import "./chunks/choice-media-BKlo0raE.js";
+import "./chunks/toggle-control-CaArAgV4.js";
+import { K as e, Q as t, Z as n, _ as i, c, ct as f, d, it as s, r, w as l } from "./chunks/base-BmP-RTiA.js";
+import { g as u } from "./chunks/state-C5jUTwtS.js";
+import { t as o } from "./chunks/grid-step-BLtfN_eZ.js";
+import { a, r as p } from "./chunks/parts-Ck7O1K0a.js";
+import { BkRadio as m } from "./bk-radio.js";
+// dist/i18n/parts/en/components/bk-radio-group.js
+c("en", "components/bk-radio-group", { selectOption: "Select one of these options." });
+// dist/components/bk-radio-group.js
+var h = class extends a {
+	static properties = {
+		...a.properties,
+		optional: {
+			type: Boolean,
+			reflect: !0
+		},
+		value: {},
+		label: {},
+		hint: {},
+		error: {},
+		orientation: {
+			reflect: !0,
+			useDefault: !0
+		},
+		size: {
+			reflect: !0,
+			useDefault: !0
+		},
+		variant: {
+			reflect: !0,
+			useDefault: !0
+		},
+		readonly: {
+			type: Boolean,
+			reflect: !0
+		},
+		activation: {
+			reflect: !0,
+			useDefault: !0
+		},
+		hideControl: {
+			type: Boolean,
+			attribute: "hide-control",
+			reflect: !0
+		}
+	};
+	defaultValue = "";
+	radios = [];
+	pictures = !1;
+	observer = t(() => this.requestUpdate());
+	constructor() {
+		super(), this.optional = !1, this.value = "", this.label = "", this.hint = "", this.error = "", this.orientation = "vertical", this.size = "md", this.variant = "default", this.readonly = !1, this.activation = "automatic", this.hideControl = !1, this.addEventListener("click", this.onClick), this.addEventListener("keydown", this.onKeydown), this.addEventListener("focusout", this.onFocusout);
+	}
+	connectedCallback() {
+		if (super.connectedCallback(), this.defaultValue ||= this.getAttribute("value") ?? this.value, !this.defaultValue) {
+			let e = [...n(this)?.children ?? []].find((e) => e.localName === "bk-radio" && e.hasAttribute("checked"));
+			e && (this.value = this.defaultValue = e.getAttribute("value") ?? "");
+		}
+		this.observer.observe(this, {
+			childList: !0,
+			subtree: !0,
+			attributes: !0,
+			attributeFilter: [
+				"value",
+				"disabled",
+				"variant"
+			]
+		}), this.requestUpdate();
+	}
+	disconnectedCallback() {
+		super.disconnectedCallback(), this.observer.disconnect();
+	}
+	static styles = [
+		i,
+		l,
+		f`
+    :host { display: block; }
+    .group {
+      display: flex; flex-direction: column; gap: var(--bk-radio-group-gap, var(--bk-space-1));
+    }
+    :host([variant="card"]) .group { gap: var(--bk-radio-group-gap, var(--bk-space-2)); }
+    :host([orientation="horizontal"]) .group {
+      flex-direction: row; flex-wrap: wrap; column-gap: var(--bk-radio-group-gap-inline, var(--bk-space-4));
+    }
+    /* Cards side by side share the row. When they wrap, they keep the columns of a grid, so many short cards (time slots) line up. */
+    :host([orientation="horizontal"][variant="card"]) .group {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--bk-radio-group-card-min-width, 7rem)), 1fr));
+      column-gap: var(--bk-radio-group-gap-inline, var(--bk-space-2));
+    }
+    /* Cards with pictures: a card of a row that is not full keeps the width of its column. */
+    :host(:state(media)[orientation="horizontal"][variant="card"]) .group {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--bk-radio-group-card-min-width, var(--bk-width-xs))), 1fr));
+      gap: var(--bk-radio-group-gap, var(--bk-space-3)) var(--bk-radio-group-gap-inline, var(--bk-space-3));
+    }
+    :host([orientation="horizontal"][variant="card"]) ::slotted(bk-radio) { min-width: 0; }
+    :host([size="sm"]) .label { font-size: var(--bk-field-label-size, var(--bk-type-small)); }
+  `
+	];
+	get control() {
+		return this.renderRoot?.querySelector(".group") ?? null;
+	}
+	formValue() {
+		return this.selected ? this.value : null;
+	}
+	resetValue() {
+		this.value = this.defaultValue;
+	}
+	restoreValue(e) {
+		this.value = e;
+	}
+	computeValidity() {
+		return this.required && !this.selected ? {
+			flags: { valueMissing: !0 },
+			message: d(r(this), "selectOption")
+		} : {
+			flags: {},
+			message: ""
+		};
+	}
+	get selected() {
+		return this.radios.find((e) => e.value === this.value);
+	}
+	focus(e) {
+		let t = this.selected;
+		(t && !t.disabled ? t : this.radios.find((e) => !e.disabled))?.focus(e);
+	}
+	willUpdate(e) {
+		super.willUpdate(e), this.radios = [...n(this)?.children ?? []].filter((e) => e instanceof m);
+		let t = this.internals;
+		t.role = "radiogroup", this.pictures = this.radios.some((e) => !!e.querySelector(":scope > [slot=\"media\"]")), this.pictures ? t.states.add("media") : t.states.delete("media"), t.ariaLabel = this.label || null, t.ariaDescription = this.error || this.validationText || this.fieldHintText(this.hint) || null, t.ariaRequired = this.required ? "true" : null, t.ariaInvalid = this.invalid || this.error ? "true" : null, t.ariaDisabled = this.isDisabled ? "true" : null, t.ariaReadOnly = this.readonly ? "true" : null, t.ariaOrientation = this.orientation === "horizontal" ? "horizontal" : null;
+	}
+	updated(e) {
+		super.updated(e);
+		for (let e of this.renderRoot.querySelectorAll(".label, .hint, .error")) e.setAttribute("aria-hidden", "true");
+		let t = this.isDisabled, n = this.selected, i = (this.focusOnly ? this.radios.find((e) => !e.disabled && e.matches(":focus")) : void 0) ?? (n && !n.disabled ? n : this.radios.find((e) => !e.disabled)), c = this.invalid || !!this.error;
+		for (let e of this.radios) e.checked = e === n, e.tabIndex = !t && e === i ? 0 : -1, e.setGroupState({
+			card: (e.variant || this.variant) === "card",
+			invalid: c,
+			groupDisabled: t,
+			size: this.size,
+			readonly: this.readonly,
+			hideControl: this.hideControl
+		});
+	}
+	get focusOnly() {
+		return this.readonly || this.activation === "manual";
+	}
+	onFocusout = (e) => {
+		this.focusOnly && !this.contains(e.relatedTarget) && this.requestUpdate();
+	};
+	radioFrom(e) {
+		let t = e.target?.closest?.("bk-radio");
+		return t instanceof m && t.parentElement === this ? t : null;
+	}
+	pick(e) {
+		this.isDisabled || this.readonly || e.disabled || e.value === this.value || (this.value = e.value, u(this, "input"), u(this, "change"));
+	}
+	onClick = (e) => {
+		if (e.target === this) {
+			this.focus();
+			return;
+		}
+		let t = this.radioFrom(e);
+		!t || t.disabled || this.isDisabled || e.target.closest("a, button") && e.target !== t || (t.focus(), this.pick(t));
+	};
+	onKeydown = (e) => {
+		let t = this.radioFrom(e);
+		if (!t || e.target !== t || this.isDisabled) return;
+		let n = e.key === "Enter" && this.activation === "manual" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey;
+		if (e.key === " " || n) {
+			e.preventDefault(), t.click();
+			return;
+		}
+		let i = this.matches(":dir(rtl)"), c = e.key === "ArrowDown" || e.key === (i ? "ArrowLeft" : "ArrowRight") ? 1 : e.key === "ArrowUp" || e.key === (i ? "ArrowRight" : "ArrowLeft") ? -1 : 0;
+		if (!c) return;
+		e.preventDefault();
+		let f = this.radios.filter((e) => !e.disabled);
+		if (!f.length) return;
+		let d = f.indexOf(t), s = this.pictures && this.variant === "card" && this.orientation === "horizontal" && o(f, t, e.key, i) || f[(d + c + f.length) % f.length];
+		for (let e of this.radios) e.tabIndex = e === s ? 0 : -1;
+		s.focus(), this.focusOnly || this.pick(s);
+	};
+	render() {
+		let e = this.error || this.validationText;
+		return s`<div @click=${(e) => e.target.matches?.("label") && this.focus()}>${p({
+			label: this.label,
+			hint: this.fieldHint(this.hint),
+			error: e,
+			required: this.required,
+			requiredText: this.requiredText,
+			optional: this.optional,
+			optionalText: this.optionalText,
+			labelFor: "control",
+			control: s`<div class="group" part="group" id="control"><slot></slot></div>`
+		})}</div>`;
+	}
+};
+e("bk-radio-group", h);
+export { h as BkRadioGroup };

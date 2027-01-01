@@ -1,0 +1,65 @@
+const round = (v) => Math.round(v * 1e5) / 1e5;
+const mix = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+const way = (from, to) => ({ x: round(to.x - from.x), y: round(to.y - from.y) });
+const curve = (a, b) => [a, { x: a.x + (a.out?.x ?? 0), y: a.y + (a.out?.y ?? 0) }, { x: b.x + (b.in?.x ?? 0), y: b.y + (b.in?.y ?? 0) }, b];
+function curveAt(a, b, t) {
+  if (!a.out && !b.in)
+    return mix(a, b, t);
+  const [p, q, r, s] = curve(a, b), u = mix(p, q, t), v = mix(q, r, t), w = mix(r, s, t);
+  return mix(mix(u, v, t), mix(v, w, t), t);
+}
+function splitAt(points, i, t) {
+  const j = (i + 1) % points.length, a = points[i], b = points[j], next = [...points];
+  let point;
+  if (!a.out && !b.in) {
+    const m = mix(a, b, t);
+    point = { x: round(m.x), y: round(m.y) };
+  } else {
+    const [p, q, r, s] = curve(a, b), u = mix(p, q, t), v = mix(q, r, t), w = mix(r, s, t), x = mix(u, v, t), y = mix(v, w, t), m = mix(x, y, t);
+    next[i] = { ...a, out: way(a, u) };
+    next[j] = { ...next[j], in: way(b, w) };
+    point = { x: round(m.x), y: round(m.y), in: way(m, x), out: way(m, y), smooth: true };
+  }
+  next.splice(i + 1, 0, point);
+  return next;
+}
+function roundPoint(points, i) {
+  const n = points.length, p = points[i], a = points[(i + n - 1) % n], b = points[(i + 1) % n];
+  const before = Math.hypot(p.x - a.x, p.y - a.y), after = Math.hypot(b.x - p.x, b.y - p.y), all = (before + after || 1) * 3;
+  const handle = (k) => ({ x: round((b.x - a.x) * k / all), y: round((b.y - a.y) * k / all) });
+  return { ...p, in: handle(-before), out: handle(after), smooth: true };
+}
+function cornerPoint({ in: _in, out: _out, smooth: _smooth, ...p }) {
+  return p;
+}
+const text = (v) => String(Math.round(v * 1e3) / 1e3);
+function imageAreaPath(points, width = 1, height = 1, closed = true) {
+  if (!points.length)
+    return "";
+  const at = (p) => `${text(p.x * width)} ${text(p.y * height)}`, last = points.length - (closed ? 0 : 1);
+  let d = `M${at(points[0])}`;
+  for (let i = 0; i < last; i++) {
+    const a = points[i], b = points[(i + 1) % points.length], [, q, r] = curve(a, b);
+    d += a.out || b.in ? `C${at(q)} ${at(r)} ${at(b)}` : `L${at(b)}`;
+  }
+  return closed ? `${d}Z` : d;
+}
+function imageAreaOutline(points, steps = 16) {
+  return points.flatMap((a, i) => {
+    const b = points[(i + 1) % points.length];
+    return Array.from({ length: a.out || b.in ? steps : 1 }, (_, k) => {
+      const p = curveAt(a, b, k / steps);
+      return { x: round(p.x), y: round(p.y) };
+    });
+  });
+}
+export {
+  cornerPoint,
+  curveAt,
+  imageAreaOutline,
+  imageAreaPath,
+  round,
+  roundPoint,
+  splitAt
+};
+//# sourceMappingURL=area-path.js.map

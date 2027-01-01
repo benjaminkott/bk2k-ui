@@ -1,0 +1,359 @@
+import "./chunks/rolldown-runtime-BMBA7GOT.js";
+import "./chunks/state-C5jUTwtS.js";
+import "./chunks/guard-D9sIvZbg.js";
+import { K as e, Y as t, _ as n, c as r, ct as i, it as a, ot as o, t as s, tt as _ } from "./chunks/base-BmP-RTiA.js";
+import { a as b, t as u } from "./chunks/common-CB91Ehn2.js";
+import { T } from "./chunks/look-DOEVNJBy.js";
+import { t as f } from "./chunks/i18n-mkIVIZ0d.js";
+import { i as p, n as m } from "./chunks/format-BbXwMXuW.js";
+import { S } from "./chunks/parts-Ck7O1K0a.js";
+import { t as g } from "./chunks/summary-DyyF7rRU.js";
+import { c, d, h, l, r as x, t as y } from "./chunks/frame-UCRlEW2H.js";
+import "./bk-chart-legend.js";
+// dist/components/bk-chart-donut.js
+r("en", "components/bk-chart-donut", {
+	chartCategory: "Category",
+	chartCategoryDetail: "{category}, {detail}",
+	chartData: "Chart data",
+	chartDetail: "Detail",
+	chartNoData: "No data",
+	chartPart: "{label}: {value} ({share})",
+	chartShare: "Share",
+	chartTotal: "Total",
+	chartValue: "Value",
+	share: "Share",
+	table: "Table"
+}), T();
+var C = Math.PI * 2, w = 6, v = (e, t, n) => `${e + t * Math.sin(n)},${e - t * Math.cos(n)}`;
+function E(e, t, n) {
+	let r = `M${e},${e - n}A${n},${n} 0 1 1 ${e},${e + n}A${n},${n} 0 1 1 ${e},${e - n}Z`;
+	return t > 0 ? `${r}M${e},${e - t}A${t},${t} 0 1 0 ${e},${e + t}A${t},${t} 0 1 0 ${e},${e - t}Z` : r;
+}
+function D(e, t, n, r, i, a) {
+	if (i - r >= C - 1e-9) return E(e, t, n);
+	let o = (e) => e > 0 ? Math.asin(Math.max(-1, Math.min(1, a / 2 / e))) : 0, s = (r + i) / 2, _ = Math.max(.5 / n, (i - r) / 2 - o(n)), b = s - _, u = s + _, T = `M${v(e, n, b)}A${n},${n} 0 ${+(2 * _ > Math.PI)} 1 ${v(e, n, u)}`;
+	if (t <= 0) {
+		let t = i - r;
+		return `${T}L${v(e, t < Math.PI ? Math.max(-n / 4, Math.min(n / 4, a / 2 / Math.sin(t / 2))) : 0, s)}Z`;
+	}
+	let f = Math.max(0, (i - r) / 2 - o(t)), p = s - f;
+	return `${T}L${v(e, t, s + f)}A${t},${t} 0 ${+(2 * f > Math.PI)} 0 ${v(e, t, p)}Z`;
+}
+var O = class extends t {
+	static properties = {
+		data: {
+			attribute: !1,
+			hasChanged: b
+		},
+		variant: {
+			reflect: !0,
+			useDefault: !0
+		},
+		show: {
+			reflect: !0,
+			useDefault: !0
+		},
+		heading: {},
+		level: { type: Number },
+		description: {},
+		table: {
+			type: Boolean,
+			reflect: !0
+		},
+		bare: {
+			type: Boolean,
+			reflect: !0
+		},
+		valueFormat: {
+			attribute: "value-format",
+			type: Object
+		},
+		max: { type: Number },
+		restLabel: { attribute: "rest-label" },
+		showTotal: {
+			attribute: "show-total",
+			type: Boolean,
+			reflect: !0
+		},
+		summary: {},
+		showSummary: {
+			attribute: "show-summary",
+			type: Boolean,
+			reflect: !0
+		}
+	};
+	i18n = new s(this);
+	chart = new y(this, ".plot", {
+		"--bk-chart-donut-width": NaN,
+		"--bk-chart-donut-thin-width": NaN,
+		"--bk-chart-segment-tall": 28,
+		"--bk-chart-segment-thin": 8
+	});
+	hot = -1;
+	active = 0;
+	constructor() {
+		super(), this.data = [], this.variant = "default", this.show = "share", this.table = !1, this.bare = !1, this.showTotal = !1, this.showSummary = !1;
+	}
+	static styles = [
+		n,
+		...x,
+		i`
+    /* The ring around the active mark shows keyboard focus: CSS shows it, as :focus-visible matches. */
+    .ring { display: none; }
+    svg:has(.hit:focus-visible) > .ring { display: inline; }
+    /* The ring and the legend beside it; the legend moves under the ring when the row has no room. */
+    .body { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-chart-donut-gap, var(--bk-space-5)); min-width: 0; }
+    .plot { flex: none; inline-size: min(100%, var(--bk-chart-donut-size)); aspect-ratio: 1; }
+    .body bk-chart-legend { flex: 1 1 0; min-width: min(100%, max-content); }
+    .body bk-chart-legend::part(list) { flex-direction: column; align-items: start; }
+    .track { fill: var(--bk-track); }
+    .centre {
+      position: absolute; inset: 25%; display: grid; place-content: center; justify-items: center; text-align: center;
+      min-width: 0; overflow-wrap: anywhere; pointer-events: none;
+      font-size: var(--bk-chart-donut-value-size, var(--bk-type-h3)); font-weight: var(--bk-weight-semibold);
+      line-height: var(--bk-line-height-heading); font-variant-numeric: tabular-nums; color: var(--bk-chart-value, var(--bk-text));
+    }
+    .centre-label {
+      font-size: var(--bk-text-xs); font-weight: var(--bk-weight-regular); line-height: var(--bk-line-height-tight);
+      color: var(--bk-chart-donut-label-color, var(--bk-text-muted));
+    }
+    :host([variant="pie"]) .centre { display: none; }
+    @media (forced-colors: active) { .track { fill: Canvas; stroke: GrayText; } }
+  `
+	];
+	get parts() {
+		return (this.data ?? []).filter((e) => e && Number.isFinite(e.value));
+	}
+	fmt(e) {
+		return p(this.i18n.locale, e, this.valueFormat);
+	}
+	get sum() {
+		return this.parts.reduce((e, t) => e + Math.max(0, t.value), 0);
+	}
+	get total() {
+		return Math.max(this.sum, this.max ?? 0);
+	}
+	share(e) {
+		let t = this.total;
+		return t ? Math.max(0, e) / t : 0;
+	}
+	partLabel(e) {
+		let t = f(this.i18n.locale, "chartPart", {
+			label: e.label,
+			value: this.fmt(e.value),
+			share: S(this.i18n.locale, this.share(e.value), 1)
+		});
+		return e.caption ? f(this.i18n.locale, "chartCategoryDetail", {
+			category: t,
+			detail: e.caption
+		}) : t;
+	}
+	willUpdate(e) {
+		e.has("data") && (this.active = Math.min(this.active, Math.max(0, this.parts.length - 1)));
+	}
+	segments() {
+		let e = this.total;
+		if (!e) return [];
+		let t = 0, n = [];
+		this.parts.forEach((r, i) => {
+			if (r.value <= 0) return;
+			let a = r.value / e;
+			n.push({
+				i,
+				a0: t,
+				a1: t + a * C,
+				share: a,
+				part: r,
+				color: c(r, i),
+				slot: l(r, i),
+				rest: !1
+			}), t += a * C;
+		});
+		let r = e - this.sum;
+		return r > 0 && n.push({
+			i: this.parts.length,
+			a0: t,
+			a1: C,
+			share: r / e,
+			part: {
+				label: this.restLabel ?? "",
+				value: r
+			},
+			color: "var(--bk-track)",
+			slot: -1,
+			rest: !0
+		}), n;
+	}
+	reachable(e) {
+		return e.filter((e) => !e.rest || this.restLabel);
+	}
+	geometry() {
+		let e = this.chart.width, t = this.chart.height, n = Math.floor(Math.min(e, t) / 2) * 2, r = n / 2, i = Math.max(1, r - w), a = this.chart.extra, o = (e, t) => Math.round(Number.isFinite(e) ? e : t), s = this.variant === "pie" ? i : this.variant === "thin" ? Math.max(1, Math.min(i / 2, o(a["--bk-chart-donut-thin-width"], a["--bk-chart-segment-thin"]))) : Math.max(1, Math.min(i / 2, o(a["--bk-chart-donut-width"], a["--bk-chart-segment-tall"])));
+		return {
+			D: n,
+			c: r,
+			R: i,
+			t: s,
+			r: i - s
+		};
+	}
+	shape(e, t, n = 0) {
+		let { c: r, R: i, t: a, r: o } = this.geometry(), s = (t > 1 ? this.chart.specs.gap : 0) - 2 * n;
+		return this.variant === "thin" ? function(e, t, n, r, i, a) {
+			if (i - r >= C - 1e-9) return E(e, t - n, t + n);
+			let o = (r + i) / 2, s = (i - r) / 2 - (a / 2 + n) / t;
+			if (s <= 0) {
+				let [r, i] = v(e, t, o).split(",").map(Number);
+				return `M${r - n},${i}a${n},${n} 0 1 0 ${2 * n},0a${n},${n} 0 1 0 ${-2 * n},0Z`;
+			}
+			let _ = o - s, b = o + s, u = t + n, T = t - n, f = +(2 * s > Math.PI);
+			return `M${v(e, u, _)}A${u},${u} 0 ${f} 1 ${v(e, u, b)}A${n},${n} 0 0 1 ${v(e, T, b)}A${T},${T} 0 ${f} 0 ${v(e, T, _)}A${n},${n} 0 0 1 ${v(e, u, _)}Z`;
+		}(r, i - a / 2, a / 2 + n, e.a0, e.a1, s) : D(r, this.variant === "pie" ? 0 : Math.max(0, o - n), i + n, e.a0, e.a1, s);
+	}
+	tooltip(e) {
+		let t = this.i18n.locale, { c: n, R: r } = this.geometry(), i = (e.a0 + e.a1) / 2;
+		return {
+			title: e.part.label,
+			rows: [
+				{
+					label: f(t, "chartShare"),
+					value: S(t, e.share, 1),
+					color: e.color,
+					marker: "rect"
+				},
+				{
+					label: f(t, "chartValue"),
+					value: this.fmt(e.part.value)
+				},
+				...e.part.caption ? [{
+					label: f(t, "chartDetail"),
+					value: e.part.caption
+				}] : []
+			],
+			x: n + r * Math.sin(i),
+			y: n - r * Math.cos(i)
+		};
+	}
+	async onKey(e) {
+		let t = this.reachable(this.segments());
+		if (!t.length) return;
+		let n = Math.max(0, t.findIndex((e) => e.i === this.active));
+		switch (e.key) {
+			case "ArrowRight":
+			case "ArrowDown":
+				n = Math.min(t.length - 1, n + 1);
+				break;
+			case "ArrowLeft":
+			case "ArrowUp":
+				n = Math.max(0, n - 1);
+				break;
+			case "Home":
+				n = 0;
+				break;
+			case "End":
+				n = t.length - 1;
+				break;
+			case "Escape":
+				this.chart.hideTooltip();
+				return;
+			default: return;
+		}
+		e.preventDefault(), this.active = t[n].i, this.requestUpdate(), await this.updateComplete, this.renderRoot.querySelector(`.hit[data-i="${this.active}"]`)?.focus();
+	}
+	renderCentre() {
+		let { c: e, r: t } = this.geometry(), n = this.chart.width ? { inset: `${Math.round(e - t + this.chart.specs.clear)}px` } : {}, r = this.i18n.locale, i = this.parts.length ? this.showTotal ? a`<span>${this.fmt(this.sum)}</span><span class="centre-label">${f(r, "chartTotal")}</span>` : _ : a`<span class="centre-label">${f(r, "chartNoData")}</span>`;
+		return a`<div class="centre" part="centre" style=${u(n)}><slot>${i}</slot></div>`;
+	}
+	renderPlot() {
+		if (!this.chart.width || !this.chart.height) return a`<div class="plot" part="plot">${this.renderCentre()}</div>`;
+		let { D: e, c: t, R: n, t: r } = this.geometry(), i = this.chart.specs, s = this.i18n.locale, b = this.segments(), T = this.reachable(b), p = b.length, m = T.some((e) => e.i === this.active) ? this.active : T[0]?.i, S = this.variant === "thin", g = b.map((e) => e.rest ? o`<path class="track" d=${this.shape(e, p)}></path>` : o`<path class="mark ${this.hot === e.i ? "hot" : ""}" data-slot=${e.slot} style=${u({ "--_bk-chart-c": e.color })} d=${this.shape(e, p)}></path>`), c = Math.max(r, i.hitMin), d = (e) => {
+			let i = p === 1 ? e.a0 + C : e.a1;
+			return S ? D(t, Math.max(0, n - r / 2 - c / 2), n - r / 2 + c / 2, e.a0, i, 0) : D(t, this.variant === "pie" ? 0 : n - r, n, e.a0, i, 0);
+		}, l = T.map((e) => o`<path class="hit" data-i=${e.i} role="img" aria-label=${this.partLabel(e.part)} tabindex=${e.i === m ? 0 : -1}
+      d=${d(e)}
+      @pointerenter=${() => {
+			this.hot = e.i, this.chart.showTooltip(this.tooltip(e));
+		}}
+      @focus=${() => {
+			this.active = e.i, this.hot = e.i, this.chart.showTooltip(this.tooltip(e));
+		}}
+      @blur=${() => {
+			this.hot = -1, this.chart.hideTooltip();
+		}}></path>`), x = T.find((e) => e.i === this.active), y = x ? o`<path class="ring" d=${this.shape(x, p, 3)}></path>` : _;
+		return a`<div class="plot" part="plot">
+      <svg width=${e} height=${e} role="group" aria-label=${this.heading || this.getAttribute("aria-label") || f(s, "chartData")}
+        @keydown=${this.onKey} @pointerleave=${() => {
+			this.renderRoot.querySelector(".hit:focus") || (this.hot = -1, this.chart.hideTooltip());
+		}}>
+        ${h()}
+        ${p ? _ : o`<path class="track" d=${E(t, this.variant === "pie" ? 0 : n - r, n)}></path>`}
+        <g aria-hidden="true">${g}</g>
+        <g>${l}</g>
+        ${y}
+      </svg>
+      ${this.renderCentre()}
+    </div>`;
+	}
+	namedParts() {
+		let e = this.total - this.sum;
+		return this.restLabel && e > 0 ? [...this.parts, {
+			label: this.restLabel,
+			value: e
+		}] : this.parts;
+	}
+	tableModel() {
+		let e = this.i18n.locale, t = this.namedParts(), n = t.some((e) => e.caption), r = [
+			f(e, "chartCategory"),
+			f(e, "chartValue"),
+			f(e, "chartShare")
+		];
+		return {
+			caption: this.heading || this.getAttribute("aria-label") || f(e, "chartData"),
+			columns: n ? [...r, f(e, "chartDetail")] : r,
+			rows: t.map((t) => {
+				let r = [
+					t.label,
+					this.fmt(t.value),
+					S(e, this.share(t.value), 1)
+				];
+				return n ? [...r, t.caption ?? ""] : r;
+			})
+		};
+	}
+	summaryText() {
+		if (this.summary !== void 0) return this.summary;
+		let e = this.parts;
+		return e.length ? g(this.i18n.locale, this.heading || this.getAttribute("aria-label") || f(this.i18n.locale, "chartTotal"), e.map((e) => ({
+			name: e.label,
+			value: e.value
+		})), (e) => this.fmt(e ?? 0)) : "";
+	}
+	render() {
+		let e = this.parts, t = this.i18n.locale, n = !this.bare && e.length ? a`<bk-chart-legend marker="rect" .items=${this.namedParts().map((n, r) => ({
+			label: n.label,
+			caption: n.caption,
+			color: r < e.length ? c(n, r) : "var(--bk-track)",
+			value: this.show === "amount" ? this.fmt(n.value) : m(t, this.share(n.value))
+		}))}></bk-chart-legend>` : _;
+		return d({
+			locale: t,
+			heading: this.heading,
+			level: this.level,
+			description: this.description,
+			bare: this.bare,
+			table: this.table,
+			onToggle: () => {
+				this.table = !this.table, this.chart.hideTooltip();
+			},
+			legend: _,
+			plot: a`<div class="body">${this.renderPlot()}${n}</div>`,
+			model: this.chart.keep("table", () => this.tableModel()),
+			tooltip: this.chart.renderTooltip(),
+			label: this.getAttribute("aria-label") ?? void 0,
+			summary: this.chart.keep("summary", () => this.summaryText()),
+			showSummary: this.showSummary
+		});
+	}
+};
+e("bk-chart-donut", O);
+export { O as BkChartDonut };

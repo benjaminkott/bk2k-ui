@@ -1,0 +1,13 @@
+import "./chunks/look-DOEVNJBy.js";
+import "./chunks/base-BmP-RTiA.js";
+import "./chunks/rolldown-runtime-BMBA7GOT.js";
+import "./chunks/state-C5jUTwtS.js";
+import "./chunks/common-CB91Ehn2.js";
+import "./chunks/icons-shared-CPoecUeC.js";
+import "./chunks/choice-item-owQvKPry.js";
+import "./chunks/parts-Ck7O1K0a.js";
+import "./chunks/repeat-YNNYmT_0.js";
+import "./chunks/scroll-edges-DIdpj1jJ.js";
+import "./bk-tabs-item.js";
+import "./bk-tabs-panel.js";
+export { t as BkTabs } from "./chunks/bk-tabs-2XA9mHwk.js";

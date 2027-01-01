@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../src/internal/popups.ts"],
+  "sourcesContent": ["/** The popups that are open. Weak references: a popup that left the page does not stay in the memory. */\nlet shown: WeakRef<HTMLElement>[] = [];\n\nconst open = (ref: WeakRef<HTMLElement>) => !!ref.deref()?.matches(\":popover-open\");\n\n/** Notes a popup that shows now. `showPopup()` and the sheets call it. */\nexport function notePopup(popup: HTMLElement) {\n  shown = [...shown.filter(open), new WeakRef(popup)];\n}\n\n/**\n * Whether a popup is open that Escape closes: a list, a menu, a calendar, a colour panel, a popover. They are\n * `popover=\"auto\"`. A tooltip, the bubble of a slider and a manual popover do not count.\n */\nexport function popupOpen() {\n  shown = shown.filter(open);\n  return shown.some((ref) => ref.deref()!.popover === \"auto\");\n}\n"],
+  "mappings": "AACA,IAAI,QAAgC,CAAA;AAEpC,MAAM,OAAO,CAAC,QAA8B,CAAC,CAAC,IAAI,MAAK,GAAI,QAAQ,eAAe;AAG5E,SAAU,UAAU,OAAkB;AAC1C,UAAQ,CAAC,GAAG,MAAM,OAAO,IAAI,GAAG,IAAI,QAAQ,KAAK,CAAC;AACpD;AAMM,SAAU,YAAS;AACvB,UAAQ,MAAM,OAAO,IAAI;AACzB,SAAO,MAAM,KAAK,CAAC,QAAQ,IAAI,MAAK,EAAI,YAAY,MAAM;AAC5D;",
+  "names": []
+}

@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../../src/internal/late/bk-avatar-group.ts"],
+  "sourcesContent": ["import type { LateParts } from \"../late.js\";\n\n/** The list behind the \"+N\" of bk-avatar-group. The condition `bk-static` replaces this module with static.ts. */\nexport const lateParts: LateParts = {\n  \"bk-popover\": () => import(\"../../components/bk-popover.js\"),\n  \"bk-item-group\": () => import(\"../../components/bk-item-group.js\"),\n  \"bk-item\": () => import(\"../../components/bk-item.js\"),\n};\n"],
+  "mappings": "AAGO,MAAM,YAAuB;EAClC,cAAc,MAAM,OAAO,gCAAgC;EAC3D,iBAAiB,MAAM,OAAO,mCAAmC;EACjE,WAAW,MAAM,OAAO,6BAA6B;;",
+  "names": []
+}

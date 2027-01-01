@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../src/internal/open-popups.ts"],
+  "sourcesContent": ["/**\n * A row that shows its actions only under the pointer keeps them while a popup in them is open: the pointer leaves the row\n * on its way to the popup, and a hidden parent hides the popup too. While a popup is open, the host has the state `popup-open`.\n * Bind the same listener to `open` and `close` of the box of the actions. These events do not bubble, so it captures them.\n */\nexport function openPopups(states: () => CustomStateSet) {\n  const open = new Set<EventTarget>();\n  return {\n    capture: true,\n    handleEvent(e: Event) {\n      if (e.type === \"open\") open.add(e.target!);\n      else open.delete(e.target!);\n      if (open.size) states().add(\"popup-open\");\n      else states().delete(\"popup-open\");\n    },\n  };\n}\n"],
+  "mappings": "AAKM,SAAU,WAAW,QAA4B;AACrD,QAAM,OAAO,oBAAI,IAAG;AACpB,SAAO;IACL,SAAS;IACT,YAAY,GAAQ;AAClB,UAAI,EAAE,SAAS;AAAQ,aAAK,IAAI,EAAE,MAAO;;AACpC,aAAK,OAAO,EAAE,MAAO;AAC1B,UAAI,KAAK;AAAM,eAAM,EAAG,IAAI,YAAY;;AACnC,eAAM,EAAG,OAAO,YAAY;IACnC;;AAEJ;",
+  "names": []
+}
