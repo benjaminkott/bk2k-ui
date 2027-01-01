@@ -915,6 +915,8 @@ export class BkShellApp extends BkElement {
     /* The panel in it (a bk-panel with a tree) fills the column and scrolls its own body. */
     .nav-panel ::slotted(*), .nav-panel-body ::slotted(*) { flex: 1; min-height: 0; }
     .nav-panel-body { display: flex; flex-direction: column; }
+    /* The drawer is the surface: the panel fills it from edge to edge, as it fills its column on a wide screen, and is no box in a box. */
+    .drawer-body.nav-panel-body { padding: 0; --bk-panel-bg: var(--bk-ground); --bk-panel-border: none; --bk-panel-radius: 0px; --bk-panel-shadow: none; }
 
     .sidebar, .aside, .resize {
       position: sticky; top: var(--_bk-shell-app-top); height: var(--_bk-shell-app-area);

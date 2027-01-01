@@ -110,6 +110,9 @@ For a floating group with a surface, compose `bk-surface layer="overlay"` inside
 - Put a container around content only where the content needs a surface. Content on the page
   needs no card.
 - Do not nest cards. A card inside a card is a `bk-item-group`, a `bk-facts` or a `bk-fieldset`.
+- A dialog, a drawer, a popover and a panel are surfaces already. Do not put boxes into them: a list in a dialog is
+  `bk-item-group divided` without `surface`, and its groups have a `heading`. Use a surface in an overlay only for one thing that
+  the user picks up or chooses, for example a tile.
 - A modal layer (`bk-dialog`, `bk-drawer`, `bk-command-palette`) is one level above the page base. It has the colour of
   a card on the page: white in the light theme, one step lighter than the page in the dark theme. Its content steps
   up one level from it: a card in a dialog is one step lighter than the dialog in the dark theme. A popover and a
@@ -2225,6 +2228,8 @@ provider: playwright({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"]
   `@bk2k/ui/confirm.js`. Show a message without a question with `toast()`.
 - **Screenshots without scroll bars.** The headless browser hid them, so nobody saw the scroll bar across or the room that
   was missing. See [Screenshots and browser tests](#screenshots-and-browser-tests).
+- **Boxes in a box.** A dialog with three `bk-item-group surface` in it. The dialog is the surface: leave out `surface`, and use
+  `divided` and `heading`.
 - **No look at the result.** The agent did not open the screen at a narrow width and did not see
   the clipped table.
 

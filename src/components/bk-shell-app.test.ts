@@ -856,6 +856,21 @@ describe("bk-shell-app modes", () => {
       expect(s.querySelector<HTMLElement>("#toggle")!.hidden).toBe(true);
     });
 
+    it("a panel in the drawer has the surface of the drawer, from edge to edge: no box in a box", async () => {
+      const s = await mountMarkup("600px", `<bk-shell-app data-theme="dark"><span slot="header">Brand</span>
+        <bk-panel slot="nav-panel" heading="Pages"><p>Tree</p></bk-panel><p>Content</p></bk-shell-app>`);
+      s.toggleNavPanel(true);
+      await settled(s);
+      const dialog = drawerDialog(s, "nav-panel-drawer"), panel = s.querySelector("bk-panel")!;
+      const box = panel.shadowRoot!.querySelector(".panel")!, outer = dialog.getBoundingClientRect();
+      await vi.waitFor(() => expect(box.getBoundingClientRect().width).toBe(dialog.clientWidth));
+      expect(box.getBoundingClientRect().bottom).toBeCloseTo(outer.bottom, 0);
+      // The level of the lightness: a box in the drawer is one step lighter. The browser rounds the chroma of the two in its own way.
+      const lightness = (el: Element) => Number(/oklch\(([\d.]+)/.exec(getComputedStyle(el).backgroundColor)![1]);
+      expect(lightness(box)).toBe(lightness(dialog));
+      expect(lightness(panel.shadowRoot!.querySelector(".header")!)).toBe(lightness(dialog));
+    });
+
     it("below the breakpoint it is a drawer of its own; a followed link closes it", async () => {
       const s = await panel("600px");
       expect($(s, ".nav-panel")).toBeNull();
