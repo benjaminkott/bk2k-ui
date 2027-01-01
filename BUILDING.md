@@ -8,20 +8,56 @@ This file explains how to build a good screen with `@bk2k/ui`. It is in the pack
 - **USAGE.md**: the reference. It lists every element, the tokens and the setup.
 - **custom-elements.json**: the full API of every element. Look up each attribute there.
 
-The recipes come from the stories `Patterns/*` and `Examples/*` in Storybook. Open them to see the
-recipes run.
+The recipes come from the stories `Patterns/*` and `Examples/*` in the
+[public Storybook](https://benjaminkott.github.io/bk2k-ui/storybook/). Open them to see the recipes run.
 
 ## Work order
 
 1. Write the job of the screen in one sentence. For example: "The user finds a record and
    releases it." If you cannot write the sentence, ask.
 2. Choose the frame (see [Choose the frame](#choose-the-frame)).
-3. Choose the recipe that fits the job. Copy its skeleton and fill it.
+3. Look for an example that is close to your app (see [Start from an example](#start-from-an-example)). If there is one, it is the
+   template. Else choose the recipe that fits the job. Copy its skeleton and fill it.
 4. Look up each attribute in `custom-elements.json` before you use it. Do not guess. An unknown
    attribute does nothing and causes no error.
 5. Look at the result in a browser at 1440 px, 1024 px and 390 px, in light and in dark.
 6. Go through [Before you call a screen done](#before-you-call-a-screen-done). Fix each point that
    fails.
+
+## Start from an example
+
+The examples are complete apps and sites. They are public: open one in a browser, and take its code from the repository. They are
+not in the npm package. When one of them is close to your screen, it is the template. Do not rebuild it from its parts or from memory.
+
+1. Open the example and the pages that match your screen. Choose its other stories in the side bar.
+2. Copy the structure and the order of its markup, and its stylesheet `bk.css` (the look and the grids).
+3. Put your data in. What your app has in addition gets a place in this structure. What it does not have goes away.
+4. Make a screenshot of your page and of the example at the same size (1440 px and 390 px), and put them side by side. Each difference
+   comes from your data, or you correct it.
+
+| Your app | Example | Code |
+|---|---|---|
+| An app that works with a device and its pictures: a camera, a library, an editor | [Driftdeck](https://benjaminkott.github.io/bk2k-ui/storybook/?path=/story/examples-driftdeck--shoot) | [driftdeck](https://github.com/benjaminkott/bk2k-ui/tree/main/src/stories/examples/driftdeck) |
+| An app with a dashboard, projects, a gallery and settings | [Studio](https://benjaminkott.github.io/bk2k-ui/storybook/?path=/story/examples-studio--dashboard) | [examples.stories.ts](https://github.com/benjaminkott/bk2k-ui/blob/main/src/stories/examples/examples.stories.ts) |
+| Analytics: numbers, charts, reports, alerts | [Metrics](https://benjaminkott.github.io/bk2k-ui/storybook/?path=/story/examples-metrics--overview) | [metrics](https://github.com/benjaminkott/bk2k-ui/tree/main/src/stories/examples/metrics) |
+| Collections and their entries, the header in the sidebar | [Library](https://benjaminkott.github.io/bk2k-ui/storybook/?path=/story/examples-library--collection) | [library](https://github.com/benjaminkott/bk2k-ui/tree/main/src/stories/examples/library) |
+| Work with an assistant: conversations, tasks, usage | [Workbench](https://benjaminkott.github.io/bk2k-ui/storybook/?path=/story/examples-workbench--conversation) | [workbench](https://github.com/benjaminkott/bk2k-ui/tree/main/src/stories/examples/workbench) |
+| The backend of a website: a page tree, an editor in panels, media | [Pages](https://benjaminkott.github.io/bk2k-ui/storybook/?path=/story/examples-pages--page-layout) | [pages-editor](https://github.com/benjaminkott/bk2k-ui/tree/main/src/stories/examples/pages-editor) |
+| The settings of a device, with a store for its apps | [Tilewick](https://benjaminkott.github.io/bk2k-ui/storybook/?path=/story/examples-tilewick--apps) | [tilewick](https://github.com/benjaminkott/bk2k-ui/tree/main/src/stories/examples/tilewick) |
+| A small desktop app that sets up a device | [Marblefinch](https://benjaminkott.github.io/bk2k-ui/storybook/?path=/story/examples-marblefinch--overview) | [marblefinch](https://github.com/benjaminkott/bk2k-ui/tree/main/src/stories/examples/marblefinch) |
+| The site of a product: pricing, changelog, contact, sign-up | [Acme](https://benjaminkott.github.io/bk2k-ui/storybook/?path=/story/examples-acme--home) | [site](https://github.com/benjaminkott/bk2k-ui/tree/main/src/stories/examples/site) |
+| A product page with plans and questions | [Marketing](https://benjaminkott.github.io/bk2k-ui/storybook/?path=/story/examples-marketing--default) | [marketing](https://github.com/benjaminkott/bk2k-ui/tree/main/src/stories/examples/marketing) |
+| A landing page for developers, centred | [Launch](https://benjaminkott.github.io/bk2k-ui/storybook/?path=/story/examples-launch--default) | [launch](https://github.com/benjaminkott/bk2k-ui/tree/main/src/stories/examples/launch) |
+| A landing page for people who are not experts | [Household](https://benjaminkott.github.io/bk2k-ui/storybook/?path=/story/examples-household--default) | [household](https://github.com/benjaminkott/bk2k-ui/tree/main/src/stories/examples/household) |
+| A use-case page, quiet and editorial | [Solution](https://benjaminkott.github.io/bk2k-ui/storybook/?path=/story/examples-solution--default) | [solution](https://github.com/benjaminkott/bk2k-ui/tree/main/src/stories/examples/solution) |
+| A site that lives on its photos | [Harbour](https://benjaminkott.github.io/bk2k-ui/storybook/?path=/story/examples-harbour--home) | [harbour](https://github.com/benjaminkott/bk2k-ui/tree/main/src/stories/examples/harbour) |
+| A shop and a company site | [Thimbleoak](https://benjaminkott.github.io/bk2k-ui/storybook/?path=/story/examples-thimbleoak--home) | [thimbleoak](https://github.com/benjaminkott/bk2k-ui/tree/main/src/stories/examples/thimbleoak) |
+| The site of an open-source foundation | [Commons](https://benjaminkott.github.io/bk2k-ui/storybook/?path=/story/examples-commons--home) | [commons](https://github.com/benjaminkott/bk2k-ui/tree/main/src/stories/examples/commons) |
+| A loud site in one brand colour | [Records](https://benjaminkott.github.io/bk2k-ui/storybook/?path=/story/examples-records--home) | [records](https://github.com/benjaminkott/bk2k-ui/tree/main/src/stories/examples/records) |
+
+The patterns show one part of an app (a sign-in, an inbox, an empty state): [Patterns](https://benjaminkott.github.io/bk2k-ui/storybook/?path=/story/patterns-dashboard--movable-cards) in the
+same Storybook, with their code in [src/stories/patterns](https://github.com/benjaminkott/bk2k-ui/tree/main/src/stories/patterns).
+A recipe below names its story: search for the name there.
 
 ## Choose the frame
 

@@ -522,6 +522,11 @@ with its licence text. The package contains the file, and `dist/standalone/` con
 - The command releases only what is on `origin/main`, from a clean working tree. It runs the build, and it checks that each file that `package.json` exports is in the release.
 - A change that an app needs is done when it is on npm and the app uses the new version.
 - When npm shows the new version, send it to each app session that asked for a change in it.
+- A message to an app names the template first: the example or the pattern for its screen, with the link to the public Storybook and the
+  link to the code (BUILDING.md, "Start from an example"). Say that it is the template and which pages match. After that, name the
+  elements. Do not send a list of elements alone: the app then puts them into its old structure.
+- When an app builds a screen from an example, ask for screenshots of both side by side, and correct them before the owner sees the screen.
+- A new example gets a row in the table of "Start from an example" in BUILDING.md (`make check` tests this).
 - Do not update an app, and do not propose it. The owner changes the apps to a new version.
 - Each release has a section in CHANGELOG.md: the changes that need a line in an app first, then the new things,
   the fixes and the smaller things. Write it before the release; the package contains it.

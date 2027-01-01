@@ -6,6 +6,7 @@ and in Storybook: attributes, slots, events, CSS parts and CSS tokens.
 
 **Before you build a screen, read `node_modules/@bk2k/ui/BUILDING.md`.** It tells you which frame,
 container and recipe to use, and it has the rules for the look of an app. This file is the reference.
+Complete apps to start from, with their code, are in its section "Start from an example".
 
 ## Upgrading to 0.6: icons and German load where an app names them
 

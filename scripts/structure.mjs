@@ -2,6 +2,7 @@
 //   element     each element extends BkElement (internal/element.ts), which loads parts late and settles `updateComplete`
 //   observer    resizeObserver(), mutationObserver() (internal/server.ts), watchSize() (internal/layout.ts)
 //   lifecycle   no read of the layout in the constructor, connectedCallback, willUpdate, render, firstUpdated, updated: readSoon(), LayoutController
+//   example     each example app has a row in BUILDING.md, "Start from an example"
 // An exception has its reason in a comment on the line or directly above it: `// structure-ok: <reason>`.
 // Usage: node scripts/structure.mjs [--count]
 import { globSync, readFileSync } from "node:fs";
@@ -73,6 +74,9 @@ for (const file of files) {
     for (const [name, body] of members) if (LIFECYCLE.has(name)) follow(body, name);
   });
 }
+// Each example app is in the table "Start from an example" of BUILDING.md, so the apps find it and its code.
+const guide = readFileSync("BUILDING.md", "utf8");
+for (const file of globSync("src/stories/examples/*/*.stories.ts")) if (!guide.includes(`/${file.slice(0, file.lastIndexOf("/"))})`)) faults.push({ rule: "example", file, line: 1, message: 'has no row in "Start from an example" (BUILDING.md)' });
 const by = {};
 for (const f of faults) (by[f.rule] ??= []).push(f);
 if (process.argv.includes("--count")) { for (const [rule, list] of Object.entries(by)) console.log(`${rule}: ${list.length} in ${new Set(list.map((f) => f.file)).size} files`); process.exit(0); }
