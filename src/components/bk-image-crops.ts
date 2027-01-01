@@ -6,7 +6,7 @@ import { CropFrame, cropFrameStyles, type CropFrameRect } from "../internal/crop
 import { define } from "../internal/define.js";
 import { BkElement } from "../internal/element.js";
 import { emitDetail } from "../internal/events.js";
-import { pictureTag, tagRows } from "../internal/picture-tags.js";
+import { pictureTag, tagTops } from "../internal/picture-tags.js";
 import { dataChanged } from "../internal/same-data.js";
 import { resizeObserver } from "../internal/server.js";
 import { base, srOnly } from "../internal/styles.js";
@@ -149,7 +149,7 @@ export class BkImageCrops extends BkElement {
     /* A place in a picture: it does not follow the writing direction. */
     .tag {
       left: calc(var(--_bk-image-crops-x) * 1% + var(--bk-space-3));
-      top: calc(var(--_bk-image-crops-y) * 1% + var(--bk-space-3) + var(--_bk-image-crops-row) * (max(var(--bk-target-min), var(--bk-line-height-tight) + 2 * var(--bk-space-1)) + var(--bk-space-1)));
+      top: calc(var(--_bk-image-crops-top) + var(--bk-space-3));
     }
   `];
 
@@ -252,7 +252,7 @@ export class BkImageCrops extends BkElement {
 
   render() {
     const crops = (this.crops ?? []).filter(placed), chosen = this.chosen;
-    const rows = tagRows(crops.map((c) => ({ x: c.x!, y: c.y! })));
+    const tops = tagTops(crops.map((c) => ({ x: c.x!, y: c.y!, label: c.label })));
     return html`<div class="stage" part="stage" role="group" aria-label=${this.label || this.i18n.t("cropsLabel")}>
       ${crops.map((c) => c === chosen ? nothing : html`<div class="other" part="other" style=${styleMap({ left: `${c.x! * 100}%`, top: `${c.y! * 100}%`, width: `${c.width! * 100}%`, height: `${c.height! * 100}%` })} @click=${() => this.choose(c)}></div>`)}
       ${chosen && placed(chosen) ? html`<div class="chosen" role="group" tabindex=${this.readonly ? nothing : "0"} aria-label=${chosen.label} aria-describedby=${this.readonly ? nothing : "help"}
@@ -260,7 +260,7 @@ export class BkImageCrops extends BkElement {
         @pointermove=${(e: PointerEvent) => this.frame.pointerMove(e, e.currentTarget as HTMLElement)} @pointerup=${(e: PointerEvent) => this.frame.pointerUp(e)} @pointercancel=${(e: PointerEvent) => this.frame.pointerUp(e)}>
         ${this.frame.template(!this.readonly)}<span class="sr-only" id="help">${this.i18n.t("cropsHelp")}</span></div>` : nothing}
       ${crops.map((c, i) => html`<button class="tag" part="tag" type="button" aria-pressed=${c === chosen ? "true" : "false"}
-        style=${styleMap({ "--_bk-image-crops-x": String(c.x! * 100), "--_bk-image-crops-y": String(c.y! * 100), "--_bk-image-crops-row": String(rows[i]) })} @click=${() => this.choose(c)}>${c.label}</button>`)}
+        style=${styleMap({ "--_bk-image-crops-x": String(c.x! * 100), "--_bk-image-crops-top": tops[i] })} @click=${() => this.choose(c)}>${c.label}</button>`)}
     </div>`;
   }
 }

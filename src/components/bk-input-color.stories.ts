@@ -146,6 +146,20 @@ export const Clearable: Story = {
   </bk-stack>`,
 };
 
+/**
+ * `reference` is the colour that the user starts from. While the value differs, the button at the end goes back to it.
+ * `reference=""` starts without a colour.
+ */
+export const Reference: Story = {
+  parameters: { width: "sm" },
+  render: () => html`<bk-stack>
+    <bk-input-color label="Background" reference="#4f46e5" value="#0891b2"></bk-input-color>
+    <bk-input-color label="Text" reference="#4f46e5" value="#4f46e5"></bk-input-color>
+    <bk-input-color label="Tint" reference="" placeholder="As shot" value="#f59e0b"></bk-input-color>
+    <bk-input-color label="Line" editable clearable reference="#4f46e5" value="#16a34a"></bk-input-color>
+  </bk-stack>`,
+};
+
 /** Hover, keyboard focus, empty, invalid, disabled and required side by side. */
 export const States: Story = {
   name: "States",

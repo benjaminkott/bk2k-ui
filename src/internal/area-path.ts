@@ -18,7 +18,8 @@ export interface ImagePoint {
 }
 
 type P = { x: number; y: number };
-const round = (v: number) => Math.round(v * 10000) / 10000;
+/** Five digits: less than a tenth of a pixel in a picture of 6000 px. */
+export const round = (v: number) => Math.round(v * 100000) / 100000;
 const mix = (a: P, b: P, t: number): P => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
 const way = (from: P, to: P): P => ({ x: round(to.x - from.x), y: round(to.y - from.y) });
 

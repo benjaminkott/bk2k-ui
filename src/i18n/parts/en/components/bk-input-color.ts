@@ -9,4 +9,5 @@ registerTextPart("en", "components/bk-input-color", {
   colorValue: "Colour value",
   dialog: "Dialog",
   noColor: "No colour",
+  sliderReset: "Reset to {value}",
 });

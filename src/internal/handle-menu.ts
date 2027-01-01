@@ -48,6 +48,8 @@ export const handleMenuStyles = css`
 /** Opens the menu of `host` below `anchor` (a handle, a divider) or at a point. Focus returns to the element that had it. */
 export async function openHandleMenu(host: LitElement, anchor: Element, point?: { x: number; y: number }) {
   await loadHandleMenu();
+  // A tap opens it during `pointerup`. After that event, the browser closes each popover that the finger did not press.
+  await new Promise((done) => setTimeout(done));
   await host.updateComplete;
   const menu = host.renderRoot.querySelector<BkMenuContext>(".handle-menu");
   if (!menu) return;

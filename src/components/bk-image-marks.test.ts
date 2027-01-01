@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { cdp, userEvent } from "vitest/browser";
 import { imageAreaOutline, imageAreaPath } from "./bk-image-areas.js";
 import type { BkImageAreas } from "./bk-image-areas.js";
 import "./bk-image-crops.js";
@@ -113,6 +113,17 @@ describe("bk-image-crops", () => {
     expect(tags[1].top).toBeGreaterThanOrEqual(tags[0].bottom);
     expect(tags[2].top).toBeGreaterThanOrEqual(tags[1].bottom);
   });
+
+  it("no tag covers another one when crops start close to the same corner, in any order and at any height", async () => {
+    const at = (id: string, x: number, y: number, label = id): ImageCropItem => ({ id, label, x, y, width: 0.3, height: 0.3 });
+    const { root, host } = await make({ crops: [at("a", 0.1, 0.17), at("b", 0.12, 0.1), at("c", 0.1, 0.2), at("A long name of a crop", 0.02, 0.5), at("d", 0.3, 0.52), at("far", 0.65, 0.1)], value: "a" });
+    for (const height of [400, 180]) {
+      host.style.height = `${height}px`;
+      const tags = [...root.querySelectorAll(".tag")].map((t) => t.getBoundingClientRect());
+      for (const [i, a] of tags.entries()) for (const b of tags.slice(i + 1)) expect(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top).toBe(true);
+      expect(Math.round(tags[5].top)).toBe(Math.round(tags[1].top)); // a tag with room stays at its crop
+    }
+  });
 });
 
 describe("bk-image-areas", () => {
@@ -202,10 +213,34 @@ describe("bk-image-areas", () => {
     expect(el.areas[0].points.length).toBe(3);
   });
 
+  const press = (root: ShadowRoot, x: number, y: number, to?: [number, number]) => {
+    const canvas = root.querySelector(".canvas")!, r = canvas.getBoundingClientRect();
+    pointer(canvas, "pointerdown", r.left + x, r.top + y);
+    if (to) pointer(window, "pointermove", r.left + to[0], r.top + to[1]);
+    pointer(window, "pointerup", r.left + (to?.[0] ?? x), r.top + (to?.[1] ?? y));
+  };
   const choose = async (root: ShadowRoot, value: string) => {
     await vi.waitFor(() => expect(root.querySelector("bk-menu-context")?.matches("[open]")).toBe(true));
     await userEvent.click(root.querySelector(`bk-menu-item[value=${value}]`)!);
   };
+
+  // Before the tests with a right click: after one, Chromium sends no touch of the devtools protocol to the frame of the tests.
+  it("the menu of a real tap stays open, also after the first one", async () => {
+    const { root } = await make({});
+    const session = cdp() as unknown as { send(method: string, params: object): Promise<unknown> };
+    const frame = window.frameElement!.getBoundingClientRect(), scale = frame.width / window.innerWidth;
+    const menu = () => root.querySelector("bk-menu-context");
+    for (const i of [0, 2]) {
+      const [x, y] = middle(points(root)[i]);
+      await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: frame.left + x * scale, y: frame.top + y * scale }] });
+      await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await vi.waitFor(() => expect(menu()?.open).toBe(true));
+      await new Promise((r) => setTimeout(r, 150));
+      expect(menu()!.open).toBe(true);
+      menu()!.hide();
+      await vi.waitFor(() => expect(menu()!.open).toBe(false));
+    }
+  });
 
   it("a right click on a point opens its menu; the last three points stay", async () => {
     const { el, root, log } = await make({});
@@ -252,6 +287,46 @@ describe("bk-image-areas", () => {
     expect(root.querySelector("bk-menu-context")).toBe(null);
   });
 
+  it("the app draws with methods: it knows the number of points, takes one back, closes and stops", async () => {
+    const { el, root } = await make({});
+    const counts: number[] = [];
+    let cancelled = 0;
+    el.addEventListener("draw", (e) => counts.push((e as CustomEvent<{ points: unknown[] }>).detail.points.length));
+    el.addEventListener("cancel", () => cancelled++);
+    expect([el.undoPoint(), el.finishDrawing(), el.drawnPoints]).toEqual([false, false, 0]);
+    el.draw({ id: "n", label: "N" });
+    await el.updateComplete;
+    press(root, 60, 60);
+    press(root, 120, 60, [180, 90]);
+    press(root, 120, 120);
+    expect([el.drawnPoints, counts]).toEqual([3, [0, 1, 2, 3]]);
+    expect(el.undoPoint()).toBe(true);
+    expect([el.drawnPoints, el.finishDrawing(), el.drawing]).toEqual([2, false, true]);
+    press(root, 90, 200);
+    expect(el.finishDrawing()).toBe(true);
+    await el.updateComplete;
+    expect([el.drawing, el.drawnPoints, el.value, el.areas[2].points.length, el.activePoint]).toEqual([false, 0, "n", 3, 0]);
+    await el.focusPoint(2);
+    expect([root.activeElement === points(root)[2], el.activePoint]).toEqual([true, 2]);
+    el.draw({ id: "m", label: "M" });
+    el.stopDrawing();
+    expect([el.drawing, cancelled]).toEqual([false, 1]);
+  });
+
+  it("`step` sets how far an arrow key moves a point and a handle", async () => {
+    const { el, root } = await make({ step: 1 / 6000 });
+    el.curvePoint(true, 1);
+    await el.focusPoint(1);
+    const { x, y, out } = el.areas[0].points[1];
+    await userEvent.keyboard("{ArrowRight}{Shift>}{ArrowDown}{/Shift}");
+    expect(el.areas[0].points[1].x - x).toBeCloseTo(1 / 6000, 5);
+    expect(el.areas[0].points[1].y - y).toBeCloseTo(10 / 6000, 5);
+    await el.updateComplete;
+    root.querySelectorAll<HTMLElement>(".handle")[1].focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(el.areas[0].points[1].out!.x - out!.x).toBeCloseTo(1 / 6000, 5);
+  });
+
   it("a drag in the area moves all its points, up to the edge of the picture", async () => {
     const { el, root } = await make({});
     const line = root.querySelector(".chosen .line")!, [x, y] = middle(line);
@@ -276,13 +351,6 @@ describe("bk-image-areas", () => {
     await el.updateComplete;
     expect(points(root).length).toBe(0);
   });
-
-  const press = (root: ShadowRoot, x: number, y: number, to?: [number, number]) => {
-    const canvas = root.querySelector(".canvas")!, r = canvas.getBoundingClientRect();
-    pointer(canvas, "pointerdown", r.left + x, r.top + y);
-    if (to) pointer(window, "pointermove", r.left + to[0], r.top + to[1]);
-    pointer(window, "pointerup", r.left + (to?.[0] ?? x), r.top + (to?.[1] ?? y));
-  };
 
   it("draws an area: a click is a corner, a drag a curve, a click on the first point closes it", async () => {
     const { el, root, log } = await make({ areas: [], value: "" });

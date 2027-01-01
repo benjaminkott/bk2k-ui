@@ -484,6 +484,37 @@ describe("bk-input-color editable", () => {
   });
 });
 
+describe("bk-input-color with a reference", () => {
+  it("a button goes back to the colour of the start while the value differs", async () => {
+    const el = await mount<BkInputColor>(`<bk-input-color label="Colour" reference="rgb(51 102 153)" value="#336699" clearable></bk-input-color>`);
+    const log = record(el), reset = () => $(el, "[part=reset]");
+    expect([reset(), el.matches(":state(differs)")]).toEqual([null, false]);
+    el.value = "#00ff00";
+    await el.updateComplete;
+    expect(el.matches(":state(differs)")).toBe(true);
+    expect(reset().getAttribute("aria-label")).toBe("Reset to #336699");
+    const r = reset().getBoundingClientRect();
+    expect(el.shadowRoot!.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest("button")).toBe(reset());
+    reset().click();
+    await el.updateComplete;
+    expect([el.value, log, reset()]).toEqual(["#336699", ["input", "change"], null]);
+    expect(el.shadowRoot!.activeElement?.id).toBe("control");
+    el.value = "#00ff00";
+    el.disabled = true;
+    await el.updateComplete;
+    expect(reset()).toBe(null);
+  });
+
+  it("an empty reference is no colour, and its button replaces the clear button", async () => {
+    const el = await mount<BkInputColor>(`<bk-input-color label="Tint" reference="" placeholder="As shot" value="#336699" clearable editable></bk-input-color>`);
+    expect($(el, "[part=clear-button]")).toBe(null);
+    expect($(el, "[part=reset]").getAttribute("aria-label")).toBe("Reset to As shot");
+    $(el, "[part=reset]").click();
+    await el.updateComplete;
+    expect([el.value, $(el, "[part=reset]")]).toEqual(["", null]);
+  });
+});
+
 describe("bk-input-color in a field row of bk-grid", () => {
   it("keeps the swatch as wide as it is high, before the text", async () => {
     const grid = await mount(`<bk-grid cols="3" min="none" style="width:460px">

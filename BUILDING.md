@@ -1928,7 +1928,7 @@ Rules:
 - On a phone: three pictures beside each other from edge to edge, and the values in one line over the decision.
 - The keys work anywhere on the page: the arrow keys, one key to pick and one to reject (`registerShortcuts()`, `strip.step()`).
 - `bk-image-crops` and `bk-image-areas` need a box with the ratio of the picture (`<bk-stage ratio>`): their numbers are parts of the picture, from 0 to 1. Store them as they are.
-- A slider for a value that has a known start (the value of the camera, of a preset) has `reference`: the user sees the difference and goes back with one press.
+- A slider for a value that has a known start (the value of the camera, of a preset) has `reference` (also a colour: `bk-input-color`): the user sees the difference and goes back with one press.
 - Keep the edits as data (`edits`) for each picture, and the file of the camera as it is. Draw the thumbnails again with `renderImageEdits()`.
 - Delete at once and offer "Undo" in the toast. Ask only before the app removes a picture for good.
 - Use a dark theme without a hue around the picture (`data-theme="dark"`, a grey `--bk-neutral`): a colour beside the picture changes how it looks.

@@ -4,13 +4,21 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import { colourCard } from "../stories/colour-card.js";
 import { photos } from "../stories/photos.js";
 import "./bk-button.js";
+import type { BkButton } from "./bk-button.js";
 import "./bk-cluster.js";
 import "./bk-grid.js";
 import "./bk-image-areas.js";
-import type { ImageArea } from "./bk-image-areas.js";
+import type { BkImageAreas, ImageArea } from "./bk-image-areas.js";
 import "./bk-stack.js";
 import "./bk-stage.js";
 import "./bk-text.js";
+
+/** The buttons under the picture follow the drawing. */
+const follow = (e: Event) => {
+  const el = e.currentTarget as BkImageAreas;
+  for (const b of el.closest("bk-stack")!.querySelectorAll<BkButton>("bk-button[data-min]")) b.disabled = !el.drawing || el.drawnPoints < Number(b.dataset.min);
+};
+const areasOf = (e: Event) => (e.currentTarget as HTMLElement).closest("bk-stack")!.querySelector("bk-image-areas")!;
 
 type Args = { areas: ImageArea[]; value: string; fixed: boolean; readonly: boolean; label: string };
 
@@ -56,12 +64,18 @@ export const FourCorners: Story = {
 /** A curve is data of its points: `in` and `out` are the two handles. Press a point to see its handles, and drag one to bend the line. */
 export const Curves: Story = { args: { areas: [cup], value: "cup" }, argTypes: { value: { control: false } } };
 
-/** The app starts the drawing with `draw()`. It removes an area with a new list. */
+/**
+ * The app starts the drawing with `draw()`. While the user draws, its buttons call `undoPoint()`, `finishDrawing()` and `stopDrawing()`.
+ * `draw` fires with each new point, and `drawnPoints` is their number. The app removes an area with a new list.
+ */
 export const DrawAndRemove: Story = {
   render: () => html`<bk-stack>
-    <bk-stage ratio="3/2">${picture}<bk-image-areas slot="overlay" .areas=${[]}></bk-image-areas></bk-stage>
+    <bk-stage ratio="3/2">${picture}<bk-image-areas slot="overlay" .areas=${[]} @draw=${follow} @change=${follow} @cancel=${follow}></bk-image-areas></bk-stage>
     <bk-cluster>
       <bk-button @click=${draw}>Draw an area</bk-button>
+      <bk-button data-min="1" disabled icon="undo" @click=${(e: Event) => areasOf(e).undoPoint()}>Undo point</bk-button>
+      <bk-button data-min="3" disabled icon="check" @click=${(e: Event) => areasOf(e).finishDrawing()}>Done</bk-button>
+      <bk-button data-min="0" disabled variant="ghost" @click=${(e: Event) => areasOf(e).stopDrawing()}>Cancel</bk-button>
       <bk-button variant="ghost" @click=${(e: Event) => { const el = (e.currentTarget as HTMLElement).closest("bk-stack")!.querySelector("bk-image-areas")!; el.areas = el.areas.filter((a) => a.id !== el.value); el.value = el.areas.at(-1)?.id ?? ""; }}>Remove the area</bk-button>
     </bk-cluster>
   </bk-stack>`,

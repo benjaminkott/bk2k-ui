@@ -10,6 +10,9 @@ import { allowedFormats, normalizeColor, type BkColorPanel, type ColorFormat, ty
 import "./bk-color-panel.js";
 import "./bk-icon.js";
 import "./bk-swatch.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/restart-alt.js";
+// end of icons
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-input-color.js";
 import "#bk/i18n/parts/de/components/bk-input-color.js";
@@ -48,6 +51,10 @@ let uid = 0;
  * as a native field keeps a bad entry. Escape restores the last valid colour and removes the error.
  * The swatch is then the only button that opens the panel.
  *
+ * `reference` is the colour that the user starts from (the colour of a preset, "" for no colour). While the value differs, a button
+ * at the end of the box goes back to it with one press; it fires `input` and `change`. With `reference=""` this button replaces the
+ * clear button. Select the field that differs with `:state(differs)`.
+ *
  * Extras in the box (the shared text field extras of `bk-input-text`): `clearable` shows a clear
  * button while there is a colour; it sets the value to "" (no colour) and fires `input` and
  * `change`. It is not in the tab order. `prefix` and `suffix` show short fixed text next to the
@@ -65,6 +72,7 @@ let uid = 0;
  * @csspart prefix - The `prefix` text.
  * @csspart suffix - The `suffix` text.
  * @csspart clear-button - The clear button of `clearable`.
+ * @csspart reset - The button that goes back to `reference`.
  * @csspart popup - The popup dialog (the overlay surface).
  * @csspart panel - The `<bk-color-panel>` in the popup.
  * @csspart hint - Hint text.
@@ -95,6 +103,7 @@ let uid = 0;
  * @keyboard Escape - Close the panel and return to the box. A dialog around the field stays open.
  * @keyboard Tab - Move through the parts of the panel. The panel closes when the focus leaves it.
  * @a11y The box is a button with `aria-haspopup="dialog"` and `aria-expanded`; its name is the label and the value. With `editable` the label names a native text `<input>`, and the swatch is the button (name: i18n `chooseColor`). The popup is a `dialog` that contains a `<bk-color-panel>` with the keyboard of that element.
+ * @a11y The button of `reference` has the name "Reset to …" with the colour. After a press the focus is on the box.
  */
 export class BkInputColor extends TextField {
   static properties = {
@@ -106,6 +115,7 @@ export class BkInputColor extends TextField {
     swatches: { attribute: false },
     placeholder: {},
     editable: { type: Boolean, reflect: true, useDefault: true },
+    reference: {},
     expanded: { state: true },
     draft: { state: true },
     badText: { state: true },
@@ -125,6 +135,8 @@ export class BkInputColor extends TextField {
   declare placeholder: string | undefined;
   /** Puts a text field into the box: the user types the colour there. The swatch opens the panel. */
   declare editable: boolean;
+  /** The colour that the user starts from: a button goes back to it while the value differs. "" means no colour. */
+  declare reference: string | undefined;
   private declare expanded: boolean;
   /** Text in the field of `editable` that is not committed yet. */
   private declare draft: string | undefined;
@@ -278,6 +290,39 @@ export class BkInputColor extends TextField {
       const v = normalizeColor(this.value, this.format, this.alpha);
       if (v !== this.value) this.value = v;
     }
+    if (this.differs) this.internals.states.add("differs");
+    else this.internals.states.delete("differs");
+  }
+
+  /** The colour of `reference` in `format`. */
+  private get home() {
+    return this.reference === undefined || this.reference === null ? undefined : normalizeColor(this.reference, this.format, this.alpha);
+  }
+
+  private get differs() {
+    return this.home !== undefined && this.home !== this.value;
+  }
+
+  protected override get hasClear() {
+    return super.hasClear && this.home !== "";
+  }
+
+  /** Goes back to `reference`. */
+  private goHome() {
+    if (!this.changeable || !this.differs) return;
+    this.draft = undefined;
+    this.badText = false;
+    this.value = this.home!;
+    emit(this, "input");
+    emit(this, "change");
+    this.control?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
+  }
+
+  private renderReset() {
+    if (!this.differs || !this.changeable) return nothing;
+    const value = this.home || this.placeholder || this.i18n.t("noColor");
+    return html`<button class="action interactive" part="reset" type="button" aria-label=${this.i18n.t("sliderReset", { value })}
+      @pointerdown=${this.keepFocus} @click=${this.goHome}><bk-icon name="restart-alt"></bk-icon></button>`;
   }
 
   focus(options?: FocusOptions) {
@@ -460,6 +505,7 @@ export class BkInputColor extends TextField {
           ${this.renderSuffix()}
         </button>
         ${this.renderClear()}
+        ${this.renderReset()}
         ${this.renderEnd()}
       </div>`;
     return html`${this.renderField(box)}
@@ -488,6 +534,7 @@ export class BkInputColor extends TextField {
         @input=${this.onTextInput} @change=${this.onTextChange} @keydown=${this.onTextKeydown}>
       ${this.renderSuffix()}
       ${this.renderClear()}
+      ${this.renderReset()}
       ${this.renderEnd()}
     </div>`;
   }

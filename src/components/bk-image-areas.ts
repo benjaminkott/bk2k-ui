@@ -2,12 +2,12 @@ import { css, html, nothing, svg, unsafeCSS } from "lit";
 import { styleMap } from "../internal/style-map.js";
 import { LocalizeController } from "../i18n.js";
 import { announce } from "../internal/announcer.js";
-import { cornerPoint, curveAt, imageAreaPath, roundPoint, splitAt, type ImagePoint } from "../internal/area-path.js";
+import { cornerPoint, curveAt, imageAreaPath, round, roundPoint, splitAt, type ImagePoint } from "../internal/area-path.js";
 import { define } from "../internal/define.js";
 import { BkElement } from "../internal/element.js";
 import { emitDetail, emitLifecycle } from "../internal/events.js";
 import { handleMenu, handleMenuStyles, openHandleMenu } from "../internal/handle-menu.js";
-import { pictureTag, tagRows } from "../internal/picture-tags.js";
+import { pictureTag, tagTops } from "../internal/picture-tags.js";
 import { dataChanged } from "../internal/same-data.js";
 import { followPointer } from "../internal/slider.js";
 import { base, srOnly } from "../internal/styles.js";
@@ -38,6 +38,8 @@ export interface ImageArea {
 const pointerWith = (sign: string) => unsafeCSS(`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28"><path d="M3 2v17l4.5-4 3 7 3-1.3-3-6.7H16z" stroke="white" stroke-width="1.5" stroke-linejoin="round"/><g fill="none" stroke-linecap="round"><path d="${sign}" stroke="white" stroke-width="5"/><path d="${sign}" stroke="black" stroke-width="2"/></g></svg>`)}") 3 2`);
 /** A pointer that moves less than this many pixels makes a click. */
 const CLICK_SLOP = 4;
+/** The step of an arrow key. */
+const STEP = 0.005;
 /** An area needs so many points. */
 const MIN_POINTS = 3;
 
@@ -54,7 +56,8 @@ const MIN_POINTS = 3;
  * ```
  *
  * - **Draw**: a button of the app calls `draw({ id, label })`. Each click on the picture sets a point. Press and drag pulls a curve out of the point.
- *   A click on the first point, a double click or Enter closes the area. Backspace takes the last point back, Escape stops.
+ *   A click on the first point, a double click or Enter closes the area. Backspace takes the last point back, Escape stops. For buttons of the app, call
+ *   `finishDrawing()`, `undoPoint()` and `stopDrawing()`. `drawnPoints` is the number of points, and `draw` fires when it changes.
  * - **Curves**: the point that the user touched last shows its two handles. Drag a handle to bend the line. The other handle turns with it; with Alt
  *   it stays, and the point gets a corner. The menu of a point changes between a curve and a corner.
  * - **Move**: drag a point, or focus it and use the arrow keys. Drag in the chosen area to move the whole area.
@@ -95,12 +98,13 @@ const MIN_POINTS = 3;
  * @fires {CustomEvent<ImageArea>} select - The user chooses an area. `detail` is the area. Cancel it to keep the area of before.
  * @fires {CustomEvent<ImageArea>} input - While the user drags a point or the area. `detail` is the area.
  * @fires {CustomEvent<ImageArea>} change - The user drew an area, moved, added or removed a point, changed a curve or moved the area. `detail` is the area.
+ * @fires {CustomEvent<ImageArea>} draw - While the user draws: the drawing started, or it has one point more or less. `detail` is the area so far.
  * @fires {Event} cancel - The user stopped drawing. Does not bubble.
  * @keyboard Ctrl - With a press on the line: add a point there (Command on a Mac).
  * @keyboard Alt - With a press on a point: remove it.
  * @keyboard Enter, Space - On a tag: choose the area.
- * @keyboard ←, →, ↑, ↓ - On a point: move it by 0.5 percent of the picture.
- * @keyboard Shift + ←, Shift + →, Shift + ↑, Shift + ↓ - On a point: move it by 5 percent.
+ * @keyboard ←, →, ↑, ↓ - On a point: move it by `step` (0.5 percent of the picture).
+ * @keyboard Shift + ←, Shift + →, Shift + ↑, Shift + ↓ - On a point: move it by ten steps.
  * @keyboard Enter - On a point, without `fixed`: add a point on the line after it.
  * @keyboard Delete, Backspace - On a point, without `fixed`: remove it.
  * @keyboard ←, →, ↑, ↓ - On a handle: bend the curve.
@@ -118,6 +122,7 @@ export class BkImageAreas extends BkElement {
     value: {},
     fixed: { type: Boolean, reflect: true },
     readonly: { type: Boolean, reflect: true },
+    step: { type: Number },
     label: {},
     active: { state: true },
     menu: { state: true },
@@ -132,6 +137,8 @@ export class BkImageAreas extends BkElement {
   declare fixed: boolean;
   /** The user can choose an area but not change it. */
   declare readonly: boolean;
+  /** How far an arrow key moves a point or a handle, as a part of the picture (default 0.005). Shift makes ten steps. */
+  declare step: number;
   /** Accessible name (default: i18n `areasLabel`). */
   declare label: string | undefined;
   /** The point that the user touched last. */
@@ -142,7 +149,7 @@ export class BkImageAreas extends BkElement {
   private declare sketch: ImageArea | undefined;
 
   private i18n = new LocalizeController(this);
-  private focusPoint = false;
+  private refocus = false;
 
   constructor() {
     super();
@@ -150,6 +157,7 @@ export class BkImageAreas extends BkElement {
     this.value = "";
     this.fixed = false;
     this.readonly = false;
+    this.step = STEP;
     this.active = -1;
   }
 
@@ -204,7 +212,7 @@ export class BkImageAreas extends BkElement {
     :is(.point, .handle):focus-visible .dot { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
     .tag {
       left: calc(var(--_bk-image-areas-x) * 1%); translate: calc(var(--_bk-image-areas-x) * -1%) 0; /* the whole tag stays in the picture */
-      top: calc(var(--_bk-image-areas-y) * 1% + var(--bk-space-4) + var(--_bk-image-areas-row) * (max(var(--bk-target-min), var(--bk-line-height-tight) + 2 * var(--bk-space-1)) + var(--bk-space-1)));
+      top: calc(var(--_bk-image-areas-top) + var(--bk-space-4));
     }
     @media (prefers-reduced-motion: reduce) { .dot { transition: none; } }
     @media (forced-colors: active) { svg, .dot { forced-color-adjust: none; } }
@@ -217,8 +225,8 @@ export class BkImageAreas extends BkElement {
   }
 
   protected updated() {
-    if (!this.focusPoint) return;
-    this.focusPoint = false;
+    if (!this.refocus) return;
+    this.refocus = false;
     this.pointAt(this.active)?.focus({ preventScroll: true });
   }
 
@@ -254,7 +262,7 @@ export class BkImageAreas extends BkElement {
   /** Adds a point on the line after the point `index` (default: the point that the user touched last), at `t` of its length (0 to 1), and focuses it. A curve keeps its shape. Returns false when it cannot. */
   addPoint(index = this.active, t = 0.5) {
     if (!this.insert(index, t)) return false;
-    this.focusPoint = true;
+    this.refocus = true;
     this.commit();
     announce(this.i18n.t("areaPointAdded", { count: this.chosen!.points.length }));
     return true;
@@ -279,14 +287,46 @@ export class BkImageAreas extends BkElement {
   /** The user draws a new area on the picture. It is in `areas` and chosen when it is complete (`change`). Escape stops (`cancel`). */
   draw(area: { id: string; label: string }) {
     if (this.readonly || this.fixed) return;
-    this.sketch = { ...area, points: [] };
+    this.setSketch({ ...area, points: [] });
     void this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>(".canvas")?.focus({ preventScroll: true, focusVisible: false } as FocusOptions));
   }
 
   /** True while the user draws an area. */
   get drawing() { return this.sketch !== undefined; }
 
-  /** Stops drawing without an area. */
+  /** How many points the area has that the user draws now. 0 when the user does not draw. */
+  get drawnPoints() { return this.sketch?.points.length ?? 0; }
+
+  /** The point that the user touched last in the chosen area, counted from 0. -1: none. */
+  get activePoint() { return this.active; }
+
+  /** Puts the focus on the point `index` of the chosen area, also directly after the app set `areas` or `value`. Its handles show. */
+  async focusPoint(index: number) {
+    await this.updateComplete;
+    this.pointAt(index)?.focus({ preventScroll: true });
+  }
+
+  /** Closes the area that the user draws, as Enter does. Returns false when it has fewer than three points. */
+  finishDrawing() {
+    return this.closeSketch();
+  }
+
+  /** Takes back the last point of the area that the user draws, as Backspace does. Returns false when there is none. */
+  undoPoint() {
+    const a = this.sketch;
+    if (!a?.points.length) return false;
+    this.setSketch({ ...a, points: a.points.slice(0, -1) });
+    this.rubber("");
+    return true;
+  }
+
+  private setSketch(a: ImageArea) {
+    const more = a.points.length !== this.sketch?.points.length;
+    this.sketch = a;
+    if (more) emitDetail(this, "draw", { ...a });
+  }
+
+  /** Stops drawing without an area (`cancel`). */
   stopDrawing() {
     if (!this.sketch) return;
     this.sketch = undefined;
@@ -295,20 +335,21 @@ export class BkImageAreas extends BkElement {
 
   private closeSketch() {
     const a = this.sketch;
-    if (!a || a.points.length < MIN_POINTS) return;
+    if (!a || a.points.length < MIN_POINTS) return false;
     this.sketch = undefined;
     this.areas = [...(this.areas ?? []), a];
     this.value = a.id;
     this.active = 0;
-    this.focusPoint = true;
+    this.refocus = true;
     this.commit();
+    return true;
   }
 
   /** Removes the point `index` (default: the point that the user touched last). Returns false when the area has only three points, or no such point. */
   removePoint(index = this.active) {
     const points = this.chosen?.points ?? [];
     if (this.fixed || this.readonly || !points[index] || points.length <= MIN_POINTS) return false;
-    this.focusPoint = this.renderRoot.querySelector(".point:focus") !== null;
+    this.refocus = this.renderRoot.querySelector(".point:focus") !== null;
     this.active = Math.min(index, points.length - 2);
     this.setPoints(points.filter((_, j) => j !== index));
     this.commit();
@@ -348,8 +389,8 @@ export class BkImageAreas extends BkElement {
     const d = arrow(e);
     if (!d || e.ctrlKey || e.metaKey) return;
     e.preventDefault();
-    const by = e.shiftKey ? 0.05 : 0.005, p = this.chosen!.points[i], way = p[side]!;
-    this.moveHandle(i, side, p.x + way.x + d[0] * by, p.y + way.y + d[1] * by, e.altKey);
+    const [dx, dy] = this.keyStep(e, d), p = this.chosen!.points[i], way = p[side]!;
+    this.moveHandle(i, side, p.x + way.x + dx, p.y + way.y + dy, e.altKey);
     this.commit();
   }
 
@@ -365,15 +406,16 @@ export class BkImageAreas extends BkElement {
     const x = part((e.clientX - box.left) / (box.width || 1)), y = part((e.clientY - box.top) / (box.height || 1)), last = a.points.at(-1);
     // The second press of a double click closes the area.
     if (last && Math.hypot((last.x - x) * box.width, (last.y - y) * box.height) < CLICK_SLOP) { this.closeSketch(); return; }
-    const set = (p: ImagePoint) => { this.sketch = { ...a, points: [...a.points, p] }; };
+    const set = (p: ImagePoint) => this.setSketch({ ...a, points: [...a.points, p] });
     set({ x, y });
     this.rubber("");
     followPointer(e, canvas, (px, py) => {
+      if (!this.sketch) return;
       const dx = px - e.clientX, dy = py - e.clientY;
       if (Math.hypot(dx, dy) < CLICK_SLOP) { set({ x, y }); return; }
       const way = { x: round(dx / (box.width || 1)), y: round(dy / (box.height || 1)) };
       set({ x, y, in: { x: -way.x, y: -way.y }, out: way, smooth: true });
-    }, (cancelled) => { if (cancelled) this.sketch = a; });
+    }, (cancelled) => { if (cancelled && this.sketch) this.setSketch(a); });
   }
 
   /** The line from the last point to the pointer. It changes with each move, so it does not render the element. */
@@ -391,7 +433,7 @@ export class BkImageAreas extends BkElement {
   private onCanvasKeydown(e: KeyboardEvent) {
     const a = this.sketch!;
     if (e.key === "Escape") this.stopDrawing();
-    else if (e.key === "Backspace" || e.key === "Delete") { this.sketch = { ...a, points: a.points.slice(0, -1) }; this.rubber(""); }
+    else if (e.key === "Backspace" || e.key === "Delete") this.undoPoint();
     else if (e.key === "Enter") {
       if (!a.points.length) this.sketch = { ...a, points: [{ x: 0.35, y: 0.35 }, { x: 0.65, y: 0.35 }, { x: 0.65, y: 0.65 }, { x: 0.35, y: 0.65 }] };
       this.closeSketch();
@@ -419,8 +461,14 @@ export class BkImageAreas extends BkElement {
     const d = arrow(e);
     if (!d) return;
     e.preventDefault();
-    const by = e.shiftKey ? 0.05 : 0.005, p = this.chosen!.points[i];
-    if (this.movePoint(i, p.x + d[0] * by, p.y + d[1] * by)) this.commit();
+    const [dx, dy] = this.keyStep(e, d), p = this.chosen!.points[i];
+    if (this.movePoint(i, p.x + dx, p.y + dy)) this.commit();
+  }
+
+  /** The way of an arrow key in parts of the picture. */
+  private keyStep(e: KeyboardEvent, [x, y]: number[]) {
+    const by = (this.step > 0 ? this.step : STEP) * (e.shiftKey ? 10 : 1);
+    return [x * by, y * by];
   }
 
   /** Follows the pointer: `move` gets the way from the press, in parts of the picture. Escape restores the points of before. */
@@ -527,7 +575,7 @@ export class BkImageAreas extends BkElement {
     e.preventDefault();
     const { point, t } = this.nearest(a, e.clientX, e.clientY), before = a.points;
     if (!this.insert(point, t)) return;
-    this.focusPoint = true;
+    this.refocus = true;
     const { x, y } = this.chosen!.points[point + 1];
     this.drag(e, this.renderRoot.querySelector<HTMLElement>(".stage")!, before, (dx, dy) => this.movePoint(point + 1, x + dx, y + dy));
   }
@@ -550,7 +598,7 @@ export class BkImageAreas extends BkElement {
 
   render() {
     const areas = this.areas ?? [], chosen = this.chosen, points = chosen && !this.readonly && !this.sketch ? chosen.points : [], active = this.fixed ? undefined : points[this.active];
-    const f = new Intl.NumberFormat(this.i18n.locale, { style: "percent", maximumFractionDigits: 1 }), pct = (v: number) => f.format(v);
+    const f = new Intl.NumberFormat(this.i18n.locale, { style: "percent", maximumFractionDigits: this.step < 0.001 ? 2 : 1 }), pct = (v: number) => f.format(v);
     const at = (p: ImagePoint) => ({ "--_bk-image-areas-x": String(p.x * 100), "--_bk-image-areas-y": String(p.y * 100) });
     const shape = (a: ImageArea) => {
       const line = imageAreaPath(a.points, 100, 100);
@@ -560,14 +608,14 @@ export class BkImageAreas extends BkElement {
     };
     const named = areas.filter((a) => a.label && a.points.length), places = named.map((a) => {
       const xs = a.points.map((p) => p.x);
-      return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: Math.min(...a.points.map((p) => p.y)) };
+      return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: Math.min(...a.points.map((p) => p.y)), label: a.label };
     });
-    const rows = tagRows(places);
+    const tops = tagTops(places);
     return html`<div class="stage" role="group" aria-label=${this.label || this.i18n.t("areasLabel")}
       @pointerenter=${() => this.watchKeys(!this.fixed && !this.readonly)} @pointerleave=${() => this.watchKeys(false)} @pointermove=${this.onKey}>
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${areas.filter((a) => a !== chosen).map(shape)}${chosen ? shape(chosen) : nothing}${active?.in || active?.out ? svg`<path class="arms" d=${arms(active)}></path>` : nothing}</svg>
       ${named.map((a, i) => html`<button class="tag" part="tag" type="button" aria-pressed=${a === chosen ? "true" : "false"}
-        style=${styleMap({ "--_bk-image-areas-x": String(places[i].x * 100), "--_bk-image-areas-y": String(places[i].y * 100), "--_bk-image-areas-row": String(rows[i]) })} @click=${() => this.choose(a)}>${a.label}</button>`)}
+        style=${styleMap({ "--_bk-image-areas-x": String(places[i].x * 100), "--_bk-image-areas-top": tops[i] })} @click=${() => this.choose(a)}>${a.label}</button>`)}
       ${points.map((p, i) => html`<span class="point ${i === this.active ? "active" : ""} ${points.length <= MIN_POINTS ? "last" : ""}" part="point" role="slider" tabindex="0" style=${styleMap(at(p))}
         aria-label=${`${chosen!.label ? `${chosen!.label}: ` : ""}${p.label || this.i18n.t("areaPoint", { number: i + 1, count: points.length })}`} aria-describedby="usage"
         aria-valuemin="0" aria-valuemax="100" aria-valuenow=${Math.round(p.x * 100)} aria-valuetext=${this.i18n.t("focusAreaValue", { x: pct(p.x), y: pct(p.y) })}
@@ -584,12 +632,11 @@ export class BkImageAreas extends BkElement {
   }
 }
 
-const round = (v: number) => Math.round(v * 10000) / 10000;
 const arrow = (e: KeyboardEvent) => ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] })[e.key];
 /** The lines from a point to its handles. */
 const arms = (p?: ImagePoint) => !p ? "" : [p.in, p.out].map((h) => h ? `M${p.x * 100} ${p.y * 100}L${(p.x + h.x) * 100} ${(p.y + h.y) * 100}` : "").join("");
-/** A part of the picture: from 0 to 1, with four digits. */
-const part = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 10000) / 10000;
+/** A part of the picture: from 0 to 1, */
+const part = (v: number) => round(Math.min(1, Math.max(0, v)));
 
 define("bk-image-areas", BkImageAreas);
 
