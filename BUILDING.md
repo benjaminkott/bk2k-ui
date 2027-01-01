@@ -33,7 +33,7 @@ not in the npm package. When one of them is close to your screen, it is the temp
 2. Copy the structure and the order of its markup, and its stylesheet `bk.css` (the look and the grids).
 3. Put your data in. What your app has in addition gets a place in this structure. What it does not have goes away.
 4. Make a screenshot of your page and of the example at the same size (1440 px and 390 px), and put them side by side. Each difference
-   comes from your data, or you correct it.
+   comes from your data, or you correct it. Make both with visible scroll bars ([Screenshots and browser tests](#screenshots-and-browser-tests)).
 
 | Your app | Example | Code |
 |---|---|---|
@@ -2177,6 +2177,33 @@ Rules:
   place ("Datenschutzer-klärung"). Put a soft hyphen (`&shy;`, U+00AD) at the joint of the compound in the text:
   "Datenschutz&shy;erklärung". The browser then breaks the word only there.
 
+## Screenshots and browser tests
+
+Make each screenshot and run each browser test with visible scroll bars. Playwright and Puppeteer hide them in a headless browser.
+Then a page has more room than for a user: 15 px more in Chromium when the page scrolls, and about 10 px more in a container with a
+thin scroll bar. The picture looks correct, but the user sees a text that wraps, a column that is cut off or a second scroll bar.
+
+Switch the option off where the browser starts:
+
+```ts
+// A script with Playwright (the same option for puppeteer.launch())
+const browser = await chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
+
+// playwright.config.ts
+use: { launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } },
+
+// vitest.config.ts, browser mode
+provider: playwright({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } }),
+```
+
+- Do not hide the scroll bars with CSS for a picture, and do not cut them off.
+- Make the two pictures of a comparison with the same option. With different options, the widths differ and each line can move.
+- A phone draws its scroll bars over the page, so they take no room. Make the picture of a phone with `isMobile: true` and
+  `hasTouch: true`. A narrow window of a desktop browser has no `isMobile`, and its scroll bars take room. Check both.
+- Make sure that the option works: on a page that scrolls, `innerWidth - document.documentElement.clientWidth` is more than 0 in a
+  desktop window.
+- After you add the option, make old reference pictures again, and look at each difference: it can be a fault that the old pictures hid.
+
 ## Mistakes that agents made
 
 - **Guessed attributes.** `density="compact"` on `bk-table` and `gap="3"` on `bk-stack` do not
@@ -2196,6 +2223,8 @@ Rules:
 - **Native browser dialogs.** `window.confirm()`, `alert()` and `prompt()` have no styles, block the page and
   ignore the locale of the app. Use `confirmDialog()`, `chooseDialog()` and `promptDialog()` from
   `@bk2k/ui/confirm.js`. Show a message without a question with `toast()`.
+- **Screenshots without scroll bars.** The headless browser hid them, so nobody saw the scroll bar across or the room that
+  was missing. See [Screenshots and browser tests](#screenshots-and-browser-tests).
 - **No look at the result.** The agent did not open the screen at a narrow width and did not see
   the clipped table.
 
@@ -2207,6 +2236,7 @@ Rules:
 - [ ] Every attribute exists in `custom-elements.json`.
 - [ ] No inline `style`, no CSS of the app for spacing, colour or alignment.
 - [ ] Nothing is clipped and nothing wraps badly at 1440 px, 1024 px and 390 px.
+- [ ] The screenshots show the scroll bars, and no container has a scroll bar that it does not need.
 - [ ] Light and dark both look right.
 - [ ] A list with no entries shows a `bk-empty-state`. A slow load shows a skeleton or `busy`.
 - [ ] Every icon-only button has a `label`. Every field has a visible `label`.

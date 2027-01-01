@@ -4,6 +4,11 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ## 0.7.69
 
+### New
+
+- BUILDING.md, "Screenshots and browser tests": start the browser of your tests and screenshots with visible scroll bars
+  (`ignoreDefaultArgs: ["--hide-scrollbars"]`). Playwright and Puppeteer hide them, and then the pictures hide faults.
+
 ### Fixes
 
 - `bk-instruction`: a value that has no room beside the text goes below it. Before, it left the container.

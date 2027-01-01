@@ -1653,6 +1653,9 @@ label. Options from `.options` and light-DOM `<option>` elements work the same.
 To check a `bk-checkbox` or a `bk-switch`, use `toggle()` or click the host. Do not call `check()` of
 Playwright on the inner input. The input receives no pointer events, so `check()` waits until the test times out.
 
+Start the browser of your tests and screenshots with visible scroll bars:
+`ignoreDefaultArgs: ["--hide-scrollbars"]`. BUILDING.md, "Screenshots and browser tests", shows the setting for each tool.
+
 ## Icons
 
 The core set has about 270 Material Symbols Rounded icons. Each icon is a module of its own that registers it. An
