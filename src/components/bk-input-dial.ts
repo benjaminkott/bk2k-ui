@@ -7,6 +7,7 @@ import { dataChanged } from "../internal/same-data.js";
 import { pressTrack } from "../internal/slider.js";
 import { styleMap } from "../internal/style-map.js";
 import { base, fieldStyles, fieldWidth } from "../internal/styles.js";
+import { WheelSteps } from "../internal/wheel.js";
 
 /** One value of a `<bk-input-dial>`. */
 export interface DialOption {
@@ -238,37 +239,12 @@ export class BkInputDial extends FormControl {
     if (this.goFromUser(to)) emit(this, "change");
   }
 
-  /** The way of a touchpad that is not a whole step yet, in px. */
-  private rolled = 0;
+  private wheel = new WheelSteps();
 
-  /** The user moved the pointer on the dial. A dial that the page scrolls below a resting pointer gets no such move. */
-  private aimed = false;
-
-  private onPointermove(e: PointerEvent) {
-    if (e.movementX || e.movementY) this.aimed = true;
-  }
-
-  private onPointerleave() {
-    this.aimed = false;
-    this.rolled = 0;
-  }
-
-  /** The wheel belongs to the dial that the user points at or that has the focus, so a dial never stops a page that scrolls. */
   private onWheel(e: WheelEvent) {
-    if (this.isDisabled || this.dragging || e.ctrlKey || e.metaKey || !(this.aimed || this.shadowRoot!.activeElement === e.currentTarget)) return;
-    e.preventDefault();
-    const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY);
-    // Up and to the end are forward. Shift turns the wheel sideways in some browsers: the wheel itself keeps its direction.
-    const forward = sideways && !e.shiftKey ? (this.matches(":dir(rtl)") ? -e.deltaX : e.deltaX) : -(sideways ? e.deltaX : e.deltaY);
-    const way = e.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? forward : forward * 40;
-    if (!way) return;
-    if (way * this.rolled < 0) this.rolled = 0;
-    this.rolled += way;
-    // A notch of a mouse is about 100 px and one step. A touchpad sends small parts: they add up.
-    if (Math.abs(this.rolled) < 50) return;
-    const steps = Math.sign(this.rolled) * Math.max(1, Math.round(Math.abs(this.rolled) / 100));
-    this.rolled = 0;
-    if (this.goFromUser(this.index + steps)) emit(this, "change");
+    if (this.isDisabled || this.dragging) return;
+    const steps = this.wheel.take(e);
+    if (steps && this.goFromUser(this.index + steps)) emit(this, "change");
   }
 
   private dragging = false;
@@ -349,7 +325,7 @@ export class BkInputDial extends FormControl {
         aria-describedby=${describedBy(hint, error) ?? nothing} aria-disabled=${this.isDisabled ? "true" : nothing}
         aria-valuemin="0" aria-valuemax=${Math.max(0, this.options.length - 1)} aria-valuenow=${i} aria-valuetext=${chosen?.label ?? chosen?.value ?? ""}
         @keydown=${this.onKeydown} @pointerdown=${this.onPointerdown} @wheel=${this.onWheel}
-        @pointermove=${this.onPointermove} @pointerleave=${this.onPointerleave}>${this.strip()}<span class="mark" part="mark"></span></div>`,
+        @pointermove=${this.wheel.move} @pointerleave=${this.wheel.leave}>${this.strip()}<span class="mark" part="mark"></span></div>`,
     });
   }
 }

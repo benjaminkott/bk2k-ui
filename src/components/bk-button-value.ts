@@ -3,7 +3,15 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import { controlsList, type AriaForwarding, type TriggerAria } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
 import { BkElement } from "../internal/element.js";
+import { emitDetail } from "../internal/events.js";
 import { base } from "../internal/styles.js";
+import { WheelSteps } from "../internal/wheel.js";
+
+/** The detail of `step` of a `<bk-button-value>`. */
+export interface ValueStepDetail {
+  /** How many values to go: positive is forward (the wheel up), negative is back. */
+  steps: number;
+}
 
 /**
  * A button that shows a value under its name. A click chooses the value to change, for example with a `<bk-input-dial>` or in
@@ -17,6 +25,10 @@ import { base } from "../internal/styles.js";
  * `pressed` marks the value that the control below changes. Set it in the `click` listener. `readonly` shows a value that the
  * user cannot change now, for example one that the device sets itself. It can still get the focus, so a screen
  * reader reads it.
+ *
+ * With `steppable` the user also turns the mouse wheel on the button to change its value, without a click. The button fires `step`
+ * with the number of steps. Set the new `value`, and set `pressed`, so the control below shows the same setting. Offer the
+ * values in a control too: a keyboard and a finger have no wheel.
  *
  * For a command use `<bk-button>`. For a value without an action use `<bk-stat>` or `<bk-facts>`.
  *
@@ -33,6 +45,7 @@ import { base } from "../internal/styles.js";
  * @cssprop --bk-button-value-active-bg - Tint while the user presses it (default --bk-pressed).
  * @cssprop --bk-button-value-radius - Corners (default --bk-radius-control).
  * @cssprop --bk-button-value-padding - Space above and below the text (default --bk-space-1-5).
+ * @fires {CustomEvent<ValueStepDetail>} step - With `steppable`: the user turned the wheel on the button.
  * @a11y A native button. Its name is the label, the note and the value. `pressed` sets `aria-pressed`. `readonly` sets `aria-disabled`: the button keeps the focus and does nothing.
  * @tag bk-button-value
  */
@@ -46,6 +59,7 @@ export class BkButtonValue extends BkElement implements AriaForwarding {
     pressed: { type: Boolean, reflect: true },
     readonly: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
+    steppable: { type: Boolean },
     size: { reflect: true, useDefault: true },
     align: { reflect: true, useDefault: true },
   };
@@ -62,6 +76,8 @@ export class BkButtonValue extends BkElement implements AriaForwarding {
   declare readonly: boolean;
   /** Switches the button off. */
   declare disabled: boolean;
+  /** The mouse wheel on the button fires `step`. */
+  declare steppable: boolean;
   /** Text size of the value: `sm`, `md` (default), `lg`. */
   declare size: "sm" | "md" | "lg";
   /** Side of the text: `start` (default), `center`, `end`. In a row, the last button with `end` closes the edge. */
@@ -76,6 +92,7 @@ export class BkButtonValue extends BkElement implements AriaForwarding {
     this.pressed = false;
     this.readonly = false;
     this.disabled = false;
+    this.steppable = false;
     this.size = "md";
     this.align = "start";
   }
@@ -124,12 +141,20 @@ export class BkButtonValue extends BkElement implements AriaForwarding {
     e.stopImmediatePropagation();
   }
 
+  private wheel = new WheelSteps();
+
+  private onWheel(e: WheelEvent) {
+    if (!this.steppable || this.readonly || this.disabled) return;
+    const steps = this.wheel.take(e);
+    if (steps) emitDetail<ValueStepDetail>(this, "step", { steps });
+  }
+
   render() {
     const f = this.forwarded, popup = f.haspopup != null || f.expanded != null;
     return html`<button class="control" part="control" type="button" ?disabled=${this.disabled} aria-disabled=${this.readonly ? "true" : nothing}
       aria-pressed=${popup ? nothing : String(this.pressed)} aria-haspopup=${ifDefined(f.haspopup ?? undefined)} aria-expanded=${ifDefined(f.expanded == null ? undefined : String(f.expanded))}
       .ariaControlsElements=${controlsList(f.controls)} aria-description=${ifDefined(f.description ?? undefined)}
-      @click=${this.onClick}><span class="label" part="label">${this.label}${this.note ? html` ${this.note}` : nothing}</span> <span class="value" part="value">${this.value}</span></button>`;
+      @click=${this.onClick} @wheel=${this.onWheel} @pointermove=${this.wheel.move} @pointerleave=${this.wheel.leave}><span class="label" part="label">${this.label}${this.note ? html` ${this.note}` : nothing}</span> <span class="value" part="value">${this.value}</span></button>`;
   }
 }
 

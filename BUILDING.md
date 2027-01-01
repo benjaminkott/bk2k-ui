@@ -1915,7 +1915,7 @@ Rules:
 Rules:
 - No button lies on the picture. Only what belongs to a place in the picture is on it: the focus area, a grid, a level line.
 - One dial changes the pressed setting. It is below all the values that it changes, never between two rows of them. So the user finds it
-  below the choice, and nothing moves.
+  below the choice, and nothing moves. Set `steppable` on the values: the wheel on a value changes it without a click (`step`).
 - Set up: show one `bk-instruction` at a time, with a `bk-scale` in its slot `detail`. Show the next one when `reached` is true, and set `hold` for a value that is not steady. While nothing measures, the scale is `stale`, or its `value` is `null`.
 - Check: put the shot beside the reference with `bk-image-compare`. Say what is wrong, and offer the button that corrects it ("Brighter: 1/60").
 - The view is a tool: it fills the screen and does not scroll. Its grid is the CSS of the app (`bk.css` of the example). The values, the dial, the

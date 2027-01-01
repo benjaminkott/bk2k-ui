@@ -2,6 +2,7 @@ import { html, nothing, render, svg, type TemplateResult } from "lit";
 import type { ShutterTickDetail } from "../../../components/bk-button-shutter.js";
 import { imageLevels, type ImageLevels } from "../../../components/bk-chart-levels.js";
 import type { BkImageFocus } from "../../../components/bk-image-focus.js";
+import type { ValueStepDetail } from "../../../components/bk-button-value.js";
 import type { BkInputDial } from "../../../components/bk-input-dial.js";
 import type { BkTabs } from "../../../components/bk-tabs.js";
 import { Gallery, type Mode } from "./gallery.js";
@@ -358,7 +359,15 @@ export class Driftdeck {
   private value(key: Setting, size: "sm" | "lg", align: "start" | "center" | "end" = "start") {
     const auto = automatic[this.values.mode].includes(key), pick = auto ? "light" : key;
     return html`<bk-button-value size=${size} align=${align} label=${settings[key].label} value=${this.values[key]} note=${auto ? "Auto" : nothing} ?pressed=${this.chosen === pick && (!auto || automatic[this.values.mode][0] === key)}
-      ?disabled=${this.camera !== "ready"} @click=${() => { this.chosen = pick; this.paint(); }}></bk-button-value>`;
+      ?disabled=${this.camera !== "ready"} steppable @click=${() => { this.chosen = pick; this.paint(); }}
+      @step=${(e: CustomEvent<ValueStepDetail>) => { this.chosen = pick; this.adjust(this.place(pick) + e.detail.steps); }}></bk-button-value>`;
+  }
+
+  /** The dial or the wheel on a value changes the chosen setting. A setting that the camera now chooses itself gives the dial to the exposure. */
+  private adjust(index: number) {
+    this.set(this.chosen, index);
+    if (automatic[this.values.mode].includes(this.chosen)) this.chosen = "light";
+    this.paint();
   }
 
   private shooting() {
@@ -367,7 +376,7 @@ export class Driftdeck {
       <bk-stack><div class="three">${this.value("shutter", "lg")}${this.value("aperture", "lg", "center")}${this.value("iso", "lg", "end")}</div>
         <div class="more">${this.value("mode", "sm")}${this.value("white", "sm")}${this.value("focus", "sm")}${this.value("flash", "sm", "end")}</div>
         <bk-input-dial size="lg" aria-label=${label} ?disabled=${this.camera !== "ready"} .options=${options} .value=${this.values[this.chosen]}
-          @input=${(e: Event) => { const { value } = e.target as BkInputDial; this.set(this.chosen, options.findIndex((o) => o.value === value)); if (automatic[this.values.mode].includes(this.chosen)) this.chosen = "light"; this.paint(); }}></bk-input-dial></bk-stack>
+          @input=${(e: Event) => { const { value } = e.target as BkInputDial; this.adjust(options.findIndex((o) => o.value === value)); }}></bk-input-dial></bk-stack>
       <bk-scale label="Exposure" show-value .value=${this.thirds / 3} min="-3" max="3" major="1" .minor=${1 / 3} value-text=${`${signed(this.thirds / 3)} EV`} .formatOptions=${{ signDisplay: "exceptZero", maximumFractionDigits: 1 }}></bk-scale>`;
   }
 

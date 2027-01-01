@@ -2,12 +2,13 @@ import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import "./bk-button-value.js";
+import type { BkButtonValue, ValueStepDetail } from "./bk-button-value.js";
 import "./bk-cluster.js";
 import "./bk-grid.js";
 import "./bk-menu-item.js";
 import "./bk-menu.js";
 
-type Args = { label: string; value: string; note: string; size: string; align: string; pressed: boolean; readonly: boolean; disabled: boolean };
+type Args = { label: string; value: string; note: string; size: string; align: string; pressed: boolean; readonly: boolean; disabled: boolean; steppable?: boolean };
 
 const meta = {
   title: "Actions/Button Value",
@@ -16,6 +17,7 @@ const meta = {
   argTypes: {
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
     align: { control: "inline-radio", options: ["start", "center", "end"] },
+    steppable: { control: false },
   },
   render: (a) => html`<bk-button-value label=${a.label} value=${a.value} note=${ifDefined(a.note || undefined)} size=${a.size} align=${a.align}
     ?pressed=${a.pressed} ?readonly=${a.readonly} ?disabled=${a.disabled}></bk-button-value>`,
@@ -38,6 +40,17 @@ export const Sizes: Story = {
 /** A value that the device sets itself is `readonly`, with a `note` after the name. */
 export const SetByTheDevice: Story = {
   render: () => html`<bk-cluster><bk-button-value label="Shutter" note="Auto" value="1/125" readonly></bk-button-value><bk-button-value label="Aperture" value="f/8" pressed></bk-button-value></bk-cluster>`,
+};
+
+/** With `steppable` the mouse wheel on the button changes the value. */
+export const Steppable: Story = {
+  render: () => {
+    const sizes = ["100", "200", "400", "800", "1600", "3200"];
+    return html`<bk-button-value label="ISO" value="400" steppable @step=${(e: CustomEvent<ValueStepDetail>) => {
+      const button = e.currentTarget as BkButtonValue, to = sizes.indexOf(button.value) + e.detail.steps;
+      button.value = sizes[Math.min(sizes.length - 1, Math.max(0, to))];
+    }}></bk-button-value>`;
+  },
 };
 
 /** It opens a menu like every other button. */

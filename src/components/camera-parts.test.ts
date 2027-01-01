@@ -115,6 +115,23 @@ describe("bk-button-value", () => {
     expect(button.getAttribute("aria-pressed")).toBe("false");
   });
 
+  it("steppable: the wheel on the button fires step; without it, read-only or off, the page keeps the wheel", async () => {
+    const { el, root } = await mount("bk-button-value", `<bk-button-value label="ISO" value="400" steppable></bk-button-value>`);
+    const button = root.querySelector("button")!, steps: number[] = [];
+    el.addEventListener("step", (e) => steps.push((e as CustomEvent<{ steps: number }>).detail.steps));
+    const wheel = (deltaY: number) => !button.dispatchEvent(new WheelEvent("wheel", { deltaY, cancelable: true }));
+    expect(wheel(-100)).toBe(false);
+    button.dispatchEvent(new PointerEvent("pointermove", { movementX: 1 }));
+    expect([wheel(-100), wheel(100), wheel(-300)]).toEqual([true, true, true]);
+    expect(steps).toEqual([1, -1, 3]);
+    for (const off of [{ steppable: false }, { steppable: true, readonly: true }, { readonly: false, disabled: true }]) {
+      Object.assign(el, off);
+      await el.updateComplete;
+      expect(wheel(-100)).toBe(false);
+    }
+    expect(steps).toHaveLength(3);
+  });
+
   it("a read-only value keeps the focus and ignores clicks", async () => {
     const { el, root } = await mount("bk-button-value", `<bk-button-value label="ISO" value="400" readonly></bk-button-value>`);
     let clicks = 0;
