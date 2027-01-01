@@ -53,6 +53,24 @@ afterEach(() => {
 });
 
 describe("bk-menu", () => {
+  it("a destructive item has a red icon; its label and its highlight are those of the other items", async () => {
+    const m = await mount(markup);
+    m.show();
+    await frame(m);
+    const look = (i: BkMenuItem) => {
+      i.focus();
+      const row = i.shadowRoot!.querySelector(".item")!;
+      row.getAnimations().forEach((a) => a.finish());
+      return [getComputedStyle(row).color, getComputedStyle(row).backgroundColor];
+    };
+    const danger = item(m, "delete"), other = m.querySelector<BkMenuItem>("bk-menu-item:not([tone])")!;
+    expect(look(danger)).toEqual(look(other));
+    const probe = document.createElement("i");
+    probe.style.color = "var(--bk-danger-text)";
+    m.append(probe);
+    expect(getComputedStyle(danger.shadowRoot!.querySelector("bk-icon")!).color).toBe(getComputedStyle(probe).color);
+  });
+
   it("lays out its items the same wherever it stands: text styles of the trigger's context stay outside", async () => {
     const m = await mount(`<div style="text-align: end; text-transform: uppercase; letter-spacing: 0.2em; font-weight: 700; white-space: nowrap">${markup}</div>`);
     const p = panel(m);

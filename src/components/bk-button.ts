@@ -49,7 +49,8 @@ const pressedConverter = {
  * Style and meaning are separate. `variant` is the visual weight (`solid`, `soft`, `outline` (default),
  * `ghost`, `quiet`). `tone` is the colour of meaning (`neutral` (default), `accent`, `info`, `success`,
  * `warning`, `danger`, `attention`). Every combination works. The main action of a view is
- * `variant="solid" tone="accent"`. A destructive action is `tone="danger"` (solid to confirm, ghost in rows).
+ * `variant="solid" tone="accent"`. A destructive action is `tone="danger"` (solid to confirm,
+ * ghost in rows). Only `solid` is red as a whole. In the other variants the icon is red and the label has the colour of the text.
  *
  * Form-associated: `type="submit"` and `type="reset"` act on the surrounding `<form>` like a native
  * button. A disabled ancestor `<fieldset>` disables the button, as a native button (a link button stays a link).
@@ -140,9 +141,10 @@ const pressedConverter = {
  * @cssprop --bk-button-{tone}-on - Text colour on that fill (default --bk-on-{tone}).
  * @cssprop --bk-button-{tone}-hover - Fill of `solid` on hover (default --bk-{tone}-hover).
  * @cssprop --bk-button-{tone}-soft - Background of `soft` (default --bk-{tone}-soft).
- * @cssprop --bk-button-{tone}-text - Text colour of `soft`, `outline`, `ghost` and `quiet` (default --bk-{tone}-text; neutral --bk-text).
+ * @cssprop --bk-button-{tone}-text - Text colour of `soft`, `outline`, `ghost` and `quiet` (default --bk-{tone}-text; neutral and danger --bk-text; danger without an icon in `ghost` and `quiet` --bk-danger-text).
+ * @cssprop --bk-button-danger-icon - Icon colour of `tone="danger"` in each variant except `solid` (default --bk-danger-text).
  * @cssprop --bk-button-{tone}-border - Frame of `outline` (default --bk-{tone}-solid; neutral --bk-line-strong, the border of a field, so that buttons and fields in one row match).
- * @cssprop --bk-button-{tone}-tint - Hover overlay of `ghost` (default --bk-{tone}-soft; neutral --bk-hover).
+ * @cssprop --bk-button-{tone}-tint - Hover overlay of `ghost` (default --bk-{tone}-soft; neutral and danger --bk-hover).
  * @cssprop --bk-button-ghost-bg - Background of `ghost` at rest (default transparent; controls over media set a scrim).
  * @cssprop --bk-button-outline-bg - Background of `outline` (default --bk-surface).
  * @cssprop --bk-button-outline-shadow - Shadow of `outline` (default --bk-shadow-control).
@@ -521,9 +523,9 @@ export class BkButton extends BkElement implements AriaForwarding, CustomSubmitB
       --_bk-button-on: var(--bk-button-danger-on, var(--bk-on-danger));
       --_bk-button-solid-hover: var(--bk-button-danger-hover, var(--bk-danger-hover));
       --_bk-button-soft: var(--bk-button-danger-soft, var(--bk-danger-soft));
-      --_bk-button-text: var(--bk-button-danger-text, var(--bk-danger-text));
+      --_bk-button-text: var(--bk-button-danger-text, var(--bk-text));
       --_bk-button-frame: var(--bk-button-danger-border, var(--bk-danger-solid));
-      --_bk-button-tint: var(--bk-button-danger-tint, var(--bk-danger-soft));
+      --_bk-button-tint: var(--bk-button-danger-tint, var(--bk-hover));
     }
     :host([tone="attention"]) {
       --_bk-button-solid: var(--bk-button-attention-solid, var(--bk-attention-solid));
@@ -620,6 +622,9 @@ export class BkButton extends BkElement implements AriaForwarding, CustomSubmitB
     /* Only an icon or an avatar in the default slot: it stands in the middle of the square, like the icon of the icon attribute. */
     .icon-only .label { display: contents; }
     bk-icon, ::slotted(bk-icon) { --bk-icon-size: var(--_bk-control-icon); }
+    /* A quiet destructive action: the icon has the colour, the label reads as any other. Without an icon and a frame, the label has it. */
+    :host([tone="danger"]:not([variant="solid"])) bk-icon, :host([tone="danger"]:not([variant="solid"])) ::slotted(bk-icon) { color: var(--bk-button-danger-icon, var(--bk-danger-text)); }
+    :host([tone="danger"]:is([variant="ghost"], [variant="quiet"])) .control:not(.has-start, .has-end, .icon-only) { color: var(--bk-button-danger-text, var(--bk-danger-text)); }
     .icon-only bk-icon, .icon-only ::slotted(*) { --bk-icon-size: var(--bk-button-icon-size, var(--_bk-control-icon)); }
     /* An avatar is the face of the button: it fills the button, whatever its own size says, and a round one makes the button round. */
     /* Computed here: in the avatar, --_bk-button-h is a variable of the avatar's own. */

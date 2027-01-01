@@ -4,6 +4,13 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ## 0.7.70
 
+### Changes that need a line in the app
+
+- `tone="danger"` is calmer: in a `bk-menu-item` and in a `bk-button` that is not `solid`, only the icon is red. The label has the colour
+  of the text, and the hover is the same as for the other items. So give a destructive item an `icon`. A `ghost` or `quiet` button without an icon
+  keeps its red label. `solid` is the same as before. `--bk-menu-item-danger-fg` sets only the label now; the icon has
+  `--bk-menu-item-danger-icon-color`, and the button `--bk-button-danger-icon`.
+
 ### Fixes
 
 - `bk-shell-app`: on a narrow screen, a `bk-panel` in the slot `nav-panel` has the surface of its drawer and fills it. Before, it was a

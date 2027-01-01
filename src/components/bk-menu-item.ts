@@ -123,7 +123,8 @@ function inTriangle(p: Point, a: Point, b: Point, c: Point) {
  * @cssprop --bk-menu-item-current-bg - Background of the `current` item (default --bk-selected).
  * @cssprop --bk-menu-item-check-color - Check mark colour (default --bk-accent-text).
  * @cssprop --bk-menu-item-shortcut-color - Shortcut text colour (default --bk-text-muted).
- * @cssprop --bk-menu-item-danger-fg - Text and icon colour of `tone="danger"` (default --bk-danger-text).
+ * @cssprop --bk-menu-item-danger-fg - Text colour of `tone="danger"` (default --bk-menu-item-fg).
+ * @cssprop --bk-menu-item-danger-icon-color - Icon colour of `tone="danger"` (default --bk-danger-text).
  * @cssprop --bk-menu-item-description-color - Colour of the second line (default --bk-text-muted).
  * @cssprop --bk-menu-item-description-font-size - Size of the second line (default --bk-text-sm).
  * @cssprop --bk-menu-item-tile-padding - Padding of a tile (default --bk-space-1-5).
@@ -136,7 +137,7 @@ function inTriangle(p: Point, a: Point, b: Point, c: Point) {
  * @cssprop --bk-menu-submenu-min-width - Minimum width of the submenu panel (default --bk-popup-min-width).
  * @cssprop --bk-menu-submenu-max-height - Maximum height before the submenu scrolls (default --bk-popup-height-md).
  * @cssprop --bk-menu-item-chevron-color - Colour of the submenu chevron (default --bk-text-muted).
- * @cssprop --bk-menu-item-danger-hover-bg - Hovered or focused background of `tone="danger"` (default --bk-danger-soft).
+ * @cssprop --bk-menu-item-danger-hover-bg - Hovered or focused background of `tone="danger"` (default --bk-menu-item-hover-bg).
  * @cssprop --bk-menu-item-new-tab-size - Size of the icon of a link with `target="_blank"` (default --bk-icon-xs).
  * @cssprop --bk-menu-item-remove-size - Size of the remove button (default --bk-space-6).
  * @cssprop --bk-menu-item-remove-fg - Colour of the remove button (default --bk-text-muted).
@@ -180,7 +181,7 @@ export class BkMenuItem extends BkElement {
   declare value: string;
   /** Leading icon name. */
   declare icon: string | undefined;
-  /** `danger` for destructive actions. */
+  /** `danger` for destructive actions: the icon is red. Give the item an `icon`. */
   declare tone: "neutral" | "danger";
   /** `item` (default), `checkbox` or `radio`. */
   declare type: "item" | "checkbox" | "radio";
@@ -457,9 +458,10 @@ export class BkMenuItem extends BkElement {
       --_bk-menu-item-highlight: var(--bk-menu-item-hover-bg, var(--bk-hover));
     }
     :host([tone="danger"]) {
-      --_bk-menu-item-fg: var(--bk-menu-item-danger-fg, var(--bk-danger-text));
-      --_bk-menu-item-icon: var(--bk-menu-item-danger-fg, var(--bk-danger-text));
-      --_bk-menu-item-highlight: var(--bk-menu-item-danger-hover-bg, var(--bk-danger-soft));
+      /* Only the icon is red: the label stays as easy to read as the others, also on the hover and the press. */
+      --_bk-menu-item-fg: var(--bk-menu-item-danger-fg, var(--bk-menu-item-fg, var(--bk-text)));
+      --_bk-menu-item-icon: var(--bk-menu-item-danger-icon-color, var(--bk-danger-text));
+      --_bk-menu-item-highlight: var(--bk-menu-item-danger-hover-bg, var(--bk-menu-item-hover-bg, var(--bk-hover)));
     }
     /* A containing block: the text for a screen reader (sr-only) does not escape it and scroll the menu. */
     .item {

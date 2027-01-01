@@ -64,7 +64,7 @@ describe("bk-button: collapse, floating, quiet", () => {
   });
 
   it("variant picks the look, tone the colours", async () => {
-    const tokens = "--bk-danger-solid: rgb(200, 0, 0); --bk-on-danger: rgb(255, 255, 254); --bk-danger-text: rgb(150, 0, 0); --bk-danger-soft: rgb(250, 220, 220)";
+    const tokens = "--bk-danger-solid: rgb(200, 0, 0); --bk-on-danger: rgb(255, 255, 254); --bk-danger-text: rgb(150, 0, 0); --bk-danger-soft: rgb(250, 220, 220); --bk-text: rgb(3, 3, 3)";
     const host = await mount(`<bk-button variant="solid" tone="danger" style="${tokens}">A</bk-button>
       <bk-button variant="soft" tone="danger" style="${tokens}">B</bk-button>
       <bk-button variant="outline" tone="danger" style="${tokens}">C</bk-button>
@@ -77,12 +77,27 @@ describe("bk-button: collapse, floating, quiet", () => {
       return getComputedStyle(control(b));
     });
     expect([solid.backgroundColor, solid.color]).toEqual(["rgb(200, 0, 0)", "rgb(255, 255, 254)"]);
-    expect([soft.backgroundColor, soft.color]).toEqual(["rgb(250, 220, 220)", "rgb(150, 0, 0)"]);
-    expect([outline.borderTopColor, outline.color]).toEqual(["rgb(200, 0, 0)", "rgb(150, 0, 0)"]);
+    expect([soft.backgroundColor, soft.color]).toEqual(["rgb(250, 220, 220)", "rgb(3, 3, 3)"]);
+    expect([outline.borderTopColor, outline.color]).toEqual(["rgb(200, 0, 0)", "rgb(3, 3, 3)"]);
     expect([ghost.backgroundColor, ghost.color]).toEqual(["rgba(0, 0, 0, 0)", "rgb(150, 0, 0)"]);
     expect(buttons[4].variant).toBe("outline");
     expect(buttons[4].tone).toBe("neutral");
     expect([plain.backgroundColor, plain.color]).toEqual(["rgb(1, 1, 1)", "rgb(2, 2, 2)"]);
+  });
+
+  it("a quiet destructive button has a red icon and a label as any other; without an icon the label is red", async () => {
+    const host = await mount(`<div style="--bk-danger-text: rgb(150, 0, 0); --bk-on-danger: rgb(255, 255, 254); --bk-text: rgb(3, 3, 3)">
+      ${["ghost", "quiet", "soft", "outline"].map((v) => `<bk-button variant="${v}" tone="danger" icon="delete">Delete</bk-button>`).join("")}
+      <bk-button variant="ghost" tone="danger" icon="delete" label="Delete"></bk-button>
+      <bk-button variant="ghost" tone="danger"><bk-icon slot="start" name="delete"></bk-icon>Delete</bk-button>
+      <bk-button variant="quiet" tone="danger">Delete</bk-button>
+      <bk-button variant="solid" tone="danger" icon="delete">Delete</bk-button></div>`);
+    const colours = [...host.querySelectorAll("bk-button")].map((b) => {
+      const icon = b.querySelector("bk-icon") ?? b.shadowRoot!.querySelector("bk-icon");
+      return [getComputedStyle(control(b)).color, icon && getComputedStyle(icon).color];
+    });
+    const calm = ["rgb(3, 3, 3)", "rgb(150, 0, 0)"];
+    expect(colours).toEqual([calm, calm, calm, calm, calm, calm, ["rgb(150, 0, 0)", null], ["rgb(255, 255, 254)", "rgb(255, 255, 254)"]]);
   });
 
   it("floating is a pill on the overlay layer; quiet has no frame", async () => {
