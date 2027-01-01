@@ -3,6 +3,7 @@ import { settled } from "../testing.js";
 import { userEvent } from "vitest/browser";
 // The icons that the tests name as an app would: the whole set.
 import "../icons/core.js";
+import { setTriggerAria } from "../internal/anchor.js";
 import "./bk-button.js";
 import type { BkButton } from "./bk-button.js";
 import "./bk-dialog.js";
@@ -98,6 +99,22 @@ describe("bk-button: collapse, floating, quiet", () => {
     });
     const calm = ["rgb(3, 3, 3)", "rgb(150, 0, 0)"];
     expect(colours).toEqual([calm, calm, calm, calm, calm, calm, ["rgb(150, 0, 0)", null], ["rgb(255, 255, 254)", "rgb(255, 255, 254)"]]);
+  });
+
+  it("the button of an open menu keeps the hover look", async () => {
+    const host = await mount(`<bk-button variant="ghost" icon="more-vert" label="More" style="--bk-hover: rgb(1, 2, 3)"></bk-button>`);
+    const button = host.querySelector("bk-button")!;
+    const tint = async () => {
+      await button.updateComplete;
+      control(button).getAnimations({ subtree: true }).forEach((a) => a.finish());
+      return getComputedStyle(control(button), "::after").backgroundColor;
+    };
+    await userEvent.unhover(button);
+    const rest = await tint();
+    setTriggerAria(button, { haspopup: "menu", expanded: true });
+    expect(await tint()).toBe("rgb(1, 2, 3)");
+    setTriggerAria(button, { haspopup: "menu", expanded: false });
+    expect(await tint()).toBe(rest);
   });
 
   it("floating is a pill on the overlay layer; quiet has no frame", async () => {

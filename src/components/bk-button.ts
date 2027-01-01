@@ -595,6 +595,9 @@ export class BkButton extends BkElement implements AriaForwarding, CustomSubmitB
     @media (prefers-reduced-motion: reduce) { .control:hover { translate: none !important; } }
     .control::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; transition: background-color var(--bk-duration-fast); }
     @media (hover: hover) { .control:hover::after { background: var(--_bk-button-hover); } }
+    /* The button of an open menu keeps the hover look: it shows where the menu belongs to. */
+    .control[aria-haspopup=menu][aria-expanded="true"]::after { background: var(--_bk-button-hover); }
+    :host([variant="solid"]) .control[aria-haspopup=menu][aria-expanded="true"] { --_bk-button-bg: var(--_bk-button-fill-hover, var(--_bk-button-solid-hover)); }
     .control:active::after { background: var(--bk-button-active, var(--bk-pressed)); }
     .control:focus { outline: none; }
     .control:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-button-focus-offset, var(--bk-focus-offset)); }
