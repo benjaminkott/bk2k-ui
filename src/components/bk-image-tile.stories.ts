@@ -19,7 +19,7 @@ import "./bk-spinner.js";
 import "./bk-stack.js";
 import "./bk-text.js";
 
-type Args = { alt: string; ratio?: string; fit: string; caption: string; clickable: boolean; selectable: boolean; selecting: boolean; selected: boolean; disabled: boolean; tone?: string;
+type Args = { alt: string; ratio?: string; fit: string; caption: string; clickable: boolean; selectable: boolean; selecting: boolean; selected: boolean; current: boolean; disabled: boolean; tone?: string;
   src?: string; loading?: string; href?: string; target?: string; rel?: string; download?: string; label?: string };
 
 const more = html`<bk-button slot="actions" size="sm" variant="ghost" icon="more-vert" label="More"></bk-button>`;
@@ -32,7 +32,7 @@ const meta = {
   component: "bk-image-tile",
   subcomponents: { BkImageTileAdd: "bk-image-tile-add" },
   parameters: { width: "2xl" },
-  args: { alt: photos.boats.alt, ratio: "", fit: "cover", caption: "Harbour", clickable: true, selectable: true, selecting: false, selected: false, disabled: false, tone: "" },
+  args: { alt: photos.boats.alt, ratio: "", fit: "cover", caption: "Harbour", clickable: true, selectable: true, selecting: false, selected: false, current: false, disabled: false, tone: "" },
   argTypes: {
     src: { control: false }, alt: { control: false }, loading: { control: false }, href: { control: false }, target: { control: false }, rel: { control: false },
     download: { control: false }, label: { control: false },
@@ -42,7 +42,7 @@ const meta = {
     tone: { control: "select", options: ["", "neutral", "accent", "info", "success", "warning", "danger", "attention"] },
   },
   render: (a) => html`<bk-image-tile class="demo-w-xs" src=${photos.boats.src} alt=${a.alt} ratio=${ifDefined(a.ratio || undefined)} fit=${a.fit} tone=${ifDefined(a.tone || undefined)}
-    ?clickable=${a.clickable} ?selectable=${a.selectable} ?selecting=${a.selecting} ?selected=${a.selected} ?disabled=${a.disabled}>
+    ?clickable=${a.clickable} ?selectable=${a.selectable} ?selecting=${a.selecting} ?selected=${a.selected} ?current=${a.current} ?disabled=${a.disabled}>
     ${more}${a.caption ? html`<span slot="caption">${a.caption}</span>` : nothing}
   </bk-image-tile>`,
 } satisfies Meta<Args>;
@@ -86,7 +86,7 @@ const gallery = [...album, ...album, ...album].map((p, i) => ({ ...p, name: i < 
 
 /**
  * A gallery. A click opens the picture in a `bk-lightbox`. The checkbox of the first tile starts the selection: from then on, a click anywhere on
- * a tile selects it. The app sets `selecting` on all tiles in `change` and shows the number in a `bk-action-bar`. The selection ends with the last tile.
+ * a tile selects it. On a touch screen no checkbox shows: a long press starts the selection. The app sets `selecting` on all tiles in `change` and shows the number in a `bk-action-bar`. The selection ends with the last tile.
  * The bar is `sticky` and stands after the grid: it floats at the bottom of the visible area, in each scroll position, and moves nothing. Select a
  * tile and scroll.
  */
@@ -120,6 +120,13 @@ export const SingleChoice: Story = {
   name: "Single choice",
   render: () => html`<bk-grid min="2xs" role="list" aria-label="Backgrounds">
     ${library.slice(0, 4).map((p, i) => html`<bk-image-tile role="listitem" clickable ?selected=${i === 1} src=${p.src} alt=${p.alt} @open=${choose}><span slot="caption">${p.name}</span></bk-image-tile>`)}
+  </bk-grid>`,
+};
+
+/** `current` marks the picture that the user opened last. Its ring is on the picture, and the ring of the selection is around it. A tile can have both. */
+export const Current: Story = {
+  render: () => html`<bk-grid min="2xs">
+    ${["Current", "Selected", "Current and selected", "Neither"].map((name, i) => html`<bk-image-tile clickable selectable ?current=${i === 0 || i === 2} ?selected=${i === 1 || i === 2} src=${i % 2 ? photos.boats.src : photos.ceramics.src} alt=""><span slot="caption">${name}</span></bk-image-tile>`)}
   </bk-grid>`,
 };
 

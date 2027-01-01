@@ -1938,24 +1938,30 @@ Rules:
 </bk-panel>
 <bk-segmented aria-label="Show"><bk-segmented-item value="all">All</bk-segmented-item>…</bk-segmented>
 <bk-grid cols="4" class="contact-sheet"> <!-- --bk-grid-gap: var(--bk-space-2); --bk-grid-min: 6.5rem -->
-  <bk-image-tile ratio="3/2" clickable selectable src="1.jpg" alt="Cups">
+  <bk-image-tile ratio="3/2" clickable selectable current src="1.jpg" alt="Cups">
     <bk-icon slot="end" name="star-fill" label="Pick"></bk-icon>
     <bk-chip slot="bottom-start" variant="media" size="sm" dot tone="warning">0.7 EV bright</bk-chip>
   </bk-image-tile>
 </bk-grid>
-<bk-action-bar sticky count="2">…</bk-action-bar>
+<bk-action-bar sticky count="2">… <bk-button icon="copy">Copy settings</bk-button><bk-button icon="tune">Paste settings…</bk-button>
+  <bk-menu label="Apply preset"><bk-button slot="trigger" icon="palette">Apply preset</bk-button>…</bk-menu></bk-action-bar>
 
-<!-- One picture, or two; the strip under them -->
+<!-- A video, or two pictures; the strip under them -->
 <bk-image-viewer immersive pageable .items=${[picture]}></bk-image-viewer>
 <bk-image-compare variant="side" shaped zoomable immersive before-src="3.jpg" after-src="4.jpg"></bk-image-compare>
 <bk-menu-context label="Pictures">
   <bk-image-strip slot="target" selectable .items=${pictures} value="4" pinned="3"></bk-image-strip>
-  <bk-menu-item icon="tune">Use settings of 0378</bk-menu-item> … <bk-menu-item icon="delete" tone="danger">Delete</bk-menu-item>
+  <bk-menu-item icon="tune">Paste settings…</bk-menu-item> … <bk-menu-item icon="delete" tone="danger">Delete</bk-menu-item>
 </bk-menu-context>
 <bk-action-bar count="0">…the same actions…</bk-action-bar>
 
-<!-- Develop: the top bar of the editor is the only bar -->
-<bk-image-editor levels tools="adjust crop filters" tool="adjust" src="1.jpg" .edits=${edits}><span slot="start">Cups 0378</span></bk-image-editor>
+<!-- Develop, after a click on a picture: one bar with the way back, the picture, the tools and the export -->
+<bk-image-editor levels tools="adjust crop" tool="adjust" panel-label="Preset" src="1.jpg" .edits=${edits}>
+  <div slot="start"><bk-button icon="arrow-back" label="Back to Table and coast"></bk-button> Cups</div>
+  <div slot="actions">… <bk-button icon="download">Export</bk-button></div>
+  <bk-select slot="panel" label="Preset">…</bk-select><bk-select slot="panel" label="Colour profile">…</bk-select>
+  <bk-disclosure slot="panel" label="Spots"><!-- a list with a limited height --></bk-disclosure>
+</bk-image-editor>
 
 <!-- In a dialog: several crops of one picture, or the corners of a colour card -->
 <bk-stage ratio="3/2"><img src="1.jpg" alt="Cups"><bk-image-crops slot="overlay" .crops=${formats} value="page"></bk-image-crops></bk-stage>
@@ -1963,14 +1969,23 @@ Rules:
 ```
 
 Rules:
-- The user chooses in the library (all pictures, one, two) and corrects in Develop. Do not put these modes over the tools of the editor: two rows of switches take the room of the picture.
-- One row of tools over the pictures, in each view at the same place. Do not repeat a page of the main navigation as a button.
+- Develop is no page of the navigation. A click on a picture in the library opens it there. One button leads back to the same place in the grid, and the tile of the picture has `current` and the focus.
+- One row over the pictures, in each view at the same place: the way back, the name, the decision, the export. In Develop this is the bar of the editor (its slots `start` and `actions`), so the picture keeps the height. Only a phone has two rows.
+- A preset is a copy of values. A picture keeps its own copy, so a later change of the preset changes no finished picture. Show "Edited" when the picture differs from its copy, and offer "Save as new", "Update", "Rename" and "Delete" in one menu.
+- A preset contains light and colour only, never a mask, a crop or a background. The colour profile is a choice of its own: it says how the app reads the colours of the camera.
+- "Copy settings" and "Paste settings" work on the selection. A dialog asks with ticks what the pictures get (Adjust, Colour profile, Crop, Background). One message says how many pictures changed and how many were left out, and one "Undo" is for all of them.
+  Undo leaves alone a picture that the user changed since. Never replace the changes of a user without a message with "Undo".
+- "Apply preset" works on the selection too, in the bar and in the menu, with the same message and the same "Undo". The message tells how many pictures had changes of their own.
+- "New session" and "Rename" always show, not only on hover.
+- The tiles and the strip show the developed picture. While it is not ready, `src` is empty: a wrong picture is worse than a quiet place. While a RAW file loads, Develop shows its quick picture in the same size, and a quiet text says that the sharp one follows.
+- On a touch screen no checkbox shows until a long press or "Select". Show "Select" only there: `@media (hover: none)`.
+- Many areas in one picture are a closed group with a limited height over the sliders, so the sliders stay in reach.
 - The pictures of a session stand close together without groups: a group of two pictures leaves the rest of its row empty. The name under the picture says the subject.
 - A session has a picture of its own in the list: its first pick. The list shows the place for deleted pictures only while there are some.
 - The user can select several pictures wherever a picture is in a row or a grid: in the grid (`selectable` tiles) and in the strip (`selectable`), also in Develop.
   A bar shows the actions for all of them, and a right-click shows the same ones. Act on `selected`, or on the current picture when none is selected.
 - A picture shows only marks that change a decision: the pick, the fault that the check found, the length of a video. All else is beside the large picture.
-- The decision ("Reject", "Pick") is directly under the picture. After it the next picture comes.
+- The decision ("Reject", "Pick") stays on the picture. The arrow keys go to the next one.
 - Compare: the best picture stays as `pinned`, and the arrow keys change the candidate. Both zoom together. Under each one are its values, and a value that differs has the colour of a warning. In a high window use `variant="stacked"`.
 - On a phone: three pictures beside each other from edge to edge, and the values in one line over the decision.
 - The keys work anywhere on the page: the arrow keys, one key to pick and one to reject (`registerShortcuts()`, `strip.step()`).

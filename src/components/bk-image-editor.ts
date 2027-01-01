@@ -9,6 +9,7 @@ import { adjustPixels, adjustmentKeys, filterAt, imageFilters, isNeutral, matchF
 import { LoadingController } from "../internal/loading.js";
 import { sameData } from "../internal/same-data.js";
 import { resizeObserver } from "../internal/server.js";
+import { SlotController } from "../internal/slots.js";
 import { base, srOnly, srOnlyRules } from "../internal/styles.js";
 import { adjustmentsOf, cropAround, drawTurned, noImageEdits, ratioOf, renderImageEdits, turnedSize, type ImageEdits, type ImageFocus } from "../image-edits.js";
 import { imageLevels, type ImageLevels } from "../internal/image-levels.js";
@@ -136,6 +137,9 @@ const levelParts = new LateLoad(lateParts, "bk-chart-levels");
  * - **Compare**: in the filters and the adjustments a button in the top bar opens the choice: the edited picture, or before and
  *   after with a divider or side by side (`<bk-image-compare>`). A press and hold on the picture
  *   shows it without the adjustments.
+ * - **Panel of the app**: the slot `panel` puts controls of the app over the sliders of Adjust, for example a preset and a colour profile. They have the
+ *   edges of the sliders; give them no surface. On a narrow surface they are the first name in the row of names (`panel-label`) and show in the place
+ *   of the slider, so the picture keeps its size. Long content scrolls there. Their `change` events bubble through the editor: check `event.target`.
  * - **Histogram**: with `levels` a `<bk-chart-levels>` is over the filters and the adjustments of a wide surface. It follows each slider.
  * - **Undo and redo**: the buttons, Ctrl + Z and Ctrl + Shift + Z (Ctrl + Y). "Reset" returns to the untouched picture.
  *   Undo restores the edits.
@@ -156,10 +160,11 @@ const levelParts = new LateLoad(lateParts, "bk-chart-levels");
  * (`editorFilterOriginal`, …), `editorStrength`, `editorFocusX`, `editorFocusY`, `editorFocusHint`,
  * `editorFocusHelp`, `editorCompare` (the button of the comparison), `editorCompareEdited`, `editorCompareSlider`,
  * `editorCompareSide`, `editorBefore`, `editorAfter`, `editorUndo`, `editorRedo`, `editorReset`,
- * `cropFrame`, `cropHelpFree`, `zoomFit`, `loading` (the spinner while the picture loads), `imageError`.
+ * `more` (the name of the `panel` slot), `cropFrame`, `cropHelpFree`, `zoomFit`, `loading` (the spinner while the picture loads), `imageError`.
  *
- * @slot start - After undo and redo in the top bar, for example the name of the picture.
+ * @slot start - At the start of the top bar, before undo and redo, for example a way back and the name of the picture.
  * @slot actions - The buttons of the app at the end of the top bar, for example "Save".
+ * @slot panel - Controls of the app over the sliders of Adjust.
  * @csspart base - The surface of the editor.
  * @csspart header - The top bar.
  * @csspart tabs - The bar of the tools at the bottom of a narrow surface.
@@ -221,6 +226,7 @@ export class BkImageEditor extends BkElement {
     label: {},
     edits: { attribute: false },
     levels: { type: Boolean },
+    panelLabel: { attribute: "panel-label" },
     tool: { reflect: true, useDefault: true },
     target: { state: true },
     holding: { state: true },
@@ -258,6 +264,8 @@ export class BkImageEditor extends BkElement {
   declare edits: ImageEdits;
   /** Shows the histogram of the crop over the filters and the adjustments, on a wide surface. It follows each slider. */
   declare levels: boolean;
+  /** Name of the `panel` slot in the row of names on a narrow surface, for example "Preset" (default: i18n `more`). */
+  declare panelLabel: string | undefined;
   /** The tool that shows: `crop` (default), `filters`, `adjust` or `focus`. The user changes it in the bar of the tools. */
   declare tool: Tool;
   /** The crop that the crop tool edits: `""` for the picture, or the name of a viewport. */
@@ -270,7 +278,7 @@ export class BkImageEditor extends BkElement {
   /** The view of the filters and the adjustments: the edited picture, or before and after with a divider or side by side. */
   private declare compareMode: CompareMode;
   /** On a narrow surface one slider shows: the adjustment that the user chose in the row above it. */
-  private declare active: AdjustKey;
+  private declare active: AdjustKey | "panel";
   /** The straightening slider moves: a fine grid is over the picture. */
   private declare straightening: boolean;
   /** The turn that animates, in degrees (0 at rest). */
@@ -315,6 +323,7 @@ export class BkImageEditor extends BkElement {
   private baseCanvas?: HTMLCanvasElement;
   private baseData?: ImageData;
   /** Preview pixels per pixel of the picture at full size. */
+  private slots = new SlotController(this);
   private scale = 1;
   /** The edits that the base shows: a new turn draws it again. */
   private drawn?: ImageEdits;
@@ -375,7 +384,7 @@ export class BkImageEditor extends BkElement {
       border-radius: var(--bk-image-editor-radius, var(--bk-radius-container, var(--bk-radius-lg)));
     }
 
-    /* The top bar: undo and redo at the start, the tools in the middle, reset and the actions at the end. */
+    /* The top bar: the name, undo and redo at the start, the tools in the middle, reset and the actions at the end. */
     .header {
       /* The sides keep their content: the tools stand in the middle as long as the room allows, and never cover a side. */
       display: grid; grid-template-columns: minmax(max-content, 1fr) max-content minmax(max-content, 1fr); align-items: center; gap: var(--_bk-image-editor-gap);
@@ -485,6 +494,7 @@ export class BkImageEditor extends BkElement {
     .adjustment > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .adjustment.changed { color: var(--_bk-image-editor-fg); }
     .adjust-panel .section { gap: var(--bk-space-1); }
+    .own { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--bk-space-2); flex: none; min-inline-size: 0; }
     .straighten { --bk-input-slider-value-min-width: 6ch; }
 
     /* Tiles: the formats, the crops and the filters. A tile shows a picture or a shape and a name under it. */
@@ -519,7 +529,7 @@ export class BkImageEditor extends BkElement {
     .filter-tiles { grid-template-columns: repeat(auto-fill, minmax(calc(1.5 * var(--bk-control-lg)), 1fr)); }
     .filter-tiles .tile { padding: var(--bk-space-1); }
     /* Beside the picture the strength stands above the filters, so it stays in view while they scroll. */
-    @container (width > 42rem) { .strength-section { order: -1; } .panel-head { order: -2; } .levels { order: -3; } }
+    @container (width > 42rem) { .strength-section { order: -1; } .own { order: -2; } .panel-head { order: -2; } .levels { order: -3; } }
     .thumb { display: block; inline-size: 100%; aspect-ratio: 1; border-radius: var(--bk-radius-sm); object-fit: cover; background: var(--_bk-image-editor-bar); }
 
     /* The controls that only a narrow surface shows: a menu of formats, a choice of the crop, a row of filters, a row of names. */
@@ -557,6 +567,15 @@ export class BkImageEditor extends BkElement {
       .wide-only, .heading, .panel-head { display: none; }
       .section { gap: var(--bk-space-3); }
       .section:empty { display: none; }
+      /* The controls of the app take the room under the row of names, never more: the picture keeps its size. */
+      .own:not(.shown) { display: none; }
+      .adjust-panel > .narrow-only { order: -1; }
+      /* The row of names stays in its place, whatever shows under it. */
+      .has-own { justify-content: flex-start; }
+      .own {
+        align-content: safe center; flex: 1 1 0; min-block-size: 0;
+        overflow: hidden auto; scrollbar-width: thin; margin-inline: calc(-1 * var(--_bk-image-editor-panel-pad)); padding-inline: var(--_bk-image-editor-panel-pad);
+      }
       /* The crop: the format and the turns in one row, the straightening under it. */
       .crop-panel .turns-section, .crop-panel .straighten-section, .crop-panel .format-section { display: contents; }
       .crop-panel { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; }
@@ -1397,21 +1416,23 @@ export class BkImageEditor extends BkElement {
       @dblclick=${() => this.commit({ ...this.edits, [key]: 0 })}></bk-input-slider>`;
     const group = (id: string, heading: MessageKey, keys: AdjustKey[]) =>
       html`<div class="section" role="group" aria-labelledby=${id}><span class="heading" id=${id}>${t(heading)}</span>${keys.map((k) => html`<div class="adjustment ${e[k] ? "changed" : ""}"><span aria-hidden="true">${t(adjustNames[k])}</span>${slider(k)}</div>`)}</div>`;
-    return html`<div class="panel adjust-panel" part="panel">
+    const own = this.slots.has("panel"), active = this.active === "panel" && !own ? "brightness" : this.active;
+    return html`<div class="panel adjust-panel ${own ? "has-own" : ""}" part="panel">
       ${this.levelsChart()}
+      <div class="own ${active === "panel" ? "shown" : ""}" ?hidden=${!own}><slot name="panel"></slot></div>
       ${this.panelHead("adjust")}
       <div class="wide-only section">${group("light", "editorLight", ["brightness", "contrast", "highlights", "shadows"])}</div>
       <div class="wide-only section">${group("colour", "editorColour", ["saturation", "warmth"])}</div>
       <div class="wide-only section">${group("effects", "editorEffects", ["vignette"])}</div>
       <div class="narrow-only section">
         <div class="picker">
-          <bk-chip-group selection="single" aria-label=${t("editorAdjust")} .value=${this.active}
+          <bk-chip-group selection="single" aria-label=${t("editorAdjust")} .value=${active}
             @input=${(ev: Event) => ev.stopPropagation()}
-            @change=${(ev: Event) => { ev.stopPropagation(); this.active = (ev.target as HTMLElement & { value: AdjustKey }).value; }}>
-            ${adjustmentKeys.map((k) => html`<bk-chip value=${k} size="sm" ?dot=${!!e[k]}>${t(adjustNames[k])}</bk-chip>`)}
+            @change=${(ev: Event) => { ev.stopPropagation(); this.active = (ev.target as HTMLElement & { value: AdjustKey | "panel" }).value; }}>
+            ${own ? html`<bk-chip value="panel" size="sm">${this.panelLabel || t("more")}</bk-chip>` : nothing}${adjustmentKeys.map((k) => html`<bk-chip value=${k} size="sm" ?dot=${!!e[k]}>${t(adjustNames[k])}</bk-chip>`)}
           </bk-chip-group>
         </div>
-        ${slider(this.active)}
+        ${active === "panel" ? nothing : slider(active)}
       </div>
     </div>`;
   }
@@ -1512,9 +1533,9 @@ export class BkImageEditor extends BkElement {
     return html`<div class="editor ${tool} ${this.gliding ? "gliding" : ""}" part="base">
       <div class="header ${this.compact ? "compact" : ""}" part="header">
         <div class="start">
+          <slot name="start" @slotchange=${this.onActions}></slot>
           <bk-button variant="ghost" icon="undo" label=${t("editorUndo")} ?disabled=${this.at <= 0} @click=${() => this.undo()}></bk-button>
           <bk-button variant="ghost" icon="redo" label=${t("editorRedo")} ?disabled=${this.at >= this.history.length - 1} @click=${() => this.redo()}></bk-button>
-          <slot name="start" @slotchange=${this.onActions}></slot>
         </div>
         ${this.renderTools("header")}
         <div class="end">

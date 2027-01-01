@@ -268,7 +268,6 @@ describe("bk-image-tile: select", () => {
   it("the checkbox shows on focus, while selected or selecting, and beside a mark", async () => {
     const opacity = (el: BkImageTile) => getComputedStyle(box(el)).opacity;
     const el = await tile("clickable selectable");
-    // The runner has a mouse. On a touch screen the media query does not match, and the checkbox always shows.
     if (matchMedia("(hover: hover)").matches && !el.matches(":hover")) expect(opacity(el)).toBe("0");
     el.focus();
     await until(() => opacity(el) === "1");
@@ -300,20 +299,84 @@ describe("bk-image-tile: select", () => {
     }
   });
 
-  it("only a device with hover hides something, so a touch screen shows the checkbox and all actions", async () => {
-    const el = await tile("selectable");
+  it("a touch screen shows all actions, and the checkbox of a tile that opens only while the user selects", async () => {
+    const el = await tile("clickable selectable", `<span slot="start">New</span>`);
     // Chromium cannot simulate `hover: none`, so the test reads the rules. The veil of an empty `state` is no control.
     const hiding: string[] = [];
     const walk = (rules: CSSRuleList, media: string) => {
       for (const rule of rules) {
         if (rule instanceof CSSMediaRule) walk(rule.cssRules, rule.conditionText);
-        else if (rule instanceof CSSStyleRule && rule.style.opacity === "0" && rule.selectorText !== ".state[hidden]") hiding.push(media);
+        else if (rule instanceof CSSStyleRule && rule.style.opacity === "0" && rule.selectorText !== ".state[hidden]") hiding.push(`${media} ${rule.selectorText.includes(".select") ? "checkbox" : "actions"}`);
       }
     };
     const root = el.shadowRoot!;
     for (const sheet of [...root.adoptedStyleSheets, ...root.styleSheets]) walk(sheet.cssRules, "");
-    expect(hiding.length).toBe(2);
-    expect(new Set(hiding)).toEqual(new Set(["(hover: hover)"]));
+    expect(hiding.sort()).toEqual(["(hover: hover) actions", "(hover: hover) checkbox", "(hover: none) checkbox"]);
+    const rests = (tile: BkImageTile) => box(tile).classList.contains("rest");
+    expect(rests(el)).toBe(true);
+    el.selecting = true;
+    await el.updateComplete;
+    expect(rests(el)).toBe(false);
+    expect(rests(await tile("clickable selectable selected"))).toBe(false);
+    // Without a link or a button, the checkbox is the only way to select.
+    expect(rests(await tile("selectable"))).toBe(false);
+  });
+
+  describe("long press", () => {
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const touch = (on: Element, type: string, x = 50, pointerType = "touch") =>
+      on.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, cancelable: true, pointerId: 7, pointerType, isPrimary: true, clientX: x, clientY: 50 }));
+    const watch = (el: BkImageTile) => {
+      const events: string[] = [];
+      for (const name of ["open", "change"]) el.addEventListener(name, () => events.push(name));
+      return events;
+    };
+
+    it("selects the tile, and the click of the same finger does nothing more", async () => {
+      const el = await tile("clickable selectable"), events = watch(el);
+      el.addEventListener("change", () => (el.selecting = el.selected));
+      touch(part(el, "open"), "pointerdown");
+      await wait(600);
+      expect([el.selected, events]).toEqual([true, ["change"]]);
+      await el.updateComplete;
+      const hit = el.shadowRoot!.querySelector<HTMLElement>(".hit")!;
+      touch(hit, "pointerup");
+      hit.click();
+      expect([el.selected, events]).toEqual([true, ["change"]]);
+      // The next tap is a tap again.
+      await wait(80);
+      touch(hit, "pointerdown");
+      touch(hit, "pointerup");
+      hit.click();
+      await el.updateComplete;
+      expect([el.selected, events]).toEqual([false, ["change", "change"]]);
+    });
+
+    it("a tap opens, and a scroll, a mouse and a tile that the user cannot select do not select", async () => {
+      const el = await tile("clickable selectable"), open = part(el, "open"), events = watch(el);
+      touch(open, "pointerdown");
+      touch(open, "pointerup");
+      open.click();
+      expect(events).toEqual(["open"]);
+      const plain = await tile("clickable"), off = watch(plain);
+      for (const [target, type] of [[open, "touch"], [part(plain, "open"), "touch"], [open, "mouse"]] as const) {
+        touch(target, "pointerdown", 50, type);
+        if (target === open) touch(target, "pointermove", 80, type);
+        await wait(600);
+        touch(target, "pointerup", 80, type);
+      }
+      expect([events, off]).toEqual([["open"], []]);
+    });
+
+    it("keeps the menu of the browser for a link closed", async () => {
+      const el = await tile(`href="#a" selectable`), link = part(el, "open");
+      const menu = () => link.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+      expect(menu()).toBe(true);
+      touch(link, "pointerdown");
+      expect(menu()).toBe(false);
+      touch(link, "pointercancel");
+      expect(menu()).toBe(true);
+    });
   });
 });
 
@@ -438,6 +501,19 @@ describe("bk-image-tile: picture and layout", () => {
       const at = (s: string) => { const [x, y] = middle(el.querySelector(`[slot="${s}"]`)!); return `${y < my ? "top" : "bottom"} ${x < mx === (dir === "ltr") ? "start" : "end"}`; };
       expect(["start", "actions", "bottom-start", "bottom-end"].map(at)).toEqual(["top start", "top end", "bottom start", "bottom end"]);
     }
+  });
+
+  it("current draws a ring on the picture, beside the ring of the selection, and marks the control", async () => {
+    const ring = (el: BkImageTile) => getComputedStyle(part(el, "media"), "::before");
+    const none = await tile("clickable"), el = await tile(`clickable current style="--bk-image-tile-current-ring: rgb(1, 2, 3)"`);
+    expect(ring(none).content).toBe("none");
+    expect([ring(el).borderTopColor, ring(el).borderTopWidth]).toEqual(["rgb(1, 2, 3)", "3px"]);
+    expect(getComputedStyle(part(el, "media")).boxShadow).toBe("none");
+    expect([none, el].map((t) => part(t, "open").getAttribute("aria-current"))).toEqual([null, "true"]);
+    el.selected = true;
+    await el.updateComplete;
+    await until(() => getComputedStyle(part(el, "media")).boxShadow !== "none");
+    expect(ring(el).borderTopColor).toBe("rgb(1, 2, 3)");
   });
 
   it("tone and selected draw a ring, and the selection wins", async () => {

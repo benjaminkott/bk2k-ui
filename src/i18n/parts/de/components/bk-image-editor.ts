@@ -56,6 +56,7 @@ registerTextPart("de", "components/bk-image-editor", {
   imageEditor: "Bildbearbeitung",
   imageError: "Das Bild lässt sich nicht laden.",
   loading: "Lädt…",
+  more: "Mehr",
   tabs: "Tabs",
   zoom: "Zoom",
   zoomFit: "Einpassen",

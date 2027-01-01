@@ -28,6 +28,8 @@ export type { NavigateDetail } from "../internal/link.js";
 const selectParts = new LateLoad(lateParts, "bk-checkbox");
 /** The tile of each parent that the user selected or unselected last: a range starts there. */
 const anchors = new WeakMap<Element, BkImageTile>();
+/** Time that a finger rests on a tile before it is a long press (ms), and how far it may move (px): as in `<bk-menu-context>`. */
+const LONG_PRESS = 500, MOVE_TOLERANCE = 10;
 
 /**
  * One picture in a grid of pictures: a gallery, a media library, the results of a run. The picture has a fixed ratio,
@@ -50,13 +52,19 @@ const anchors = new WeakMap<Element, BkImageTile>();
  * only a picture. The link or the button covers the picture and the caption. It is a sibling of the
  * content, so no control is inside another control.
  *
- * **Select.** `selectable` adds a checkbox for `selected` in the top start corner. It shows on hover, on focus, while the tile
- * is selected, and always on a touch screen. With a mark in the `start` slot it always shows.
+ * **Select.** `selectable` adds a checkbox for `selected` in the top start corner. It shows on hover, on focus and while the tile
+ * is selected. With a mark in the `start` slot it always shows under a mouse.
+ * On a touch screen the checkbox of a tile that opens stays away until the user selects: it would cover a small picture. A long press
+ * selects the tile. Offer a button "Select" too, which sets `selecting`. In a `<bk-menu-context>` the long press opens the menu: put "Select" there.
+ * A tile that does not open always shows its checkbox on a touch screen.
  * Set `selecting` on all tiles of the grid while the user selects. Then the checkbox is the only control of the tile: a click
  * anywhere on the tile toggles it, the link and the button are not there, and the controls on the picture are hidden. The focus
  * moves to the checkbox. Each change fires `change`. Read `selected`. The app starts and ends the mode, for example after the first `change`.
  * `selected` without a checkbox changes the look only. For one choice of several tiles, `selected` also marks the link or the
  * button as the current one (`aria-current`).
+ *
+ * **Current.** `current` marks the picture that the user opened last, or that a large view shows. Its ring is on the picture, inside
+ * the edge, in the colour of the text. The ring of a selected tile is around the picture, in the accent. A tile can have both.
  *
  * **On the picture.** Marks are in `start`, `end`, `bottom-start` and `bottom-end`. A mark lets the click through to the tile. Put only
  * buttons in `actions`: each element there takes the pointer, so a click on it does not open the tile. With content in `end` and in
@@ -115,6 +123,7 @@ const anchors = new WeakMap<Element, BkImageTile>();
  * @cssprop --bk-image-tile-select-bg - Background behind the checkbox (default --bk-layer-overlay-bg).
  * @cssprop --bk-image-tile-select-border - Border of the empty checkbox (default --bk-text).
  * @cssprop --bk-image-tile-selected-ring - Ring colour of a selected tile (default --bk-accent-solid).
+ * @cssprop --bk-image-tile-current-ring - Ring colour of the `current` tile (default --bk-text).
  * @cssprop --bk-image-tile-tone-ring - Ring colour with `tone` (default --bk-{tone}-solid).
  * @cssprop --bk-image-tile-ring-width - Width of the ring (default 2 × --bk-border-width).
  * @cssprop --bk-image-tile-state-blur - How much the picture behind the `state` is out of focus (default --bk-space-1).
@@ -130,10 +139,11 @@ const anchors = new WeakMap<Element, BkImageTile>();
  * @fires {Event} change - The user selects or unselects the tile. Read `selected`. Bubbles.
  * @fires {CustomEvent<NavigateDetail>} navigate - The user makes a plain click on the link (primary button, no modifier key, no other `target`, no `download`). `detail.href` is the resolved address. The event bubbles, is composed and is cancelable. `preventDefault()` stops the browser, and the router of the app handles the click.
  * @keyboard Enter - Opens the tile.
+ * @keyboard Long press - On a touch screen, with `selectable`: selects a tile that opens.
  * @keyboard Shift + Click - Selects the tiles from the last one to this one. Each tile that changes fires `change`. The tiles are children of one element.
  * @keyboard Ctrl + Click - Selects or unselects a `clickable` tile without opening it.
  * @keyboard Space - Opens a `clickable` tile. On the checkbox: selects or unselects the tile.
- * @a11y A native link or button and a native checkbox, side by side. The name is `label`, else the caption, else `alt`. The checkbox is "Select" and the name (`select-label` changes it). A screen reader announces its state. With `selected` and without `selecting`, the link or the button has `aria-current="true"`. The `state` slot describes the link or the button. The tile has no role: for a list, put it in a `<li>` or set `role="listitem"` in a `role="list"`. With `data-reveal`, a hidden action stays in the Tab order and shows on focus.
+ * @a11y A native link or button and a native checkbox, side by side. The name is `label`, else the caption, else `alt`. The checkbox is "Select" and the name (`select-label` changes it). A screen reader announces its state. With `current`, or with `selected` and without `selecting`, the link or the button has `aria-current="true"`. The `state` slot describes the link or the button. The tile has no role: for a list, put it in a `<li>` or set `role="listitem"` in a `role="list"`. With `data-reveal`, a hidden action stays in the Tab order and shows on focus.
  * @tag bk-image-tile
  */
 export class BkImageTile extends BkElement {
@@ -152,6 +162,7 @@ export class BkImageTile extends BkElement {
     selectable: { type: Boolean, reflect: true },
     selecting: { type: Boolean, reflect: true },
     selected: { type: Boolean, reflect: true },
+    current: { type: Boolean, reflect: true },
     selectLabel: { attribute: "select-label" },
     disabled: { type: Boolean, reflect: true },
     tone: { reflect: true },
@@ -187,6 +198,8 @@ export class BkImageTile extends BkElement {
   declare selecting: boolean;
   /** The tile is selected: a ring and a checked checkbox. */
   declare selected: boolean;
+  /** The tile is the current one, for example the picture that the user opened last: a ring on the picture. */
+  declare current: boolean;
   /** Name of the checkbox (default: i18n `selectItem` with the name of the tile). */
   declare selectLabel: string | undefined;
   /** The user cannot open or select the tile. The actions on the picture still work. */
@@ -216,6 +229,7 @@ export class BkImageTile extends BkElement {
     this.selectable = false;
     this.selecting = false;
     this.selected = false;
+    this.current = false;
     this.disabled = false;
   }
 
@@ -249,12 +263,18 @@ export class BkImageTile extends BkElement {
     :host([tone="attention"]) { --_bk-image-tile-tone: var(--bk-attention-solid); }
     :host([selected]) .media { box-shadow: 0 0 0 var(--_bk-image-tile-ring-width) var(--bk-image-tile-selected-ring, var(--bk-accent-solid)); }
 
+    /* On the picture, in the colour of the text with a line of the page inside: it reads on any picture, and it is not the ring of a selected tile. */
+    :host([current]) .media::before {
+      content: ""; position: absolute; z-index: 1; inset: 0; pointer-events: none; border-radius: inherit;
+      border: calc(3 * var(--bk-border-width)) solid var(--bk-image-tile-current-ring, var(--bk-text)); box-shadow: inset 0 0 0 calc(2 * var(--bk-border-width)) var(--bk-bg);
+    }
+
     /* The link or the button covers the picture and the caption. It is a sibling of the content. */
     .cover, .hit { position: absolute; inset: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
     .cover { z-index: 1; }
     :host([disabled]) :is(.cover, .hit) { cursor: not-allowed; pointer-events: none; }
     /* Shift with a click selects a range of tiles, not their texts. */
-    .checkable { user-select: none; }
+    .checkable { user-select: none; -webkit-touch-callout: none; }
     /* While the user selects, a click anywhere is a click on the checkbox. Only the checkbox lies above it. */
     .hit { z-index: 3; }
     /* The ring goes around the picture: around the whole tile it would touch the caption. */
@@ -301,6 +321,8 @@ export class BkImageTile extends BkElement {
       :host(:hover) .actions ::slotted([data-reveal]:not([data-reveal="false"])),
       :host(:focus-within) .actions ::slotted([data-reveal]:not([data-reveal="false"])) { opacity: 1; }
     }
+    /* A finger has no hover. The checkbox takes no room and no tap until the user selects; a screen reader and a keyboard still reach it. */
+    @media (hover: none) { .select.rest:not(:focus-visible) { position: absolute; opacity: 0; pointer-events: none; } }
 
     /* The picture steps back behind its state: blurred, below a veil that is darker at the text and at the edges. */
     .picture::part(image) { transition: opacity var(--bk-duration) var(--bk-ease), filter calc(2 * var(--bk-duration-slow)) var(--bk-ease), scale calc(2 * var(--bk-duration-slow)) var(--bk-ease); }
@@ -426,10 +448,53 @@ export class BkImageTile extends BkElement {
     else if (!box) this.focus({ preventScroll: true });
   }
 
+  private press?: { id: number; x: number; y: number; timer: ReturnType<typeof setTimeout> };
+  /** A long press selected the tile: the click of the same finger does nothing more. */
+  private held = false;
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.endPress();
+  }
+
+  private onPointerdown(e: PointerEvent) {
+    this.endPress();
+    this.held = false;
+    const cover = (e.target as Element).closest(".cover");
+    if (!cover || !this.selectable || this.disabled || e.pointerType !== "touch" || !e.isPrimary || this.closest("bk-menu-context")) return;
+    this.press = { id: e.pointerId, x: e.clientX, y: e.clientY, timer: setTimeout(() => { this.press = undefined; this.held = true; this.choose(!this.selected); }, LONG_PRESS) };
+  }
+
+  private onPointermove(e: PointerEvent) {
+    if (this.press?.id === e.pointerId && Math.hypot(e.clientX - this.press.x, e.clientY - this.press.y) > MOVE_TOLERANCE) this.endPress();
+  }
+
+  private endPress = () => {
+    clearTimeout(this.press?.timer);
+    this.press = undefined;
+  };
+
+  /** The finger lifts: its click, if the browser fires one, comes directly after. */
+  private onPointerup() {
+    this.endPress();
+    if (this.held) setTimeout(() => (this.held = false), 50);
+  }
+
+  /** The menu of the browser for a link does not cover the tiles while a finger selects. */
+  private onContextMenu(e: Event) {
+    if (this.press || this.held) e.preventDefault();
+  }
+
   /** Shift was down in the click: the `change` of the checkbox does not say so. */
   private shift = false;
-  private noteShift = {
+  private beforeClick = {
     handleEvent: (e: MouseEvent) => {
+      if (this.held) {
+        this.held = false;
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
       if (!e.shiftKey) return;
       this.shift = true;
       setTimeout(() => (this.shift = false));
@@ -470,7 +535,7 @@ export class BkImageTile extends BkElement {
   private cover(name: string) {
     if (this.selecting) return nothing;
     const describedBy = this.slots.has("state") ? "state" : undefined;
-    const current = this.selected ? "true" : nothing;
+    const current = this.selected || this.current ? "true" : nothing;
     if (this.href) {
       return html`<a class="cover" part="open" href=${this.disabled ? nothing : this.links.href(this.href)} role=${this.disabled ? "link" : nothing} aria-disabled=${this.disabled ? "true" : nothing}
         target=${ifDefined(this.target)} rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))} download=${ifDefined(this.download)}
@@ -503,12 +568,14 @@ export class BkImageTile extends BkElement {
     const cover = this.cover(name);
     // The control has the text of the picture as its name: the picture itself is then decoration.
     const alt = (cover !== nothing || this.checkable) && name === this.alt ? "" : this.alt;
+    const atRest = !this.selected && !this.selecting;
     const select = this.checkable
-      ? html`<bk-checkbox class="select ${this.selected || this.selecting || s.has("start") ? "" : "reveal"}" part="select" .checked=${this.selected} ?disabled=${this.disabled}
+      ? html`<bk-checkbox class="select ${atRest && !s.has("start") ? "reveal" : ""} ${atRest && cover !== nothing ? "rest" : ""}" part="select" .checked=${this.selected} ?disabled=${this.disabled}
           aria-label=${this.selectLabel || (name ? this.i18n.t("selectItem", { item: name }) : this.i18n.t("selectPicture"))}
           @input=${(e: Event) => e.stopPropagation()} @change=${this.onSelect}></bk-checkbox>`
       : nothing;
-    return html`<div class="tile ${this.checkable ? "checkable" : ""}" part="base" @click=${this.noteShift}>
+    return html`<div class="tile ${this.checkable ? "checkable" : ""}" part="base" @click=${this.beforeClick} @contextmenu=${this.onContextMenu}
+      @pointerdown=${this.onPointerdown} @pointermove=${this.onPointermove} @pointerup=${this.onPointerup} @pointercancel=${this.endPress}>
       ${cover}
       <div class="media ${this.src ? "veiled" : ""} ${s.has("state") ? "stated" : ""}" part="media" style=${styleMap({ "--_bk-image-tile-ratio": this.ratio?.replace(":", "/") || undefined })}>
         <bk-picture class="picture" part="picture" ratio="1" ?inert=${this.selecting} src=${this.src} alt=${alt} fit=${this.fit} loading=${this.loading}><slot></slot><slot name="empty" slot="empty">${s.has("state") ? nothing : html`<bk-icon name="image"></bk-icon>`}</slot></bk-picture>

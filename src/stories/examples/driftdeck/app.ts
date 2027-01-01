@@ -65,13 +65,12 @@ import "../../../icons/set/settings.js";
 import "../../../icons/set/smartphone.js";
 import "../../../icons/set/spirit-level.js";
 import "../../../icons/set/timer.js";
-import "../../../icons/set/tune.js";
 import "../../../icons/set/videocam.js";
 import "../../../icons/set/warning.js";
 // end of icons
 
 export type Step = "setup" | "shoot" | "check";
-type Page = "camera" | "library" | "develop";
+type Page = "camera" | "library";
 type Tool = "grid" | "level" | "bright" | "target" | "split";
 interface Shot { light: number; white: number; src: string; text: string }
 
@@ -86,11 +85,11 @@ registerShortcuts([
   { id: "driftdeck-shoot", keys: "Space", label: "Take a picture", group: "Camera" },
   { id: "driftdeck-magnify", keys: "Z", label: "Magnifier", group: "Camera" },
   { id: "driftdeck-live", keys: "Escape", label: "Live picture", group: "Camera" },
-  { id: "driftdeck-next", keys: "ArrowRight", label: "Next picture", group: "Develop" },
-  { id: "driftdeck-previous", keys: "ArrowLeft", label: "Previous picture", group: "Develop" },
-  { id: "driftdeck-pick", keys: "P", label: "Pick", group: "Develop" },
-  { id: "driftdeck-reject", keys: "X", label: "Reject", group: "Develop" },
-  { id: "driftdeck-compare", keys: "C", label: "Compare", group: "Develop" },
+  { id: "driftdeck-next", keys: "ArrowRight", label: "Next picture", group: "Library" },
+  { id: "driftdeck-previous", keys: "ArrowLeft", label: "Previous picture", group: "Library" },
+  { id: "driftdeck-pick", keys: "P", label: "Pick", group: "Library" },
+  { id: "driftdeck-reject", keys: "X", label: "Reject", group: "Library" },
+  { id: "driftdeck-compare", keys: "C", label: "Compare", group: "Library" },
 ]);
 const canvas = (width: number, height: number) => Object.assign(document.createElement("canvas"), { width, height });
 /** The pictures of a session with a reference are a part of the photo, so the camera has room to move. */
@@ -124,18 +123,21 @@ export class Driftdeck {
   /** When the recording began; 0 while the camera does not record. */
   private since = 0;
   private stacked = false;
+  /** No room for two groups of tools in one row: the width where the editor puts its tools at the bottom. */
+  private slim = false;
   private clock: ReturnType<typeof setInterval> | undefined;
   private pixels: ImageData | undefined;
   private counted: { key: string; levels: ImageLevels; bright: number } | undefined;
   private bright = canvas(WIDTH, HEIGHT);
 
-  constructor(options: { page?: Page; step?: Step; light?: number; camera?: CameraState; mode?: Mode } = {}) {
-    this.page = options.page ?? "camera";
+  constructor(options: { page?: Page | "develop"; step?: Step; light?: number; camera?: CameraState; mode?: Mode } = {}) {
+    this.page = options.page === "develop" ? "library" : options.page ?? "camera";
     this.camera = options.camera ?? "ready";
     this.root.className = "demo-contents";
     this.gallery = new Gallery({
       paint: () => this.paint(),
       tall: () => this.stacked,
+      slim: () => this.slim,
       open: (page) => this.open(page),
       use: (picture) => {
         // The same place again: the demo has a live picture for some of them.
@@ -145,8 +147,8 @@ export class Driftdeck {
         this.step = "shoot";
         this.open("camera");
       },
-    }, options.mode);
-    for (const key of ["next", "previous", "pick", "reject", "compare"] as const) this.onKey(`driftdeck-${key}`, () => this.gallery.key(key, this.page === "develop"), "library", "develop");
+    }, options.page === "develop" ? "develop" : options.mode);
+    for (const key of ["next", "previous", "pick", "reject", "compare"] as const) this.onKey(`driftdeck-${key}`, () => this.gallery.key(key), "library");
     this.onKey("driftdeck-shoot", () => this.root.querySelector("bk-button-shutter")?.click());
     this.onKey("driftdeck-magnify", () => (this.large ? this.small() : void this.magnify()));
     this.onKey("driftdeck-live", () => (this.large ? this.small() : false));
@@ -440,7 +442,6 @@ export class Driftdeck {
   private open(page: Page) {
     this.page = page;
     clearInterval(this.clock);
-    if (page === "develop") this.gallery.enter();
     if (page === "camera") this.go(this.step);
     else this.paint();
   }
@@ -450,8 +451,7 @@ export class Driftdeck {
     return html`<bk-shell-app class="driftdeck" data-bk-scope data-theme="dark">
       <bk-brand slot="header" href="#"><bk-icon slot="start" name="demo-driftdeck-duo"></bk-icon>Driftdeck</bk-brand>
       <bk-nav slot="nav" orientation="horizontal" label="Main"><bk-nav-item href="#" icon="photo-camera" ?current=${this.page === "camera"} @click=${open("camera")}>Camera</bk-nav-item>
-        <bk-nav-item href="#" icon="photo-library" ?current=${this.page === "library"} @click=${open("library")}>Library</bk-nav-item>
-        <bk-nav-item href="#" icon="tune" ?current=${this.page === "develop"} @click=${open("develop")}>Develop</bk-nav-item></bk-nav>
+        <bk-nav-item href="#" icon="photo-library" ?current=${this.page === "library"} @click=${(e: Event) => { e.preventDefault(); if (this.page === "library") void this.gallery.back(); else this.open("library"); }}>Library</bk-nav-item></bk-nav>
       ${this.page === "library" && this.gallery.all ? this.gallery.panel() : nothing}
       <bk-menu slot="header-end" label="Camera" placement="bottom-end"><bk-button slot="trigger" variant="ghost"><bk-status-dot slot="start" tone=${state.tone}></bk-status-dot>${state.label}</bk-button>
         <bk-menu-label>Try the states</bk-menu-label>
@@ -460,14 +460,14 @@ export class Driftdeck {
         <bk-menu-item icon="save">Save preset</bk-menu-item><bk-menu-item icon="smartphone">Connect a phone</bk-menu-item><bk-menu-item icon="settings">Settings</bk-menu-item>
         <bk-menu-divider></bk-menu-divider>
         <bk-menu-item icon="power-settings-new" @click=${() => this.connect("released")}>Release the camera</bk-menu-item></bk-menu>
-      ${this.page === "camera" ? this.cameraPage() : this.page === "library" ? this.gallery.libraryPage() : this.gallery.developPage()}
+      ${this.page === "camera" ? this.cameraPage() : this.gallery.page()}
     </bk-shell-app>`;
   }
 
   private watched: Element | null = null;
   private sizes = new ResizeObserver(([entry]) => {
-    const { width, height } = entry.contentRect, stacked = width > 0 && width < 1000 && height > width;
-    if (stacked !== this.stacked) { this.stacked = stacked; this.paint(); }
+    const { width, height } = entry.contentRect, stacked = width > 0 && width < 1000 && height > width, slim = width > 0 && width <= 672;
+    if (stacked !== this.stacked || slim !== this.slim) { this.stacked = stacked; this.slim = slim; this.paint(); }
   });
 
   private paint() {

@@ -4,6 +4,7 @@ import { createRef, ref } from "lit/directives/ref.js";
 import { confirmDialog } from "./confirm.js";
 import type { BkImageEditor } from "./bk-image-editor.js";
 import "./bk-image-editor.js";
+import "./bk-select.js";
 import { photos } from "../stories/photos.js";
 import "./bk-button.js";
 import "./bk-picture.js";
@@ -104,6 +105,18 @@ export const Tools: Story = {
     <bk-image-editor tool="filters" src=${picture}></bk-image-editor>
     <bk-image-editor tool="adjust" src=${picture}></bk-image-editor>
   </bk-stack>`,
+};
+
+/**
+ * The slot `panel` puts controls of the app over the sliders of Adjust. They have the edges of the sliders and no surface. On a narrow surface
+ * they are the first name in the row (`panel-label`), in the place of the slider.
+ */
+export const PanelOfTheApp: Story = {
+  name: "Panel of the app",
+  render: () => html`<bk-stack>${[false, true].map((narrow) => html`<div class=${narrow ? "demo-w-sm" : ""}><bk-image-editor levels tool="adjust" panel-label="Preset" src=${picture}>
+    <bk-select slot="panel" label="Preset" label-position="start" size="sm"><option>Standard</option><option>Soft light</option></bk-select>
+    <bk-select slot="panel" label="Profile" label-position="start" size="sm"><option>Camera</option><option>Studio lamp</option></bk-select>
+  </bk-image-editor></div>`)}</bk-stack>`,
 };
 
 /** On a narrow surface the panel stands under the picture and the tools move to a bar at the bottom. Every tool takes the same height, so the picture does not jump. */

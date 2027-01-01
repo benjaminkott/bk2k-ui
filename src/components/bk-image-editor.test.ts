@@ -248,6 +248,14 @@ describe("bk-image-editor", () => {
     expect(root(el).querySelector("bk-image-compare")).toBeNull();
   });
 
+  it("the slot start comes before undo and redo", async () => {
+    const el = await mount();
+    el.insertAdjacentHTML("beforeend", `<span slot="start">Cups</span>`);
+    await el.updateComplete;
+    const undo = el.shadowRoot!.querySelector("[part=header] bk-button")!.getBoundingClientRect();
+    expect(el.querySelector("[slot=start]")!.getBoundingClientRect().right).toBeLessThanOrEqual(undo.left);
+  });
+
   it("undo, redo and reset; Ctrl + Z and Ctrl + Shift + Z", async () => {
     const el = await mount();
     button(el, "Rotate right").click();
@@ -308,6 +316,33 @@ describe("bk-image-editor", () => {
     await vi.waitFor(() => expect(chart.levels.high.map((v) => Math.round(v))).toEqual([1, 0, 0]));
     await tool(el, "crop");
     expect(root(el).querySelector("bk-chart-levels")).toBeNull();
+  });
+
+  it("panel: controls of the app are over the sliders with the same edges, and an empty slot takes no space", async () => {
+    const el = await mount(`tool="adjust"`), own = root(el).querySelector<HTMLElement>(".own")!, slider = () => visible(el, ".adjustment")[0].getBoundingClientRect();
+    const before = slider().top;
+    expect(own.getBoundingClientRect().height).toBe(0);
+    el.insertAdjacentHTML("beforeend", `<div slot="panel" style="height: 40px">Preset</div>`);
+    await vi.waitFor(() => expect(slider().top).toBeGreaterThan(before + 39));
+    const mine = el.querySelector('[slot="panel"]')!.getBoundingClientRect();
+    expect([mine.left, mine.right]).toEqual([slider().left, slider().right]);
+    expect(mine.bottom).toBeLessThan(slider().top);
+  });
+
+  it("panel: on a narrow surface it is in the place of the slider, and the picture keeps its size", async () => {
+    const el = await mount(`tool="adjust" panel-label="Preset"`, 390), height = () => stage(el).getBoundingClientRect().height, before = height();
+    el.insertAdjacentHTML("beforeend", `<div slot="panel" style="height: 400px">Preset</div>`);
+    const chips = () => [...root(el).querySelectorAll<HTMLElement>(".picker bk-chip")];
+    await vi.waitFor(() => expect(chips()[0].textContent).toBe("Preset"));
+    expect([visible(el, ".own").length, visible(el, ".narrow-only bk-input-slider").length, height()]).toEqual([0, 1, before]);
+    const top = chips()[0].getBoundingClientRect().top;
+    chips()[0].click();
+    await vi.waitFor(() => expect(visible(el, ".own").length).toBe(1));
+    expect(chips()[0].getBoundingClientRect().top).toBe(top);
+    expect([visible(el, ".narrow-only bk-input-slider").length, height()]).toEqual([0, before]);
+    // Without its content the slider comes back.
+    el.querySelector('[slot="panel"]')!.remove();
+    await vi.waitFor(() => expect(visible(el, ".narrow-only bk-input-slider").length).toBe(1));
   });
 
   it("renderImageEdits() gives the result of toBlob() without the editor, also small", async () => {

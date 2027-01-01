@@ -1,9 +1,39 @@
 import type { ImageLevels } from "../../../components/bk-chart-levels.js";
-import type { ImageEdits } from "../../../components/bk-image-editor.js";
+import { noImageEdits, type ImageEdits } from "../../../components/bk-image-editor.js";
 import { photos } from "../../photos.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../../../icons/set/contrast.js";
+// end of icons
+
+/** What Develop does with the light and the colour. */
+export type Values = Pick<ImageEdits, "brightness" | "contrast" | "highlights" | "shadows" | "saturation" | "warmth" | "vignette">;
+export const valuesOf = ({ brightness, contrast, highlights, shadows, saturation, warmth, vignette }: Values): Values => ({ brightness, contrast, highlights, shadows, saturation, warmth, vignette });
+const values = (some: Partial<Values>) => ({ ...valuesOf(noImageEdits), ...some });
+/** Values with a name. A picture gets a copy of them: a later change of the preset changes no picture. */
+export interface Preset { name: string; values: Values }
+export const presets = (): Preset[] => [
+  { name: "Soft light", values: values({ brightness: 8, contrast: -12, highlights: -18, shadows: 20 }) },
+  { name: "Clear day", values: values({ contrast: 14, saturation: 12, warmth: -8 }) },
+  { name: "Evening", values: values({ brightness: -6, warmth: 24, vignette: 20 }) },
+];
+/** How the app reads the colours of the camera: it belongs to the light of the place, not to the look of a picture. */
+export const profiles: { name: string; values: Partial<Values> }[] = [{ name: "Studio lamp", values: { warmth: -22 } }, { name: "Window light", values: { warmth: 12, saturation: 6 } }];
+/** What is behind the subject, in two steps. */
+export const backgrounds = ["Even", "White"];
+
+/** How a picture is developed. */
+export interface Recipe {
+  /** What the user changed in Develop. */
+  edits?: ImageEdits;
+  /** The name of the preset, and the copy of its values that the picture started from. */
+  preset?: string;
+  base?: Values;
+  profile?: string;
+  background?: string;
+}
 
 /** One picture of a session. */
-export interface Picture {
+export interface Picture extends Recipe {
   id: string;
   /** What the picture shows: the pictures of a subject are a group. */
   subject: string;
@@ -19,9 +49,11 @@ export interface Picture {
   /** A video: its length. */
   length?: string;
   trash?: boolean;
-  /** What the user changed in Develop. */
-  edits?: ImageEdits;
-  /** Made from the photo: a small picture, the picture of the camera, and the one with the edits. */
+  /** The small places that the user repaired. */
+  spots?: string[];
+  /** The quick picture stands for the sharp one: a RAW file needs some seconds. */
+  sharp?: boolean;
+  /** Made from the photo: a small picture, the picture with its profile, and the one with the edits. */
   small?: string;
   full?: string;
   shown?: string;
@@ -56,7 +88,7 @@ export const sessions = (): Session[] => {
   return [{ id: "today", name: "Table and coast", when: "Today", pictures: [
     shot("Cups", photos.ceramics, "14:02", "320 8 100", { light: -1.3, take: { brightness: -55 }, flag: "reject" }),
     shot("Cups", photos.ceramics, "14:03", "80 8 100", { light: 0.7, take: { brightness: 40 } }),
-    shot("Cups", photos.ceramics, "14:04", "125 8 100", { light: 0, flag: "pick" }),
+    shot("Cups", photos.ceramics, "14:04", "125 8 100", { light: 0, flag: "pick", preset: "Soft light", base: presets()[0].values, edits: { ...noImageEdits, ...presets()[0].values }, spots: Array.from({ length: 18 }, (_, i) => `Spot ${i + 1}`) }),
     shot("Cups", photos.ceramics, "14:06", "125 8 100", { light: 0.1, take: close(560, 330, 900) }),
     shot("Cups", photos.ceramics, "14:07", "125 8 100", { light: 0, take: close(180, 420, 840) }),
     shot("Table", photos.dining, "14:40", "60 4 400", { light: -0.8, take: { brightness: -40 } }),

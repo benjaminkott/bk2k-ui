@@ -39,7 +39,7 @@ export interface ImageStripMark {
 export interface ImageStripItem {
   /** Identifies the picture; `value` and `pinned` of the strip name it. */
   value: string;
-  /** Address of a small picture. */
+  /** Address of a small picture. `""` while it is not ready: the place shows a quiet icon. */
   src: string;
   /** What the picture shows, or its name. */
   alt: string;
@@ -188,6 +188,7 @@ export class BkImageStrip extends BkElement {
       border-radius: var(--bk-image-strip-radius, var(--bk-radius-sm)); background: var(--bk-image-strip-bg, var(--bk-layer-sunken-bg));
     }
     img { display: block; inline-size: 100%; block-size: 100%; object-fit: var(--bk-image-strip-fit, cover); transition: opacity var(--bk-duration-fast) var(--bk-ease); }
+    .waiting { position: absolute; inset: 0; margin: auto; color: var(--bk-text-muted); }
     .muted :is(img, .marks) { opacity: var(--bk-image-strip-muted, 0.4); }
     /* The rings and the tint of the pointer are over the picture. */
     .item::after { content: ""; position: absolute; inset: 0; border: calc(2 * var(--bk-border-width)) solid transparent; border-radius: inherit; }
@@ -398,7 +399,7 @@ export class BkImageStrip extends BkElement {
     const current = item.value === this.value, pinned = item.value === this.pinned, marks = item.marks ?? [], selected = this.selectable && this.selected.includes(item.value);
     const name = [item.alt, pinned ? this.i18n.t("imageStripPinned") : "", ...marks.map((m) => (m.label && m.text && !m.label.includes(m.text) ? `${m.label} ${m.text}` : m.label ?? m.text ?? ""))].filter(Boolean).join(", ");
     return html`<span class="item ${pinned ? "pinned" : ""} ${selected ? "selected" : ""} ${current ? "current" : ""} ${item.muted ? "muted" : ""}" part="item" role="option" id="item-${index}" data-index=${index} aria-label=${name}
-      aria-selected=${String(this.selectable && this.selected.length ? selected : current)} aria-current=${this.selectable && current ? "true" : nothing} aria-posinset=${index + 1} aria-setsize=${this.items.length}><img part="image" src=${item.src} alt="" loading="lazy" decoding="async" draggable="false">${this.selectable ? html`<span class="check" part="check">${selected ? html`<bk-icon name="check"></bk-icon>` : nothing}</span>` : nothing}${marks.length
+      aria-selected=${String(this.selectable && this.selected.length ? selected : current)} aria-current=${this.selectable && current ? "true" : nothing} aria-posinset=${index + 1} aria-setsize=${this.items.length}>${item.src ? html`<img part="image" src=${item.src} alt="" loading="lazy" decoding="async" draggable="false">` : html`<bk-icon class="waiting" name="image"></bk-icon>`}${this.selectable ? html`<span class="check" part="check">${selected ? html`<bk-icon name="check"></bk-icon>` : nothing}</span>` : nothing}${marks.length
         ? html`<span class="marks" part="marks">${marks.map((m) => html`<span class="mark ${m.tone ?? ""}" title=${m.label ?? nothing}>${m.icon ? html`<bk-icon name=${m.icon} size="sm"></bk-icon>` : nothing}${m.text}</span>`)}</span>` : nothing}</span>`;
   }
 

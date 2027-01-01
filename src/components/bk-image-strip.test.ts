@@ -159,6 +159,14 @@ describe("bk-image-strip", () => {
     expect(getComputedStyle(option(4)!).userSelect).toBe("none");
   });
 
+  it("a picture that is not ready has a quiet icon in its place, and no broken image", async () => {
+    const list = items(3);
+    list[1].src = "";
+    const { option } = await strip({ items: list, value: "p0" });
+    expect([0, 1].map((i) => [!!option(i)!.querySelector("img"), !!option(i)!.querySelector("bk-icon")])).toEqual([[true, false], [false, true]]);
+    expect(option(1)!.offsetWidth).toBe(option(0)!.offsetWidth);
+  });
+
   it("the arrow keys follow the writing direction", async () => {
     const { el, list, shows } = await strip({}, "rtl");
     list.focus();
