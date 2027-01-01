@@ -400,6 +400,8 @@ export const de: Messages = {
   timerStarted: { one: "Der Selbstauslöser läuft: {count} Sekunde", other: "Der Selbstauslöser läuft: {count} Sekunden" },
   timerCancelled: "Selbstauslöser abgebrochen",
   scaleGoal: "{value}, Ziel {goal}",
+  scaleEmpty: "Kein Wert",
+  scaleStale: "{value}, veraltet",
   cropsLabel: "Ausschnitte",
   cropsHelp: "Die Pfeiltasten verschieben den Ausschnitt. Umschalt und die Pfeiltasten ändern seine Breite oder Höhe. Null wählt den größten Ausschnitt.",
   cropsStatus: "{name}: {width} breit und {height} hoch, {x} von links, {y} von oben",

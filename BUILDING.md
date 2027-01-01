@@ -1875,7 +1875,7 @@ Rules:
 Rules:
 - No button lies on the picture. Only what belongs to a place in the picture is on it: the focus area, a grid, a level line.
 - One dial changes the pressed setting. So the control stays in one place for each setting.
-- Set up: show one `bk-instruction` at a time, with a `bk-scale` in its slot `detail`. Show the next one when `reached` is true.
+- Set up: show one `bk-instruction` at a time, with a `bk-scale` in its slot `detail`. Show the next one when `reached` is true, and set `hold` for a value that is not steady. While nothing measures, the scale is `stale`, or its `value` is `null`.
 - Check: put the shot beside the reference with `bk-image-compare`. Say what is wrong, and offer the button that corrects it ("Brighter: 1/60").
 - The view is a tool: it fills the screen and does not scroll. Its grid is the CSS of the app (`bk.css` of the example). The values, the dial, the
   shutter button and the last shot keep their places in each step. On a phone the picture is at the top, and the steps are at the bottom.

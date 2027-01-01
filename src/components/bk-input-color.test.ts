@@ -505,6 +505,13 @@ describe("bk-input-color with a reference", () => {
     expect(reset()).toBe(null);
   });
 
+  it("the clear button and the reset button stand close together", async () => {
+    const el = await mount<BkInputColor>(`<bk-input-color label="Line" reference="#4f46e5" value="#16a34a" clearable></bk-input-color>`);
+    const gap = $(el, "[part=reset]").getBoundingClientRect().left - $(el, "[part=clear-button]").getBoundingClientRect().right;
+    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeLessThanOrEqual(2);
+  });
+
   it("an empty reference is no colour, and its button replaces the clear button", async () => {
     const el = await mount<BkInputColor>(`<bk-input-color label="Tint" reference="" placeholder="As shot" value="#336699" clearable editable></bk-input-color>`);
     expect($(el, "[part=clear-button]")).toBe(null);

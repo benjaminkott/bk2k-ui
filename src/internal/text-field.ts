@@ -44,6 +44,8 @@ export const textFieldStyles = css`
     color: var(--bk-field-button-fg, var(--bk-text-muted)); font: inherit;
   }
   .action bk-icon { color: inherit; --bk-icon-size: var(--bk-field-icon-size, var(--_bk-control-icon)); }
+  /* Two buttons side by side are one group: the gap of the box is for the text. */
+  .action + .action { margin-inline-start: calc(var(--bk-space-0) - var(--bk-field-gap-inline, var(--bk-space-inline))); }
   /* The visible button keeps its size. On a coarse pointer the hit area grows up and down only: buttons sit side by side. */
   .action { position: relative; }
   .action::before { content: ""; position: absolute; inset-inline: 0; inset-block: min(0px, calc((100% - var(--bk-target-min)) / 2)); }

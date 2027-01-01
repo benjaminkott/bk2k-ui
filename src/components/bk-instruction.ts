@@ -32,7 +32,7 @@ import "../icons/set/check.js";
  * @cssprop --bk-instruction-value-color - Colour of the icon and the value (default --bk-accent-text).
  * @cssprop --bk-instruction-done-color - Colour of all parts while `done` (default --bk-success-text).
  * @cssprop --bk-instruction-gap - Space between icon, text and value (default --bk-space-inline).
- * @a11y The line is a polite live region (`role="status"`): a screen reader announces a new instruction. Change the value in coarse steps when it moves all the time, or show the exact value in a `<bk-scale>`. The `done` state shows a check mark too, not only a colour.
+ * @a11y The line is a polite live region (`role="status"`): a screen reader announces a new instruction. A change of `value` alone is silent, so the value can move all the time; the screen reader says it with the next new instruction. The `done` state shows a check mark too, not only a colour.
  * @tag bk-instruction
  */
 export class BkInstruction extends BkElement {
@@ -80,7 +80,7 @@ export class BkInstruction extends BkElement {
   render() {
     const icon = this.done ? "check" : this.icon;
     return html`<div class="line" part="line" role="status">${icon ? html`<bk-icon part="icon" name=${icon}></bk-icon>` : nothing}<span><slot></slot></span>${this.value
-      ? html`<span class="value" part="value">${this.value}</span>` : nothing}</div><slot name="detail" class="detail" ?hidden=${!this.slots.has("detail")}></slot>`;
+      ? html`<span class="value" part="value" aria-live="off">${this.value}</span>` : nothing}</div><slot name="detail" class="detail" ?hidden=${!this.slots.has("detail")}></slot>`;
   }
 }
 

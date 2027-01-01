@@ -11,9 +11,13 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   touched last, and `focusPoint(index)` puts the focus on a point.
 - `bk-image-areas step`: how far an arrow key moves a point or a handle, as a part of the picture. For one pixel of the screen: 1 divided by the width of the element.
 - `bk-input-color reference`: the colour that the user starts from, "" for no colour. While the value differs, a button goes back to it.
+- `bk-scale`: `hold` keeps the goal reached until the value is clearly outside the tolerance, so nothing flickers at the edge. `active` marks the scale
+  that the user works on now, `stale` a value that is out of date. A `value` of `null` or `NaN` is no value yet. `size="sm"` is for a tight row, `lg` for a distance.
 
 ### Fixes
 
+- Two buttons at the end of a field (clear and reset, clear and show the password) stand closer together.
+- `bk-instruction`: a screen reader does not read each change of `value`. It says the value with the next new instruction.
 - `bk-image-areas`: the menu of a point stays open after a tap of a finger. Before, it closed at once from the second tap on.
 - `bk-image-crops`, `bk-image-areas`: the tags of crops or areas that start close to the same corner do not cover each other.
 - `bk-image-areas` counts places with five digits, so a point moves by less than a pixel in a large picture.

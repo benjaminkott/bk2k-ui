@@ -453,6 +453,8 @@ export const en = {
   timerStarted: { one: "The timer runs: {count} second", other: "The timer runs: {count} seconds" },
   timerCancelled: "Timer cancelled",
   scaleGoal: "{value}, goal {goal}",
+  scaleEmpty: "No value",
+  scaleStale: "{value}, out of date",
   cropsLabel: "Crops",
   cropsHelp: "The arrow keys move the crop. Shift and the arrow keys change its width or height. Zero selects the largest crop.",
   cropsStatus: "{name}: {width} wide and {height} high, {x} from the left, {y} from the top",

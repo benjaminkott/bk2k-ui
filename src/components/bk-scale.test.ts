@@ -56,6 +56,38 @@ describe("bk-scale", () => {
     expect(el.matches(":state(reached)")).toBe(true);
   });
 
+  it("`hold` keeps the goal reached at the edge of the tolerance, until the goal changes", async () => {
+    const { el } = await mount(`value="0.6" min="-4" max="4" goal="0" tolerance="0.5" hold="0.2"`);
+    const at = async (value: number) => { el.value = value; await el.updateComplete; return el.matches(":state(reached)"); };
+    expect(el.reached).toBe(false); // not before the value was inside
+    expect([await at(0.5), await at(0.65), await at(0.71), await at(0.65)]).toEqual([true, true, false, false]);
+    await at(0.5);
+    el.goal = 1.15;
+    expect(el.reached).toBe(false);
+  });
+
+  it("without a value there is no pointer; a stale value reaches nothing; both say so", async () => {
+    const { el, track } = await mount(`value="0" min="-4" max="4" goal="0" tolerance="0.5" show-value active`);
+    expect([track.getAttribute("aria-current"), el.reached]).toEqual(["true", true]);
+    el.stale = true;
+    await el.updateComplete;
+    expect([el.reached, el.matches(":state(reached)"), track.getAttribute("aria-valuetext")]).toEqual([false, false, "0, out of date, goal 0"]);
+    for (const none of [null, NaN]) {
+      el.value = none;
+      await el.updateComplete;
+      expect([el.shadowRoot!.querySelector(".pointer"), track.hasAttribute("aria-valuenow"), track.getAttribute("aria-valuetext")]).toEqual([null, false, "No value, goal 0"]);
+      expect(el.shadowRoot!.querySelector(".value")!.textContent).toBe("–");
+    }
+  });
+
+  it("`sm` is lower and has no numbers", async () => {
+    const { el } = await mount(`value="0" min="-4" max="4" label="Level"`), high = el.offsetHeight;
+    el.size = "sm";
+    await el.updateComplete;
+    expect(el.offsetHeight).toBeLessThan(high * 0.7);
+    expect(el.shadowRoot!.querySelector(".text")).toBe(null);
+  });
+
   it("numbers the main steps, and only the goal with a goal", async () => {
     const texts = (el: BkScale) => [...el.shadowRoot!.querySelectorAll(".text")].map((t) => t.textContent);
     expect(texts((await mount(`value="0" min="-2" max="2" major="1"`)).el)).toEqual(["-2", "-1", "0", "1", "2"]);
