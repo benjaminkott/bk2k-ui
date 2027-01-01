@@ -9,6 +9,10 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - `bk-image-tile`: on a touch screen, the checkbox of a selectable tile that opens shows only while the user selects. A long press selects. Offer a
   button "Select" too: it sets `selecting` on the tiles.
 - `bk-image-editor`: the slot `start` is at the start of the bar, before undo and redo. Before, it was after them.
+- `bk-input-slider`: with a `label`, the button of `reference` is at the end of the label, and the track has the full length. Without a label, the
+  button stays at the end of the track.
+- `onShortcut()`: while a popup of the library is open (a list, a menu, a calendar, a colour panel, a popover), Escape closes it and runs no shortcut. An app can
+  remove its own test for this. An open `bk-dialog` is not part of it.
 
 ### New
 
@@ -18,6 +22,11 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - `bk-image-tile`: `current` marks the picture that the user opened last.
 - `bk-image-editor`: the slot `panel` puts controls of the app over the sliders of Adjust. `panel-label` is its name on a phone.
 - `bk-image-strip`: an item with an empty `src` shows a quiet place for a picture that is not ready.
+- `bk-input-color`: `open` shows and sets the open state of the panel.
+- `bk-chip-group`: `nowrap` keeps the chips in one row that scrolls sideways. `--bk-chip-group-fade-size` sets the fade at its edges.
+- `bk-input-inline`: `--bk-input-inline-edit-opacity: 1` shows the pencil at all times.
+- `bk-toast-group`: `--bk-toast-group-bottom` moves the toasts over a bar at the bottom.
+- Patterns/Editor, "Picture tool": a picture, its controls and a strip on all screens, with a recipe in BUILDING.md.
 - The example Driftdeck: a picture of the library opens in Develop, with one bar. Presets, a colour profile, and settings or a preset for several
   pictures with one Undo.
 
@@ -25,6 +34,7 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 - `bk-image-strip`: while the strip has the focus, the letters and Escape go to the shortcuts of the page (`onShortcut`). Escape first ends a selection.
 - `bk-menu`, `bk-menu-context`, `bk-menu-list`: a menu closes also when the click on an item removes this item.
+- `bk-input-slider`, `bk-input-slider-range`: with `label-position="start"`, the label is on the line of the track in every size.
 - `bk-image-compare`: the grip of the divider is one target. Before, an app with its own drag gesture around the element could take the pointer
   away in the middle of a drag, when the user pressed on an arrow in the grip.
 
