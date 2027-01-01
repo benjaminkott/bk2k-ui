@@ -43,8 +43,8 @@ const optionsConverter = {
  *
  * - **Pointer**: the strip follows the finger or the mouse. After a quick swipe it rolls on and stops on a value. A
  *   press on a value chooses it. Escape during a drag returns to the value before the drag.
- * - **Wheel**: while the dial has the focus, the wheel changes the value: up is the next value, as with the arrow key. Without
- *   the focus the page scrolls.
+ * - **Wheel**: the wheel changes the value of the dial below the pointer, without a click: up is the next value, as with the
+ *   arrow key. When the page scrolls and the dial comes below a pointer that rests, the page scrolls on.
  * - **Value**: `value` is the `value` of an option. Without a match the first option is the value.
  * - **Width**: the strip fills the width of its container and fades out at both ends.
  *
@@ -241,9 +241,21 @@ export class BkInputDial extends FormControl {
   /** The way of a touchpad that is not a whole step yet, in px. */
   private rolled = 0;
 
-  /** The wheel belongs to the dial only while it has the focus, so a dial never stops the page that scrolls below the pointer. */
+  /** The user moved the pointer on the dial. A dial that the page scrolls below a resting pointer gets no such move. */
+  private aimed = false;
+
+  private onPointermove(e: PointerEvent) {
+    if (e.movementX || e.movementY) this.aimed = true;
+  }
+
+  private onPointerleave() {
+    this.aimed = false;
+    this.rolled = 0;
+  }
+
+  /** The wheel belongs to the dial that the user points at or that has the focus, so a dial never stops a page that scrolls. */
   private onWheel(e: WheelEvent) {
-    if (this.isDisabled || this.dragging || e.ctrlKey || e.metaKey || this.shadowRoot!.activeElement !== e.currentTarget) return;
+    if (this.isDisabled || this.dragging || e.ctrlKey || e.metaKey || !(this.aimed || this.shadowRoot!.activeElement === e.currentTarget)) return;
     e.preventDefault();
     const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY);
     // Up and to the end are forward. Shift turns the wheel sideways in some browsers: the wheel itself keeps its direction.
@@ -336,7 +348,8 @@ export class BkInputDial extends FormControl {
         aria-labelledby=${this.label ? "label" : nothing} aria-label=${this.label ? nothing : this.forwardedName ?? nothing}
         aria-describedby=${describedBy(hint, error) ?? nothing} aria-disabled=${this.isDisabled ? "true" : nothing}
         aria-valuemin="0" aria-valuemax=${Math.max(0, this.options.length - 1)} aria-valuenow=${i} aria-valuetext=${chosen?.label ?? chosen?.value ?? ""}
-        @keydown=${this.onKeydown} @pointerdown=${this.onPointerdown} @wheel=${this.onWheel}>${this.strip()}<span class="mark" part="mark"></span></div>`,
+        @keydown=${this.onKeydown} @pointerdown=${this.onPointerdown} @wheel=${this.onWheel}
+        @pointermove=${this.onPointermove} @pointerleave=${this.onPointerleave}>${this.strip()}<span class="mark" part="mark"></span></div>`,
     });
   }
 }

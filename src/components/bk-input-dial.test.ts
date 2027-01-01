@@ -55,7 +55,7 @@ describe("bk-input-dial", () => {
     expect(el.value).toBe("d");
   });
 
-  it("the wheel moves the value, but only while the dial has the focus", async () => {
+  it("the wheel moves the value of a dial with the focus", async () => {
     const { el, dial, log } = await mount();
     const wheel = (init: WheelEventInit) => !dial.dispatchEvent(new WheelEvent("wheel", { bubbles: true, cancelable: true, ...init }));
     expect(wheel({ deltaY: -100 })).toBe(false);
@@ -78,6 +78,19 @@ describe("bk-input-dial", () => {
     expect(el.value).toBe("h");
     expect(wheel({ deltaY: 100, ctrlKey: true })).toBe(false);
     expect(el.value).toBe("h");
+  });
+
+  it("the wheel needs no click: the pointer on the dial is enough, but not a page that scrolls past it", async () => {
+    const { el, dial } = await mount();
+    const wheel = () => !dial.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, cancelable: true }));
+    // The page moved the dial below the pointer: the browser enters it, but the pointer did not move.
+    dial.dispatchEvent(new PointerEvent("pointerenter"));
+    dial.dispatchEvent(new PointerEvent("pointermove"));
+    expect([wheel(), el.value]).toEqual([false, "c"]);
+    dial.dispatchEvent(new PointerEvent("pointermove", { movementX: 2 }));
+    expect([wheel(), el.value]).toEqual([true, "d"]);
+    dial.dispatchEvent(new PointerEvent("pointerleave"));
+    expect([wheel(), el.value]).toEqual([false, "d"]);
   });
 
   it("a disabled dial leaves the wheel to the page; sideways follows the writing direction", async () => {

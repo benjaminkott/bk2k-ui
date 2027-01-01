@@ -15,7 +15,7 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 - `bk-image-strip`: with `selectable` the user selects several pictures (the circle on a picture, Ctrl or Shift with a click, Shift with the arrow keys, Ctrl+A). `selected` has
   their values. A `<bk-menu-context>` around the strip gives it a menu for the right mouse button. The example Driftdeck shows both.
-- `bk-input-dial`: while the dial has the focus, the wheel changes the value. Without the focus the page scrolls as before.
+- `bk-input-dial`: the wheel changes the value of the dial below the pointer, without a click. A page that scrolls past a dial scrolls on.
 - `bk-image-tile`: with `selectable`, Shift and a click selects the tiles between, and Ctrl and a click selects a `clickable` tile. No text is marked.
 
 ### Fixes
