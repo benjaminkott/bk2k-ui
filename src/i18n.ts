@@ -475,6 +475,8 @@ export const en = {
   areaPointRemove: "Remove the point",
   areaPointRemoved: "Point removed. The area has {count} points.",
   sliderReset: "Reset to {value}",
+  valueRefused: "{value} refused",
+  valueRefusedStays: "{label}: {refused} refused. The value is {value}.",
   focusArea: "Focus area",
   focusAreaValue: "{x} from the left, {y} from the top",
   focusSeeking: "Focusing…",

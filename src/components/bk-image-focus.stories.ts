@@ -53,6 +53,13 @@ export const Areas: Story = {
   </bk-grid>`,
 };
 
+/** A zone with several focus fields: the ones that are sharp are green. The frame moves the zone. */
+export const Fields: Story = {
+  render: () => html`<bk-stage ratio="3/2">${picture}<bk-image-focus slot="overlay" x="62" y="60" width="24" height="26" status="locked" movable
+    .fields=${Array.from({ length: 9 }, (_, i) => ({ x: 55 + (i % 3) * 7, y: 52 + Math.floor(i / 3) * 8, width: 4, height: 5, status: [1, 4, 5].includes(i) ? "locked" as const : "idle" as const }))}
+    @input=${(e: Event) => { const zone = e.target as BkImageFocus; zone.fields = []; zone.status = "idle"; }}></bk-image-focus></bk-stage>`,
+};
+
 /** What the camera does, and the keyboard focus of a frame that the user can move. */
 export const States: Story = {
   parameters: { width: "lg" },

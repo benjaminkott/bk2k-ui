@@ -13,18 +13,19 @@ const TEMPERATURES: DialOption[] = Array.from({ length: 23 }, (_, i) => 2800 + i
   .map((k) => ({ value: String(k), label: `${k} K`, major: k % 1000 === 0, color: `color-mix(in oklab, var(--bk-info-solid) ${Math.round(((7200 - k) / 4400) * 100)}%, var(--bk-warning-solid))` }));
 const MODES: DialOption[] = ["Single", "Zone", "Face"].map((value) => ({ value, major: true }));
 
-type Args = { label: string; hint: string; value: string; size: string; disabled: boolean };
+type Args = { label: string; hint: string; value: string; size: string; pending: boolean; refused: string; disabled: boolean };
 
 const meta = {
   title: "Forms/Input Dial",
   component: "bk-input-dial",
   parameters: { width: "sm" },
-  args: { label: "Shutter", hint: "", value: "1/125", size: "md", disabled: false },
+  args: { label: "Shutter", hint: "", value: "1/125", size: "md", pending: false, refused: "", disabled: false },
   argTypes: {
+    refused: { control: "select", options: ["", ...SPEEDS.map((o) => o.value)] },
     value: { control: "select", options: SPEEDS.map((o) => o.value) },
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
   },
-  render: (a) => html`<bk-input-dial label=${a.label} hint=${a.hint} .options=${SPEEDS} .value=${a.value} size=${a.size} ?disabled=${a.disabled}></bk-input-dial>`,
+  render: (a) => html`<bk-input-dial label=${a.label} hint=${a.hint} .options=${SPEEDS} .value=${a.value} size=${a.size} ?pending=${a.pending} .refused=${a.refused} ?disabled=${a.disabled}></bk-input-dial>`,
 } satisfies Meta<Args>;
 export default meta;
 type Story = StoryObj<Args>;
@@ -38,6 +39,14 @@ export const Sizes: Story = {
     <bk-input-dial size="sm" label="Small" .options=${SPEEDS} value="1/60"></bk-input-dial>
     <bk-input-dial label="Medium" .options=${SPEEDS} value="1/125"></bk-input-dial>
     <bk-input-dial size="lg" label="Large" .options=${SPEEDS} value="1/250"></bk-input-dial>
+  </bk-stack>`,
+};
+
+/** A device answers later. A value on its way has a dotted line. A value that the device refused is struck through, and the old one stays. */
+export const AnswersLater: Story = {
+  render: () => html`<bk-stack>
+    <bk-input-dial label="On its way" .options=${SPEEDS} value="1/125" pending></bk-input-dial>
+    <bk-input-dial label="Refused" .options=${SPEEDS} value="1/125" refused="1/160"></bk-input-dial>
   </bk-stack>`,
 };
 

@@ -422,6 +422,8 @@ export const de: Messages = {
   areaPointRemove: "Punkt entfernen",
   areaPointRemoved: "Punkt entfernt. Der Bereich hat {count} Punkte.",
   sliderReset: "Auf {value} zurücksetzen",
+  valueRefused: "{value} abgelehnt",
+  valueRefusedStays: "{label}: {refused} abgelehnt. Der Wert ist {value}.",
   focusArea: "Fokusbereich",
   focusAreaValue: "{x} von links, {y} von oben",
   focusSeeking: "Fokussiert…",

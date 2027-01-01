@@ -4,6 +4,8 @@ import "./bk-button-value.js";
 import { imageLevels } from "./bk-chart-levels.js";
 import "./bk-image-focus.js";
 import "./bk-instruction.js";
+import "./bk-input-dial.js";
+import "../icons/set/arrow-down.js";
 
 async function mount<K extends keyof HTMLElementTagNameMap>(tag: K, markup: string, width = "400px") {
   const host = document.createElement("div");
@@ -232,5 +234,66 @@ describe("bk-chart-levels", () => {
     await el.updateComplete;
     expect(name()).toBe("Brightness of the picture, from dark to bright. Highlights: 12% too bright");
     expect(root.querySelectorAll(".bar i").length).toBe(2);
+  });
+});
+
+describe("a device that answers later", () => {
+  const rest = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const line = (root: ShadowRoot) => getComputedStyle(root.querySelector(".value, .current")!).textDecorationLine;
+
+  it("button and dial: a value on its way has a dotted line, and a short wait shows none", async () => {
+    const both = [await mount("bk-button-value", `<bk-button-value label="ISO" value="400"></bk-button-value>`),
+      await mount("bk-input-dial", `<bk-input-dial label="ISO" value="400" options='["200","400","800"]'></bk-input-dial>`)];
+    for (const { el } of both) el.pending = true;
+    await rest(80);
+    for (const { root } of both) {
+      expect(root.querySelector("[aria-busy=true]")).not.toBeNull();
+      expect(line(root)).toBe("none");
+    }
+    for (const { el } of both) el.pending = false;
+    await rest(300);
+    for (const { root } of both) expect(line(root)).toBe("none");
+    for (const { el } of both) el.pending = true;
+    await rest(400);
+    for (const { root } of both) expect(line(root)).toBe("underline");
+  });
+
+  it("a refused value is beside the one that stays; the button keeps its name and its size", async () => {
+    for (const align of ["start", "center", "end"]) {
+      const { el, root } = await mount("bk-button-value", `<bk-button-value label="ISO" value="400" align="${align}"></bk-button-value>`);
+      const before = el.getBoundingClientRect();
+      el.refused = "51200";
+      await el.updateComplete;
+      const after = el.getBoundingClientRect(), text = root.querySelector(".refused span")!.getBoundingClientRect();
+      expect([after.width, after.height]).toEqual([before.width, before.height]);
+      expect(root.querySelector("button")!.textContent!.replace(/\s+/g, " ").trim()).toBe("ISO 51200 refused 400");
+      const off = { start: text.left - after.left, center: (text.left + text.right - after.left - after.right) / 2, end: text.right - after.right }[align]!;
+      expect(Math.abs(off), align).toBeLessThan(1.5);
+    }
+  });
+
+  it("the dial strikes a refused value through, and a screen reader hears it once", async () => {
+    const button = await mount("bk-button-value", `<bk-button-value label="ISO" value="400"></bk-button-value>`);
+    const { el, root } = await mount("bk-input-dial", `<bk-input-dial label="ISO" value="400" options='["200","400","800"]'></bk-input-dial>`);
+    button.el.refused = el.refused = "800";
+    await el.updateComplete;
+    expect([...root.querySelectorAll(".option")].map((o) => getComputedStyle(o).textDecorationLine)).toEqual(["none", "none", "line-through"]);
+    await vi.waitFor(() => expect(document.querySelector("[data-bk-announcer]")!.textContent).toBe("ISO: 800 refused. The value is 400."));
+  });
+});
+
+describe("bk-image-focus: fields", () => {
+  it("draws each field at its place; the frame round them does not take the colour of a sharp field", async () => {
+    const { el, root, host } = await mount("bk-image-focus", `<bk-image-focus x="50" y="50" width="40" height="40" status="locked"></bk-image-focus>`);
+    const colour = () => getComputedStyle(root.querySelector(".frame")!).color, locked = colour();
+    el.fields = [{ x: 40, y: 50, width: 5, height: 10 }, { x: 60, y: 50, width: 5, height: 10, status: "locked" }];
+    await el.updateComplete;
+    const box = host.getBoundingClientRect(), fields = [...root.querySelectorAll(".field")], r = fields[1].getBoundingClientRect();
+    expect(fields).toHaveLength(2);
+    expect([r.left + r.width / 2 - box.left, r.top + r.height / 2 - box.top, r.width, r.height].map(Math.round)).toEqual([240, 100, 20, 20]);
+    await vi.waitFor(() => expect(colour()).not.toBe(locked));
+    expect(getComputedStyle(fields[1]).borderTopColor).toBe(locked);
+    expect(getComputedStyle(fields[0]).borderTopColor).not.toBe(locked);
+    expect(root.querySelector("[role=status]")!.textContent).toBe("In focus");
   });
 });

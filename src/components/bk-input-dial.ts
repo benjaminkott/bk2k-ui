@@ -1,4 +1,5 @@
 import { css, html, nothing, type PropertyValues } from "lit";
+import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
 import { describedBy, fieldTemplate } from "../internal/field.js";
@@ -7,7 +8,12 @@ import { dataChanged } from "../internal/same-data.js";
 import { pressTrack } from "../internal/slider.js";
 import { styleMap } from "../internal/style-map.js";
 import { base, fieldStyles, fieldWidth } from "../internal/styles.js";
+import { answerProperties, answerStyles, ValueAnswer } from "../internal/value-answer.js";
 import { WheelSteps } from "../internal/wheel.js";
+// texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
+import "#bk/i18n/parts/en/components/bk-input-dial.js";
+import "#bk/i18n/parts/de/components/bk-input-dial.js";
+// end of texts
 
 /** One value of a `<bk-input-dial>`. */
 export interface DialOption {
@@ -49,6 +55,12 @@ const optionsConverter = {
  * - **Value**: `value` is the `value` of an option. Without a match the first option is the value.
  * - **Width**: the strip fills the width of its container and fades out at both ends.
  *
+ * - **A device that answers later**: the dial shows the value that the user wants. Set `pending` until the device has it: the value gets a
+ *   dotted line, and a short wait shows nothing. When the device does not take it, set `value` back and `refused` to the refused value: it
+ *   is struck through on the strip. Clear it with the next change. `<bk-button-value>` has the same two attributes and says it in words.
+ *
+ * i18n key: `valueRefusedStays`.
+ *
  * The element is form-associated. It submits `name=value`. It resets to the `value` attribute. A disabled `<fieldset>` disables it.
  *
  * @csspart field - Wrapper of label, control and hint.
@@ -65,6 +77,7 @@ const optionsConverter = {
  * @cssprop --bk-input-dial-color - Text colour of the values (default --bk-text-muted).
  * @cssprop --bk-input-dial-font-size - Text size of the values (default --bk-type-small).
  * @cssprop --bk-input-dial-active - Colour of the chosen value and of the mark (default --bk-accent-text).
+ * @cssprop --bk-input-dial-refused-color - Colour of a refused value (default --bk-danger-text).
  * @cssprop --bk-input-dial-tick - Colour of the ticks (default --bk-line-strong).
  * @cssprop --bk-input-dial-major-tick - Colour of the ticks of the main steps (default --bk-text-muted).
  * @cssprop --bk-input-dial-mark-width - Width of the mark (default --bk-indicator-width).
@@ -77,7 +90,7 @@ const optionsConverter = {
  * @keyboard PageDown, PageUp - Five values back or forward.
  * @keyboard Home, End - The first or the last value.
  * @keyboard Escape - During a drag: return to the value before the drag.
- * @a11y WAI-ARIA APG slider: the dial is `role="slider"`. `aria-valuetext` is the label of the value. The strip is hidden from screen readers.
+ * @a11y WAI-ARIA APG slider: the dial is `role="slider"`. `aria-valuetext` is the label of the value. The strip is hidden from screen readers. `pending` sets `aria-busy`. A screen reader announces a refused value and the value that stays.
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @slot hint - Rich hint below the control. Replaces the `hint` text.
  * @tag bk-input-dial
@@ -90,6 +103,7 @@ export class BkInputDial extends FormControl {
     label: {},
     hint: {},
     size: { reflect: true, useDefault: true },
+    ...answerProperties,
   };
 
   /** The `value` of the chosen option. */
@@ -103,6 +117,14 @@ export class BkInputDial extends FormControl {
   /** Height of the dial: `sm`, `md` (default), `lg`. */
   declare size: "sm" | "md" | "lg";
 
+  /** The device does not have the value yet. */
+  declare pending: boolean;
+  /** The `value` of the option that the device refused. The strip strikes it through. */
+  declare refused: string;
+
+  private i18n = new LocalizeController(this);
+  private answer = new ValueAnswer(this);
+
   /** Initial value, restored on form reset. Defaults to the `value` attribute. */
   defaultValue: string | undefined;
 
@@ -113,6 +135,8 @@ export class BkInputDial extends FormControl {
     this.label = "";
     this.hint = "";
     this.size = "md";
+    this.pending = false;
+    this.refused = "";
   }
 
   connectedCallback() {
@@ -120,7 +144,7 @@ export class BkInputDial extends FormControl {
     this.defaultValue ??= this.getAttribute("value") ?? undefined;
   }
 
-  static styles = [base, fieldStyles, fieldWidth, css`
+  static styles = [base, fieldStyles, fieldWidth, answerStyles, css`
     :host { display: block; min-inline-size: 0; --_bk-input-dial-h: var(--bk-input-dial-height, calc(1.5 * var(--bk-control-md))); --_bk-input-dial-dir: 1; }
     :host([size="sm"]) { --_bk-input-dial-h: var(--bk-input-dial-height, calc(1.5 * var(--bk-control-sm))); }
     :host([size="lg"]) { --_bk-input-dial-h: var(--bk-input-dial-height, calc(1.5 * var(--bk-control-lg))); }
@@ -154,6 +178,7 @@ export class BkInputDial extends FormControl {
     }
     @media (hover: hover) { .dial:not([aria-disabled="true"]) .option:hover { color: var(--bk-text); } }
     .option.current { color: var(--bk-input-dial-active, var(--bk-accent-text)); font-weight: var(--bk-weight-semibold); }
+    .option.refused { color: var(--bk-input-dial-refused-color, var(--bk-danger-text)); text-decoration: line-through; }
     .option::after, .mark {
       content: ""; position: absolute; inset-block-end: round(calc(var(--_bk-input-dial-h) * 0.14), 1px);
       inset-inline-start: round(calc((100% - var(--_bk-input-dial-line)) / 2), 1px); inline-size: var(--_bk-input-dial-line);
@@ -178,6 +203,8 @@ export class BkInputDial extends FormControl {
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
     if ((changed.has("value") || changed.has("options")) && this.options.length) this.value = this.options[this.index].value;
+    const text = (value: string) => this.options.find((o) => o.value === value)?.label ?? value;
+    this.answer.update(changed, this.i18n, () => ({ label: this.label || this.forwardedName || "", refused: text(this.refused), value: text(this.value) }));
   }
 
   protected get control() {
@@ -310,7 +337,7 @@ export class BkInputDial extends FormControl {
     const colors = this.options.filter((o) => o.color).map((o) => o.color);
     const current = this.index;
     return html`<div class="view" aria-hidden="true"><div class="strip" part="strip">
-      ${this.options.map((o, i) => html`<span class="option ${i === current ? "current" : ""} ${o.major ? "major" : ""}" part="option">${o.label ?? o.value}</span>`)}
+      ${this.options.map((o, i) => html`<span class="option ${i === current ? `current ${this.answer.waits ? "waits" : ""}` : ""} ${this.refused && o.value === this.refused ? "refused" : ""} ${o.major ? "major" : ""}" part="option">${o.label ?? o.value}</span>`)}
       ${colors.length > 1 ? html`<span class="colors" style=${styleMap({ "--_bk-input-dial-colors": colors.join(", ") })}></span>` : nothing}
     </div></div>`;
   }
@@ -322,7 +349,7 @@ export class BkInputDial extends FormControl {
       label: this.label, hint, error, labelFor: "dial",
       control: html`<div id="dial" class="dial" part="control" role="slider" tabindex=${this.isDisabled ? "-1" : "0"}
         aria-labelledby=${this.label ? "label" : nothing} aria-label=${this.label ? nothing : this.forwardedName ?? nothing}
-        aria-describedby=${describedBy(hint, error) ?? nothing} aria-disabled=${this.isDisabled ? "true" : nothing}
+        aria-describedby=${describedBy(hint, error) ?? nothing} aria-disabled=${this.isDisabled ? "true" : nothing} aria-busy=${this.pending ? "true" : nothing}
         aria-valuemin="0" aria-valuemax=${Math.max(0, this.options.length - 1)} aria-valuenow=${i} aria-valuetext=${chosen?.label ?? chosen?.value ?? ""}
         @keydown=${this.onKeydown} @pointerdown=${this.onPointerdown} @wheel=${this.onWheel}
         @pointermove=${this.wheel.move} @pointerleave=${this.wheel.leave}>${this.strip()}<span class="mark" part="mark"></span></div>`,

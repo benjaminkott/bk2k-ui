@@ -8,19 +8,19 @@ import "./bk-grid.js";
 import "./bk-menu-item.js";
 import "./bk-menu.js";
 
-type Args = { label: string; value: string; note: string; size: string; align: string; pressed: boolean; readonly: boolean; disabled: boolean; steppable?: boolean };
+type Args = { label: string; value: string; note: string; size: string; align: string; pressed: boolean; pending: boolean; refused: string; readonly: boolean; disabled: boolean; steppable?: boolean };
 
 const meta = {
   title: "Actions/Button Value",
   component: "bk-button-value",
-  args: { label: "Shutter", value: "1/125", note: "", size: "md", align: "start", pressed: false, readonly: false, disabled: false },
+  args: { label: "Shutter", value: "1/125", note: "", size: "md", align: "start", pressed: false, pending: false, refused: "", readonly: false, disabled: false },
   argTypes: {
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
     align: { control: "inline-radio", options: ["start", "center", "end"] },
     steppable: { control: false },
   },
   render: (a) => html`<bk-button-value label=${a.label} value=${a.value} note=${ifDefined(a.note || undefined)} size=${a.size} align=${a.align}
-    ?pressed=${a.pressed} ?readonly=${a.readonly} ?disabled=${a.disabled}></bk-button-value>`,
+    ?pressed=${a.pressed} ?pending=${a.pending} .refused=${a.refused} ?readonly=${a.readonly} ?disabled=${a.disabled}></bk-button-value>`,
 } satisfies Meta<Args>;
 export default meta;
 type Story = StoryObj<Args>;
@@ -53,6 +53,26 @@ export const Steppable: Story = {
   },
 };
 
+/** The device answers later. Turn the wheel, or click: a value on its way has a dotted line, and a short wait shows nothing. The device refuses 3200. */
+export const AnswersLater: Story = {
+  render: () => {
+    const sizes = ["100", "200", "400", "800", "1600", "3200"];
+    let real = "800", timer = 0;
+    const go = (button: BkButtonValue, steps: number) => {
+      const to = sizes.indexOf(button.value) + steps;
+      Object.assign(button, { value: sizes[Math.min(sizes.length - 1, Math.max(0, to))], refused: "", pending: true });
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (button.value === "3200") Object.assign(button, { value: real, refused: "3200" });
+        real = button.value;
+        button.pending = false;
+      }, 900);
+    };
+    return html`<bk-button-value label="ISO" value="800" steppable @click=${(e: Event) => go(e.currentTarget as BkButtonValue, 1)}
+      @step=${(e: CustomEvent<ValueStepDetail>) => go(e.currentTarget as BkButtonValue, e.detail.steps)}></bk-button-value>`;
+  },
+};
+
 /** It opens a menu like every other button. */
 export const OpensAMenu: Story = {
   render: () => html`<bk-menu label="Flash"><bk-button-value slot="trigger" label="Flash" value="Off"></bk-button-value>
@@ -67,6 +87,8 @@ export const States: Story = {
     <bk-button-value label="Active" value="1/125" data-state="active"></bk-button-value>
     <bk-button-value label="Focus" value="1/125" data-state="focus"></bk-button-value>
     <bk-button-value label="Pressed" value="1/125" pressed></bk-button-value>
+    <bk-button-value label="Pending" value="1/125" pending></bk-button-value>
+    <bk-button-value label="Refused" value="1/125" refused="1/8000"></bk-button-value>
     <bk-button-value label="Read only" value="1/125" readonly></bk-button-value>
     <bk-button-value label="Disabled" value="1/125" disabled></bk-button-value>
   </bk-cluster>`,

@@ -34,21 +34,57 @@
 .driftdeck .ok { color: var(--bk-success-text); }
 .driftdeck .release { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: var(--bk-space-4) var(--bk-space-6); border-block-start: var(--bk-border-width) solid var(--bk-line); }
 .driftdeck .release > :first-child { inline-size: 5.25rem; }
-.driftdeck .release > :last-child { justify-self: end; }
+/* Autofocus is beside the shutter button. */
+.driftdeck .beside { display: flex; align-items: center; justify-content: space-between; padding-inline-start: var(--bk-space-3); }
+.driftdeck .takes { grid-column: 1 / -1; justify-self: center; margin-block-start: var(--bk-space-2); }
+.driftdeck .takes strong { color: var(--bk-text); font-weight: var(--bk-weight-semibold); }
 .driftdeck .more { display: flex; justify-content: space-between; }
 .driftdeck .three { display: grid; grid-template-columns: 1.3fr 1fr 1fr; }
+/* The three large values, with the link sign of "Keep brightness" between them. */
+.driftdeck .trio { display: grid; grid-template-columns: 1.5fr auto 1fr 1fr; align-items: center; }
+/* A message, a switch or the scale: all three have the same height, so nothing moves. */
+.driftdeck .note-place { block-size: var(--note, 4rem); display: grid; align-content: center; }
+.driftdeck .ask { display: grid; gap: var(--bk-space-1); }
+.driftdeck .says { display: flex; align-items: center; gap: var(--bk-space-2); }
+.driftdeck .says > bk-icon { color: var(--bk-warning-text); }
+
+/* All cameras beside each other. An upright picture has the height of two others. */
+.driftdeck .wall { min-block-size: 0; block-size: 100%; display: grid; grid-auto-flow: column; grid-template-rows: minmax(0, 1fr); grid-auto-columns: minmax(0, 1fr); gap: var(--bk-space-4); }
+.driftdeck .cams-3 { grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); }
+.driftdeck .cams-3 > :last-child { grid-area: 1 / 2 / 3; }
+.driftdeck .cam { container-type: size; min-inline-size: 0; display: grid; place-content: center; }
+.driftdeck .tile { --cam-rows: calc(var(--bk-control-sm) + var(--bk-control-lg) + 2 * var(--bk-space-2)); inline-size: min(100cqi, (100cqb - var(--cam-rows)) * var(--shape)); display: grid; gap: var(--bk-space-2); --bk-button-shutter-size: var(--bk-control-md); }
+.driftdeck .cam.now .cam-head > :first-child { color: var(--bk-accent-text); }
+.driftdeck .whose > :first-child { color: var(--bk-accent-text); }
+.driftdeck .cam-head { block-size: var(--bk-control-sm); align-content: center; }
+.driftdeck .cam-foot { block-size: var(--bk-control-lg); display: flex; align-items: center; justify-content: space-between; gap: var(--bk-space-3); }
+.driftdeck .light { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.driftdeck .sees img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.driftdeck .why { display: grid; justify-items: center; gap: var(--bk-space-1); padding: var(--bk-space-3); text-align: center; }
 
 /* Above each other: the picture from edge to edge, the steps at the bottom, in reach of the thumb. */
 .driftdeck .stacked { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
 .driftdeck .stacked .desk { grid-template-rows: var(--bk-control-lg) auto calc(var(--bk-control-md) + var(--bk-space-3)); padding-inline: 0; background: var(--bk-bg); }
 .driftdeck .stacked .desk > bk-bar { padding-inline: var(--bk-space-5); }
-.driftdeck .stacked .photo { inline-size: 100%; block-size: min(100cqi / 1.5, 100cqb - 33rem); justify-self: center; }
+.driftdeck .stacked .photo { inline-size: 100%; block-size: min(100cqi / 1.5, 100cqb - var(--panel)); justify-self: center; }
 .driftdeck .stacked .controls { grid-template-rows: minmax(0, 1fr) auto auto; inline-size: min(100%, 44rem); margin-inline: auto; }
+.driftdeck .stacked { --panel: 33rem; }
+.driftdeck .stacked:has(.takes) { --panel: 36.25rem; }
 .driftdeck .stacked .values { justify-content: space-evenly; gap: var(--bk-space-1); padding: 0 var(--bk-space-5); }
 .driftdeck .stacked { --bk-chart-levels-height: 3rem; }
 .driftdeck .stacked .release { border: 0; padding: var(--bk-space-2) var(--bk-space-5); }
-.driftdeck .stacked .release > :last-child { inline-size: 5.25rem; }
+.driftdeck .stacked .beside { padding-inline-start: var(--bk-space-2); }
+.driftdeck .stacked .beside > bk-chart-levels { inline-size: 5.25rem; }
+.driftdeck .stacked .takes { margin-block-start: var(--bk-space-1); }
 .driftdeck .stacked .steps { border: 0; block-size: auto; }
+/* All cameras above each other: one row for each, with its own shutter button in reach. */
+.driftdeck .wall.rows { box-sizing: border-box; grid: auto-flow minmax(3rem, 1fr) / minmax(0, 1fr); gap: 0; overflow: hidden auto; inline-size: min(100%, 44rem); padding-inline: var(--bk-space-5); }
+.driftdeck .rows.cams-3 > :last-child { grid-area: auto; }
+.driftdeck .rows .tile { inline-size: 100cqi; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--bk-space-3); }
+.driftdeck .rows .cam { place-content: center stretch; }
+.driftdeck .rows .cam + .cam { border-block-start: var(--bk-border-width) solid var(--bk-line); }
+.driftdeck .rows .sees { grid-area: 1 / 1; inline-size: min(8rem, (100cqb - var(--bk-space-3)) * 1.5); }
+.driftdeck .rows :is(.light, .how, .cam-head [slot="end"]) { display: none; }
 
 /* A low window: the values that change most stay. */
 @container (max-height: 52rem) { .driftdeck .rig:not(.stacked) .reference { display: none; } }
@@ -57,13 +93,27 @@
   .driftdeck .rig:not(.stacked) { --bk-chart-levels-height: 4rem; }
 }
 @container (max-height: 30rem) {
-  .driftdeck .rig:not(.stacked)   :is(bk-chart-levels, .more, bk-item-group, .values > bk-scale) { display: none; }
-  .driftdeck .rig:not(.stacked) .release { padding: var(--bk-space-2) var(--bk-space-4); }
+  .driftdeck .rig:not(.stacked) :is(bk-chart-levels, bk-item-group) { display: none; }
+  .driftdeck .rig:not(.stacked) .release { padding: var(--bk-space-1) var(--bk-space-4); --bk-button-shutter-size: var(--bk-control-lg); }
   .driftdeck .rig:not(.stacked) :is(.values, .steps) { padding-inline: var(--bk-space-4); }
+  .driftdeck .rig:not(.stacked) .values { padding-block: var(--bk-space-1); gap: var(--bk-space-1); }
   .driftdeck .rig:not(.stacked) .desk { padding-inline: var(--bk-space-3); }
-  .driftdeck .rig:not(.stacked) { --camera-row: var(--bk-control-lg); grid-template-columns: minmax(0, 1fr) 19rem; }
+  .driftdeck .rig:not(.stacked) { --camera-row: 2.5rem; --note: 3.25rem; grid-template-columns: minmax(0, 1fr) 20rem; }
+  .driftdeck .rig:not(.stacked) .takes { margin: 0; line-height: 1.25rem; }
 }
-@container (max-height: 40rem) { .driftdeck .stacked .more { display: none; } .driftdeck .stacked .photo { block-size: min(100cqi / 1.5, 100cqb - 29rem); } }
+/* The values and the dial get lower, and none of them goes away. */
+@container (max-height: 30rem) { .driftdeck .rig:not(.stacked) .set { --bk-stack-gap: 0px; --bk-button-value-size: var(--bk-type-body); --bk-button-value-padding: 0px; --bk-input-dial-height: 2.5rem; } }
+@container (max-height: 42rem) {
+  .driftdeck .stacked { --panel: 27.75rem; }
+  .driftdeck .stacked:has(.takes) { --panel: 30.75rem; }
+  .driftdeck .stacked .desk:has(.rows) { grid-template-rows: var(--bk-control-lg) auto; }
+  .driftdeck .stacked .rows ~ bk-toolbar { display: none; }
+  .driftdeck .stacked:has(.rows) { --panel: 27.75rem; }
+  .driftdeck .stacked .set { --bk-stack-gap: var(--bk-space-1); --bk-input-dial-height: 3rem; }
+  .driftdeck .stacked .set .trio { --bk-button-value-size: var(--bk-type-h3); }
+  .driftdeck .stacked .release { --bk-button-shutter-size: 3.5rem; padding-block: var(--bk-space-1); }
+  .driftdeck .stacked .release > :first-child { inline-size: 4rem; }
+}
 
 /* What is on the picture. */
 .driftdeck .live { position: relative; overflow: hidden; }
@@ -82,7 +132,8 @@
 /* The self-timer, for a person in front of the camera. */
 .driftdeck .countdown { display: grid !important; place-content: center; font-weight: var(--bk-weight-semibold); line-height: 1; font-variant-numeric: tabular-nums; color: var(--bk-on-media); text-shadow: 0 0 0.1em oklch(0 0 0 / 0.5); container-type: size; pointer-events: none !important; }
 .driftdeck .countdown > span { font-size: 60cqb; }
-.driftdeck .state { display: grid !important; place-content: center; background: var(--bk-surface-2); }
+.driftdeck .state { box-sizing: border-box; block-size: 100%; display: grid; place-content: safe center; padding: var(--bk-space-3); overflow: hidden auto; }
+.driftdeck .choose { inline-size: min(22rem, 100cqi - 2 * var(--bk-space-5)); }
 @media (prefers-reduced-motion: reduce) { .driftdeck .live .moves { transition: none; } }
 
 /* The library and Develop: one row of tools, the pictures, the strip. */

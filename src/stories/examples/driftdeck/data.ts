@@ -29,6 +29,7 @@ export const settings = {
   white: { label: "White balance", options: Array.from({ length: 23 }, (_, i): DialOption => ({ value: `${2800 + i * 200} K`, major: i % 5 === 1, color: `oklch(0.8 0.1 ${i < 12 ? 250 : 75} / ${Math.abs(i - 12) / 12})` })) },
   focus: { label: "Focus", options: list("1-point Zone Face", "", "1-point Zone Face") },
   flash: { label: "Flash", options: list("Off On", "", "Off On") },
+  zoom: { label: "Zoom", options: list("0.5 0.7 1 1.5 2 2.5 3 4 5", "", "0.5 1 2 3 5").map((o): DialOption => ({ ...o, value: `${o.value}×` })) },
   light: { label: "Exposure", options: Array.from({ length: 19 }, (_, i): DialOption => ({ value: signed((i - 9) / 3), major: i % 3 === 0 })) },
 };
 export type Setting = keyof typeof settings;
@@ -54,12 +55,61 @@ export const moves = [
   { name: "Position", words: ["Move right", "Move left"], icons: ["arrow-forward", "arrow-back"], unit: " cm", goal: 0, off: 2, range: 5 },
 ];
 
-/** What the camera can report, with what the user can do. */
+/** What a camera can report, with what the user can do. */
 export const states = {
   ready: { label: "Ready", tone: "success", text: "", action: "" },
   connecting: { label: "Connecting", tone: "info", text: "The live picture starts in a moment.", action: "" },
-  problem: { label: "No camera", tone: "danger", text: "Check the cable, and that the camera is on. It connects by itself.", action: "" },
-  released: { label: "Released", tone: "neutral", text: "Another program can use the camera now.", action: "Connect" },
+  asleep: { label: "Asleep", tone: "warning", text: "Press its shutter button halfway. It wakes up and connects by itself.", action: "" },
+  unplugged: { label: "Not found", tone: "danger", text: "Check the cable, and that the camera is on. It connects by itself.", action: "" },
+  released: { label: "Not in use", tone: "neutral", text: "", action: "" },
   offline: { label: "Service stopped", tone: "danger", text: "Start the service on the computer. This page connects by itself.", action: "" },
 } as const;
 export type CameraState = keyof typeof states;
+
+/** One camera of the app: what it shows, its settings, and what it answers. */
+export interface Rig {
+  id: string;
+  name: string;
+  /** How its picture differs from the photo: the shape, how near it is, and the place it looks at, in percent. */
+  shape: number;
+  near: number;
+  from: [number, number];
+  /** The values in the large row, and the ones under it. A phone has a zoom and no aperture. */
+  large: Setting[];
+  small: Setting[];
+  state: CameraState;
+  /** The user wants it in the next picture of all cameras. */
+  inShot: boolean;
+  left: number;
+  charge: number;
+  /** What the user wants. It is in the camera a moment later (`real`), or the camera refuses it (`refused`). */
+  values: Record<Setting, string>;
+  real: Record<Setting, string>;
+  refused: Partial<Record<Setting, string>>;
+  sending: boolean;
+  chosen: Setting;
+  at: { x: number; y: number; status: "idle" | "seeking" | "locked" | "failed" };
+  /** Why the user has to decide about the focus: the camera finds nothing, or a picture waits for it. */
+  lost?: "focus" | "shot";
+  busy: boolean;
+  /** The last shot: its light in thirds of a step, and the settings that it had. */
+  last: { light: number; of: string };
+  /** The settings before the camera restarted with others. */
+  before?: Record<Setting, string>;
+}
+
+const start = { shutter: "1/125", aperture: "f/8", iso: "100", mode: "M", white: "5200 K", focus: "1-point", flash: "Off", zoom: "1×", light: "0.0" };
+/** The settings that change the light: a new one makes the exposure of the last shot out of date. */
+export const lightOf = (v: Record<Setting, string>) => `${v.shutter} ${v.aperture} ${v.iso}`;
+const camera = (own: Pick<Rig, "id" | "name"> & Partial<Rig>): Rig => ({
+  shape: 3 / 2, near: 1, from: [50, 50], large: ["shutter", "aperture", "iso"], small: ["mode", "white", "focus", "flash"], state: "released", inShot: true, left: 412, charge: 78,
+  values: { ...start }, real: { ...start }, refused: {}, sending: false, chosen: "shutter", at: { x: 50, y: 50, status: "locked" }, busy: false, last: { light: 0, of: lightOf(start) }, ...own,
+});
+/** The cameras that the app knows. */
+export const cameras = () => [
+  camera({ id: "main", name: "Main" }),
+  camera({ id: "side", name: "Side", near: 1.5, from: [82, 40], left: 268, charge: 64 }),
+  camera({ id: "phone", name: "Phone", shape: 3 / 4, near: 1.15, from: [38, 70], large: ["shutter", "iso", "zoom"], small: ["white", "focus", "flash"], left: 1840, charge: 91 }),
+];
+/** The lens of the demo camera does not open that far: it refuses these values. */
+export const refuses: Partial<Record<Setting, string[]>> = { aperture: ["f/2.8", "f/3.2"] };

@@ -1920,7 +1920,17 @@ Rules:
 - Check: put the shot beside the reference with `bk-image-compare`. Say what is wrong, and offer the button that corrects it ("Brighter: 1/60").
 - The view is a tool: it fills the screen and does not scroll. Its grid is the CSS of the app (`bk.css` of the example). The values, the dial, the
   shutter button and the last shot keep their places in each step. On a phone the picture is at the top, and the steps are at the bottom.
-- On a low screen, hide what the user needs least (the reference, the second row of values). Do not make the shutter button or the dial move.
+- On a low screen, hide the reference and make the picture, the values and the dial lower. The second row of values (white balance, flash)
+  stays. Autofocus is beside the shutter button. Do not make the shutter button or the dial move.
+- The camera answers later. Show the new value at once with `pending` on the button and on the dial. When the camera refuses it, set the old
+  value back and `refused`. Do not use a toast: the value itself says it.
+- Messages have one place, between the dial and the shutter button, always as high: "No focus, no picture." with "Shoot anyway", or
+  "Restarted" with "Set again" and "Dismiss". Without a message, the exposure is there. If it comes from the last shot, name it so, and set
+  `stale` after a new setting.
+- Several cameras: a `bk-segmented` with "All" and each camera. "All" shows each camera with its own small `bk-button-shutter` and a switch "In shot";
+  on a phone it is a row for each camera. The name over the values and the ring of the picture show whose values these are. A line under the large shutter button names
+  the cameras that it uses.
+- No camera in use: the cameras with a button "Use" are in the place of the live picture. Asleep and not found: say there what the user can do.
 - Self-timer: set `delay` on the shutter button, and show the seconds of `tick` large on the picture. The person in front of the camera reads them.
 - Video: `variant="video"`. Show the time of the recording beside a red dot, not only the red button.
 
