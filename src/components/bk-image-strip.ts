@@ -98,6 +98,7 @@ export interface ImageStripItem {
  * @cssprop --bk-image-strip-bg - Ground behind a picture (default --bk-layer-sunken-bg).
  * @cssprop --bk-image-strip-ring - Ring of the current picture (default --bk-accent-solid).
  * @cssprop --bk-image-strip-selected-ring - Ring of a selected picture (default --bk-text).
+ * @cssprop --bk-image-strip-rest - Opacity of the pictures that are not selected, while some are (default 0.45).
  * @cssprop --bk-image-strip-check-size - Size of the circle that selects a picture (default --bk-icon-md).
  * @cssprop --bk-image-strip-check-bg - Circle of a picture, and its ground when the picture is selected (default --bk-on-media).
  * @cssprop --bk-image-strip-check-fg - Colour of the check mark (default --bk-media-backdrop).
@@ -193,7 +194,12 @@ export class BkImageStrip extends BkElement {
     @media (hover: hover) { .item:hover::after { background: color-mix(in oklab, var(--bk-on-media) 12%, transparent); } }
     .item:active::after { background: color-mix(in oklab, var(--bk-on-media) 20%, transparent); }
     .item.pinned::after { border: calc(2 * var(--bk-border-width)) dashed var(--bk-image-strip-pinned-ring, var(--bk-text)); }
-    .item.selected::after { border: calc(2 * var(--bk-border-width)) solid var(--bk-image-strip-selected-ring, var(--bk-text)); }
+    /* A dark line inside the ring: the ring stands out from a light picture too. */
+    .item:is(.selected, .current)::after { box-shadow: inset 0 0 0 calc(2 * var(--bk-border-width)) var(--bk-image-strip-mark-bg, var(--bk-media-control-bg)); }
+    .item.selected::after { border: calc(3 * var(--bk-border-width)) solid var(--bk-image-strip-selected-ring, var(--bk-text)); }
+    /* While the user selects, the other pictures step back. */
+    .selecting .item:not(.selected) img { opacity: var(--bk-image-strip-rest, 0.45); }
+    .selecting .item.selected img { opacity: 1; }
     .item.current::after { border: calc(3 * var(--bk-border-width)) solid var(--bk-image-strip-ring, var(--bk-accent-solid)); }
     /* One ring at a time: the focus ring takes the place of the ring of the current picture. */
     .strip:focus-visible .item.current { outline: var(--bk-focus-ring); outline-offset: calc(-1 * var(--bk-border-width)); }

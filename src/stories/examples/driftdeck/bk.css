@@ -100,9 +100,10 @@
 /* Its number says nothing: the pictures show their size. */
 .driftdeck .size::part(bubble) { display: none; }
 /* The contact sheet: the pictures stand close, and a rejected one is quiet. */
-.driftdeck .sheet { overflow: hidden auto; padding: var(--bk-space-3); --bk-grid-gap: var(--bk-space-2); --bk-grid-min: 6.5rem; --bk-image-tile-radius: var(--bk-radius-xs); --bk-image-tile-caption-gap: var(--bk-space-1); }
+.driftdeck .sheet { --bk-image-tile-selected-ring: var(--bk-text); --bk-image-tile-ring-width: 3px; --bk-checkbox-checked-bg: var(--bk-text); --bk-checkbox-checked-fg: var(--bk-bg); overflow: hidden auto; padding: var(--bk-space-3); --bk-grid-gap: var(--bk-space-2); --bk-grid-min: 6.5rem; --bk-image-tile-radius: var(--bk-radius-xs); --bk-image-tile-caption-gap: var(--bk-space-1); }
 .driftdeck .rejected::part(picture) { opacity: 0.55; }
-.driftdeck .strip { position: relative; min-inline-size: 0; background: var(--bk-bg); border-block-start: var(--bk-border-width) solid var(--bk-line); }
+/* The large picture has an amber ring in the strip: a grey one is lost on the pictures. */
+.driftdeck .strip { --bk-image-strip-ring: oklch(0.82 0.15 78); position: relative; min-inline-size: 0; background: var(--bk-bg); border-block-start: var(--bk-border-width) solid var(--bk-line); }
 /* The bar of the selected pictures is over the picture, above the strip. */
 .driftdeck .strip > bk-action-bar { position: absolute; z-index: 1; inset-block-end: calc(100% + var(--bk-space-3)); inset-inline: var(--bk-space-3); inline-size: fit-content; max-inline-size: calc(100% - 2 * var(--bk-space-3)); margin-inline: auto; }
 

@@ -111,6 +111,7 @@ const selectParts = new LateLoad(lateParts, "bk-checkbox");
  * @cssprop --bk-image-tile-plate-bg - Background of a text, an icon and a `ghost` button on the picture (default --bk-media-control-bg).
  * @cssprop --bk-image-tile-plate-fg - Colour of a text, an icon and a `ghost` button on the picture (default --bk-on-media).
  * @cssprop --bk-image-tile-select-bg - Background behind the checkbox (default --bk-layer-overlay-bg).
+ * @cssprop --bk-image-tile-select-border - Border of the empty checkbox (default --bk-text).
  * @cssprop --bk-image-tile-selected-ring - Ring colour of a selected tile (default --bk-accent-solid).
  * @cssprop --bk-image-tile-tone-ring - Ring colour with `tone` (default --bk-{tone}-solid).
  * @cssprop --bk-image-tile-ring-width - Width of the ring (default 2 × --bk-border-width).
@@ -282,7 +283,7 @@ export class BkImageTile extends BkElement {
     .overlay ::slotted(bk-icon) { padding: var(--bk-space-1); }
 
     /* The checkbox is on a small plate, so it reads on any picture. */
-    .select { display: inline-flex; pointer-events: auto; padding: var(--bk-space-1); border-radius: var(--bk-radius-sm); background: var(--bk-image-tile-select-bg, var(--bk-layer-overlay-bg)); box-shadow: var(--bk-layer-raised-shadow); }
+    .select { --bk-checkbox-border: var(--bk-image-tile-select-border, var(--bk-text)); display: inline-flex; pointer-events: auto; padding: var(--bk-space-1); border-radius: var(--bk-radius-sm); background: var(--bk-image-tile-select-bg, var(--bk-layer-overlay-bg)); box-shadow: var(--bk-layer-raised-shadow); }
     /* No line of text is beside the box, so it needs no offset to the middle of one. */
     .select::part(box) { margin-top: 0; }
     /* Written as "hidden, then shown" with positive selectors: a negated state breaks the simulated states of the stories. */

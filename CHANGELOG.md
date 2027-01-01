@@ -18,6 +18,7 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### Fixes
 
+- `bk-image-tile`: the empty checkbox has a strong border, so it reads on any picture (`--bk-image-tile-select-border`).
 - `bk-shell-app`: on a narrow screen, a `bk-panel` in the slot `nav-panel` has the surface of its drawer and fills it. Before, it was a
   box in the drawer. Content without a panel has no padding of the drawer any more, as in the column of a wide screen.
 - `bk-shell-app`: the close icon of the navigation panel drawer ends on the same edge as the actions of the panel below it.

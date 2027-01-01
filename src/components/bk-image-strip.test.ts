@@ -87,6 +87,9 @@ describe("bk-image-strip", () => {
     await userEvent.click(circle(3));
     expect([el.value, el.selected]).toEqual(["p2", ["p2", "p3"]]);
     expect(getComputedStyle(circle(5)).opacity).toBe("1");
+    // The other pictures step back.
+    const image = (i: number) => { const img = option(i)!.querySelector("img")!; img.getAnimations().forEach((a) => a.finish()); return Number(getComputedStyle(img).opacity); };
+    expect([image(3), image(5) < 0.6]).toEqual([1, true]);
     expect(circle(3).querySelector("bk-icon")).not.toBeNull();
     expect(circle(5).querySelector("bk-icon")).toBeNull();
   });
