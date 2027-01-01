@@ -34,6 +34,8 @@ export const sliderStyles = css`
   @media (hover: hover) {
     :host(:not([disabled])) .track:hover .knob { --_bk-slider-ring: var(--bk-input-slider-thumb-hover, var(--bk-accent-soft)); }
   }
+  /* A label at the start stands on the line of the track (fieldStyles reads the height). */
+  :host { --_bk-control-box-h: var(--_bk-slider-h); }
   .row {
     display: flex; align-items: center; gap: var(--bk-input-slider-gap, var(--bk-space-inline)); min-height: var(--_bk-slider-h);
   }

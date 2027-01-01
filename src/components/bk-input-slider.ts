@@ -63,8 +63,8 @@ import "#bk/i18n/parts/de/components/bk-input-slider.js";
  * from `origin` to the value, to either side.
  *
  * `reference` is the value that the user starts from (the value of the camera, of a preset, 0). A mark shows it on the track. While the value differs, a
- * button at the end goes back to it with one press, and so does a double click on the thumb. The button keeps its place while it does not show, so the track does
- * not change its length. Select the slider that differs with `:state(differs)`.
+ * button goes back to it with one press, and so does a double click on the thumb. With a `label` the button is at the end of the row of the label, so the track has
+ * the full length. Without a `label` it is at the end of the track. It keeps its place while it does not show, so the track does not change its length. Select the slider that differs with `:state(differs)`.
  *
  * `marks` adds ticks on the track and labels under it. `marks` alone (or `marks="true"`) marks every `step`
  * and labels the values (about ten labels at most); set the property to an array
@@ -80,7 +80,7 @@ import "#bk/i18n/parts/de/components/bk-input-slider.js";
  * @csspart track - The track.
  * @csspart fill - The filled part of the track, from `min` to the value.
  * @csspart thumb - The thumb (`role="slider"`) that receives focus.
- * @csspart bubble - The value at the knob while the user moves it (without `show-value` and `editable`).
+ * @csspart bubble - The value at the knob while the user moves it (without `show-value` and `editable`). Where the page shows the value itself (a size of pictures), `bk-input-slider::part(bubble) { display: none; }` removes it.
  * @csspart value - The printed value (`show-value`).
  * @csspart tick - A tick of `marks`, on the track.
  * @csspart marks - The row of mark labels under the track.
@@ -237,6 +237,9 @@ export class BkInputSlider extends FormControl {
       flex: none; display: grid; place-items: center; inline-size: max(var(--bk-control-sm), var(--bk-target-min)); block-size: max(var(--bk-control-sm), var(--bk-target-min)); margin: 0; padding: 0; border: 0; border-radius: var(--bk-radius-sm);
       background: none; color: var(--bk-input-slider-reset-color, var(--bk-text-muted)); cursor: pointer; --bk-icon-size: var(--bk-icon-sm);
     }
+    /* At the end of the label: it reaches over the line above and below, so a field with it lines up with one without. */
+    .label-row .reset { margin-inline-start: auto; margin-block: min(0px, calc((var(--bk-line-height-body) - max(var(--bk-control-sm), var(--bk-target-min))) / 2)); }
+    :host([label-position="start"]) .label-row .reset { margin-block: round(down, calc((var(--_bk-control-box-h) - max(var(--bk-control-sm), var(--bk-target-min))) / 2), 1px); }
     .reset.off { visibility: hidden; }
     @media (hover: hover) { .reset:hover { background: var(--bk-hover); color: var(--bk-text); } }
     .reset:active { background: var(--bk-pressed); color: var(--bk-text); }
@@ -422,9 +425,11 @@ export class BkInputSlider extends FormControl {
       })
       : nothing;
     const before = this.inputPosition === "start";
+    const back = home === undefined ? nothing : html`<button class="reset ${this.differs && !disabled ? "" : "off"}" part="reset" type="button"
+      aria-label=${this.i18n.t("sliderReset", { value: this.formatter()(home) })} @click=${this.goHome}><bk-icon name="restart-alt"></bk-icon></button>`;
     const marks = resolveMarks(this.marks, this.lo, this.hi, this.step, this.formatter());
     return fieldTemplate({
-      label: this.label, hint: this.fieldHint(this.hint), error: this.validationText, labelFor: "thumb",
+      label: this.label, hint: this.fieldHint(this.hint), error: this.validationText, labelFor: "thumb", labelAction: back,
       control: html`<div class="row ${marks.length ? "marked" : ""}" part="control" style=${styleMap(this.fillStyle(pos, span))}>
         ${before ? field : nothing}
         <slot name="start" ?hidden=${!this.slots.has("start")}></slot>
@@ -442,8 +447,7 @@ export class BkInputSlider extends FormControl {
         <slot name="end" ?hidden=${!this.slots.has("end")}></slot>
         ${before ? nothing : field}
         ${this.showValue && !this.editable ? valueTemplate(text, this.widestText(), disabled) : nothing}
-        ${home === undefined ? nothing : html`<button class="reset ${this.differs && !disabled ? "" : "off"}" part="reset" type="button"
-          aria-label=${this.i18n.t("sliderReset", { value: this.formatter()(home) })} @click=${this.goHome}><bk-icon name="restart-alt"></bk-icon></button>`}
+        ${this.label ? nothing : back}
       </div>`,
     });
   }

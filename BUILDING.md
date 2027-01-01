@@ -1843,6 +1843,40 @@ A tool that fills the window: a picture in the middle, tools around it, the time
 - One value in the app is the choice: set it as `value` of `bk-transform` and in `selection` of `bk-sequence`.
 - An item with a problem (a text that does not fit) gets `invalid: true` in `items`. Say the reason beside the picture, in the panel of the item.
 
+### Picture tool
+
+An editor for one picture that the app builds from parts: a bar, the picture with a row under it, the controls, the strip. Story
+`Patterns/Editor`, `Picture tool`. When the tools of `bk-image-editor` are enough, use that element.
+
+```html
+<bk-pane class="tool">
+  <bk-bar slot="header"><bk-input-inline value="Coast at dusk" label="Name"></bk-input-inline><bk-button slot="end">Export</bk-button></bk-bar>
+  <bk-split orientation="auto" sizes="60 40">
+    <bk-pane class="tool-picture" data-min="xs">
+      <bk-stage ratio="3/2" label="Picture"><img src="1.jpg" alt="…"></bk-stage>
+      <bk-bar slot="footer">1 of 8 <bk-button slot="end" size="sm" variant="ghost">Compare</bk-button></bk-bar>
+    </bk-pane>
+    <bk-panel heading="Light" data-min-inline="md" data-min-block="2xs" data-max="lg" data-keep-size>
+      <bk-input-slider size="sm" label="Brightness" label-position="start" reference="0" value="20" show-value></bk-input-slider> …
+    </bk-panel>
+  </bk-split>
+  <div slot="footer"><bk-image-strip label="Pictures"></bk-image-strip></div>
+</bk-pane>
+```
+```css
+.tool { --bk-width-page: 100%; --bk-pane-padding: 0px; --bk-pane-gap: 0px; --bk-pane-header-padding: var(--bk-space-2) var(--bk-space-3);
+  --bk-pane-header-divider: var(--bk-border-width) solid var(--bk-line); --bk-pane-footer-divider: var(--bk-border-width) solid var(--bk-line); }
+.tool > bk-split { flex: 1; min-block-size: 0; }
+.tool-picture { --bk-pane-padding: var(--bk-space-3); --bk-pane-gap: var(--bk-space-2); }
+```
+
+- `orientation="auto"` puts the controls beside the picture or under it, whichever leaves more room. On a phone they are under it, and only
+  the panel scrolls. The app needs no media query.
+- `data-max` and `data-keep-size` limit the panel: a larger window gives its room to the picture.
+- Write a zero in a token of `bk-pane` with its unit (`0px`).
+- A control that is fixed at the bottom of a phone stays free of messages with `--bk-toast-group-bottom` on `:root`.
+- Filters and tools in one row on a phone: `bk-chip-group nowrap`.
+
 ### Call
 
 **Job:** the user talks to several people, controls the call and writes in the chat.

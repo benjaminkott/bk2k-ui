@@ -64,8 +64,8 @@ export const WithIcons: Story = {
 };
 
 /**
- * `reference` is the value that the user starts from: a mark on the track. While the value differs, the button at the end goes back to it
- * with one press. A double click on the thumb does the same.
+ * `reference` is the value that the user starts from: a mark on the track. While the value differs, the button at the end of the label goes
+ * back to it with one press. A double click on the thumb does the same. Without a `label` the button is at the end of the track.
  */
 export const Reference: Story = {
   parameters: { width: "sm" },
@@ -73,6 +73,8 @@ export const Reference: Story = {
     <bk-input-slider label="Exposure" min="-3" max="3" step="0.1" origin="0" reference="0" value="0.7" show-value></bk-input-slider>
     <bk-input-slider label="Warmth" min="2500" max="9000" step="50" reference="5200" value="5200" show-value></bk-input-slider>
     <bk-input-slider label="Contrast" min="-100" max="100" origin="0" reference="0" value="-20" editable></bk-input-slider>
+    <bk-input-slider label="Blacks" label-position="start" reference="0" value="30" show-value></bk-input-slider>
+    <bk-input-slider aria-label="Without a visible label" reference="50" value="70" show-value></bk-input-slider>
   </bk-stack>`,
 };
 
@@ -103,6 +105,13 @@ export const Formatted: Story = {
     <bk-input-slider label="Zoom" show-value min="0" max="1" step="0.01" value="0.4"
       .valueFormatter=${(v: number) => new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 0 }).format(0.4 * 10 ** v)}></bk-input-slider>
   </bk-stack>`,
+};
+
+/** Where the page shows the value itself, `::part(bubble) { display: none; }` removes the bubble at the knob. Here the pictures show their size. */
+export const WithoutBubble: Story = {
+  name: "Without the bubble",
+  parameters: { width: "xs" },
+  render: () => html`<bk-input-slider class="demo-no-bubble" aria-label="Size of the pictures" value="40"></bk-input-slider>`,
 };
 
 /** `bk-input-slider-range` has two thumbs and two values, `start-value` and `end-value`; it submits two entries under its name. */

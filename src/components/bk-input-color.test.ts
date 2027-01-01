@@ -541,3 +541,43 @@ describe("bk-input-color in a field row of bk-grid", () => {
     }
   });
 });
+
+describe("bk-input-color open", () => {
+  it("`open` tells if the panel is open, and opens and closes it, as on bk-select", async () => {
+    const el = await mount<BkInputColor>(`<bk-input-color label="Colour" value="#336699"></bk-input-color>`);
+    const pop = $(el, "[popover]");
+    expect(el.open).toBe(false);
+    el.showPicker();
+    await settled(el);
+    expect(el.matches("[open]")).toBe(true);
+    el.open = false;
+    await settled(el);
+    expect(pop.matches(":popover-open")).toBe(false);
+    el.open = true;
+    await settled(el);
+    expect(pop.matches(":popover-open")).toBe(true);
+    pop.hidePopover();
+    await settle();
+    await settled(el);
+    expect(el.open).toBe(false);
+    el.disabled = true;
+    el.open = true;
+    await settled(el);
+    expect(el.open).toBe(false);
+  });
+
+  it("Escape closes the panel also when the focus is outside it, and the app sees defaultPrevented", async () => {
+    const el = await mount<BkInputColor>(`<bk-input-color label="Colour" value="#336699"></bk-input-color>`);
+    el.open = true;
+    await settled(el);
+    const press = () => {
+      const e = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true, cancelable: true });
+      document.body.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    expect(press()).toBe(true);
+    await settled(el);
+    expect(el.open).toBe(false);
+    expect(press()).toBe(false);
+  });
+});

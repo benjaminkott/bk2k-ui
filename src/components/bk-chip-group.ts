@@ -5,6 +5,8 @@ import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
 import { FormControl } from "../internal/form-control.js";
 import { LocalizeController } from "../i18n.js";
+import { revealSoon } from "../internal/scroll.js";
+import { scrollEdgeStyles, scrollEdges } from "../internal/scroll-edges.js";
 import { base } from "../internal/styles.js";
 import { BkChip } from "./bk-chip.js";
 import { setTriggerAria } from "../internal/anchor.js";
@@ -42,6 +44,9 @@ import "#bk/i18n/parts/de/components/bk-chip-group.js";
  * Name the group with `label` (or an outer `<label for>`, or `aria-label`). It is a layout without a
  * surface. The chips wrap like a `<bk-cluster>`.
  *
+ * With `nowrap` the chips stay in one row, and the row scrolls sideways (a swipe on a touch screen, no visible scroll bar). It fades out on
+ * a side that hides chips. The chosen chip and the chip with the focus scroll into the view. Use it on a narrow screen.
+ *
  * **Max**: with `max`, a group of more than `max` chips shows the first `max` chips and a button "+N more". The button
  * expands the group to all chips and becomes "Show less". The group never hides a single chip. With `max` + 1 chips it
  * shows all of them, because the button would replace exactly one chip. The button is a stop in the tab order
@@ -57,6 +62,7 @@ import "#bk/i18n/parts/de/components/bk-chip-group.js";
  * @cssprop --bk-chip-group-border - Border of a filter chip at rest (default --bk-line).
  * @cssprop --bk-chip-group-hover-border - Border of a filter chip under the pointer (default --bk-line-hover).
  * @cssprop --bk-chip-group-pressed-bg - Background of a filter chip while pressed (default --bk-pressed).
+ * @cssprop --bk-chip-group-fade-size - With `nowrap`: width of the fade on a side that hides chips (default --bk-space-8).
  * @fires {Event} input - With `selection`: when the user changes the choice.
  * @fires {Event} change - With `selection`: when the user changes the choice.
  *
@@ -77,6 +83,7 @@ export class BkChipGroup extends FormControl {
     label: {},
     value: { noAccessor: true },
     values: { attribute: false, noAccessor: true },
+    nowrap: { type: Boolean, reflect: true },
     max: { type: Number },
     moreLabel: { attribute: "more-label" },
     lessLabel: { attribute: "less-label" },
@@ -87,6 +94,8 @@ export class BkChipGroup extends FormControl {
   declare selection: "single" | "multiple" | undefined;
   /** Accessible name of the group. */
   declare label: string;
+  /** Keeps the chips in one row that scrolls sideways. */
+  declare nowrap: boolean;
   /** Number of chips to show before a "+N more" button. 0 (default) shows all chips. */
   declare max: number;
   /** Text of the "+N more" button; replaces the i18n message `chipGroupMore`. */
@@ -113,6 +122,7 @@ export class BkChipGroup extends FormControl {
   constructor() {
     super();
     this.label = "";
+    this.nowrap = false;
     this.max = 0;
     this.expanded = false;
     this.addEventListener("keydown", this.onKeydown);
@@ -170,9 +180,13 @@ export class BkChipGroup extends FormControl {
     this.observer.disconnect();
   }
 
-  static styles = [base, css`
+  static styles = [base, scrollEdgeStyles, css`
     :host { display: block; }
     .chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-chip-group-gap, var(--bk-space-cluster)); }
+    /* One row that scrolls. It clips what reaches over it, so it has room for the focus ring around the chips. */
+    .track { display: flow-root; position: relative; --_bk-scroll-edges-size: var(--bk-chip-group-fade-size, var(--bk-space-8)); }
+    .track .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-inline: contain; padding: var(--bk-space-1); margin: calc(-1 * var(--bk-space-1)); }
+    :host([nowrap]) ::slotted(bk-chip), .track .more { flex: none; }
     ::slotted(bk-chip[data-bk-collapsed]) { display: none; }
     ::slotted(bk-chip) { outline: none; border-radius: var(--bk-chip-radius, var(--bk-radius-chip, var(--bk-radius-sm))); }
     ::slotted(bk-chip:focus-visible) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
@@ -264,9 +278,21 @@ export class BkChipGroup extends FormControl {
 
   protected updated(changed: PropertyValues) {
     this.syncChips();
+    if (this.nowrap && this.selection) this.revealChosen();
     const more = this.renderRoot.querySelector<HTMLElement>("bk-button.more");
     if (more) setTriggerAria(more, { expanded: this.expanded });
     super.updated(changed);
+  }
+
+  /** The chip that `revealChosen()` showed last: a later update does not scroll back to it. */
+  private revealed = "";
+
+  /** `nowrap`: a new choice scrolls into the view. */
+  private revealChosen() {
+    const key = this.selected.at(-1) ?? "";
+    if (key === this.revealed) return;
+    this.revealed = key;
+    if (key) revealSoon(this, () => this.shown.find((c) => this.valueOf(c) === key));
   }
 
   private children$ = new ChildrenController(this);
@@ -401,12 +427,13 @@ export class BkChipGroup extends FormControl {
 
   render() {
     const less = this.expanded;
-    return html`<div class="chips" part="base"><slot @slotchange=${() => { if (this.children$.changed) this.requestUpdate(); }}></slot>
+    const row = html`<div class="chips ${this.nowrap ? "bk-edges-viewport" : ""}" part="base"><slot @slotchange=${() => { if (this.children$.changed) this.requestUpdate(); }}></slot>
       ${this.toggleable
         ? html`<bk-button class="more" part="more" variant="ghost" size="sm" @click=${() => { this.expanded = !this.expanded; }}>${less
             ? this.lessLabel || this.i18n.t("chipGroupLess")
             : this.moreLabel || this.i18n.t("chipGroupMore", { count: this.hiddenCount })}</bk-button>`
         : nothing}</div>`;
+    return this.nowrap ? html`<div class="track bk-edges">${row}${scrollEdges("inline")}</div>` : row;
   }
 }
 

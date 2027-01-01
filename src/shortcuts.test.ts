@@ -3,6 +3,9 @@ import { userEvent } from "vitest/browser";
 import { DEMO_VIDEO } from "./stories/media.js";
 import { settled } from "./testing.js";
 import "./components/bk-button.js";
+import "./components/bk-input-color.js";
+import "./components/bk-select.js";
+import "./components/bk-tooltip.js";
 import "./components/bk-checkbox.js";
 import "./components/bk-dialog.js";
 import "./components/bk-segmented.js";
@@ -387,5 +390,36 @@ describe("shortcuts: the keys of a key press", () => {
     expect(keysOfEvent(event("Backquote", "Dead", "c"))).toBeUndefined();
     expect(keysOfEvent(event("MediaPlayPause", "MediaPlayPause", "c"))).toBeUndefined();
     expect(keysOfEvent(event("KeyK", "k", "c", { isComposing: true }))).toBeUndefined();
+  });
+});
+
+describe("shortcuts: Escape and an open popup", () => {
+  it("Escape closes the open popup first and runs the shortcut with the next press", async () => {
+    let left = 0;
+    cleanups.push(registerShortcuts([{ id: "t-leave", keys: "Escape", label: "Leave", global: true }]), onShortcut("t-leave", () => { left++; }));
+    document.body.innerHTML = `<bk-input-color aria-label="Colour" value="#336699"></bk-input-color>
+      <bk-select aria-label="Size"><option>Small</option><option>Large</option></bk-select>`;
+    for (const el of document.body.querySelectorAll<HTMLElement & { open: boolean }>("bk-input-color, bk-select")) {
+      await settled(el);
+      el.focus();
+      el.open = true;
+      await settled(el);
+      const before = left;
+      await userEvent.keyboard("{Escape}");
+      await settled(el);
+      expect(el.open).toBe(false);
+      expect(left).toBe(before);
+      await userEvent.keyboard("{Escape}");
+      expect(left).toBe(before + 1);
+    }
+  });
+
+  it("a tooltip does not take Escape from the shortcut", async () => {
+    let left = 0;
+    cleanups.push(registerShortcuts([{ id: "t-leave", keys: "Escape", label: "Leave", global: true }]), onShortcut("t-leave", () => { left++; }));
+    document.body.innerHTML = `<bk-tooltip content="Help" open><bk-button>Help</bk-button></bk-tooltip>`;
+    await settled(document.body);
+    press(document.body, { key: "Escape" });
+    expect(left).toBe(1);
   });
 });

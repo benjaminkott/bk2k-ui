@@ -487,3 +487,35 @@ describe("units", () => {
     host.remove();
   });
 });
+
+describe("the button of `reference`", () => {
+  const rect = (el: BkInputSlider, sel: string) => el.shadowRoot!.querySelector(sel)!.getBoundingClientRect();
+
+  it("is at the end of the label, and the track keeps the full length; the label row does not get higher", async () => {
+    const plain = await mount(`<bk-input-slider label="Exposure" value="40"></bk-input-slider>`);
+    const size = rect(plain, ".track").width, high = plain.getBoundingClientRect().height;
+    const el = await mount(`<bk-input-slider label="Exposure" value="40" reference="10"></bk-input-slider>`);
+    expect(rect(el, ".track").width).toBe(size);
+    expect(el.getBoundingClientRect().height).toBe(high);
+    expect(rect(el, "[part=reset]").right).toBe(rect(el, ".label-row").right);
+    expect(rect(el, "[part=reset]").bottom).toBeLessThanOrEqual(rect(el, ".thumb").top + 2);
+  });
+
+  it("with label-position=\"start\" the label, the button and the track are on one line in every size", async () => {
+    for (const size of ["sm", "md", "lg"]) {
+      const el = await mount(`<bk-input-slider label="Exposure" label-position="start" size="${size}" value="40" reference="10"></bk-input-slider>`);
+      const middle = (r: DOMRect) => r.top + r.height / 2, line = middle(rect(el, ".track"));
+      const range = document.createRange();
+      range.selectNodeContents(el.shadowRoot!.querySelector(".label")!);
+      expect(rect(el, "[part=reset]").right).toBeLessThanOrEqual(rect(el, ".track").left);
+      expect(Math.abs(middle(rect(el, "[part=reset]")) - line)).toBeLessThanOrEqual(1);
+      expect(Math.abs(middle(range.getBoundingClientRect()) - line)).toBeLessThanOrEqual(1);
+      expect(el.getBoundingClientRect().height).toBe(rect(el, ".row").height);
+    }
+  });
+
+  it("without a visible label it is at the end of the track", async () => {
+    const el = await mount(`<bk-input-slider aria-label="Exposure" value="40" reference="10"></bk-input-slider>`);
+    expect(rect(el, "[part=reset]").left).toBeGreaterThanOrEqual(rect(el, ".track").right);
+  });
+});

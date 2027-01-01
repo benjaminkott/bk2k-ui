@@ -39,7 +39,7 @@ export interface InputInlineSaveDetail {
  * ```
  *
  * A pencil button next to the text (shown on hover and focus, always on touch screens) makes the
- * text editable in place. A click on the text does the same. The field receives the focus when it opens.
+ * text editable in place. `--bk-input-inline-edit-opacity: 1` shows it always. A click on the text does the same. The field receives the focus when it opens.
  * The pencil is in the row after the text, also while it is hidden. So the element is never narrower than the text
  * and its pencil: a container that is as wide as its content (a heading in a page header) does not cut the text. Content
  * after the element does not move when the pencil shows. A text that fills the line gets shorter, and the pencil stays inside the line.
@@ -94,6 +94,7 @@ export interface InputInlineSaveDetail {
  * @cssprop --bk-input-inline-pad-inline - How far the frame of the field extends beside the text (default --bk-space-1-5).
  * @cssprop --bk-input-inline-pad-block - How far it extends above and below the text (default --bk-space-1).
  * @cssprop --bk-input-inline-hover-bg - Tint of the text on hover, where the field opens (default --bk-hover).
+ * @cssprop --bk-input-inline-edit-opacity - Opacity of the pencil at rest, while it has no hover and no focus (default 0: hidden; 1: always visible).
  * @cssprop --bk-input-inline-placeholder-color - Text colour of the placeholder (default --bk-text-faint).
  * @cssprop --bk-input-inline-error-color - Error text colour (default --bk-danger-text).
  * @cssprop --bk-input-inline-error-bg - Background of the error under the field (default --bk-layer-overlay-bg).
@@ -201,7 +202,7 @@ export class BkInputInline extends BkElement {
       display: inline-flex;
       margin-block: min(0px, calc((1lh - var(--_bk-input-inline-ctl)) / 2));
     }
-    .pencil { opacity: 0; transition: opacity var(--bk-duration-fast); }
+    .pencil { opacity: var(--bk-input-inline-edit-opacity, 0); transition: opacity var(--bk-duration-fast); }
     /* The pencil reaches over the line: its focus ring goes inside it, so it does not touch the text around. */
     .pencil bk-button { --bk-button-focus-offset: var(--bk-focus-offset-inset); }
     :host(:focus-within) .pencil, :host([editing]) .pencil { opacity: 1; }

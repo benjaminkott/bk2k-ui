@@ -13,7 +13,7 @@ import "./bk-text.js";
 
 type Args = {
   label: string; hint: string; error: string; value: string; format: string; formats: string; placeholder: string;
-  size: string; alpha: boolean; editable: boolean; required: boolean; disabled: boolean;
+  size: string; alpha: boolean; editable: boolean; required: boolean; disabled: boolean; open?: boolean;
 };
 
 const swatches = ["#e4572e", "#f3a712", "#a8c686", "#669bbc", "#7c3aed", "#db2777", "#111827", "#ffffff"];
@@ -30,6 +30,7 @@ const meta = {
   argTypes: {
     format: { control: "inline-radio", options: ["hex", "rgb", "hsl", "oklch"] },
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
+    open: { control: false },
   },
   render: (a) => html`<bk-input-color label=${a.label} hint=${a.hint} error=${a.error} value=${a.value} format=${a.format}
     formats=${ifDefined(a.formats || undefined)}

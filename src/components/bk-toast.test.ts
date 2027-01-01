@@ -711,3 +711,22 @@ describe("bk-toast-group actions and silent updates", () => {
     expect(new Set(ends.values()).size).toBe(1);
   });
 });
+
+describe("bk-toast-group and a fixed control", () => {
+  it("--bk-toast-group-bottom lifts the toasts at the bottom; the width and the inline inset stay, and a group at the top does not move", async () => {
+    for (const position of ["bottom-end", "top-end"] as const) {
+      const g = document.createElement("bk-toast-group");
+      g.position = position;
+      document.body.append(g);
+      g.show("Saved", { duration: 0 });
+      await g.updateComplete;
+      const before = g.getBoundingClientRect();
+      g.style.setProperty("--bk-toast-group-bottom", "100px");
+      const after = g.getBoundingClientRect();
+      expect(Math.round(before.bottom - after.bottom)).toBe(position === "bottom-end" ? 100 : 0);
+      expect(after.width).toBe(before.width);
+      expect(after.right).toBe(before.right);
+      g.remove();
+    }
+  });
+});

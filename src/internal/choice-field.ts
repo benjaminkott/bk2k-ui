@@ -1,6 +1,6 @@
 import { css, html, unsafeCSS, type PropertyValues, type TemplateResult } from "lit";
 import { dataChanged, sameData } from "./same-data.js";
-import { atLeastAsWide, showAnchored } from "./anchor.js";
+import { atLeastAsWide, showAnchored, showPopup } from "./anchor.js";
 import { emit, emitDetail } from "./events.js";
 import { edgeOption, optionRows, optionStyles, readOptions, renderListEnd, renderOptions, rowOfOption, stepOption, type ListboxOption, type OptionRow, type OptionTemplate } from "./options.js";
 import { popupAsSheet, sheetStyles } from "./sheet.js";
@@ -403,7 +403,7 @@ export abstract class ChoiceField extends TextField {
     const box = this.renderRoot.querySelector<HTMLElement>(".box")!;
     const sheet = popupAsSheet(popup, this.popupSheet);
     this.stopAnchoring();
-    if (sheet) return popup.showPopover();
+    if (sheet) return showPopup(popup);
     atLeastAsWide(popup, box);
     this.stopAnchor = showAnchored(popup, box, { placement: "bottom-start" });
   }

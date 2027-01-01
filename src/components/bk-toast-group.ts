@@ -189,6 +189,7 @@ const REPEAT_GAP = 1000;
  * @cssprop --bk-toast-group-gap - Space between toasts (default --bk-space-2).
  * @cssprop --bk-toast-width - Width (default --bk-popup-width-lg).
  * @cssprop --bk-toast-group-offset - Distance from the viewport edge (default --bk-space-4).
+ * @cssprop --bk-toast-group-bottom - Height at the bottom edge that a fixed control of the app uses, for example a shutter button on a phone (default 0px). Toasts at the bottom stand above it. Set it on `:root`: the group of `toast()` is in the body.
  * @cssprop --bk-toast-stack-offset - With `stacked`: how far each older toast peeks out behind the one in front (default --bk-space-2).
  * @cssprop --bk-toast-stack-scale - With `stacked`: how much smaller each older toast is than the one in front (a number, default 0.05).
  * @cssprop --bk-toast-swipe-distance - Distance of a swipe that dismisses a toast (default --bk-space-16).
@@ -352,8 +353,8 @@ export class BkToastGroup extends BkElement {
       /* Only the toasts take the pointer: between them, the title bar of an app window still drags the window. */
       -webkit-app-region: initial; app-region: initial;
       --_bk-toast-group-o: var(--bk-toast-group-offset, var(--bk-space-4)); --_bk-toast-group-dir: -1;
-      /* Off the edge, the notch and the keyboard. */
-      inset-block-end: calc(var(--_bk-toast-group-o) + var(--bk-safe-bottom) + var(--bk-keyboard-inset)); inset-inline-end: calc(var(--_bk-toast-group-o) + var(--bk-safe-end));
+      /* Off the edge, a fixed control of the app, the notch and the keyboard. */
+      inset-block-end: calc(var(--_bk-toast-group-o) + var(--bk-toast-group-bottom, 0px) + var(--bk-safe-bottom) + var(--bk-keyboard-inset)); inset-inline-end: calc(var(--_bk-toast-group-o) + var(--bk-safe-end));
       width: min(var(--bk-toast-width, var(--bk-popup-width-lg)), calc(100vw - 2 * var(--_bk-toast-group-o) - var(--bk-safe-start) - var(--bk-safe-end)));
     }
     :host(:not(:popover-open)) { display: none; }

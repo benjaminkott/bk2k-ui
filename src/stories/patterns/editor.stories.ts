@@ -3,12 +3,16 @@ import { html, render, svg } from "lit";
 import type { BkSplit } from "../../components/bk-split.js";
 import type { SequenceMoveDetail, SequenceSelectDetail } from "../../components/bk-sequence.js";
 import type { TransformChange, TransformItem, TransformSelectDetail } from "../../components/bk-transform.js";
+import "../../components/bk-bar.js";
 import "../../components/bk-brand.js";
 import "../../components/bk-button.js";
 import "../../components/bk-form-row.js";
 import "../../components/bk-grid.js";
+import "../../components/bk-image-strip.js";
 import "../../components/bk-image-tile.js";
+import "../../components/bk-input-inline.js";
 import "../../components/bk-input-number.js";
+import "../../components/bk-input-slider.js";
 import "../../components/bk-nav.js";
 import "../../components/bk-nav-item.js";
 import "../../components/bk-pane.js";
@@ -110,3 +114,38 @@ function editor() {
 
 /** The whole window. Choose a thing in the picture or its clip, and drag the lines between the panes. */
 export const Editor: StoryObj = { parameters: { stage: "full" }, render: editor };
+
+/**
+ * An app with a picture and a panel of its own: a bar, the picture with a row under it, the controls, and the strip. The same elements
+ * work from a phone to a wide window. `orientation="auto"` puts the controls beside the picture or under it, whichever
+ * leaves more room. Use `bk-image-editor` when its tools are enough.
+ */
+export const PictureTool: StoryObj = {
+  name: "Picture tool",
+  parameters: { stage: "full", layout: "fullscreen" },
+  render: () => {
+    const strip = [photos.coast, photos.pool, photos.walk, photos.boats, photos.ceramics, photos.dining, photos.sauna, photos.texture].map((p, i) => ({ value: String(i + 1), src: p.src, alt: p.alt }));
+    const slider = (label: string, value: number, min = -100) => html`<bk-input-slider size="sm" label=${label} label-position="start" min=${min} max="100" origin="0" reference="0" value=${value} show-value></bk-input-slider>`;
+    return html`<bk-shell-app class="demo-tool-app" data-theme="dark" data-bk-scope><bk-pane class="demo-tool">
+      <bk-bar slot="header">
+        <bk-button slot="start" variant="ghost" icon="arrow-back" label="Back to the pictures"></bk-button>
+        <bk-input-inline value="Coast at dusk" label="Name"></bk-input-inline>
+        <bk-button slot="end" variant="ghost" icon="undo" label="Undo"></bk-button>
+        <bk-button slot="end" variant="solid" tone="accent">Export</bk-button>
+      </bk-bar>
+      <bk-split orientation="auto" sizes="60 40">
+        <bk-pane class="demo-tool-picture" data-min="xs">
+          <bk-stage ratio="3/2" label="Picture"><img src=${photos.coast.src} alt=${photos.coast.alt}></bk-stage>
+          <bk-bar slot="footer">
+            <bk-text variant="small" muted>1 of 8</bk-text>
+            <bk-button slot="end" size="sm" variant="ghost" icon="compare">Compare</bk-button>
+          </bk-bar>
+        </bk-pane>
+        <bk-panel heading="Light" data-min-inline="md" data-min-block="2xs" data-max="lg" data-keep-size>
+          <bk-stack>${slider("Brightness", 20)}${slider("Contrast", 0)}${slider("Highlights", -35)}${slider("Shadows", 0)}${slider("Saturation", 10)}${slider("Sharpness", 0, 0)}</bk-stack>
+        </bk-panel>
+      </bk-split>
+      <div slot="footer"><bk-image-strip label="Pictures" .items=${strip} value="1"></bk-image-strip></div>
+    </bk-pane></bk-shell-app>`;
+  },
+};

@@ -326,3 +326,9 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 /* A rail and what is beside it, in the height of a small window. */
 .demo-rail { display: flex; gap: var(--bk-space-2); block-size: 20rem; }
 .demo-rail > bk-split { flex: 1; min-inline-size: 0; }
+/* Input Slider: the page shows the value itself. */
+.demo-no-bubble::part(bubble) { display: none; }
+/* Patterns/Editor, Picture tool: the regions touch, with a line between them. The picture keeps a distance. */
+.demo-tool { --bk-width-page: 100%; --bk-pane-padding: 0px; --bk-pane-gap: 0px; --bk-pane-header-padding: var(--bk-space-2) var(--bk-space-3); --bk-pane-header-divider: var(--bk-border-width) solid var(--bk-line); --bk-pane-footer-divider: var(--bk-border-width) solid var(--bk-line); }
+.demo-tool > bk-split { flex: 1; min-block-size: 0; }
+.demo-tool-picture { --bk-pane-padding: var(--bk-space-3); --bk-pane-gap: var(--bk-space-2); --bk-pane-header-padding: 0px; --bk-pane-footer-divider: none; background: var(--bk-media-backdrop); --bk-pane-header-bg: transparent; }

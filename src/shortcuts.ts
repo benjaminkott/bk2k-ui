@@ -1,5 +1,6 @@
 import { translate, type MessageKey } from "./i18n.js";
 import { topModal } from "./internal/announcer.js";
+import { popupOpen } from "./internal/popups.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/shortcuts.js";
 import "#bk/i18n/parts/de/shortcuts.js";
@@ -116,6 +117,7 @@ export function getShortcut(id: string): Shortcut | undefined {
  * Runs `handler` when the keys of shortcut `id` are pressed, until you call the returned
  * function. The newest handler of an id runs first; returning `false` passes the press to the
  * older ones (a pane that isn't focused). The module calls `preventDefault` on a handled press and stops it.
+ * While a list, a menu, a calendar, a colour panel or a popover of the library is open, Escape closes it and runs no shortcut.
  */
 export function onShortcut(id: string, handler: ShortcutHandler): () => void {
   if (!handlers.length && typeof window !== "undefined") window.addEventListener("keydown", onKeydown, true);
@@ -404,6 +406,8 @@ function onKeydown(e: KeyboardEvent) {
   const matching = new Set<string>();
   for (const s of registry.values()) if (matchesKeys(e, s.keys)) matching.add(s.id);
   if (!matching.size) return;
+  // This listener runs before the popup sees the key. Escape closes the open popup first; the next Escape runs the shortcut.
+  if (e.key === "Escape" && popupOpen()) return;
   const path = e.composedPath();
   const ownKeys = path.some((n) => n instanceof Element && n.hasAttribute("data-own-keys"));
   const typing = isEditable(path[0], e);

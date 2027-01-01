@@ -27,13 +27,15 @@ export function optionalMarker(text: string) {
  */
 export function fieldTemplate(o: {
   label?: string; hint?: string | boolean; error?: string; required?: boolean; requiredText?: string; optional?: boolean; optionalText?: string; labelFor: string; control: TemplateResult;
+  /** A control at the end of the row of the label, after the `label-end` slot. */
+  labelAction?: TemplateResult | typeof nothing;
   /** Content at the end of the row below the box, for example a character counter (class="foot-end"). */
   footEnd?: TemplateResult;
 }) {
   const hint = html`<div class="hint" part="hint" id="hint" ?hidden=${!o.hint || !!o.error}><slot name="hint">${typeof o.hint === "string" ? o.hint : nothing}</slot></div>`;
   const message = o.error ? html`<div class="error" part="error" id="error">${o.error}</div>${hint}` : hint;
   return html`<div class="field" part="field">
-    ${o.label ? html`<div class="label-row"><label class="label" part="label" id="label" for=${o.labelFor}>${o.label}${o.required ? requiredMarker(o.requiredText || "required") : o.optional ? optionalMarker(o.optionalText || "optional") : nothing}</label><slot name="label-end"></slot></div>` : nothing}
+    ${o.label ? html`<div class="label-row"><label class="label" part="label" id="label" for=${o.labelFor}>${o.label}${o.required ? requiredMarker(o.requiredText || "required") : o.optional ? optionalMarker(o.optionalText || "optional") : nothing}</label><slot name="label-end"></slot>${o.labelAction ?? nothing}</div>` : nothing}
     ${o.control}
     ${o.footEnd ? html`<div class="foot">${message}<div class="foot-end">${o.footEnd}</div></div>` : message}
   </div>`;

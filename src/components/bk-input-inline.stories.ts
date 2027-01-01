@@ -42,6 +42,13 @@ export const Editing: Story = {
   parameters: { width: "md" },
 };
 
+/** `--bk-input-inline-edit-opacity: 1` shows the pencil always, where the name is the only thing to edit and nothing else says so. */
+export const PencilAlways: Story = {
+  name: "Pencil always visible",
+  render: () => html`<bk-input-inline style="--bk-input-inline-edit-opacity: 1" value="Quarterly report" label="Document name"></bk-input-inline>`,
+  parameters: { width: "md" },
+};
+
 /** Async confirm: `preventDefault()`, then `done()` or `done(message)`. The name "taken" fails. */
 export const AsyncSave: Story = {
   name: "Async save with error",

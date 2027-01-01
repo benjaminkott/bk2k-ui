@@ -239,6 +239,16 @@ export const Max: Story = {
   </bk-stack>`,
 };
 
+/** `nowrap` keeps the chips in one row that scrolls sideways. The row fades out on a side that hides chips, and the chosen chip is in the view. */
+export const OneRow: Story = {
+  argTypes: fixed,
+  name: "One row",
+  parameters: { width: "sm" },
+  render: () => html`<bk-chip-group nowrap label="Control" selection="single" value="contrast">
+    ${["Exposure", "White balance", "Saturation", "Brightness", "Contrast", "Blacks", "Sharpness"].map((t) => html`<bk-chip value=${t.toLowerCase()}>${t}</bk-chip>`)}
+  </bk-chip-group>`,
+};
+
 /** Hover, pressed and keyboard focus on the remove button and on a link chip (the chip border shows focus too). In a group: a filter chip, a chosen chip, a removable tag with focus, and a disabled group. */
 export const States: Story = {
   render: () => html`<bk-stack>

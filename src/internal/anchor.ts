@@ -1,3 +1,4 @@
+import { notePopup } from "./popups.js";
 import { isServer } from "lit";
 import { currentLength } from "./resolve-length.js";
 import { resizeObserver } from "./server.js";
@@ -117,6 +118,7 @@ function anchorsWithCss(popover: HTMLElement, anchor: Element, options: AnchorOp
 /** Shows a popover, with the element that opened it as its source where the browser takes one. */
 export function showPopup(popover: HTMLElement, source?: HTMLElement | null) {
   try { popover.showPopover(source ? { source } : undefined); } catch { popover.showPopover(); }
+  notePopup(popover);
 }
 
 /**

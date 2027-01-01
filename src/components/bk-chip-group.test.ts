@@ -197,3 +197,54 @@ describe("bk-chip-group max", () => {
     expect(text(group)).toBe("Weniger anzeigen");
   });
 });
+
+describe("bk-chip-group nowrap", () => {
+  const names = ["Exposure", "White balance", "Saturation", "Brightness", "Contrast", "Blacks"];
+  const markup = (attrs: string) => `<div style="inline-size: 200px"><bk-chip-group ${attrs} selection="single" label="Control" value="Blacks">${names.map((n) => `<bk-chip>${n}</bk-chip>`).join("")}</bk-chip-group></div>`;
+  const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+
+  it("keeps one row that scrolls; the chips keep their width", async () => {
+    const wrapped = chips(await mount(markup(""))), row = chips(await mount(markup("nowrap")));
+    const top = (list: BkChip[]) => new Set(list.map((c) => Math.round(c.getBoundingClientRect().top))).size;
+    expect(top(wrapped)).toBeGreaterThan(1);
+    expect(top(row)).toBe(1);
+    row.forEach((c, i) => expect(c.getBoundingClientRect().width).toBeCloseTo(wrapped[i].getBoundingClientRect().width, 0));
+    const group = row[0].parentElement!;
+    expect(group.getBoundingClientRect().width).toBe(200);
+  });
+
+  it("the row does not cut the focus ring, and is as high as a row that wraps", async () => {
+    const host = await mount(markup("nowrap")), row = host.querySelector("bk-chip-group")!.shadowRoot!.querySelector(".chips")!;
+    await userEvent.tab();
+    await userEvent.keyboard("{Home}");
+    await frame();
+    for (const keys of ["{Home}", "{End}"]) {
+      await userEvent.keyboard(keys);
+      await frame();
+      const chip = document.activeElement as BkChip, style = getComputedStyle(chip);
+      const ring = Number.parseFloat(style.outlineWidth) + Number.parseFloat(style.outlineOffset);
+      expect(style.outlineStyle).not.toBe("none");
+      expect(Number.parseFloat(style.outlineOffset)).toBeGreaterThanOrEqual(0);
+      const c = chip.getBoundingClientRect(), r = row.getBoundingClientRect();
+      for (const room of [c.top - r.top, r.bottom - c.bottom, c.left - r.left, r.right - c.right]) expect(room).toBeGreaterThanOrEqual(ring - 0.5);
+    }
+    expect(host.querySelector("bk-chip-group")!.getBoundingClientRect().height).toBe(chips(host)[0].getBoundingClientRect().height);
+  });
+
+  it("the chosen chip is in the view at the start and after a new value", async () => {
+    const host = await mount(markup("nowrap")), group = host.querySelector<BkChipGroup>("bk-chip-group")!;
+    const inView = (c: BkChip) => {
+      const box = group.getBoundingClientRect(), r = c.getBoundingClientRect();
+      return r.left >= box.left - 1 && r.right <= box.right + 1;
+    };
+    await frame();
+    await frame();
+    expect(inView(chips(host)[5])).toBe(true);
+    expect(inView(chips(host)[0])).toBe(false);
+    group.value = "Exposure";
+    await group.updateComplete;
+    await frame();
+    await frame();
+    expect(inView(chips(host)[0])).toBe(true);
+  });
+});

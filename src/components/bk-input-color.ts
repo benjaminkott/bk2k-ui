@@ -116,7 +116,7 @@ export class BkInputColor extends TextField {
     placeholder: {},
     editable: { type: Boolean, reflect: true, useDefault: true },
     reference: {},
-    expanded: { state: true },
+    open: { type: Boolean, reflect: true },
     draft: { state: true },
     badText: { state: true },
   };
@@ -137,7 +137,8 @@ export class BkInputColor extends TextField {
   declare editable: boolean;
   /** The colour that the user starts from: a button goes back to it while the value differs. "" means no colour. */
   declare reference: string | undefined;
-  private declare expanded: boolean;
+  /** Whether the colour panel is open. Set it to open or close the panel, as on `bk-select`. */
+  declare open: boolean;
   /** Text in the field of `editable` that is not committed yet. */
   private declare draft: string | undefined;
   /** The committed text of `editable` is not a colour. */
@@ -161,7 +162,7 @@ export class BkInputColor extends TextField {
     this.alpha = false;
     this.swatches = [];
     this.editable = false;
-    this.expanded = false;
+    this.open = false;
     this.draft = undefined;
     this.badText = false;
   }
@@ -290,6 +291,10 @@ export class BkInputColor extends TextField {
       const v = normalizeColor(this.value, this.format, this.alpha);
       if (v !== this.value) this.value = v;
     }
+    if (changed.has("open") && this.open) {
+      if (this.isDisabled) this.open = false;
+      else this.opened = this.focusPending = true;
+    }
     if (this.differs) this.internals.states.add("differs");
     else this.internals.states.delete("differs");
   }
@@ -335,15 +340,13 @@ export class BkInputColor extends TextField {
 
   /** Opens the panel and focuses its area (like the native `showPicker()`). */
   showPicker() {
-    if (this.isDisabled || this.expanded) return;
-    this.opened = true;
-    this.focusPending = true;
-    this.expanded = true;
+    if (this.isDisabled || this.open) return;
+    this.open = true;
   }
 
   /** Closes the panel. */
   hidePicker() {
-    this.expanded = false;
+    this.open = false;
   }
 
   private get panel() {
@@ -362,12 +365,14 @@ export class BkInputColor extends TextField {
   protected updated(changed: PropertyValues) {
     super.updated(changed);
     const pop = this.popup;
-    if (changed.has("expanded") && pop) {
-      if (this.expanded && !pop.matches(":popover-open")) this.openPopup(pop);
-      else if (!this.expanded && pop.matches(":popover-open")) pop.hidePopover();
+    if (changed.has("open") && pop) {
+      if (this.open) document.addEventListener("keydown", this.onOutsideKeydown, true);
+      else document.removeEventListener("keydown", this.onOutsideKeydown, true);
+      if (this.open && !pop.matches(":popover-open")) this.openPopup(pop);
+      else if (!this.open && pop.matches(":popover-open")) pop.hidePopover();
     }
     const panel = this.panel;
-    if (this.expanded && this.focusPending && panel) {
+    if (this.open && this.focusPending && panel) {
       this.focusPending = false;
       panel.updateComplete.then(() => panel.focus({ preventScroll: true }));
     }
@@ -381,29 +386,31 @@ export class BkInputColor extends TextField {
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    document.removeEventListener("keydown", this.onOutsideKeydown, true);
+    this.open = false;
     this.stopAnchor?.();
     this.stopAnchor = undefined;
   }
 
   private close(focusBox = true) {
-    this.expanded = false;
+    this.open = false;
     if (focusBox) this.opener?.focus();
   }
 
   private onBoxPointerdown() {
-    this.triggerWasOpen = this.expanded;
+    this.triggerWasOpen = this.open;
   }
 
   private onBoxClick() {
     // A pointer press light-dismisses the open popover before click: don't reopen it then.
-    const wasOpen = this.triggerWasOpen ?? this.expanded;
+    const wasOpen = this.triggerWasOpen ?? this.open;
     this.triggerWasOpen = null;
     if (wasOpen) this.close(false);
     else this.showPicker();
   }
 
   private onBoxKeydown(e: KeyboardEvent) {
-    if (e.key === "ArrowDown" || (e.key === "ArrowUp" && !this.expanded)) {
+    if (e.key === "ArrowDown" || (e.key === "ArrowUp" && !this.open)) {
       e.preventDefault();
       this.showPicker();
     }
@@ -413,7 +420,7 @@ export class BkInputColor extends TextField {
     if (e.newState !== "closed") return;
     this.stopAnchor?.();
     this.stopAnchor = undefined;
-    if (this.expanded) this.expanded = false;
+    if (this.open) this.open = false;
   }
 
   private onPopupKeydown(e: KeyboardEvent) {
@@ -422,10 +429,15 @@ export class BkInputColor extends TextField {
     this.close();
   }
 
+  /** Escape while the panel is open and the focus is outside it (after a click on its surface): it closes the panel too. */
+  private onOutsideKeydown = (e: KeyboardEvent) => {
+    if (!e.isComposing && !e.composedPath().includes(this.popup!)) this.onPopupKeydown(e);
+  };
+
   /** Focus that leaves the popup (Tab past its last part, Shift+Tab back to the box) closes it. */
   private onPopupFocusout(e: FocusEvent) {
     const next = e.relatedTarget as Node | null;
-    if (this.expanded && next && !containsDeep(this.popup, next)) this.close(false);
+    if (this.open && next && !containsDeep(this.popup, next)) this.close(false);
   }
 
   /** Typing in the field of `editable`: the text waits for the commit. */
@@ -494,7 +506,7 @@ export class BkInputColor extends TextField {
     const popupId = `${this.key}-popup`;
     const box = this.editable ? this.renderEditableBox(popupId, choose, desc, invalid) : html`<div class=${this.boxClass} part="box">
         <button type="button" class="trigger" part="trigger" id="control"
-            aria-haspopup="dialog" aria-expanded=${this.expanded ? "true" : "false"} aria-controls=${popupId}
+            aria-haspopup="dialog" aria-expanded=${this.open ? "true" : "false"} aria-controls=${popupId}
             aria-labelledby=${ifDefined(this.label ? "label value" : undefined)} aria-label=${ifDefined(name)}
             aria-describedby=${ifDefined(desc)} aria-invalid=${invalid ? "true" : "false"} ?disabled=${this.isDisabled}
             @pointerdown=${this.onBoxPointerdown} @click=${this.onBoxClick} @keydown=${this.onBoxKeydown}>
@@ -522,7 +534,7 @@ export class BkInputColor extends TextField {
     const name = this.label ? undefined : this.forwardedName ?? this.i18n.t("colorValue");
     return html`<div class=${this.boxClass} part="box">
       <button type="button" class="pick" part="trigger" aria-label=${choose}
-          aria-haspopup="dialog" aria-expanded=${this.expanded ? "true" : "false"} aria-controls=${popupId} ?disabled=${this.isDisabled}
+          aria-haspopup="dialog" aria-expanded=${this.open ? "true" : "false"} aria-controls=${popupId} ?disabled=${this.isDisabled}
           @pointerdown=${this.onBoxPointerdown} @click=${this.onBoxClick} @keydown=${this.onBoxKeydown}>
         <bk-swatch part="swatch" size="sm" color=${this.value}></bk-swatch>
       </button>

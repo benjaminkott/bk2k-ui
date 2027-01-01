@@ -388,3 +388,15 @@ describe("bk-input-inline with a slotted control", () => {
     expect(el.value).toBe("Alex");
   });
 });
+
+describe("bk-input-inline: the pencil at rest", () => {
+  it("--bk-input-inline-edit-opacity shows the pencil without hover and focus", async () => {
+    const el = await mount(`<bk-input-inline value="A title" label="Title"></bk-input-inline>`);
+    const opacity = () => getComputedStyle($(el, ".pencil")).opacity;
+    await userEvent.unhover(el);
+    $(el, ".pencil").style.transition = "none";
+    if (matchMedia("(hover: hover)").matches) expect(opacity()).toBe("0");
+    el.style.setProperty("--bk-input-inline-edit-opacity", "1");
+    expect(opacity()).toBe("1");
+  });
+});

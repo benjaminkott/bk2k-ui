@@ -130,6 +130,15 @@ export const Position: Story = {
   </bk-cluster>`,
 };
 
+/** `--bk-toast-group-bottom` is the height that a fixed control at the bottom edge uses. The toasts stand above it, also on a phone. An app sets it on `:root`. */
+export const AboveAControl: Story = {
+  name: "Above a control",
+  render: () => html`<bk-cluster>
+    <bk-toast-group style="--bk-toast-group-bottom: var(--bk-space-16)"></bk-toast-group>
+    <bk-button @click=${() => toast("Picture saved", { tone: "success" })}>Show toast above the control</bk-button>
+  </bk-cluster>`,
+};
+
 /** `stacked` folds several toasts into a deck. It opens while the pointer or the focus is on it; a swipe toward the edge dismisses a toast on a touch screen. */
 export const Stacked: Story = {
   render: () => html`<bk-cluster>
