@@ -1,0 +1,34 @@
+import "./chunks/look-DOEVNJBy.js";
+import { K as e, Y as t, _ as n, ct as r } from "./chunks/base-DaKMC_vQ.js";
+// dist/components/bk-nav-divider.js
+var i = class extends t {
+	static properties = { horizontal: { type: Boolean } };
+	internals = this.attachInternals();
+	constructor() {
+		super(), this.internals.role = "none", this.internals.ariaHidden = "true", this.horizontal = !1;
+	}
+	connectedCallback() {
+		super.connectedCallback();
+		let e = this.closest("bk-nav");
+		this.horizontal = !!e?.horizontal;
+	}
+	willUpdate(e) {
+		super.willUpdate(e), this.horizontal ? this.internals.states.add("horizontal") : this.internals.states.delete("horizontal");
+	}
+	static styles = [n, r`
+    :host {
+      display: block; flex: none; align-self: stretch; block-size: var(--bk-border-width);
+      margin-block: calc(var(--bk-nav-divider-spacing, var(--bk-space-2)) - var(--bk-nav-gap, var(--bk-row-spacing)));
+      margin-inline: var(--bk-nav-divider-inset, var(--bk-space-1));
+      background: var(--bk-nav-divider-color, var(--bk-nav-group-guide, var(--bk-line)));
+    }
+    :host(:state(horizontal)) {
+      inline-size: var(--bk-border-width); block-size: var(--bk-nav-divider-length, var(--bk-icon-md)); align-self: center;
+      margin-block: 0;
+      margin-inline: calc(var(--bk-nav-divider-spacing, var(--bk-space-2)) - var(--bk-nav-horizontal-gap, var(--bk-space-1)));
+    }
+    @media (forced-colors: active) { :host { background: CanvasText; } }
+  `];
+};
+e("bk-nav-divider", i);
+export { i as BkNavDivider };

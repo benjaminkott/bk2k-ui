@@ -1,0 +1,96 @@
+import "./chunks/look-DOEVNJBy.js";
+import { K as e, W as s, Y as n, _ as r, c, ct as a, it as o, t } from "./chunks/base-DaKMC_vQ.js";
+// dist/i18n/parts/en/components/bk-page-footer.js
+c("en", "components/bk-page-footer", { footerLegal: "Legal" });
+// dist/components/bk-page-footer.js
+var i = class extends n {
+	static properties = {
+		width: {
+			reflect: !0,
+			useDefault: !0
+		},
+		layer: { reflect: !0 },
+		legalLabel: { attribute: "legal-label" }
+	};
+	i18n = new t(this);
+	slots = new s(this);
+	constructor() {
+		super(), this.width = "default", this.legalLabel = "";
+	}
+	static styles = [r, a`
+    :host {
+      display: block; --_bk-page-footer-w: var(--bk-page-section-width-default, var(--bk-width-page));
+      background: var(--bk-page-footer-bg, var(--_bk-page-footer-bg, transparent));
+      border-block-start: var(--bk-page-footer-border, var(--bk-page-section-border, none));
+      color: var(--bk-page-footer-fg, var(--bk-text-muted));
+      font-size: var(--bk-page-footer-font-size, var(--bk-type-small)); line-height: var(--bk-line-height-body);
+      /* The ground around the footer: a footer without a background keeps it. */
+      --_bk-page-footer-ground: var(--bk-ground);
+    }
+    :host([width="narrow"]) { --_bk-page-footer-w: var(--bk-page-section-width-narrow, var(--bk-width-narrow)); }
+    :host([width="wide"]) { --_bk-page-footer-w: var(--bk-page-section-width-wide, var(--bk-width-wide)); }
+    :host([width="full"]) { --_bk-page-footer-w: none; }
+    :host([layer="base"]) { --_bk-page-footer-bg: var(--bk-layer-base-bg); }
+    :host([layer="sunken"]) { --_bk-page-footer-bg: var(--bk-layer-sunken-band-bg); }
+    :host([layer="raised"]) { --_bk-page-footer-bg: var(--bk-layer-raised-bg); }
+    .band { --bk-ground: var(--bk-page-footer-bg, var(--_bk-page-footer-bg, var(--_bk-page-footer-ground))); --bk-ground-tint: transparent; }
+    /* The width of a bk-page-section: the padding comes on top of the width, so the content lines up with the sections. */
+    .inner {
+      --_bk-page-footer-pi: var(--bk-page-section-padding-inline, var(--bk-space-6));
+      max-width: calc(var(--_bk-page-footer-w) + 2 * var(--_bk-page-footer-pi)); margin-inline: auto; padding-inline: var(--_bk-page-footer-pi);
+      container: bk-page-footer / inline-size;
+    }
+    .top {
+      display: grid; align-items: start;
+      grid-template-columns: minmax(0, var(--bk-page-footer-brand-width, 2fr)) minmax(0, 3fr);
+      gap: var(--bk-page-footer-gap, var(--bk-space-12));
+      padding-block: var(--bk-page-footer-padding-block, var(--bk-space-12));
+    }
+    .top.single { grid-template-columns: minmax(0, 1fr); }
+    .brand { display: flex; flex-direction: column; gap: var(--bk-page-footer-brand-gap, var(--bk-space-flow)); min-inline-size: 0; }
+    .brand ::slotted(bk-brand) { align-self: flex-start; }
+    .columns {
+      display: grid; align-items: start;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--bk-page-footer-column-min, 8rem)), 1fr));
+      column-gap: var(--bk-page-footer-columns-gap, var(--bk-space-components));
+      row-gap: var(--bk-page-footer-columns-row-gap, var(--bk-space-8));
+    }
+    .legal {
+      display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
+      column-gap: var(--bk-page-footer-legal-gap, var(--bk-space-components));
+      padding-block: var(--bk-page-footer-legal-padding-block, var(--bk-space-6));
+      border-block-start: var(--bk-border-width) solid var(--bk-page-footer-line, var(--bk-app-footer-border, var(--bk-line)));
+    }
+    /* Without the row above it, the legal row is the whole footer: no hairline of its own. */
+    .legal.alone { border-block-start: none; }
+    .notes, .legal-end nav {
+      display: flex; flex-wrap: wrap; align-items: center;
+      column-gap: var(--bk-page-footer-legal-links-gap, var(--bk-space-4)); row-gap: var(--bk-space-1);
+    }
+    .legal-end { grid-column: 3; }
+    @container bk-page-footer (max-width: 40rem) {
+      .top { grid-template-columns: minmax(0, 1fr); gap: var(--bk-page-footer-gap, var(--bk-space-8)); }
+      .legal { grid-template-columns: minmax(0, 1fr); row-gap: var(--bk-page-footer-legal-gap, var(--bk-space-2)); }
+      .legal-end { grid-column: auto; }
+    }
+    @media (forced-colors: active) { :host, .legal { border-color: CanvasText; } }
+  `];
+	render() {
+		let e = this.slots, s = e.has("brand"), n = e.has(""), r = s || n, c = e.has("legal") || e.has("notes") || e.has("legal-end");
+		return o`<div class="band"><div class="inner" part="inner">
+      <div class="top ${s && n ? "" : "single"}" part="top" ?hidden=${!r}>
+        <div class="brand" part="brand" ?hidden=${!s}><slot name="brand"></slot></div>
+        <div class="columns" part="columns" ?hidden=${!n}><slot></slot></div>
+      </div>
+      <div class="legal ${r ? "" : "alone"}" part="legal" ?hidden=${!c}>
+        <div class="copyright" ?hidden=${!e.has("legal")}><slot name="legal"></slot></div>
+        <div class="notes" part="notes" ?hidden=${!e.has("notes")}><slot name="notes"></slot></div>
+        <div class="legal-end" ?hidden=${!e.has("legal-end")}>
+          <nav part="legal-end" aria-label=${this.legalLabel || this.i18n.t("footerLegal")}><slot name="legal-end"></slot></nav>
+        </div>
+      </div>
+    </div></div>`;
+	}
+};
+e("bk-page-footer", i);
+export { i as BkPageFooter };

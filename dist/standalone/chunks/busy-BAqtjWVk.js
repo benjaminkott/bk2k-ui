@@ -1,0 +1,49 @@
+import "./look-DOEVNJBy.js";
+import "./rolldown-runtime-BMBA7GOT.js";
+import { c as e, ct as t, it as n, tt as i } from "./base-DaKMC_vQ.js";
+import { r } from "./state-C5jUTwtS.js";
+import { ot as a } from "./common-YuB8hGS8.js";
+// dist/i18n/parts/en/internal/busy.js
+e("en", "internal/busy", { loading: "Loading…" });
+// dist/internal/busy.js
+var o = class {
+	host;
+	i18n;
+	internals;
+	loader;
+	wasVisible = !1;
+	ownTabindex = !1;
+	constructor(e, t, n) {
+		this.host = e, this.i18n = t, this.internals = n, this.loader = new a(e), e.addController(this);
+	}
+	get inert() {
+		return this.loader.visible;
+	}
+	hostUpdate() {
+		let { host: e } = this;
+		this.loader.set(e.busy), this.internals.ariaBusy = e.busy ? "true" : null;
+		let t = this.loader.visible;
+		t && !this.wasVisible && (e.matches(":focus-within") && (e.hasAttribute("tabindex") || (e.setAttribute("tabindex", "-1"), this.ownTabindex = !0, e.addEventListener("blur", this.release, { once: !0 })), e.focus({ preventScroll: !0 })), r(e.busyLabel || this.i18n.t("loading"))), this.wasVisible = t;
+	}
+	hostDisconnected() {
+		this.release();
+	}
+	release = () => {
+		this.ownTabindex && (this.ownTabindex = !1, this.host.removeAttribute("tabindex"));
+	};
+	veil() {
+		return this.loader.visible ? n`<div class="busy" part="busy" aria-hidden="true"><bk-spinner size="lg"></bk-spinner></div>` : i;
+	}
+}, s = t`
+  .busy {
+    position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; border-radius: inherit;
+    background: var(--bk-busy-bg, color-mix(in oklab, var(--bk-layer-base-bg) 60%, transparent)); color: var(--bk-busy-fg, var(--bk-text-muted));
+    --bk-spinner-color: var(--bk-busy-fg, var(--bk-text-muted));
+    cursor: progress; animation: bk-busy-in var(--bk-duration) var(--bk-ease);
+  }
+  @keyframes bk-busy-in { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .busy { animation: none; } }
+  @media (forced-colors: active) { .busy { background: Canvas; color: CanvasText; --bk-spinner-color: CanvasText; opacity: 0.8; } }
+  :host([aria-busy="true"]:focus-visible) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+`;
+export { s as n, o as t };
