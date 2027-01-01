@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../../src/internal/late/bk-image-tile.ts"],
+  "sourcesContent": ["import type { LateParts } from \"../late.js\";\n\n/** The checkbox of a tile with `selectable`. The condition `bk-static` replaces this module with static.ts. */\nexport const lateParts: LateParts = {\n  \"bk-checkbox\": () => import(\"../../components/bk-checkbox.js\"),\n};\n"],
+  "mappings": "AAGO,MAAM,YAAuB;EAClC,eAAe,MAAM,OAAO,iCAAiC;;",
+  "names": []
+}

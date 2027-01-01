@@ -1,0 +1,166 @@
+import "./chunks/look-DOEVNJBy.js";
+import "./chunks/rolldown-runtime-BMBA7GOT.js";
+import "./chunks/icons-shared-p8-lX0Ir.js";
+import { K as e, Q as f, W as m, Y as d, _, c, ct as o, it as s, t, tt as l, z as u } from "./chunks/base-s3v2ML2a.js";
+import { r } from "./chunks/state-C5jUTwtS.js";
+import { a, i, n, r as h, t as g } from "./chunks/message-BYKboP_x.js";
+import { A as p, w as v } from "./chunks/parts-Dij-JSZL.js";
+import "./chunks/common-_JV9Pund.js";
+// dist/i18n/parts/en/components/bk-alert.js
+c("en", "components/bk-alert", {
+	alertAttention: "Needs your attention",
+	alertDanger: "Error",
+	alertInfo: "Information",
+	alertSuccess: "Success",
+	alertWarning: "Warning",
+	close: "Close",
+	dismiss: "Dismiss"
+});
+// dist/components/bk-alert.js
+var y = {
+	neutral: "alertInfo",
+	accent: "alertInfo",
+	info: "alertInfo",
+	success: "alertSuccess",
+	warning: "alertWarning",
+	danger: "alertDanger",
+	attention: "alertAttention"
+}, b = class extends d {
+	static properties = {
+		tone: {
+			reflect: !0,
+			useDefault: !0
+		},
+		variant: {
+			reflect: !0,
+			useDefault: !0
+		},
+		heading: {},
+		level: { type: Number },
+		icon: {},
+		dismissible: {
+			type: Boolean,
+			reflect: !0
+		},
+		banner: {
+			type: Boolean,
+			reflect: !0
+		},
+		live: {
+			type: Boolean,
+			reflect: !0
+		},
+		dismissLabel: { attribute: "dismiss-label" },
+		persistKey: { attribute: "persist-key" }
+	};
+	i18n = new t(this);
+	internals = this.attachInternals();
+	slots = new m(this);
+	dismissed = new p(this, () => this.persistKey && `alert:${this.persistKey}`, { onChange: (e) => {
+		e && (this.hidden = !0);
+	} });
+	constructor() {
+		super(), this.tone = "info", this.variant = "plain", this.heading = "", this.dismissible = !1, this.banner = !1, this.live = !1, this.dismissLabel = "";
+	}
+	static styles = [
+		_,
+		u,
+		i,
+		o`
+    :host {
+      display: block;
+      --_bk-msg-gap: var(--bk-alert-gap, var(--bk-space-3));
+      --_bk-msg-content-gap: var(--bk-alert-content-gap, var(--bk-space-1));
+      --_bk-msg-icon-color: var(--bk-alert-icon-color, var(--_bk-message-tone-text));
+    }
+    .box {
+      padding: var(--bk-alert-padding, var(--bk-space-3) var(--bk-space-4));
+      background: var(--bk-alert-bg, var(--bk-layer-raised-bg)); color: var(--bk-alert-fg, var(--bk-text));
+      border: var(--bk-border-width) solid var(--bk-alert-border, var(--bk-layer-border));
+      border-radius: var(--bk-alert-radius, var(--bk-radius-container, var(--bk-radius-lg)));
+      font-size: var(--bk-type-body); line-height: var(--bk-line-height-body);
+    }
+    :host([variant="soft"]) .box {
+      background: var(--bk-alert-bg, var(--_bk-message-tone-soft));
+      border-color: var(--bk-alert-border, color-mix(in oklab, var(--_bk-message-tone-text) 30%, transparent));
+    }
+    /* A status in the line: no box, the text in the tone. The tokens of the box still apply. */
+    :host([variant="inline"]) { display: inline-block; vertical-align: top; --_bk-msg-gap: var(--bk-alert-gap, var(--bk-space-1-5)); }
+    :host([variant="inline"]) .box {
+      padding: var(--bk-alert-padding, 0); background: var(--bk-alert-bg, none); border: 0; border-radius: 0;
+      color: var(--bk-alert-fg, var(--_bk-message-tone-text));
+    }
+    :host([banner]) .box { border-radius: var(--bk-alert-radius, 0); border-inline: 0; }
+    :host(:focus) { outline: none; }
+    :host(:focus-visible) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    /* The actions are at the end of the text while both fit on one line, else below it. A small button there is centred on
+       the first line and does not make the box higher: it is taller than the line by --_bk-alert-rise on each side. */
+    .content {
+      --_bk-alert-rise: max(0px, calc((var(--bk-control-sm) - 1lh) / 2));
+      display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: var(--bk-space-4);
+      row-gap: calc(var(--_bk-msg-content-gap) + var(--bk-space-1) + var(--_bk-alert-rise));
+    }
+    .text { flex: 1 1 auto; }
+    .actions { margin-block: calc(-1 * var(--_bk-alert-rise)); }
+    .close { margin: calc(-1 * var(--bk-space-1)) calc(-1 * var(--bk-space-1-5)) calc(-1 * var(--bk-space-1)) 0; }
+    @media (forced-colors: active) { :host(:not([variant="inline"])) .box { border: var(--bk-border-width) solid CanvasText; } }
+  `
+	];
+	mutations;
+	announceTimer = 0;
+	lastText = "";
+	connectedCallback() {
+		super.connectedCallback(), this.mutations = f(() => this.queueAnnounce()), this.mutations.observe(this, {
+			childList: !0,
+			characterData: !0,
+			subtree: !0
+		});
+	}
+	disconnectedCallback() {
+		super.disconnectedCallback(), this.mutations?.disconnect(), clearTimeout(this.announceTimer);
+	}
+	queueAnnounce() {
+		this.live && (clearTimeout(this.announceTimer), this.announceTimer = window.setTimeout(() => {
+			let e = (this.querySelector("[slot=heading]")?.textContent ?? "") + " " + v(this, " "), f = [this.heading, e.replace(/\s+/g, " ").trim()].filter(Boolean), m = f.length ? [this.i18n.t(y[this.tone]), ...f].join(": ") : "";
+			m || (this.lastText = ""), m !== this.lastText && (this.lastText = m, r(m, {
+				assertive: this.tone === "danger",
+				source: this
+			}));
+		}, 100));
+	}
+	firstUpdated() {
+		this.autofocus && this.takeFocus();
+	}
+	takeFocus() {
+		if (this.hasAttribute("tabindex")) return;
+		let e = this.heading || this.querySelector("[slot=heading]")?.textContent?.replace(/\s+/g, " ").trim();
+		this.internals.role = "region", this.internals.ariaLabel = e || this.i18n.t(y[this.tone]), this.setAttribute("tabindex", "-1"), this.addEventListener("blur", () => {
+			this.removeAttribute("tabindex"), this.internals.role = null, this.internals.ariaLabel = null;
+		}, { once: !0 }), this.focus({ preventScroll: !0 }), this.scrollIntoView({
+			block: "nearest",
+			behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
+		});
+	}
+	willUpdate(e) {
+		super.willUpdate(e), e.has("persistKey") && this.dismissed.value && (this.hidden = !0);
+	}
+	updated(e) {
+		super.updated(e), this.live && (e.has("live") || e.has("heading") || e.has("tone")) && this.queueAnnounce();
+	}
+	dismiss() {
+		g(this), this.hidden && this.persistKey && this.dismissed.set(!0);
+	}
+	render() {
+		return a({
+			icon: h(this.tone, this.icon),
+			heading: n(this.heading, this.level),
+			prefix: this.i18n.t(y[this.tone]),
+			actions: "below",
+			hasActions: this.slots.has("actions"),
+			close: this.dismissible ? s`<bk-button variant="ghost" class="close" part="close" icon="close" size="sm"
+        label=${this.dismissLabel || this.i18n.t("dismiss")} @click=${() => this.dismiss()}></bk-button>` : l
+		});
+	}
+};
+e("bk-alert", b);
+export { b as BkAlert };

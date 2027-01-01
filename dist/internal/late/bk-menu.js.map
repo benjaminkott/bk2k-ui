@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../../src/internal/late/bk-menu.ts"],
+  "sourcesContent": ["import type { LateParts } from \"../late.js\";\n\n/** The search field of bk-menu (`filter`). The condition `bk-static` replaces this module with static.ts. */\nexport const lateParts: LateParts = {\n  \"bk-input-text\": () => import(\"../../components/bk-input-text.js\"),\n};\n"],
+  "mappings": "AAGO,MAAM,YAAuB;EAClC,iBAAiB,MAAM,OAAO,mCAAmC;;",
+  "names": []
+}

@@ -1,0 +1,1 @@
+{"version":3,"file":"bk-form-row.d.ts","sources":["../../src/components/bk-form-row.ts"],"names":[],"mappings":"AACA,OAAO,EAAE,SAAS,EAAE,MAAM,wBAAwB,CAAC;AAInD;;;;;;;;;;;;;;;;;;;;;;;;;;;;;GA6BG;AACH,qBAAa,SAAU,SAAQ,SAAS;IACtC,MAAM,CAAC,MAAM,4BAQV;IAEH,MAAM,yCAEL;CACF;AAID,OAAO,CAAC,MAAM,CAAC;IACb,UAAU,qBAAqB;QAAG,aAAa,EAAE,SAAS,CAAC;KAAE;CAC9D"}

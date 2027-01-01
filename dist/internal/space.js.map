@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../src/internal/space.ts"],
+  "sourcesContent": ["/**\n * Maps a space attribute to a CSS length: \"0\" is none, a step of the space scale (\"1\"..\"16\" ->\n * --bk-space-N), or any CSS length/var() passed through (\"1.5rem\", \"var(--my-gap)\").\n * (The scale's own step 0, a 2px hairline space, is `var(--bk-space-0)`.)\n */\nexport function space(value: string | undefined, fallback: string) {\n  if (!value) return fallback;\n  if (value === \"0\") return \"0\";\n  return /^\\d+$/.test(value) ? `var(--bk-space-${value})` : value;\n}\n"],
+  "mappings": "AAKM,SAAU,MAAM,OAA2B,UAAgB;AAC/D,MAAI,CAAC;AAAO,WAAO;AACnB,MAAI,UAAU;AAAK,WAAO;AAC1B,SAAO,QAAQ,KAAK,KAAK,IAAI,kBAAkB,KAAK,MAAM;AAC5D;",
+  "names": []
+}
