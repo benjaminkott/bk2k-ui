@@ -80,7 +80,9 @@ const faults = (r) => {
   say("leaks", Object.keys(leaks).length, `elements stay in the memory after they left the page: ${names(leaks)} (--why)`);
   say("left", Object.keys(r.left).length, `global listeners stay after the elements left: ${names(r.left)}`);
   say("left", r.leftIntervals > 0, `${r.leftIntervals} intervals run after the elements left`);
-  say("layouts", r.forced > COPIES * 3.5, `${r.forced / COPIES} forced layouts before the first frame, at most 3.5: read the layout with readSoon() or a LayoutController (--forced)`);
+  // The browser also counts the layouts of the page in each <iframe>: one to three, as fast as it loads.
+  const most = 3.5 + (3 * r.pages) / COPIES;
+  say("layouts", r.forced > COPIES * most, `${r.forced / COPIES} forced layouts before the first frame, at most ${most}: read the layout with readSoon() or a LayoutController (--forced)`);
   say("quiet", r.idle.updates || r.noise, `renders while nothing happens: ${names({ ...r.idle.why, ...r.noiseWhy })}`);
   say("quiet", r.idle.frames, `${r.idle.frames} animation frames while nothing happens`);
   say("listeners", r.listeners > 12, `${r.listeners} global listeners, at most 12: ${names(r.listenerNames)}`);
@@ -138,7 +140,7 @@ const measure = async ({ page, cdp, metrics, gc }, { id }) => {
     const again = await call(page, "again"), idle = await call(page, "idle", 150), noise = await call(page, "noise"), elements = await call(page, "elements"), tags = await call(page, "tags");
     await call(page, "clear"); await call(page, "settle", 20);
     const before = await call(page, "live"), a = await metrics();
-    const ms = await call(page, "mount", id, COPIES), b = await metrics();
+    const ms = await call(page, "mount", id, COPIES), b = await metrics(), pages = page.frames().length - 1;
     const settled = await call(page, "settle", 50), c = await metrics();
     const using = await call(page, "live");
     await call(page, "open"); await call(page, "forget"); await call(page, "keep"); await call(page, "clear"); await call(page, "settle", 60);
@@ -149,7 +151,7 @@ const measure = async ({ page, cdp, metrics, gc }, { id }) => {
     if (args.why && Object.keys(retained).length) console.log((await retainers(cdp, Object.keys(retained).slice(0, 3))).map((l) => `  ${id} ${l}`).join("\n"));
     const left = Object.fromEntries(Object.entries(after.names).map(([k, n]) => [k, n - (before.names[k] ?? 0)]).filter(([, n]) => n > 0));
     return {
-      id, elements, tags, ms: +(ms / COPIES).toFixed(2), forced: b.LayoutCount - a.LayoutCount, forcedStyles: b.RecalcStyleCount - a.RecalcStyleCount, layouts: c.LayoutCount - b.LayoutCount,
+      id, elements, tags, pages, ms: +(ms / COPIES).toFixed(2), forced: b.LayoutCount - a.LayoutCount, forcedStyles: b.RecalcStyleCount - a.RecalcStyleCount, layouts: c.LayoutCount - b.LayoutCount,
       updates: first.updates, twice: first.reasons, again: again.updates, againWhy: again.reasons, idle: { updates: idle.updates, frames: idle.frames, timers: idle.timers, why: idle.reasons }, noise: noise.updates, noiseWhy: noise.reasons,
       listeners: (using.listeners - before.listeners) / COPIES, listenerNames: Object.fromEntries(Object.entries(using.names).map(([k, n]) => [k, (n - (before.names[k] ?? 0)) / COPIES]).filter(([, n]) => n > 0)),
       left, leftIntervals: after.intervals - before.intervals, retained, errors, settled: settled.updates / COPIES,
