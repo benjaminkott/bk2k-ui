@@ -367,6 +367,8 @@ export class BkImageCompare extends BkElement {
       --bk-icon-size: var(--bk-icon-sm);
     }
     @media (hover: hover) { .divider:hover + .handle, .handle:hover { --_bk-image-compare-ring: var(--bk-image-compare-handle-hover, var(--bk-accent-soft)); } }
+    /* The grip is one target: an app with a gesture of its own around the element sees the grip, not an arrow in it. */
+    .handle bk-icon { pointer-events: none; }
     .handle.sliding { --_bk-image-compare-ring: var(--bk-image-compare-handle-pressed, color-mix(in oklch, var(--bk-accent-soft), var(--bk-accent-solid) 25%)); }
     .divider:focus-visible + .handle { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
     .zoom {

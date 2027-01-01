@@ -2,6 +2,13 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.71
+
+### Fixes
+
+- `bk-image-compare`: the grip of the divider is one target. Before, an app with its own drag gesture around the element could take the pointer
+  away in the middle of a drag, when the user pressed on an arrow in the grip.
+
 ## 0.7.70
 
 ### Changes that need a line in the app

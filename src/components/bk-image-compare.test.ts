@@ -557,4 +557,12 @@ describe("bk-image-compare with content", () => {
     const after = stage.getBoundingClientRect();
     expect(after.width / after.height).toBeCloseTo(1, 1);
   });
+
+  it("the grip is one target: no arrow in it takes the pointer", async () => {
+    const el = await mount();
+    const root = el.shadowRoot!, r = root.querySelector(".handle")!.getBoundingClientRect();
+    await Promise.all([...root.querySelectorAll(".handle bk-icon")].map((icon) => (icon as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete));
+    const hit = [0.25, 0.4, 0.5, 0.6, 0.75].map((x) => root.elementFromPoint(r.left + r.width * x, r.top + r.height / 2)!.className.trim());
+    expect(hit).toEqual(Array(5).fill("handle"));
+  });
 });
