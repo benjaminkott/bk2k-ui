@@ -18,7 +18,7 @@ import "../icons/set/check.js";
  * <bk-instruction done>Height set</bk-instruction>
  * ```
  *
- * The text gets smaller in a narrow container, so a short instruction stays on one line. Write two or three words. Put a
+ * The text gets smaller in a narrow container, so a short instruction stays on one line. Write two or three words, and in `value` only the amount ("7 stops"), not the instruction again. A value without room goes below the text. Put a
  * `<bk-scale>` in the `detail` slot to show the way to the goal. The instruction keeps its height when it changes.
  *
  * @slot - The instruction in two or three words.
@@ -72,15 +72,18 @@ export class BkInstruction extends BkElement {
     }
     :host([done]) .line { color: var(--bk-instruction-done-color, var(--bk-success-text)); }
     bk-icon { --bk-icon-size: 1.1em; flex: none; color: var(--_bk-instruction-value); }
-    .value { flex: none; color: var(--_bk-instruction-value); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    /* A value that has no room beside the text goes below it as a whole. It breaks only when it is wider than the line. */
+    .words { flex: 0 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--bk-instruction-gap, var(--bk-space-inline)); }
+    .words > * { min-width: 0; overflow-wrap: break-word; }
+    .value { color: var(--_bk-instruction-value); font-variant-numeric: tabular-nums; }
     .detail { display: block; margin-block-start: var(--bk-space-components); }
     .detail[hidden] { display: none; }
   `];
 
   render() {
     const icon = this.done ? "check" : this.icon;
-    return html`<div class="line" part="line" role="status">${icon ? html`<bk-icon part="icon" name=${icon}></bk-icon>` : nothing}<span><slot></slot></span>${this.value
-      ? html`<span class="value" part="value" aria-live="off">${this.value}</span>` : nothing}</div><slot name="detail" class="detail" ?hidden=${!this.slots.has("detail")}></slot>`;
+    return html`<div class="line" part="line" role="status">${icon ? html`<bk-icon part="icon" name=${icon}></bk-icon>` : nothing}<span class="words"><span><slot></slot></span>${this.value
+      ? html`<span class="value" part="value" aria-live="off">${this.value}</span>` : nothing}</span></div><slot name="detail" class="detail" ?hidden=${!this.slots.has("detail")}></slot>`;
   }
 }
 

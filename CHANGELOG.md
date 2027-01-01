@@ -2,6 +2,12 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.69
+
+### Fixes
+
+- `bk-instruction`: a value that has no room beside the text goes below it. Before, it left the container.
+
 ## 0.7.68
 
 ### New
