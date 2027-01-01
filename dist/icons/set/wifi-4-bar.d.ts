@@ -1,0 +1,3 @@
+/** The icon `wifi-4-bar`. Importing this module registers it for `<bk-icon name="wifi-4-bar">`. */
+export declare const icon = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 -960 960 960\"><path d=\"M438-162 47-553q-9-9.08-13.5-20.43T29-596.14q0-12.86 5.5-24.76Q40-632.79 51-642q91-76 200.5-117T480-800q119 0 228.5 41T909-642q11 9.12 16.5 20.9t5.5 24.7q0 11.4-4.5 22.83Q922-562.14 913-553L522-162q-9 9-20 13t-22 4q-11 0-22-4t-20-13Z\"/></svg>";
+//# sourceMappingURL=wifi-4-bar.d.ts.map

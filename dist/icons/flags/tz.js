@@ -1,0 +1,7 @@
+import { registerIcons } from "../registry.js";
+const icon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><clipPath id="bk-flag"><rect y="3" width="24" height="18" rx="2"/></clipPath><g clip-path="url(#bk-flag)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" y="3" width="24" height="18" fill="#000"><path fill="#1eb53a" d="M0 0h640L0 480z"/><path fill="#00a3dd" d="M640 0v480H0z"/><path fill="#fcd116" d="M0 480V361.3L481.7 0H640v118.8L158.3 480z"/><path fill="#000001" d="M0 480v-81.2L531.7 0H640v81.3L108.3 480z"/></svg></g><rect x=".25" y="3.25" width="23.5" height="17.5" rx="1.75" stroke="currentColor" stroke-opacity=".25" stroke-width=".5"/></svg>';
+registerIcons({ "flag-tz": icon });
+export {
+  icon
+};
+//# sourceMappingURL=tz.js.map

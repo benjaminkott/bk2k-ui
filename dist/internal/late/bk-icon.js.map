@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../../src/internal/late/bk-icon.ts"],
+  "sourcesContent": ["import type { LateParts } from \"../late.js\";\n\n/** The loaders of the core set (icons/load.ts), in use when a name has no import. The condition `bk-static` replaces this module with static.ts. */\nexport const lateParts: LateParts = {\n  \"icons\": () => import(\"../../icons/load.js\"),\n};\n"],
+  "mappings": "AAGO,MAAM,YAAuB;EAClC,SAAS,MAAM,OAAO,qBAAqB;;",
+  "names": []
+}
