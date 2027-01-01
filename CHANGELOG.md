@@ -12,6 +12,9 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### New
 
+- `bk-button-value`, `bk-input-dial`: `pending` shows a value that the device does not have yet, `refused` one that it did not take.
+- `bk-image-focus`: `fields` draws several focus fields in a zone.
+- The example Driftdeck: two and three cameras, no camera in use, no focus, other settings after a restart, and a phone layout that keeps every setting.
 - `bk-image-tile`: `current` marks the picture that the user opened last.
 - `bk-image-editor`: the slot `panel` puts controls of the app over the sliders of Adjust. `panel-label` is its name on a phone.
 - `bk-image-strip`: an item with an empty `src` shows a quiet place for a picture that is not ready.
