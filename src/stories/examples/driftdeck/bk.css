@@ -35,7 +35,7 @@
 .driftdeck .release { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: var(--bk-space-4) var(--bk-space-6); border-block-start: var(--bk-border-width) solid var(--bk-line); }
 .driftdeck .release > :first-child { inline-size: 5.25rem; }
 .driftdeck .release > :last-child { justify-self: end; }
-.driftdeck .more { border-block-start: var(--bk-border-width) solid var(--bk-line); padding-block-start: var(--bk-space-3); display: flex; justify-content: space-between; }
+.driftdeck .more { display: flex; justify-content: space-between; }
 .driftdeck .three { display: grid; grid-template-columns: 1.3fr 1fr 1fr; }
 
 /* Above each other: the picture from edge to edge, the steps at the bottom, in reach of the thumb. */

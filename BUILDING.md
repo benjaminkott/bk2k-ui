@@ -1903,6 +1903,7 @@ Rules:
         <bk-button-value label="Aperture" value="f/8" align="center"></bk-button-value>
         <bk-button-value label="ISO" value="100" align="end"></bk-button-value>
       </bk-grid>
+      <div class="more"><bk-button-value size="sm" label="White balance" value="5200 K"></bk-button-value>…</div>
       <bk-input-dial aria-label="Shutter" value="1/125" .options=${speeds}></bk-input-dial>
       <bk-scale label="Exposure" show-value value="0" min="-3" max="3" major="1"></bk-scale>
     </bk-stack>
@@ -1913,7 +1914,8 @@ Rules:
 
 Rules:
 - No button lies on the picture. Only what belongs to a place in the picture is on it: the focus area, a grid, a level line.
-- One dial changes the pressed setting. So the control stays in one place for each setting.
+- One dial changes the pressed setting. It is below all the values that it changes, never between two rows of them. So the user finds it
+  below the choice, and nothing moves.
 - Set up: show one `bk-instruction` at a time, with a `bk-scale` in its slot `detail`. Show the next one when `reached` is true, and set `hold` for a value that is not steady. While nothing measures, the scale is `stale`, or its `value` is `null`.
 - Check: put the shot beside the reference with `bk-image-compare`. Say what is wrong, and offer the button that corrects it ("Brighter: 1/60").
 - The view is a tool: it fills the screen and does not scroll. Its grid is the CSS of the app (`bk.css` of the example). The values, the dial, the

@@ -365,10 +365,10 @@ export class Driftdeck {
     const { label, options } = settings[this.chosen];
     return html`${this.stacked ? nothing : html`<bk-chart-levels .levels=${this.count()?.levels}></bk-chart-levels>`}
       <bk-stack><div class="three">${this.value("shutter", "lg")}${this.value("aperture", "lg", "center")}${this.value("iso", "lg", "end")}</div>
+        <div class="more">${this.value("mode", "sm")}${this.value("white", "sm")}${this.value("focus", "sm")}${this.value("flash", "sm", "end")}</div>
         <bk-input-dial size="lg" aria-label=${label} ?disabled=${this.camera !== "ready"} .options=${options} .value=${this.values[this.chosen]}
           @input=${(e: Event) => { const { value } = e.target as BkInputDial; this.set(this.chosen, options.findIndex((o) => o.value === value)); if (automatic[this.values.mode].includes(this.chosen)) this.chosen = "light"; this.paint(); }}></bk-input-dial></bk-stack>
-      <bk-scale label="Exposure" show-value .value=${this.thirds / 3} min="-3" max="3" major="1" .minor=${1 / 3} value-text=${`${signed(this.thirds / 3)} EV`} .formatOptions=${{ signDisplay: "exceptZero", maximumFractionDigits: 1 }}></bk-scale>
-      <div class="more">${this.value("mode", "sm")}${this.value("white", "sm")}${this.value("focus", "sm")}${this.value("flash", "sm", "end")}</div>`;
+      <bk-scale label="Exposure" show-value .value=${this.thirds / 3} min="-3" max="3" major="1" .minor=${1 / 3} value-text=${`${signed(this.thirds / 3)} EV`} .formatOptions=${{ signDisplay: "exceptZero", maximumFractionDigits: 1 }}></bk-scale>`;
   }
 
   /** A list of what is right and what is not: rows beside the picture, a few words under each other below it. */
