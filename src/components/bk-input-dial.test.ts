@@ -55,6 +55,42 @@ describe("bk-input-dial", () => {
     expect(el.value).toBe("d");
   });
 
+  it("the wheel moves the value, but only while the dial has the focus", async () => {
+    const { el, dial, log } = await mount();
+    const wheel = (init: WheelEventInit) => !dial.dispatchEvent(new WheelEvent("wheel", { bubbles: true, cancelable: true, ...init }));
+    expect(wheel({ deltaY: -100 })).toBe(false);
+    expect(log).toEqual([]);
+    el.focus();
+    expect(wheel({ deltaY: -100 })).toBe(true);
+    wheel({ deltaY: 120 });
+    wheel({ deltaY: -3, deltaMode: WheelEvent.DOM_DELTA_LINE });
+    expect(log).toEqual(["input:d", "change:d", "input:c", "change:c", "input:d", "change:d"]);
+    // A touchpad sends small parts.
+    for (let i = 0; i < 4; i++) wheel({ deltaY: -10 });
+    expect(el.value).toBe("d");
+    wheel({ deltaY: -10 });
+    expect(el.value).toBe("e");
+    wheel({ deltaX: 100 });
+    expect(el.value).toBe("f");
+    // At the end the page does not scroll away. Ctrl and the wheel stays the zoom of the browser.
+    wheel({ deltaY: -2000 });
+    expect(wheel({ deltaY: -100 })).toBe(true);
+    expect(el.value).toBe("h");
+    expect(wheel({ deltaY: 100, ctrlKey: true })).toBe(false);
+    expect(el.value).toBe("h");
+  });
+
+  it("a disabled dial leaves the wheel to the page; sideways follows the writing direction", async () => {
+    const { el, dial } = await mount(undefined, (s) => `<div dir="rtl">${s}</div>`);
+    el.focus();
+    dial.dispatchEvent(new WheelEvent("wheel", { deltaX: -100, cancelable: true }));
+    expect(el.value).toBe("d");
+    el.disabled = true;
+    await el.updateComplete;
+    expect(dial.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, cancelable: true }))).toBe(true);
+    expect(el.value).toBe("d");
+  });
+
   it("the strip follows the pointer and stops on a value", async () => {
     const { el, dial, log } = await mount();
     const step = el.shadowRoot!.querySelector(".option")!.getBoundingClientRect().width;

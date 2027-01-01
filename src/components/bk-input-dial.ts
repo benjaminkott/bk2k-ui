@@ -43,6 +43,8 @@ const optionsConverter = {
  *
  * - **Pointer**: the strip follows the finger or the mouse. After a quick swipe it rolls on and stops on a value. A
  *   press on a value chooses it. Escape during a drag returns to the value before the drag.
+ * - **Wheel**: while the dial has the focus, the wheel changes the value: up is the next value, as with the arrow key. Without
+ *   the focus the page scrolls.
  * - **Value**: `value` is the `value` of an option. Without a match the first option is the value.
  * - **Width**: the strip fills the width of its container and fades out at both ends.
  *
@@ -67,7 +69,7 @@ const optionsConverter = {
  * @cssprop --bk-input-dial-mark-width - Width of the mark (default --bk-indicator-width).
  * @cssprop --bk-input-dial-fade - Part of the width where the strip fades out, at each end (default 18%).
  * @fires {Event} input - While the value changes.
- * @fires {Event} change - When the user commits a change: on release of a drag, on a press on a value, on each key press.
+ * @fires {Event} change - When the user commits a change: on release of a drag, on a press on a value, on each key press and on each step of the wheel.
  *
  * @keyboard ←, → - The value before or after. The arrows follow the writing direction.
  * @keyboard ↓, ↑ - The value before or after.
@@ -236,6 +238,27 @@ export class BkInputDial extends FormControl {
     if (this.goFromUser(to)) emit(this, "change");
   }
 
+  /** The way of a touchpad that is not a whole step yet, in px. */
+  private rolled = 0;
+
+  /** The wheel belongs to the dial only while it has the focus, so a dial never stops the page that scrolls below the pointer. */
+  private onWheel(e: WheelEvent) {
+    if (this.isDisabled || this.dragging || e.ctrlKey || e.metaKey || this.shadowRoot!.activeElement !== e.currentTarget) return;
+    e.preventDefault();
+    const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+    // Up and to the end are forward. Shift turns the wheel sideways in some browsers: the wheel itself keeps its direction.
+    const forward = sideways && !e.shiftKey ? (this.matches(":dir(rtl)") ? -e.deltaX : e.deltaX) : -(sideways ? e.deltaX : e.deltaY);
+    const way = e.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? forward : forward * 40;
+    if (!way) return;
+    if (way * this.rolled < 0) this.rolled = 0;
+    this.rolled += way;
+    // A notch of a mouse is about 100 px and one step. A touchpad sends small parts: they add up.
+    if (Math.abs(this.rolled) < 50) return;
+    const steps = Math.sign(this.rolled) * Math.max(1, Math.round(Math.abs(this.rolled) / 100));
+    this.rolled = 0;
+    if (this.goFromUser(this.index + steps)) emit(this, "change");
+  }
+
   private dragging = false;
 
   private onPointerdown(e: PointerEvent) {
@@ -313,7 +336,7 @@ export class BkInputDial extends FormControl {
         aria-labelledby=${this.label ? "label" : nothing} aria-label=${this.label ? nothing : this.forwardedName ?? nothing}
         aria-describedby=${describedBy(hint, error) ?? nothing} aria-disabled=${this.isDisabled ? "true" : nothing}
         aria-valuemin="0" aria-valuemax=${Math.max(0, this.options.length - 1)} aria-valuenow=${i} aria-valuetext=${chosen?.label ?? chosen?.value ?? ""}
-        @keydown=${this.onKeydown} @pointerdown=${this.onPointerdown}>${this.strip()}<span class="mark" part="mark"></span></div>`,
+        @keydown=${this.onKeydown} @pointerdown=${this.onPointerdown} @wheel=${this.onWheel}>${this.strip()}<span class="mark" part="mark"></span></div>`,
     });
   }
 }
