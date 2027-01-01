@@ -78,6 +78,19 @@ describe("bk-image-strip", () => {
     expect(el.selected).toEqual(["p1", "p2"]);
   });
 
+  it("selectable: a click on the circle selects without a key; the circles show while pictures are selected", async () => {
+    const { el, option } = await strip({ selectable: true });
+    const circle = (i: number) => option(i)!.querySelector<HTMLElement>(".check")!;
+    expect(getComputedStyle(circle(5)).opacity).toBe("0");
+    await userEvent.hover(option(3)!);
+    expect(getComputedStyle(circle(3)).opacity).toBe("1");
+    await userEvent.click(circle(3));
+    expect([el.value, el.selected]).toEqual(["p2", ["p2", "p3"]]);
+    expect(getComputedStyle(circle(5)).opacity).toBe("1");
+    expect(circle(3).querySelector("bk-icon")).not.toBeNull();
+    expect(circle(5).querySelector("bk-icon")).toBeNull();
+  });
+
   it("selectable: the keys select; Escape ends the selection", async () => {
     const { el, list } = await strip({ selectable: true });
     list.focus();

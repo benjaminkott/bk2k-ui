@@ -13,7 +13,7 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### New
 
-- `bk-image-strip`: with `selectable` the user selects several pictures (Ctrl or Shift with a click, Shift with the arrow keys, Ctrl+A). `selected` has
+- `bk-image-strip`: with `selectable` the user selects several pictures (the circle on a picture, Ctrl or Shift with a click, Shift with the arrow keys, Ctrl+A). `selected` has
   their values. A `<bk-menu-context>` around the strip gives it a menu for the right mouse button. The example Driftdeck shows both.
 
 ### Fixes

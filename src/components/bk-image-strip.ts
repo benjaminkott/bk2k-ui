@@ -69,7 +69,8 @@ export interface ImageStripItem {
  * current picture moves on beside it. Show both in a `<bk-image-compare variant="side" zoomable>`.
  *
  * **Several pictures.** With `selectable`, the user selects pictures for one action on all of them, for example the same settings or Delete.
- * Ctrl (⌘) and a click adds or removes a picture, Shift and a click selects a range. `value` stays the large picture. `selected` has
+ * A circle in the corner of a picture shows under the pointer, and on each picture while some are selected: a click on it, or Ctrl (⌘) and a click on
+ * the picture, adds or removes the picture. Shift and a click selects a range. `value` stays the large picture. `selected` has
  * the values, in the order of the strip; it is empty while the user works with the current picture only. A click without a key goes to
  * that picture and ends the selection. Act on `selected.length ? selected : [value]`. Show the actions in a `<bk-action-bar>`, and the same ones in a
  * `<bk-menu-context>` around the strip: a right-click (or a long press) on a picture outside the selection goes to that picture first.
@@ -87,7 +88,7 @@ export interface ImageStripItem {
  * @csspart item - One picture (an option).
  * @csspart image - The `<img>` of a picture.
  * @csspart marks - The marks of a picture.
- * @csspart check - The check mark on a selected picture.
+ * @csspart check - The circle that selects a picture, with a check mark when it is selected.
  * @cssprop --bk-image-strip-size - Height of a picture (default 1.5 × --bk-control-lg).
  * @cssprop --bk-image-strip-ratio - Width to height of each place, for example `3/2` (default) or `1`.
  * @cssprop --bk-image-strip-fit - How a picture of another shape fills its place: `cover` (default, cuts it) or `contain` (shows all of it).
@@ -96,9 +97,10 @@ export interface ImageStripItem {
  * @cssprop --bk-image-strip-radius - Corners of a picture (default --bk-radius-sm).
  * @cssprop --bk-image-strip-bg - Ground behind a picture (default --bk-layer-sunken-bg).
  * @cssprop --bk-image-strip-ring - Ring of the current picture (default --bk-accent-solid).
- * @cssprop --bk-image-strip-selected-ring - Ring of a selected picture (default --bk-accent-solid).
- * @cssprop --bk-image-strip-check-bg - Ground of the check mark on a selected picture (default --bk-accent-solid).
- * @cssprop --bk-image-strip-check-fg - Colour of the check mark (default --bk-on-accent).
+ * @cssprop --bk-image-strip-selected-ring - Ring of a selected picture (default --bk-text).
+ * @cssprop --bk-image-strip-check-size - Size of the circle that selects a picture (default --bk-icon-md).
+ * @cssprop --bk-image-strip-check-bg - Circle of a picture, and its ground when the picture is selected (default --bk-on-media).
+ * @cssprop --bk-image-strip-check-fg - Colour of the check mark (default --bk-media-backdrop).
  * @cssprop --bk-image-strip-pinned-ring - Ring of the pinned picture (default --bk-text).
  * @cssprop --bk-image-strip-muted - Opacity of a `muted` picture (default 0.4).
  * @cssprop --bk-image-strip-mark-bg - Ground of the marks (default --bk-media-control-bg).
@@ -191,15 +193,23 @@ export class BkImageStrip extends BkElement {
     @media (hover: hover) { .item:hover::after { background: color-mix(in oklab, var(--bk-on-media) 12%, transparent); } }
     .item:active::after { background: color-mix(in oklab, var(--bk-on-media) 20%, transparent); }
     .item.pinned::after { border: calc(2 * var(--bk-border-width)) dashed var(--bk-image-strip-pinned-ring, var(--bk-text)); }
-    .item.selected::after { border: calc(2 * var(--bk-border-width)) solid var(--bk-image-strip-selected-ring, var(--bk-accent-solid)); }
+    .item.selected::after { border: calc(2 * var(--bk-border-width)) solid var(--bk-image-strip-selected-ring, var(--bk-text)); }
     .item.current::after { border: calc(3 * var(--bk-border-width)) solid var(--bk-image-strip-ring, var(--bk-accent-solid)); }
     /* One ring at a time: the focus ring takes the place of the ring of the current picture. */
     .strip:focus-visible .item.current { outline: var(--bk-focus-ring); outline-offset: calc(-1 * var(--bk-border-width)); }
     .strip:focus-visible .item.current::after { border-color: transparent; }
+    /* White with a dark edge: it reads on a light picture and on a dark one. */
     .check {
-      position: absolute; inset-block-start: var(--bk-space-1); inset-inline-start: var(--bk-space-1); display: grid; place-items: center;
-      border-radius: var(--bk-radius-full); background: var(--bk-image-strip-check-bg, var(--bk-accent-solid)); color: var(--bk-image-strip-check-fg, var(--bk-on-accent));
+      position: absolute; z-index: 1; inset-block-start: var(--bk-space-1); inset-inline-start: var(--bk-space-1); display: grid; place-items: center; box-sizing: border-box;
+      inline-size: var(--bk-image-strip-check-size, var(--bk-icon-md)); block-size: var(--bk-image-strip-check-size, var(--bk-icon-md));
+      border: calc(2 * var(--bk-border-width)) solid var(--bk-image-strip-check-bg, var(--bk-on-media)); border-radius: var(--bk-radius-full);
+      outline: calc(2 * var(--bk-border-width)) solid var(--bk-image-strip-mark-bg, var(--bk-media-control-bg)); background: var(--bk-image-strip-mark-bg, var(--bk-media-control-bg)); color: transparent;
     }
+    /* The place to press is larger than the circle. */
+    .check::after { content: ""; position: absolute; inset: calc(-1 * var(--bk-space-1-5)); }
+    .selected .check { background: var(--bk-image-strip-check-bg, var(--bk-on-media)); color: var(--bk-image-strip-check-fg, var(--bk-media-backdrop)); --bk-icon-size: var(--bk-icon-sm); }
+    .strip:not(.selecting) .check { opacity: 0; }
+    @media (hover: hover) { .strip:not(.selecting) .item:hover .check { opacity: 1; } }
     .marks {
       position: absolute; inset-block-end: var(--bk-space-1); inset-inline-end: var(--bk-space-1); display: flex; align-items: center; gap: var(--bk-space-1); max-inline-size: calc(100% - 2 * var(--bk-space-1));
       padding: var(--bk-space-0) var(--bk-space-1); border-radius: var(--bk-radius-xs, var(--bk-radius-sm)); background: var(--bk-image-strip-mark-bg, var(--bk-media-control-bg)); color: var(--bk-image-strip-mark-fg, var(--bk-on-media));
@@ -354,13 +364,18 @@ export class BkImageStrip extends BkElement {
     return true;
   }
 
+  /** The circle selects where it shows: on a touch screen, that is only while pictures are selected. */
+  private onCircle(e: PointerEvent) {
+    return e.pointerType !== "touch" && !!(e.target as Element).closest(".check");
+  }
+
   private onClick(e: PointerEvent) {
     const index = this.indexOf(e.target);
     if (index < 0) return;
     const command = e.ctrlKey || e.metaKey;
     if (!this.selected.length) this.anchor = this.value;
     if (this.selectable && e.shiftKey) this.range(index, command);
-    else if (this.selectable && (command || e.pointerType === "touch" && this.selected.length)) this.toggle(index);
+    else if (this.selectable && (command || this.onCircle(e) || e.pointerType === "touch" && this.selected.length)) this.toggle(index);
     else this.choose(index);
   }
 
@@ -377,13 +392,13 @@ export class BkImageStrip extends BkElement {
     const current = item.value === this.value, pinned = item.value === this.pinned, marks = item.marks ?? [], selected = this.selectable && this.selected.includes(item.value);
     const name = [item.alt, pinned ? this.i18n.t("imageStripPinned") : "", ...marks.map((m) => (m.label && m.text && !m.label.includes(m.text) ? `${m.label} ${m.text}` : m.label ?? m.text ?? ""))].filter(Boolean).join(", ");
     return html`<span class="item ${pinned ? "pinned" : ""} ${selected ? "selected" : ""} ${current ? "current" : ""} ${item.muted ? "muted" : ""}" part="item" role="option" id="item-${index}" data-index=${index} aria-label=${name}
-      aria-selected=${String(this.selectable && this.selected.length ? selected : current)} aria-current=${this.selectable && current ? "true" : nothing} aria-posinset=${index + 1} aria-setsize=${this.items.length}><img part="image" src=${item.src} alt="" loading="lazy" decoding="async" draggable="false">${selected ? html`<span class="check" part="check"><bk-icon name="check" size="sm"></bk-icon></span>` : nothing}${marks.length
+      aria-selected=${String(this.selectable && this.selected.length ? selected : current)} aria-current=${this.selectable && current ? "true" : nothing} aria-posinset=${index + 1} aria-setsize=${this.items.length}><img part="image" src=${item.src} alt="" loading="lazy" decoding="async" draggable="false">${this.selectable ? html`<span class="check" part="check">${selected ? html`<bk-icon name="check"></bk-icon>` : nothing}</span>` : nothing}${marks.length
         ? html`<span class="marks" part="marks">${marks.map((m) => html`<span class="mark ${m.tone ?? ""}" title=${m.label ?? nothing}>${m.icon ? html`<bk-icon name=${m.icon} size="sm"></bk-icon>` : nothing}${m.text}</span>`)}</span>` : nothing}</span>`;
   }
 
   render() {
     const { start, end, active, total, offset } = this.virtual, index = this.index, px = (n: number) => `${n}px`;
-    return html`<div class="bk-edges"><div class="strip bk-edges-viewport" part="base" role="listbox" tabindex="0" aria-orientation="horizontal" aria-label=${this.label || this.i18n.t("imageStrip")}
+    return html`<div class="bk-edges"><div class="strip bk-edges-viewport ${this.selected.length ? "selecting" : ""}" part="base" role="listbox" tabindex="0" aria-orientation="horizontal" aria-label=${this.label || this.i18n.t("imageStrip")}
       aria-activedescendant=${index >= start && index < end ? `item-${index}` : nothing} @keydown=${this.onKeydown} aria-multiselectable=${this.selectable ? "true" : nothing} @click=${this.onClick} @contextmenu=${this.onContextMenu}
       @pointerdown=${this.onPointerdown} @pointermove=${this.onPointermove} @pointerup=${this.endPress} @pointercancel=${this.endPress} @wheel=${this.onWheel}>
       <div class="track" role="presentation" style=${styleMap(active ? { inlineSize: px(total) } : {})}><div class="window" role="presentation" style=${styleMap(active ? { marginInlineStart: px(offset) } : {})}>
