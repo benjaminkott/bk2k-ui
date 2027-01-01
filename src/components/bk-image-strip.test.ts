@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
+import { onShortcut, registerShortcuts } from "../shortcuts.js";
 import { settled } from "../testing.js";
 import "../icons/core.js";
 import "./bk-image-strip.js";
@@ -131,6 +132,24 @@ describe("bk-image-strip", () => {
     touch("pointerdown", 1);
     await new Promise((r) => setTimeout(r, 600));
     expect(el.value).toBe("p1");
+  });
+
+  it("the letters and Escape go to the shortcuts of the page; Escape first ends the selection", async () => {
+    const { el, list } = await strip({ selectable: true, selected: ["p1"] }), got: string[] = [];
+    const keys = ["X", "Escape", "Space"], ends = [registerShortcuts(keys.map((id) => ({ id, keys: id, label: id }))), ...keys.map((id) => onShortcut(id, () => { got.push(id); }))];
+    const press = (key: string) => list.dispatchEvent(new KeyboardEvent("keydown", { key, code: key === " " ? "Space" : "", bubbles: true, composed: true, cancelable: true }));
+    press("x");
+    press("Escape");
+    expect([got, el.selected]).toEqual([["X"], []]);
+    await el.updateComplete;
+    press("Escape");
+    press(" ");
+    expect([got, el.selected]).toEqual([["X", "Escape"], ["p2"]]);
+    el.selectable = false;
+    await el.updateComplete;
+    press(" ");
+    expect(got).toEqual(["X", "Escape", "Space"]);
+    ends.forEach((end) => end());
   });
 
   it("without selectable, the keys with a click change nothing, and no text is marked", async () => {

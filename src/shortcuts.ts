@@ -298,6 +298,9 @@ const LEAVES_SPACE = "data-bk-leaves-space";
 /** Marks a slider of an element that uses Space on it (the time of `bk-video`: Space plays and pauses). */
 const USES_SPACE = "data-bk-uses-space";
 
+/** Marks a listbox without typeahead (`bk-image-strip`): it uses the navigation keys and the key in the value of the attribute, so the letters stay with the app. */
+const ONLY_NAVIGATES = "data-bk-only-navigates";
+
 const TEXT_INPUT = /^(text|search|email|url|tel|password|number|date|datetime-local|month|week|time)$/i;
 
 /** The roles of elements that use every key themselves: typing, typeahead, the arrow keys, Space. */
@@ -357,6 +360,7 @@ function isEditable(el: EventTarget | undefined, e?: KeyboardEvent): boolean {
   if (el instanceof HTMLInputElement && TEXT_INPUT.test(el.type || "text")) return true;
   if (el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement || el.isContentEditable) return true;
   const role = roleOf(el);
+  if (el.hasAttribute(ONLY_NAVIGATES)) return key === undefined || NAV_KEYS.has(key) || el.getAttribute(ONLY_NAVIGATES) === key;
   if (KEY_ROLES.has(role)) return true;
   // The keyboard put the focus there: the key presses the control. After a click of the pointer it has nothing more to do there.
   if ((key === " " && SPACE_PRESSES.has(role)) || (key === "Enter" && ENTER_PRESSES.has(role))) return hasKeyboardFocus(el);
@@ -371,6 +375,7 @@ function isEditable(el: EventTarget | undefined, e?: KeyboardEvent): boolean {
  * `composedPath()`. So it also finds the input inside a `bk-input-text`, where `e.target` is the host.
  * - Every key: a text field, a select, contenteditable, and the roles combobox, listbox, option, searchbox,
  *   spinbutton and textbox.
+ * - The navigation keys only: the strip of `bk-image-strip`. It has no typeahead, so the letters go to the app, and Escape too while nothing is selected.
  * - The arrow keys, Home, End, PageUp, PageDown and Enter: a slider, a focusable separator (the divider of `bk-split`), and the
  *   roles gridcell, menuitem, radio, tab and treeitem. These elements can be native or of the library.
  * - Space: a gridcell, a menuitem and a treeitem. A slider and a separator do not use Space.

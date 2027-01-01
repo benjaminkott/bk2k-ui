@@ -404,7 +404,7 @@ export class BkImageStrip extends BkElement {
 
   render() {
     const { start, end, active, total, offset } = this.virtual, index = this.index, px = (n: number) => `${n}px`;
-    return html`<div class="bk-edges"><div class="strip bk-edges-viewport ${this.selected.length ? "selecting" : ""}" part="base" role="listbox" tabindex="0" aria-orientation="horizontal" aria-label=${this.label || this.i18n.t("imageStrip")}
+    return html`<div class="bk-edges"><div class="strip bk-edges-viewport ${this.selected.length ? "selecting" : ""}" part="base" role="listbox" tabindex="0" data-bk-only-navigates=${this.selected.length ? "Escape" : ""} ?data-bk-leaves-space=${!this.selectable} aria-orientation="horizontal" aria-label=${this.label || this.i18n.t("imageStrip")}
       aria-activedescendant=${index >= start && index < end ? `item-${index}` : nothing} @keydown=${this.onKeydown} aria-multiselectable=${this.selectable ? "true" : nothing} @click=${this.onClick} @contextmenu=${this.onContextMenu}
       @pointerdown=${this.onPointerdown} @pointermove=${this.onPointermove} @pointerup=${this.endPress} @pointercancel=${this.endPress} @wheel=${this.onWheel}>
       <div class="track" role="presentation" style=${styleMap(active ? { inlineSize: px(total) } : {})}><div class="window" role="presentation" style=${styleMap(active ? { marginInlineStart: px(offset) } : {})}>

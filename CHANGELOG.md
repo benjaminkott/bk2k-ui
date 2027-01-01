@@ -6,6 +6,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### Fixes
 
+- `bk-image-strip`: while the strip has the focus, the letters and Escape go to the shortcuts of the page (`onShortcut`). Escape first ends a selection.
+- `bk-menu`, `bk-menu-context`, `bk-menu-list`: a menu closes also when the click on an item removes this item.
 - `bk-image-compare`: the grip of the divider is one target. Before, an app with its own drag gesture around the element could take the pointer
   away in the middle of a drag, when the user pressed on an arrow in the grip.
 

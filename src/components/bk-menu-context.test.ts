@@ -119,6 +119,19 @@ describe("bk-menu-context", () => {
     expect(document.activeElement).toBe(a);
   });
 
+  it("closes also when the click removes its own item", async () => {
+    const menu = await mount(), values: string[] = [];
+    menu.addEventListener("select", (e) => values.push((e as CustomEvent<MenuSelectDetail>).detail.value));
+    rightClick(document.getElementById("a")!, 20, 20);
+    await frame(menu);
+    await frame(menu);
+    const item = menu.querySelector<HTMLElement>('[value="open"]')!;
+    item.addEventListener("click", () => item.remove());
+    await userEvent.click(item);
+    await frame(menu);
+    expect([values, isOpen(menu)]).toEqual([["open"], false]);
+  });
+
   it("a right-click elsewhere while open moves the menu", async () => {
     const m = await mount();
     const a = m.querySelector("#a")!;

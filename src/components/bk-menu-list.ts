@@ -116,6 +116,8 @@ export class BkMenuList extends BkElement {
     this.internals.role = "menu";
     this.internals.ariaOrientation = "vertical";
     this.addEventListener("keydown", (e) => this.handleKeydown(e));
+    // Before the listeners of the app: a click can remove its own item ("Select" of a picture that is then selected).
+    this.addEventListener("click", (e) => { this.clicked = this.itemFromEvent(e); }, { capture: true });
     this.addEventListener("click", (e) => this.onClick(e));
     this.addEventListener("focusin", (e) => {
       const item = this.itemFromEvent(e);
@@ -273,8 +275,11 @@ export class BkMenuList extends BkElement {
     if (idx >= 0) items[idx].focus();
   }
 
+  private clicked: BkMenuItem | undefined;
+
   private onClick(e: MouseEvent) {
-    const item = this.itemFromEvent(e);
+    const item = this.clicked;
+    this.clicked = undefined;
     if (!item || item.disabled) return;
     // The parent of a submenu opens it; it is no command. A pointer click leaves focus where it is, Enter and Space go in.
     if (item.hasSubmenu) {
