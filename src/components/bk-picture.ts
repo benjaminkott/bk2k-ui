@@ -205,7 +205,7 @@ export class BkPicture extends BkElement {
     /* The image covers the box when a ratio (the attribute or the token) fixes its height. Without one the
        height of the frame is auto, the 100% is auto too, and the image keeps its own ratio. */
     img, ::slotted(:is(img, video, svg)) { block-size: 100%; object-fit: cover; }
-    :host([fit="contain"]) :is(img, ::slotted(:is(img, video))) { object-fit: contain; }
+    :host([fit="contain"]) img, :host([fit="contain"]) ::slotted(:is(img, video)) { object-fit: contain; }
     /* The link of a picture with href covers the frame; the retry button lies above it. */
     .link {
       position: absolute; inset: 0; z-index: 1; border-radius: inherit;

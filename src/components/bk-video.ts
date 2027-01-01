@@ -449,9 +449,9 @@ export class BkVideo extends BkElement {
       border-radius: var(--_bk-video-radius); background: var(--bk-video-bg, var(--bk-media-backdrop));
     }
     video, ::slotted(video) { display: block; inline-size: 100%; block-size: auto; max-inline-size: 100%; }
-    :host([ratio]) :is(video, ::slotted(video)) { block-size: 100%; object-fit: cover; }
+    :host([ratio]) video, :host([ratio]) ::slotted(video) { block-size: 100%; object-fit: cover; }
     :host(:fullscreen) .frame { aspect-ratio: auto; block-size: 100vh; border-radius: 0; }
-    :host(:fullscreen) :is(video, ::slotted(video)) { block-size: 100%; object-fit: contain; }
+    :host(:fullscreen) video, :host(:fullscreen) ::slotted(video) { block-size: 100%; object-fit: contain; }
 
     .controls-scheme { color-scheme: var(--bk-video-color-scheme, dark); color: var(--_bk-video-fg); }
     .round {

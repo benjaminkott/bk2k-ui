@@ -241,6 +241,14 @@ describe("bk-picture", () => {
     expect(getComputedStyle(link).outlineStyle).not.toBe("none");
   });
 
+  it("fit applies to an image of the app in the slot too", async () => {
+    const el = await mount(`<bk-picture fit="contain" ratio="1"><img src="${svg}" alt="Grey" /></bk-picture>`);
+    expect(getComputedStyle(el.querySelector("img")!).objectFit).toBe("contain");
+    el.fit = "cover";
+    await el.updateComplete;
+    expect(getComputedStyle(el.querySelector("img")!).objectFit).toBe("cover");
+  });
+
   it("covers its box with the ratio of --bk-picture-ratio, also in the start of a bk-item", async () => {
     const tall = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="400"><rect width="100" height="400" fill="#888"/></svg>`);
     const el = await mount(`<bk-picture src="${tall}" alt="" loading="eager" style="--bk-picture-ratio: 2/1"></bk-picture>`);

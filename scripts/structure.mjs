@@ -3,6 +3,7 @@
 //   observer    resizeObserver(), mutationObserver() (internal/server.ts), watchSize() (internal/layout.ts)
 //   lifecycle   no read of the layout in the constructor, connectedCallback, willUpdate, render, firstUpdated, updated: readSoon(), LayoutController
 //   bars        each browser that a script or the tests start shows its scroll bars, as for a user
+//   slotted     no pseudo-element inside :is() or :where(): the browser drops it without an error, and the rule never applies
 //   example     each example app has a row in BUILDING.md, "Start from an example"
 // An exception has its reason in a comment on the line or directly above it: `// structure-ok: <reason>`.
 // Usage: node scripts/structure.mjs [--count]
@@ -83,6 +84,17 @@ for (const file of ["vitest.config.ts", ...globSync("{scripts,site,bin,src}/**/*
   if (file === "scripts/structure.mjs") continue;
   const text = readFileSync(file, "utf8");
   for (const m of text.matchAll(/\bchromium\.launch\w*\(.*|\bprovider: playwright\(.*/g)) if (!/--hide-scrollbars|SCROLL_BARS|launch\(launch\)/.test(m[0])) faults.push({ rule: "bars", file, line: text.slice(0, m.index).split("\n").length, message: 'starts a browser without ignoreDefaultArgs: ["--hide-scrollbars"]' });
+}
+for (const file of globSync("src/**/*.ts")) {
+  const text = readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " "));
+  for (const m of text.matchAll(/:(?:is|where)\(/g)) {
+    let depth = 1, i = m.index + m[0].length;
+    for (; i < text.length && depth && text[i] !== "{" && text[i] !== "`"; i++) {
+      if (text[i] === "(") depth++;
+      else if (text[i] === ")") depth--;
+      else if (text[i] === ":" && text[i + 1] === ":") { faults.push({ rule: "slotted", file, line: text.slice(0, i).split("\n").length, message: "has a pseudo-element inside :is(): write one selector for each" }); break; }
+    }
+  }
 }
 const by = {};
 for (const f of faults) (by[f.rule] ??= []).push(f);

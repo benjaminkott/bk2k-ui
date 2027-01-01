@@ -37,6 +37,13 @@ const q = <T extends Element = HTMLElement>(el: BkVideo, sel: string) => el.shad
 const inner = (el: BkVideo, sel: string) => q(el, sel)!.shadowRoot!.querySelector<HTMLButtonElement>("button")!;
 
 describe("bk-video", () => {
+  it("a video in the slot fills the ratio of the player", async () => {
+    const el = await mount(`<bk-video ratio="1/1" style="inline-size: 300px"><video src="${DEMO_VIDEO}"></video></bk-video>`);
+    const video = el.querySelector("video")!;
+    expect(getComputedStyle(video).objectFit).toBe("cover");
+    expect(video.getBoundingClientRect().height).toBeCloseTo(q(el, ".frame")!.getBoundingClientRect().height, 0);
+  });
+
   it("turns off the native controls of a video in the slot and names the player", async () => {
     const el = await mount(`<bk-video label="A tour"><video src="${DEMO_VIDEO}" controls muted></video></bk-video>`);
     expect(el.media!.controls).toBe(false);
