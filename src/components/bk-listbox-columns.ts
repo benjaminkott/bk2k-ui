@@ -8,7 +8,7 @@ import { describedBy, fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
 import { optionStyles } from "../internal/options.js";
 import { revealSoon } from "../internal/scroll.js";
-import { base, fieldStyles } from "../internal/styles.js";
+import { base, fieldStyles, containScroll } from "../internal/styles.js";
 import { Typeahead } from "../internal/typeahead.js";
 import "./bk-icon.js";
 import "./bk-listbox-item.js";
@@ -238,7 +238,7 @@ export class BkListboxColumns extends FormControl {
     this.observer.disconnect();
   }
 
-  static styles = [base, fieldStyles, optionStyles, css`
+  static styles = [base, fieldStyles, optionStyles, containScroll('.col'), css`
     :host {
       display: block;
       --_bk-opt-height: var(--bk-listbox-option-height, var(--bk-row-height));
@@ -257,7 +257,7 @@ export class BkListboxColumns extends FormControl {
     .col {
       flex: none; box-sizing: border-box; inline-size: var(--bk-listbox-columns-column-width, calc(3 * var(--bk-space-16)));
       display: grid; align-content: start; gap: var(--bk-row-spacing); padding-inline: var(--bk-space-1);
-      max-block-size: var(--bk-listbox-columns-max-height, var(--bk-popup-height-sm)); overflow: auto; overscroll-behavior: contain;
+      max-block-size: var(--bk-listbox-columns-max-height, var(--bk-popup-height-sm)); overflow: auto;
       border-inline-end: var(--bk-border-width) solid var(--bk-listbox-columns-divider, var(--bk-line)); color: var(--bk-text);
     }
     .col:last-child { border-inline-end: 0; }

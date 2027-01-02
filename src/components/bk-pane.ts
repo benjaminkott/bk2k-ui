@@ -5,7 +5,7 @@ import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { BusyController, busyStyles } from "../internal/busy.js";
 import { SlotController } from "../internal/slots.js";
-import { base, footerRegion } from "../internal/styles.js";
+import { base, footerRegion, containScroll } from "../internal/styles.js";
 import { lightDom, resizeObserver } from "../internal/server.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-pane.js";
@@ -131,7 +131,7 @@ export class BkPane extends BkElement {
     this.fills = false;
   }
 
-  static styles = [base, footerRegion, busyStyles, css`
+  static styles = [base, footerRegion, busyStyles, containScroll('.body'), css`
     :host {
       --_bk-table-container-edge: initial;
       display: flex; flex-direction: column; gap: var(--bk-pane-gap, var(--bk-space-flow));
@@ -172,7 +172,7 @@ export class BkPane extends BkElement {
        block: absolute content (sr-only text) must not escape it and scroll the page. The basis auto keeps the height of
        the content in a popover or a dialog: there WebKit 26.0 resolves the basis 0% to 0. */
     .body {
-      position: relative; flex: 1 1 auto; min-height: 0; min-width: 0; overflow: auto; overscroll-behavior: contain;
+      position: relative; flex: 1 1 auto; min-height: 0; min-width: 0; overflow: auto;
       /* The content scrolls in the pane, over the bars at the bottom of the shell: a sticky bar in it adds no room for them. */
       --bk-shell-app-sticky-bottom: 0px;
       display: flex; flex-direction: column;

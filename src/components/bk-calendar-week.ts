@@ -5,7 +5,7 @@ import { styleMap } from "../internal/style-map.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { emit, emitDetail } from "../internal/events.js";
-import { base, srOnly } from "../internal/styles.js";
+import { base, srOnly, containScroll } from "../internal/styles.js";
 import { addDays, dateLocaleData, utc, validIso } from "./bk-calendar.js";
 import { dayNumber, eventMinutes, shiftEventTime, stampOf, wallClock } from "../internal/event-time.js";
 import { announce } from "../internal/announcer.js";
@@ -333,7 +333,7 @@ export class BkCalendarWeek extends BkElement {
     this.moving = undefined;
   }
 
-  static styles = [base, srOnly, css`
+  static styles = [base, srOnly, containScroll('.scroll'), css`
     :host {
       display: block; color: var(--bk-text); font-size: var(--bk-type-body);
       /* The heights grow with the text of the user. At the root font size of 16px they are the space steps. */
@@ -347,7 +347,7 @@ export class BkCalendarWeek extends BkElement {
     slot { display: none; }
     .header { display: flex; align-items: center; gap: var(--bk-space-1); margin-block-end: var(--bk-space-2); }
     .title { flex: 1; margin: 0; font: inherit; font-size: var(--bk-calendar-week-title-size, var(--bk-text-md)); font-weight: var(--bk-weight-semibold); }
-    .scroll { overflow: auto; max-block-size: var(--bk-calendar-week-max-height, none); overscroll-behavior: contain; }
+    .scroll { overflow: auto; max-block-size: var(--bk-calendar-week-max-height, none); }
     /* The frame is as wide as the grid at its minimum, so the events layer (inset 0 of the frame) covers the same columns as the grid lines. */
     .frame { position: relative; min-inline-size: calc(var(--_bk-calendar-week-time-w) + var(--_bk-calendar-week-days) * var(--_bk-calendar-week-day-w)); }
     .grid {

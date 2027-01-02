@@ -168,6 +168,22 @@ export const srOnlyShownRules = css`
   overflow: visible; clip-path: none; white-space: inherit;
 `;
 
+/**
+ * Keeps a scroll inside a box that scrolls (`overscroll-behavior: contain`), but only while the box overflows. Chromium 144
+ * and later obeys the property on a box without overflow too: the box then takes each swipe and each turn of the wheel, and the
+ * page under it stands still. An animation on the scroll position of the box applies only while there is a scroll range, so no
+ * script measures the box. Use it for a box that can be short in a page. A popup and a dialog contain the scroll always.
+ */
+export const containScroll = (selector: string) => css`
+  @keyframes bk-contain-scroll { from, to { overscroll-behavior: contain; } }
+  @supports (animation-timeline: scroll()) {
+    ${unsafeCSS(selector)} { animation: bk-contain-scroll linear both; animation-timeline: scroll(self); }
+  }
+  @supports not (animation-timeline: scroll()) {
+    ${unsafeCSS(selector)} { overscroll-behavior: contain; }
+  }
+`;
+
 /** Visually hidden but read by screen readers. Use class="sr-only". */
 export const srOnly = css`
   .sr-only { ${srOnlyRules} }

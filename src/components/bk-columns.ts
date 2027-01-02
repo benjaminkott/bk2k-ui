@@ -6,7 +6,7 @@ import { define } from "../internal/define.js";
 import { LocalizeController, type MessageKey } from "../i18n.js";
 import { SlotController } from "../internal/slots.js";
 import { stateFor } from "../internal/state.js";
-import { base } from "../internal/styles.js";
+import { base, containScroll } from "../internal/styles.js";
 import { mutationObserver, resizeObserver } from "../internal/server.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-columns.js";
@@ -153,7 +153,7 @@ export class BkColumns extends BkElement {
     this.scrolling = new Set();
   }
 
-  static styles = [base, css`
+  static styles = [base, containScroll(':host([mode="stack"]) .frame, :host([mode="split"]) .col'), css`
     :host {
       display: block; min-width: 0;
       --_bk-columns-pad: var(--bk-columns-padding, var(--bk-space-6));
@@ -174,7 +174,7 @@ export class BkColumns extends BkElement {
 
     /* stack: the columns stack and scroll together inside the element's height. */
     :host([mode="stack"]), :host([mode="split"]) { block-size: 100%; min-height: 0; }
-    :host([mode="stack"]) .frame { block-size: 100%; overflow: hidden auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+    :host([mode="stack"]) .frame { block-size: 100%; overflow: hidden auto; scrollbar-gutter: stable; }
 
     /* split: one scroll container per column, each the element's height. */
     :host([mode="split"]) .frame {
@@ -182,7 +182,7 @@ export class BkColumns extends BkElement {
       block-size: 100%; gap: 0; padding: 0; overflow: hidden;
     }
     :host([mode="split"]) .col {
-      block-size: 100%; padding: var(--_bk-columns-pad); overflow: hidden auto; overscroll-behavior: contain; scrollbar-gutter: stable;
+      block-size: 100%; padding: var(--_bk-columns-pad); overflow: hidden auto; scrollbar-gutter: stable;
     }
     :host([mode="split"]) .main { overflow-x: auto; }
     :host([mode="split"]) .start {

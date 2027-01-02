@@ -4,7 +4,7 @@ import { resizeObserver } from "../internal/server.js";
 import { formatDateTime } from "../format.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
-import { base, interactive, srOnly } from "../internal/styles.js";
+import { base, interactive, srOnly, containScroll } from "../internal/styles.js";
 import "./bk-button.js";
 import "./bk-icon.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
@@ -172,7 +172,7 @@ export class BkMessageList extends BkElement {
     this.pinned = null;
   }
 
-  static styles = [base, srOnly, interactive, css`
+  static styles = [base, srOnly, interactive, containScroll('.scroller'), css`
     /* bk-message-rail reads the height of the pinned bar and stays below it. */
     :host { position: relative; display: flex; flex-direction: column; min-height: 0; min-width: 0; --_bk-message-list-pinned-size: 0px; }
     :host([pin-prompt]) { --_bk-message-list-pinned-size: calc(round(up, calc(var(--bk-text-sm) * var(--bk-leading-body)), 1px) + 2 * var(--bk-space-1-5) + var(--bk-border-width)); }
@@ -181,7 +181,7 @@ export class BkMessageList extends BkElement {
        messages in view change from skipped to rendered (content-visibility). */
     /* The room of the scroll bar is there from the start. Without it, the bar makes each message narrower when it appears, and
        the next Tab past a long list then lays out each message that is not in view, one after the other (seconds). */
-    .scroller { flex: 1 1 auto; will-change: scroll-position; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; overscroll-behavior: contain; padding: var(--bk-message-list-padding, 0); }
+    .scroller { flex: 1 1 auto; will-change: scroll-position; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; padding: var(--bk-message-list-padding, 0); }
     /* A message scrolled to stays clear of the pinned bar. */
     :host([pin-prompt]) .scroller { scroll-padding-block-start: var(--_bk-message-list-pinned-size); }
     .messages ::slotted(*) { scroll-margin-block-start: var(--bk-message-list-jump-gap, var(--bk-space-2)); }

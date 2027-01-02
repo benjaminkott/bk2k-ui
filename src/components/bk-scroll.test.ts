@@ -1,4 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { cdp } from "vitest/browser";
+import "./bk-listbox.js";
+import "./bk-panel.js";
+import "./bk-pane.js";
 import "./bk-scroll.js";
 import type { BkScroll } from "./bk-scroll.js";
 
@@ -58,4 +62,34 @@ describe("bk-scroll", () => {
     const el = await mount(`<bk-scroll style="max-block-size: 100px">${rows}</bk-scroll>`);
     expect(getComputedStyle(edge(el, "b.start")).pointerEvents).toBe("none");
   });
+});
+
+describe("a box without overflow in a page that scrolls", () => {
+  const boxes: [string, string][] = [
+    ["bk-scroll", `<bk-scroll label="Text" style="max-block-size: 120px">CONTENT</bk-scroll>`],
+    ["bk-listbox", `<bk-listbox aria-label="Options" style="--bk-listbox-max-height: 120px">OPTIONS</bk-listbox>`],
+    ["bk-panel", `<bk-panel heading="Log" style="max-block-size: 160px">CONTENT</bk-panel>`],
+    ["bk-pane", `<bk-pane style="block-size: 120px">CONTENT</bk-pane>`],
+  ];
+  const turn = async (at: Element) => {
+    const session = cdp() as unknown as { send(method: string, params: object): Promise<unknown> };
+    const r = at.getBoundingClientRect(), frame = window.frameElement?.getBoundingClientRect();
+    await session.send("Input.dispatchMouseEvent", { type: "mouseWheel", x: (frame?.left ?? 0) + r.left + 20, y: (frame?.top ?? 0) + r.bottom - 12, deltaX: 0, deltaY: 150 });
+    await new Promise((done) => setTimeout(done, 250));
+  };
+
+  for (const [tag, markup] of boxes) {
+    it(`${tag} leaves the wheel to the page, and contains it while it overflows`, async () => {
+      for (const long of [false, true]) {
+        scrollTo(0, 0);
+        document.body.innerHTML = markup.replace("CONTENT", `<div style="block-size: ${long ? 900 : 20}px">Text</div>`)
+          .replace("OPTIONS", Array.from({ length: long ? 30 : 2 }, (_, i) => `<option value="${i}">Option ${i}</option>`).join("")) + `<div style="block-size: 4000px"></div>`;
+        await customElements.whenDefined(tag);
+        await new Promise((done) => setTimeout(done, 120));
+        await turn(document.body.firstElementChild!);
+        if (long) expect(scrollY, "overflow").toBe(0);
+        else expect(scrollY, "no overflow").toBeGreaterThan(0);
+      }
+    });
+  }
 });

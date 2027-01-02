@@ -7,7 +7,7 @@ import { emit } from "../internal/events.js";
 import { describedBy, fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
 import { edgeOption, optionRows, optionStyles, readOptions, renderListEnd, renderOptions, rowOfOption, stepOption, type ListboxOption, type OptionRow, type OptionTemplate } from "../internal/options.js";
-import { base, fieldStyles } from "../internal/styles.js";
+import { base, fieldStyles, containScroll } from "../internal/styles.js";
 import { Typeahead } from "../internal/typeahead.js";
 import { LoadMoreController, VirtualController } from "../internal/virtual.js";
 import "./bk-icon.js";
@@ -308,7 +308,7 @@ export class BkListbox extends FormControl {
     this.observer.disconnect();
   }
 
-  static styles = [base, fieldStyles, optionStyles, css`
+  static styles = [base, fieldStyles, optionStyles, containScroll('.listbox'), css`
     :host {
       display: block;
       --_bk-opt-height: var(--bk-listbox-option-height, var(--bk-row-height));
@@ -327,7 +327,7 @@ export class BkListbox extends FormControl {
     :host([size="lg"]) { --_bk-opt-height: var(--bk-listbox-option-height, var(--bk-control-lg)); --_bk-opt-font: var(--bk-listbox-option-font-size, var(--bk-type-lead)); }
     slot:not([name]) { display: none; }
     .listbox {
-      display: grid; gap: var(--bk-listbox-option-spacing, var(--bk-row-spacing)); max-height: var(--bk-listbox-max-height, none); overflow: auto; overscroll-behavior: contain;
+      display: grid; gap: var(--bk-listbox-option-spacing, var(--bk-row-spacing)); max-height: var(--bk-listbox-max-height, none); overflow: auto;
       border-radius: var(--bk-listbox-option-radius, var(--bk-row-radius)); color: var(--bk-text);
     }
     /* The list has no box: label, hint and error line up with the option content, not the row edge. */

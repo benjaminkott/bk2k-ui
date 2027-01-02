@@ -10,7 +10,7 @@ import { limitLightness } from "../internal/lightness.js";
 import { LoadingController } from "../internal/loading.js";
 import { resizeObserver } from "../internal/server.js";
 import { SlotController } from "../internal/slots.js";
-import { base, srOnly } from "../internal/styles.js";
+import { base, srOnly, containScroll } from "../internal/styles.js";
 import { loadThree, type ThreeKit } from "../internal/three.js";
 import "./bk-button.js";
 import "./bk-icon.js";
@@ -375,7 +375,7 @@ export class BkModelViewer extends BkElement {
     this.attempt = 0;
   }
 
-  static styles = [base, srOnly, css`
+  static styles = [base, srOnly, containScroll(':host([fill]) .details'), css`
     :host { display: block; min-inline-size: 0; }
     .layout { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--bk-model-viewer-gap, var(--bk-space-components)); align-items: start; }
     .layout.side { grid-template-columns: minmax(0, 1fr) var(--bk-model-viewer-details-width, 20rem); }
@@ -428,7 +428,7 @@ export class BkModelViewer extends BkElement {
     :host([fill]) .layout.below { grid-template-rows: 1fr fit-content(var(--bk-model-viewer-details-height, 40%)); }
     :host([fill]) .main { grid-template-rows: 1fr auto; }
     :host([fill]) .stage { aspect-ratio: auto; min-block-size: var(--bk-model-viewer-min-height, 10rem); }
-    :host([fill]) .details { overflow: auto; overscroll-behavior: contain; }
+    :host([fill]) .details { overflow: auto; }
     @media (forced-colors: active) { .stage { border: var(--bk-border-width) solid CanvasText; } }
   `];
 

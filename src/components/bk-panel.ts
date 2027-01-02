@@ -9,7 +9,7 @@ import { BusyController, busyStyles } from "../internal/busy.js";
 import { emitToggle } from "../internal/events.js";
 import { StateController } from "../internal/state.js";
 import { SlotController } from "../internal/slots.js";
-import { base, containerContent, footerRegion, headingType } from "../internal/styles.js";
+import { base, containerContent, footerRegion, headingType, containScroll } from "../internal/styles.js";
 import type { BkSplit } from "./bk-split.js";
 import "./bk-button.js";
 import { mutationObserver, resizeObserver } from "../internal/server.js";
@@ -227,7 +227,7 @@ export class BkPanel extends BkElement {
     this.strip = true;
   }
 
-  static styles = [base, containerContent, footerRegion, busyStyles, css`
+  static styles = [base, containerContent, footerRegion, busyStyles, containScroll('.body'), css`
     :host {
       display: flex; flex-direction: column; min-width: 0; min-height: 0; block-size: 100%;
       --_bk-panel-hh: var(--bk-panel-header-height, calc(var(--bk-control-md) + var(--bk-space-4)));
@@ -289,7 +289,7 @@ export class BkPanel extends BkElement {
        No reserved gutter: a body that does not scroll keeps its padding even on both sides. */
     .body {
       --_bk-table-container-edge: 0px;
-      position: relative; flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain;
+      position: relative; flex: 1 1 auto; min-height: 0; overflow: auto;
       padding: var(--_bk-panel-pad); font-size: var(--bk-type-body); line-height: var(--bk-line-height-body);
     }
     .body:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }

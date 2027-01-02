@@ -66,7 +66,9 @@ export class BkScroll extends BkElement {
     }
     /* The frame is the scope of the two timelines the viewport names: the edges lie beside the viewport, not in it. */
     .frame { position: relative; block-size: inherit; max-block-size: inherit; min-height: 0; }
-    .viewport { block-size: inherit; max-block-size: inherit; min-block-size: 0; overscroll-behavior: contain; }
+    .viewport { block-size: inherit; max-block-size: inherit; min-block-size: 0; }
+    /* Only while it overflows: a box without a scroll range would take the swipes and the wheel from the page (containScroll). */
+    .viewport[role="region"] { overscroll-behavior: contain; }
     :host(:is([axis="block"], :not([axis]))) .viewport { overflow-block: auto; overflow-inline: hidden; --_bk-scroll-edges-inline: 0; --_bk-scroll-edges-block: 1; }
     :host([axis="both"]) .viewport { --_bk-scroll-edges-block: 1; }
     :host([axis="inline"]) .viewport { overflow-inline: auto; overflow-block: hidden; }
