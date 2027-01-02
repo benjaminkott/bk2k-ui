@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../../src/internal/late/bk-toast-group.ts"],
+  "sourcesContent": ["import type { LateParts } from \"../late.js\";\n\n/** The bar of a toast with `progress`. The condition `bk-static` replaces this module with static.ts. */\nexport const lateParts: LateParts = {\n  \"bk-progress\": () => import(\"../../components/bk-progress.js\"),\n};\n"],
+  "mappings": "AAGO,MAAM,YAAuB;EAClC,eAAe,MAAM,OAAO,iCAAiC;;",
+  "names": []
+}

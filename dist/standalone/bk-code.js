@@ -1,0 +1,376 @@
+import "./chunks/look-DOEVNJBy.js";
+import "./chunks/rolldown-runtime-BMBA7GOT.js";
+import "./chunks/parts-wdcVs4U-.js";
+import { $ as e, B as t, G as n, X as r, _, at as a, c, lt as s, nt as o, q as l, t as u } from "./chunks/base-BHYrK8c5.js";
+import { ct as d, t as f } from "./chunks/common-DByvcmBg.js";
+import { t as p } from "./chunks/clipboard-CZ3R4Kgl.js";
+import { _ as m } from "./chunks/state-C5jUTwtS.js";
+import "./chunks/icons-shared-D12Y9uf9.js";
+// dist/i18n/parts/en/components/bk-code.js
+c("en", "components/bk-code", {
+	codeLineRange: "{from} to {to}",
+	codeMarkedLines: "Marked lines: {lines}",
+	copied: "Copied",
+	copy: "Copy",
+	copyFailed: "Cannot copy."
+});
+// dist/components/bk-code.js
+function h(e) {
+	let t = e.replace(/\r\n?/g, "\n").replace(/^\s*\n/, "").replace(/\s+$/, "").split("\n"), n = t.filter((e) => e.trim()).map((e) => /^[ \t]*/.exec(e)[0].length), r = n.length ? Math.min(...n) : 0;
+	return t.map((e) => e.slice(r)).join("\n");
+}
+var g = [
+	"black",
+	"red",
+	"green",
+	"yellow",
+	"blue",
+	"magenta",
+	"cyan",
+	"white"
+];
+function i(e) {
+	let t = [], n = "", r = "", _ = !1, a = !1, c = !1, s = !1, o = /\x1b\[([\d;?]*)([A-Za-z])|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]/g, l = 0, u = (e) => {
+		if (!e) return;
+		let o = [
+			n && `ansi-fg-${n}`,
+			r && `ansi-bg-${r}`,
+			_ && "ansi-bold",
+			a && "ansi-dim",
+			c && "ansi-italic",
+			s && "ansi-underline"
+		].filter(Boolean).join(" ");
+		t.push({
+			cls: o ? [o] : [],
+			text: e
+		});
+	};
+	for (let t of e.matchAll(o)) {
+		if (u(e.slice(l, t.index)), l = t.index + t[0].length, t[2] !== "m") continue;
+		let o = (t[1] || "0").split(";").map((e) => Number(e || 0));
+		for (let e = 0; e < o.length; e++) {
+			let t = o[e];
+			t === 0 ? (n = r = "", _ = a = c = s = !1) : t === 1 ? _ = !0 : t === 2 ? a = !0 : t === 3 ? c = !0 : t === 4 ? s = !0 : t === 22 ? _ = a = !1 : t === 23 ? c = !1 : t === 24 ? s = !1 : t >= 30 && t <= 37 ? n = g[t - 30] : t >= 90 && t <= 97 ? n = g[t - 90] : t === 39 ? n = "" : t >= 40 && t <= 47 ? r = g[t - 40] : t >= 100 && t <= 107 ? r = g[t - 100] : t === 49 ? r = "" : (t === 38 || t === 48) && (e += o[e + 1] === 5 ? 2 : o[e + 1] === 2 ? 4 : 0);
+		}
+	}
+	return u(e.slice(l)), t;
+}
+function v(e) {
+	let t = /* @__PURE__ */ new Set();
+	for (let n of (e ?? "").split(/[\s,]+/)) {
+		let e = /^(\d+)(?:[-–](\d+))?$/.exec(n);
+		if (!e) continue;
+		let r = Number(e[1]), _ = Number(e[2] ?? e[1]);
+		for (let e = Math.min(r, _); e <= Math.max(r, _) && t.size < 1e5; e++) t.add(e);
+	}
+	return t;
+}
+var y = class extends r {
+	static properties = {
+		variant: {
+			reflect: !0,
+			useDefault: !0
+		},
+		wrap: {
+			type: Boolean,
+			reflect: !0
+		},
+		language: {},
+		heading: {},
+		level: { type: Number },
+		tone: {
+			reflect: !0,
+			useDefault: !0
+		},
+		copyable: {
+			type: Boolean,
+			reflect: !0
+		},
+		live: {
+			type: Boolean,
+			reflect: !0
+		},
+		verbatim: {
+			type: Boolean,
+			reflect: !0
+		},
+		lineNumbers: {
+			type: Boolean,
+			attribute: "line-numbers",
+			reflect: !0
+		},
+		startLine: {
+			type: Number,
+			attribute: "start-line"
+		},
+		highlight: {},
+		ansi: {
+			type: Boolean,
+			reflect: !0
+		},
+		copyLabel: { attribute: "copy-label" },
+		copiedLabel: { attribute: "copied-label" },
+		failedLabel: { attribute: "failed-label" },
+		html: { attribute: !1 },
+		text: { state: !0 }
+	};
+	marked;
+	lines;
+	marks = /* @__PURE__ */ new Set();
+	i18n = new u(this);
+	clip = new p(this, void 0, (e, t) => m(this, "copyfailed", {
+		error: e,
+		text: t
+	}, !0));
+	slots = new n(this);
+	observer = e(() => this.readText());
+	constructor() {
+		super(), this.variant = "block", this.wrap = !1, this.language = "", this.heading = "", this.tone = "neutral", this.copyable = !1, this.live = !1, this.verbatim = !1, this.lineNumbers = !1, this.startLine = 1, this.ansi = !1, this.text = "";
+	}
+	connectedCallback() {
+		super.connectedCallback(), this.observer.observe(this, {
+			childList: !0,
+			characterData: !0,
+			subtree: !0
+		}), this.readText();
+	}
+	disconnectedCallback() {
+		super.disconnectedCallback(), this.observer.disconnect();
+	}
+	get code() {
+		return this.text;
+	}
+	rawText() {
+		let e = "";
+		for (let t of this.childNodes) (t.nodeType === Node.TEXT_NODE || t instanceof Element && !t.slot) && (e += t.textContent ?? "");
+		return e;
+	}
+	readText() {
+		if (this.html !== void 0) return;
+		let e = this.verbatim ? this.rawText() : h(this.rawText());
+		this.marked = this.ansi ? i(e) : void 0;
+		let t = this.marked ? this.marked.map((e) => e.text).join("") : e;
+		t === this.text ? this.requestUpdate() : this.text = t;
+	}
+	atEnd = !0;
+	onScroll = () => {
+		let e = this.renderRoot.querySelector("pre");
+		this.atEnd = e.scrollHeight - e.scrollTop - e.clientHeight < 2;
+	};
+	willUpdate(e) {
+		e.has("html") && (this.marked = this.html === void 0 ? void 0 : function(e) {
+			let t = new DOMParser().parseFromString(`<body><div>${e}</div>`, "text/html"), n = [], r = (e, t) => {
+				for (let _ of e.childNodes) if (_.nodeType === Node.TEXT_NODE) n.push({
+					cls: t,
+					text: _.nodeValue ?? ""
+				});
+				else if (_.nodeType === Node.ELEMENT_NODE) {
+					let e = _, n = e.localName === "span" ? (e.getAttribute("class") ?? "").split(/\s+/).filter((e) => /^[\w-]+$/.test(e)) : [];
+					r(e, n.length ? [...t, n.join(" ")] : t);
+				}
+			}, _ = t.body.firstElementChild;
+			return _ && r(_, []), n;
+		}(this.html), this.marked ? this.text = this.marked.map((e) => e.text).join("") : this.isConnected && this.readText()), (e.has("verbatim") || e.has("ansi")) && this.isConnected && this.html === void 0 && this.readText(), e.has("highlight") && (this.marks = v(this.highlight)), this.lines = this.lineNumbers || this.marks.size || this.ansi ? function(e) {
+			let t = [[]];
+			for (let n of e) n.text.split("\n").forEach((e, r) => {
+				r && t.push([]), e && t[t.length - 1].push({
+					cls: n.cls,
+					text: e
+				});
+			});
+			return t;
+		}(this.marked ?? [{
+			cls: [],
+			text: this.text
+		}]) : void 0;
+	}
+	toEnd = new d(this, () => {
+		let e = this.renderRoot.querySelector("pre"), t = e?.scrollHeight ?? 0;
+		return () => {
+			e && (e.scrollTop = t);
+		};
+	});
+	updated(e) {
+		this.live && (e.has("text") || e.has("live")) && this.atEnd && this.toEnd.request();
+	}
+	async copy() {
+		await this.clip.copy(this.text);
+	}
+	static styles = [
+		_,
+		t,
+		s`
+    :host {
+      display: block; min-width: 0;
+      --_bk-code-bg: var(--bk-code-bg, var(--bk-layer-sunken-bg));
+      --_bk-code-fg: var(--bk-code-fg, var(--bk-text));
+      --_bk-code-border: var(--bk-code-border, var(--bk-line));
+      --_bk-code-muted: var(--bk-code-muted, var(--bk-text-muted));
+      --_bk-code-pad-b: var(--bk-code-padding-block, var(--bk-space-3));
+      --_bk-code-pad-i: var(--bk-code-padding-inline, var(--bk-space-4));
+      --_bk-code-mark: var(--bk-code-highlight-bg, var(--bk-selected));
+    }
+    :host([variant="terminal"]) {
+      --_bk-code-bg: var(--bk-code-terminal-bg, var(--bk-media-backdrop));
+      --_bk-code-fg: var(--bk-code-terminal-fg, var(--bk-on-media));
+      --_bk-code-border: var(--bk-code-terminal-border, var(--bk-media-line));
+      --_bk-code-muted: var(--bk-code-terminal-muted, var(--bk-on-media-muted));
+      --_bk-code-mark: var(--bk-code-highlight-bg, color-mix(in oklch, var(--bk-on-media) 15%, transparent));
+      /* The copy button sits on the dark backdrop in both themes. */
+      --bk-button-neutral-text: var(--_bk-code-fg);
+      color-scheme: dark;
+    }
+    :host([variant="plain"]) {
+      --_bk-code-bg: transparent; --_bk-code-border: transparent;
+      --_bk-code-pad-i: var(--bk-code-padding-inline, 0px); --_bk-code-pad-b: var(--bk-code-padding-block, 0px);
+    }
+    :host([tone="danger"]) {
+      --_bk-code-fg: var(--bk-code-danger-fg, var(--bk-danger-text));
+      --_bk-code-border: var(--bk-code-danger-border, var(--bk-danger-solid));
+    }
+    :host([variant="plain"][tone="danger"]) { --_bk-code-border: transparent; }
+    .base {
+      position: relative; display: flex; flex-direction: column; min-width: 0;
+      background: var(--_bk-code-bg); color: var(--_bk-code-fg);
+      border: var(--bk-border-width) solid var(--_bk-code-border);
+      border-radius: var(--bk-code-radius, var(--bk-radius-md));
+      font-family: var(--bk-font-mono); font-size: var(--bk-code-font-size, var(--bk-text-sm));
+    }
+    /* Highlighted code (html): the class names of highlight.js, in the text colours of the tones. */
+    .hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-type { color: var(--bk-code-token-keyword, var(--bk-accent-text)); }
+    .hljs-string, .hljs-regexp, .hljs-addition { color: var(--bk-code-token-string, var(--bk-success-text)); }
+    .hljs-number, .hljs-symbol, .hljs-bullet, .hljs-attr, .hljs-attribute, .hljs-property { color: var(--bk-code-token-number, var(--bk-warning-text)); }
+    .hljs-title, .hljs-section, .hljs-built_in, .hljs-variable, .hljs-template-variable { color: var(--bk-code-token-title, var(--bk-info-text)); }
+    .hljs-name, .hljs-selector-id, .hljs-selector-class, .hljs-deletion { color: var(--bk-code-token-name, var(--bk-danger-text)); }
+    .hljs-comment, .hljs-quote, .hljs-meta, .hljs-doctag { color: var(--bk-code-token-comment, var(--_bk-code-muted)); }
+    .hljs-emphasis { font-style: italic; }
+    .hljs-strong { font-weight: var(--bk-weight-semibold); }
+    /* ANSI: the colours of a terminal in the text colours of the tones, so they keep their contrast. */
+    .ansi-fg-black { color: var(--bk-code-ansi-black, var(--_bk-code-muted)); }
+    .ansi-fg-red { color: var(--bk-code-ansi-red, var(--bk-danger-text)); }
+    .ansi-fg-green { color: var(--bk-code-ansi-green, var(--bk-success-text)); }
+    .ansi-fg-yellow { color: var(--bk-code-ansi-yellow, var(--bk-warning-text)); }
+    .ansi-fg-blue { color: var(--bk-code-ansi-blue, var(--bk-info-text)); }
+    .ansi-fg-magenta { color: var(--bk-code-ansi-magenta, var(--bk-accent-2-text)); }
+    .ansi-fg-cyan { color: var(--bk-code-ansi-cyan, var(--bk-accent-text)); }
+    .ansi-fg-white { color: var(--bk-code-ansi-white, var(--_bk-code-fg)); }
+    [class*="ansi-bg-"] { background: color-mix(in oklch, var(--_bk-code-ansi-bg) var(--bk-code-ansi-bg-mix, 25%), transparent); }
+    .ansi-bg-black { --_bk-code-ansi-bg: var(--bk-code-ansi-black, var(--_bk-code-muted)); }
+    .ansi-bg-red { --_bk-code-ansi-bg: var(--bk-code-ansi-red, var(--bk-danger-text)); }
+    .ansi-bg-green { --_bk-code-ansi-bg: var(--bk-code-ansi-green, var(--bk-success-text)); }
+    .ansi-bg-yellow { --_bk-code-ansi-bg: var(--bk-code-ansi-yellow, var(--bk-warning-text)); }
+    .ansi-bg-blue { --_bk-code-ansi-bg: var(--bk-code-ansi-blue, var(--bk-info-text)); }
+    .ansi-bg-magenta { --_bk-code-ansi-bg: var(--bk-code-ansi-magenta, var(--bk-accent-2-text)); }
+    .ansi-bg-cyan { --_bk-code-ansi-bg: var(--bk-code-ansi-cyan, var(--bk-accent-text)); }
+    .ansi-bg-white { --_bk-code-ansi-bg: var(--bk-code-ansi-white, var(--_bk-code-fg)); }
+    .ansi-bold { font-weight: var(--bk-weight-semibold); }
+    .ansi-dim { color: var(--_bk-code-muted); }
+    .ansi-italic { font-style: italic; }
+    .ansi-underline { text-decoration: underline; }
+    .header {
+      display: flex; align-items: center; gap: var(--bk-space-2); min-width: 0;
+      padding: var(--_bk-code-pad-b) var(--_bk-code-pad-i) 0;
+    }
+    /* With a button the row is as high as the button, which sits near the corner. */
+    .header.buttons {
+      padding: var(--bk-space-1) var(--bk-space-1) 0 var(--_bk-code-pad-i);
+      min-block-size: calc(var(--bk-control-sm) + var(--bk-space-1));
+    }
+    /* A file header: a row of its own, parted from the code by a line. */
+    .header.file { padding-block-end: var(--bk-space-1); border-block-end: var(--bk-border-width) solid var(--bk-code-header-border, var(--_bk-code-border)); }
+    .header.file:not(.buttons) { padding-block: var(--bk-space-2); }
+    .language { flex: 1; min-width: 0; color: var(--_bk-code-muted); font-size: var(--bk-text-xs); }
+    .header.file .language { flex: none; }
+    .heading {
+      flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere;
+      font: inherit; font-size: var(--bk-text-xs); font-weight: var(--bk-weight-medium); color: var(--bk-code-heading-fg, var(--_bk-code-fg));
+    }
+    .actions { display: flex; align-items: center; gap: var(--bk-space-0); flex: none; }
+    pre {
+      margin: 0; padding: var(--_bk-code-pad-b) var(--_bk-code-pad-i); overflow: auto; max-block-size: var(--bk-code-max-height, none);
+      font: inherit; line-height: var(--bk-code-line-height, var(--bk-line-height-body)); tab-size: 2; white-space: pre;
+      border-radius: inherit;
+    }
+    .header:not([hidden]) + pre { padding-block-start: var(--bk-space-1); }
+    .header.file:not([hidden]) + pre { padding-block-start: var(--_bk-code-pad-b); }
+    :host([wrap]) pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    pre:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
+    /* Without a header the copy button floats in the top end corner; the text keeps clear of it. */
+    .float { position: absolute; inset-block-start: max(var(--bk-space-1), calc(var(--_bk-code-pad-b) + round(calc((var(--bk-code-line-height, var(--bk-line-height-body)) - var(--bk-control-sm)) / 2), 1px))); inset-inline-end: var(--bk-space-1); }
+    .float ~ pre { --_bk-code-float: calc(var(--bk-control-sm) + var(--bk-space-2)); min-block-size: calc(var(--bk-control-sm) + 2 * var(--bk-space-1)); }
+    /* A block that scrolls ends before the button, so a long line scrolls beside it and not under it. A block that wraps keeps the
+       space as padding: the text breaks before the button. */
+    :host(:not([wrap])) .float ~ pre { margin-inline-end: var(--_bk-code-float); }
+    :host([wrap]) .float ~ pre { padding-inline-end: var(--_bk-code-float); }
+    code { font: inherit; }
+    /* Lines: each line is a block as wide as the longest line, so a mark reaches the end of a line that scrolls. The
+       pre gives its inline padding to the lines, so a mark fills the block from edge to edge. */
+    pre.lines { padding-inline: 0; }
+    code.lines { display: grid; min-inline-size: 100%; inline-size: max-content; counter-reset: bk-code-line var(--_bk-code-first); }
+    :host([wrap]) code.lines { inline-size: auto; }
+    .line { display: block; min-block-size: 1lh; padding-inline: var(--_bk-code-pad-i); }
+    :host([wrap]) .float ~ pre .line { padding-inline-end: var(--_bk-code-float); }
+    .line.mark { background: var(--_bk-code-mark); }
+    /* The numbers are generated content: no part of a selection, of the copied text or of what screen readers read. */
+    code.numbered .line { counter-increment: bk-code-line; padding-inline-start: calc(var(--_bk-code-pad-i) + var(--_bk-code-digits) * 1ch + var(--bk-code-line-number-gap, var(--bk-space-3))); text-indent: 0; position: relative; }
+    code.numbered .line::before {
+      content: counter(bk-code-line) / ""; position: absolute; inset-inline-start: var(--_bk-code-pad-i); inline-size: calc(var(--_bk-code-digits) * 1ch);
+      text-align: end; color: var(--bk-code-line-number-fg, var(--_bk-code-muted)); user-select: none; font-variant-numeric: tabular-nums;
+    }
+    @media (forced-colors: active) {
+      .base { border-color: CanvasText; }
+      .line.mark { background: Mark; color: MarkText; forced-color-adjust: none; }
+    }
+  `
+	];
+	renderCopy(e) {
+		let t = this.clip.failed, n = t ? this.failedLabel || this.i18n.t("copyFailed") : this.clip.copied ? this.copiedLabel || this.i18n.t("copied") : this.copyLabel || this.i18n.t("copy");
+		return a`<bk-button variant="ghost" tone=${t ? "danger" : "neutral"} class=${e} part="copy" size="sm" icon=${t ? "error" : this.clip.copied ? "check" : "copy"} label=${n}
+      @click=${() => this.copy()}></bk-button>`;
+	}
+	renderSegment(e) {
+		return e.cls.reduceRight((e, t) => a`<span class=${t}>${e}</span>`, e.text);
+	}
+	renderHeading() {
+		let e = a`<bdi>${this.heading}</bdi>`;
+		return this.level ? a`<div class="heading" part="heading" role="heading" aria-level=${this.level} title=${this.heading}>${e}</div>` : a`<span class="heading" part="heading" title=${this.heading}>${e}</span>`;
+	}
+	marksText() {
+		if (!this.marks.size) return "";
+		let e = function(e) {
+			let t = [];
+			for (let n of [...e].sort((e, t) => e - t)) {
+				let e = t[t.length - 1];
+				e && n === e[1] + 1 ? e[1] = n : t.push([n, n]);
+			}
+			return t;
+		}(this.marks).map(([e, t]) => e === t ? String(e) : this.i18n.t("codeLineRange", {
+			from: e,
+			to: t
+		}));
+		return this.i18n.t("codeMarkedLines", { lines: new Intl.ListFormat(this.i18n.locale, { type: "unit" }).format(e) });
+	}
+	render() {
+		let e = this.language, t = this.slots.has("actions"), n = !!e || !!this.heading || t, r = this.copyable || t, _ = this.startLine || 1, c = this.lines, s = c ? _ + c.length - 1 : 0, l = this.marksText(), u = c ? c.map((e, t) => a`<span class="line ${this.marks.has(_ + t) ? "mark" : ""}" part="line">${e.map((e) => this.renderSegment(e))}</span>`) : this.marked ? this.marked.map((e) => this.renderSegment(e)) : this.text;
+		return a`<div class="base" part="base">
+      <div class="header ${r ? "buttons" : ""} ${this.heading ? "file" : ""}" part="header" ?hidden=${!n}>
+        ${this.heading ? this.renderHeading() : o}
+        ${e || !this.heading ? a`<span class="language" part="language">${e}</span>` : o}
+        <span class="actions" ?hidden=${!t}><slot name="actions"></slot></span>
+        ${this.copyable && n ? this.renderCopy("") : o}
+      </div>
+      ${this.copyable && !n ? this.renderCopy("float") : o}
+      <pre part="pre" class=${c ? "lines" : ""} @scroll=${this.live ? this.onScroll : o} translate="no" tabindex=${this.wrap && !this.live ? o : "0"}
+        aria-describedby=${l ? "marks" : o}><code class="${c ? "lines" : ""} ${c && this.lineNumbers ? "numbered" : ""}"
+        style=${f(c ? {
+			"--_bk-code-first": String(_ - 1),
+			"--_bk-code-digits": String(String(Math.max(s, 1)).length)
+		} : {})}>${u}</code></pre>
+      <slot hidden></slot>
+      <span class="sr-only" id="marks">${l}</span>
+      <span class="sr-only" aria-live="polite">${this.clip.failed ? this.failedLabel || this.i18n.t("copyFailed") : this.clip.copied ? this.copiedLabel || this.i18n.t("copied") : ""}</span>
+    </div>`;
+	}
+};
+l("bk-code", y);
+export { y as BkCode, i as ansiSegments, h as dedent, v as lineSet };
