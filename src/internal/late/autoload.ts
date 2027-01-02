@@ -41,6 +41,7 @@ export const lateParts: LateParts = {
   "bk-chart-bridge": () => import("../../components/bk-chart-bridge.js"),
   "bk-chart-bullet": () => import("../../components/bk-chart-bullet.js"),
   "bk-chart-calendar": () => import("../../components/bk-chart-calendar.js"),
+  "bk-chart-deviation": () => import("../../components/bk-chart-deviation.js"),
   "bk-chart-donut": () => import("../../components/bk-chart-donut.js"),
   "bk-chart-funnel": () => import("../../components/bk-chart-funnel.js"),
   "bk-chart-heatmap": () => import("../../components/bk-chart-heatmap.js"),

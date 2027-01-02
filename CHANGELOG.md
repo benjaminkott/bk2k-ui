@@ -2,6 +2,12 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.72
+
+### New
+
+- `bk-chart-deviation`: one deviation as a small bar around a line in the middle, with its number. It is made for a column of a table.
+
 ## 0.7.71
 
 ### Changes that need a line in the app

@@ -140,6 +140,7 @@ For a floating group with a surface, compose `bk-surface layer="overlay"` inside
 | Values over time | `bk-chart-line` | a column per day |
 | Values of categories | `bk-chart-bar` or `bk-chart-bar-list` | a table with bars drawn by hand |
 | A value against a reference (a market median, a target), one row for each measure | `bk-chart-bullet` (`better`, `neutral`; the same `max` for rows of one unit) | a bar chart of the value and the reference, a gauge |
+| Many rows, each above or below one line (the market, the plan, the month before) | `bk-chart-deviation` in a column of `bk-table` (the same `max` on all rows) | several columns of percentages, a chart in each row |
 | An explanation: a flow, the parts of a system, a sequence of messages, a comparison of products, the places of an interface | `bk-diagram` (the text between the tags, or `source` from your numbers) | a hand-drawn SVG, an image of a slide |
 
 - A chart shows data that changes and that the user reads exactly (tooltips, a table for screen readers). A diagram

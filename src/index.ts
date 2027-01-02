@@ -217,6 +217,7 @@ export * from "./components/bk-chart-scatter.js";
 export * from "./components/bk-chart-tracker.js";
 export * from "./components/bk-chart-bar-list.js";
 export * from "./components/bk-chart-bullet.js";
+export * from "./components/bk-chart-deviation.js";
 export * from "./components/bk-chart-waterfall.js";
 export * from "./components/bk-chart-legend.js";
 export * from "./components/bk-chart-histogram.js";
