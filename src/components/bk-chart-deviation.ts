@@ -106,7 +106,7 @@ export class BkChartDeviation extends BkElement {
     /* A slit near the end: the bar is longer than its side. */
     .cut {
       --_bk-chart-deviation-slit: var(--bk-space-1-5);
-      mask-image: linear-gradient(var(--_bk-chart-deviation-to), #000 var(--_bk-chart-deviation-slit), transparent 0 calc(var(--_bk-chart-deviation-slit) + var(--bk-chart-surface-gap)), #000 0);
+      mask-image: linear-gradient(var(--_bk-chart-deviation-to), black var(--_bk-chart-deviation-slit), transparent 0 calc(var(--_bk-chart-deviation-slit) + var(--bk-chart-surface-gap)), black 0);
     }
     .above, :host(:dir(rtl)) .below { --_bk-chart-deviation-to: to left; }
     .below, :host(:dir(rtl)) .above { --_bk-chart-deviation-to: to right; }
