@@ -7,6 +7,13 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 ### New
 
 - `bk-chart-deviation`: one deviation as a small bar around a line in the middle, with its number. It is made for a column of a table.
+- `bk-segmented`: `nowrap` keeps one row that scrolls sideways, with a fade where it hides segments. The selected segment scrolls into view.
+- `bk-steps`: with `narrow="line"`, a horizontal list in a narrow container is one line: "Step 2 of 4 · Payment".
+
+### Fixes
+
+- `bk-scroll`, `bk-listbox`, `bk-listbox-columns`, `bk-pane`, `bk-panel`, `bk-columns`, `bk-calendar-week`, `bk-message-list`, `bk-model-viewer`: a box without
+  overflow leaves the swipes and the wheel to the page. Chromium 144 and later kept them in the box, and the page stood still.
 
 ## 0.7.71
 

@@ -1876,7 +1876,7 @@ An editor for one picture that the app builds from parts: a bar, the picture wit
 - `data-max` and `data-keep-size` limit the panel: a larger window gives its room to the picture.
 - Write a zero in a token of `bk-pane` with its unit (`0px`).
 - A control that is fixed at the bottom of a phone stays free of messages with `--bk-toast-group-bottom` on `:root`.
-- Filters and tools in one row on a phone: `bk-chip-group nowrap`.
+- Filters and tools in one row on a phone: `bk-chip-group nowrap`. For one choice of some: `bk-segmented nowrap`.
 
 ### Call
 
