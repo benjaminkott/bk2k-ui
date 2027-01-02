@@ -25,7 +25,7 @@ import "../../../icons/set/wifi.js";
 export const startPage = (go: (to: string) => void) => html`<bk-shell-centered class="tilewick" data-bk-scope>
   <bk-brand slot="header"><bk-icon slot="start" name="demo-tilewick-accent"></bk-icon>Tilewick</bk-brand>
   <bk-card heading="Set up your screen" description="It takes about two minutes"><bk-form-steps submit-label="Finish">
-    <bk-steps slot="progress" label="Progress" orientation="horizontal">
+    <bk-steps slot="progress" label="Progress" orientation="horizontal" variant="guide" narrow="line">
       <bk-steps-item heading="Wi-Fi"></bk-steps-item><bk-steps-item heading="Screen"></bk-steps-item><bk-steps-item heading="Apps"></bk-steps-item>
     </bk-steps>
     <form @submit=${(e: Event) => { e.preventDefault(); go("#/apps"); }}>

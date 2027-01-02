@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html, nothing } from "lit";
+import "./bk-stack.js";
 import "./bk-steps.js";
 import "./bk-steps-item.js";
 import "./bk-button.js";
@@ -146,6 +147,21 @@ export const HorizontalNarrow: Story = {
     <bk-steps-item state="current" heading="Payment"></bk-steps-item>
     <bk-steps-item heading="Review"></bk-steps-item>
   </bk-steps>`,
+};
+
+/**
+ * `narrow="line"`: in a narrow container, the list is one line with the current step ("Step 2 of 4 · Payment"), for a wizard in a dialog on a
+ * phone. Where there is room, the same list is a row.
+ */
+export const NarrowLine: Story = {
+  name: "One line in a narrow container",
+  parameters: { width: "xl" },
+  render: () => html`<bk-stack>${["xs", "xl"].map((w) => html`<div class="demo-w-${w}"><bk-steps label="Checkout" orientation="horizontal" variant="guide" narrow="line">
+    <bk-steps-item state="done" heading="Cart"></bk-steps-item>
+    <bk-steps-item state="current" heading="Payment"></bk-steps-item>
+    <bk-steps-item heading="Address"></bk-steps-item>
+    <bk-steps-item heading="Review"></bk-steps-item>
+  </bk-steps></div>`)}</bk-stack>`,
 };
 
 /** A row of steps with descriptions is a row of columns of the same width: each text starts under its marker ("how it works" on a page). */

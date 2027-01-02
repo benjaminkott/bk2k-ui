@@ -36,6 +36,10 @@ const STATE_TEXT: Record<StepsItemState, MessageKey> = {
   done: "stepDone", current: "stepCurrent", pending: "stepPending", error: "stepError", skipped: "stepSkipped", cancelled: "stepCancelled",
 };
 
+/** The step that a list in one line shows: the current one, else the first that failed or waits, else the last one. */
+const shownStep = (steps: BkStepsItem[]) =>
+  steps.find((s) => s.state === "current") ?? steps.find((s) => s.state === "error") ?? steps.find((s) => s.state === "pending") ?? steps.at(-1);
+
 /**
  * One step of a `<bk-steps>` list: a marker, a title, an optional description and trailing meta.
  *
@@ -91,6 +95,7 @@ const STATE_TEXT: Record<StepsItemState, MessageKey> = {
  * @slot marker - Content of the marker instead of the state symbol.
  * @slot output - The output that the step wrote (a `<bk-code live>`). The title opens and closes it. Vertical steps only.
  * @csspart base - The step.
+ * @csspart count - "Step 2 of 4" before the title, in a list with `narrow="line"`.
  * @csspart marker - The round marker.
  * @csspart line - The line to the next step.
  * @csspart title - The title.
@@ -185,6 +190,9 @@ export class BkStepsItem extends BkElement {
   private internals = this.attachInternals();
   /** Position in the parent list, from 1. */
   private position = 1;
+
+  /** The number of steps of a list with `narrow="line"`, else 0. */
+  private total = 0;
 
   /** The list is a guide: the user does the steps, and nothing runs. */
   private guide = false;
@@ -345,6 +353,17 @@ export class BkStepsItem extends BkElement {
       :host(:state(end):state(after-done)) .line { background: var(--bk-steps-item-line-done, var(--bk-success-solid)); }
     }
 
+    /* narrow="line" of the list: one step in one line, "Step 2 of 4 · Payment". */
+    .count { display: none; }
+    @container not (min-width: 32rem) {
+      :host(:state(line):not(:state(shown))) { display: none; }
+      :host(:state(line)) .step { margin-block-end: 0; }
+      :host(:state(line)) .line { display: none; }
+      /* The text says the number of the step. The marker stays when it says more: a spinner, a check mark, a cross. */
+      :host(:state(line):state(numbered)) .rail { display: none; }
+      :host(:state(line)) .count { display: inline; font-weight: var(--bk-weight-regular); color: var(--bk-steps-item-description-fg, var(--bk-text-muted)); }
+    }
+
     @media (forced-colors: active) {
       .marker { border-color: CanvasText; }
       :host([state="current"]) .marker { border-color: Highlight; }
@@ -370,6 +389,11 @@ export class BkStepsItem extends BkElement {
     const horizontal = inSteps && parent!.getAttribute("orientation") === "horizontal";
     this.toggleState("horizontal", horizontal);
     this.guide = inSteps && parent!.getAttribute("variant") === "guide";
+    const line = horizontal && parent!.getAttribute("narrow") === "line";
+    this.toggleState("line", line);
+    this.total = line ? steps.length : 0;
+    this.toggleState("shown", line && this === shownStep(steps));
+    this.toggleState("numbered", line && !this.slots.has("marker") && (this.state === "pending" || (this.guide && this.state === "current")));
     // A row of steps with descriptions is a row of columns: each text starts under its marker.
     const described = (el: Element) => el.localName === "bk-steps-item" && (!!(el as BkStepsItem).description || !!lightDom(el)?.querySelector(':scope > [slot="description"]'));
     const columns = horizontal && [...parent!.children].some(described);
@@ -423,6 +447,8 @@ export class BkStepsItem extends BkElement {
     // The step after this one colours its part of the line by this step's state.
     const next = this.nextElementSibling;
     if (changed.has("state") && next?.localName === "bk-steps-item") (next as BkStepsItem).requestUpdate();
+    // In one line, the state of each step decides which one shows.
+    if (this.total && changed.has("state") && changed.get("state") !== undefined) this.nudge = true;
     if (!this.nudge) return;
     // The other steps of the list read whether one step has a description or an output.
     this.nudge = false;
@@ -460,12 +486,13 @@ export class BkStepsItem extends BkElement {
       : this.selectable
         ? html`<button class="link" part="link" type="button" ?disabled=${this.disabled} @click=${this.onSelect}>${text}</button>`
         : text;
+    const count = this.total ? html`<span class="count" part="count">${this.i18n.t("stepProgress", { current: this.number(), total: new Intl.NumberFormat(this.i18n.locale).format(this.total) })} · </span>` : nothing;
     return html`<div class="step" part="base">
       <span class="rail"><span class="marker" part="marker" aria-hidden="true"><slot name="marker">${this.symbol()}</slot></span><span class="line" part="line"></span></span>
       <span class="body">
         <span class="summary">
         <span class="head">
-          <span class="title" part="title" role=${this.level ? "heading" : nothing} aria-level=${this.level || nothing}>${title}</span>
+          <span class="title" part="title" role=${this.level ? "heading" : nothing} aria-level=${this.level || nothing}>${count}${title}</span>
           <span class="end" part="end" ?hidden=${!this.slots.has("end")}><slot name="end"></slot></span>
           ${!this.expandable ? nothing : this.href || this.selectable
             ? html`<button class="toggle" part="toggle" type="button" aria-label=${this.i18n.t("stepOutput")} aria-expanded=${open ? "true" : "false"}

@@ -388,6 +388,40 @@ describe("bk-steps-item output", () => {
     expect(new Set(r.map((x) => Math.round(x.top))).size).toBe(1);
   });
 
+  it("narrow=line: a narrow list is one line with the step that counts, a wide one is a row", async () => {
+    const wrap = document.createElement("div");
+    wrap.style.inlineSize = "390px";
+    wrap.innerHTML = `<bk-steps label="Checkout" orientation="horizontal" variant="guide" narrow="line">
+      <bk-steps-item state="done" heading="Cart"></bk-steps-item>
+      <bk-steps-item state="current" heading="Payment"></bk-steps-item>
+      <bk-steps-item heading="Review"></bk-steps-item>
+    </bk-steps>`;
+    document.body.append(wrap);
+    const items = [...wrap.querySelectorAll<BkStepsItem>("bk-steps-item")];
+    const ready = async () => { await settle(); await Promise.all(items.map((i) => i.updateComplete)); await Promise.all(items.map((i) => i.updateComplete)); };
+    const shown = () => items.filter((i) => i.getClientRects().length).map((i) => i.heading);
+    await ready();
+    expect(shown()).toEqual(["Payment"]);
+    expect(text(items[1], ".title")).toBe("Step 2 of 3 · Payment, current");
+    expect(getComputedStyle(items[1].shadowRoot!.querySelector(".rail")!).display).toBe("none");
+    expect(wrap.getBoundingClientRect().height).toBeLessThan(32);
+    // The next step; then a fault; then all done.
+    items[1].state = "done"; items[2].state = "current";
+    await ready();
+    expect(shown()).toEqual(["Review"]);
+    items[2].state = "error";
+    await ready();
+    expect(shown()).toEqual(["Review"]);
+    expect(getComputedStyle(items[2].shadowRoot!.querySelector(".rail")!).display).not.toBe("none");
+    for (const i of items) i.state = "done";
+    await ready();
+    expect(text(items[2], ".title")).toMatch(/^Step 3 of 3 · Review/);
+    expect(shown()).toEqual(["Review"]);
+    wrap.style.inlineSize = "1000px";
+    expect(shown()).toHaveLength(3);
+    expect(items[2].shadowRoot!.querySelector(".count")!.getClientRects()).toHaveLength(0);
+  });
+
   it("variant=guide: the current step shows its number, and a done step that opens says that it can be changed", async () => {
     const el = await mount<BkSteps>(`<bk-steps variant="guide"><bk-steps-item state="done" heading="Size" selectable></bk-steps-item>
       <bk-steps-item state="done" heading="Paid"></bk-steps-item><bk-steps-item state="done" heading="Locked" selectable disabled></bk-steps-item>

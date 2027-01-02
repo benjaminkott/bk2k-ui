@@ -11,5 +11,6 @@ registerTextPart("de", "components/bk-steps-item", {
   stepError: "fehlgeschlagen",
   stepOutput: "Ausgabe",
   stepPending: "ausstehend",
+  stepProgress: "Schritt {current} von {total}",
   stepSkipped: "übersprungen",
 });
