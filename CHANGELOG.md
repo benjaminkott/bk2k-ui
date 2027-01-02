@@ -2,6 +2,13 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.73
+
+### Fixes
+
+- `bk-scroll`, `bk-pane`: a box whose content is one pixel too high, for example with a numbered list at the end, leaves the swipes and the wheel to the page.
+  An app that adds a pixel of padding below the content for this can remove it.
+
 ## 0.7.72
 
 ### New

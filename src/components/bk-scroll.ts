@@ -41,6 +41,7 @@ export class BkScroll extends BkElement {
     axis: { reflect: true, useDefault: true },
     label: {},
     scrolling: { state: true },
+    still: { state: true },
   };
 
   /** The direction that scrolls: `block` (default, vertical), `inline` (horizontal) or `both`. */
@@ -48,6 +49,8 @@ export class BkScroll extends BkElement {
   /** Accessible name of the region while it scrolls (default: i18n `content`). */
   declare label: string | undefined;
   private declare scrolling: boolean;
+  /** The content overflows by a part of a pixel (the numbers of a list): the user must not scroll it. */
+  private declare still: boolean;
 
   private i18n = new LocalizeController(this);
   private sizes = resizeObserver(() => this.measure());
@@ -57,6 +60,7 @@ export class BkScroll extends BkElement {
     super();
     this.axis = "block";
     this.scrolling = false;
+    this.still = false;
   }
 
   static styles = [base, scrollEdgeStyles, css`
@@ -75,6 +79,8 @@ export class BkScroll extends BkElement {
     /* Content that runs sideways keeps its natural width: it does not shrink to the width of the area (a row of columns). */
     :host([axis="inline"]) ::slotted(*) { min-inline-size: max-content; }
     :host([axis="both"]) .viewport { overflow: auto; }
+    /* One pixel is a rounded part of a pixel, not content: a box that scrolls by it takes a whole swipe from the page. */
+    .frame > .viewport.still { overflow: hidden; }
     .viewport:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
   `];
 
@@ -107,13 +113,14 @@ export class BkScroll extends BkElement {
 
   private measure() {
     const v = this.renderRoot.querySelector(".viewport");
-    const scrolling = !!v && (v.scrollHeight > v.clientHeight + 1 || v.scrollWidth > v.clientWidth + 1);
-    if (scrolling !== this.scrolling) this.scrolling = scrolling;
+    const over = v ? Math.max(v.scrollHeight - v.clientHeight, v.scrollWidth - v.clientWidth) : 0;
+    this.scrolling = over > 1;
+    this.still = over === 1;
   }
 
   render() {
     const axis = this.axis;
-    return html`<div class="frame bk-edges"><div class="viewport bk-edges-viewport" part="viewport" tabindex=${this.scrolling ? "0" : nothing} role=${this.scrolling ? "region" : nothing}
+    return html`<div class="frame bk-edges"><div class="viewport bk-edges-viewport${this.still ? " still" : ""}" part="viewport" tabindex=${this.scrolling ? "0" : nothing} role=${this.scrolling ? "region" : nothing}
         aria-label=${this.scrolling ? this.label || this.i18n.t("content") : nothing}><slot @slotchange=${this.observe}></slot></div>
       ${axis === "inline" ? nothing : scrollEdges("block")}${axis === "block" ? nothing : scrollEdges("inline")}</div>`;
   }

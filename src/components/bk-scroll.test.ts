@@ -4,6 +4,8 @@ import "./bk-listbox.js";
 import "./bk-panel.js";
 import "./bk-pane.js";
 import "./bk-scroll.js";
+import "./bk-stack.js";
+import "./bk-text.js";
 import type { BkScroll } from "./bk-scroll.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 80));
@@ -90,6 +92,47 @@ describe("a box without overflow in a page that scrolls", () => {
         if (long) expect(scrollY, "overflow").toBe(0);
         else expect(scrollY, "no overflow").toBeGreaterThan(0);
       }
+    });
+  }
+
+  // The numbers of a list stand in a line that is a part of a pixel higher than the text beside them.
+  const list = `<bk-stack><p>Text</p><ol>${`<li><bk-text overflow="pre">Open the page</bk-text></li>`.repeat(3)}</ol></bk-stack>`;
+  for (const tag of ["bk-scroll", "bk-pane"]) {
+    it(`${tag} leaves a swipe and the wheel to the page when the content overflows by one pixel`, async () => {
+      document.body.innerHTML = `<div style="inline-size: 380px; font: 14px/1.6 var(--bk-font-sans, sans-serif)"><${tag}>${list}</${tag}></div><div style="block-size: 4000px"></div>`;
+      const el = document.querySelector(tag)!;
+      await new Promise((done) => setTimeout(done, 150));
+      const box = el.shadowRoot!.querySelector(".viewport, .body")!;
+      expect(box.scrollHeight - box.clientHeight, "the case").toBe(1);
+
+      const r = el.getBoundingClientRect(), frame = window.frameElement?.getBoundingClientRect();
+      const session = cdp() as unknown as { send(method: string, params: object): Promise<unknown> };
+      const x = (frame?.left ?? 0) + r.left + 60, y = (frame?.top ?? 0) + r.bottom - 12;
+      const touch = (type: string, touchPoints: object[]) => session.send("Input.dispatchTouchEvent", { type, touchPoints });
+      await touch("touchStart", [{ x, y }]);
+      for (let i = 1; i <= 8; i++) {
+        await touch("touchMove", [{ x, y: y - i * 8 }]);
+        await new Promise((done) => setTimeout(done, 20));
+      }
+      await touch("touchEnd", []);
+      await new Promise((done) => setTimeout(done, 150));
+      expect(scrollY, "swipe").toBeGreaterThan(20);
+      expect(box.scrollTop).toBe(0);
+
+      scrollTo(0, 0);
+      await turn(el);
+      expect(scrollY, "wheel").toBeGreaterThan(20);
+    });
+
+    it(`${tag} scrolls again when content of one pixel too much grows`, async () => {
+      document.body.innerHTML = `<div style="block-size: 100px; display: grid"><${tag} style="block-size: 100px"><div class="x" style="block-size: 101px">Text</div></${tag}></div>`;
+      await new Promise((done) => setTimeout(done, 150));
+      const box = document.querySelector(tag)!.shadowRoot!.querySelector(".viewport, .body")!;
+      expect(getComputedStyle(box).overflowY).toBe("hidden");
+      document.querySelector<HTMLElement>(".x")!.style.blockSize = "300px";
+      await new Promise((done) => setTimeout(done, 150));
+      expect(getComputedStyle(box).overflowY).toBe("auto");
+      expect(box.getAttribute("tabindex")).toBe("0");
     });
   }
 });

@@ -99,6 +99,7 @@ export class BkPane extends BkElement {
     busyLabel: { attribute: "busy-label" },
     fills: { state: true },
     scrolling: { state: true },
+    still: { state: true },
   };
 
   /** Accessible name of the content area while it scrolls (default: i18n `content`). */
@@ -113,6 +114,8 @@ export class BkPane extends BkElement {
   private flexFills = false;
   private edge = false;
   private declare scrolling: boolean;
+  /** The content overflows by a part of a pixel (the numbers of a list): the user must not scroll it. */
+  private declare still: boolean;
 
   private i18n = new LocalizeController(this);
   private slots = new SlotController(this);
@@ -127,6 +130,7 @@ export class BkPane extends BkElement {
   constructor() {
     super();
     this.scrolling = false;
+    this.still = false;
     this.busy = false;
     this.fills = false;
   }
@@ -181,6 +185,8 @@ export class BkPane extends BkElement {
     .main::slotted(*) { flex-shrink: 0; }
     /* A split grid and a log scroll inside: they take the rest of the content area. */
     .main::slotted(:is(bk-split-grid, bk-message-list, bk-stage)) { flex: 1 1 auto; min-height: 0; min-width: 0; }
+    /* One pixel is a rounded part of a pixel, not content: a box that scrolls by it takes a whole swipe from the page. */
+    .body.still { overflow-block: hidden; animation: none; }
     .body:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     /* Content that scrolls: the regions are in the scroll area, sticky at its edges; the content has the pane padding. */
     .body.all { padding: 0; gap: var(--bk-pane-gap, var(--bk-space-flow)); }
@@ -278,8 +284,9 @@ export class BkPane extends BkElement {
 
   private measure() {
     const body = this.renderRoot.querySelector(".body");
-    const scrolling = !!body && body.scrollHeight > body.clientHeight + 1;
-    if (scrolling !== this.scrolling) this.scrolling = scrolling;
+    const over = body ? body.scrollHeight - body.clientHeight : 0;
+    this.scrolling = over > 1;
+    this.still = over === 1;
   }
 
   /**
@@ -301,7 +308,7 @@ export class BkPane extends BkElement {
     const bottom = html`<div class="region bottom" part="footer" ?inert=${this.busyState.inert} ?hidden=${!s.has("footer")}><div class="footer"><slot name="footer"></slot></div></div>`;
     const content = html`<slot class="main" @slotchange=${this.onSlotChange}></slot>`;
     return html`${all ? nothing : top}
-      <section class="body ${all ? "all" : ""}" part="body" ?inert=${this.busyState.inert} tabindex=${this.scrolling ? "0" : nothing}
+      <section class="body ${all ? "all" : ""} ${this.still ? "still" : ""}" part="body" ?inert=${this.busyState.inert} tabindex=${this.scrolling ? "0" : nothing}
         aria-label=${this.scrolling ? this.label || this.i18n.t("content") : nothing}>${all ? html`${top}<div class="content">${content}</div>${bottom}` : content}</section>
       ${all ? nothing : bottom}
       ${this.busyState.veil()}`;
