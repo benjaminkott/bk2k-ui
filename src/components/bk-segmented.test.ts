@@ -436,3 +436,51 @@ describe("bk-segmented: the thumb stands out from the track", () => {
     });
   }
 });
+
+describe("bk-segmented nowrap", () => {
+  const names = ["All", "Needs you", "Working", "Done", "Offline"];
+  const markup = (attrs: string, dir = "ltr") => `<div dir="${dir}" style="inline-size: 220px"><bk-segmented ${attrs} value="Offline" aria-label="Filter">${names.map((n) => `<bk-segmented-item value="${n}">${n}</bk-segmented-item>`).join("")}</bk-segmented></div>`;
+  const ready = async () => { for (let i = 0; i < 4; i++) await painted(); };
+  const inView = (el: Element, seg: Element) => {
+    const box = el.getBoundingClientRect(), s = seg.getBoundingClientRect();
+    return s.left >= box.left - 1 && s.right <= box.right + 1;
+  };
+
+  it("keeps one row in the width of its container, and no label is cut", async () => {
+    const el = (await mount(markup("nowrap"))).querySelector<BkSegmented>("bk-segmented")!;
+    await ready();
+    expect(new Set(segs(el).map((s) => Math.round(s.getBoundingClientRect().top))).size).toBe(1);
+    expect(el.getBoundingClientRect().width).toBeLessThanOrEqual(220);
+    for (const s of segs(el)) expect(s.offsetWidth).toBeGreaterThanOrEqual(Math.floor(s.naturalWidth()));
+    const one = (await mount(group())).getBoundingClientRect().height;
+    expect(el.getBoundingClientRect().height).toBe(one);
+  });
+
+  it("shows the selected segment at the start and after a new value, with the thumb under it, in both directions", async () => {
+    for (const dir of ["ltr", "rtl"]) {
+      const el = (await mount(markup("nowrap", dir))).querySelector<BkSegmented>("bk-segmented")!;
+      const thumb = () => el.shadowRoot!.querySelector(".thumb")!.getBoundingClientRect();
+      el.shadowRoot!.querySelector<HTMLElement>(".thumb")!.style.transition = "none";
+      await ready();
+      for (const value of ["Offline", "All", "Working"]) {
+        el.value = value;
+        await el.updateComplete;
+        await ready();
+        const seg = segs(el).find((s) => s.value === value)!;
+        expect(inView(el, seg), `${dir} ${value}`).toBe(true);
+        expect(Math.abs(thumb().left - seg.getBoundingClientRect().left), `${dir} ${value}`).toBeLessThan(1);
+        expect(Math.abs(thumb().right - seg.getBoundingClientRect().right), `${dir} ${value}`).toBeLessThan(1);
+      }
+    }
+  });
+
+  it("does not scroll back to the selected segment when a count changes", async () => {
+    const el = (await mount(markup("nowrap"))).querySelector<BkSegmented>("bk-segmented")!;
+    await ready();
+    const row = el.shadowRoot!.querySelector(".row")!;
+    row.scrollLeft = 0;
+    segs(el)[1].count = 3;
+    await ready();
+    expect(row.scrollLeft).toBe(0);
+  });
+});

@@ -8,6 +8,8 @@ import { FormControl } from "../internal/form-control.js";
 import { base, fieldStyles } from "../internal/styles.js";
 import { BkSegmentedItem } from "./bk-segmented-item.js";
 import { lightDom, childrenObserver } from "../internal/server.js";
+import { revealSoon } from "../internal/scroll.js";
+import { scrollEdgeStyles, scrollEdges } from "../internal/scroll-edges.js";
 import { LayoutController, unwatchSize, watchSize } from "../internal/layout.js";
 // texts: the texts that this module uses (scripts/text-parts.mjs, `make texts`)
 import "#bk/i18n/parts/en/components/bk-segmented.js";
@@ -45,6 +47,11 @@ const EVEN = 0.5;
  * equal a number of segments as possible, and the last row starts at the start edge. Segments that fit in one row keep
  * the width of their labels and share the space that is left.
  *
+ * **One row that scrolls.** `nowrap` keeps one row in every width: the row scrolls sideways, fades out at an edge that hides
+ * segments, and brings the selected segment into view. Use it for a filter on a phone, where two rows take too much height. `nowrap` has
+ * priority over `wrap`; with `block` the segments fill a wide row. For labels that an icon or a status dot can replace, `collapse` on
+ * the segments shows all of them at once.
+ *
  * @slot - `<bk-segmented-item>` elements.
  * @csspart field - Wrapper of label, group and hint.
  * @csspart label - The visible label.
@@ -72,6 +79,7 @@ const EVEN = 0.5;
  * @cssprop --bk-segmented-count-fg - Count badge text colour (default --bk-count-fg).
  * @cssprop --bk-segmented-count-selected-bg - Count badge background on the selected segment (default --bk-count-selected-bg).
  * @cssprop --bk-segmented-count-selected-fg - Count badge text colour on the selected segment (default --bk-count-selected-fg).
+ * @cssprop --bk-segmented-fade-size - Length of the fade at an edge that hides segments, with `nowrap` (default --bk-space-8).
  * @cssprop --bk-field-* - Shared label/hint tokens, see `<bk-input-text>`.
  * @fires {Event} input - When the user chooses another segment.
  * @fires {Event} change - When the user chooses another segment.
@@ -94,6 +102,7 @@ export class BkSegmented extends FormControl {
     size: { reflect: true, useDefault: true },
     block: { type: Boolean, reflect: true },
     wrap: { type: Boolean, reflect: true },
+    nowrap: { type: Boolean, reflect: true },
   };
 
   /** Value of the selected segment; empty when none is selected. */
@@ -110,6 +119,8 @@ export class BkSegmented extends FormControl {
   declare block: boolean;
   /** Lets segments that do not fit in one row stand in several rows of equal columns. */
   declare wrap: boolean;
+  /** Keeps one row that scrolls sideways when the segments do not fit. The selected segment scrolls into view. */
+  declare nowrap: boolean;
 
   /** Initial value, restored on form reset. Defaults to the `value` attribute. */
   defaultValue = "";
@@ -136,6 +147,7 @@ export class BkSegmented extends FormControl {
     this.size = "md";
     this.block = false;
     this.wrap = false;
+    this.nowrap = false;
     this.addEventListener("click", this.onClick);
     this.addEventListener("keydown", this.onKeydown);
   }
@@ -155,7 +167,7 @@ export class BkSegmented extends FormControl {
     this.watched.clear();
   }
 
-  static styles = [base, fieldStyles, css`
+  static styles = [base, fieldStyles, scrollEdgeStyles, css`
     :host {
       display: inline-block; vertical-align: middle; max-width: 100%;
       --_bk-segmented-pad: var(--bk-segmented-padding, var(--bk-field-button-inset, var(--bk-space-1)));
@@ -194,6 +206,15 @@ export class BkSegmented extends FormControl {
     :host([block]) .group { width: auto; flex-wrap: wrap; }
     :host([wrap]) { display: block; }
     :host([wrap]) .group { width: auto; flex-wrap: wrap; }
+    /* One row that scrolls inside the track: the border and the background of the track stay. */
+    :host([nowrap]) { min-inline-size: 0; }
+    :host([nowrap]) .group { padding: 0; --_bk-scroll-edges-size: var(--bk-segmented-fade-size, var(--bk-space-8)); }
+    .row {
+      position: relative; display: flex; flex: 1 1 auto; min-inline-size: 0; gap: var(--_bk-segmented-pad); padding: var(--_bk-segmented-pad);
+      overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-inline: contain;
+      border-radius: max(0px, calc(var(--bk-segmented-radius, var(--bk-radius-control, var(--bk-radius-md))) - var(--bk-border-width)));
+    }
+    .row ::slotted(bk-segmented-item) { flex: 1 0 auto; }
     /* More than one row: equal columns, so the segments of all rows line up (readColumns). */
     :host(:state(rows)) .group { display: grid; grid-template-columns: repeat(var(--_bk-segmented-columns), minmax(0, 1fr)); }
     /* Labels of different lengths in the middle of a column would not line up under each other. */
@@ -302,13 +323,31 @@ export class BkSegmented extends FormControl {
       // Before the first paint, so the rows do not change after it.
       this.readColumns()();
       if (this.placed) this.readThumb()();
+      this.revealSelected();
     });
   }
 
   private readSize = () => {
-    if (this.block || this.wrap) this.rows.request();
+    if (this.columns) this.rows.request();
     return this.readThumb();
   };
+
+  /** The segments stand in several rows when they do not fit in one. */
+  private get columns() {
+    return (this.block || this.wrap) && !this.nowrap;
+  }
+
+  /** The value that `nowrap` showed last: a later update does not scroll back to it. */
+  private revealed?: string;
+
+  /** `nowrap`: a new choice scrolls into the view. */
+  private revealSelected() {
+    if (!this.nowrap) { this.revealed = undefined; return; }
+    const selected = this.selected;
+    if (!selected || this.revealed === selected.value) return;
+    this.revealed = selected.value;
+    revealSoon(this, () => this.selected);
+  }
 
   /**
    * The columns of segments that do not fit in one row. The widest segment gives the width of a column. Then the number
@@ -318,7 +357,7 @@ export class BkSegmented extends FormControl {
     const states = this.internals.states;
     const group = this.control;
     const one = () => { states.delete("rows"); };
-    if (!group || !(this.block || this.wrap) || this.segments.length < 2) return one;
+    if (!group || !this.columns || this.segments.length < 2) return one;
     // A hidden control has no size: it keeps its columns until it shows.
     if (!group.offsetWidth) return () => {};
     const style = getComputedStyle(group);
@@ -341,7 +380,8 @@ export class BkSegmented extends FormControl {
   /** Moves the thumb under the selected segment (layout read only on change or resize). */
   private readThumb = () => {
     const thumb = this.renderRoot?.querySelector<HTMLElement>(".thumb");
-    const group = this.control;
+    // The thumb stands in the track, or in the row that scrolls in it (`nowrap`).
+    const group = thumb?.parentElement;
     const seg = this.selected;
     if (!thumb || !group) return () => {};
     if (!seg || !seg.isConnected) return () => thumb.classList.remove("on");
@@ -356,7 +396,7 @@ export class BkSegmented extends FormControl {
     // The browser paints a segment on whole pixels, but a transform between them. Equal columns are often a fraction wide.
     const snap = this.internals.states.has("rows") ? Math.round : (v: number) => v;
     const left = snap((r.left - g.left) / sx), right = snap((r.right - g.left) / sx);
-    const translate = `${left - group.clientLeft}px ${(r.top - g.top) / sy - group.clientTop}px`;
+    const translate = `${left - group.clientLeft + group.scrollLeft}px ${(r.top - g.top) / sy - group.clientTop}px`;
     return () => {
       thumb.style.translate = translate;
       thumb.style.width = `${right - left}px`;
@@ -423,11 +463,12 @@ export class BkSegmented extends FormControl {
 
   render() {
     const error = this.validationText;
+    const row = html`<span class="thumb" part="thumb"></span>
+        <slot></slot>`;
     return html`<div @click=${(e: Event) => (e.target as Element).matches?.("label") && this.focus()}>${fieldTemplate({
       label: this.label, hint: this.fieldHint(this.hint), error, required: this.required, requiredText: this.requiredText, optional: this.optional, optionalText: this.optionalText, labelFor: "control",
-      control: html`<div class="group ${this.invalid ? "has-error" : ""}" part="group" id="control">
-        <span class="thumb" part="thumb"></span>
-        <slot></slot>
+      control: html`<div class="group ${this.nowrap ? "bk-edges" : ""} ${this.invalid ? "has-error" : ""}" part="group" id="control">
+        ${this.nowrap ? html`<div class="row bk-edges-viewport">${row}</div>${scrollEdges("inline")}` : row}
       </div>`,
     })}</div>`;
   }

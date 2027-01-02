@@ -111,6 +111,22 @@ export const Counts: Story = {
   </bk-segmented>`,
 };
 
+/**
+ * `nowrap`: one row in every width, for a filter on a phone. The row scrolls sideways and fades out where it hides segments. The selected
+ * segment scrolls into view. Where all segments fit, nothing changes.
+ */
+export const Nowrap: Story = {
+  render: () => html`<bk-stack align="start">
+    ${["sm", "lg"].map((w) => html`<div class="demo-container demo-fw-${w}">
+      <bk-segmented nowrap value="busy" aria-label="Filter by status">
+        <bk-segmented-item value="all" count="14">All</bk-segmented-item>
+        <bk-segmented-item value="you" count="1"><bk-status-dot slot="start" tone="attention"></bk-status-dot>Needs you</bk-segmented-item>
+        <bk-segmented-item value="busy" count="10"><bk-status-dot slot="start" tone="info"></bk-status-dot>Working</bk-segmented-item>
+        <bk-segmented-item value="done" count="3"><bk-status-dot slot="start" tone="success"></bk-status-dot>Done</bk-segmented-item>
+      </bk-segmented>
+    </div>`)}</bk-stack>`,
+};
+
 /** `collapse` on segments: in a narrow size container they fold to their icon or status dot and count (drag the corner of the dashed box); the label stays the name and the tooltip. */
 export const Collapse: Story = {
   render: () => html`<bk-stack align="start"><div class="demo-container demo-container-resize">
